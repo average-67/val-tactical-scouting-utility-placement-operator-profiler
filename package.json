@@ -6,6 +6,7 @@
     "build": "npm --prefix frontend run build",
     "lint": "npm --prefix frontend run lint",
     "preview": "npm --prefix frontend run preview",
-    "api": "npm --prefix frontend run api"
+    "api": "npm --prefix frontend run api",
+    "test": "npm --prefix frontend test"
   }
 }
