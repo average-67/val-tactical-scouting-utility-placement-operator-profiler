@@ -32,4 +32,5 @@ hooks = [
   { id = "pytest", name = "pytest", language = "system", entry = "sh -c 'uv run --frozen pytest -q || [ $? -eq 5 ]'", stages = ["pre-push"], always_run = true, pass_filenames = false },
   { id = "uv-sync", name = "uv sync", language = "system", entry = "uv sync", stages = ["post-merge"], always_run = true, pass_filenames = false },
   # frontend
+  { id = "vitest", name = "vitest", language = "system", entry = "npm --prefix frontend test", stages = ["pre-push"], always_run = true, pass_filenames = false },
 ]

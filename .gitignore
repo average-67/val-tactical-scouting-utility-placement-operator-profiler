@@ -249,6 +249,10 @@ backend/http/http-client.private.env.json
 backend/src/*/static/
 
 # frontend
+frontend/dist/
+node_modules/
+frontend/.tanstack/
+!frontend/src/lib/
 
 # jetbrains
 .idea/*
