@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: prek hooks on all files
+        env:
+          SKIP: no-commit-to-branch
+        run: uv run prek run --all-files
+      - name: PR title is a conventional commit
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
+          uv run prek run --stage commit-msg --commit-msg-filename "$RUNNER_TEMP/title"
+
+  backend-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run pytest || [ $? -eq 5 ]
+      - name: Contract is up to date
+        if: hashFiles('contract/openapi.json') != '' && hashFiles('backend/src/*/cli.py') != ''
+        run: |
+          app=$(awk -F ' *= *' '/^\[project\.scripts\]/ { getline; print $1; exit }' backend/pyproject.toml)
+          uv run "$app" openapi --check
+
+  # frontend

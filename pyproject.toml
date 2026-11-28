@@ -1,0 +1,30 @@
+[tool.uv.workspace]
+members = ["backend"]
+
+[dependency-groups]
+dev = ["httpx", "prek", "pytest", "ruff", "ty"]
+
+[tool.ruff]
+target-version = "py315"
+line-length = 100
+src = ["backend/src", "backend/tests"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  "D203",
+  "D212",
+  "COM812",
+  "CPY001",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/__init__.py" = ["D104"]
+"backend/tests/**" = ["S101", "PLR2004", "D100", "D103"]
+
+[tool.ty.environment]
+python-version = "3.15"
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config"]
