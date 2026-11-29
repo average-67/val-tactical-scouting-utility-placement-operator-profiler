@@ -51,10 +51,8 @@ jobs:
       - run: uv sync --locked
       - run: uv run pytest || [ $? -eq 5 ]
       - name: Contract is up to date
-        if: hashFiles('contract/openapi.json') != '' && hashFiles('backend/src/*/cli.py') != ''
-        run: |
-          app=$(awk -F ' *= *' '/^\[project\.scripts\]/ { getline; print $1; exit }' backend/pyproject.toml)
-          uv run "$app" openapi --check
+        if: hashFiles('backend/src/val_scout/cli.py') != ''
+        run: uv run val-scout openapi --check
 
   # frontend
   frontend-test:

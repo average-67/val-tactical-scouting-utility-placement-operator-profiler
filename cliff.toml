@@ -1,0 +1,28 @@
+[changelog]
+header = """
+# Changelog
+
+Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx git-cliff -o CHANGELOG.md`.
+"""
+body = """
+
+{% if version %}## {{ version }} ({{ timestamp | date(format="%Y-%m-%d") }}){% else %}## Unreleased{% endif %}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }}{% for footer in commit.footers %}{% if footer.token | lower in ["assisted-by", "co-authored-by"] %} (with {{ footer.value | split(pat=" <") | first }}){% endif %}{% endfor %}
+{%- endfor %}
+{% endfor %}
+"""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+commit_parsers = [
+  { message = "^feat", group = "<!-- 0 -->Features" },
+  { message = "^fix", group = "<!-- 1 -->Fixes" },
+  { message = "^docs", group = "<!-- 2 -->Docs" },
+  { message = "^(test|refactor|perf|style)", group = "<!-- 3 -->Code quality" },
+  { message = "^(build|ci|chore)", group = "<!-- 4 -->Tooling" },
+]
