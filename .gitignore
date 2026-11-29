@@ -267,6 +267,9 @@ frontend/.tanstack/
 .history/
 *.code-workspace
 
+# air session files
+.awb/
+
 # claude code
 .claude/settings.local.json
 

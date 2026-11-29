@@ -17,6 +17,14 @@ hooks = [
   { id = "require-pattern", name = "conventional commit message", stages = ["commit-msg"], args = ['^(feat|fix|docs|test|refactor|perf|build|ci|chore|style|revert)(\([a-z0-9-]+\))?!?: .+|^(Merge|Revert|fixup!|squash!|amend!) '] },
 ]
 
+# markdown
+[[repos]]
+repo = "https://github.com/hukkin/mdformat"
+rev = "1.0.0"
+hooks = [
+  { id = "mdformat", args = ["--wrap", "no", "--compact-tables"], additional_dependencies = ["mdformat-gfm==1.0.0"] },
+]
+
 [[repos]]
 repo = "local"
 hooks = [
