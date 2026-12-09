@@ -1,0 +1,94 @@
+from enum import StrEnum
+
+
+class ErrorCode(StrEnum):
+    team_not_found = "team_not_found"
+    window_not_found = "window_not_found"
+    no_games_in_window = "no_games_in_window"
+    below_privacy_floor = "below_privacy_floor"
+    map_not_found = "map_not_found"
+    invalid_opponent = "invalid_opponent"
+    invalid_request = "invalid_request"
+    map_required = "map_required"
+    not_found = "not_found"
+    method_not_allowed = "method_not_allowed"
+    rate_limited = "rate_limited"
+    unauthorized = "unauthorized"
+
+
+class Unit(StrEnum):
+    rounds = "rounds"
+    maps = "maps"
+    series = "series"
+    casts = "casts"
+    deaths = "deaths"
+    attackers = "attackers"
+    duels = "duels"
+
+
+class Side(StrEnum):
+    attacker = "attacker"
+    defender = "defender"
+
+
+# whether the app database holds an export
+class HealthStatus(StrEnum):
+    ok = "ok"
+    no_data = "no_data"
+
+
+# one stored answer kind per team endpoint (app.duckdb `answers.feature`)
+class Feature(StrEnum):
+    players = "players"
+    habits = "habits"
+    veto = "veto"
+    overview = "overview"
+    operator = "operator"
+    operator_timing = "operator_timing"
+    maps_utility = "maps_utility"
+    spots = "spots"
+    matchup = "matchup"  # stored: per pair, the counters the opponent cast near
+    counters = "counters"  # stored only: a team's counter spots, for the matchup
+    reference = "reference"  # the one league-wide answer, keyed by nothing else
+    filters = "filters"  # stored only: the filter menus, per team and map
+
+
+class HabitKey(StrEnum):
+    pace = "pace"
+    trade = "trade"
+    operator = "operator"
+    post_plant = "post_plant"
+    spacing = "spacing"
+    pistol = "pistol"
+    comp = "comp"
+
+
+class VetoAction(StrEnum):
+    ban = "ban"
+    pick = "pick"
+
+
+class BuyKind(StrEnum):
+    pistol = "pistol"
+    eco = "eco"
+    half = "half"
+    full = "full"
+
+
+class Stance(StrEnum):
+    forward = "forward"
+    held_back = "held_back"
+    none = "none"
+
+
+class SpotHabit(StrEnum):
+    theirs = "theirs"
+    seen = "seen"
+    standard = "standard"
+
+
+# the places a map outline names (`/api/maps/{map_name}/outline` labels)
+class OutlineLabel(StrEnum):
+    attacker_spawn = "attacker_spawn"
+    defender_spawn = "defender_spawn"
+    plant_site = "plant_site"

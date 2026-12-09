@@ -1,0 +1,48 @@
+from pydantic import Field
+
+from val_scout.core.evidence import Rate
+from val_scout.schemas.base import Out
+from val_scout.schemas.enums import BuyKind
+
+
+class BySide(Out):
+    """One rate per side."""
+
+    attacker: Rate = Field(description="On attack.")
+    defender: Rate = Field(description="On defense.")
+
+
+class MapHold(Out):
+    """How often the team holds the Operator on one map."""
+
+    map: str = Field(description="Map name.")
+    hold: Rate = Field(description="x = rounds with an Operator held; n = the team's rounds.")
+
+
+class OperatorOut(Out):
+    """The team's Operator in the window: how often, on which buys, who holds it, and duels."""
+
+    hold: BySide = Field(
+        description="x = rounds where a player held an Operator at the end of the buy phase; "
+        "n = the team's rounds on that side."
+    )
+    by_buy: dict[BuyKind, Rate] = Field(
+        description="Per buy: x = rounds with an Operator held; n = the team's rounds with that "
+        "buy."
+    )
+    main_holder: str | None = Field(
+        description="Handle of the player who held it in most rounds (ties by handle); null "
+        "when nobody did."
+    )
+    changes_hands: Rate = Field(
+        description="x = maps where more than one player held it; n = maps where anyone did. "
+        "0/0 under 2 maps."
+    )
+    won_with: Rate = Field(description="x = rounds won; n = rounds with an Operator held.")
+    won_without: Rate = Field(description="x = rounds won; n = rounds without one.")
+    opening_duels: Rate = Field(
+        description="x = first kills of the round made by a holder; n = rounds whose first kill "
+        "a holder made or took (any weapon)."
+    )
+    league_opening_duels: Rate = Field(description="The same over every other team in the window.")
+    by_map: list[MapHold] = Field(description="Per map, most rounds first (ties by map).")
