@@ -79,5 +79,6 @@ def build(conn: Connection, team: str, window: str) -> PlayersOut | None:
             ],
         )
         for player, n in p.maps.items()
+        if player in names
     ]
     return PlayersOut(players=sorted(players, key=lambda x: (-x.maps.x, x.name))[:SHOWN])

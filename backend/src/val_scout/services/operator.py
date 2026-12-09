@@ -135,7 +135,8 @@ def build(conn: Connection, team: str, window: str) -> OperatorOut | None:
     held_by, changed = holders(conn).get((team, window), (Counter(), Counter()))
     # a handle is named only for a player on the players answer: the same `MIN_GAMES` maps floor
     named = pools(conn).get((team, window), Pools()).maps
-    top = ranked(Counter({rows.handles(conn)[p]: n for p, n in held_by.items() if p in named}), 1)
+    names = rows.handles(conn)
+    top = ranked(Counter({names[p]: n for p, n in held_by.items() if p in named and p in names}), 1)
     hands = changed[True] + changed[False]
     played = maps_played(conn)[team, window]
     mine = openings(conn).get((team, window), Counter())
