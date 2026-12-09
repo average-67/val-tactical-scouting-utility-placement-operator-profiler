@@ -29,13 +29,14 @@ class Settings:
         env = os.environ
         demo = REPO / "demo"
         origins = env.get("VAL_SCOUT_CORS_ORIGINS") or ""
+        vercel = bool(env.get("VERCEL"))
         return cls(
             data_dir=Path(env.get("STL_DATA_DIR") or "../stl-hackathon-2026-grid-starter"),
             build_db=BUILD_DB,
             app_db=Path(env.get("VAL_SCOUT_APP_DB") or APP_DB),
-            demo_dir=demo if demo.is_dir() and not env.get("VERCEL") else None,
+            demo_dir=demo if demo.is_dir() and not vercel else None,
             password=env.get("VAL_SCOUT_PASSWORD") or None,
             cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
             rate_limit=int(env.get("VAL_SCOUT_RATE_LIMIT") or RATE),
-            vercel=bool(env.get("VERCEL")),
+            vercel=vercel,
         )

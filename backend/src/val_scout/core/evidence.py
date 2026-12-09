@@ -1,8 +1,9 @@
 # Change this alongside the League of Legends app's evidence rules.
 
 import math
+from typing import Self
 
-from pydantic import ConfigDict, Field, computed_field
+from pydantic import ConfigDict, Field, PrivateAttr, computed_field
 
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import Unit
@@ -32,11 +33,20 @@ class Rate(Out):
     x: int = Field(description="Events counted: the numerator, 0 <= x <= n.")
     n: int = Field(description="Chances: the denominator and sample size; 0 when there was none.")
     unit: Unit = Field(description="What x and n count, plural, e.g. rounds or maps.")
+    _game_samples: int | None = PrivateAttr(default=None)
     hidden: bool = Field(
         default=False,
         description="True when the privacy floor removed this count: there was data, too little "
         "to publish. x and n are then 0.",
     )
+
+    def with_game_samples(self, games: int) -> Self:
+        self._game_samples = games
+        return self
+
+    @property
+    def game_samples(self) -> int | None:
+        return self._game_samples
 
     @computed_field(
         description="Low end of the 95% Wilson range of x/n, 0..1, 3 decimals; null when n is 0."
