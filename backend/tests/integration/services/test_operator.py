@@ -1,13 +1,17 @@
 from collections import Counter
 from typing import TYPE_CHECKING
 
+import pytest
+
+from support import build_db
 from support.build_db import OSCAR, TANGO
 from val_scout.core.evidence import Rate
 from val_scout.schemas.enums import BuyKind, Unit
 from val_scout.services import operator
 
 if TYPE_CHECKING:
-    import pytest
+    from pathlib import Path
+
     from sqlalchemy import Connection
 
 
@@ -66,3 +70,45 @@ def test_a_holder_under_the_player_floor_is_not_named(
     out = operator.build(league, TANGO, "cup-2025")
     assert out is not None
     assert out.main_holder is None
+
+
+@pytest.mark.parametrize("leader", ["one_map", "missing_handle"])
+def test_an_unnamed_leader_does_not_promote_the_runner_up(tmp_path: Path, leader: str) -> None:
+    data = build_db.tables()
+    for row in data["loadouts"]:
+        if leader == "one_map" and row["player_id"] == build_db.CID[0]:
+            row["sniper"] = "operator"  # four rounds on one map, ahead of Ace and Bee's three
+        if (
+            leader == "missing_handle"
+            and row["player_id"] == build_db.BEE[0]
+            and row["game_id"] == "g1"
+            and row["round"] == 3
+        ):
+            row["sniper"] = "operator"  # four rounds over three maps
+    if leader == "missing_handle":
+        data["rosters"] = [r for r in data["rosters"] if r["player_id"] != build_db.BEE[0]]
+    engine = build_db.write(tmp_path / "build.duckdb", data)
+    try:
+        with engine.connect() as conn:
+            out = operator.build(conn, TANGO, "all")
+    finally:
+        engine.dispose()
+    assert out is not None
+    assert out.main_holder is None
+
+
+def test_tied_holders_are_ordered_by_handle_not_player_id(tmp_path: Path) -> None:
+    data = build_db.tables()
+    for row in data["rosters"]:
+        if row["player_id"] == build_db.ACE[0]:
+            row["player_name"] = "Zed"
+        elif row["player_id"] == build_db.BEE[0]:
+            row["player_name"] = "Amy"
+    engine = build_db.write(tmp_path / "build.duckdb", data)
+    try:
+        with engine.connect() as conn:
+            out = operator.build(conn, TANGO, "all")
+    finally:
+        engine.dispose()
+    assert out is not None
+    assert out.main_holder == "Amy"

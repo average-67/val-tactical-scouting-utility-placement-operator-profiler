@@ -136,7 +136,8 @@ def build(conn: Connection, team: str, window: str) -> OperatorOut | None:
     # a handle is named only for a player on the players answer: the same `MIN_GAMES` maps floor
     named = pools(conn).get((team, window), Pools()).maps
     names = rows.handles(conn)
-    top = ranked(Counter({names[p]: n for p, n in held_by.items() if p in named and p in names}), 1)
+    top = ranked({(p not in names, names.get(p, ""), p or ""): n for p, n in held_by.items()}, 1)
+    leader = top[0][0][2] if top else None
     hands = changed[True] + changed[False]
     played = maps_played(conn)[team, window]
     mine = openings(conn).get((team, window), Counter())
@@ -148,7 +149,7 @@ def build(conn: Connection, team: str, window: str) -> OperatorOut | None:
     return OperatorOut(
         hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),
         by_buy={b: _rate(buy[b]["held"], buy[b]["n"]) for b in BuyKind},
-        main_holder=top[0][0] if top else None,
+        main_holder=names.get(leader) if leader in named else None,
         changes_hands=(
             Rate(x=0, n=0, unit=Unit.maps, hidden=True)
             if one_game(hands)
