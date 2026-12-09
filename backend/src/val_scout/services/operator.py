@@ -1,0 +1,161 @@
+# B5: the team's Operator in one window: how often it is held, on which buys and maps, who holds
+# it, and the first duels its holders take, against every other team's. A round counts when a
+# player holds the Operator at the end of the buy phase (the loadout).
+
+from collections import Counter, defaultdict
+from functools import cache
+from typing import TYPE_CHECKING
+
+from sqlalchemy import Integer, and_, cast, func, or_, select
+
+from val_scout.core.evidence import Rate
+from val_scout.core.floor import keep_group, one_game
+from val_scout.core.order import ranked
+from val_scout.dao.build_schema import kills, loadouts, team_round
+from val_scout.schemas.enums import BuyKind, Unit
+from val_scout.schemas.operator import BySide, MapHold, OperatorOut
+from val_scout.services import rows
+from val_scout.services.players import Pools, pools
+
+if TYPE_CHECKING:
+    from sqlalchemy import ColumnElement, Connection
+
+WEAPON = "operator"
+type Key = tuple[str, str]  # (team, window)
+
+
+def _count(cond: ColumnElement[bool]) -> ColumnElement[int]:
+    return func.sum(cast(cond, Integer))
+
+
+# (team, window) -> [(map, side, buy, rounds, held, won, held and won)]
+@cache
+def held_rounds(conn: Connection) -> dict[Key, list[tuple]]:
+    k, tr = rows.kept(), team_round.c
+    held = tr.operators > 0
+    keys = (k.c.team_id, k.c.window, k.c.map, tr.side, tr.buy)
+    query = (
+        select(*keys, func.count(), _count(held), _count(tr.won), _count(and_(held, tr.won)))
+        .join_from(team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .group_by(*keys)
+    )
+    out = defaultdict(list)
+    for team, window, *rest in conn.execute(query):
+        out[team, window].append(tuple(rest))
+    return out
+
+
+# (team, window) -> map -> kept maps
+@cache
+def maps_played(conn: Connection) -> dict[Key, Counter[str]]:
+    k = rows.kept()
+    query = select(k.c.team_id, k.c.window, k.c.map, func.count()).group_by(
+        k.c.team_id, k.c.window, k.c.map
+    )
+    out: dict[Key, Counter[str]] = defaultdict(Counter)
+    for team, window, m, n in conn.execute(query):
+        out[team, window][m] = n
+    return out
+
+
+# (team, window) -> (rounds held by player ID, distinct holders by map)
+@cache
+def holders(conn: Connection) -> dict[Key, tuple[Counter[str], Counter[int]]]:
+    k, lo = rows.kept(), loadouts.c
+    keys = (k.c.team_id, k.c.window, lo.game_id, lo.player_id)
+    query = (
+        select(*keys, func.count())
+        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .where(lo.sniper == WEAPON)
+        .group_by(*keys)
+    )
+    rounds: dict[Key, Counter[str]] = defaultdict(Counter)
+    players: dict[tuple[str, str, str], int] = Counter()
+    for team, window, game, player, n in conn.execute(query):
+        rounds[team, window][player] += n
+        players[team, window, game] += 1
+    out = {key: (c, Counter()) for key, c in rounds.items()}
+    for (team, window, _), n in players.items():
+        out[team, window][1][n > 1] += 1
+    return out
+
+
+# (team, window) -> (first duels won, first duels) of the team's holders; team "" for every team.
+# A duel is the round's first kill (ties by killer and victim) with a holder as killer or victim.
+@cache
+def openings(conn: Connection) -> dict[Key, Counter[str]]:
+    k, lo, kl = rows.kept(), loadouts.c, kills.c
+    order = func.row_number().over(
+        partition_by=(kl.game_id, kl.round), order_by=(kl.t, kl.killer_id, kl.victim_id)
+    )
+    ranked_kills = select(kl.game_id, kl.round, kl.killer_id, kl.victim_id, order.label("at"))
+    ranked_kills = ranked_kills.where(kl.t >= 0).subquery()
+    f = ranked_kills.c
+    on = and_(
+        f.game_id == lo.game_id,
+        f.round == lo.round,
+        f.at == 1,
+        or_(f.killer_id == lo.player_id, f.victim_id == lo.player_id),
+    )
+    query = (
+        select(k.c.team_id, k.c.window, func.count(), _count(f.killer_id == lo.player_id))
+        .join_from(loadouts, ranked_kills, on)
+        .join(k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .where(lo.sniper == WEAPON)
+        .group_by(k.c.team_id, k.c.window)
+    )
+    out: dict[Key, Counter[str]] = defaultdict(Counter)
+    for team, window, n, won in conn.execute(query):
+        for key in ((team, window), ("", window)):
+            out[key]["n"] += n
+            out[key]["x"] += int(won or 0)
+    return out
+
+
+def _duels(c: Counter[str]) -> Rate:
+    return Rate(x=c["x"], n=c["n"], unit=Unit.duels)
+
+
+def _rate(x: int, n: int) -> Rate:
+    return Rate(x=x, n=n, unit=Unit.rounds)
+
+
+def build(conn: Connection, team: str, window: str) -> OperatorOut | None:
+    found = held_rounds(conn).get((team, window))
+    if not found:
+        return None
+    side: dict[str, Counter[str]] = defaultdict(Counter)
+    buy: dict[str, Counter[str]] = defaultdict(Counter)
+    per_map: dict[str, Counter[str]] = defaultdict(Counter)
+    total: Counter[str] = Counter()
+    for m, sd, by, n, held, won, held_won in found:
+        c = Counter(n=n, held=int(held or 0), won=int(won or 0), held_won=int(held_won or 0))
+        for into in (side[sd], buy[by], per_map[m], total):
+            into.update(c)
+    held_by, changed = holders(conn).get((team, window), (Counter(), Counter()))
+    # a handle is named only for a player on the players answer: the same `MIN_GAMES` maps floor
+    named = pools(conn).get((team, window), Pools()).maps
+    top = ranked(Counter({rows.handles(conn)[p]: n for p, n in held_by.items() if p in named}), 1)
+    hands = changed[True] + changed[False]
+    played = maps_played(conn)[team, window]
+    mine = openings(conn).get((team, window), Counter())
+    by_map = [
+        MapHold(map=m, hold=_rate(c["held"], c["n"]))
+        for m, c in per_map.items()
+        if keep_group(played[m])
+    ]
+    return OperatorOut(
+        hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),
+        by_buy={b: _rate(buy[b]["held"], buy[b]["n"]) for b in BuyKind},
+        main_holder=top[0][0] if top else None,
+        changes_hands=(
+            Rate(x=0, n=0, unit=Unit.maps, hidden=True)
+            if one_game(hands)
+            else Rate(x=changed[True], n=hands, unit=Unit.maps)
+        ),
+        won_with=_rate(total["held_won"], total["held"]),
+        won_without=_rate(total["won"] - total["held_won"], total["n"] - total["held"]),
+        opening_duels=_duels(mine),
+        league_opening_duels=_duels(openings(conn).get(("", window), Counter()) - mine),
+        by_map=sorted(by_map, key=lambda h: (-h.hold.n, h.map)),
+    )

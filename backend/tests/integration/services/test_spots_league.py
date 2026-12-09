@@ -1,0 +1,104 @@
+# Spots over a made-up league (support/synthetic.py) in a build database: team and league counted
+# the same way.
+
+from typing import TYPE_CHECKING
+
+from support import synthetic
+from val_scout.schemas.enums import Side, SpotHabit
+from val_scout.services import maps, spots
+
+if TYPE_CHECKING:
+    import pytest
+    from sqlalchemy import Connection
+
+    from val_scout.core.evidence import Rate
+    from val_scout.schemas.spots import Spot
+
+
+def xn(r: Rate) -> tuple[int, int]:
+    return r.x, r.n
+
+
+def by_ability(spot_league: Connection) -> dict[str, list[Spot]]:
+    out = spots.build(spot_league, "T", "all", synthetic.MAP)
+    assert out is not None
+    found: dict[str, list[Spot]] = {}
+    for spot in out.spots:
+        found.setdefault(spot.ability, []).append(spot)
+    return found
+
+
+def test_team_and_league_count_the_same_radius_around_a_real_cast(spot_league: Connection) -> None:
+    (main, edge) = by_ability(spot_league)["nanoswarm"]
+    box = maps.boxes(spot_league)[synthetic.MAP]
+    assert main.cell == maps.cell_of(1000.0, 1000.0, box)  # a cast, not a median of x and y
+    assert (main.rounds.x, main.rounds.n) == (45, 50)  # 3.0 and 3.4 m count, 3.6 m does not
+    # 3.49 m counts for the league too; its base is O1's Killjoy rounds, not O2's Sage rounds
+    assert (main.league.x, main.league.n) == (8, 20)
+    assert (edge.cell, edge.rounds.x) == (maps.cell_of(1000.0, 1360.0, box), 5)
+
+
+def test_spots_hold_one_ability_and_its_agent(spot_league: Connection) -> None:
+    found = by_ability(spot_league)
+    toxic = found["toxic-screen"][0]
+    assert (toxic.agent, toxic.side, toxic.players) == ("viper", "defender", ["T2"])
+    assert (toxic.rounds.x, toxic.rounds.n) == (20, 50)  # its own rounds, not the nanoswarm's
+    assert found["nanoswarm"][0].agent == "killjoy"
+
+
+def test_only_a_setup_can_be_their_habit(spot_league: Connection) -> None:
+    found = by_ability(spot_league)
+    nano, turret = found["nanoswarm"][0], found["turret"][0]
+    assert (nano.habit, nano.median_t) == (SpotHabit.theirs, 3.0)
+    assert (xn(nano.maps), xn(nano.early)) == ((5, 5), (45, 45))  # in every map; all at 3 s
+    assert (turret.habit, turret.median_t) == (SpotHabit.seen, 60.0)  # cast at 60 s: no setup
+    assert (xn(turret.maps), xn(turret.early)) == ((5, 5), (0, 50))
+
+
+def test_each_spot_keeps_its_centre_in_centimetres_for_the_export(spot_league: Connection) -> None:
+    p = spots.place(spot_league, "all", synthetic.MAP)
+    box = maps.boxes(spot_league)[synthetic.MAP]
+    cls = {"nanoswarm": "placeable", "turret": "placeable", "toxic-screen": "smoke"}
+    found = spots.side_spots(p, "T", Side.defender, box, cls)
+    assert ("nanoswarm", (1000.0, 1000.0)) in {(s.ability, c) for s, c in found}
+    assert all(s.cell == maps.cell_of(*c, box) for s, c in found)
+
+
+def test_the_ability_table_counts_the_team_rounds(spot_league: Connection) -> None:
+    out = spots.build(spot_league, "T", "all", synthetic.MAP)
+    assert out is not None
+    table = {(a.ability, a.agent): (a.cls, a.uses.x, a.rounds.x, a.rounds.n) for a in out.abilities}
+    assert table == {
+        ("nanoswarm", "killjoy"): ("placeable", 50, 50, 50),
+        ("turret", "killjoy"): ("placeable", 50, 50, 50),
+        ("toxic-screen", "viper"): ("smoke", 20, 20, 50),
+    }
+    assert [a.ability for a in out.abilities] == ["nanoswarm", "turret", "toxic-screen"]
+    assert {a.top_player for a in out.abilities} == {"T1", "T2"}
+
+
+def test_each_team_has_its_own_spots(spot_league: Connection) -> None:
+    out = spots.build(spot_league, "O1", "all", synthetic.MAP)
+    assert out is not None
+    # O1's densest cast is 3.49 m off: rounds 1-6 of both maps fall within 3.5 m of it
+    assert [(s.ability, s.rounds.x, s.rounds.n) for s in out.spots] == [("nanoswarm", 12, 20)]
+    o2 = spots.build(spot_league, "O2", "all", synthetic.MAP)
+    assert o2 is not None
+    # the orb spot is used in 3 rounds of one map: under the floor, left out
+    assert (o2.spots, [a.uses.x for a in o2.abilities]) == ([], [5])
+    assert spots.build(spot_league, "T", "all", "lotus") is None  # no box: the map has no position
+
+
+# a player with under 2 kept maps is not on the players answer, so never named
+def test_a_player_under_the_floor_is_not_named(
+    spot_league: Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(spots, "pools", lambda _conn: {})
+    spots.located.cache_clear()  # earlier tests cached the named answer
+    try:
+        out = spots.build(spot_league, "T", "all", synthetic.MAP)
+    finally:
+        spots.located.cache_clear()
+    assert out is not None
+    assert all(s.players == [] for s in out.spots)
+    assert {a.top_player for a in out.abilities} == {None}
