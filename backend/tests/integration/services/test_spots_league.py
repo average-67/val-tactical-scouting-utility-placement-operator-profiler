@@ -3,11 +3,13 @@
 
 from typing import TYPE_CHECKING
 
-from support import synthetic
+from support import build_db, synthetic
 from val_scout.schemas.enums import Side, SpotHabit
 from val_scout.services import maps, spots
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     import pytest
     from sqlalchemy import Connection
 
@@ -75,6 +77,30 @@ def test_the_ability_table_counts_the_team_rounds(spot_league: Connection) -> No
     }
     assert [a.ability for a in out.abilities] == ["nanoswarm", "turret", "toxic-screen"]
     assert {a.top_player for a in out.abilities} == {"T1", "T2"}
+
+
+def test_ability_round_counts_ignore_casts_without_a_decided_round(tmp_path: Path) -> None:
+    rows = synthetic.tables()
+    for row in rows["game_team"]:
+        row |= {"map": synthetic.MAP, "event": "Cup 2025"}
+    turret = next(c for c in rows["casts"] if c["team_id"] == "T" and c["ability"] == "turret")
+    rows["casts"].append(turret | {"round": 11})
+    engine = build_db.write(tmp_path / "build.duckdb", rows)
+    spots.located.cache_clear()
+    spots.place.cache_clear()
+    maps.boxes.cache_clear()
+    try:
+        with engine.connect() as conn:
+            out = spots.build(conn, "T", "all", synthetic.MAP)
+    finally:
+        engine.dispose()
+        spots.located.cache_clear()
+        spots.place.cache_clear()
+        maps.boxes.cache_clear()
+
+    assert out is not None
+    turret_row = next(a for a in out.abilities if a.ability == "turret")
+    assert (turret_row.rounds.x, turret_row.rounds.n) == (50, 50)
 
 
 def test_each_team_has_its_own_spots(spot_league: Connection) -> None:

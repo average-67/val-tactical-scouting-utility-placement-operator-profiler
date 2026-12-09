@@ -194,6 +194,7 @@ class Cast(NamedTuple):
     agent: str | None
     player: str | None
     cls: str
+    decided: bool = True
 
 
 class Base(NamedTuple):
@@ -217,14 +218,23 @@ def place(conn: Connection, window: str, map_name: str) -> Place:
     here = (k.c.window == window, k.c.map == map_name)
     cols = (c.game_id, c.round, c.t, c.player_id, c.side, c.ability, c.x, c.y, c.agent, c.slot)
     query = (
-        select(k.c.team_id, *cols)
+        select(k.c.team_id, *cols, tr.game_id.is_not(None))
         .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
+        .outerjoin(
+            team_round,
+            and_(
+                tr.game_id == c.game_id,
+                tr.round == c.round,
+                tr.team_id == c.team_id,
+            ),
+        )
         .where(*here)
         .order_by(c.game_id, c.round, c.t, c.player_id, c.ability, c.x, c.y)
     )
     handles = rows.handles(conn)
     found = [
-        Cast(*r[:-1], handles.get(r[4]), utility_class(r[6], r[-1])) for r in conn.execute(query)
+        Cast(*r[:-2], handles.get(r[4]), utility_class(r[6], r[-2]), r[-1])
+        for r in conn.execute(query)
     ]
     query = (
         select(lo.agent, lo.game_id, lo.round, lo.team_id, lo.side)
@@ -316,7 +326,9 @@ def _abilities(mine: list[Cast], rounds: int) -> list[AbilityRow]:
                 cls=max(c.cls for c in found),  # "ultimate" sorts after the other classes
                 uses=Rate(x=len(found), n=len(mine), unit=Unit.casts),
                 rounds=Rate(
-                    x=len({(c.game_id, c.round) for c in found}), n=rounds, unit=Unit.rounds
+                    x=len({(c.game_id, c.round) for c in found if c.decided}),
+                    n=rounds,
+                    unit=Unit.rounds,
                 ),
                 buy_phase=Rate(
                     x=sum(c.t is not None and c.t < 0 for c in found),
