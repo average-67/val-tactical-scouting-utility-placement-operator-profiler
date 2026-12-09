@@ -4,6 +4,10 @@ linter: jetbrains/qodana-python-community:2026.3
 profile:
   name: qodana.recommended
 exclude:
+  # false positives on this code: a return inside `with`, PEP 695 `type X = Literal[...]`, dataclass-style classes
+  - name: PyInconsistentReturnsInspection
+  - name: PyTypeHintsInspection
+  - name: PyClassHasNoInitInspection
   - name: All
     paths:
       - .agents
