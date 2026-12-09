@@ -1,0 +1,254 @@
+from functools import partial
+from typing import TYPE_CHECKING
+
+from fastapi import APIRouter, Response
+
+from val_scout.api.deps import (
+    Answers,
+    MapFilters,
+    MatchupFilters,
+    PlaceFilters,
+    WindowFilters,
+    problem,
+    reply,
+)
+from val_scout.core.errors import NotFound
+from val_scout.schemas.enums import ErrorCode, Feature
+from val_scout.schemas.habits import HabitsOut
+from val_scout.schemas.maps import MapLayer
+from val_scout.schemas.matchup import MatchupOut
+from val_scout.schemas.operator import OperatorOut
+from val_scout.schemas.operator_timing import OperatorTimingOut
+from val_scout.schemas.overview import OverviewOut
+from val_scout.schemas.players import PlayersOut
+from val_scout.schemas.sheet import SheetOut
+from val_scout.schemas.spots import SpotsOut
+from val_scout.schemas.veto import VetoOut
+from val_scout.services import matchup as matchup_service
+from val_scout.services import sheet as sheet_service
+
+if TYPE_CHECKING:
+    from val_scout.api.policy import Filters, Matchup
+    from val_scout.dao.answers import AnswerDao
+
+NOT_FOUND = problem(
+    404,
+    "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or "
+    "too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, "
+    "feature)",
+    ErrorCode.team_not_found,
+    ErrorCode.window_not_found,
+    ErrorCode.no_games_in_window,
+    ErrorCode.below_privacy_floor,
+)
+ERRORS = NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
+MAP_NOT_FOUND = problem(
+    404,
+    "unknown team, window or map; nothing stored for it",
+    ErrorCode.team_not_found,
+    ErrorCode.window_not_found,
+    ErrorCode.no_games_in_window,
+    ErrorCode.map_not_found,
+)
+MAP_ERRORS = MAP_NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
+PLACE_ERRORS = MAP_NOT_FOUND | problem(
+    422, "invalid input; no map", ErrorCode.invalid_request, ErrorCode.map_required
+)
+
+
+PAIR_ERRORS = NOT_FOUND | problem(
+    422,
+    "invalid input; no opponent; the opponent is the team or has no game in the window",
+    ErrorCode.invalid_request,
+    ErrorCode.invalid_opponent,
+)
+
+
+# the stored answer, or 404 when the export stored none for the key
+def stored(
+    answers: AnswerDao,
+    feature: Feature,
+    f: Filters | Matchup,
+    map_name: str | None = None,
+    opponent: str | None = None,
+) -> object:
+    found = answers.get(feature, team=f.team, window=f.window, map=map_name, opponent=opponent)
+    if found is None:
+        if answers.below_floor(
+            feature, team=f.team, window=f.window, map=map_name, opponent=opponent
+        ):
+            raise NotFound(
+                ErrorCode.below_privacy_floor, team=f.team, window=f.window, feature=feature
+            )
+        raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
+    return found
+
+
+# a stored answer that may be missing (no veto under 2 vetoed series)
+def optional(answers: AnswerDao, f: Matchup, feature: Feature, map_name: str | None) -> object:
+    return answers.get(feature, team=f.team, window=f.window, map=map_name)
+
+
+# the matchup put together from both teams' stored answers in the window and the pair's counters
+def _matchup(answers: AnswerDao, f: Matchup) -> MatchupOut:
+    def get(feature: Feature, team: str, opponent: str | None) -> object:
+        return answers.get(feature, team=team, window=f.window, opponent=opponent)
+
+    found = matchup_service.from_answers(get, f.team, f.opponent)
+    if found is None:
+        raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
+    return found
+
+
+def router() -> APIRouter:
+    api = APIRouter(prefix="/api/teams/{team}", tags=["team"])
+
+    @api.get(
+        "/players",
+        response_model=PlayersOut,
+        summary="Show a team's players and agent pools",
+        description="Decision: which players' comfort agents to expect on each map.\n\n"
+        "Up to 7 players, most maps first, each with their maps for the team and the agents they "
+        "played (x/n of their maps). A player counts only on a map of an event where they played "
+        "2+ maps.",
+        responses=ERRORS,
+    )
+    def players(f: WindowFilters, answers: Answers) -> Response:
+        return reply(PlayersOut.model_validate(stored(answers, Feature.players, f)))
+
+    @api.get(
+        "/veto",
+        response_model=VetoOut,
+        summary="Show a team's map bans and picks",
+        description="Decision: which three or four maps to prepare.\n\n"
+        "Per map how often the team banned, picked and first-banned it (x/n series), 'once X is "
+        "out, they pick Y' rules (history only), never one series' veto. Read from the recorded "
+        "veto steps. Within one event a team's top ban repeats; across events it "
+        "does not: an event window is the habit, a wider one history. Under 2 vetoed series in "
+        "the window: 404 (`below_privacy_floor` for one, `no_games_in_window` for none).",
+        responses=ERRORS,
+    )
+    def veto(f: WindowFilters, answers: Answers) -> Response:
+        return reply(VetoOut.model_validate(stored(answers, Feature.veto, f)))
+
+    @api.get(
+        "/habits",
+        response_model=HabitsOut,
+        summary="Show a team's habits against the league, marked repeats or history",
+        description="Decision: which tendencies to plan around and which are one-offs.\n\n"
+        "Per side: pace, trades and Operator rounds; on attack: rounds won after planting and "
+        "spacing at the plant; pistol rounds won (history only); with a map, the top comp. Each "
+        "with the team's x/n, every other team's x/n in the same window and map, and whether it "
+        "repeats in later games. What each counts: /api/reference.",
+        responses=MAP_ERRORS,
+    )
+    def habits(f: MapFilters, answers: Answers) -> Response:
+        return reply(HabitsOut.model_validate(stored(answers, Feature.habits, f, f.map)))
+
+    @api.get(
+        "/overview",
+        response_model=OverviewOut,
+        summary="Show a team's record and map pool",
+        description="Decision: how strong the team is and on which maps.\n\n"
+        "The series record (null under 2 series), maps and rounds won per map, and the maps and "
+        "rounds analysed: the sample behind every other answer in the window.",
+        responses=ERRORS,
+    )
+    def overview(f: WindowFilters, answers: Answers) -> Response:
+        return reply(OverviewOut.model_validate(stored(answers, Feature.overview, f)))
+
+    @api.get(
+        "/operator",
+        response_model=OperatorOut,
+        summary="Show how often a team holds the Operator, on which buys and who holds it",
+        description="Decision: whether to plan for their Operator, on which buys and maps.\n\n"
+        "A round counts when a player holds the Operator at the end of the buy phase (the "
+        "loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, "
+        "the main holder, maps where it changed hands, and the first duels its holders take "
+        "against every other team's in the window.",
+        responses=ERRORS,
+    )
+    def operator(f: WindowFilters, answers: Answers) -> Response:
+        return reply(OperatorOut.model_validate(stored(answers, Feature.operator, f)))
+
+    @api.get(
+        "/operator/timing",
+        response_model=OperatorTimingOut,
+        summary="Show where a team's Operator stands on a map, by time",
+        description="Decision: when to expect their Operator forward on defense.\n\n"
+        "Per time window of the round, whether defense holders stand forward (past the nearest "
+        "plant site toward the attackers) or held back, as x/n rounds; and the cells holders "
+        "stand in during the first 100 s (8+ positions per cell). History only: setups repeat "
+        "weakly. Map required.",
+        responses=PLACE_ERRORS,
+    )
+    def operator_timing(f: PlaceFilters, answers: Answers) -> Response:
+        found = stored(answers, Feature.operator_timing, f, f.map)
+        return reply(OperatorTimingOut.model_validate(found))
+
+    @api.get(
+        "/maps/utility",
+        response_model=MapLayer,
+        summary="Show where a team casts its utility on a map",
+        description="Decision: which areas their utility covers.\n\n"
+        'Cast positions (the caster\'s, not where the utility landed) as cells: columns "cell", '
+        '"side" and "ability" (indexes into names), "count"; cells with 8+ casts only. Map '
+        "required.",
+        responses=PLACE_ERRORS,
+    )
+    def maps_utility(f: PlaceFilters, answers: Answers) -> Response:
+        return reply(MapLayer.model_validate(stored(answers, Feature.maps_utility, f, f.map)))
+
+    @api.get(
+        "/spots",
+        response_model=SpotsOut,
+        summary="Show the places a team casts the same ability again and again",
+        description="Decision: what to clear and when.\n\n"
+        "A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one "
+        "side; its share is rounds with that cast of the team's rounds on the agent, beside "
+        "every other team's share in the same window, map and side. `habit` theirs marks a "
+        "setup our repeat test backs. Per side the 8 most used of each utility class, used in "
+        "2+ maps; with the team's ability table. Map required.",
+        responses=PLACE_ERRORS,
+    )
+    def spots(f: PlaceFilters, answers: Answers) -> Response:
+        return reply(SpotsOut.model_validate(stored(answers, Feature.spots, f, f.map)))
+
+    _pair_routes(api)
+    return api
+
+
+# the routes about one team and its next opponent
+def _pair_routes(api: APIRouter) -> None:
+    @api.get(
+        "/matchup",
+        response_model=MatchupOut,
+        summary="Compare a team with its next opponent before the series",
+        description="Decision: where the two teams differ and which of their defense spots our "
+        "attack already plays into.\n\n"
+        "Both teams' map records and Operator in the window, their habits side by side (all "
+        "maps), and per map the team's 3 most used defense spots with 8+ rounds behind them, "
+        "each with the abilities `opponent` cast within 8 m of it on attack. Opponent "
+        "required; it must have the window too.",
+        responses=PAIR_ERRORS,
+    )
+    def matchup(f: MatchupFilters, answers: Answers) -> Response:
+        return reply(_matchup(answers, f))
+
+    @api.get(
+        "/sheet",
+        response_model=SheetOut,
+        summary="Print the one-page sheet on a team against one opponent",
+        description="Decision: what to keep on the desk for each map of the series.\n\n"
+        "Per map of the predicted pool (the team's maps in the window, most played first, "
+        "without one it bans in most vetoed series): its veto shares, pistol and post-plant "
+        "rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before "
+        "20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, "
+        "spots and matchup answers on one page, nothing counted anew.",
+        responses=PAIR_ERRORS,
+    )
+    def sheet(f: MatchupFilters, answers: Answers) -> Response:
+        matchup = _matchup(answers, f)
+        overview = OverviewOut.model_validate(stored(answers, Feature.overview, f))
+        read = partial(optional, answers, f)
+        return reply(sheet_service.from_answers(read, overview, matchup))

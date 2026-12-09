@@ -1,0 +1,55 @@
+from typing import TYPE_CHECKING
+
+import pytest
+
+from support.client import client_of
+from val_scout.core.rules import EXPORT_VERSION
+from val_scout.dao.app_schema import metadata
+from val_scout.dao.build_store import write
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fastapi.testclient import TestClient
+
+
+@pytest.fixture(scope="module")
+def client(app_db: Path) -> TestClient:
+    return client_of(app_db)
+
+
+def test_same_answer_any_host(client: TestClient) -> None:
+    assert client.get("/api/health").json()["status"] == "ok"
+
+
+def test_health_gives_the_cut_counts_and_export(client: TestClient) -> None:
+    assert client.get("/api/health").json() == {
+        "status": "ok",
+        "data_cut": "Cup",  # an event label, never a date
+        "maps": 2,  # published units only
+        "teams": 2,
+        "export_version": str(EXPORT_VERSION),
+    }
+
+
+def test_an_empty_app_database_has_no_data(tmp_path: Path) -> None:
+    empty = tmp_path / "app.duckdb"
+    write({}, empty, metadata)
+    body = client_of(empty).get("/api/health").json()
+    assert body == {
+        "status": "no_data",
+        "data_cut": "",
+        "maps": 0,
+        "teams": 0,
+        "export_version": "",
+    }
+
+
+def test_a_missing_reference_is_a_clear_404(tmp_path: Path) -> None:
+    empty = tmp_path / "app.duckdb"
+    write({}, empty, metadata)
+    r = client_of(empty).get("/api/reference")
+    assert (r.status_code, r.json()) == (
+        404,
+        {"code": "not_found", "params": {"path": "/api/reference"}},
+    )

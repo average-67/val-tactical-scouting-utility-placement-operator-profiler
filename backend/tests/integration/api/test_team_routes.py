@@ -1,0 +1,133 @@
+import shutil
+from typing import TYPE_CHECKING
+
+import duckdb
+import pytest
+
+from support.client import client_of
+from val_scout.schemas.enums import Feature, HabitKey
+from val_scout.schemas.matchup import MatchupOut
+from val_scout.schemas.overview import OverviewOut
+from val_scout.services import sheet as sheet_service
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fastapi.testclient import TestClient
+
+T = "/api/teams/alpha"
+
+
+@pytest.fixture(scope="module")
+def local(app_db: Path) -> TestClient:
+    return client_of(app_db)
+
+
+def test_each_feature_answers_in_every_window(local: TestClient) -> None:
+    for feature in ("players", "overview", "habits"):
+        for window in ("all", "2025", "cup"):
+            assert local.get(f"{T}/{feature}", params={"window": window}).status_code == 200
+
+
+def test_the_answers_count_only_kept_maps(local: TestClient) -> None:
+    overview = local.get(f"{T}/overview").json()
+    assert (overview["maps_played"], [m["map"] for m in overview["maps"]]) == (2, ["lotus"])
+    assert overview["record"]["n"] == 2  # two series of one map each
+    players = local.get(f"{T}/players").json()["players"]
+    assert [(p["name"], p["maps"]["x"], p["maps"]["n"]) for p in players] == [("one", 2, 2)]
+    habits = local.get(f"{T}/habits", params={"map": "lotus"}).json()["habits"]
+    assert habits[-1]["key"] == "comp"
+    assert "comp" not in {h["key"] for h in local.get(f"{T}/habits").json()["habits"]}
+
+
+def test_nothing_stored_is_404_no_games_in_window(local: TestClient) -> None:
+    r = local.get(f"{T}/veto")  # no veto in the fixture
+    assert (r.status_code, r.json()["code"]) == (404, "no_games_in_window")
+    # Ascent is a unit of one map: nothing of it is stored, so it is no map of the app
+    assert local.get(f"{T}/habits?map=ascent").status_code == 404
+    assert local.get(f"{T}/overview?window=nope").json()["code"] == "window_not_found"
+    unknown = local.get(f"{T}/habits?map=atlantis")
+    assert (unknown.status_code, unknown.json()["code"]) == (404, "map_not_found")
+
+
+# the export's marker row tells a veto the floor left out from a team without one
+def test_a_floored_answer_is_404_below_privacy_floor(app_db: Path, tmp_path: Path) -> None:
+    copy = tmp_path / "app.duckdb"
+    shutil.copy(app_db, copy)
+    con = duckdb.connect(str(copy))
+    con.execute("INSERT INTO suppressed VALUES ('veto', 'alpha', 'all', '', '')")
+    con.close()
+    floored = client_of(copy).get(f"{T}/veto", params={"window": "all"})
+    assert (floored.status_code, floored.json()["code"]) == (404, "below_privacy_floor")
+    assert floored.json()["params"] == {"team": "alpha", "window": "all", "feature": "veto"}
+    none = client_of(copy).get(f"{T}/veto", params={"window": "cup"})
+    assert (none.status_code, none.json()["code"]) == (404, "no_games_in_window")
+
+
+# both teams' sides and habits come from their own stored answers; the pair stores only counters
+def test_matchup_is_composed_per_pair_and_window(local: TestClient) -> None:
+    for window in (None, "all", "cup"):
+        params = {"opponent": "beta"} | ({"window": window} if window else {})
+        out = local.get(f"{T}/matchup", params=params).json()
+        other = local.get("/api/teams/beta/matchup", params=params | {"opponent": "alpha"}).json()
+        assert (out["team"], out["opponent"]) == (other["opponent"], other["team"]), window
+        assert [(h["team"], h["opponent"]) for h in out["habits"]] == [
+            (h["opponent"], h["team"]) for h in other["habits"]
+        ]
+    overview = local.get(f"{T}/overview").json()
+    assert (
+        out["team"]["maps"] == local.get(f"{T}/overview", params={"window": "cup"}).json()["maps"]
+    )
+    assert overview["maps"]  # the default window has maps too
+
+
+# the sheet is the stored overview, veto, Operator, habits, spots and matchup answers put together
+def test_sheet_uses_only_answers(local: TestClient) -> None:
+    params = {"opponent": "beta", "window": "cup"}
+    sheet = local.get(f"{T}/sheet", params=params).json()
+
+    def read(feature: Feature, map_name: str | None) -> object:
+        path = {Feature.maps_utility: "maps/utility"}.get(feature, feature.value)
+        query = {"window": "cup"} | ({"map": map_name} if map_name else {})
+        r = local.get(f"{T}/{path}", params=query)
+        return r.json() if r.status_code == 200 else None
+
+    composed = sheet_service.from_answers(
+        read,
+        OverviewOut.model_validate(local.get(f"{T}/overview", params={"window": "cup"}).json()),
+        MatchupOut.model_validate(local.get(f"{T}/matchup", params=params).json()),
+    )
+    assert sheet == composed.model_dump(mode="json")
+    assert [m["map"] for m in sheet["maps"]] == ["lotus"]
+
+
+@pytest.mark.parametrize(
+    ("params", "code"), [({}, "invalid_request"), ({"opponent": "alpha"}, "invalid_opponent")]
+)
+def test_matchup_needs_another_team(local: TestClient, params: dict, code: str) -> None:
+    for path in ("matchup", "sheet"):
+        r = local.get(f"{T}/{path}", params=params)
+        assert (r.status_code, r.json()["code"]) == (422, code)
+
+
+def test_reference_has_habit_codes(local: TestClient) -> None:
+    out = local.get("/api/reference").json()
+    assert [n["key"] for n in out["habit_notes"]] == list(HabitKey)
+    repeats = {n["key"]: n["repeats"] for n in out["habit_notes"]}
+    habits = local.get(f"{T}/habits", params={"map": "lotus"}).json()["habits"]
+    assert all(h["repeats"] == repeats[h["key"]] for h in habits)
+    assert out["outline_labels"] == ["attacker_spawn", "defender_spawn", "plant_site"]
+    held = out["buy_league"]["held"]
+    assert (held["x"], held["n"]) == (out["buy_league"]["won_with"]["n"], 4)
+
+
+def test_outline_names_its_places(local: TestClient) -> None:
+    out = local.get("/api/maps/lotus/outline").json()
+    assert out["callout_grid"] == 20
+    assert [c["name"] for c in out["callouts"]] == [
+        "Attacker spawn",
+        "Defender spawn",
+        "North site",
+        "Middle site",
+        "South site",
+    ]

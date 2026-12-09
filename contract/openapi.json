@@ -1,11 +1,4182 @@
 {
   "components": {
-    "schemas": {}
+    "schemas": {
+      "AbilityRow": {
+        "description": "One ability's use by the team on the map.",
+        "properties": {
+          "ability": {
+            "description": "Ability name.",
+            "title": "Ability",
+            "type": "string"
+          },
+          "agent": {
+            "description": "Agent who cast it.",
+            "title": "Agent",
+            "type": "string"
+          },
+          "buy_phase": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = casts during the buy phase; n = casts of it."
+          },
+          "cls": {
+            "description": "Utility class: placeable | recon | smoke | stall | flash | ultimate | other.",
+            "title": "Cls",
+            "type": "string"
+          },
+          "median_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median seconds after the buy phase of its live-round casts; null when those come from under 2 maps.",
+            "title": "Median T"
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds with a cast; n = the team's rounds on the map."
+          },
+          "timed": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "The sample behind `median_t`: x = casts after the buy phase; n = casts of it."
+          },
+          "top_player": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Handle who cast it most (ties by handle).",
+            "title": "Top Player"
+          },
+          "uses": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = casts of the ability, buy phase included; n = all the team's casts on the map."
+          }
+        },
+        "required": [
+          "ability",
+          "agent",
+          "cls",
+          "uses",
+          "rounds",
+          "buy_phase",
+          "median_t",
+          "timed",
+          "top_player"
+        ],
+        "title": "AbilityRow",
+        "type": "object"
+      },
+      "AgentRate": {
+        "description": "One agent of a player's pool in the window.",
+        "properties": {
+          "agent": {
+            "description": "Agent name.",
+            "title": "Agent",
+            "type": "string"
+          },
+          "maps": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = the player's maps on it; n = the player's maps."
+          }
+        },
+        "required": [
+          "agent",
+          "maps"
+        ],
+        "title": "AgentRate",
+        "type": "object"
+      },
+      "BuyKind": {
+        "enum": [
+          "pistol",
+          "eco",
+          "half",
+          "full"
+        ],
+        "title": "BuyKind",
+        "type": "string"
+      },
+      "BuyLeague": {
+        "description": "The Operator across every team, all kept maps.",
+        "properties": {
+          "held": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds with an Operator held; n = rounds."
+          },
+          "won_with": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds won; n = rounds with an Operator held."
+          },
+          "won_without": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds won; n = rounds without one."
+          }
+        },
+        "required": [
+          "held",
+          "won_with",
+          "won_without"
+        ],
+        "title": "BuyLeague",
+        "type": "object"
+      },
+      "BySide": {
+        "description": "One rate per side.",
+        "properties": {
+          "attacker": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "On attack."
+          },
+          "defender": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "On defense."
+          }
+        },
+        "required": [
+          "attacker",
+          "defender"
+        ],
+        "title": "BySide",
+        "type": "object"
+      },
+      "CalloutEntry": {
+        "description": "Our own plain name for a place on the map, as one cell of the layer frame.",
+        "properties": {
+          "cell": {
+            "description": "row * grid + col on the 0..1 frame of the outline box, the frame of `Spot.cell`; a higher row is further up as the outline is drawn.",
+            "title": "Cell",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Plain English name, e.g. 'West site'; not from Riot's materials.",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "cell"
+        ],
+        "title": "CalloutEntry",
+        "type": "object"
+      },
+      "Chip": {
+        "description": "The tag of one figure on the map's page: whether it repeats.",
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/HabitKey",
+            "description": "The figure it tags: pistol, post_plant or comp."
+          },
+          "repeats": {
+            "description": "True: the habit test showed it carries to later games; false: history only.",
+            "title": "Repeats",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "field",
+          "repeats"
+        ],
+        "title": "Chip",
+        "type": "object"
+      },
+      "Counter": {
+        "description": "One of `team`'s defense spots with `opponent`'s own attack casts near it.",
+        "properties": {
+          "ability": {
+            "description": "The ability `team` casts there.",
+            "title": "Ability",
+            "type": "string"
+          },
+          "hit": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = `team`'s defense rounds with the ability cast within 3.5 m of the spot; n = their defense rounds on its agent. Only n >= 8."
+          },
+          "map": {
+            "description": "Map name; `spot_cell` is on its outline frame.",
+            "title": "Map",
+            "type": "string"
+          },
+          "near": {
+            "description": "Up to 3 abilities `opponent` cast 8+ times within 8 m of it on attack, most first (ties by name); empty when none.",
+            "items": {
+              "$ref": "#/components/schemas/NearCast"
+            },
+            "title": "Near",
+            "type": "array"
+          },
+          "spot_cell": {
+            "description": "Cell of the spot's centre: row * grid + col (`/spots` grid) on the map outline's 0..1 frame.",
+            "title": "Spot Cell",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "map",
+          "spot_cell",
+          "ability",
+          "near",
+          "hit"
+        ],
+        "title": "Counter",
+        "type": "object"
+      },
+      "ErrorCode": {
+        "enum": [
+          "team_not_found",
+          "window_not_found",
+          "no_games_in_window",
+          "below_privacy_floor",
+          "map_not_found",
+          "invalid_opponent",
+          "invalid_request",
+          "map_required",
+          "not_found",
+          "method_not_allowed",
+          "rate_limited",
+          "unauthorized"
+        ],
+        "title": "ErrorCode",
+        "type": "string"
+      },
+      "ErrorOut": {
+        "description": "An error answer: a stable code and the values to put in its message; the client words it.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode",
+            "description": "What went wrong, as a stable code."
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "description": "Values for the message: the unknown team, the step, the field. Never the whole input.",
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "params"
+        ],
+        "title": "ErrorOut",
+        "type": "object"
+      },
+      "FilterEntry": {
+        "description": "One value a filter can take, with the games behind it.",
+        "properties": {
+          "games": {
+            "description": "the team's maps with this value: 2 or more",
+            "title": "Games",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "agent | player",
+            "title": "Kind",
+            "type": "string"
+          },
+          "value": {
+            "description": "send it back as the query parameter named by `kind`",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "value",
+          "games"
+        ],
+        "title": "FilterEntry",
+        "type": "object"
+      },
+      "Filters": {
+        "description": "The values the team's filters can take, with the games behind each.",
+        "examples": [
+          {
+            "values": [
+              {
+                "games": 12,
+                "kind": "agent",
+                "value": "omen"
+              }
+            ],
+            "windows": [
+              {
+                "games": 30,
+                "value": "all"
+              },
+              {
+                "games": 30,
+                "value": "2025"
+              },
+              {
+                "games": 9,
+                "value": "example-event-2025"
+              }
+            ]
+          }
+        ],
+        "properties": {
+          "values": {
+            "description": "patch, comp, agent and player values, by kind then most maps",
+            "items": {
+              "$ref": "#/components/schemas/FilterEntry"
+            },
+            "title": "Values",
+            "type": "array"
+          },
+          "windows": {
+            "description": "the valid `window` values, most maps first",
+            "items": {
+              "$ref": "#/components/schemas/WindowEntry"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "values",
+          "windows"
+        ],
+        "title": "Filters",
+        "type": "object"
+      },
+      "Habit": {
+        "description": "One habit of the team with the league figure beside it, and whether it repeats.",
+        "properties": {
+          "comp": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "comp only: the five agents of the team's top comp; null otherwise or with no comp.",
+            "title": "Comp"
+          },
+          "key": {
+            "$ref": "#/components/schemas/HabitKey",
+            "description": "The habit; pace, trade and operator come once per side. What each counts and the test behind `repeats`: /api/reference."
+          },
+          "league": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "The same count over every other team in the same window and map."
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "The team's count, in the unit given."
+          },
+          "repeats": {
+            "description": "True: a split-half test showed it carries to later games (a tendency); false: history only, never a forecast.",
+            "title": "Repeats",
+            "type": "boolean"
+          },
+          "seen": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = the team's maps where the habit happened at least once (its count above 0); n = its maps with a sample; comp: maps on the top comp of its maps."
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side it is counted on; null for both."
+          }
+        },
+        "required": [
+          "key",
+          "side",
+          "rate",
+          "league",
+          "seen",
+          "repeats",
+          "comp"
+        ],
+        "title": "Habit",
+        "type": "object"
+      },
+      "HabitDiff": {
+        "description": "One habit counted for both teams on all maps, side by side.",
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/HabitKey",
+            "description": "The habit; what it counts: /api/reference."
+          },
+          "opponent": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "`opponent`'s count, in the same unit."
+          },
+          "repeats": {
+            "description": "True: it carries to later games (a tendency); false: history only.",
+            "title": "Repeats",
+            "type": "boolean"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side it is counted on; null for both."
+          },
+          "team": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "`team`'s count, in the unit given."
+          }
+        },
+        "required": [
+          "key",
+          "side",
+          "team",
+          "opponent",
+          "repeats"
+        ],
+        "title": "HabitDiff",
+        "type": "object"
+      },
+      "HabitKey": {
+        "enum": [
+          "pace",
+          "trade",
+          "operator",
+          "post_plant",
+          "spacing",
+          "pistol",
+          "comp"
+        ],
+        "title": "HabitKey",
+        "type": "string"
+      },
+      "HabitNote": {
+        "description": "What the repeat test showed for one habit (docs/decisions.md, section 5).",
+        "properties": {
+          "correlation_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The highest measured; equal to the low when one test ran.",
+            "title": "Correlation High"
+          },
+          "correlation_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rank correlation of team values, earlier against later games: the lowest measured; null when the test was not a correlation.",
+            "title": "Correlation Low"
+          },
+          "key": {
+            "$ref": "#/components/schemas/HabitKey",
+            "description": "The habit, as in /habits."
+          },
+          "maps": {
+            "description": "Valid maps in the whole dataset the test ran on (a research value fixed when the test ran, not a count in the requested window).",
+            "title": "Maps",
+            "type": "integer"
+          },
+          "repeats": {
+            "description": "True: a team's earlier games predict its later ones; false: history only.",
+            "title": "Repeats",
+            "type": "boolean"
+          },
+          "teams": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Teams in the test (research value); null when it was not recorded.",
+            "title": "Teams"
+          }
+        },
+        "required": [
+          "key",
+          "repeats",
+          "maps",
+          "teams",
+          "correlation_low",
+          "correlation_high"
+        ],
+        "title": "HabitNote",
+        "type": "object"
+      },
+      "HabitsOut": {
+        "description": "The team's habits on one map, or on all maps, in the window.",
+        "properties": {
+          "habits": {
+            "description": "pace, trade and operator on attack, then on defense; post_plant and spacing (attack); pistol; comp with a map.",
+            "items": {
+              "$ref": "#/components/schemas/Habit"
+            },
+            "title": "Habits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "habits"
+        ],
+        "title": "HabitsOut",
+        "type": "object"
+      },
+      "HealthOut": {
+        "description": "Whether the API has data, up to which event, over how much, and from which export.",
+        "examples": [
+          {
+            "data_cut": "Game Changers NA - Split 2 2026",
+            "export_version": "7",
+            "maps": 1881,
+            "status": "ok",
+            "teams": 146
+          }
+        ],
+        "properties": {
+          "data_cut": {
+            "description": "the latest event in the data, a window label (never a date): every answer counts games up to it; \"\" with no data",
+            "title": "Data Cut",
+            "type": "string"
+          },
+          "export_version": {
+            "description": "the shape of the app database the export wrote; \"\" with no data",
+            "title": "Export Version",
+            "type": "string"
+          },
+          "maps": {
+            "description": "maps in published units (a team on a map in an event with 2+ maps)",
+            "title": "Maps",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/HealthStatus",
+            "description": "\"ok\" when the app database holds an export, \"no_data\" when it holds none"
+          },
+          "teams": {
+            "description": "teams with a published unit",
+            "title": "Teams",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "data_cut",
+          "maps",
+          "teams",
+          "export_version"
+        ],
+        "title": "HealthOut",
+        "type": "object"
+      },
+      "HealthStatus": {
+        "enum": [
+          "ok",
+          "no_data"
+        ],
+        "title": "HealthStatus",
+        "type": "string"
+      },
+      "LabelEntry": {
+        "description": "A named place on a map outline with the samples behind it.",
+        "properties": {
+          "label": {
+            "$ref": "#/components/schemas/OutlineLabel",
+            "description": "Which place it is; the client words it."
+          },
+          "n": {
+            "description": "samples behind it: buy-phase casts for a spawn, plants for a plant site",
+            "title": "N",
+            "type": "integer"
+          },
+          "x": {
+            "description": "map x in centimetres: the centre of a 500 cm cell",
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "description": "map y in centimetres: the centre of a 500 cm cell",
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "x",
+          "y",
+          "n"
+        ],
+        "title": "LabelEntry",
+        "type": "object"
+      },
+      "MapHold": {
+        "description": "How often the team holds the Operator on one map.",
+        "properties": {
+          "hold": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds with an Operator held; n = the team's rounds."
+          },
+          "map": {
+            "description": "Map name.",
+            "title": "Map",
+            "type": "string"
+          }
+        },
+        "required": [
+          "map",
+          "hold"
+        ],
+        "title": "MapHold",
+        "type": "object"
+      },
+      "MapLayer": {
+        "description": "Spots on the map image as rows of integer columns; string columns index a name table.",
+        "properties": {
+          "columns": {
+            "description": "Column names; the first is \"cell\", the last is \"count\".",
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "grid": {
+            "description": "Cells per side; cell = row * grid + col on the 0..1 frame of the map image.",
+            "title": "Grid",
+            "type": "integer"
+          },
+          "names": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "description": "For each index column, the string table its integers point into.",
+            "title": "Names",
+            "type": "object"
+          },
+          "rows": {
+            "description": "One row per spot group, one integer per column.",
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "grid",
+          "columns",
+          "rows",
+          "names"
+        ],
+        "title": "MapLayer",
+        "type": "object"
+      },
+      "MapRecord": {
+        "description": "The team's record on one map in the window.",
+        "properties": {
+          "map": {
+            "description": "Map name.",
+            "title": "Map",
+            "type": "string"
+          },
+          "maps": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = maps won; n = maps played."
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds won; n = rounds played."
+          }
+        },
+        "required": [
+          "map",
+          "maps",
+          "rounds"
+        ],
+        "title": "MapRecord",
+        "type": "object"
+      },
+      "MatchupOut": {
+        "description": "One team against the next opponent in the window: maps, habits, Operator, counters.",
+        "properties": {
+          "counters": {
+            "description": "Per map of `team`, its 3 most used defense spots with n >= 8 (most rounds first, ties by cell and ability).",
+            "items": {
+              "$ref": "#/components/schemas/Counter"
+            },
+            "title": "Counters",
+            "type": "array"
+          },
+          "habits": {
+            "description": "pace, trade and operator per side; post_plant and spacing (attack); pistol.",
+            "items": {
+              "$ref": "#/components/schemas/HabitDiff"
+            },
+            "title": "Habits",
+            "type": "array"
+          },
+          "opponent": {
+            "$ref": "#/components/schemas/MatchupSide",
+            "description": "The opponent (usually our own team)."
+          },
+          "team": {
+            "$ref": "#/components/schemas/MatchupSide",
+            "description": "The team scouted."
+          }
+        },
+        "required": [
+          "team",
+          "opponent",
+          "habits",
+          "counters"
+        ],
+        "title": "MatchupOut",
+        "type": "object"
+      },
+      "MatchupSide": {
+        "description": "One team of the matchup: its maps and its Operator in the window.",
+        "properties": {
+          "maps": {
+            "description": "One per map, most played first (ties by name).",
+            "items": {
+              "$ref": "#/components/schemas/MapRecord"
+            },
+            "title": "Maps",
+            "type": "array"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OperatorSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the team has no rounds."
+          }
+        },
+        "required": [
+          "maps",
+          "operator"
+        ],
+        "title": "MatchupSide",
+        "type": "object"
+      },
+      "NearCast": {
+        "description": "One ability the opponent cast near a spot on attack.",
+        "properties": {
+          "ability": {
+            "description": "Ability name.",
+            "title": "Ability",
+            "type": "string"
+          },
+          "count": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = casts within 8 m of the spot on attack on the map, only 8 or more; n = all the opponent's casts of the ability on attack on the map."
+          }
+        },
+        "required": [
+          "ability",
+          "count"
+        ],
+        "title": "NearCast",
+        "type": "object"
+      },
+      "OperatorOut": {
+        "description": "The team's Operator in the window: how often, on which buys, who holds it, and duels.",
+        "properties": {
+          "by_buy": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Rate"
+            },
+            "description": "Per buy: x = rounds with an Operator held; n = the team's rounds with that buy.",
+            "propertyNames": {
+              "$ref": "#/components/schemas/BuyKind"
+            },
+            "title": "By Buy",
+            "type": "object"
+          },
+          "by_map": {
+            "description": "Per map, most rounds first (ties by map).",
+            "items": {
+              "$ref": "#/components/schemas/MapHold"
+            },
+            "title": "By Map",
+            "type": "array"
+          },
+          "changes_hands": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = maps where more than one player held it; n = maps where anyone did. 0/0 under 2 maps."
+          },
+          "hold": {
+            "$ref": "#/components/schemas/BySide",
+            "description": "x = rounds where a player held an Operator at the end of the buy phase; n = the team's rounds on that side."
+          },
+          "league_opening_duels": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "The same over every other team in the window."
+          },
+          "main_holder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Handle of the player who held it in most rounds (ties by handle); null when nobody did.",
+            "title": "Main Holder"
+          },
+          "opening_duels": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = first kills of the round made by a holder; n = rounds whose first kill a holder made or took (any weapon)."
+          },
+          "won_with": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds won; n = rounds with an Operator held."
+          },
+          "won_without": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds won; n = rounds without one."
+          }
+        },
+        "required": [
+          "hold",
+          "by_buy",
+          "main_holder",
+          "changes_hands",
+          "won_with",
+          "won_without",
+          "opening_duels",
+          "league_opening_duels",
+          "by_map"
+        ],
+        "title": "OperatorOut",
+        "type": "object"
+      },
+      "OperatorSummary": {
+        "description": "How often the team holds the Operator, and who holds it most.",
+        "properties": {
+          "hold": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "x = rounds where a player held an Operator at the end of the buy phase; n = the team's rounds (both sides); null when the team has no rounds there."
+          },
+          "main_holder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Handle of the player who held it in most rounds of the window (ties by handle); null when nobody did.",
+            "title": "Main Holder"
+          }
+        },
+        "required": [
+          "hold",
+          "main_holder"
+        ],
+        "title": "OperatorSummary",
+        "type": "object"
+      },
+      "OperatorTimingOut": {
+        "description": "The team's Operator holders on one map in the window: stance by time and where they stand.",
+        "properties": {
+          "layer": {
+            "$ref": "#/components/schemas/MapLayer",
+            "description": "Holder positions (one a second per holder, first 100 s): columns \"cell\", \"side\" (index into names.side), \"count\"; cells with 8+ positions only."
+          },
+          "windows": {
+            "description": "0-20, 20-40, 40-60 and 60-100 s, in order.",
+            "items": {
+              "$ref": "#/components/schemas/TimingWindow"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "windows",
+          "layer"
+        ],
+        "title": "OperatorTimingOut",
+        "type": "object"
+      },
+      "OutlineLabel": {
+        "enum": [
+          "attacker_spawn",
+          "defender_spawn",
+          "plant_site"
+        ],
+        "title": "OutlineLabel",
+        "type": "string"
+      },
+      "OutlineOut": {
+        "description": "A map's walkable area as counted grid cells and place labels.",
+        "examples": [
+          {
+            "bins": 96,
+            "cells": [
+              [
+                40,
+                51,
+                37
+              ],
+              [
+                41,
+                51,
+                12
+              ]
+            ],
+            "labels": [
+              {
+                "label": "plant_site",
+                "n": 120,
+                "x": 6750.0,
+                "y": -7250.0
+              }
+            ],
+            "map": "ascent",
+            "x0": -1200.0,
+            "x1": 9800.0,
+            "y0": -11500.0,
+            "y1": 2100.0
+          }
+        ],
+        "properties": {
+          "bins": {
+            "description": "cells per side of the square grid (96; 0 for an empty map)",
+            "title": "Bins",
+            "type": "integer"
+          },
+          "callout_grid": {
+            "description": "cells per side of the frame `callouts[].cell` is in",
+            "title": "Callout Grid",
+            "type": "integer"
+          },
+          "callouts": {
+            "description": "Our own names for the spawns and plant sites, spawns first; empty for a map we have not named. A place by where it lies, not a landing spot.",
+            "items": {
+              "$ref": "#/components/schemas/CalloutEntry"
+            },
+            "title": "Callouts",
+            "type": "array"
+          },
+          "cells": {
+            "description": "[i, j, n]: column i (along x) and row j (along y), 0 to bins - 1, and n positions in that cell; cell i spans x0 + i * (x1 - x0 + 1) / bins onward; only cells with n >= 8 are listed",
+            "items": {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "labels": {
+            "description": "spawns and plant sites, sorted by label, x, y",
+            "items": {
+              "$ref": "#/components/schemas/LabelEntry"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "map": {
+            "description": "map name, as listed by /api/maps",
+            "title": "Map",
+            "type": "string"
+          },
+          "x0": {
+            "description": "left edge of the grid box, centimetres",
+            "title": "X0",
+            "type": "number"
+          },
+          "x1": {
+            "description": "right edge of the grid box, centimetres",
+            "title": "X1",
+            "type": "number"
+          },
+          "y0": {
+            "description": "bottom edge of the grid box, centimetres",
+            "title": "Y0",
+            "type": "number"
+          },
+          "y1": {
+            "description": "top edge of the grid box, centimetres",
+            "title": "Y1",
+            "type": "number"
+          }
+        },
+        "required": [
+          "map",
+          "bins",
+          "x0",
+          "x1",
+          "y0",
+          "y1",
+          "cells",
+          "labels",
+          "callout_grid",
+          "callouts"
+        ],
+        "title": "OutlineOut",
+        "type": "object"
+      },
+      "OverviewOut": {
+        "description": "The team's record and map pool in the window, with the sample behind them.",
+        "properties": {
+          "maps": {
+            "description": "One per map, most played first (ties by name).",
+            "items": {
+              "$ref": "#/components/schemas/MapRecord"
+            },
+            "title": "Maps",
+            "type": "array"
+          },
+          "maps_played": {
+            "description": "Maps analysed in the window.",
+            "title": "Maps Played",
+            "type": "integer"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "x = series won; n = series played; hidden when under 2 series; null without a series."
+          },
+          "rounds": {
+            "description": "Rounds analysed in the window.",
+            "title": "Rounds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "record",
+          "maps",
+          "rounds",
+          "maps_played"
+        ],
+        "title": "OverviewOut",
+        "type": "object"
+      },
+      "Player": {
+        "description": "One player of the team with their agent pool in the window.",
+        "properties": {
+          "agents": {
+            "description": "Most maps first (ties by name).",
+            "items": {
+              "$ref": "#/components/schemas/AgentRate"
+            },
+            "title": "Agents",
+            "type": "array"
+          },
+          "maps": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = the player's maps for the team; n = the team's maps."
+          },
+          "name": {
+            "description": "Player handle, the `player` filter value.",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "maps",
+          "agents"
+        ],
+        "title": "Player",
+        "type": "object"
+      },
+      "PlayersOut": {
+        "description": "The team's players in the window: those with 2+ maps on one map of one event.",
+        "properties": {
+          "players": {
+            "description": "Up to 7, most maps first (ties by name).",
+            "items": {
+              "$ref": "#/components/schemas/Player"
+            },
+            "title": "Players",
+            "type": "array"
+          }
+        },
+        "required": [
+          "players"
+        ],
+        "title": "PlayersOut",
+        "type": "object"
+      },
+      "Rate": {
+        "description": "x of n <unit>; low/high = 95% Wilson range of x/n; thin when n < 8.",
+        "examples": [
+          {
+            "high": 0.781,
+            "low": 0.387,
+            "n": 20,
+            "thin": false,
+            "unit": "rounds",
+            "x": 12
+          }
+        ],
+        "properties": {
+          "hidden": {
+            "default": false,
+            "description": "True when the privacy floor removed this count: there was data, too little to publish. x and n are then 0.",
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "High end of the 95% Wilson range of x/n, 0..1, 3 decimals; null when n is 0.",
+            "readOnly": true,
+            "title": "High"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Low end of the 95% Wilson range of x/n, 0..1, 3 decimals; null when n is 0.",
+            "readOnly": true,
+            "title": "Low"
+          },
+          "n": {
+            "description": "Chances: the denominator and sample size; 0 when there was none.",
+            "title": "N",
+            "type": "integer"
+          },
+          "thin": {
+            "description": "True when n < 8: too few chances; show the count, no verdict.",
+            "readOnly": true,
+            "title": "Thin",
+            "type": "boolean"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit",
+            "description": "What x and n count, plural, e.g. rounds or maps."
+          },
+          "x": {
+            "description": "Events counted: the numerator, 0 <= x <= n.",
+            "title": "X",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "x",
+          "n",
+          "unit",
+          "low",
+          "high",
+          "thin"
+        ],
+        "title": "Rate",
+        "type": "object"
+      },
+      "ReferenceOut": {
+        "description": "League-wide reference: the habit tests, the Operator league figure, the outline labels.",
+        "properties": {
+          "buy_league": {
+            "$ref": "#/components/schemas/BuyLeague",
+            "description": "The league figure behind the Operator answers."
+          },
+          "habit_notes": {
+            "description": "One per habit key.",
+            "items": {
+              "$ref": "#/components/schemas/HabitNote"
+            },
+            "title": "Habit Notes",
+            "type": "array"
+          },
+          "outline_labels": {
+            "description": "The label codes of /api/maps/{map_name}/outline; the client words them.",
+            "items": {
+              "$ref": "#/components/schemas/OutlineLabel"
+            },
+            "title": "Outline Labels",
+            "type": "array"
+          }
+        },
+        "required": [
+          "habit_notes",
+          "buy_league",
+          "outline_labels"
+        ],
+        "title": "ReferenceOut",
+        "type": "object"
+      },
+      "SheetMap": {
+        "description": "One map of the predicted pool, on one page.",
+        "properties": {
+          "chips": {
+            "description": "One tag per figure above (pistol, post_plant, comp), the same words as `Habit.repeats`, so a page prints without the habits answer.",
+            "items": {
+              "$ref": "#/components/schemas/Chip"
+            },
+            "title": "Chips",
+            "type": "array"
+          },
+          "comp": {
+            "description": "The five agents of the team's top comp; empty if none.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Comp",
+            "type": "array"
+          },
+          "counters": {
+            "description": "Up to 3 defense spots with our casts near them.",
+            "items": {
+              "$ref": "#/components/schemas/Counter"
+            },
+            "title": "Counters",
+            "type": "array"
+          },
+          "defaults": {
+            "description": "Up to 3 setups: spots with most casts before 20 s, most rounds first.",
+            "items": {
+              "$ref": "#/components/schemas/Spot"
+            },
+            "title": "Defaults",
+            "type": "array"
+          },
+          "map": {
+            "description": "Map name.",
+            "title": "Map",
+            "type": "string"
+          },
+          "operator": {
+            "$ref": "#/components/schemas/OperatorSummary",
+            "description": "Rounds with an Operator held on this map; the main holder of the window."
+          },
+          "pistol": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = pistol rounds won; n = pistol rounds (history only)."
+          },
+          "post_plant": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = attack rounds won after planting; n = plants."
+          },
+          "veto": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VetoMap"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How often the team bans and picks it; null under 2 vetoed series."
+          }
+        },
+        "required": [
+          "map",
+          "veto",
+          "pistol",
+          "post_plant",
+          "chips",
+          "comp",
+          "operator",
+          "defaults",
+          "counters"
+        ],
+        "title": "SheetMap",
+        "type": "object"
+      },
+      "SheetOut": {
+        "description": "The one-page sheet on a team against one opponent, put together from stored answers.",
+        "properties": {
+          "maps": {
+            "description": "The predicted pool: the team's maps in the window, most played first, without a map it bans in most of its vetoed series.",
+            "items": {
+              "$ref": "#/components/schemas/SheetMap"
+            },
+            "title": "Maps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "maps"
+        ],
+        "title": "SheetOut",
+        "type": "object"
+      },
+      "Side": {
+        "enum": [
+          "attacker",
+          "defender"
+        ],
+        "title": "Side",
+        "type": "string"
+      },
+      "Spot": {
+        "description": "A place where the team casts one ability again and again, set against the league.",
+        "properties": {
+          "ability": {
+            "description": "Ability name.",
+            "title": "Ability",
+            "type": "string"
+          },
+          "agent": {
+            "description": "The agent who cast it most here; `rounds` counts its rounds.",
+            "title": "Agent",
+            "type": "string"
+          },
+          "cell": {
+            "description": "Cell of the spot's centre (a real cast position): row * grid + col on the map outline's 0..1 frame.",
+            "title": "Cell",
+            "type": "integer"
+          },
+          "early": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = casts here before 20 s of the round (buy phase included); n = casts here. More than half: a setup, the only kind that can be `theirs`."
+          },
+          "habit": {
+            "$ref": "#/components/schemas/SpotHabit",
+            "description": "theirs: a setup (most casts before 20 s) used in 4+ maps and 80%+ of them, 10+ points above the league; standard: under 40% of the maps or under 10 points above the league; seen: in between, or no league sample. What the test showed: /api/reference."
+          },
+          "league": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "The same over every other team in the window, map and side."
+          },
+          "maps": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = maps with a cast here; n = the team's maps on the agent on that side. Behind `habit`; always 2+ maps."
+          },
+          "median_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median seconds after the buy phase of its live-round casts; null when those come from under 2 maps.",
+            "title": "Median T"
+          },
+          "players": {
+            "description": "Up to 3 handles who cast it here, most casts first.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds with the ability cast within 3.5 m of the spot; n = the team's rounds on the agent on that side."
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The side its casts were found on."
+          },
+          "timed": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "The sample behind `median_t`: x = casts here after the buy phase; n = casts here."
+          }
+        },
+        "required": [
+          "cell",
+          "side",
+          "ability",
+          "agent",
+          "rounds",
+          "league",
+          "maps",
+          "early",
+          "habit",
+          "players",
+          "median_t",
+          "timed"
+        ],
+        "title": "Spot",
+        "type": "object"
+      },
+      "SpotHabit": {
+        "enum": [
+          "theirs",
+          "seen",
+          "standard"
+        ],
+        "title": "SpotHabit",
+        "type": "string"
+      },
+      "SpotsOut": {
+        "description": "The team's repeated utility spots and its ability table on one map in the window.",
+        "properties": {
+          "abilities": {
+            "description": "Both sides; by class, then most used.",
+            "items": {
+              "$ref": "#/components/schemas/AbilityRow"
+            },
+            "title": "Abilities",
+            "type": "array"
+          },
+          "grid": {
+            "description": "Cells per side of the frame `Spot.cell` points into.",
+            "title": "Grid",
+            "type": "integer"
+          },
+          "spots": {
+            "description": "Per side, the 8 most-used spots of each utility class; most rounds first (ties by cell and ability). Only spots used in 2+ maps.",
+            "items": {
+              "$ref": "#/components/schemas/Spot"
+            },
+            "title": "Spots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "grid",
+          "spots",
+          "abilities"
+        ],
+        "title": "SpotsOut",
+        "type": "object"
+      },
+      "Stance": {
+        "enum": [
+          "forward",
+          "held_back",
+          "none"
+        ],
+        "title": "Stance",
+        "type": "string"
+      },
+      "TeamEntry": {
+        "description": "One team with a published unit: the slug every other route takes, and its record.",
+        "examples": [
+          {
+            "games": 30,
+            "league": "VCT Americas",
+            "name": "Cloud9",
+            "series": {
+              "hidden": false,
+              "high": 0.937,
+              "low": 0.453,
+              "n": 9,
+              "thin": false,
+              "unit": "series",
+              "x": 7
+            },
+            "slug": "cloud9",
+            "tag": "CLO",
+            "wins": 17
+          }
+        ],
+        "properties": {
+          "games": {
+            "description": "maps played in published units",
+            "title": "Games",
+            "type": "integer"
+          },
+          "league": {
+            "description": "league of its latest event, e.g. \"VCT Americas\"",
+            "title": "League",
+            "type": "string"
+          },
+          "name": {
+            "description": "team display name",
+            "title": "Name",
+            "type": "string"
+          },
+          "series": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x of n series: series won, of series played; low/high = 95% Wilson range; thin when n < 8"
+          },
+          "slug": {
+            "description": "team slug, e.g. cloud9: send it back as {team}",
+            "title": "Slug",
+            "type": "string"
+          },
+          "tag": {
+            "description": "initials for the badge",
+            "title": "Tag",
+            "type": "string"
+          },
+          "wins": {
+            "description": "maps won, of `games`",
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "tag",
+          "league",
+          "games",
+          "wins",
+          "series"
+        ],
+        "title": "TeamEntry",
+        "type": "object"
+      },
+      "TimingWindow": {
+        "description": "Where the team's defense Operator stands in one time window of the round.",
+        "properties": {
+          "end_s": {
+            "description": "Window end, seconds after the buy phase.",
+            "title": "End S",
+            "type": "integer"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = defense rounds with a holder forward in the window; n = defense rounds with a holder position in it."
+          },
+          "stance": {
+            "$ref": "#/components/schemas/Stance",
+            "description": "forward: in more than half of `rate.n` a holder stood past the nearest plant site toward the attackers (by 5% of the spawn-to-spawn distance); held_back: otherwise; none: no holder position, or the map's spawns or sites are unknown."
+          },
+          "start_s": {
+            "description": "Window start, seconds after the buy phase.",
+            "title": "Start S",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_s",
+          "end_s",
+          "stance",
+          "rate"
+        ],
+        "title": "TimingWindow",
+        "type": "object"
+      },
+      "Unit": {
+        "enum": [
+          "rounds",
+          "maps",
+          "series",
+          "casts",
+          "deaths",
+          "attackers",
+          "duels"
+        ],
+        "title": "Unit",
+        "type": "string"
+      },
+      "VetoAction": {
+        "enum": [
+          "ban",
+          "pick"
+        ],
+        "title": "VetoAction",
+        "type": "string"
+      },
+      "VetoFollow": {
+        "description": "How often the team picks one map once another is out: history only, not tested.",
+        "properties": {
+          "gone": {
+            "description": "The map out of the pool before the team's first pick.",
+            "title": "Gone",
+            "type": "string"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = series with that pick; n = series where `gone` was out first (4+), x 2+ and above the map's plain pick share."
+          },
+          "then": {
+            "description": "The map the team then picked.",
+            "title": "Then",
+            "type": "string"
+          }
+        },
+        "required": [
+          "gone",
+          "then",
+          "rate"
+        ],
+        "title": "VetoFollow",
+        "type": "object"
+      },
+      "VetoMap": {
+        "description": "How often the team bans and picks one map.",
+        "properties": {
+          "bans": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = series where the team banned it; n = its vetoed series."
+          },
+          "first_bans": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = series where it was the team's first ban."
+          },
+          "map": {
+            "description": "Map name.",
+            "title": "Map",
+            "type": "string"
+          },
+          "picks": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = series where the team picked it; n = the same series."
+          }
+        },
+        "required": [
+          "map",
+          "bans",
+          "picks",
+          "first_bans"
+        ],
+        "title": "VetoMap",
+        "type": "object"
+      },
+      "VetoOut": {
+        "description": "The team's map bans and picks in the window, from the recorded veto steps.",
+        "properties": {
+          "after": {
+            "description": "Up to 5 'once X is out, they pick Y', strongest.",
+            "items": {
+              "$ref": "#/components/schemas/VetoFollow"
+            },
+            "title": "After",
+            "type": "array"
+          },
+          "maps": {
+            "description": "Maps the team banned or picked, most banned first.",
+            "items": {
+              "$ref": "#/components/schemas/VetoMap"
+            },
+            "title": "Maps",
+            "type": "array"
+          },
+          "thin": {
+            "description": "True: no first ban or pick reached 2 series, so `usual` is empty.",
+            "title": "Thin",
+            "type": "boolean"
+          },
+          "usual": {
+            "description": "From the shares above only: the first ban it made most often, then the pick it made most often other than that map; most series first, ties by map name. History: only the return of a first ban within an event was tested, the pick not.",
+            "items": {
+              "$ref": "#/components/schemas/VetoUsual"
+            },
+            "title": "Usual",
+            "type": "array"
+          }
+        },
+        "required": [
+          "maps",
+          "after",
+          "usual",
+          "thin"
+        ],
+        "title": "VetoOut",
+        "type": "object"
+      },
+      "VetoUsual": {
+        "description": "What the team most often did before: history, not a forecast.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/VetoAction",
+            "description": "ban: the map it most often banned first; pick: the map it most often picked (other than that ban)."
+          },
+          "map": {
+            "description": "The map; on a tie in count, the first by name.",
+            "title": "Map",
+            "type": "string"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = series with that first ban or that pick; n = the team's vetoed series; x is 2+ or there is no entry."
+          }
+        },
+        "required": [
+          "action",
+          "map",
+          "rate"
+        ],
+        "title": "VetoUsual",
+        "type": "object"
+      },
+      "WindowEntry": {
+        "description": "One window value (`all`, a season year or an event slug), with the team's games in it.",
+        "properties": {
+          "games": {
+            "description": "the team's maps in the window (on the map, when given): 2 or more",
+            "title": "Games",
+            "type": "integer"
+          },
+          "value": {
+            "description": "send it back as `window`",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "games"
+        ],
+        "title": "WindowEntry",
+        "type": "object"
+      }
+    }
   },
   "info": {
+    "description": "Scouting answers for a VALORANT coach preparing for one opponent: where the team casts its utility again and again, how often it holds an Operator and who holds it, how it bans and picks maps, which of its habits come back in later games, how it compares with the next opponent, and a one-page sheet per series. Every number answers a prep question and carries its sample.\n\n**One data path.** Every route reads the aggregate-only app database written by `val-scout export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout serve` refuses to start without it. Answers carry no game ID, round, time or evidence list, and positions are map cells with at least 8 samples. Only a team on a map in an event with 2 or more maps is published. Privacy floor: `docs/decisions.md`.\n\n**Evidence.** Every share is a `Rate`: `x` of `n` in its `unit`, `low`/`high` = the 95% Wilson range, and `thin` = true when n < 8 (a lead, not a pattern). Show `x/n unit` (\"12/20 rounds\") next to every number. Habits say whether they repeat in later games (show as a tendency) or are history only (show as what they did, never as a forecast): `docs/decisions.md`.\n\n**Windows.** `window` = `all`, a season year (`2025`) or an event slug; `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is 404. Windows, never day counts.\n\n**Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is the team's latest season, only maps of a team on a map in an event with 2+ maps count, and nothing stored for the request is 404 `no_games_in_window`.\n\n**Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map outline's box (`/api/maps/{map_name}/outline`, in centimetres). A utility position is the caster's position at the cast, not where the utility landed. Times are seconds after the buy phase ended.\n\n**Access.** With `VAL_SCOUT_PASSWORD` set, every route sits behind HTTP Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to `VAL_SCOUT_RATE_LIMIT` requests a minute (default 300; over it: 429). `VAL_SCOUT_APP_DB` points the API at another app database.\n\n**Errors.** Every 404, 422, 401 and 429 answers `{\"code\", \"params\"}`: a stable code and the values for its message; the client words it.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The data is never published; the API serves aggregates only.\n\n**Riot notice.** val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. No Riot art, logos or icons are used: map outlines are drawn from the data.\n",
     "title": "val-scout",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
-  "paths": {}
+  "paths": {
+    "/api/health": {
+      "get": {
+        "description": "Before anything else: whether the API has data, the data cut (the latest event in the data, a window label, never a date), how many maps and teams it publishes and the export version.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Check the API",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/maps": {
+      "get": {
+        "description": "Fill the map picker: every map with a published answer, by name. Send a name back as `map` or {map_name}.",
+        "operationId": "maps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Maps",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "List the maps",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/maps/{map_name}/outline": {
+      "get": {
+        "description": "Draw the map under every position in the app, without Riot map art.\n\nEvery cast and kill position on the map, all teams and all games, is counted in a 96 x 96 grid whose box is the 0.1% to 99.9% range plus a 5% margin. Spawns are the median cast position in the 40 s before the round starts, per side; plant sites are the centres of the plant positions (k-means, 3 on Haven and Lotus, else 2, with 5+ plants per site). It describes the map, not a team, so no filter applies. The team map layers (`/maps/utility`, `/operator/timing`, `/spots`) count cells of a 20 x 20 grid over the same box: its 0..1 frame. Built from the published games; cells and labels need n >= 8, labels sit on 500 cm cell centres.",
+        "operationId": "outline",
+        "parameters": [
+          {
+            "description": "Map name from /api/maps.",
+            "in": "path",
+            "name": "map_name",
+            "required": true,
+            "schema": {
+              "description": "Map name from /api/maps.",
+              "examples": [
+                "lotus"
+              ],
+              "maxLength": 40,
+              "title": "Map Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutlineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "map_not_found": {
+                    "value": {
+                      "code": "map_not_found",
+                      "params": {
+                        "map": "ascent"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown map"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "map_name longer than 40 characters"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Draw a map from the data",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/reference": {
+      "get": {
+        "description": "Decision: how far to trust each habit and the Operator answers.\n\nPer habit whether a team's earlier games predict its later ones (a tendency) or not (history only), with the rank correlation range the tests measured; the Operator across every team (rounds held, won with and without it); and the outline label codes. Measured once; the client words them.",
+        "operationId": "reference",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "code": "not_found",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "the export stored no reference"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show what the repeat tests showed, the league Operator figure and label codes",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/teams": {
+      "get": {
+        "description": "Pick the opponent to scout. Lists every team in the data with its map record, series record (x/n series) and league, most maps first; send `slug` back as {team} in every team route.\n\nMaps, wins and series count the published units only (a team on a map in an event with 2+ maps); the league is the one of the team's latest event.",
+        "operationId": "teams",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TeamEntry"
+                  },
+                  "title": "Response Teams",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "List the teams",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/teams/{team}/filters": {
+      "get": {
+        "description": "Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.",
+        "operationId": "filter_values",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+            "in": "query",
+            "name": "map",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+              "examples": [
+                "lotus"
+              ],
+              "title": "Map"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Filters"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "map_not_found": {
+                    "value": {
+                      "code": "map_not_found",
+                      "params": {
+                        "map": "ascent"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or map"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "List the filter values a team has",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/teams/{team}/habits": {
+      "get": {
+        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace, trades and Operator rounds; on attack: rounds won after planting and spacing at the plant; pistol rounds won (history only); with a map, the top comp. Each with the team's x/n, every other team's x/n in the same window and map, and whether it repeats in later games. What each counts: /api/reference.",
+        "operationId": "habits",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          },
+          {
+            "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+            "in": "query",
+            "name": "map",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+              "examples": [
+                "lotus"
+              ],
+              "title": "Map"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "map_not_found": {
+                    "value": {
+                      "code": "map_not_found",
+                      "params": {
+                        "map": "ascent"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team, window or map; nothing stored for it"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show a team's habits against the league, marked repeats or history",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/maps/utility": {
+      "get": {
+        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; cells with 8+ casts only. Map required.",
+        "operationId": "maps_utility",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          },
+          {
+            "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+            "in": "query",
+            "name": "map",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+              "examples": [
+                "lotus"
+              ],
+              "title": "Map"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLayer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "map_not_found": {
+                    "value": {
+                      "code": "map_not_found",
+                      "params": {
+                        "map": "ascent"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team, window or map; nothing stored for it"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  },
+                  "map_required": {
+                    "value": {
+                      "code": "map_required",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input; no map"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show where a team casts its utility on a map",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/matchup": {
+      "get": {
+        "description": "Decision: where the two teams differ and which of their defense spots our attack already plays into.\n\nBoth teams' map records and Operator in the window, their habits side by side (all maps), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. Opponent required; it must have the window too.",
+        "operationId": "matchup",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams, usually our own team: required. Unknown: 404; the team itself or a team without the window: 422.",
+            "in": "query",
+            "name": "opponent",
+            "required": true,
+            "schema": {
+              "description": "The other team's slug from /api/teams, usually our own team: required. Unknown: 404; the team itself or a team without the window: 422.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Opponent",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "below_privacy_floor": {
+                    "value": {
+                      "code": "below_privacy_floor",
+                      "params": {
+                        "feature": "players",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input; no opponent; the opponent is the team or has no game in the window"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Compare a team with its next opponent before the series",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/operator": {
+      "get": {
+        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window.",
+        "operationId": "operator",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "below_privacy_floor": {
+                    "value": {
+                      "code": "below_privacy_floor",
+                      "params": {
+                        "feature": "players",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show how often a team holds the Operator, on which buys and who holds it",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/operator/timing": {
+      "get": {
+        "description": "Decision: when to expect their Operator forward on defense.\n\nPer time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required.",
+        "operationId": "operator_timing",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          },
+          {
+            "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+            "in": "query",
+            "name": "map",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+              "examples": [
+                "lotus"
+              ],
+              "title": "Map"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorTimingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "map_not_found": {
+                    "value": {
+                      "code": "map_not_found",
+                      "params": {
+                        "map": "ascent"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team, window or map; nothing stored for it"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  },
+                  "map_required": {
+                    "value": {
+                      "code": "map_required",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input; no map"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show where a team's Operator stands on a map, by time",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/overview": {
+      "get": {
+        "description": "Decision: how strong the team is and on which maps.\n\nThe series record (null under 2 series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window.",
+        "operationId": "overview",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "below_privacy_floor": {
+                    "value": {
+                      "code": "below_privacy_floor",
+                      "params": {
+                        "feature": "players",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show a team's record and map pool",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/players": {
+      "get": {
+        "description": "Decision: which players' comfort agents to expect on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps.",
+        "operationId": "players",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "below_privacy_floor": {
+                    "value": {
+                      "code": "below_privacy_floor",
+                      "params": {
+                        "feature": "players",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show a team's players and agent pools",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/sheet": {
+      "get": {
+        "description": "Decision: what to keep on the desk for each map of the series.\n\nPer map of the predicted pool (the team's maps in the window, most played first, without one it bans in most vetoed series): its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew.",
+        "operationId": "sheet",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams, usually our own team: required. Unknown: 404; the team itself or a team without the window: 422.",
+            "in": "query",
+            "name": "opponent",
+            "required": true,
+            "schema": {
+              "description": "The other team's slug from /api/teams, usually our own team: required. Unknown: 404; the team itself or a team without the window: 422.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Opponent",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "below_privacy_floor": {
+                    "value": {
+                      "code": "below_privacy_floor",
+                      "params": {
+                        "feature": "players",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input; no opponent; the opponent is the team or has no game in the window"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Print the one-page sheet on a team against one opponent",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/spots": {
+      "get": {
+        "description": "Decision: what to clear and when.\n\nA spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required.",
+        "operationId": "spots",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          },
+          {
+            "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+            "in": "query",
+            "name": "map",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+              "examples": [
+                "lotus"
+              ],
+              "title": "Map"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "map_not_found": {
+                    "value": {
+                      "code": "map_not_found",
+                      "params": {
+                        "map": "ascent"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team, window or map; nothing stored for it"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  },
+                  "map_required": {
+                    "value": {
+                      "code": "map_required",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input; no map"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show the places a team casts the same ability again and again",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/veto": {
+      "get": {
+        "description": "Decision: which three or four maps to prepare.\n\nPer map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `no_games_in_window` for none).",
+        "operationId": "veto",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025) or an event slug, from `windows` in /api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VetoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "below_privacy_floor": {
+                    "value": {
+                      "code": "below_privacy_floor",
+                      "params": {
+                        "feature": "players",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show a team's map bans and picks",
+        "tags": [
+          "team"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "What there is: health, teams, maps and outlines, filter values, reference.",
+      "name": "data"
+    },
+    {
+      "description": "One team's answers, stored per window: players to the sheet.",
+      "name": "team"
+    }
+  ]
 }
