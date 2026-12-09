@@ -147,7 +147,36 @@ footer { color: var(--muted); font-size: 12px; margin-top: 24px; }
 "use strict";
 const $ = (id) => document.getElementById(id);
 $("api").value = new URLSearchParams(location.search).get("api") || (location.protocol.startsWith("http") ? location.origin : "http://127.0.0.1:8200");
-$("password").value = sessionStorage.getItem("password") || "";
+$("password").value = "";
+const PASSWORD_ORIGIN = "password-origin";
+function apiOrigin(value = $("api").value) {
+  try { return new URL(value, location.href).origin; } catch { return ""; }
+}
+function clearPassword() {
+  sessionStorage.removeItem("password");
+  sessionStorage.removeItem(PASSWORD_ORIGIN);
+  $("password").value = "";
+}
+let passwordOrigin = apiOrigin();
+if (passwordOrigin && sessionStorage.getItem(PASSWORD_ORIGIN) === passwordOrigin) {
+  $("password").value = sessionStorage.getItem("password") || "";
+} else clearPassword();
+function syncApiOrigin() {
+  const origin = apiOrigin();
+  if (origin !== passwordOrigin) {
+    clearPassword();
+    passwordOrigin = origin;
+  }
+  return origin;
+}
+function savePassword() {
+  const origin = syncApiOrigin();
+  if ($("password").value && origin) {
+    sessionStorage.setItem("password", $("password").value);
+    sessionStorage.setItem(PASSWORD_ORIGIN, origin);
+  } else clearPassword();
+}
+$("api").addEventListener("input", syncApiOrigin);
 
 const OURS = ["cloud9", "cloud9-gc"], CLASSES = ["placeable", "recon", "smoke", "stall", "flash", "ultimate", "other"];
 
@@ -241,7 +270,9 @@ function get(path, params = {}) {
   const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== "")).toString();
   const url = $("api").value.replace(/\/+$/, "") + path + (q ? "?" + q : "");
   if (!cache.has(url)) {
-    const headers = $("password").value ? { Authorization: "Basic " + btoa("demo:" + $("password").value) } : {};
+    const origin = syncApiOrigin();
+    const password = origin && origin === apiOrigin(url) ? $("password").value : "";
+    const headers = password ? { Authorization: "Basic " + btoa("demo:" + password) } : {};
     const p = fetch(url, { headers }).then(async (r) => {
       if (r.ok) return r.json();
       const body = await r.json().catch(() => ({}));
@@ -377,7 +408,7 @@ async function renderOperator() {
         ["Rounds won without it", meter(o.won_without, ref?.buy_league.won_without), "-"],
         ["Opening duels won by a holder", rate(o.opening_duels), rate(o.league_opening_duels)]]),
       h("p", { className: "muted small" }, "Rounds won with and without it are compared, not cause.")),
-    tm && tm.layer ? await mapView(S.map, { layer: tm.layer, rows: layerRows(tm.layer), caption: `Shading: where defense Operator holders stood on ${onMap()}.` })
+    tm && tm.layer ? await mapView(S.map, { layer: tm.layer, rows: layerRows(tm.layer, { side: (v) => v === "defender" }), caption: `Shading: where defense Operator holders stood on ${onMap()}.` })
       : hint(tm ? say(tm) : "Pick a map to see where it stands.")),
     h("h3", null, "By map"),
     table(["Map", "Rounds with the Operator"], o.by_map.map((m) => [nice(m.map), meter(m.hold)])),
@@ -493,7 +524,7 @@ async function pickTeam(id) {
 const failed = (e) => { $("health").textContent = e instanceof ApiError ? say(e) : `Could not load: ${e.message}`; };
 
 async function connect() {
-  sessionStorage.setItem("password", $("password").value);
+  savePassword();
   cache.clear();
   let teams, health;
   try { [health, teams, S.ref] = await Promise.all([get("/api/health"), get("/api/teams"), get("/api/reference")]); } catch (e) {
