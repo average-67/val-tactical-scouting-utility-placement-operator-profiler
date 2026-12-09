@@ -1,0 +1,174 @@
+from typing import TYPE_CHECKING
+
+from support.grid import FEED, env, player, write
+from val_scout.ingest.game import read_series
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+G = "g1"
+
+
+def test_feed_and_supplement(grid_dir: Path) -> None:
+    rows = read_series("s", grid_dir / "val" / "f.zst", grid_dir / "val" / "s.zst", {G})
+    assert {(r["team_id"], r["side"], r["won"]) for r in rows.rounds} == {
+        ("A", "defender", True),
+        ("B", "attacker", False),
+    }
+    assert [r["sniper"] for r in rows.loadouts if r["player_id"] == "p1"] == ["operator"]
+    assert rows.kills[0]["weapon"] == "operator"
+    assert rows.kills[0]["t"] == 10
+    # buy-phase cast from the supplement keeps its round, team and a negative clock
+    assert [(c["ability"], c["team_id"], c["t"]) for c in rows.abilities] == [
+        ("trapwire", "A", -10)
+    ]
+
+
+def test_invalid_game_is_dropped(grid_dir: Path) -> None:
+    rows = read_series("s", grid_dir / "val" / "f.zst", None, set())
+    assert not rows.rounds
+    assert not rows.kills
+
+
+def test_reversed_kill_is_dropped_and_veto_kept(tmp_path: Path) -> None:
+    ghost = {**FEED[2]["events"][0], "id": "k2"}
+    feed = [
+        env(
+            "2024-12-31T23:59:00.000Z",
+            {
+                "type": "team-banned-map",
+                "actor": {"type": "team", "id": "A"},
+                "target": {"id": "bind"},
+            },
+        ),
+        env(
+            "2024-12-31T23:59:01.000Z",
+            {
+                "type": "series-picked-map",
+                "actor": {"type": "series", "id": "s"},
+                "target": {"id": "lotus"},
+            },
+        ),
+        *FEED[:3],
+        env("2025-01-01T00:00:41.000Z", ghost),
+        env("2025-01-01T00:00:42.000Z", {"type": "player-!killed-player", "revertedEventId": "k2"}),
+        *FEED[3:],
+    ]
+    write(tmp_path / "f.zst", feed)
+    rows = read_series("s", tmp_path / "f.zst", None, {G})
+    assert len(rows.kills) == 1
+    assert [(v["action"], v["team_id"], v["map"]) for v in rows.vetoes] == [
+        ("ban", "A", "bind"),
+        ("decider", None, "lotus"),
+    ]
+
+
+def started(eid: str, state: dict | None = None, *, full: bool = True) -> dict:
+    event = {**FEED[0]["events"][0], "id": eid, "includesFullState": full}
+    if state:
+        event["seriesState"] = state
+    return event
+
+
+def feed_of(*events: dict) -> list[dict]:
+    return [env(f"2025-01-01T00:00:{i:02d}.000Z", e) for i, e in enumerate(events)]
+
+
+def test_partial_state_merges_into_the_last_full_one(tmp_path: Path) -> None:
+    full = {
+        "games": [
+            {
+                "id": G,
+                "teams": [
+                    {
+                        "id": "A",
+                        "side": "defender",
+                        "players": [{**player("p1", ["melee"]), "money": 5200}],
+                    },
+                    {
+                        "id": "B",
+                        "side": "attacker",
+                        "players": [player("p2", ["melee", "classic"])],
+                    },
+                ],
+            }
+        ]
+    }
+    partial = {
+        "games": [
+            {
+                "id": G,
+                "teams": [
+                    {
+                        "id": "A",
+                        "players": [
+                            {
+                                "id": "p1",
+                                "money": 500,
+                                "inventory": {"items": [{"id": "melee"}, {"id": "operator"}]},
+                            }
+                        ],
+                    }
+                ],
+            }
+        ]
+    }
+    frozen = {**FEED[1]["events"][0], "includesFullState": False, "seriesState": partial}
+    write(tmp_path / "f.zst", feed_of(started("r1", full), frozen))
+    rows = read_series("s", tmp_path / "f.zst", None, {G})
+    by_player = {lo["player_id"]: lo for lo in rows.loadouts}
+    assert by_player["p1"]["agent"] == "jett"  # only in the full state
+    assert by_player["p1"]["sniper"] == "operator"  # from the partial one
+    assert by_player["p2"]["side"] == "attacker"  # a team missing from the partial state stays
+    assert by_player["p1"]["side"] == "defender"
+    assert rows.stats["operator:bought"] == 1
+    assert rows.stats["state:freeze-end:partial"] == 1
+
+
+def kill(eid: str) -> dict:
+    return {**FEED[2]["events"][0], "id": eid}
+
+
+def test_restarted_round_drops_what_was_read_in_it(tmp_path: Path) -> None:
+    undo = {"type": "game-!started-round", "revertedEventId": "r1", "actor": {"id": G}}
+    events = [
+        started("r1"),
+        kill("k1"),
+        undo,
+        started("r2"),
+        FEED[1]["events"][0],
+        kill("k2"),
+        FEED[3]["events"][0],
+    ]
+    write(tmp_path / "f.zst", feed_of(*events))
+    rows = read_series("s", tmp_path / "f.zst", None, {G})
+    assert len(rows.kills) == 1
+    assert len(rows.rounds) == 2
+    assert rows.stats["reverted:game-!started-round"] == 1
+    assert rows.stats["rounds:voided"] == 1
+    assert rows.stats["unmatched:game-!started-round"] == 0
+
+
+def test_reversed_game_start_drops_the_game(tmp_path: Path) -> None:
+    begin = {
+        "type": "series-started-game",
+        "id": "sg",
+        "actor": {"type": "series", "id": "s"},
+        "target": {"type": "game", "id": G},
+    }
+    undo = {"type": "series-!started-game", "revertedEventId": "sg", "actor": {"id": "s"}}
+    events = [begin, started("r1"), FEED[1]["events"][0], kill("k1"), FEED[3]["events"][0], undo]
+    write(tmp_path / "f.zst", feed_of(*events))
+    rows = read_series("s", tmp_path / "f.zst", None, {G})
+    assert not rows.rounds
+    assert not rows.kills
+    assert not rows.loadouts
+    assert rows.stats["reverted:series-!started-game"] == 1
+
+
+def test_stats_count_rounds_without_a_winner(tmp_path: Path) -> None:
+    write(tmp_path / "f.zst", feed_of(*FEED[0]["events"], *FEED[1]["events"], kill("k1")))
+    rows = read_series("s", tmp_path / "f.zst", None, {G})
+    assert rows.stats["rounds"] == 1
+    assert rows.stats["rounds:no_winner"] == 1
+    assert rows.rounds[0]["decided"] is False
