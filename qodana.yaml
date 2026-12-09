@@ -1,7 +1,17 @@
 version: "1.0"
+# PyCharm's inspections as a CI check: the community Python linter needs no token
 linter: jetbrains/qodana-python-community:2026.3
+profile:
+  name: qodana.recommended
 exclude:
   - name: All
     paths:
+      - .agents
       - .cache
+      - .venv
+      - backend/.venv
+      - backend/data
+      - contract
+      - demo
+      - docs
       - frontend

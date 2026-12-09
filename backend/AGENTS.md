@@ -1,0 +1,82 @@
+# AGENTS.md (backend)
+
+FastAPI API over the aggregate-only app database (DuckDB through SQLAlchemy Core). The full guide is [docs/backend-guide.md](../docs/backend-guide.md); decisions with their measured options: [docs/decisions.md](../docs/decisions.md). Design notes, research and reviews are in the research archive outside the repo (`../research/val/`, never pushed).
+
+## Structure
+
+The same layout as the League of Legends app; `core/evidence.py` (`Rate`, `wilson`, `THIN`), `core/order.py` (`ranked`) and `api/cache.py` (`AnswerCache`) are the same text in both, change both together. Code lives in `src/val_scout/`; `tests/` mirrors it.
+
+- `ingest/`: reads the GRID feeds (`stream.py` decodes the feed and keeps the series state, `game.py` turns one series into rows, `metrics.py` holds the pure counting rules) and writes the build database `.cache/build.duckdb` as plain rows (`dao/build_store.py` `write`, schema in `dao/build_schema.py`, every row tagged `source`), with `ingest_report.json` beside it. Nothing else writes the tables; `ingest/` never imports SQLAlchemy.
+- `dao/`: the only code that defines the tables. The app reads `catalog.py` (`Catalog`: health, teams, windows, filters, maps, outlines), `answers.py` (`AnswerDao`: stored answers, manifest) and `counters.py` (`CounterDao`: outline cells and labels) over the app database (`app_schema.py`); `app.py` (`AppDao`) gives the leak scan every table.
+- `services/`: turn DAO results into answers. The team features each have `build(conn, team, window[, map_name])` over the build database and run at export time only; the matchup and the sheet are composed at request time from stored answers (see the guide, section 1). `schemas/` holds the Pydantic models of the contract, one module per area. `api/routes/` (one module per area, shared parts in `api/deps.py`) only connects HTTP to services. Exception: `api/deps.py` imports `AnswerDao` for the team features.
+- One data path ([docs/decisions.md](../docs/decisions.md)): every route reads the app database written by `val-scout export` through `Catalog`, `AnswerDao` and `CounterDao`; `val-scout serve` refuses to start without it, and a database exported by older code (`EXPORT_VERSION` in `core/rules.py`) stops at the first catalog read. The app never imports polars, numpy, pandas, pyarrow or scikit-learn (`tests/unit/test_slim_import.py`).
+- `export/`: `keep.py` reads the kept part of the build database as plain rows (team x map x event units of 2+ maps; teams as slugs, players as handles), `counters.py` the team catalog and the outlines, `answers.py` the filter values, `build.py` runs the team features per window and writes `backend/data/app.duckdb`, `check.py` is the leak scan (last step of export: a finding fails it and the database is not moved into place), `claims.py` compares the request-time sheet and counters with ones counted anew from the build database.
+- `api/`: `create_app(settings)` over `settings.app_db`: rate limit, password gate, CORS, `AnswerCache` and gzip as plain middleware (settings in the guide, section 4.2). An unknown `window` answers 404 and `/filters` lists the valid windows with their games.
+- `core/settings.py`: `Settings.from_env()`, the only reader of the environment, and the fixed paths (`REPO`, `CONTRACT`, `APP_DB`, the build database, `demo/`), anchored to the repo root whatever the working directory (`STL_DATA_DIR` stays relative to it). `api/policy.py` (`RequestPolicy`) checks team, window and opponent once against the `Catalog`; `rules.py` holds `EXPORT_VERSION`, the counting thresholds and the spot `habit` rule.
+- `cli.py`: the `val-scout` commands; `jobs.py` holds `ingest` and `export` and loads only when one runs.
+
+## Module map
+
+| Path | Holds | Reads from |
+| -- | -- | -- |
+| `ingest/` | GRID feeds to the build database (`stream.py`, `game.py`, `metrics.py`, `build.py`, `report.py`) | `STL_DATA_DIR` |
+| `dao/` | table definitions (`build_schema.py`, `app_schema.py`), `engine.py`, writer `build_store.py`, readers `Catalog`, `AnswerDao`, `CounterDao`, `AppDao` | DuckDB |
+| `services/` | feature logic, `build(conn, team, window, ...)` per area; `rows.py`, `common.py`, `reference.py` | `dao`, `schemas`, `core` |
+| `schemas/` | Pydantic models per area, `enums.py` (every code a `StrEnum`), `base.py` (`Out`, `In`), `common.py`, `errors.py` | `core` |
+| `core/` | `evidence`, `order`, `floor`, `rules`, `windows`, `abilities`, `callouts`, `settings`, `errors` | nothing above it |
+| `export/` | app database writer (`build.py`, `keep.py`, `answers.py`, `counters.py`, `near.py`), one-game remainders `remainder.py`, leak scan `check.py`, claim check `claims.py` | build database, `services` |
+| `api/` | `create_app`, `contract`, `cache`, `routes/` (`catalog`, `team`), `deps`, `policy`, `errors`, `vercel` | app database |
+| `jobs.py` | `ingest` and `export` entry points | all of the above |
+| `cli.py` | `ingest`, `export`, `serve`, `openapi` | `jobs` (lazily), `api` |
+
+## Rules
+
+- GRID data and anything built from it (`.cache/`, CSV, `.zst`, `backend/data/app.duckdb`) is never committed.
+- The app database holds aggregates only: the privacy floor (`core/floor.py`) and the export's leak scan hold the line; never relax them to make a route answer.
+- Every number carries its sample: a `Rate` with `x`, `n` and `unit`, shown as `x/n rounds` in any text.
+- A count the privacy floor removes is stored as a `Rate` with `hidden=true`, `x` = `n` = 0 where the schema has a slot (`one_game(n)`: any published `Rate` with n = 1, whatever the unit, is hidden by the export writer); a feature left out by the floor gets a marker row in the `suppressed` table (no counts) and answers 404 `below_privacy_floor`, not `no_games_in_window`. The leak scan fails a hidden rate with counts (`hidden_with_counts`), a one-game rate and a one-game remainder (`one_game_remainder`: a total minus the parts published under it must be 0 or 2+; `export/remainder.py` holds the relations, the writer hides the smallest part still shown and the scan reads the same relations from the stored answers).
+- Model names are noun plus role suffix and unique across modules; import from the area module, no re-export hub.
+- No `# fmt: skip` and no `type: ignore`; a `noqa` only with its reason, when the fix would be worse.
+
+## Conventions
+
+- Fix ruff findings instead of adding `noqa`; add a rule to the ignore list only with a reason.
+- Tests build GRID-shaped data in code (`tmp_path`) and never read the real data repo. `tests/unit/{core,services,ingest,export,api,schemas}` (no database: nothing there opens DuckDB), `tests/integration/{dao,services,api,export,ingest}` (DAOs, services, ingest, the export and the app over fixture build and app databases), `tests/e2e` (real uvicorn over HTTP, several `PYTHONHASHSEED` values); the marker `unit`, `integration` or `e2e` comes from the top folder (`conftest.py`), and pytest runs in importlib mode without `__init__.py` files. Shared helpers (GRID-shaped fixtures, the route lists, the made-up league, the subprocess server) live in `tests/support/` and import as `support.*`; `conftest.py` holds only fixtures. The default run skips e2e: `uv run pytest -m e2e`.
+- Every query that feeds an ordered answer ends in a tie-breaking `order_by`; sort before any cut or sample; rank with `ranked()`.
+- Comments are `#` lines above heavy logic only; no docstrings on obvious code (ruff `D` is off).
+- Exception: Pydantic models in `schemas/` (and `Rate`) carry a one-line class docstring and `Field(description=...)`; they are the API docs in `contract/openapi.json`.
+- After changing API models or routes, run `uv run val-scout openapi` to regenerate `contract/openapi.json`.
+- `val-scout ingest` writes sorted tables, the derived tables and an `ingest_report` table (also `ingest_report.json` beside the build database) and logs it. `ingest` and `export` live in `jobs.py`, which `cli.py` loads only when one of them runs; `serve` and `openapi` work without the `local` extra, which is uvicorn only (`tests/unit/test_cli_without_extra.py`). The CLI is `main(argv) -> int`: status goes to logging, a failed `openapi --check` returns 1.
+
+### REST and API contract
+
+- Resource first, plural nouns, ids in the path (`/api/teams/{team}/veto`); `window`, `map` and `opponent` are query parameters. `/api` prefix, kebab-case segments, snake_case JSON, no version segment: `contract/openapi.json` is the version.
+- 200 read, 404 unknown team, opponent, window or nothing stored for the key, 422 bad or contradictory parameters, 405 wrong method, 401 and 429 from the gate and the limit. Every 4xx body is `ErrorOut {code, params}`; the API sends codes, never prose. No RFC 9457 `problem+json`.
+- One endpoint per feature, answered from the stored answer for its key (`AnswerDao`). `/api/health` returns `status` (`ok` or `no_data`) with the data cut and counts.
+- `operation_id` is the function name (`generate_unique_id_function`), `separate_input_output_schemas=False`, every route has one tag, 404 and 422 `ErrorOut`. `tests/unit/test_openapi_conventions.py` checks the spec: every operation has an id, tags and `ErrorOut` responses, and no inline `enum`.
+- `contract/openapi.json` is generated (`uv run val-scout openapi`, sorted keys), never edited; `--check` runs in CI and in the e2e test against the served spec.
+
+### FastAPI and Pydantic
+
+- One `APIRouter` per area in `api/routes/`, shared parameters and dependencies in `api/deps.py`; tests use `dependency_overrides`. Domain errors live in `core/errors.py`, one handler maps them to `ErrorOut`.
+- Every code is a `StrEnum` in `schemas/enums.py` (a named `$ref` in the contract), never an inline `Literal` in a model. Response models extend `Out` (frozen); request bodies extend `In` (`extra="forbid"`). Nullable fields have an explicit `= None`. No anonymous nested dicts: use a named model.
+- `/docs` and `/openapi.json` stay on; the demo is mounted at `/` after every API route.
+
+### Storage and tools
+
+- One data path: the API reads `backend/data/app.duckdb` only. Never read `.cache/build.duckdb` or GRID files from a route. Why DuckDB: [docs/decisions.md](../docs/decisions.md).
+- Queries are SQLAlchemy Core over DuckDB; table definitions live only in `dao/*_schema.py`. No polars, numpy, pandas or pyarrow: plain rows and DuckDB SQL.
+- `core/floor.py` is the only source of the privacy floor; the export drops under it and `export/check.py` fails on a leak.
+- Ruff `select = ["ALL"]` with short reasoned ignores; ty on py314, pinned by `uv.lock`; prek runs format, lint, ty and `uv lock --locked` on commit, pytest on push, and the `type(scope): summary` check on the message. CI is one Ubuntu job: prek, `uv run pytest -m "not e2e"` (unit and integration) and the contract check; e2e runs locally.
+- Ports: LoL 8100, VALORANT 8200.
+
+### Vercel
+
+- Project root `backend/`; `[tool.vercel] entrypoint = "val_scout.api.vercel:app"` (module-level `app`, loaded once per instance). Main dependencies only: fastapi, pydantic, duckdb, sqlalchemy, duckdb-engine. The `local` extra (uvicorn) is asked for only by the root `dev` group, so `uv sync --no-dev` and a Vercel install leave it out.
+- `backend/vercel.json` excludes `tests/**`, `http/**` and `.cache/**` from the function and sets `maxDuration` 10. `backend/.vercelignore` is the licence gate: only `data/app.duckdb` ships from `data/`.
+- Limit 250 MB uncompressed, 500 MB for Python, large functions (beta) up to 5 GB (https://vercel.com/docs/functions/limitations, checked 2026-12-09). Bundle measured 2026-12-09: 97 MB runtime dependencies, 0.2 MB source, 19.8 MiB `app.duckdb`, about 117 MB. The filesystem is read-only except `/tmp`. The in-process cache and rate limit are per instance; a WAF rule is the real limit.
+- Not deployed yet: confirm the `vercel.json` function key and the install behaviour on the first deploy.
+
+## Commands
+
+Run from the repo root: `uv run pytest` · `uv run ruff format` · `uv run ruff check --fix` · `uv run ty check`
