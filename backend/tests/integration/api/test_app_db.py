@@ -147,3 +147,13 @@ def test_cors_listed_origins_only_and_preflight_before_the_gate(
     assert preflight(c, "null") is None
     monkeypatch.setenv("VAL_SCOUT_CORS_ORIGINS", "")
     assert Settings.from_env().cors_origins == ()
+
+
+def test_plain_options_returns_a_structured_method_error(client: TestClient) -> None:
+    response = client.options("/api/health")
+
+    assert response.status_code == 405
+    assert response.json() == {
+        "code": "method_not_allowed",
+        "params": {"method": "OPTIONS", "path": "/api/health"},
+    }
