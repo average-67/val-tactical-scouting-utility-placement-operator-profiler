@@ -5,7 +5,7 @@ VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Ca
 ## Docs
 
 - [docs/backend-guide.md](docs/backend-guide.md): how the backend works, the export and the commands.
-- [docs/decisions.md](docs/decisions.md): why DuckDB; the privacy floor and leak scan; the app database shape; the one-game rule; what repeats.
+- [docs/decisions.md](docs/decisions.md): why DuckDB; the privacy floor and leak scan; the app database shape; the one-game rule and remainders; what repeats.
 - [docs/jetbrains.md](docs/jetbrains.md): how JetBrains tools and AI agents were used.
 
 ## Prerequisites
