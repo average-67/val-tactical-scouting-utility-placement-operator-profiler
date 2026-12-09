@@ -1,5 +1,4 @@
-# How sure a number is: the sample behind it, its Wilson range, the thin gate. The same text in the
-# League of Legends app apart from the package name: change both together.
+# Change this alongside the League of Legends app's evidence rules.
 
 import math
 
@@ -61,7 +60,6 @@ class Rate(Out):
         return self.n < THIN
 
 
-# 95% Wilson interval for x/n; no interval when n is 0
 def wilson(x: int, n: int, z: float = Z95) -> tuple[float | None, float | None]:
     if n <= 0:
         return None, None

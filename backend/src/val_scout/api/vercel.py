@@ -1,4 +1,4 @@
-# Vercel requires a module-level app; see [tool.vercel] in backend/pyproject.toml.
+# Vercel's entrypoint is configured in backend/pyproject.toml.
 from val_scout.api.app import create_app
 from val_scout.core.settings import Settings
 

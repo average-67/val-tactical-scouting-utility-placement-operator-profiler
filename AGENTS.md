@@ -37,6 +37,7 @@ VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Ca
 
 ## Docs
 
+- `docs/backend-guide.md`: how the backend works, endpoint by endpoint.
 - `docs/decisions.md`: storage choice with its measured options; the privacy floor and leak scan; the app database shape; the one-game rule; what repeats.
 - `docs/jetbrains.md`: what each JetBrains tool did, with evidence, and a log of notable AI sessions. Update it whenever a tool does real work.
 - `docs/img/`: screenshots, named `YYYY-MM-DD-tool-topic.png`.

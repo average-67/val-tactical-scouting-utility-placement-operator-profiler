@@ -12,9 +12,8 @@ if TYPE_CHECKING:
 type Next = Callable[[Request], Awaitable[Response]]
 
 
-# The app database is read-only, so cached answers never go stale. Undeclared query parameters
-# don't change the key; unmatched routes are never cached. The League of Legends app shares this
-# code: change both together.
+# The read-only app database keeps cached answers from going stale. Change this alongside the
+# VALORANT app's cache.
 class AnswerCache:
     def __init__(self, size: int) -> None:
         self.size = size
@@ -44,7 +43,7 @@ class AnswerCache:
         pairs = sorted((k, v) for k, v in request.query_params.multi_items() if k in read)
         key = f"{request.url.path}?{pairs}"
         if key in self.answers:
-            self.answers[key] = self.answers.pop(key)  # most recent last
+            self.answers[key] = self.answers.pop(key)
             body, media = self.answers[key]
             return Response(body, media_type=media)
         response = await call_next(request)
