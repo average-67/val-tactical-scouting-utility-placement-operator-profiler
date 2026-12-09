@@ -69,13 +69,14 @@ def maps(team: str, vetoed: list[Steps]) -> list[VetoMap]:
 
 # These veto pairs have not been tested for repeat and are history only.
 def follows(team: str, vetoed: list[Steps], least: int = 2, base: int = 4) -> list[VetoFollow]:
-    gone_n, pair_n = Counter(), Counter()
+    gone_n, pair_n, picked_n = Counter(), Counter(), 0
     for steps in vetoed:
         out: set[str] = set()
         for t, a, m in steps:
             if t == team and a == VetoAction.pick:
                 gone_n.update(out)
                 pair_n.update((g, m) for g in out)
+                picked_n += 1
                 break
             out.add(m)
     picks = Counter(
@@ -84,7 +85,7 @@ def follows(team: str, vetoed: list[Steps], least: int = 2, base: int = 4) -> li
     found = [
         VetoFollow(gone=g, then=p, rate=Rate(x=k, n=gone_n[g], unit=Unit.series))
         for (g, p), k in pair_n.items()
-        if k >= least and gone_n[g] >= base and k / gone_n[g] > picks[p] / len(vetoed)
+        if k >= least and gone_n[g] >= base and k / gone_n[g] > picks[p] / picked_n
     ]
     return sorted(found, key=lambda f: (-f.rate.x / f.rate.n, -f.rate.n, f.gone, f.then))[:FOLLOWS]
 

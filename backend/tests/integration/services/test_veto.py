@@ -52,6 +52,18 @@ def test_a_follow_no_better_than_the_plain_share_is_dropped() -> None:
     assert veto.follows(TANGO, always_lotus * 2) == []  # lotus is picked every time
 
 
+def test_follow_compares_pick_rates_over_series_with_a_team_pick() -> None:
+    picked = [
+        series((OSCAR, "ban", "bind"), (TANGO, "pick", "lotus")),
+        series((OSCAR, "ban", "bind"), (TANGO, "pick", "lotus")),
+        series((OSCAR, "ban", "bind"), (TANGO, "pick", "ascent")),
+        series((OSCAR, "ban", "bind"), (TANGO, "pick", "ascent")),
+    ]
+    no_pick = series((OSCAR, "ban", "haven"))
+
+    assert veto.follows(TANGO, [*picked, no_pick, no_pick, no_pick, no_pick]) == []
+
+
 def test_follows_come_in_a_fixed_order() -> None:
     a = series((OSCAR, "ban", "bind"), (TANGO, "pick", "lotus"))
     b = series((OSCAR, "ban", "split"), (TANGO, "pick", "lotus"))
