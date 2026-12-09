@@ -1,12 +1,15 @@
 from collections import Counter
 from typing import TYPE_CHECKING
 
+from support import build_db
 from support.build_db import TANGO
 from val_scout.core.evidence import Rate
-from val_scout.schemas.enums import HabitKey, Unit
+from val_scout.schemas.enums import HabitKey, Side, Unit
 from val_scout.services import habits
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from sqlalchemy import Connection
 
 
@@ -59,3 +62,31 @@ def test_seen_over_one_map_is_left_out() -> None:
     mine = Counter({(HabitKey.pace, "seen_x"): 1, (HabitKey.pace, "seen_n"): 1})
     assert habits.seen_of(mine, HabitKey.pace) == Rate(x=0, n=0, unit=Unit.maps, hidden=True)
     assert habits.seen_of(Counter(), HabitKey.pace) == Rate(x=0, n=0, unit=Unit.maps)  # no maps
+
+
+def test_rates_hide_one_contributing_map_for_each_team(tmp_path: Path) -> None:
+    data = build_db.tables()
+    data["kills"] = [row for row in data["kills"] if row["game_id"] == "g1"]
+    for row in data["team_round"]:
+        if row["buy"] == "pistol":
+            row["buy"] = "eco" if row["game_id"] != "g1" else "pistol"
+        elif row["game_id"] == "g1" and row["round"] == 3:
+            row["buy"] = "pistol"
+        elif row["team_id"] == TANGO and row["game_id"] in ("g2", "g3"):
+            row["buy"] = "eco"
+    engine = build_db.write(tmp_path / "build.duckdb", data)
+    try:
+        with engine.connect() as conn:
+            result = habits.build(conn, TANGO, "all")
+    finally:
+        engine.dispose()
+    found = {(h.key, h.side): h for h in result.habits}
+    pace = found[HabitKey.pace, Side.attacker]
+    assert pace.rate == Rate(x=0, n=0, unit=Unit.rounds, hidden=True)
+    assert pace.league == Rate(x=0, n=0, unit=Unit.rounds, hidden=True)
+    operator = found[HabitKey.operator, Side.attacker]
+    assert operator.rate == Rate(x=0, n=0, unit=Unit.rounds, hidden=True)
+    assert operator.league == Rate(x=0, n=5, unit=Unit.rounds)
+    pistol = found[HabitKey.pistol, None]
+    assert pistol.rate == Rate(x=0, n=0, unit=Unit.rounds, hidden=True)
+    assert pistol.league == Rate(x=0, n=0, unit=Unit.rounds, hidden=True)

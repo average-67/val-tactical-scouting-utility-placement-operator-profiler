@@ -162,8 +162,11 @@ def _sums(conn: Connection, team: str, window: str, map_name: str | None, side: 
     return mine, c.get(("", *key), Counter()) - mine
 
 
-def _rate(c: Counter[tuple[str, ...]], key: HabitKey) -> Rate:
-    return Rate(x=c[key, "x"], n=c[key, "n"], unit=UNITS[key])
+def _rate(c: Counter[tuple[str, ...]], key: HabitKey, seen: Counter) -> Rate:
+    n = seen[key, "seen_n"]
+    if keep_group(n):
+        return Rate(x=c[key, "x"], n=c[key, "n"], unit=UNITS[key])
+    return Rate(x=0, n=0, unit=UNITS[key], hidden=bool(n))
 
 
 # `seen`: the maps where the count was above 0, of the maps with a sample; a sample of one map is
@@ -176,14 +179,19 @@ def seen_of(c: Counter, key: HabitKey) -> Rate:
 
 
 def _habit(
-    key: HabitKey, side: Side | None, mine: Counter, league: Counter, seen: Counter | None = None
+    key: HabitKey,
+    side: Side | None,
+    mine: Counter,
+    league: Counter,
+    seen: tuple[Counter, Counter] | None = None,
 ) -> Habit:
+    own_seen, league_seen = seen if seen is not None else (mine, league)
     return Habit(
         key=key,
         side=side,
-        rate=_rate(mine, key),
-        league=_rate(league, key),
-        seen=seen_of(mine if seen is None else seen, key),
+        rate=_rate(mine, key, own_seen),
+        league=_rate(league, key, league_seen),
+        seen=seen_of(own_seen, key),
         repeats=key not in HISTORY_ONLY,
         comp=None,
     )
@@ -219,7 +227,7 @@ def build(conn: Connection, team: str, window: str, map_name: str | None = None)
     out += [_habit(k, Side.attacker, mine, league) for k in (HabitKey.post_plant, HabitKey.spacing)]
     both = [_sums(conn, team, window, map_name, side) for side in SIDES]
     mine, league = sum((m for m, _ in both), Counter()), sum((lg for _, lg in both), Counter())
-    seen = _sums(conn, team, window, map_name, "both")[0]  # the sides merged per game
+    seen = _sums(conn, team, window, map_name, "both")  # the sides merged per game
     out.append(_habit(HabitKey.pistol, None, mine, league, seen))
     if map_name:
         out.append(_comp(*_sums(conn, team, window, map_name, "")))
