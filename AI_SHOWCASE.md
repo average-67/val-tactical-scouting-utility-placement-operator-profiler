@@ -54,7 +54,20 @@ Rule we kept: one agent builds, a different tool finds the problem, Junie fixes 
 - **Comments:** Junie cut the backend's comments to the ones that explain why, from 436 lines to 222, changing no code (`6d5e8ff`). We checked this by comparing the syntax tree of every changed file before and after.
 - **Qodana:** 17 notes and no warnings, so nothing needed fixing.
 
-### 5. Where agents went wrong
+### 5. The second round of fixes
+
+- **Tried:** after the first five fixes, Junie Lite worked through the rest of the review in a separate worktree, one test-first commit per finding.
+- **Helped:** 12 more fixes (`28ad786`..`96c85c3`): kill positions from excluded games no longer reach the map outline; a failed ingest keeps the previous build; every entry point refuses an outdated database; spot and cast counts use the same rounds; a reversed kill restores the Operator holder; the rate limit ignores forged forwarding headers; the demo keeps its password with its own API address. [docs/jetbrains.md](docs/jetbrains.md) maps every review finding to its commit or the reason it was not a bug.
+- **Learned:** a cheaper model does well on fixes when the brief names the file, the line and the failing case. We still read every diff before landing it.
+
+### 6. Seeing it run in the IDE
+
+- **HTTP client:** `backend/http/team.http` against the served database, 30 of 30 response tests pass; `backend/http/errors.http` checks every documented error code.
+- **Debugger:** stopped in the matchup route before any stored answer loads, so the screenshot shows only the request.
+
+![HTTP client](docs/img/2026-12-09-pycharm-http-client.png) ![Debugger](docs/img/2026-12-09-pycharm-debugger.png)
+
+### 7. Where agents went wrong
 
 - A Junie session failed on the first try because we passed the wrong flag. Rerunning without it worked.
 - Junie logged its own sessions as "pending developer review". We rewrote those Log rows with what was checked.
