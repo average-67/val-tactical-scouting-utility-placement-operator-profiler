@@ -5,6 +5,7 @@ import duckdb
 import pytest
 
 from support.client import client_of
+from val_scout.core.settings import BACKEND
 from val_scout.schemas.enums import Feature, HabitKey
 from val_scout.schemas.matchup import MatchupOut
 from val_scout.schemas.overview import OverviewOut
@@ -41,8 +42,10 @@ def test_the_answers_count_only_kept_maps(local: TestClient) -> None:
 
 
 def test_nothing_stored_is_404_no_games_in_window(local: TestClient) -> None:
+    assert "alpha" in {team["slug"] for team in local.get("/api/teams").json()}
     r = local.get(f"{T}/veto")  # no veto in the fixture
-    assert (r.status_code, r.json()["code"]) == (404, "no_games_in_window")
+    assert r.status_code == 404
+    assert r.json() == {"code": "no_games_in_window", "params": {"team": "alpha", "window": "2025"}}
     # Ascent is a unit of one map: nothing of it is stored, so it is no map of the app
     assert local.get(f"{T}/habits?map=ascent").status_code == 404
     assert local.get(f"{T}/overview?window=nope").json()["code"] == "window_not_found"
@@ -79,6 +82,61 @@ def test_matchup_is_composed_per_pair_and_window(local: TestClient) -> None:
         out["team"]["maps"] == local.get(f"{T}/overview", params={"window": "cup"}).json()["maps"]
     )
     assert overview["maps"]  # the default window has maps too
+
+
+def test_matchup_without_stored_pair_still_compares_both_teams(
+    app_db: Path, tmp_path: Path
+) -> None:
+    copy = tmp_path / "app.duckdb"
+    shutil.copy(app_db, copy)
+    con = duckdb.connect(str(copy))
+    con.execute("DELETE FROM answers WHERE feature = 'matchup' AND team = 'alpha'")
+    con.close()
+    r = client_of(copy).get(f"{T}/matchup", params={"opponent": "beta", "window": "all"})
+    assert r.status_code == 200
+    assert r.json()["team"]["maps"]
+    assert r.json()["opponent"]["maps"]
+    assert r.json()["habits"]
+
+
+def test_coverage_query_labels_stored_rows_not_available_matchups(
+    app_db: Path, tmp_path: Path
+) -> None:
+    copy = tmp_path / "app.duckdb"
+    shutil.copy(app_db, copy)
+    con = duckdb.connect(str(copy))
+    con.execute("DELETE FROM answers WHERE feature = 'matchup'")
+    result = con.execute((BACKEND / "sql" / "feature_coverage.sql").read_text())
+    columns = [column[0] for column in result.description]
+    rows = result.fetchall()
+    con.close()
+    assert columns == ["feature", "teams_with_stored_rows", "teams_listed"]
+    assert ("overview", 2, 2) in rows
+    assert all(row[0] != "matchup" for row in rows)
+    response = client_of(copy).get(f"{T}/matchup", params={"opponent": "beta", "window": "all"})
+    assert response.status_code == 200
+    assert response.json()["team"]["maps"]
+    assert response.json()["opponent"]["maps"]
+
+
+@pytest.mark.parametrize("missing_team", ["alpha", "beta"])
+@pytest.mark.parametrize("feature", ["overview", "habits"])
+def test_matchup_without_a_required_answer_is_404(
+    app_db: Path, tmp_path: Path, missing_team: str, feature: str
+) -> None:
+    copy = tmp_path / "app.duckdb"
+    shutil.copy(app_db, copy)
+    con = duckdb.connect(str(copy))
+    con.execute(
+        "DELETE FROM answers WHERE feature = ? AND team = ? AND \"window\" = 'all' AND map = ''",
+        [feature, missing_team],
+    )
+    con.close()
+    client = client_of(copy)
+    assert {"alpha", "beta"} <= {team["slug"] for team in client.get("/api/teams").json()}
+    r = client.get(f"{T}/matchup", params={"opponent": "beta", "window": "all"})
+    assert r.status_code == 404
+    assert r.json() == {"code": "no_games_in_window", "params": {"team": "alpha", "window": "all"}}
 
 
 # the sheet is the stored overview, veto, Operator, habits, spots and matchup answers put together
