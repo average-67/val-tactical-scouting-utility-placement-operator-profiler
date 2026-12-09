@@ -77,8 +77,10 @@ def test_windows_are_all_the_season_and_the_event(tmp_path: Path) -> None:
     }
 
 
-# every map gets its outline, not only the first one read
-def test_every_map_has_an_outline(shared_db3: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+# excluded-only maps have no published outline cells
+def test_outlines_skip_maps_without_kept_units(
+    shared_db3: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(counters, "MIN_CELL", 1)  # the fixture's cells hold 2 positions
     engine = connect(shared_db3, read_only=True)
     with engine.connect() as c:
@@ -86,4 +88,4 @@ def test_every_map_has_an_outline(shared_db3: Path, monkeypatch: pytest.MonkeyPa
     engine.dispose()
     for read in (keep.windows, maps.counted_landmarks):
         read.cache_clear()
-    assert {r[0] for r in cells} == {"ascent", "lotus"}
+    assert {r[0] for r in cells} == {"lotus"}
