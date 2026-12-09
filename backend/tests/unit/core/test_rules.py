@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from val_scout.core.floor import snap
-from val_scout.services.rows import public_keys, slug
+from val_scout.services.rows import handle, public_keys, slug
 
 
 def test_snap_puts_every_value_on_a_cell_centre() -> None:
@@ -24,3 +24,19 @@ def test_public_keys_take_the_latest_name_and_stay_unique() -> None:
         "3": "new-name",
         "4": "dated",
     }
+
+
+def test_public_keys_skip_suffixes_already_used_by_another_name() -> None:
+    teams = [
+        ("1", "X 2", None),
+        ("2", "X", None),
+        ("3", "X", None),
+    ]
+    players = [
+        ("1", "X-2", None),
+        ("2", "X", None),
+        ("3", "X", None),
+    ]
+
+    assert public_keys(teams, slug) == {"1": "x-2", "2": "x", "3": "x-3"}
+    assert public_keys(players, handle) == {"1": "X-2", "2": "X", "3": "X-3"}

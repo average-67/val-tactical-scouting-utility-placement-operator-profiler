@@ -72,10 +72,17 @@ def public_keys(
         latest.setdefault(gid, name)
     keys: dict[str, str] = {}
     seen: dict[str, int] = {}
+    used: set[str] = set()
     for gid in sorted(latest):
         base = make(latest[gid] or "")
-        seen[base] = seen.get(base, 0) + 1
-        keys[gid] = base if seen[base] == 1 else f"{base}-{seen[base]}"
+        number = seen.get(base, 0) + 1
+        key = base if number == 1 else f"{base}-{number}"
+        while key in used:
+            number += 1
+            key = f"{base}-{number}"
+        seen[base] = number
+        used.add(key)
+        keys[gid] = key
     return keys
 
 

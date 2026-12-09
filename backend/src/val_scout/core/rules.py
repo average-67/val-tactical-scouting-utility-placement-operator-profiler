@@ -11,7 +11,8 @@ from val_scout.schemas.enums import HabitKey, SpotHabit
 # count, handle floor
 # 14: outline bounds and spot evidence use kept games and decided rounds
 # 8: veto `usual`/`thin`, habit `seen`, sheet chips; 7: per-team counters
-EXPORT_VERSION = 14
+# 15: reversed-kill tracking, aligned veto rates, hidden matchup totals, unique keys
+EXPORT_VERSION = 15
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy
