@@ -40,7 +40,9 @@ class AnswerCache:
         read = self._read(request)
         if read is None:
             return await call_next(request)
-        pairs = sorted((k, v) for k, v in request.query_params.multi_items() if k in read)
+        pairs = sorted(
+            ((k, v) for k, v in request.query_params.multi_items() if k in read), key=lambda p: p[0]
+        )
         key = f"{request.url.path}?{pairs}"
         if key in self.answers:
             self.answers[key] = self.answers.pop(key)

@@ -1,4 +1,6 @@
-from fastapi import FastAPI
+from typing import Annotated
+
+from fastapi import FastAPI, Query
 from fastapi.testclient import TestClient
 
 from val_scout.api.cache import AnswerCache
@@ -12,6 +14,11 @@ def app_of(size: int) -> tuple[TestClient, list[str]]:
     def one(name: str, a: int = 0) -> dict[str, int]:
         calls.append(name)
         return {"a": a}
+
+    @app.get("/api/maps")
+    def maps(map_: Annotated[str, Query(alias="map")]) -> dict[str, str]:
+        calls.append(map_)
+        return {"map": map_}
 
     @app.get("/api/missing")
     def missing() -> None:
@@ -29,6 +36,13 @@ def test_a_parameter_the_route_ignores_makes_no_new_entry() -> None:
     assert client.get("/api/one/x?junk=2&a=1").json() == {"a": 1}
     assert client.get("/api/one/x?a=2").json() == {"a": 2}
     assert calls == ["x", "x"]
+
+
+def test_repeated_query_values_keep_their_request_order() -> None:
+    client, calls = app_of(8)
+    assert client.get("/api/maps?map=alpha&map=beta").json() == {"map": "beta"}
+    assert client.get("/api/maps?map=beta&map=alpha").json() == {"map": "alpha"}
+    assert calls == ["beta", "alpha"]
 
 
 def test_the_least_recently_used_answer_goes_first() -> None:
