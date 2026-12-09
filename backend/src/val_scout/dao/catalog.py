@@ -1,0 +1,141 @@
+from collections import defaultdict
+from dataclasses import dataclass
+from functools import cached_property
+from typing import TYPE_CHECKING
+
+from sqlalchemy import select
+
+from val_scout.core.callouts import callouts
+from val_scout.core.errors import NotFound
+from val_scout.core.evidence import Rate
+from val_scout.core.floor import GRID
+from val_scout.core.rules import EXPORT_VERSION
+from val_scout.dao.answers import AnswerDao
+from val_scout.dao.app_schema import answers, catalog_teams, catalog_windows
+from val_scout.dao.counters import CounterDao
+from val_scout.schemas.enums import ErrorCode, Feature, HealthStatus, Unit
+from val_scout.schemas.maps import CalloutEntry, LabelEntry, OutlineOut
+from val_scout.schemas.team import Filters, HealthOut, TeamEntry
+
+if TYPE_CHECKING:
+    from sqlalchemy import Engine
+
+BOX = ("x0", "x1", "y0", "y1")
+
+
+@dataclass(frozen=True, slots=True)
+class WindowRow:
+    key: str  # "all", a season year or an event slug, as in /api/filters
+    games: int
+
+
+# What a request is checked against and the data routes answer, as `val-scout export` stored it:
+# health, the teams, each team's windows and filter values, the maps and their outlines. Read once:
+# the app database never changes while the app runs.
+class Catalog:
+    def __init__(self, engine: Engine) -> None:
+        self.answers = AnswerDao(engine)
+        self.counters = CounterDao(engine)
+        self.engine = engine
+
+    def health(self) -> HealthOut:
+        version = self.answers.manifest("version")
+        if version is None:
+            return HealthOut(
+                status=HealthStatus.no_data, data_cut="", teams=0, maps=0, export_version=""
+            )
+        maps = int(str(self.answers.manifest("maps")))
+        return HealthOut(
+            status=HealthStatus.ok if maps else HealthStatus.no_data,
+            data_cut=str(self.answers.manifest("data_cut")),
+            teams=int(str(self.answers.manifest("teams"))),
+            maps=maps,
+            export_version=str(version),
+        )
+
+    # most maps first; a database exported by older code stops here instead of answering wrong
+    @cached_property
+    def _teams(self) -> list[TeamEntry]:
+        if (got := self.answers.manifest("version")) != EXPORT_VERSION:
+            msg = (
+                f"the app database was exported as version {got}, this code reads version "
+                f"{EXPORT_VERSION}: re-run `uv run val-scout export`"
+            )
+            raise RuntimeError(msg)
+        c = catalog_teams.c
+        query = select(catalog_teams).order_by(c.maps.desc(), c.name, c.team)
+        with self.engine.connect() as db:
+            found = db.execute(query).mappings().all()
+        return [
+            TeamEntry(
+                slug=r["team"],
+                name=r["name"],
+                tag=r["tag"],
+                league=r["league"],
+                games=r["maps"],
+                wins=r["wins"],
+                series=Rate(
+                    x=r["series_won"], n=r["series"], unit=Unit.series, hidden=r["series_hidden"]
+                ),
+            )
+            for r in found
+        ]
+
+    @cached_property
+    def _windows(self) -> dict[str, list[WindowRow]]:
+        out: dict[str, list[WindowRow]] = defaultdict(list)
+        c = catalog_windows.c
+        query = select(catalog_windows).order_by(c.team, c.window)
+        with self.engine.connect() as db:
+            for team, window, games in db.execute(query):
+                out[team].append(WindowRow(window, games))
+        return out
+
+    @cached_property
+    def slugs(self) -> frozenset[str]:
+        return frozenset(t.slug for t in self._teams)
+
+    def teams(self) -> list[TeamEntry]:
+        return self._teams
+
+    def windows(self, team: str) -> list[WindowRow]:
+        return self._windows.get(team, [])
+
+    def games(self, team: str, window: str) -> int:
+        return next((w.games for w in self.windows(team) if w.key == window), 0)
+
+    def shares_window(self, team: str, opponent: str, window: str) -> bool:
+        return self.games(team, window) > 0 and self.games(opponent, window) > 0
+
+    # the maps some answer is stored for, by name
+    @cached_property
+    def _maps(self) -> list[str]:
+        m = answers.c.map
+        query = select(m).distinct().where(m != "").order_by(m)
+        with self.engine.connect() as db:
+            return list(db.execute(query).scalars())
+
+    def maps(self) -> list[str]:
+        return self._maps
+
+    def outline(self, map_name: str) -> OutlineOut:
+        if map_name not in self.maps():
+            raise NotFound(ErrorCode.map_not_found, map=map_name)
+        cells = self.counters.outline(map_name)
+        # a map whose cells all fell under the sample rule still has an (empty) outline
+        first = cells[0] if cells else {"bins": 0} | dict.fromkeys(BOX, 0.0)
+        return OutlineOut(
+            map=map_name,
+            bins=first["bins"],
+            **{k: first[k] for k in BOX},
+            cells=[(r["i"], r["j"], r["n"]) for r in cells],
+            labels=[LabelEntry.model_validate(r) for r in self.counters.labels(map_name)],
+            callout_grid=GRID,
+            callouts=[CalloutEntry(name=n, cell=c) for n, c in callouts(map_name)],
+        )
+
+    def filter_values(self, team: str, map_name: str | None) -> Filters:
+        if team not in self.slugs:
+            raise NotFound(ErrorCode.team_not_found, team=team)
+        found = self.answers.get(Feature.filters, team=team, map=map_name)
+        return Filters.model_validate(found or {"values": [], "windows": []})
