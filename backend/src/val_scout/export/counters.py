@@ -3,10 +3,7 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from sqlalchemy import select
-
 from val_scout.core.floor import MIN_CELL, one_game, snap
-from val_scout.dao.build_schema import games
 from val_scout.export import keep
 from val_scout.services import maps
 from val_scout.services.common import league, tag
@@ -49,8 +46,7 @@ def outlines(conn: Connection) -> tuple[list[tuple], list[tuple]]:
         played[k.map].add(k.game)
     cells, labels = [], []
     # read whole first: the outline queries below would end a streamed result on this connection
-    names = conn.execute(select(games.c.map).distinct().order_by(games.c.map)).scalars().all()
-    for name in names:
+    for name in sorted(played):
         o, n_maps = maps.outline(conn, name), len(played[name])
         box = (o.x0, o.x1, o.y0, o.y1)
         cells += [(name, i, j, n, n_maps, o.bins, *box) for i, j, n in o.cells if n >= MIN_CELL]
