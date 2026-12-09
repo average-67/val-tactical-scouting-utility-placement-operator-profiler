@@ -167,12 +167,14 @@ def _cors(app: FastAPI, origins: tuple[str, ...]) -> None:
     )
 
 
-# the app database is opened on the first request
+# the app database is opened when the app is created
 def create_app(settings: Settings) -> FastAPI:
     engine = connect(settings.app_db, read_only=True)
+    catalog = Catalog(engine)
+    catalog.check_export_version()
     app = _base()
     app.state.settings = settings
-    app.state.catalog = Catalog(engine)
+    app.state.catalog = catalog
     app.state.answers = AnswerDao(engine)
     app.middleware("http")(AnswerCache(CACHED))
     if settings.password:

@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from support.catalog import catalog_of
 from support.client import client_of
 from val_scout.core.rules import EXPORT_VERSION
 from val_scout.dao.app_schema import metadata
@@ -30,6 +31,18 @@ def test_health_gives_the_cut_counts_and_export(client: TestClient) -> None:
         "teams": 2,
         "export_version": str(EXPORT_VERSION),
     }
+
+
+def test_app_creation_refuses_a_stale_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "app.duckdb"
+    catalog = catalog_of(path)
+    catalog.engine.dispose()
+    monkeypatch.setattr("val_scout.dao.catalog.EXPORT_VERSION", EXPORT_VERSION + 1)
+
+    with pytest.raises(RuntimeError, match=r"re-run.*export"):
+        client_of(path)
 
 
 def test_an_empty_app_database_has_no_data(tmp_path: Path) -> None:

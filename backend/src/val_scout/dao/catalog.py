@@ -96,6 +96,10 @@ class Catalog:
     def teams(self) -> list[TeamEntry]:
         return self._teams
 
+    def check_export_version(self) -> None:
+        if self.answers.manifest("version") is not None:
+            self.teams()
+
     def windows(self, team: str) -> list[WindowRow]:
         return self._windows.get(team, [])
 
