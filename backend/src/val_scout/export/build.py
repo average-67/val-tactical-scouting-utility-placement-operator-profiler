@@ -6,6 +6,8 @@
 
 
 import json
+import os
+import tempfile
 from collections import defaultdict
 from dataclasses import dataclass
 from itertools import groupby
@@ -92,28 +94,33 @@ def run(build: Engine, out: Path) -> Manifest:
         msg = "export output must not replace the build database"
         raise ValueError(msg)
     out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out.with_suffix(".tmp")
-    tmp.unlink(missing_ok=True)
-    with build.connect() as conn:
-        try:
-            tables = _tables(conn)
-        finally:
-            for read in CACHED:
-                read.cache_clear()
-    counts = write(tables, tmp, app_schema.metadata, zstd=True)
-    app = connect(tmp, read_only=True)
+    fd, name = tempfile.mkstemp(prefix=f".{out.name}.", suffix=".tmp", dir=out.parent)
+    tmp = Path(name)
+    os.close(fd)
     try:
-        issues = scan(app, Known.of(build))
+        tmp.unlink()  # DuckDB creates its own database file.
+        with build.connect() as conn:
+            try:
+                tables = _tables(conn)
+            finally:
+                for read in CACHED:
+                    read.cache_clear()
+        counts = write(tables, tmp, app_schema.metadata, zstd=True)
+        app = connect(tmp, read_only=True)
         try:
-            issues += claims.check(app, build)
+            issues = scan(app, Known.of(build))
+            try:
+                issues += claims.check(app, build)
+            finally:
+                for read in CACHED:
+                    read.cache_clear()
         finally:
-            for read in CACHED:
-                read.cache_clear()
+            app.dispose()
+        if not issues:
+            tmp.replace(out)
+        return Manifest(answers=counts["answers"], rows=counts, issues=tuple(issues))
     finally:
-        app.dispose()
-    if not issues:
-        tmp.replace(out)
-    return Manifest(answers=counts["answers"], rows=counts, issues=tuple(issues))
+        tmp.unlink(missing_ok=True)
 
 
 # every app table's rows, in its column order; JSON columns as text

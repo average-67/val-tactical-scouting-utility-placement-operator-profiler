@@ -9,7 +9,8 @@ from val_scout.dao.answers import AnswerDao
 from val_scout.dao.app import AppDao
 from val_scout.dao.catalog import Catalog
 from val_scout.dao.engine import connect
-from val_scout.export.check import Known, scan
+from val_scout.export import build as export_build
+from val_scout.export.check import Finding, Known, scan
 from val_scout.schemas.enums import Feature
 from val_scout.services import maps
 
@@ -26,6 +27,36 @@ def test_the_fixture_export_passes_the_leak_scan(app_db: Path, known: Known) -> 
         ).scalars()
         assert list(windows) == ["2025", "all", "cup"]
     assert AnswerDao(app).manifest("rules") == {"cell_cm": 500, "min_cell": 8, "min_games": 2}
+
+
+@pytest.mark.parametrize("failure", ["finding", "exception"])
+def test_failed_export_cleans_its_temp_and_preserves_existing_files(
+    shared_db3: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    out = tmp_path / "app.duckdb"
+    other = tmp_path / "app.tmp"
+    out.write_text("existing app")
+    other.write_text("other work")
+
+    def fail_scan(*_args: object) -> list[Finding]:
+        if failure == "exception":
+            msg = "scan failed"
+            raise RuntimeError(msg)
+        return [Finding("answers", "synthetic", "leak")]
+
+    monkeypatch.setattr(export_build, "scan", fail_scan)
+    build = connect(shared_db3, read_only=True)
+    try:
+        if failure == "exception":
+            with pytest.raises(RuntimeError, match="scan failed"):
+                export_build.run(build, out)
+        else:
+            assert export_build.run(build, out).findings == 1
+    finally:
+        build.dispose()
+    assert out.read_text() == "existing app"
+    assert other.read_text() == "other work"
+    assert set(tmp_path.iterdir()) == {out, other}
 
 
 def test_a_unit_of_one_map_is_left_out_of_every_level(app_db: Path) -> None:
