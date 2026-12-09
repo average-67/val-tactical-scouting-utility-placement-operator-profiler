@@ -1,6 +1,3 @@
-# B6: where the team's Operator holders stand on one map in the window: on defense, whether they
-# stand forward or held back in each time window of the round, and the cells they stand in.
-
 from collections import defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
@@ -22,7 +19,6 @@ WINDOWS = ((0, 20), (20, 40), (40, 60), (60, ROUND_SECONDS))
 type Key = tuple[str, str, str]  # (team, window, map)
 
 
-# the team's holder positions in the first `ROUND_SECONDS` with their window and side
 def _positions(*cols: object) -> Select:
     k, sp, tr = rows.kept(), sniper_positions.c, team_round.c
     return (
@@ -36,7 +32,6 @@ def _positions(*cols: object) -> Select:
     )
 
 
-# (team, window, map) -> [cell, side, positions], cells over the floor only
 @cache
 def holder_cells(conn: Connection) -> dict[Key, list[tuple[int, str, int]]]:
     sp, tr, b = sniper_positions.c, team_round.c, maps.box_table(conn)
@@ -56,9 +51,7 @@ def holder_cells(conn: Connection) -> dict[Key, list[tuple[int, str, int]]]:
     return out
 
 
-# 1 when (x, y) on defense stands past its nearest plant site toward the attackers by `FORWARD`
-# of the spawn-to-spawn distance (services/spots.py `stance`); None when the map's spawns or
-# sites are unknown
+# Forward means past the nearest site toward attackers by FORWARD of the spawn-to-spawn distance.
 def _forward(m: str, conn: Connection, x: float, y: float) -> bool | None:
     spawns, sites = maps.landmarks(conn, m)
     if not sites or set(maps.SIDES) - spawns.keys():
@@ -74,7 +67,6 @@ def _forward(m: str, conn: Connection, x: float, y: float) -> bool | None:
     return progress(x, y) - progress(sx, sy) > FORWARD
 
 
-# (team, window, map) -> window index -> (rounds with a holder forward, rounds with a holder)
 @cache
 def stances(conn: Connection) -> dict[Key, dict[int, tuple[int, int]]]:
     sp, tr = sniper_positions.c, team_round.c

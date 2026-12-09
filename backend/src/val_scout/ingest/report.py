@@ -8,8 +8,7 @@ if TYPE_CHECKING:
 type Row = dict[str, Any]
 
 
-# (games checked, games whose round wins differ from the catalog score); a game without rounds
-# has 0 wins
+# Returns (games checked, score mismatches); a game without rounds has 0 wins.
 def integrity(games: list[Row], rounds: list[Row]) -> tuple[int, int]:
     wins: Counter[tuple] = Counter()
     for r in rounds:

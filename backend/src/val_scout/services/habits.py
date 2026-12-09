@@ -1,8 +1,5 @@
-# B3: the team's habits against the league, in one window, on one map or all maps.
-#
-# Which habits repeat comes from split-half tests on the data (a team's earlier games against its
-# later games, and against its next event): docs/decisions.md, section 5. Every count adds up,
-# so each is read once for every team, window, map and side; the league is the total minus the team.
+# Repeating habits come from split-half and next-event tests: docs/decisions.md, section 5.
+# Additive counts let the league be computed as the total minus the team.
 
 from collections import Counter, defaultdict
 from functools import cache
@@ -41,7 +38,6 @@ def _count(cond: ColumnElement[bool]) -> ColumnElement[int]:
     return func.sum(cast(cond, Integer))
 
 
-# the team's kept rounds with their window; each count is grouped by (team, window, map, side)
 class Rounds:
     def __init__(self) -> None:
         self.k = rows.kept()
@@ -55,8 +51,7 @@ class Rounds:
         return select(*self.keys, *values).select_from(joined).where(*where).group_by(*self.keys)
 
 
-# Each row is one team-game on one side. A game counts as `seen` for a habit when the habit's
-# count is above 0 on that map; the all-sides figure merges the two sides of a game first.
+# `seen_x` and `seen_n` count games with positive numerator and denominator; merge sides for both.
 def _read(conn: Connection, query: Select, out: Counts, names: tuple[HabitKey, ...]) -> None:
     both: dict[tuple[str, str, str, str, HabitKey], list[int]] = defaultdict(lambda: [0, 0])
     for team, window, m, side, game, *values in conn.execute(query):
@@ -70,7 +65,7 @@ def _read(conn: Connection, query: Select, out: Counts, names: tuple[HabitKey, .
                 out[*key, side or ""][name, "n"] += n
                 out[*key, side or ""][name, "seen_x"] += x > 0
                 out[*key, side or ""][name, "seen_n"] += n > 0
-    # a game's both-sides figure, for the habit counted on both sides (pistol)
+    # Pistol is counted on both sides, but each game must be counted only once.
     for (team, window, m, _, name), (x, n) in both.items():
         for key in ((team, window, m), (team, window, ""), ("", window, m), ("", window, "")):
             out[*key, "both"][name, "seen_x"] += x > 0
@@ -106,13 +101,13 @@ def _trade(r: Rounds) -> Select:
     return r.grouped(r.base.join(death, on), _count(traded), func.count())
 
 
-# gun rounds (half and full buys) with an Operator held after the buy: what the repeat test counted
+# The repeat test counted Operators held after the buy in half and full buys.
 def _operator(r: Rounds) -> Select:
     tr = team_round.c
     return r.grouped(r.base, _count(tr.operators > 0), func.count(), where=(tr.buy.in_(GUN_BUYS),))
 
 
-# attack rounds with a plant: won after it, and attackers spread out of attackers alive at it
+# Spacing is attackers spread out of attackers alive at the plant.
 def _post_plant(r: Rounds) -> Select:
     tr, p = team_round.c, plants.c
     plant = (
@@ -131,8 +126,7 @@ def _pistol(r: Rounds) -> Select:
     return r.grouped(r.base, _count(tr.won), func.count(), where=(tr.buy == "pistol",))
 
 
-# every count by (team, window, map, side), plus team "" for every team and map "" for every map;
-# comps with side ""
+# Empty team or map keys denote totals; comps use an empty side.
 @cache
 def counts(conn: Connection) -> Counts:
     out: Counts = defaultdict(Counter)
@@ -155,7 +149,6 @@ def counts(conn: Connection) -> Counts:
     return out
 
 
-# the team's counts and every other team's, on the map or on all maps
 def _sums(conn: Connection, team: str, window: str, map_name: str | None, side: str) -> tuple:
     c, key = counts(conn), (window, map_name or "", side)
     mine = c.get((team, *key), Counter())
@@ -169,8 +162,7 @@ def _rate(c: Counter[tuple[str, ...]], key: HabitKey, seen: Counter) -> Rate:
     return Rate(x=0, n=0, unit=UNITS[key], hidden=bool(n))
 
 
-# `seen`: the maps where the count was above 0, of the maps with a sample; a sample of one map is
-# that map (the floor), so it is left out
+# A one-map sample identifies that map, so the privacy floor hides it.
 def seen_of(c: Counter, key: HabitKey) -> Rate:
     x, n = c[key, "seen_x"], c[key, "seen_n"]
     if keep_group(n):
@@ -197,8 +189,7 @@ def _habit(
     )
 
 
-# the team's most played five agents on the map; the league figure is the share of the league's
-# most played comp there
+# The league figure uses its own most played comp, not the team's.
 def _comp(mine: Counter, league: Counter) -> Habit:
     def comps_of(c: Counter) -> dict[str, int]:
         return {k[1]: n for k, n in c.items() if k[0] == "comp"}

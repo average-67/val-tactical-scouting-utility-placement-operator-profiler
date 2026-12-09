@@ -12,19 +12,15 @@ if TYPE_CHECKING:
 type Next = Callable[[Request], Awaitable[Response]]
 
 
-# GET answers of /api/ kept in memory, least recently used out first; the app database is
-# read-only while the app runs, so an answer never goes stale. The key is the path and the sorted
-# query pairs the matched route reads: a parameter the route ignores gives no new entry, and a
-# request no route answers is never kept. The same text in the League of Legends app apart from
-# the package name: change both together.
+# The app database is read-only, so cached answers never go stale. Undeclared query parameters
+# don't change the key; unmatched routes are never cached. The League of Legends app shares this
+# code: change both together.
 class AnswerCache:
     def __init__(self, size: int) -> None:
         self.size = size
         self.answers: dict[str, tuple[bytes, str]] = {}
         self.gets: list[tuple[Pattern[str], frozenset[str]]] | None = None
 
-    # the query parameters the GET route behind `request` declares, from the app's own OpenAPI
-    # schema; None when no route does
     def _read(self, request: Request) -> frozenset[str] | None:
         if self.gets is None:
             self.gets = [

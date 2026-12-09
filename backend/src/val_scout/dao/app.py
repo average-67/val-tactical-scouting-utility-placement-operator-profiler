@@ -14,7 +14,6 @@ class AppDao:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
 
-    # {table: {column: type}} of every table, columns in their order
     def types(self) -> dict[str, dict[str, str]]:
         query = text(
             "SELECT table_name, column_name, data_type FROM information_schema.columns "
@@ -26,7 +25,6 @@ class AppDao:
                 out[name][col] = kind
         return dict(out)
 
-    # each table's rows, JSON columns as text
     def rows(self) -> Iterator[tuple[str, dict[str, str], list[RowMapping]]]:
         with self.engine.connect() as db:
             for name, types in self.types().items():

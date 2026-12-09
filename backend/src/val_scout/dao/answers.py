@@ -10,12 +10,10 @@ if TYPE_CHECKING:
 KEY = ANSWER_KEY[1:]  # what a feature's answer is looked up by
 
 
-# the stored answers of the app database; None when the export wrote none for the key
 class AnswerDao:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
 
-    # a key part left out or None is "", as the export stores it
     def get(self, feature: str, **key: str | None) -> object:
         if extra := set(key) - set(KEY):
             msg = f"not an answer key: {sorted(extra)}"
@@ -32,7 +30,6 @@ class AnswerDao:
         with self.engine.connect() as db:
             return db.execute(select(suppressed.c.feature).where(*where)).first() is not None
 
-    # every stored answer of one feature as (team, window, opponent, payload), in key order
     def of(self, feature: str) -> list[tuple[str, str, str, object]]:
         c = answers.c
         query = (

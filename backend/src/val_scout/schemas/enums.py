@@ -31,7 +31,6 @@ class Side(StrEnum):
     defender = "defender"
 
 
-# whether the app database holds an export
 class HealthStatus(StrEnum):
     ok = "ok"
     no_data = "no_data"
@@ -87,7 +86,6 @@ class SpotHabit(StrEnum):
     standard = "standard"
 
 
-# the places a map outline names (`/api/maps/{map_name}/outline` labels)
 class OutlineLabel(StrEnum):
     attacker_spawn = "attacker_spawn"
     defender_spawn = "defender_spawn"

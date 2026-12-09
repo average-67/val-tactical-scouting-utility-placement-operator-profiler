@@ -1,8 +1,5 @@
-# `val-scout export`: the app database the API reads, from the build database: aggregates
-# only (docs/decisions.md), under the privacy floor (core/floor.py).
-#
-# It is written next to `out` first and moved into place only after the leak scan finds nothing,
-# so a leaking database never sits where a deploy would pick it up.
+# The app database contains aggregates only, subject to the privacy floor (core/floor.py).
+# Move into place only after the leak scan, so a deploy cannot pick up a leak.
 
 
 import json
@@ -123,7 +120,6 @@ def run(build: Engine, out: Path) -> Manifest:
         tmp.unlink(missing_ok=True)
 
 
-# every app table's rows, in its column order; JSON columns as text
 def _tables(conn: Connection) -> dict[str, list[tuple]]:
     tables: dict[str, list[tuple]] = {}
     tables["catalog_teams"] = teams(conn)
@@ -134,7 +130,6 @@ def _tables(conn: Connection) -> dict[str, list[tuple]]:
     found = answers.filters(conn, groups) + _features(conn, groups, suppressed)
     # keys the floor left out, without counts: the API tells "too few" from "none"
     tables["suppressed"] = [tuple(r.get(k, "") for k in ANSWER_KEY) for r in suppressed]
-    # an empty answer is not stored: a missing one reads as empty
     tables["answers"] = [
         (*(r.get(k, "") for k in ANSWER_KEY), _encoded(r["payload"]))
         for r in found
@@ -156,7 +151,6 @@ def _json(value: object) -> str:
     return json.dumps(value, separators=(",", ":"), sort_keys=True)
 
 
-# {team: [(window, maps)]} of the kept games.
 def _groups(conn: Connection) -> dict[str, list[tuple[str, list[str]]]]:
     found = sorted({(k.team, k.window, k.map) for k in keep.windows(conn)})
     out: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
@@ -165,10 +159,6 @@ def _groups(conn: Connection) -> dict[str, list[tuple[str, list[str]]]]:
     return {t: sorted(ws.items()) for t, ws in sorted(out.items())}
 
 
-# The team features over the build database: players, veto, overview and operator per window,
-# habits per window and map (all maps, then each kept map), and the map views per kept map, walked
-# window by window and map by map so the spots read each place once, with each team's counter spots
-# and the ones each opponent cast near; then the reference.
 def _features(
     conn: Connection, groups: dict, suppressed: list[dict[str, object]]
 ) -> list[dict[str, object]]:
@@ -178,7 +168,6 @@ def _features(
     return out
 
 
-# the features of each team and window
 def _windows_of_teams(
     conn: Connection, groups: dict, suppressed: list[dict[str, object]]
 ) -> list[dict[str, object]]:
@@ -209,8 +198,7 @@ def _windows_of_teams(
     return out
 
 
-# the map views of each place; per team and window its counter spots, and per pair the ones the
-# opponent cast near (a pair with none near stores nothing)
+# Walk by window and map so spots read each place once; pairs with no nearby casts store nothing.
 def places(conn: Connection, groups: dict) -> list[dict[str, object]]:
     ids = rows.team_ids(conn)
     names = {tid: team for team, tid in ids.items() if team in groups}
@@ -263,7 +251,6 @@ def _encoded(payload: object) -> str:
     return payload if isinstance(payload, str) else _json(payload)
 
 
-# catalog_windows rows: each team's kept maps in each window it has any
 def _windows(conn: Connection) -> list[tuple]:
     played: dict[tuple[str, str], set[str]] = defaultdict(set)
     for k in keep.windows(conn):

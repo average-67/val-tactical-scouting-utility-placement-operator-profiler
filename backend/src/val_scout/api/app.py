@@ -131,8 +131,7 @@ def _password_gate(app: FastAPI, password: str) -> None:
         )
 
 
-# behind Vercel's proxy every request comes from the proxy; it sets x-forwarded-for with the
-# client as its first hop
+# Vercel's proxy sets the client as the first x-forwarded-for hop.
 def _client(request: Request) -> str:
     forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
     return forwarded or (request.client.host if request.client else "")

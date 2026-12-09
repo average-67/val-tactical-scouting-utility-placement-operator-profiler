@@ -1,7 +1,7 @@
 from sqlalchemy import JSON, BigInteger, Boolean, Column, Double, MetaData, String, Table
 
-# the app database `export` writes and the API reads: aggregates only, under the privacy
-# floor (core/floor.py). An absent key part (window, map, side, ...) is "", never null (primary key)
+# Aggregates only; apply the privacy floor (core/floor.py).
+# An absent key part is "", never null (primary key).
 metadata = MetaData()
 
 
@@ -28,7 +28,6 @@ answers = Table(
 # keys the export left out because of the privacy floor (a veto over one series): no counts
 suppressed = Table("suppressed", metadata, *map(_key, ANSWER_KEY))
 
-# the map outline over the kept games: cells and labels with their samples
 outline = Table(
     "outline",
     metadata,

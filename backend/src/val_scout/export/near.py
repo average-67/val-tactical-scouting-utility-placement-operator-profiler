@@ -19,8 +19,7 @@ NEAR = 800.0  # cm: the opponent's casts this close to a spot are listed with it
 NEAR_SHOWN = 3  # abilities listed per counter
 
 
-# (team, opponent) -> per spot of the team, the opponent's attack casts near it on this map: each
-# ability with `MIN_CELL` casts or more, so a count never points at one round
+# Require `MIN_CELL` casts per ability so a count never points at one round.
 def near_casts(p: Place, spots: dict[str, list[Point]]) -> dict[tuple[str, str], list[list]]:
     attack = [
         (c.team_id, c.ability, c.x, c.y)

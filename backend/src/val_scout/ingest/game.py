@@ -1,6 +1,4 @@
-# Read one series: its GRID feed and ability supplement, into plain rows per table.
-#
-# Only the events the scouting views need are parsed (see `stream.read_events`).
+# Only events needed for scouting are parsed (see `stream.read_events`).
 
 
 import json

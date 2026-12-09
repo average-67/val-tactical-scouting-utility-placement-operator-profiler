@@ -1,6 +1,4 @@
-# Utility classes of the abilities in the data, in the order coaches ask for them.
-#
-# Ultimates come from the supplement's `slot`; the rest from this table, by GRID ability ID.
+# Coach-requested class order; ultimates use the supplement's slot, others the GRID ability ID.
 
 
 CLASSES = ("placeable", "recon", "smoke", "stall", "flash", "ultimate", "other")

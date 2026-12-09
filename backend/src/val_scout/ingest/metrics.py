@@ -1,5 +1,4 @@
-# Pure counting rules of the feed reader, on plain values: round clock, plant spacing, the round a
-# cast falls in, and where an Operator came from.
+# GRID positions are in centimetres.
 
 
 import bisect
@@ -30,17 +29,13 @@ def spacing(spike: dict, mates: list[dict]) -> tuple[int, int]:
     return alive, far
 
 
-# index of the last round started at or before `at` (`starts` sorted), or None before the first
+# `starts` must be sorted; the last round at or before `at` owns the cast.
 def round_at(starts: list[float], at: float) -> int | None:
     i = bisect.bisect_right(starts, at) - 1
     return None if i < 0 else i
 
 
-# Set `op_source` on each loadout holding an Operator at the end of the buy phase.
-#
-# kept: the holder had it at round start; bought: the holder spent its price; passed: a
-# teammate had one at round start and not after; dropped: a teammate spent its price and
-# holds none; unclear otherwise (no full state at round start). Mid-round pickups are not seen.
+# Sources are inferred from round-start and buy-end state; mid-round pickups are not seen.
 def operator_sources(loadouts: list[dict], start: dict[tuple[str, int, str], tuple]) -> None:
     teams: dict[tuple[str, int, str], list[dict]] = {}
     for lo in loadouts:

@@ -1,5 +1,4 @@
-# The catalog and map tables of the app database: the team list with its records, and each map's
-# outline over the kept games (cells with `MIN_CELL` samples, labels snapped to 500 cm cells).
+# Outline cells and labels require `MIN_CELL` samples; labels are snapped to 500 cm cells.
 
 from collections import defaultdict
 from typing import TYPE_CHECKING
@@ -23,8 +22,7 @@ def _latest_first[T: tuple](found: list[T], at: int, key: int) -> list[T]:
     return [*timed, *(r for r in by_key if r[at] is None)]
 
 
-# catalog_teams rows, by team: its kept maps and wins, the series it has a kept map in, its name
-# in its latest game and the league of its latest series
+# Use the team's latest game name and latest series league.
 def teams(conn: Connection) -> list[tuple]:
     played = defaultdict(list)
     for g in _latest_first(keep.team_games(conn), at=4, key=1):
@@ -45,8 +43,6 @@ def teams(conn: Connection) -> list[tuple]:
     return out
 
 
-# outline and labels rows of every map: cells and labels with `MIN_CELL` samples, each with the kept
-# maps played on it
 def outlines(conn: Connection) -> tuple[list[tuple], list[tuple]]:
     played: dict[str, set[str]] = defaultdict(set)
     for k in keep.windows(conn):

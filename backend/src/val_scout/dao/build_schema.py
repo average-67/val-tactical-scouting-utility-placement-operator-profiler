@@ -10,8 +10,7 @@ from sqlalchemy import (
     Table,
 )
 
-# the full tables `ingest` writes to the build database (the feed and catalog tables, the derived
-# ones and the ingest report), plus `source`, the data feed a row came from, always grid for now
+# Each row's source identifies its feed; it is always grid for now.
 metadata = MetaData()
 
 

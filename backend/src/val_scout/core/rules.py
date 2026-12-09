@@ -1,4 +1,4 @@
-# The app database's shape (its privacy floor is core/floor.py) and the counting rules.
+# Counting rules; the privacy floor is in core/floor.py.
 
 from val_scout.schemas.enums import HabitKey, SpotHabit
 
@@ -12,7 +12,6 @@ from val_scout.schemas.enums import HabitKey, SpotHabit
 # 8: veto `usual`/`thin`, habit `seen`, sheet chips; 7: per-team counters
 EXPORT_VERSION = 13
 
-# Counting rules behind the numbers.
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy
 GUN_BUYS = ("half", "full")  # gun rounds: neither pistol nor eco
@@ -24,10 +23,8 @@ FORWARD = 0.05  # share of the spawn-to-spawn distance past the nearest site: a 
 # habits the repeat tests showed as history only: earlier games do not forecast later ones
 HISTORY_ONLY = frozenset({HabitKey.pistol})
 
-# The spot habit test: a spot is the team's habit when used in at least HABIT_GAMES maps and in at
-# least HABIT_SHARE of its maps (spots seen this way came back in 65% of later maps vs 49% for
-# other teams; under STANDARD_SHARE they match: 19% vs 19%), and its share beats the league's by
-# STANDARD_GAP points, else it is a standard.
+# Repeat test: spots in at least HABIT_GAMES maps and HABIT_SHARE of maps returned in 65% of later
+# maps vs 49% for other teams; under STANDARD_SHARE they matched at 19% vs 19%.
 HABIT_GAMES = 4
 HABIT_SHARE = 0.8
 STANDARD_SHARE = 0.4
@@ -35,12 +32,9 @@ STANDARD_GAP = 10
 SETUP_T = 20.0  # s: the habit test covered setups, casts before this time of the round
 
 
-# The rule has its own tested minimum (`HABIT_GAMES` maps), separate from the `THIN` gate on a
-# share's range.
-#
-# `gap` is the team's share minus the league's, in points: a spot the whole league uses is a
-# standard lineup, not a habit of this team. Only a `setup` (most casts before `SETUP_T`) can be
-# "theirs": the repeat test covered setups only, so a later spot stays "seen" at best.
+# HABIT_GAMES is separate from the THIN gate. The gap, in percentage points, distinguishes a
+# team's habit from a league-wide lineup. Only setups (most casts before SETUP_T) were tested;
+# later spots can be "seen" at most.
 def habit(games: int, of: int, gap: int, *, setup: bool = True) -> SpotHabit:
     if of and games >= HABIT_GAMES and games / of >= HABIT_SHARE and gap >= STANDARD_GAP:
         return SpotHabit.theirs if setup else SpotHabit.seen

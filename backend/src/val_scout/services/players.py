@@ -1,5 +1,4 @@
-# B1: the team's players and their agent pools in one window. A player counts only in the kept
-# units (team x map x event) where they played `MIN_GAMES` maps (export/keep.py `kept_players`).
+# Players count only in units (team x map x event) where they played MIN_GAMES maps.
 
 from collections import Counter, defaultdict
 from functools import cache
@@ -28,7 +27,6 @@ class Pools:
         self.team_maps = 0
 
 
-# every team's player pools by window
 @cache
 def pools(conn: Connection) -> dict[tuple[str, str], Pools]:
     u, lo = rows.units(), loadouts.c

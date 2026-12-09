@@ -1,9 +1,5 @@
-# Spots: places a team uses again and again, found by clustering positions.
-#
-# A utility spot is one ability cast again and again from one place (the caster's position, in
-# centimetres): a real cast with many rounds of that ability cast within 3.5 m of it. Its share is
-# counted in rounds, not uses: "34/56 rounds" means the ability was cast within 3.5 m of the spot
-# in 34 of the 56 rounds where its agent was played; the league share counts the same way.
+# A utility spot is a real caster position, in centimetres. Its share counts rounds with a cast
+# within 3.5 m, out of rounds where its agent was played; the league uses the same denominator rule.
 
 
 import math
@@ -41,9 +37,7 @@ PEAK_CAP = 1200  # casts of one ability at most in the spot search (a 1200 x 120
 type Xy = tuple[float, float]
 
 
-# Each cast is scored by the casts within the radius of it; the best is a centre, and a cast within
-# the radius of a centre cannot be another (non-maximum suppression). A centre is always a real
-# cast and needs casts in `min_rounds` rounds around it; `rid` numbers each cast's round.
+# Non-maximum suppression selects real casts as centres; each needs `min_rounds` distinct rounds.
 def peaks(xy: Sequence[Xy], rid: Sequence[Hashable], min_rounds: int) -> list[int]:
     near = neighbours(xy)
     taken = [False] * len(xy)
@@ -60,8 +54,7 @@ def peaks(xy: Sequence[Xy], rid: Sequence[Hashable], min_rounds: int) -> list[in
     return out
 
 
-# Each cast's casts within the radius (itself included), in index order: casts go in squares of the
-# radius and a cast looks at the 9 squares around it.
+# Radius-sized squares limit neighbour searches to the surrounding nine squares.
 def neighbours(xy: Sequence[Xy]) -> list[list[int]]:
     squares: dict[tuple[int, int], list[int]] = defaultdict(list)
     for j, (x, y) in enumerate(xy):
@@ -84,9 +77,7 @@ def is_near(x: float | None, y: float | None, spot: Xy, radius: float) -> bool:
     return x is not None and y is not None and close((x, y), spot, radius)
 
 
-# A spot is `(ability, x, y)`: a round counts when that ability was cast within `radius` of the
-# point. The team's casts and the league's both go through here, so their shares count the same
-# thing. Returns (spot index, game_id, round, team_id) of every round with a use.
+# Team and league hits use the same ability and radius rule, counted once per round.
 def spot_hits(
     found: Iterable[Cast], spots: list[tuple[str, float, float]], radius: float
 ) -> set[tuple[int, str, int, str]]:
@@ -105,7 +96,7 @@ def spot_hits(
     return out
 
 
-# A spot holds one ability and the agent that cast it most there; casts are the caster's position.
+# A spot uses the agent that cast its ability most often near the centre.
 def candidates(found: Iterable[Cast], min_rounds: int = 3) -> list[dict]:
     def key(v: object) -> tuple[bool, object]:
         return v is None, v
@@ -134,9 +125,7 @@ def candidates(found: Iterable[Cast], min_rounds: int = 3) -> list[dict]:
     return out
 
 
-# The one count behind both the team's and the league's figure. `agents` lists each spot's agent
-# by index; `hits` holds (idx, game_id, round, team_id) of the rounds with a use; `base` holds
-# the rounds where each agent was played. A hit outside `base` is not counted.
+# Hits outside the agent's played rounds do not count for either team or league.
 def shares(
     agents: list[str], hits: set[tuple[int, str, int, str]], base: Iterable[Base]
 ) -> list[dict]:
@@ -191,8 +180,7 @@ def describe(found: Iterable[Cast], spots: list[tuple[str, float, float]]) -> li
     return out
 
 
-# One cast of the build database: its keys, the caster's handle (`player`), position, agent and
-# utility class
+# `player` is the caster's handle.
 class Cast(NamedTuple):
     team_id: str
     game_id: str
@@ -208,7 +196,6 @@ class Cast(NamedTuple):
     cls: str
 
 
-# an agent played in a round
 class Base(NamedTuple):
     agent: str
     game_id: str
@@ -217,8 +204,7 @@ class Base(NamedTuple):
     side: str | None
 
 
-# B8 over the build database: every team's casts and agent rounds on one map in one window, read
-# once while the export walks that window and map.
+# Read once per window and map during export.
 class Place(NamedTuple):
     casts: list[Cast]
     base: list[Base]  # the rounds each agent was played
@@ -256,10 +242,7 @@ def place(conn: Connection, window: str, map_name: str) -> Place:
     return Place(found, base, dict(conn.execute(query).all()))
 
 
-# The team's spots on one side: the clustering above over the team's casts, ranked by its share;
-# the 8 most used of each class are counted against the league (other teams, same window, map and
-# side) and kept when used in `MIN_GAMES` maps. Each comes with its centre in centimetres, a real
-# cast, for counters built at export; the centre is never stored.
+# The real cast centre, in centimetres, is used for export counters and never stored.
 def side_spots(
     p: Place, team: str, side: Side, box: maps.Box, cls: dict[str, str]
 ) -> list[tuple[Spot, tuple[float, float]]]:
@@ -355,9 +338,7 @@ def _abilities(mine: list[Cast], rounds: int) -> list[AbilityRow]:
     return sorted(out, key=lambda a: (CLASSES.index(a.cls), -a.uses.x, a.ability, a.agent))
 
 
-# Both sides' spots of the team on one map in the window, each with its centre in centimetres (for
-# the matchup's counters, at export only); None without the map's box. Kept until the export clears
-# it, so the spots and the counters cluster once.
+# Cached until export clears it, so spots and counters cluster only once.
 @cache
 def located(
     conn: Connection, team: str, window: str, map_name: str
@@ -385,8 +366,6 @@ def located(
     return table, [found for side in sides for found in side_spots(p, team, side, box, cls)]
 
 
-# B8: the team's repeated utility spots on one map in the window, and its ability table. The
-# export calls it window by window and map by map, so each place is read once.
 def build(conn: Connection, team: str, window: str, map_name: str) -> SpotsOut | None:
     found = located(conn, team, window, map_name)
     if found is None:

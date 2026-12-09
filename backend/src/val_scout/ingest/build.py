@@ -1,6 +1,3 @@
-# Build the build database (`.cache/build.duckdb`) from the GRID data repo: catalog from `meta/`,
-# then every feed, then the derived tables. Plain rows (dicts), no dataframe library.
-#
 # The tables hold licensed data and live in `.cache/` (git-ignored); never commit or upload them.
 
 import csv
@@ -26,8 +23,7 @@ type Tables = dict[str, list[Row]]
 
 TABLES = [name for name in SeriesRows.__dataclass_fields__ if name != "stats"]
 
-# Sort order of the stored tables: nearly every query filters on `team_id`, then a game, then
-# a round (benchmark in the research archive outside the repo, val/benchmarks/).
+# Most queries filter by team, then game, then round (val/benchmarks/ in the research archive).
 SORT = {
     "games": ["started_at", "game_id"],
     "rosters": ["game_id", "team_id", "player_id"],
@@ -42,7 +38,6 @@ SORT = {
 }
 
 
-# how a stored value is read back into its column's type (what a typed dataframe cast did)
 CAST: dict[str, Callable[[Any], Any]] = {
     "String": str,
     "Integer": int,
@@ -53,7 +48,6 @@ CAST: dict[str, Callable[[Any], Any]] = {
 }
 
 
-# stable sort, nulls last (a missing value sorts after every other)
 def ordered(rows: list[Row], by: list[str]) -> list[Row]:
     return sorted(rows, key=lambda r: tuple((r[c] is None, r[c]) for c in by))
 
@@ -79,9 +73,7 @@ def game_team(t: Tables) -> list[Row]:
     return ordered(sides, ["team_id", "started_at", "game_id"])
 
 
-# Mark the pistol rounds of each team's game: round 1 and the first round after the first side
-# change (13 in a normal game, not always: the side is read, not assumed). Returns the set of
-# (game_id, team_id, round) that are pistols.
+# The first side change is usually round 13, but must be read rather than assumed.
 def pistols(rounds: Iterable[Row]) -> set[tuple[Any, Any, Any]]:
     by_game: dict[tuple, list[Row]] = defaultdict(list)
     for r in rounds:
@@ -102,9 +94,7 @@ def pistols(rounds: Iterable[Row]) -> set[tuple[Any, Any, Any]]:
     return marked
 
 
-# Buy types follow the team's loadout value at the end of the buy phase: pistol rounds (see
-# `pistols`), eco under 10,000 credits, half buy under 20,000, else full buy (also without a
-# loadout).
+# Buy types use the team's loadout value at the end of the buy phase, in credits.
 def team_round(t: Tables) -> list[Row]:
     loadout: dict[tuple, list[Row]] = defaultdict(list)
     for r in t["loadouts"]:
@@ -192,8 +182,8 @@ def casts(t: Tables) -> list[Row]:
     return ordered(out, ["team_id", "game_id", "round", "t", "player_id", "ability"])
 
 
-# Derived tables the API reads, stored so a request does not re-aggregate 400k loadouts (the
-# benchmark measured 37% less time). Order matters: later tables read earlier ones.
+# Storing derived tables avoids re-aggregating 400k loadouts (37% less time in the benchmark).
+# Order matters: later tables read earlier ones.
 DERIVED: dict[str, Callable[[Tables], list[Row]]] = {
     "game_team": game_team,
     "team_round": team_round,
@@ -203,7 +193,6 @@ DERIVED: dict[str, Callable[[Tables], list[Row]]] = {
 }
 
 
-# the rows of a catalog CSV for the `val` title; an empty field is a missing value
 def read_csv(path: Path) -> list[Row]:
     with path.open(newline="", encoding="utf-8") as f:
         rows = [{k: v or None for k, v in r.items()} for r in csv.DictReader(f)]
@@ -238,8 +227,7 @@ def _one(job: tuple[str, Path, Path | None, set[str]]) -> tuple[Tables, Counter]
     return {t: getattr(part, t) for t in TABLES}, part.stats
 
 
-# a table's rows in its build table's column order, each value in its column's type; a column the
-# rows lack (a catalog CSV of test data) is null, and every row comes from the grid feed
+# Fixture catalog CSVs can lack columns, which are stored as null.
 def table_rows(name: str, rows: list[Row]) -> Iterator[tuple]:
     columns = [c for c in metadata.tables[name].columns if c.name != "source"]
     names = {c.name for c in columns}

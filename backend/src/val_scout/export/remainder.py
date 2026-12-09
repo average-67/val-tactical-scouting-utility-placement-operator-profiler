@@ -1,7 +1,6 @@
-# One-game remainders: a total minus the parts published under it must be 0 or 2+, else the
-# subtraction gives one game back. The writer settles each relation (the smallest visible part is
-# hidden too) and the leak scan (`export/check.py`) reads the same relations from the stored
-# answers. A hidden part counts 0.
+# A total minus its published parts must be 0 or 2+, or subtraction reveals one game.
+# If one game remains, hide the smallest visible part; the leak scan checks the same relations.
+# A hidden part counts 0.
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -88,14 +87,12 @@ def across_maps(whole: Json, by_map: list[Json]) -> list[Relation]:
     return out
 
 
-# the part to hide: the smallest one still shown, the first on a tie
 def _settle(relation: Relation) -> None:
     shown = [p for p in relation.parts if p["n"] > 0]
     if one_game_left(relation) and shown:
         hide(min(shown, key=lambda p: p["n"]))
 
 
-# one answer as published: every n = 1 hidden, and each relation inside it settled
 def published(model: BaseModel) -> object:
     body = no_single_games(model.model_dump(mode="json"))
     feature = {OverviewOut: "overview", OperatorOut: "operator"}.get(type(model), "")

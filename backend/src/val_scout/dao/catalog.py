@@ -29,9 +29,7 @@ class WindowRow:
     games: int
 
 
-# What a request is checked against and the data routes answer, as `val-scout export` stored it:
-# health, the teams, each team's windows and filter values, the maps and their outlines. Read once:
-# the app database never changes while the app runs.
+# Cached reads are safe because the app database never changes while the app runs.
 class Catalog:
     def __init__(self, engine: Engine) -> None:
         self.answers = AnswerDao(engine)
@@ -53,7 +51,7 @@ class Catalog:
             export_version=str(version),
         )
 
-    # most maps first; a database exported by older code stops here instead of answering wrong
+    # Reject an older export rather than answer incorrectly.
     @cached_property
     def _teams(self) -> list[TeamEntry]:
         if (got := self.answers.manifest("version")) != EXPORT_VERSION:
@@ -107,7 +105,6 @@ class Catalog:
     def shares_window(self, team: str, opponent: str, window: str) -> bool:
         return self.games(team, window) > 0 and self.games(opponent, window) > 0
 
-    # the maps some answer is stored for, by name
     @cached_property
     def _maps(self) -> list[str]:
         m = answers.c.map

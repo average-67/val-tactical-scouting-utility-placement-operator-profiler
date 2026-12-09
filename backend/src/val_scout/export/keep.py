@@ -1,8 +1,6 @@
-# The kept part of the build database, as plain rows: only team x map x event units of
-# `MIN_GAMES` maps or more (services/rows.py `units`, the rule in SQL).
-#
-# A smaller unit is left out of every level (all, season and event alike), so no level minus
-# another gives back one game. Teams are slugs and players handles here, as in every answer.
+# Keep only team x map x event units of `MIN_GAMES` maps or more (services/rows.py `units`).
+# Omit smaller units at every level so subtraction cannot reveal one game.
+# Teams are slugs and players handles, as in every answer.
 
 from collections import Counter
 from functools import cache
@@ -78,7 +76,6 @@ def team_series(conn: Connection) -> list[tuple[str, datetime | None, str, bool 
     return [(slugs[t], *rest) for t, *rest in conn.execute(query)]
 
 
-# the kept roster rows: who played which agent in a kept team-game
 @cache
 def team_rosters(conn: Connection) -> list[KeptRoster]:
     u, r, slugs, names = rows.units(), rosters.c, _slugs(conn), rows.handles(conn)

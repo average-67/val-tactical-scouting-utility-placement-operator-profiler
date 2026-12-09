@@ -1,6 +1,4 @@
-# B5: the team's Operator in one window: how often it is held, on which buys and maps, who holds
-# it, and the first duels its holders take, against every other team's. A round counts when a
-# player holds the Operator at the end of the buy phase (the loadout).
+# Loadouts record the Operator held at the end of the buy phase.
 
 from collections import Counter, defaultdict
 from functools import cache
@@ -28,7 +26,6 @@ def _count(cond: ColumnElement[bool]) -> ColumnElement[int]:
     return func.sum(cast(cond, Integer))
 
 
-# (team, window) -> [(map, side, buy, rounds, held, won, held and won)]
 @cache
 def held_rounds(conn: Connection) -> dict[Key, list[tuple]]:
     k, tr = rows.kept(), team_round.c
@@ -45,7 +42,6 @@ def held_rounds(conn: Connection) -> dict[Key, list[tuple]]:
     return out
 
 
-# (team, window) -> map -> kept maps
 @cache
 def maps_played(conn: Connection) -> dict[Key, Counter[str]]:
     k = rows.kept()
@@ -58,7 +54,6 @@ def maps_played(conn: Connection) -> dict[Key, Counter[str]]:
     return out
 
 
-# (team, window) -> (rounds held by player ID, distinct holders by map)
 @cache
 def holders(conn: Connection) -> dict[Key, tuple[Counter[str], Counter[int]]]:
     k, lo = rows.kept(), loadouts.c
@@ -80,8 +75,7 @@ def holders(conn: Connection) -> dict[Key, tuple[Counter[str], Counter[int]]]:
     return out
 
 
-# (team, window) -> (first duels won, first duels) of the team's holders; team "" for every team.
-# A duel is the round's first kill (ties by killer and victim) with a holder as killer or victim.
+# A duel is the round's first kill with a holder as killer or victim.
 @cache
 def openings(conn: Connection) -> dict[Key, Counter[str]]:
     k, lo, kl = rows.kept(), loadouts.c, kills.c

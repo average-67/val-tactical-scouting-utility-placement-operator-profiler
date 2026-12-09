@@ -1,7 +1,4 @@
-# B2: the team's map bans and picks in one window, read from the recorded veto steps, never
-# assumed. Within one event a team's earlier top ban came back in 54% of its later series (the
-# league's top ban 26%); across events it does not hold: an event window is the habit, a wider one
-# history.
+# Vetoes use recorded steps, never assumptions; top bans repeat within events but not across them.
 
 from collections import Counter, defaultdict
 from functools import cache
@@ -24,7 +21,6 @@ FOLLOWS = 5  # 'once X is out, they pick Y' rules listed
 type Steps = list[tuple[str | None, str, str]]
 
 
-# every team's vetoed series by window, newest first, with their steps
 @cache
 def series(conn: Connection) -> dict[tuple[str, str], list[Steps]]:
     k, st, v = rows.kept(), series_team.c, vetoes.c
@@ -71,9 +67,7 @@ def maps(team: str, vetoed: list[Steps]) -> list[VetoMap]:
     ]
 
 
-# A coach preps three or four maps by predicting the veto; these pairs are the rule they use.
-# Not tested for repeat: history only, and only when X was out in at least `base` series and the
-# pick beats its plain pick share.
+# These veto pairs have not been tested for repeat and are history only.
 def follows(team: str, vetoed: list[Steps], least: int = 2, base: int = 4) -> list[VetoFollow]:
     gone_n, pair_n = Counter(), Counter()
     for steps in vetoed:
@@ -95,9 +89,6 @@ def follows(team: str, vetoed: list[Steps], least: int = 2, base: int = 4) -> li
     return sorted(found, key=lambda f: (-f.rate.x / f.rate.n, -f.rate.n, f.gone, f.then))[:FOLLOWS]
 
 
-# The team's usual own moves from the shares: the first ban it made most often, then the pick it
-# made most often other than that map. Each needs 2+ series (`least`, as for `follows`); the order
-# is count descending, then map name.
 def usual(shown: list[VetoMap], least: int = 2) -> list[VetoUsual]:
     out: list[VetoUsual] = []
     bans = sorted(shown, key=lambda m: (-m.first_bans.x, m.map))

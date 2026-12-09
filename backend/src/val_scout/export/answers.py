@@ -1,7 +1,4 @@
-# The filter values of each team in the app database: the agent and player values and the windows,
-# each with the team's kept maps behind it, per kept map and over all maps.
-#
-# The floor is applied here: only values and windows of 2+ maps; `export/check.py` verifies it.
+# Only filter values and windows of 2+ maps pass the privacy floor; `export/check.py` verifies it.
 
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
@@ -18,12 +15,10 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
 
-# One row of the answers table; a key part left out is "".
 def row(feature: str, payload: object, **key: str | None) -> dict[str, object]:
     return {"feature": feature, **{k: v or "" for k, v in key.items()}, "payload": payload}
 
 
-# (value, maps) of 2+ maps, most maps first, ties by value
 def _shown(counts: Counter[str]) -> list[tuple[str, int]]:
     return sorted(
         ((v, n) for v, n in counts.items() if n >= MIN_GAMES), key=lambda r: (-r[1], r[0])
@@ -34,7 +29,7 @@ def _windows(found: Iterable[keep.Kept]) -> list[dict[str, object]]:
     return [{"value": w, "games": n} for w, n in _shown(Counter(k.window for k in found))]
 
 
-# The filter rows of every team; `groups` lists (window, maps) per team it has kept games in.
+# `groups` lists (window, maps) per team with kept games.
 def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) -> list[dict]:
     by_team: dict[str, list[keep.Kept]] = defaultdict(list)
     for k in keep.windows(conn):

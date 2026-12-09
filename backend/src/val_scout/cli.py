@@ -17,7 +17,7 @@ log = logging.getLogger("val_scout")
 type Command = Callable[[argparse.Namespace], int]
 
 
-# ingest and export need the `local` extra: val_scout/jobs.py loads only when one of them runs
+# Keep ingest and export imports out of serve and openapi.
 def _job(name: str) -> Command:
     def run(args: argparse.Namespace) -> int:
         command: Command = getattr(importlib.import_module("val_scout.jobs"), name)

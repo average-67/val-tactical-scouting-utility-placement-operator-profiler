@@ -16,7 +16,6 @@ class Filters:
     map: str | None = None
 
 
-# a request with its other team, always set
 @dataclass(frozen=True)
 class Matchup:
     team: str

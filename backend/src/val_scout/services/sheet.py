@@ -1,7 +1,3 @@
-# B11: the one-page sheet on a team against one opponent, put together at request time from the
-# stored overview, veto, Operator, habits, spots and matchup answers of one window; nothing is
-# counted here.
-
 from typing import TYPE_CHECKING
 
 from val_scout.schemas.enums import Feature, HabitKey
@@ -19,14 +15,12 @@ if TYPE_CHECKING:
     from val_scout.schemas.overview import OverviewOut
     from val_scout.schemas.spots import Spot
 
-# a stored answer of the sheet's team and window by feature and map; None when none is stored
 type Read = Callable[[Feature, str | None], object]
 
 DEFAULTS = 3
 CHIPPED = (HabitKey.pistol, HabitKey.post_plant, HabitKey.comp)  # the figures a page tags
 
 
-# the maps the team plays, most played first, without one it bans in most of its vetoed series
 def pool(overview: OverviewOut, veto: VetoOut | None) -> list[str]:
     bans = {v.map: v.bans for v in veto.maps} if veto else {}
     return [
@@ -34,7 +28,7 @@ def pool(overview: OverviewOut, veto: VetoOut | None) -> list[str]:
     ]
 
 
-# a setup: most of its casts before 20 s (the habit test's line), most rounds first
+# The habit test defines a setup as most casts before 20 seconds.
 def defaults(spots: SpotsOut | None) -> list[Spot]:
     found = [s for s in spots.spots if 2 * s.early.x > s.early.n] if spots else []
     return sorted(found, key=lambda s: (-s.rounds.x, s.side, s.cell, s.ability))[:DEFAULTS]
@@ -45,7 +39,6 @@ def _operator(op: OperatorOut | None, map_name: str) -> OperatorSummary:
     return OperatorSummary(hold=held, main_holder=op.main_holder if op else None)
 
 
-# `maps`: per map of the pool, its stored habits and spots (None when not stored)
 def compose(
     maps: dict[str, tuple[HabitsOut, SpotsOut | None]],
     veto: VetoOut | None,

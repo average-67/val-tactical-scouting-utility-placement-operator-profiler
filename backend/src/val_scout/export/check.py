@@ -1,6 +1,5 @@
-# The app database's leak scan (docs/decisions.md, section 2): the last step of
-# `val-scout export` and a unit test. Any finding fails the export. A finding names the table and
-# the place, never the value: the CLI logs findings.
+# Any leak finding fails the export. Findings name the table and place, never the value,
+# because the CLI logs them (docs/decisions.md, section 2).
 
 
 import json
@@ -55,7 +54,6 @@ class Finding:
     rule: str
 
 
-# What the build tables published: the kept units each published total must match.
 @dataclass(frozen=True)
 class Kept:
     windows: set[str]
@@ -84,7 +82,6 @@ class Known:
     handles: frozenset[str]  # public player handles; some are all digits ("113")
     kept: Kept | None = None  # None: the unit and sum rules are skipped
 
-    # the GRID IDs, handles and kept units of the build database
     @classmethod
     def of(cls, build: Engine) -> Known:
         with build.connect() as conn:
@@ -117,8 +114,7 @@ def _centred(v: object) -> bool:
     return isinstance(v, int | float) and v % GRID_CM == GRID_CM // 2
 
 
-# The JSON checks of one answer, stored or served. A key that is itself an ID or a date is
-# reported at its parent, so a finding never carries it.
+# Report an ID or date key at its parent so a finding never carries it.
 def payload(table: str, at: str, value: object, known: Known = NOTHING) -> list[Finding]:
     out = []
     if isinstance(value, dict):
@@ -138,7 +134,6 @@ def payload(table: str, at: str, value: object, known: Known = NOTHING) -> list[
     return out
 
 
-# a rate or group over one game, a map layer cell under the floor
 def _groups(v: dict) -> list[str]:
     out = []
     if {"x", "n", "unit"} <= v.keys() and _thin(v["n"]):
@@ -168,7 +163,6 @@ def _columns(
             yield from (Finding(table, c, rule) for rule in sorted(rules))
 
 
-# rule 2 on the counter rows (a group over one map), rule 3 (cells) and the coarse grid
 def _counter(table: str, columns: dict[str, str], found: list[RowMapping]) -> Iterator[Finding]:
     def count(c: str, under: int) -> int:
         return sum(1 for r in found if r[c] is not None and r[c] < under)
@@ -232,7 +226,6 @@ def _relations(make: Callable[[], list[Relation]]) -> list[Relation]:
         return []
 
 
-# the one-game remainders of a list of relations
 def _remainders(table: str, at: str, relations: list[Relation]) -> Iterator[Finding]:
     for relation in relations:
         if one_game_left(relation):
@@ -243,8 +236,7 @@ def _season(window: str) -> str | None:
     return year.group(1) if (year := re.search(r"(20\d\d)", window)) else None
 
 
-# catalog_windows: a team's "all" over its seasons, a season over its events (the event slug holds
-# the season year; a team with an event whose name has none is left out of the second check)
+# Skip the season check for a team with an event slug that lacks a season year.
 def window_remainders(found: list[RowMapping]) -> Iterator[Finding]:
     by_team: dict[str, dict[str, int]] = {}
     for r in found:
@@ -293,7 +285,6 @@ def _answers(found: list[RowMapping], known: Known) -> Iterator[Finding]:
             yield from _remainders("answers", f"habits/{team}/{window}", relations)
 
 
-# the rules of one answer kind on one stored answer
 def _answer(r: dict, units: Units | None) -> Iterator[str]:
     feature, team, window, m, body = r["feature"], r["team"], r["window"], r["map"], r["payload"]
     if feature == "spots" and any(p["maps"]["x"] < MIN_GAMES for p in body["spots"]):
@@ -316,7 +307,6 @@ def _answer(r: dict, units: Units | None) -> Iterator[str]:
         yield "one_game_player"
 
 
-# the player handles an answer names outside the players list
 def _handles(feature: str, body: dict) -> list[str | None]:
     if feature == "operator":
         return [body["main_holder"]]

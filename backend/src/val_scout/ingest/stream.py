@@ -1,4 +1,4 @@
-# Read a GRID feed: decode the lines that carry a wanted event, and keep the series state.
+# Fields omitted from a partial GRID state are not deletions.
 
 
 import json
@@ -20,8 +20,7 @@ def lines(path: Path) -> Iterator[str]:
         yield from f
 
 
-# Each event of the lines holding one of `markers`, with its time; every other line is skipped by
-# a substring check before JSON decoding, which keeps a full ingest to a few minutes.
+# Filtering lines before JSON decoding keeps a full ingest to a few minutes.
 def read_events(path: Path, markers: tuple[str, ...]) -> Iterator[tuple[float, dict]]:
     for line in lines(path):
         if not any(m in line for m in markers):
@@ -32,9 +31,7 @@ def read_events(path: Path, markers: tuple[str, ...]) -> Iterator[tuple[float, d
             yield at, event
 
 
-# Merge `delta` into `base` in place: dicts by key, lists of objects with an `id` by ID.
-#
-# A key missing from `delta` is kept, never deleted; any other value replaces the old one.
+# Lists of objects with IDs merge by ID.
 def merge(base: dict, delta: dict) -> None:
     for key, value in delta.items():
         old = base.get(key)
@@ -57,11 +54,8 @@ def _has_ids(items: list) -> bool:
     return all(isinstance(i, dict) and "id" in i for i in items)
 
 
-# The series state as the events tell it.
-#
-# A state with `includesFullState` replaces the kept one; a partial state is merged into it by
-# ID. Only events the reader parses reach it, so it is as fresh as the last parsed event; full
-# states arrive at round starts, freeze-time ends and plants, which the reader parses.
+# State is only as fresh as the last parsed event; full states arrive at round starts,
+# freeze-time ends and plants, which the reader parses.
 class StateTracker:
     def __init__(self) -> None:
         self.state: dict = {}

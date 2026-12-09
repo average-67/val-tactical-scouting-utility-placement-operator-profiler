@@ -1,9 +1,7 @@
-# Our own plain names for a few places on each map, as cells of the GRID x GRID frame of the
-# outline box (row * GRID + col, row along y, so a higher row is further up as the outline is
-# drawn). Hand-made from the counted spawns and plant sites of the published games: no name or
-# position is taken from Riot's materials, and the data has no site names, so sites are named by
-# where they lie on the drawn map. No two callouts of a map share or touch a cell: where a spawn
-# lay on a site, its name sits 2 to 3 cells further out on its own side. A map not listed has none.
+# Hand-made from published spawn and plant counts, not Riot materials. The data has no site names,
+# so names follow their position on the drawn map. Cells use the outline's GRID x GRID frame;
+# higher rows are further up. Callouts never share or touch a cell: a spawn label on a site is
+# placed 2 to 3 cells outward on its own side.
 
 from val_scout.core.floor import GRID
 
@@ -41,7 +39,6 @@ SPAWNS: dict[str, tuple[Place, Place]] = {
 }
 
 
-# (name, cell) of a map's callouts, spawns first, then sites; empty for a map with none
 def callouts(map_name: str) -> list[tuple[str, int]]:
     found = [*SPAWNS.get(map_name, ()), *PLACES.get(map_name, [])]
     return [(name, row * GRID + col) for name, row, col in found]

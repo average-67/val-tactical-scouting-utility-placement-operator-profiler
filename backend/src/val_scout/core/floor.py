@@ -1,6 +1,5 @@
-# The privacy floor of the published data (docs/decisions.md, section 2): the export writer drops
-# what falls under it and the leak scan fails on what is left. Both read these values and nothing
-# else.
+# Privacy floor (docs/decisions.md, section 2): the writer drops violations, the leak scan fails on
+# any left behind. Both share these values.
 
 MIN_GAMES = 2  # a group, rate, unit (team x map x event), player in it or median over one map
 MIN_CELL = 8  # a map cell with fewer samples can point at one game
@@ -24,6 +23,5 @@ def one_game(n: int) -> bool:
     return n > 0 and not keep_group(n)
 
 
-# the centre of the published cell the coordinate falls in
 def snap(v: float) -> int:
     return int(v // GRID_CM * GRID_CM + GRID_CM // 2)

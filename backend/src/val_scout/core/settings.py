@@ -3,13 +3,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 RATE = 300  # requests per client a minute
-# backend/src/val_scout/core/settings.py: backend/ is three folders up, whatever the cwd; on Vercel
-# (project root backend/) the same file sits at /var/task/src/val_scout/core/settings.py
+# Anchor backend/ to this file, regardless of cwd; it is the project root on Vercel.
 BACKEND = Path(__file__).resolve().parents[3]
 REPO = BACKEND.parent
-# the aggregate-only app database written by export: under backend/, the Vercel project root. Not
-# under .cache: the Vercel CLI may skip a .cache folder outright, and no ignore rule brings a child
-# back
+# Aggregate-only export: Vercel may skip .cache outright, even with an ignore-rule exception.
 APP_DB = BACKEND / "data/app.duckdb"
 CONTRACT = REPO / "contract/openapi.json"
 BUILD_DB = REPO / ".cache/build.duckdb"

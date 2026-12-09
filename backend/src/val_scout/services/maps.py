@@ -27,8 +27,7 @@ CELL = 500.0  # cm: grid cell for the densest-cell seeds
 SITE_GAP = 2000.0  # cm: two plant sites are at least this far apart
 
 
-# Deterministic k-means: seeds are the densest grid cells at least `SITE_GAP` apart, then
-# Lloyd steps (plain sequential sums, so the same input always gives the same digits).
+# Sequential sums and ordered seeds make k-means deterministic.
 def sites(points: list[Point], k: int, steps: int = 50) -> tuple[list[Point], list[int]]:
     dense = Counter((math.floor(x / CELL), math.floor(y / CELL)) for x, y in points)
     seeds: list[Point] = []
@@ -66,9 +65,7 @@ def sites(points: list[Point], k: int, steps: int = 50) -> tuple[list[Point], li
     return centres, [final.count(j) for j in range(len(centres))]
 
 
-# Each map's outline box over the kept games (`outline`, the rule of the outline the app draws):
-# the 0.1% to 99.9% quantiles of cast and kill positions plus a 5% margin. It is the 0..1 frame of
-# every map layer.
+# This outline box defines the 0..1 frame of every map layer.
 @cache
 def boxes(conn: Connection) -> dict[str, Box]:
     u, a, k, g = rows.units(), abilities.c, kills.c, games.c
@@ -91,7 +88,6 @@ def boxes(conn: Connection) -> dict[str, Box]:
     return out
 
 
-# the boxes as a table to join on `map`
 def box_table(conn: Connection) -> FromClause:
     cols = [column("map", String), *(column(c, Double) for c in ("x0", "x1", "y0", "y1"))]
     return values(*cols, name="boxes").data([(m, *b) for m, b in sorted(boxes(conn).items())])
@@ -101,7 +97,7 @@ def _index(v: ColumnElement[float], lo: ColumnElement, hi: ColumnElement) -> Col
     return func.least(func.floor((v - lo) / (hi - lo + 1) * GRID), GRID - 1)
 
 
-# the cell of (x, y) on the box's GRID x GRID frame; row j runs along y, as the outline's
+# Rows run along y, as in the outline.
 def cell(x: ColumnElement[float], y: ColumnElement[float], b: FromClause) -> ColumnElement[int]:
     return cast(_index(y, b.c.y0, b.c.y1) * GRID + _index(x, b.c.x0, b.c.x1), Integer)
 
@@ -119,9 +115,7 @@ def cell_of(x: float, y: float, box: Box) -> int:
     return index(y, y0, y1) * GRID + index(x, x0, x1)
 
 
-# Spawns (median buy-phase cast position per side, with its casts) and plant sites (k-means of the
-# plants, with their plants) of a map over its kept games: the outline's labels, and the landmarks
-# of a position's stance.
+# Spawn positions are inferred from buy-phase casts; landmarks also define a position's stance.
 @cache
 def counted_landmarks(
     conn: Connection, map_name: str
@@ -153,8 +147,7 @@ def landmarks(conn: Connection, map_name: str) -> tuple[dict[str, Point], list[P
     return {side: (x, y) for side, (x, y, _) in spawns.items()}, [(x, y) for x, y, _ in found]
 
 
-# A map's outline over its kept games: every cast and kill position counted in a `bins` x `bins`
-# grid over the box of `boxes` (not rounded here), with its spawns and plant sites.
+# Bin positions using the unrounded outline box.
 def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
     u, a, k, g = rows.units(), abilities.c, kills.c, games.c
     points = union_all(
@@ -201,8 +194,7 @@ def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
     )
 
 
-# Cast cells of every team: (team, window, map) -> [cell, side, ability, count], cells over the
-# floor only.
+# Only cells meeting the privacy floor are included.
 @cache
 def cast_cells(conn: Connection) -> dict[tuple[str, str, str], list[tuple[int, str, str, int]]]:
     k, c, b = rows.kept(), casts.c, box_table(conn)
@@ -222,8 +214,7 @@ def cast_cells(conn: Connection) -> dict[tuple[str, str, str], list[tuple[int, s
     return out
 
 
-# rows (cell, side, [value,] count) as a layer; the sides and the `extra` column's values are
-# indexed into its name tables
+# Side and extra-column values are indices into the layer's name tables.
 def layer(found: list[tuple], extra: str | None = None) -> MapLayer:
     names = {"side": SIDES}
     if extra:
@@ -236,6 +227,5 @@ def layer(found: list[tuple], extra: str | None = None) -> MapLayer:
     return MapLayer(grid=GRID, columns=columns, rows=shown, names=names)
 
 
-# B7: where the team casts each ability on the map in the window, as cells of the outline frame.
 def build(conn: Connection, team: str, window: str, map_name: str) -> MapLayer:
     return layer(cast_cells(conn).get((team, window, map_name), []), "ability")

@@ -73,7 +73,6 @@ CatalogDep = Annotated[Catalog, Depends(get_catalog)]
 Answers = Annotated[AnswerDao, Depends(get_answers)]
 
 
-# a team feature's team and window; an unset window is the team's latest season
 def window_filters(team: Team, policy: Policy, window: WindowKey = None) -> Scope:
     return policy.filters(team, window, None)
 
@@ -95,7 +94,6 @@ def matchup_filters(
     return policy.matchup(team, opponent, window)
 
 
-# a team view of one map: the map is required
 def place_filters(scope: Annotated[Scope, Depends(map_filters)]) -> Scope:
     if not scope.map:
         raise InvalidInput(ErrorCode.map_required)
@@ -133,7 +131,6 @@ def problem(status: int, description: str, *examples: ErrorCode) -> dict[int | s
     }
 
 
-# The password gate and the rate limit cover every route; the cache and gzip change no body.
 GATES = problem(
     401,
     "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong",

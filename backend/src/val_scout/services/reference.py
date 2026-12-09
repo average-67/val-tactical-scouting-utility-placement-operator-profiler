@@ -1,6 +1,4 @@
-# B10: the league-wide reference the export stores once: what the repeat test showed for each habit
-# (docs/decisions.md, section 5, measured once on the whole data), the Operator across every
-# team, and the outline label codes.
+# Habit repeat tests were measured once on the whole data (docs/decisions.md, section 5).
 
 from collections import Counter
 from typing import TYPE_CHECKING
@@ -78,7 +76,6 @@ HABIT_NOTES = (
 )
 
 
-# every team's kept rounds of the `all` window
 def buy_league(conn: Connection) -> BuyLeague:
     total: Counter[str] = Counter()
     for (_, window), found in operator.held_rounds(conn).items():

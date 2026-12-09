@@ -1,9 +1,5 @@
-# The claim check of `val-scout export`, after the leak scan: every number on every sheet is
-# counted again from the build database and must equal the stored one. A sheet is composed at
-# request time from stored answers (services/sheet.py), so each team and opponent pair in a window
-# is composed here by the same code, and set against a sheet composed from answers counted anew.
-# Not counted anew: the opponent's near casts of a counter (export/near.py); its spot, ability and
-# `hit` are.
+# Compare request-time sheets with sheets composed from a build database recount.
+# Opponent near casts (export/near.py) are not recounted; counter spot, ability and `hit` are.
 
 from collections import defaultdict
 from dataclasses import dataclass
@@ -31,7 +27,6 @@ if TYPE_CHECKING:
 RULE = "claim_mismatch"
 
 
-# a team's sheet sources in one window, counted from the build database
 @dataclass
 class Recount:
     veto: VetoOut | None
@@ -41,7 +36,7 @@ class Recount:
     counters: dict[str, list[Counter]]
 
 
-# a recounted answer as the export publishes it (rates over one game hidden)
+# Match export privacy rules: hide rates with n = 1, whatever their unit.
 def _shown[T: BaseModel](model: T | None) -> T | None:
     return None if model is None else type(model).model_validate(published(model))
 
@@ -55,7 +50,7 @@ def _start(conn: Connection, tid: str, window: str) -> Recount | None:
     return Recount(vetoed, shown, sheet.pool(found, vetoed), {}, {})
 
 
-# every team of the window, map by map: a map's casts are read once (`spots.place` keeps one place)
+# Count map by map so `spots.place` reads each map's casts once.
 def recount(
     conn: Connection, ids: dict[str, str], window: str, teams: list[str]
 ) -> dict[str, Recount]:
@@ -91,8 +86,7 @@ def _claims(counters: list[Counter]) -> list[tuple]:
     return [(c.map, c.spot_cell, c.ability, c.hit.model_dump()) for c in counters]
 
 
-# One sheet of each team and window is composed by the request code and set against one composed
-# from the recount; the rest of a sheet does not depend on the opponent, only its counters do.
+# Only counters depend on the opponent, so one sheet comparison suffices per team and window.
 def _sheet(
     answers: AnswerDao, window: str, team: str, opponent: str, fresh: Recount
 ) -> list[Finding]:
@@ -119,8 +113,6 @@ def _sheet(
     return out
 
 
-# the counters a sheet shows (the team's counter spots, each with the opponent's casts) must have
-# the recounted spots and `hit`
 def _counters(shown: list[Counter], fresh: Recount) -> bool:
     on_sheet = [c for c in shown if c.map in fresh.pool]
     return _claims(on_sheet) == _claims([c for cs in fresh.counters.values() for c in cs])

@@ -22,10 +22,9 @@ RAW_IDS = {
 }
 
 
-# Replaces every table of `metadata` with its rows (table name -> rows in the table's column
-# order; a table not given stays empty). Returns rows per table. DuckDB's appender loads them in
-# bulk through the SQLAlchemy connection: millions of rows, where an INSERT per row would take an
-# hour. `zstd`: every column compressed with zstd (the app database ships with the deploy).
+# Rows must follow table column order; omitted tables stay empty.
+# DuckDB's appender loads millions of rows in bulk; per-row inserts would take an hour.
+# Zstd compression is used for the app database shipped with the deploy.
 def write(
     tables: Mapping[str, Iterable[Sequence[object]]],
     out: Path,

@@ -1,6 +1,4 @@
-# The build database's kept team-games, shared by the team features and the export (export/keep.py):
-# only team x map x event units of `MIN_GAMES` maps or more, so no window minus another gives back
-# one game, each team-game once per window it falls in (all, its season, its event slug).
+# Keep MIN_GAMES maps per team x map x event so window differences cannot expose one game.
 # shortcut: every cached read here and in the feature modules is kept per connection until the
 # export clears it; fine for one export run, revisit if the services ever answer live requests
 
@@ -23,7 +21,6 @@ if TYPE_CHECKING:
 UNIT = ("game_id", "team_id", "series_id", "map", "event", "won")
 
 
-# the season is the year in the event's name, else the year the game started (UTC)
 def _season(event: ColumnElement, started_at: ColumnElement) -> ColumnElement:
     year = func.nullif(func.regexp_extract(event, r"(20\d\d)", 1), "")
     started = cast(func.date_part("year", func.timezone("UTC", started_at)), String)
@@ -34,7 +31,6 @@ def _slug(event: ColumnElement) -> ColumnElement:
     return func.trim(func.regexp_replace(func.lower(event), "[^a-z0-9]+", "-", "g"), "-")
 
 
-# the kept team-games, without windows
 def units() -> Subquery:
     gt = game_team.c
     n = func.count().over(partition_by=(gt.team_id, gt.map, gt.event)).label("n")
@@ -46,7 +42,6 @@ def units() -> Subquery:
     )
 
 
-# the kept team-games with a `window` column and its `label`: each row once per window
 def kept() -> Subquery:
     u = units()
     cols = [u.c[c] for c in UNIT]
@@ -84,7 +79,6 @@ def public_keys(
     return keys
 
 
-# GRID team ID by team slug
 @cache
 def team_ids(conn: Connection) -> dict[str, str]:
     gt = game_team.c
@@ -92,7 +86,6 @@ def team_ids(conn: Connection) -> dict[str, str]:
     return {key: gid for gid, key in public_keys(found, slug).items()}
 
 
-# player handle by GRID player ID
 @cache
 def handles(conn: Connection) -> dict[str, str]:
     query = select(rosters.c.player_id, rosters.c.player_name, games.c.started_at).join_from(

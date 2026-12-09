@@ -64,7 +64,6 @@ PAIR_ERRORS = NOT_FOUND | problem(
 )
 
 
-# the stored answer, or 404 when the export stored none for the key
 def stored(
     answers: AnswerDao,
     feature: Feature,
@@ -89,7 +88,6 @@ def optional(answers: AnswerDao, f: Matchup, feature: Feature, map_name: str | N
     return answers.get(feature, team=f.team, window=f.window, map=map_name)
 
 
-# the matchup put together from both teams' stored answers in the window and the pair's counters
 def _matchup(answers: AnswerDao, f: Matchup) -> MatchupOut:
     def get(feature: Feature, team: str, opponent: str | None) -> object:
         return answers.get(feature, team=team, window=f.window, opponent=opponent)
@@ -218,7 +216,6 @@ def router() -> APIRouter:
     return api
 
 
-# the routes about one team and its next opponent
 def _pair_routes(api: APIRouter) -> None:
     @api.get(
         "/matchup",

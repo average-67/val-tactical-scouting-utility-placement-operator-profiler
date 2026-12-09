@@ -1,5 +1,3 @@
-# B4: the team's record and map pool in one window, with the sample behind them.
-
 from collections import defaultdict
 from dataclasses import dataclass, field
 from functools import cache
@@ -29,7 +27,6 @@ def _pair(won_played: list) -> tuple[int, int]:
     return int(won_played[0] or 0), int(won_played[1])
 
 
-# every team's record by window
 @cache
 def records(conn: Connection) -> dict[tuple[str, str], Record]:
     out: dict[tuple[str, str], Record] = defaultdict(Record)
