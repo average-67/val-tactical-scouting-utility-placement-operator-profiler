@@ -75,12 +75,51 @@ def test_password_gate(app_db2: Path) -> None:
     assert c.get("/api/maps", headers=bad).status_code == 401
 
 
-def test_rate_limit_counts_the_forwarded_client_not_the_proxy(app_db: Path) -> None:
+def test_rate_limit_ignores_forged_forwarded_for_locally(
+    app_db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("VERCEL", raising=False)
+    c = client_of(app_db, rate_limit=LIMIT)
+    for i in range(LIMIT):
+        assert c.get("/api/maps", headers={"x-forwarded-for": f"198.51.100.{i}"}).is_success
+    assert c.get("/api/maps", headers={"x-forwarded-for": "203.0.113.1"}).status_code == 429
+
+
+def test_rate_limit_uses_vercel_forwarded_for(
+    monkeypatch: pytest.MonkeyPatch, app_db: Path
+) -> None:
+    monkeypatch.setenv("VERCEL", "1")
     c = client_of(app_db, rate_limit=LIMIT)
     for _ in range(LIMIT):
-        assert c.get("/api/maps", headers={"x-forwarded-for": "1.1.1.1, 10.0.0.1"}).is_success
-    assert c.get("/api/maps", headers={"x-forwarded-for": "1.1.1.1"}).status_code == 429
-    assert c.get("/api/maps", headers={"x-forwarded-for": "2.2.2.2, 10.0.0.1"}).is_success
+        assert c.get(
+            "/api/maps",
+            headers={"x-vercel-forwarded-for": "1.1.1.1", "x-forwarded-for": "198.51.100.1"},
+        ).is_success
+    assert (
+        c.get(
+            "/api/maps",
+            headers={"x-vercel-forwarded-for": "1.1.1.1", "x-forwarded-for": "198.51.100.2"},
+        ).status_code
+        == 429
+    )
+    assert c.get("/api/maps", headers={"x-vercel-forwarded-for": "2.2.2.2"}).is_success
+
+
+def test_rate_limit_evicts_oldest_client_without_clearing_others(
+    app_db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setattr("val_scout.api.app.MAX_CLIENTS", 2)
+    c = client_of(app_db, rate_limit=2)
+
+    def hit(ip: str) -> int:
+        return c.get("/api/maps", headers={"x-vercel-forwarded-for": ip}).status_code
+
+    assert hit("1.1.1.1") == 200
+    assert hit("2.2.2.2") == 200
+    assert hit("1.1.1.1") == 200
+    assert hit("3.3.3.3") == 200
+    assert hit("1.1.1.1") == 429
 
 
 def preflight(c: TestClient, origin: str) -> str | None:

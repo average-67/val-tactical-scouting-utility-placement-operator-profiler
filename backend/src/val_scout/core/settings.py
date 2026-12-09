@@ -22,6 +22,7 @@ class Settings:
     password: str | None  # the demo's shared password (HTTP Basic, any user name)
     cors_origins: tuple[str, ...]  # empty: local pages only
     rate_limit: int
+    vercel: bool
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -36,4 +37,5 @@ class Settings:
             password=env.get("VAL_SCOUT_PASSWORD") or None,
             cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
             rate_limit=int(env.get("VAL_SCOUT_RATE_LIMIT") or RATE),
+            vercel=bool(env.get("VERCEL")),
         )

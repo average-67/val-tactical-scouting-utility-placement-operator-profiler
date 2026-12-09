@@ -1,7 +1,7 @@
 import base64
 import secrets
 import time
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from typing import TYPE_CHECKING, Any
 
 from fastapi import FastAPI, Request, Response, status
@@ -131,22 +131,27 @@ def _password_gate(app: FastAPI, password: str) -> None:
         )
 
 
-# Vercel's proxy sets the client as the first x-forwarded-for hop.
-def _client(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    return forwarded or (request.client.host if request.client else "")
+# Vercel overwrites this platform header; generic forwarding headers are user-controlled.
+def _client(request: Request, *, vercel: bool) -> str:
+    forwarded = request.headers.get("x-vercel-forwarded-for", "") if vercel else ""
+    return forwarded.split(",")[-1].strip() or (request.client.host if request.client else "")
 
 
 # in-process, per instance: on Vercel the WAF rate rule is the real limit
-def _rate_limit(app: FastAPI, rate: int) -> None:
-    hits: defaultdict[str, deque[float]] = defaultdict(deque)
+def _rate_limit(app: FastAPI, rate: int, *, vercel: bool) -> None:
+    hits: OrderedDict[str, deque[float]] = OrderedDict()
 
     @app.middleware("http")
     async def limit(request: Request, call_next: Next) -> Response:
         now = time.monotonic()
-        if len(hits) > MAX_CLIENTS:
-            hits.clear()
-        recent = hits[_client(request)]
+        client = _client(request, vercel=vercel)
+        recent = hits.get(client)
+        if recent is None:
+            if len(hits) >= MAX_CLIENTS:
+                hits.popitem(last=False)
+            recent = hits[client] = deque()
+        else:
+            hits.move_to_end(client)
         while recent and now - recent[0] > WINDOW_S:
             recent.popleft()
         if len(recent) >= rate:
@@ -180,7 +185,7 @@ def create_app(settings: Settings) -> FastAPI:
     if settings.password:
         _password_gate(app, settings.password)
     # added after the gate, so it runs before it: a client without the password is limited too
-    _rate_limit(app, settings.rate_limit)
+    _rate_limit(app, settings.rate_limit, vercel=settings.vercel)
     # after the cache, so the cache keeps plain bodies and each client gets its own encoding
     app.add_middleware(GZipMiddleware, minimum_size=2048)
     # outermost: a browser's preflight is answered before the password gate asks for credentials

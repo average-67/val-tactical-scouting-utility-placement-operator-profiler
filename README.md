@@ -37,7 +37,7 @@ uv run prek run --all-files    # lint and format
 | `VAL_SCOUT_APP_DB` | `backend/data/app.duckdb` | The app database the API reads, written by `export` (relative to the working directory); `serve --data` overrides it |
 | `VAL_SCOUT_PASSWORD` | unset | Password gate (HTTP Basic, any user name) on every route |
 | `VAL_SCOUT_CORS_ORIGINS` | unset | Comma list of browser origins allowed to call the API; unset: localhost, 127.0.0.1 and `file://` pages only |
-| `VAL_SCOUT_RATE_LIMIT` | `300` | Requests a minute per client IP (the first hop of `x-forwarded-for`) before 429; counted per instance, so on Vercel the WAF rate rule is the real limit |
+| `VAL_SCOUT_RATE_LIMIT` | `300` | Requests a minute per client IP (Vercel's platform-supplied header there; socket peer otherwise) before 429; counted per instance, so on Vercel the WAF rate rule is the real limit |
 
 ## One data path
 
