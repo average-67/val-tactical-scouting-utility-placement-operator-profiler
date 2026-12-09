@@ -1,3 +1,5 @@
+import os
+import tempfile
 from typing import TYPE_CHECKING, Any
 from typing import cast as typing_cast
 
@@ -33,27 +35,36 @@ def write(
     zstd: bool = False,
 ) -> dict[str, int]:
     out.parent.mkdir(parents=True, exist_ok=True)
-    engine = connect(out, read_only=False)
+    fd, name = tempfile.mkstemp(prefix=f".{out.name}.", suffix=".tmp", dir=out.parent)
+    tmp = type(out)(name)
+    os.close(fd)
     try:
-        metadata.drop_all(engine)
-        metadata.create_all(engine)
-        with engine.begin() as db:
-            if zstd:
-                db.execute(text("SET force_compression = 'zstd'"))
-            # duckdb_engine's wrapper of the DuckDB connection, untyped
-            raw = typing_cast("Any", db.connection.driver_connection)
-            for table in metadata.sorted_tables:
-                if table.name in tables:
-                    appender = raw.appender(table.name)
-                    appender.append_rows(tables[table.name])
-                    appender.flush()
-        with engine.connect() as db:
-            return {
-                t.name: db.execute(select(func.count()).select_from(t)).scalar_one()
-                for t in metadata.sorted_tables
-            }
+        tmp.unlink()
+        engine = connect(tmp, read_only=False)
+        try:
+            metadata.drop_all(engine)
+            metadata.create_all(engine)
+            with engine.begin() as db:
+                if zstd:
+                    db.execute(text("SET force_compression = 'zstd'"))
+                # duckdb_engine's wrapper of the DuckDB connection, untyped
+                raw = typing_cast("Any", db.connection.driver_connection)
+                for table in metadata.sorted_tables:
+                    if table.name in tables:
+                        appender = raw.appender(table.name)
+                        appender.append_rows(tables[table.name])
+                        appender.flush()
+            with engine.connect() as db:
+                counts = {
+                    t.name: db.execute(select(func.count()).select_from(t)).scalar_one()
+                    for t in metadata.sorted_tables
+                }
+        finally:
+            engine.dispose()
+        tmp.replace(out)
+        return counts
     finally:
-        engine.dispose()
+        tmp.unlink(missing_ok=True)
 
 
 def grid_ids(build: Engine) -> set[str]:
