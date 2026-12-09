@@ -45,7 +45,6 @@ def outlines(conn: Connection) -> tuple[list[tuple], list[tuple]]:
     for k in keep.windows(conn):
         played[k.map].add(k.game)
     cells, labels = [], []
-    # read whole first: the outline queries below would end a streamed result on this connection
     for name in sorted(played):
         o, n_maps = maps.outline(conn, name), len(played[name])
         box = (o.x0, o.x1, o.y0, o.y1)
