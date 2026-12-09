@@ -35,8 +35,9 @@ def one_game_left(relation: Relation) -> bool:
 
 
 def hide(rate: Json) -> None:
+    unit = rate.get("unit", "maps")
     rate.clear()
-    rate.update(Rate(x=0, n=0, unit=rate.get("unit", "maps"), hidden=True).model_dump(mode="json"))
+    rate.update(Rate(x=0, n=0, unit=unit, hidden=True).model_dump(mode="json"))
 
 
 # a rate over one game is that game: any published Rate with n = 1, whatever its unit, is a hidden

@@ -9,10 +9,12 @@ from val_scout.export.remainder import (
     inside,
     no_single_games,
     one_game_left,
+    published,
     published_habits,
 )
 from val_scout.schemas.enums import HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
+from val_scout.schemas.overview import MapRecord, OverviewOut
 
 
 def rate(n: int, *, x: int = 0, unit: str = "maps") -> dict[str, Any]:
@@ -87,6 +89,32 @@ def test_a_hidden_one_map_part_leaves_one_map_by_subtraction_so_the_writer_hides
         False,
         False,
     ]
+
+
+def test_a_rounds_rate_hidden_by_the_remainder_rule_keeps_its_unit() -> None:
+    model = OverviewOut(
+        record=None,
+        maps=[
+            MapRecord(
+                map="m1",
+                maps=Rate(x=1, n=2, unit=Unit.maps),
+                rounds=Rate(x=2, n=4, unit=Unit.rounds),
+            )
+        ],
+        rounds=5,
+        maps_played=2,
+    )
+    result = published(model)
+    assert isinstance(result, dict)
+    assert result["maps"][0]["rounds"] == {
+        "x": 0,
+        "n": 0,
+        "unit": "rounds",
+        "hidden": True,
+        "low": None,
+        "high": None,
+        "thin": True,
+    }
 
 
 def test_every_rate_over_one_is_hidden_whatever_its_unit() -> None:

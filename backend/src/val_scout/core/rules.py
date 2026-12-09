@@ -4,11 +4,12 @@ from val_scout.schemas.enums import HabitKey, SpotHabit
 
 # the app database's shape: bump when an exported table or answer changes, so a database exported
 # by older code stops at start instead of answering wrong
+# 12: preserve units of rates hidden by the one-game remainder rule
 # 11: catalog_windows per team, health from the manifest, `slug`, hidden n = 1 of any unit;
 # 10: veto and spot markers; 9: answer key without side/agent/player/slice, samples on every
 # count, handle floor
 # 8: veto `usual`/`thin`, habit `seen`, sheet chips; 7: per-team counters
-EXPORT_VERSION = 11
+EXPORT_VERSION = 12
 
 # Counting rules behind the numbers.
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
