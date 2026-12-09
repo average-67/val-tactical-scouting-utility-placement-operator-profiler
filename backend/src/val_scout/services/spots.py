@@ -261,7 +261,7 @@ def side_spots(
         [b for b in base if b.team_id == team],
     )
     order = sorted(
-        (i for i, t in enumerate(team_shares) if t["rounds"]["x"]),
+        (i for i, t in enumerate(team_shares) if t["rounds"]["x"] and t["games"]["x"] >= MIN_GAMES),
         key=lambda i: (-team_shares[i]["rounds"]["x"], *at[i]),
     )
     top = sorted(
@@ -277,8 +277,6 @@ def side_spots(
     out = []
     for i, j in enumerate(top):
         games, early = team_shares[j]["games"], seen[i]["early"]
-        if games["x"] < MIN_GAMES:
-            continue
         r, lg = team_shares[j]["rounds"], league[i]["rounds"]
         gap = round(100 * r["x"] / max(r["n"], 1) - 100 * lg["x"] / max(lg["n"], 1))
         # no league sample on the agent: nothing to be above, so never "theirs"
