@@ -57,3 +57,34 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-09 | Junie | Junie | Complete remaining Air backend review fixes | Added synthetic regressions and fixes for reversed-kill Operator tracking, veto rates, hidden matchup totals, key collisions, rate-limit identity/eviction and demo credentials/layers; bumped `EXPORT_VERSION` to 15 | Pending developer review | `f7ef7b1`–`96c85c3` |
 | 2026-12-09 | bury7 | PyCharm HTTP client | Run the team requests with their response tests | `backend/http/team.http` against the served app database (export version 15): 30 of 30 response tests passed | Kept | [screenshot](img/2026-12-09-pycharm-http-client.png) |
 | 2026-12-09 | bury7 | PyCharm debugger | Step into a live matchup request | Debugged `val-scout serve`, stopped in the matchup route (`api/routes/team.py:95`) before any stored answer loads, so the screenshot shows only the request (team, window, opponent) | Kept | [screenshot](img/2026-12-09-pycharm-debugger.png) |
+
+## Air review findings and their fixes
+
+The Air review of `feat/backend` (2026-12-09, [screenshot](img/2026-12-09-air-review.png)) left about 40 comments. Claude Code checked each against the code before any fix; Junie fixed the real ones test-first.
+
+| Finding | Outcome |
+| -- | -- |
+| Kill positions from excluded games reach the map outline | Fixed: `28ad786`, `6884225`, `eb8e42e` |
+| A habit rate resting on one map is published | Fixed: `7679d78` |
+| Ingest or export can write over the deployable database or the build | Fixed: `0574314` |
+| The export temp file is fixed, shared and left behind on failure | Fixed: `178e7a7` |
+| A failed re-ingest empties the build | Fixed: `d8fd609` |
+| Only some routes check the export version | Fixed: `d4d6f0f` |
+| A player missing from rosters crashes the export | Fixed: `1150738` |
+| The runner-up is shown as the main Operator holder | Fixed: `eb3c8ff` |
+| A cast rate can exceed its rounds and abort the export | Fixed: `c9b0bff` |
+| Spots are filtered for the floor after the top 8 are taken | Fixed: `f5786e9` |
+| A reversed kill loses the Operator holder | Fixed: `f7ef7b1` |
+| Veto pick rates compare different series | Fixed: `bb079c8` |
+| A hidden side still counts in the matchup total | Fixed: `067c8e7` |
+| Team and player keys can collide | Fixed: `ab48aab` |
+| The cache key sorts repeated query values | Fixed: `96ec196` |
+| A forged forwarding header bypasses the rate limit | Fixed: `84daba4` |
+| The demo sends its password to another API origin; the defense layer shows attack | Fixed: `96c85c3` |
+| The branch conflicts with `main` | Fixed: `dda0203` |
+| Side totals can leave a one-game remainder | Not a bug: units keep 2+ maps per team, map and event |
+| The schema advertises `agent` and `player` parameters | Not a bug: no route declares them |
+| The leak scan misses columns and JSON keys | Not a bug: keys are scanned recursively, every text column is scanned |
+| Supplemental casts replace feed casts | By design: the supplement carries the casts the feed misses |
+| The frontend client is stale | Frontend is owned by its developer; the contract is current |
+| 13 smaller or data-dependent findings (reverted vetoes, event keys, demo empty states and others) | Open |
