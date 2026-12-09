@@ -63,6 +63,49 @@ def test_reversed_kill_is_dropped_and_veto_kept(tmp_path: Path) -> None:
     ]
 
 
+def test_reversed_kill_restores_operator_tracking(tmp_path: Path) -> None:
+    freeze = {
+        "type": "round-ended-freezetime",
+        "seriesState": {
+            "games": [
+                {
+                    "id": G,
+                    "teams": [
+                        {"id": "A", "side": "defender", "players": [player("p1", ["melee"])]},
+                        {
+                            "id": "B",
+                            "side": "attacker",
+                            "players": [player("p2", ["melee", "operator"])],
+                        },
+                    ],
+                }
+            ]
+        },
+    }
+    kill_event = {**FEED[2]["events"][0], "id": "k1"}
+    undo = {"type": "player-!killed-player", "revertedEventId": "k1"}
+    positions = {
+        "type": "player-damaged-player",
+        "seriesState": {
+            "games": [
+                {
+                    "id": G,
+                    "teams": [
+                        {"id": "B", "players": [{"id": "p2", "position": {"x": 12, "y": 34}}]}
+                    ],
+                }
+            ]
+        },
+    }
+    write(tmp_path / "f.zst", feed_of(started("r1"), freeze, kill_event, undo, positions))
+
+    rows = read_series("s", tmp_path / "f.zst", None, {G})
+
+    assert [(p["player_id"], p["weapon"], p["x"], p["y"]) for p in rows.sniper_positions] == [
+        ("p2", "operator", 12, 34)
+    ]
+
+
 def started(eid: str, state: dict | None = None, *, full: bool = True) -> dict:
     event = {**FEED[0]["events"][0], "id": eid, "includesFullState": full}
     if state:

@@ -80,6 +80,7 @@ class FeedReader:
         self.grid_casts: list[dict] = []
         self.team_of: dict[tuple[str, str], str] = {}  # (game, player) -> team
         self.snipers: dict[str, str] = {}  # player -> sniper, this round, while alive
+        self.killed_snipers: dict[str, tuple[str, str]] = {}
         self.sniper_positions: dict[tuple[str, int, str, int], dict] = {}
         self.vetoes: list[dict] = []
         self.reverted: set[str] = set()  # event IDs undone by a later `!` event
@@ -129,7 +130,10 @@ class FeedReader:
             self.stats["unmatched:" + e["type"]] += 1
             return
         self.reverted.add(eid)
-        if e["type"] == "game-!started-round":
+        if e["type"] == "player-!killed-player":
+            if holder := self.killed_snipers.pop(eid, None):
+                self.snipers[holder[0]] = holder[1]
+        elif e["type"] == "game-!started-round":
             self._void_round(eid, at)
         elif e["type"] == "series-!started-game":
             self._void_game(e, eid, at)
@@ -251,7 +255,9 @@ class FeedReader:
         if self.current is None:
             return
         a, t = e["actor"], e["target"]
-        self.snipers.pop(t["id"], None)
+        held, eid = self.snipers.pop(t["id"], None), e.get("id")
+        if held and eid:
+            self.killed_snipers[eid] = (t["id"], held)
         weapons = a["stateDelta"].get("round", {}).get("weaponKills") or {}
         killer = a["state"].get("game", {}).get("position") or {}
         victim = t["state"].get("game", {}).get("position") or {}
