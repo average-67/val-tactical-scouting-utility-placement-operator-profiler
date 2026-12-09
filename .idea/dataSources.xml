@@ -6,10 +6,10 @@
       <synchronize>true</synchronize>
       <jdbc-driver>org.duckdb.DuckDBDriver</jdbc-driver>
       <jdbc-url>jdbc:duckdb:$PROJECT_DIR$/backend/data/app.duckdb</jdbc-url>
+      <working-dir>$ProjectFileDir$</working-dir>
       <driver-properties>
         <property name="duckdb.read_only" value="true" />
       </driver-properties>
-      <working-dir>$ProjectFileDir$</working-dir>
     </data-source>
   </component>
 </project>

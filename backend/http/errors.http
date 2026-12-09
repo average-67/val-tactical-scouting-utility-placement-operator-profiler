@@ -1,0 +1,55 @@
+### Unknown team: 404 team_not_found
+GET {{host}}/api/teams/no-such-team/overview
+
+> {%
+  client.test("status", () => client.assert(response.status === 404));
+  client.test("code", () => client.assert(response.body.code === "team_not_found"));
+%}
+
+### Unknown window: 404 window_not_found
+GET {{host}}/api/teams/{{team}}/overview?window=no-such-window
+
+> {%
+  client.test("status", () => client.assert(response.status === 404));
+  client.test("code", () => client.assert(response.body.code === "window_not_found"));
+%}
+
+### A team against itself: 422 invalid_opponent
+GET {{host}}/api/teams/{{team}}/matchup?opponent={{team}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 422));
+  client.test("code", () => client.assert(response.body.code === "invalid_opponent"));
+%}
+
+### Unknown map: 404 map_not_found
+GET {{host}}/api/maps/no-such-map/outline
+
+> {%
+  client.test("status", () => client.assert(response.status === 404));
+  client.test("code", () => client.assert(response.body.code === "map_not_found"));
+%}
+
+### Spots without a map: 422 map_required
+GET {{host}}/api/teams/{{team}}/spots
+
+> {%
+  client.test("status", () => client.assert(response.status === 422));
+  client.test("code", () => client.assert(response.body.code === "map_required"));
+%}
+
+### Unknown route: 404 not_found
+GET {{host}}/api/no-such-route
+
+> {%
+  client.test("status", () => client.assert(response.status === 404));
+  client.test("code", () => client.assert(response.body.code === "not_found"));
+%}
+
+### Wrong method: 405 method_not_allowed
+DELETE {{host}}/api/health
+
+> {%
+  client.test("status", () => client.assert(response.status === 405));
+  client.test("code", () => client.assert(response.body.code === "method_not_allowed"));
+%}
