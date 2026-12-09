@@ -1,16 +1,20 @@
 import json
 import logging
+import os
 from typing import TYPE_CHECKING
+from unittest.mock import Mock
 
 import pytest
 from sqlalchemy import func, select
 
 from support.catalog import catalog_of
 from support.grid import make_grid
+from val_scout import jobs
 from val_scout.cli import main
 from val_scout.core.rules import EXPORT_VERSION
 from val_scout.dao.build_schema import games
 from val_scout.dao.engine import connect
+from val_scout.export.build import run
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -62,3 +66,42 @@ def test_serve_with_an_older_export_exits(
     err = capsys.readouterr().err
     assert err.count("\n") == 1
     assert "export" in err
+
+
+def test_ingest_refuses_the_deployable_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    backend = tmp_path / "backend"
+    data = backend / "data"
+    data.mkdir(parents=True)
+    alias = tmp_path / "alias"
+    alias.symlink_to(data, target_is_directory=True)
+    monkeypatch.setattr(jobs, "BACKEND", backend, raising=False)
+
+    monkeypatch.setattr(jobs, "ingest", Mock(side_effect=AssertionError))
+    assert main(["ingest", "--out", str(alias / "nested" / "build.duckdb")]) == 1
+
+
+@pytest.mark.parametrize("alias_kind", ["same", "symlink", "hardlink"])
+def test_export_cli_refuses_to_replace_its_build_database(tmp_path: Path, alias_kind: str) -> None:
+    build = tmp_path / "build.duckdb"
+    build.write_text("synthetic build")
+    out = tmp_path / "alias.duckdb"
+    if alias_kind == "symlink":
+        out.symlink_to(build)
+    elif alias_kind == "hardlink":
+        os.link(build, out)
+    else:
+        out = build
+    assert main(["export", "--build", str(build), "--out", str(out)]) == 1
+    assert build.read_text() == "synthetic build"
+
+
+def test_export_run_refuses_to_replace_its_build_database(tmp_path: Path) -> None:
+    build = tmp_path / "build.duckdb"
+    engine = connect(build, read_only=True)
+    try:
+        with pytest.raises(ValueError, match="build database"):
+            run(engine, build)
+    finally:
+        engine.dispose()

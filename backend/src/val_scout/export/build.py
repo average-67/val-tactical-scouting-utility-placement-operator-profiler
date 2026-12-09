@@ -9,6 +9,7 @@ import json
 from collections import defaultdict
 from dataclasses import dataclass
 from itertools import groupby
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from val_scout.core.floor import GRID_CM, MIN_CELL, MIN_GAMES
@@ -39,8 +40,6 @@ from val_scout.services import (
 )
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from pydantic import BaseModel
     from sqlalchemy import Connection, Engine
 
@@ -82,7 +81,16 @@ class Manifest:
         return len(self.issues)
 
 
+def same_output(build: Path, out: Path) -> bool:
+    return build.resolve() == out.resolve() or (
+        build.exists() and out.exists() and build.samefile(out)
+    )
+
+
 def run(build: Engine, out: Path) -> Manifest:
+    if build.url.database and same_output(Path(build.url.database), out):
+        msg = "export output must not replace the build database"
+        raise ValueError(msg)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(".tmp")
     tmp.unlink(missing_ok=True)
