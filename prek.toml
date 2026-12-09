@@ -13,8 +13,16 @@ hooks = [
   { id = "detect-private-key" },
   { id = "check-toml" },
   { id = "check-yaml" },
-  { id = "deny-pattern", name = "no tokens", args = ['ghp_[A-Za-z0-9]{36}', 'github_pat_[A-Za-z0-9_]{20,}', 'AKIA[0-9A-Z]{16}', '(^|[^A-Za-z0-9_-])sk-[A-Za-z0-9_-]{32,}'] },
+  { id = "deny-pattern", name = "no tokens", args = ['ghp_[A-Za-z0-9]{36}', 'github_pat_[A-Za-z0-9_]{20,}', 'AKIA[0-9A-Z]{16}', '(^|[^A-Za-z0-9_/-])sk-[A-Za-z0-9_-]{32,}', '(?i)(token|api[_-]?key|secret|authorization)[a-z_-]*[\x22\x27]?\s*[:=]\s*[\x22\x27]?[0-9a-f]{24}\b'] },
   { id = "require-pattern", name = "conventional commit message", stages = ["commit-msg"], args = ['^(feat|fix|docs|test|refactor|perf|build|ci|chore|style|revert)(\([a-z0-9-]+\))?!?: .+|^(Merge|Revert|fixup!|squash!|amend!) '] },
+]
+
+# markdown
+[[repos]]
+repo = "https://github.com/hukkin/mdformat"
+rev = "1.0.0"
+hooks = [
+  { id = "mdformat", args = ["--wrap", "no", "--compact-tables"], additional_dependencies = ["mdformat-gfm==1.0.0"], exclude = '^(\.junie/|\.agents/)' },
 ]
 
 [[repos]]
@@ -29,7 +37,7 @@ hooks = [
   { id = "ruff-format", name = "ruff format", language = "system", entry = "uv run --frozen ruff format --check", types = ["python"] },
   { id = "ruff-check", name = "ruff check", language = "system", entry = "uv run --frozen ruff check", types = ["python"] },
   { id = "ty", name = "ty", language = "system", entry = "uv run --frozen ty check", types = ["python"], pass_filenames = false },
-  { id = "pytest", name = "pytest", language = "system", entry = "sh -c 'uv run --frozen pytest -q || [ $? -eq 5 ]'", stages = ["pre-push"], always_run = true, pass_filenames = false },
+  { id = "pytest", name = "pytest", language = "system", entry = "uv run --frozen pytest -q", stages = ["pre-push"], always_run = true, pass_filenames = false },
   { id = "uv-sync", name = "uv sync", language = "system", entry = "uv sync", stages = ["post-merge"], always_run = true, pass_filenames = false },
   # frontend
   { id = "vitest", name = "vitest", language = "system", entry = "npm --prefix frontend test", stages = ["pre-push"], always_run = true, pass_filenames = false },

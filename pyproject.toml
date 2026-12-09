@@ -2,29 +2,57 @@
 members = ["backend"]
 
 [dependency-groups]
-dev = ["httpx", "prek", "pytest", "ruff", "ty"]
+dev = ["val-scout[local]", "httpx2>=2.18", "prek", "pytest", "ruff", "ty"]
+
+[tool.uv.sources]
+val-scout = { workspace = true }
 
 [tool.ruff]
-target-version = "py315"
+target-version = "py314"
 line-length = 100
 src = ["backend/src", "backend/tests"]
+force-exclude = true
 
 [tool.ruff.lint]
 select = ["ALL"]
 ignore = [
-  "D203",
-  "D212",
+  # docstrings only where they say more than the name (backend/AGENTS.md)
+  "D",
   "COM812",
   "CPY001",
 ]
 
+# pydantic reads field annotations at runtime, so their imports stay outside TYPE_CHECKING
+[tool.ruff.lint.flake8-type-checking]
+runtime-evaluated-base-classes = [
+  "pydantic.BaseModel",
+  "val_scout.schemas.base.Out",
+  "val_scout.schemas.base.In",
+]
+
 [tool.ruff.lint.per-file-ignores]
+# uvicorn is imported in serve(): it lives in the optional `local` extra, absent on Vercel
+"backend/src/val_scout/cli.py" = ["PLC0415"]
 "**/__init__.py" = ["D104"]
-"backend/tests/**" = ["S101", "PLR2004", "D100", "D103"]
+# FastAPI reads route signatures at runtime: their imports stay outside TYPE_CHECKING
+# FAST003 as well: the {team} path parameter arrives through a dependency
+"backend/src/val_scout/api/routes/**" = ["TC001", "TC002", "TC003", "FAST003"]
+# the error classes are named for the answer they give (NotFound), not as errors
+"backend/src/val_scout/core/errors.py" = ["N818", "TC001"]
+"backend/src/val_scout/api/errors.py" = ["TC001", "TC002"]
+# pytest asserts on literal expectations; test folders are namespace packages
+"backend/tests/**" = ["S101", "PLR2004", "INP001", "PLR0913", "ANN401"]
 
 [tool.ty.environment]
-python-version = "3.15"
+python-version = "3.14"
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
-addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config"]
+# e2e starts real servers: run it with `uv run pytest -m e2e`
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-m", "not e2e"]
+pythonpath = ["backend/tests"]
+markers = [
+  "unit: pure functions and rules over small inputs, no database",
+  "integration: DAOs, services, ingest and export over fixture build and app databases, and the app in process",
+  "e2e: the real server over HTTP",
+]

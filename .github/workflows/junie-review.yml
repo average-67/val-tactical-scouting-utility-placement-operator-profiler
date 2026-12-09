@@ -1,0 +1,32 @@
+name: junie review
+
+# Junie reviews every pull request against AGENTS.md and posts one comment it updates on each push.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: junie-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    env:
+      JUNIE_API_KEY: ${{ secrets.JUNIE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      # skipped until the JUNIE_API_KEY repository secret is set, so CI stays green without it
+      - if: env.JUNIE_API_KEY != ''
+        uses: JetBrains/junie-github-action@v1
+        with:
+          junie_api_key: ${{ env.JUNIE_API_KEY }}
+          use_single_comment: true
+          prompt: "code-review"
