@@ -9,8 +9,9 @@ from val_scout.schemas.enums import HabitKey, SpotHabit
 # 11: catalog_windows per team, health from the manifest, `slug`, hidden n = 1 of any unit;
 # 10: veto and spot markers; 9: answer key without side/agent/player/slice, samples on every
 # count, handle floor
+# 14: outline bounds and spot evidence use kept games and decided rounds
 # 8: veto `usual`/`thin`, habit `seen`, sheet chips; 7: per-team counters
-EXPORT_VERSION = 13
+EXPORT_VERSION = 14
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy

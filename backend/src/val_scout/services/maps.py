@@ -8,7 +8,7 @@ from sqlalchemy import Double, Integer, String, and_, cast, column, func, select
 from val_scout.core.callouts import callouts
 from val_scout.core.errors import NotFound
 from val_scout.core.floor import GRID, MIN_CELL
-from val_scout.dao.build_schema import abilities, casts, games, kills, plants
+from val_scout.dao.build_schema import abilities, casts, kills, plants
 from val_scout.schemas.enums import ErrorCode, OutlineLabel
 from val_scout.schemas.maps import CalloutEntry, LabelEntry, MapLayer, OutlineOut
 from val_scout.services import rows
@@ -68,12 +68,13 @@ def sites(points: list[Point], k: int, steps: int = 50) -> tuple[list[Point], li
 # This outline box defines the 0..1 frame of every map layer.
 @cache
 def boxes(conn: Connection) -> dict[str, Box]:
-    u, a, k, g = rows.units(), abilities.c, kills.c, games.c
+    u, a, k = rows.units(), abilities.c, kills.c
+    kept = select(u.c.game_id, u.c.map).distinct().subquery("kept_games")
     points = union_all(
         select(u.c.map, a.x, a.y).join_from(
             abilities, u, and_(a.game_id == u.c.game_id, a.team_id == u.c.team_id)
         ),
-        select(g.map, k.kx, k.ky).join_from(kills, games, k.game_id == g.game_id),
+        select(kept.c.map, k.kx, k.ky).join_from(kills, kept, k.game_id == kept.c.game_id),
     ).subquery()
     p = points.c
     quantiles = [func.quantile_cont(p[c], q) for c in ("x", "y") for q in (0.001, 0.999)]
@@ -149,12 +150,15 @@ def landmarks(conn: Connection, map_name: str) -> tuple[dict[str, Point], list[P
 
 # Bin positions using the unrounded outline box.
 def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
-    u, a, k, g = rows.units(), abilities.c, kills.c, games.c
+    u, a, k = rows.units(), abilities.c, kills.c
+    kept = select(u.c.game_id, u.c.map).distinct().subquery("kept_games")
     points = union_all(
         select(a.x, a.y)
         .join_from(abilities, u, and_(a.game_id == u.c.game_id, a.team_id == u.c.team_id))
         .where(u.c.map == map_name),
-        select(k.kx, k.ky).join_from(kills, games, k.game_id == g.game_id).where(g.map == map_name),
+        select(k.kx, k.ky)
+        .join_from(kills, kept, k.game_id == kept.c.game_id)
+        .where(kept.c.map == map_name),
     ).subquery()
     x, y = points.c.x, points.c.y
     q = func.quantile_cont
