@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opponent scouting: VALORANT</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --line: #e2e2e2; --track: #eeeeee; --floor: #e4e4e4;
+  --text: #191919; --muted: #666666; --accent: #257de0; --on-accent: #ffffff;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --line: #333333; --track: #2a2a2a; --floor: #2e2e2e;
+    --text: #efefef; --muted: #9c9c9c; --accent: #338ced; --on-accent: #ffffff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); }
+main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 48px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 0 0 4px; }
+h3 { font-size: 14px; margin: 20px 0 6px; color: var(--muted); font-weight: 600; }
+p { margin: 6px 0; }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-top: 16px; }
+.ask { color: var(--muted); margin: 0 0 12px; }
+.lead { font-size: 16px; margin: 4px 0; max-width: 75ch; }
+.lead b { font-variant-numeric: tabular-nums; }
+.ev { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.thin { margin-left: 4px; color: var(--muted); font-size: 12px; border-bottom: 1px dotted var(--muted); cursor: help; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end; margin: 16px 0 0; }
+.controls label { display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+select, input, button { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+select { max-width: 240px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 8px 0; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 16px 28px; align-items: start; margin-top: 12px; }
+@media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }
+figure { margin: 0; }
+canvas { width: 100%; max-width: 520px; aspect-ratio: 1; display: block; border-radius: 6px; background: var(--surface); }
+figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
+ol.lines { margin: 6px 0; padding-left: 22px; }
+ol.lines li { margin: 0 0 10px; }
+.track { display: inline-block; position: relative; width: 80px; height: 8px; background: var(--track); border-radius: 4px; margin-right: 8px; vertical-align: middle; }
+.fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 4px; }
+.tick { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); opacity: .55; }
+.key { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.key i { display: inline-block; width: 14px; height: 8px; border-radius: 4px; background: var(--accent); margin-right: 4px; vertical-align: middle; }
+.key i.t { width: 2px; height: 12px; border-radius: 0; background: var(--text); opacity: .55; margin-left: 10px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: middle; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+td.heat { text-align: center; min-width: 72px; }
+td.heat small { display: block; font-size: 11px; opacity: .8; }
+.n { font-weight: 600; color: var(--accent); }
+.hint { color: var(--muted); font-style: italic; }
+footer { color: var(--muted); font-size: 12px; margin-top: 24px; }
+[hidden] { display: none !important; }
+@page { size: A4; margin: 12mm; }
+@media print {
+  body { background: #fff; color: #000; }
+  main > :not(#sheet):not(footer) { display: none !important; }
+  #sheet { border: 0; padding: 0; margin: 0; }
+  #sheet .page { break-after: page; break-inside: avoid; }
+  #sheet .page:last-child { break-after: auto; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Opponent scouting</h1>
+<p class="muted">Utility, Operator and veto tendencies of one VALORANT opponent. Every number carries its sample: <span class="ev">x/n rounds</span>; <span class="thin">thin</span> marks a small sample, a lead and not a pattern.</p>
+<p id="health" class="muted small">Connecting…</p>
+
+<div class="controls">
+  <label>We are <select id="us"></select></label>
+  <label>Opponent <select id="them"></select></label>
+  <label>Map <select id="map"></select></label>
+  <label>Games counted <select id="window"></select></label>
+  <details><summary>Connection</summary>
+    <div class="row">
+      <label class="small muted">API <input id="api" size="26"></label>
+      <label class="small muted">Password <input id="password" type="password" size="10"></label>
+      <button id="connect" type="button">Connect</button>
+    </div>
+  </details>
+</div>
+<p id="evidence" class="muted small"></p>
+
+<section id="overview">
+  <h2>Record and maps</h2>
+  <p class="ask">How often do they win, and on which maps?</p>
+  <div class="body"></div>
+</section>
+<section id="utility">
+  <h2>Utility placement</h2>
+  <p class="ask">Where do they use their abilities, placeables first, and which spots are their own habit rather than a standard lineup?</p>
+  <div class="body"></div>
+</section>
+<section id="operator">
+  <h2>Operator profiler</h2>
+  <p class="ask">How often do they buy or keep the Operator, who holds it, and where do they set up on defense over the round?</p>
+  <div class="body"></div>
+</section>
+<section id="habits">
+  <h2>Habits that repeat and history only</h2>
+  <p class="ask">Which round habits held from earlier to later games in tests on the whole data, and which are only what they did?</p>
+  <div class="body"></div>
+</section>
+<section id="veto">
+  <h2>Map veto</h2>
+  <p class="ask">What do they ban first, what do they pick, and once a map is out, what do they pick instead?</p>
+  <div class="body"></div>
+</section>
+<section id="players">
+  <h2>Players and agents</h2>
+  <p class="ask">Who plays, and which agents does each player pick?</p>
+  <div class="body"></div>
+</section>
+<section id="matchup">
+  <h2>Matchup</h2>
+  <p class="ask">How do we and they compare, and where do their attack casts land near our defense spots?</p>
+  <div class="body"></div>
+</section>
+<section id="sheet">
+  <h2>Our sheet against them</h2>
+  <p class="ask">Everything we have on each map in one table.</p>
+  <div class="body"></div>
+</section>
+
+<footer>
+  <p>This tool isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+  <p>Data: GRID esports data, licensed for the Cloud9 x JetBrains hackathon; only aggregates are shown. Map outlines are drawn from where players stood, not from game art.</p>
+</footer>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+$("api").value = new URLSearchParams(location.search).get("api") || (location.protocol.startsWith("http") ? location.origin : "http://127.0.0.1:8200");
+$("password").value = sessionStorage.getItem("password") || "";
+
+const OURS = ["cloud9", "cloud9-gc"], CLASSES = ["placeable", "recon", "smoke", "stall", "flash", "ultimate", "other"];
+
+// ---------- WORDS: one table per code enum of the API; every sentence is built from these ----------
+const nice = (s) => String(s ?? "").replace(/[-_]/g, " ").replace(/^./, (c) => c.toUpperCase());
+const WORDS = {
+  side: { attacker: "attack", defender: "defense" },
+  action: { ban: "Most often banned first", pick: "Most often picked" },
+  habit: { theirs: "Their habit", standard: "Standard lineup", seen: "Seen" },
+  stance: { forward: "Forward of the site (aggressive)", held_back: "Held back (passive)", none: "No position" },
+  buy: { pistol: "Pistol round", eco: "Eco", half: "Half buy", full: "Full buy" },
+  label: { attacker_spawn: "Attacker spawn", defender_spawn: "Defender spawn", plant_site: "Plant site" },
+  status: { ok: "", no_data: "No data loaded: run the export first." },
+  habitKey: {
+    pace: { attacker: "First kill before 20 s, attack", defender: "First kill before 20 s, defense" },
+    trade: { attacker: "Deaths traded within 5 s, attack", defender: "Deaths traded within 5 s, defense" },
+    operator: { attacker: "Gun rounds with an Operator, attack", defender: "Gun rounds with an Operator, defense" },
+    post_plant: { attacker: "Attack rounds won after the plant" },
+    spacing: { attacker: "Attackers more than 15 m from the planter at the plant" },
+    pistol: { "": "Pistol rounds won" },
+    comp: { "": "Maps on their most played five agents" },
+  },
+  repeats: { true: "Repeats: held from earlier to later games", false: "History only: not a forecast" },
+  cls: { placeable: "Placeables", recon: "Recon", smoke: "Smokes", stall: "Stalls", flash: "Flashes", ultimate: "Ultimates", other: "Other" },
+  error: {
+    team_not_found: () => "No such team.",
+    window_not_found: () => "No such window for this team.",
+    no_games_in_window: () => "No games for this team, map and window: too few maps.",
+    champion_not_found: () => "No such champion.",
+    map_not_found: () => "No such map.",
+    invalid_opponent: () => "Pick an opponent other than our own team.",
+    invalid_window_combination: () => "These filters cannot be combined.",
+    invalid_request: () => "The request was not valid.",
+    invalid_draft_action: () => "That draft action is not valid.",
+    picked_earlier: () => "That one was picked earlier.",
+    banned_this_game: () => "That one is banned in this game.",
+    wrong_turn: () => "It is not that team's turn.",
+    map_required: () => "Pick a map to see this section.",
+    series_not_found: () => "No such series.",
+    game_not_found: () => "No such game.",
+    local_only: () => "Only in local mode.",
+    not_found: () => "Not found.",
+    method_not_allowed: () => "That request is not allowed.",
+    rate_limited: () => "Too many requests in the last minute. Wait a moment, then change a filter again.",
+    unauthorized: () => "Wrong or missing password: set it under Connection.",
+  },
+};
+const habitLabel = (x) => WORDS.habitKey[x.key]?.[x.side ?? ""] ?? nice(x.key);
+
+// ---------- DOM: strings always become text nodes, never HTML ----------
+function h(tag, props, ...kids) {
+  const e = Object.assign(document.createElement(tag), props || {});
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false && k !== "") e.append(k.nodeType ? k : String(k));
+  return e;
+}
+// a headline sentence: L`text ${node or string} text`
+const L = (strs, ...vals) => h("p", { className: "lead" }, strs.flatMap((s, i) => (i < vals.length ? [s, vals[i]] : [s])));
+const hint = (text) => h("p", { className: "hint" }, text);
+const table = (head, rows) => h("div", { className: "tablewrap" }, h("table", null,
+  h("thead", null, h("tr", null, head.map((c) => h("th", null, c)))),
+  h("tbody", null, rows.map((r) => h("tr", null, r.map((c) => (c && c.tagName === "TD" ? c : h("td", null, c))))))));
+function options(sel, list, cur) {
+  sel.replaceChildren(...list.map(([v, l]) => h("option", { value: v, selected: v === cur }, l)));
+  return sel;
+}
+
+// ---------- numbers: share in bold, x/n beside it, the range on hover, thin flagged by the API ----------
+const pc = (r) => (r && r.n ? Math.round((100 * r.x) / r.n) : 0);
+const range = (r) => (r.low == null ? "" : `95% range ${Math.round(100 * r.low)}% to ${Math.round(100 * r.high)}%`);
+const thin = (r) => (r.thin ? h("span", { className: "thin", title: "Small sample: a lead, not a pattern" }, "thin") : null);
+const ev = (r) => h("span", { title: range(r) }, h("span", { className: "ev" }, `${r.x}/${r.n}${r.unit ? " " + r.unit : ""}`), thin(r));
+const rate = (r) => (r && r.n ? h("span", null, h("b", null, `${pc(r)}%`), " ", ev(r)) : h("span", { className: "muted" }, "no sample"));
+// bar with an optional 2 px tick for the league or other teams
+const meter = (r, base) => h("span", { className: "ev" }, h("span", { className: "track" },
+  h("span", { className: "fill", style: `width:${pc(r)}%` }), base && base.n ? h("span", { className: "tick", style: `left:${pc(base)}%`, title: `others ${pc(base)}% (${base.x}/${base.n} ${base.unit})` }) : null), rate(r));
+const key = (a, b) => h("p", { className: "key" }, h("i"), a, b ? [h("i", { className: "t" }), " ", b] : null);
+// heat cell: the accent mixed into the surface by share, 0 to 60%
+function heat(r) {
+  if (!r || !r.n) return h("td", { className: "heat muted" }, "-");
+  return h("td", { className: "heat", style: `background:color-mix(in oklab, var(--accent) ${Math.round(pc(r) * 0.6)}%, var(--surface))` }, `${pc(r)}%`, h("small", null, `${r.x}/${r.n}`), thin(r));
+}
+const name = (t = S.them) => S.names[t] || t;
+const onMap = () => nice(S.map);
+const windowLabel = (v) => (v === "all" ? "All games" : /^\d{4}$/.test(v) ? `Season ${v}` : nice(v));
+const S = { us: "", them: "", map: "", window: "", cls: "placeable", ability: "", side: "", names: {}, ref: null, gen: 0 };
+
+// ---------- API: cached GET; errors keep the HTTP status and the code ----------
+class ApiError extends Error { constructor(status, code, params = {}) { super(code); this.status = status; this.code = code; this.params = params; } }
+const cache = new Map();
+function get(path, params = {}) {
+  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== "")).toString();
+  const url = $("api").value.replace(/\/+$/, "") + path + (q ? "?" + q : "");
+  if (!cache.has(url)) {
+    const headers = $("password").value ? { Authorization: "Basic " + btoa("demo:" + $("password").value) } : {};
+    const p = fetch(url, { headers }).then(async (r) => {
+      if (r.ok) return r.json();
+      const body = await r.json().catch(() => ({}));
+      throw new ApiError(r.status, body.code || "invalid_request", body.params);
+    });
+    p.catch(() => cache.delete(url));
+    cache.set(url, p);
+  }
+  return cache.get(url);
+}
+const say = (e) => (WORDS.error[e.code] || (() => `Could not load: ${e.message}`))(e.params);
+const team = (route, params, t = S.them) => get(`/api/teams/${encodeURIComponent(t)}/${route}`, params);
+const mine = (route, params) => team(route, { opponent: S.them, ...params }, S.us);
+const needMap = () => { if (!S.map) throw new ApiError(422, "map_required"); };
+
+// ---------- map: outline from where players stood, heat cells, numbered marks ----------
+// a layer cell is row * grid + col on the outline's box; row runs along y
+async function mapView(map, { layer, rows = [], marks = [], caption }) {
+  const o = await get(`/api/maps/${encodeURIComponent(map)}/outline`), g = layer?.grid || 1;
+  const W = 640, pad = 16, cv = h("canvas", { width: W, height: W }), c = cv.getContext("2d");
+  const css = getComputedStyle(document.documentElement), col = (v) => css.getPropertyValue(v).trim();
+  const bx = o.x1 - o.x0 + 1, by = o.y1 - o.y0 + 1;
+  const span = Math.max(bx, by) || 1, k = (W - 2 * pad) / span, mx = o.x0 + bx / 2, my = o.y0 + by / 2;
+  // one transform for outline and cells: game y grows up, canvas y grows down
+  const X = (x) => W / 2 + (x - mx) * k, Y = (y) => W / 2 - (y - my) * k;
+  const bw = bx / (o.bins || 1), bh = by / (o.bins || 1);
+  c.fillStyle = col("--floor");
+  for (const [i, j] of o.cells) c.fillRect(X(o.x0 + i * bw), Y(o.y0 + (j + 1) * bh), bw * k + 0.6, bh * k + 0.6);
+  const cw = bx / g, ch = by / g, at = (cell) => [o.x0 + ((cell % g) + 0.5) * cw, o.y0 + (Math.floor(cell / g) + 0.5) * ch];
+  const cells = new Map();
+  for (const [cell, n] of rows) cells.set(cell, (cells.get(cell) || 0) + n);
+  const most = Math.max(1, ...cells.values());
+  c.fillStyle = col("--accent");
+  for (const [cell, n] of cells) {
+    c.globalAlpha = 0.08 + 0.52 * Math.sqrt(n / most); // the accent over the surface, up to 60%
+    c.fillRect(X(o.x0 + (cell % g) * cw), Y(o.y0 + (Math.floor(cell / g) + 1) * ch), cw * k + 0.6, ch * k + 0.6);
+  }
+  c.globalAlpha = 1; c.textAlign = "center"; c.textBaseline = "middle";
+  c.font = "12px system-ui, sans-serif"; c.fillStyle = col("--text");
+  const at0 = (cell) => [o.x0 + ((cell % o.callout_grid) + 0.5) * bx / o.callout_grid, o.y0 + (Math.floor(cell / o.callout_grid) + 0.5) * by / o.callout_grid];
+  // our own names where we have them (spawns and sites), else the counted labels
+  if (o.callouts.length) for (const l of o.callouts) c.fillText(l.name, X(at0(l.cell)[0]), Y(at0(l.cell)[1]));
+  else for (const l of o.labels) c.fillText(WORDS.label[l.label] || nice(l.label), X(l.x), Y(l.y));
+  c.font = "600 13px system-ui, sans-serif"; c.lineWidth = 2;
+  for (const m of marks) {
+    const [x, y] = at(m.cell);
+    c.beginPath(); c.arc(X(x), Y(y), 12, 0, 2 * Math.PI);
+    c.fillStyle = col("--surface"); c.fill(); c.strokeStyle = col("--accent"); c.stroke();
+    c.fillStyle = col("--text"); c.fillText(String(m.label), X(x), Y(y) + 1);
+  }
+  return h("figure", null, cv, h("figcaption", null, caption));
+}
+// the rows of a MapLayer as [cell, count] pairs, optionally cut by named index columns
+function layerRows(layer, cut = {}) {
+  const idx = (n) => layer.columns.indexOf(n), cell = idx("cell"), count = idx("count");
+  return layer.rows.filter((r) => Object.entries(cut).every(([c, ok]) => ok(layer.names[c][r[idx(c)]]))).map((r) => [r[cell], r[count]]);
+}
+
+// ---------- a section answers, or shows the reason in words ----------
+async function fill(id, render) {
+  const sec = $(id), body = sec.querySelector(".body"), gen = S.gen;
+  body.replaceChildren(hint("Loading…"));
+  let out;
+  try { out = await render(); } catch (e) {
+    if (gen !== S.gen) return;
+    out = hint(e instanceof ApiError ? say(e) : `Could not load: ${e.message}`);
+  }
+  if (gen === S.gen) body.replaceChildren(...[out].flat(Infinity).filter(Boolean));
+}
+
+// ---------- 1. record and maps ----------
+async function renderOverview() {
+  const o = await team("overview", { window: S.window }), best = o.maps[0];
+  return [
+    o.record && L`${name()} won ${rate(o.record)} in this window; ${o.maps_played} maps and ${o.rounds} rounds played.`,
+    best && L`Most played map: ${nice(best.map)}, maps won ${rate(best.maps)}, rounds won ${rate(best.rounds)}.`,
+    o.maps.length ? table(["Map", "Maps won", "Rounds won"], o.maps.map((m) => [nice(m.map), meter(m.maps), meter(m.rounds)])) : hint("No maps in this window."),
+  ];
+}
+
+// ---------- 2. utility placement ----------
+async function renderUtility() {
+  needMap();
+  const p = { map: S.map, window: S.window }, [sp, ly] = await Promise.all([team("spots", p), team("maps/utility", p)]);
+  const inCls = sp.abilities.filter((a) => a.cls === S.cls), names = new Set(inCls.map((a) => a.ability)), pickedOk = (a) => !S.ability || a === S.ability;
+  const spots = sp.spots.filter((s) => names.has(s.ability) && pickedOk(s.ability)), s0 = spots[0], a0 = inCls.find((a) => pickedOk(a.ability));
+  const agentOf = (s) => nice(s.agent), side = (s) => WORDS.side[s] || "either side";
+  const sideOk = (x) => !S.side || x === S.side;
+  const reload = () => fill("utility", renderUtility);
+  const chips = h("div", { className: "row" }, CLASSES.map((c) => h("button", {
+    type: "button", ariaPressed: String(c === S.cls), onclick: () => { S.cls = c; S.ability = ""; reload(); },
+  }, WORDS.cls[c])));
+  const pickAbility = options(h("select", { onchange: (e) => { S.ability = e.target.value; reload(); } }),
+    [["", `All ${WORDS.cls[S.cls].toLowerCase()}`], ...inCls.map((a) => [a.ability, `${nice(a.ability)} (${nice(a.agent)}), ${a.rounds.x}/${a.rounds.n} rounds`])], S.ability);
+  const pickSide = options(h("select", { onchange: (e) => { S.side = e.target.value; reload(); } }),
+    [["", "Both sides"], ...Object.entries(WORDS.side).map(([v, l]) => [v, nice(l)])], S.side);
+  const timing = (a) => h("span", { className: "ev" }, `${a.buy_phase}/${a.uses} casts in the buy phase`);
+  return [
+    s0 && L`${name()} use ${nice(s0.ability)} (${agentOf(s0)}) from spot 1 (${side(s0.side)}) in ${rate(s0.rounds)} with ${agentOf(s0)} on ${onMap()}; other teams on ${agentOf(s0)}: ${rate(s0.league)}.`,
+    a0 && L`Most used ${S.ability ? "ability picked" : WORDS.cls[S.cls].toLowerCase()}: ${nice(a0.ability)} (${nice(a0.agent)}), in ${rate(a0.rounds)} on ${onMap()}${a0.top_player ? `, mostly by ${a0.top_player}` : ""}.`,
+    !s0 && !a0 && hint(`No ${WORDS.cls[S.cls].toLowerCase()} casts by ${name()} on ${onMap()}.`),
+    h("div", { className: "split" }, h("div", null, chips,
+      h("div", { className: "row" }, h("label", { className: "small muted" }, "Ability ", pickAbility), h("label", { className: "small muted" }, "Side ", pickSide)),
+      h("p", { className: "muted small" }, "Darker: more casts from there. Positions are where the caster stood when using the ability, not where it landed.")),
+    await mapView(S.map, { layer: ly, rows: layerRows(ly, { ability: (a) => names.has(a) && pickedOk(a), side: sideOk }),
+      marks: spots.filter((s) => sideOk(s.side)).map((s, i) => ({ cell: s.cell, label: spots.indexOf(s) + 1 })), caption: `${name()}, ${S.ability ? nice(S.ability) : WORDS.cls[S.cls].toLowerCase()}, ${onMap()}. Numbers match the spots table.` })),
+    h("h3", null, "Repeated spots"),
+    spots.length ? [table(["#", "Side", "Ability", "Agent", "Rounds with the agent", "Maps with a cast", "Cast before 20 s", "Players", "Tag"], spots.map((s, i) => [
+      h("span", { className: "n" }, i + 1), nice(side(s.side)), nice(s.ability), agentOf(s), meter(s.rounds, s.league), rate(s.maps), rate(s.early), s.players.join(", "), WORDS.habit[s.habit] || nice(s.habit)])),
+    key(` ${name()}`, "other teams on the same agent")] : hint("No spot repeats often enough with these filters."),
+    h("h3", null, `${WORDS.cls[S.cls]}`),
+    inCls.length ? table(["Ability", "Rounds used", "Cast in the buy phase", "Most by"], inCls.map((a) => [`${nice(a.ability)} (${nice(a.agent)})`, meter(a.rounds), timing(a), a.top_player || "-"])) : hint("None in this class."),
+  ];
+}
+
+// ---------- 3. Operator profiler ----------
+async function renderOperator() {
+  const o = await team("operator", { window: S.window }), ref = S.ref, hold = o.hold;
+  const tm = S.map ? await team("operator/timing", { map: S.map, window: S.window }).catch((e) => (e instanceof ApiError ? e : Promise.reject(e))) : null;
+  const win = (w) => `${w.start_s}-${w.end_s} s`, first = tm && tm.windows && tm.windows.find((w) => w.rate.n);
+  const mapRow = S.map && o.by_map.find((m) => m.map === S.map);
+  return [
+    L`${name()} hold the Operator after the buy: attack ${rate(hold.attacker)}, defense ${rate(hold.defender)}.`,
+    o.main_holder && L`Main holder: ${o.main_holder}${o.changes_hands.n ? ["; it changed hands within the map in ", rate(o.changes_hands)] : ""}.`,
+    mapRow && L`On ${onMap()} they hold it in ${rate(mapRow.hold)}.`,
+    first && L`On ${onMap()} defense at ${win(first)} the Operator is usually ${WORDS.stance[first.stance].toLowerCase()}; forward past the site in ${rate(first.rate)}.`,
+    h("div", { className: "split" }, h("div", null,
+      h("h3", null, "Buy or hold rate by buy"),
+      table(["Buy", "Rounds with the Operator"], Object.keys(WORDS.buy).filter((b) => o.by_buy[b]).map((b) => [WORDS.buy[b], meter(o.by_buy[b])])),
+      h("h3", null, "Outcome and opening duels"),
+      table(["Measure", "Team", "Others"], [
+        ["Rounds won with it", meter(o.won_with, ref?.buy_league.won_with), "-"],
+        ["Rounds won without it", meter(o.won_without, ref?.buy_league.won_without), "-"],
+        ["Opening duels won by a holder", rate(o.opening_duels), rate(o.league_opening_duels)]]),
+      h("p", { className: "muted small" }, "Rounds won with and without it are compared, not cause.")),
+    tm && tm.layer ? await mapView(S.map, { layer: tm.layer, rows: layerRows(tm.layer), caption: `Shading: where defense Operator holders stood on ${onMap()}.` })
+      : hint(tm ? say(tm) : "Pick a map to see where it stands.")),
+    h("h3", null, "By map"),
+    table(["Map", "Rounds with the Operator"], o.by_map.map((m) => [nice(m.map), meter(m.hold)])),
+    h("h3", null, "Defense stance by time in the round"),
+    tm && tm.windows ? table(["Window", "Usual stance", "Forward in"], tm.windows.map((w) => [win(w), WORDS.stance[w.stance] || nice(w.stance), heat(w.rate)])) : hint("Pick a map."),
+    h("p", { className: "muted small" }, "Forward: the holder stood past the nearest plant site toward the attackers. Each cell: rounds forward, of rounds with a holder position in that window."),
+  ];
+}
+
+// ---------- 4. habits ----------
+async function renderHabits() {
+  const hb = (await team("habits", { map: S.map, window: S.window })).habits, gap = (x) => Math.abs(pc(x.rate) - pc(x.league));
+  const lead = hb.filter((x) => x.repeats && x.key !== "comp").sort((a, b) => gap(b) - gap(a)).slice(0, 2);
+  return [
+    lead.map((x) => L`${habitLabel(x)}: ${rate(x.rate)} for ${name()}${S.map ? ` on ${onMap()}` : ""}; league ${rate(x.league)}.`),
+    hb.length ? [table(["Habit", name(), "Seen in maps", "Tag"], hb.map((x) => [
+      h("span", null, habitLabel(x), x.comp ? [h("br"), h("span", { className: "muted small" }, x.comp.map(nice).join(", "))] : null), meter(x.rate, x.league), ev(x.seen), WORDS.repeats[x.repeats]])), key(` ${name()}`, "league")]
+      : hint("No habits with these filters."),
+  ];
+}
+
+// ---------- 5. veto ----------
+async function renderVeto() {
+  const v = await team("veto", { window: S.window });
+  if (!v.maps.length) return hint("No veto recorded in this window.");
+  const pair = [...v.after].sort((a, b) => b.rate.x - a.rate.x)[0];
+  return [
+    v.thin ? hint("No map was banned first or picked in 2 series or more.")
+      : v.usual.map((u) => L`${WORDS.action[u.action]} by ${name()}: ${nice(u.map)}, ${rate(u.rate)}.`),
+    pair && L`Once ${nice(pair.gone)} is out, they pick ${nice(pair.then)} in ${rate(pair.rate)}.`,
+    table(["Map", "Banned", "Banned first", "Picked"], v.maps.map((m) => [nice(m.map), heat(m.bans), heat(m.first_bans), heat(m.picks)])),
+    h("h3", null, "Once X is out they pick Y"),
+    v.after.length ? table(["Out", "They pick", "Series"], v.after.slice(0, 8).map((x) => [nice(x.gone), nice(x.then), rate(x.rate)])) : hint("No pair repeats."),
+  ];
+}
+
+// ---------- 6. players ----------
+async function renderPlayers() {
+  const p = (await team("players", { window: S.window })).players;
+  return p.length ? table(["Player", "Maps played", "Agents"], p.map((x) => [x.name, rate(x.maps), x.agents.map((a) => h("div", null, `${nice(a.agent)} `, ev(a.maps)))])) : hint("No players in this window.");
+}
+
+// ---------- 7. matchup ----------
+async function renderMatchup() {
+  const m = await mine("matchup", { window: S.window }), us = name(S.us), them = name();
+  const by = Object.fromEntries(m.opponent.maps.map((x) => [x.map, x]));
+  const oh = (s) => (s.operator && s.operator.hold ? [rate(s.operator.hold), s.operator.main_holder ? ` (${s.operator.main_holder})` : ""] : "no sample");
+  const near = m.counters.filter((c) => !S.map || c.map === S.map), ly = S.map ? await team("maps/utility", { map: S.map, window: S.window }, S.us) : null;
+  return [
+    L`Operator hold: ${us} ${oh(m.team)}; ${them} ${oh(m.opponent)}.`,
+    h("h3", null, "Maps"),
+    table(["Map", `${us} maps won`, `${us} rounds won`, `${them} maps won`, `${them} rounds won`],
+      m.team.maps.map((x) => [nice(x.map), rate(x.maps), rate(x.rounds), by[x.map] ? rate(by[x.map].maps) : "-", by[x.map] ? rate(by[x.map].rounds) : "-"])),
+    h("h3", null, "Habits side by side"),
+    m.habits.length ? table(["Habit", us, them, "Tag"], m.habits.map((x) => [habitLabel(x), rate(x.team), rate(x.opponent), WORDS.repeats[x.repeats]])) : hint("No habits."),
+    h("h3", null, `Our defense spots near ${them} attack casts${S.map ? ` on ${onMap()}` : ""}`),
+    near.length ? [table(["Map", "Our ability", "Our defense rounds with it there", `${them} casts near it`], near.map((c) => [nice(c.map), nice(c.ability), rate(c.hit), c.near.length ? c.near.map((n) => `${nice(n.ability)} ${n.count} casts`).join(", ") : "none near"])),
+      ly && await mapView(S.map, { layer: ly, marks: near.map((c, i) => ({ cell: c.spot_cell, label: i + 1 })), caption: `Our defense spots on ${onMap()}, numbered as in the table.` })]
+      : hint("No defense spot of ours has enough rounds to compare."),
+  ];
+}
+
+// ---------- 8. sheet ----------
+async function renderSheet() {
+  const s = await mine("sheet", { window: S.window });
+  if (!s.maps.length) return hint("Nothing stored for this matchup.");
+  const v = (x) => (x ? [h("div", null, "Banned ", ev(x.bans)), h("div", null, "First ban ", ev(x.first_bans)), h("div", null, "Picked ", ev(x.picks))] : "-");
+  const tag = (m, f) => WORDS.repeats[m.chips.find((c) => c.field === f)?.repeats] ?? "";
+  // one page per map: the print stylesheet gives each an A4 page
+  return s.maps.map((m) => h("article", { className: "page" }, h("h3", null, nice(m.map)),
+    table(["Figure", "Value", "Tag"], [
+      ["Our veto", v(m.veto), ""],
+      [WORDS.habitKey.pistol[""], rate(m.pistol), tag(m, "pistol")],
+      [WORDS.habitKey.post_plant.attacker, rate(m.post_plant), tag(m, "post_plant")],
+      [WORDS.habitKey.comp[""], m.comp.length ? m.comp.map(nice).join(", ") : "-", tag(m, "comp")],
+      ["Operator hold", h("span", null, m.operator.hold ? rate(m.operator.hold) : "no sample", m.operator.main_holder ? ` (${m.operator.main_holder})` : ""), ""],
+      ["Defense spots", m.defaults.length ? m.defaults.map((d) => h("div", null, `${nice(d.ability)} `, ev(d.rounds))) : "-", ""],
+      ["Counters", m.counters.length ? m.counters.map((c) => h("div", null, `${nice(c.ability)} `, ev(c.hit))) : "-", ""]])));
+}
+
+// ---------- evidence line, refresh, choices ----------
+async function evidence() {
+  const gen = S.gen;
+  let text;
+  try {
+    const o = await team("overview", { window: S.window });
+    text = `${name()}: based on ${o.maps_played} maps, ${o.rounds} rounds; games counted: ${windowLabel(S.window).toLowerCase()}${S.map ? `; map ${onMap()}` : ""}.`;
+  } catch (e) { text = e instanceof ApiError ? say(e) : `No data: ${e.message}`; }
+  if (gen === S.gen) $("evidence").textContent = text;
+}
+function refresh() {
+  S.gen++;
+  evidence();
+  for (const [id, render] of [["overview", renderOverview], ["utility", renderUtility], ["operator", renderOperator], ["habits", renderHabits],
+    ["veto", renderVeto], ["players", renderPlayers], ["matchup", renderMatchup], ["sheet", renderSheet]]) fill(id, render);
+}
+async function pickWindow() {
+  const f = await team("filters", { map: S.map });
+  options($("window"), f.windows.map((w) => [w.value, `${windowLabel(w.value)} (${w.games} maps)`]), S.window);
+  if (!f.windows.some((w) => w.value === S.window)) S.window = $("window").value = f.windows.some((w) => w.value === "all") ? "all" : f.windows[0]?.value || "";
+}
+async function pickMap() { await pickWindow(); refresh(); }
+async function pickTeam(id) {
+  Object.assign(S, { them: id, ability: "" });
+  $("them").value = id;
+  await pickWindow();
+  const o = await team("overview", { window: S.window });
+  const pool = [...o.maps].sort((a, b) => b.maps.n - a.maps.n);
+  if (!pool.some((m) => m.map === S.map)) S.map = pool[0]?.map || "";
+  options($("map"), [["", "All maps"], ...pool.map((m) => [m.map, `${nice(m.map)} (${m.maps.n} maps)`])], S.map);
+  await pickMap();
+}
+const failed = (e) => { $("health").textContent = e instanceof ApiError ? say(e) : `Could not load: ${e.message}`; };
+
+async function connect() {
+  sessionStorage.setItem("password", $("password").value);
+  cache.clear();
+  let teams, health;
+  try { [health, teams, S.ref] = await Promise.all([get("/api/health"), get("/api/teams"), get("/api/reference")]); } catch (e) {
+    $("health").textContent = `Not connected (${e instanceof ApiError ? say(e) : e.message}). Start the API with "uv run val-scout serve" or set the address under Connection.`;
+    return;
+  }
+  $("health").textContent = `${health.maps.toLocaleString("en")} maps, ${health.teams} teams, up to ${health.data_cut}. ${WORDS.status[health.status] || ""}`.trim();
+  S.names = Object.fromEntries(teams.map((t) => [t.slug, t.name]));
+  const ours = OURS.filter((t) => S.names[t]);
+  options($("us"), (ours.length ? ours : [teams[0].slug]).map((t) => [t, name(t)]), ours.includes(S.us) ? S.us : ours[0]);
+  S.us = $("us").value;
+  const leagues = [...new Set(teams.map((t) => t.league))].sort();
+  $("them").replaceChildren(...leagues.map((l) => h("optgroup", { label: l },
+    teams.filter((t) => t.league === l).sort((a, b) => a.name.localeCompare(b.name)).map((t) => h("option", { value: t.slug }, `${t.name} (${t.games} maps)`)))));
+  const home = teams.find((t) => t.slug === S.us)?.league;
+  const rival = teams.filter((t) => t.slug !== S.us && t.league === home).sort((a, b) => b.games - a.games)[0] || teams[0];
+  await pickTeam(S.names[S.them] && S.them !== S.us ? S.them : rival.slug).catch(failed);
+}
+
+$("connect").onclick = () => connect();
+$("us").onchange = (e) => { S.us = e.target.value; refresh(); };
+$("them").onchange = (e) => pickTeam(e.target.value).catch(failed);
+$("map").onchange = (e) => { S.map = e.target.value; pickMap().catch(failed); };
+$("window").onchange = (e) => { S.window = e.target.value; refresh(); };
+connect();
+</script>
+</body>
+</html>

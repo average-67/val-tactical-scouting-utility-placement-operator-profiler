@@ -1,0 +1,47 @@
+### Overview
+GET {{host}}/api/teams/{{team}}/overview
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.maps_played > 0));
+%}
+
+### Players
+GET {{host}}/api/teams/{{team}}/players
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.players.length > 0));
+%}
+
+### Habits
+GET {{host}}/api/teams/{{team}}/habits?map={{map}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.habits.length > 0));
+%}
+
+### Veto
+GET {{host}}/api/teams/{{team}}/veto
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.maps.length > 0));
+%}
+
+### Matchup
+GET {{host}}/api/teams/{{team}}/matchup?opponent={{opponent}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.team.maps.length > 0));
+%}
+
+### Sheet
+GET {{host}}/api/teams/{{team}}/sheet?opponent={{opponent}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.maps.length > 0));
+%}
