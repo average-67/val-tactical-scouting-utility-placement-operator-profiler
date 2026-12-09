@@ -1,0 +1,364 @@
+# The app database's leak scan (docs/decisions.md, section 2): the last step of
+# `val-scout export` and a unit test. Any finding fails the export. A finding names the table and
+# the place, never the value: the CLI logs findings.
+
+
+import json
+import re
+from collections import Counter
+from dataclasses import dataclass
+from functools import partial
+from typing import TYPE_CHECKING
+
+from val_scout.core.floor import (
+    FORBIDDEN_COLUMNS,
+    GRID,
+    GRID_CM,
+    MIN_CELL,
+    MIN_GAMES,
+    keep_cell,
+    one_game,
+)
+from val_scout.core.windows import ALL
+from val_scout.dao.app import AppDao
+from val_scout.dao.app_schema import ANSWER_KEY
+from val_scout.dao.build_store import grid_ids
+from val_scout.export import keep
+from val_scout.export.remainder import Relation, across_maps, inside, one_game_left
+from val_scout.schemas.enums import Feature
+from val_scout.services import rows
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+
+    from sqlalchemy import Connection, Engine, RowMapping
+
+# payload keys that name one game, round or moment, beyond the forbidden columns; a key with no
+# value (null, empty) carries nothing
+FORBIDDEN_KEYS = FORBIDDEN_COLUMNS | {"round", "t", "evidence", "file", "session"}
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
+NUMBER = re.compile(r"^\d{3,}$")
+SEASON = re.compile(r"^20\d\d$")
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
+VETO_KEYS = {"maps", "after", "usual", "thin"}  # shares only, never one order
+JSON_TABLES = {"answers": "payload", "manifest": "value"}
+CELLS = {"outline", "labels"}  # rows that need `MIN_CELL` samples
+CENTRES = ("x", "y", "cx", "cy")
+TEMPORAL = ("DATE", "TIME", "INTERVAL")  # DuckDB types of a date or time
+TEXT = {"VARCHAR", "JSON"}
+
+
+@dataclass(frozen=True)
+class Finding:
+    table: str
+    where: str
+    rule: str
+
+
+# What the build tables published: the kept units each published total must match.
+@dataclass(frozen=True)
+class Kept:
+    windows: set[str]
+    games: dict[tuple[str, str, str], int]  # kept maps per (team, map, window)
+    player_maps: dict[tuple[str, str, str, str], int]  # (team, map or "", window, player)
+
+    @classmethod
+    def of(cls, conn: Connection) -> Kept:
+        found = keep.windows(conn)
+        games = Counter((k.team, k.map, k.window) for k in found)
+        windows: dict[tuple[str, str], list[str]] = {}
+        for k in found:
+            windows.setdefault((k.team, k.game), []).append(k.window)
+        played: dict[tuple[str, str, str, str], set[str]] = {}
+        for team, game, m, player in keep.kept_players(conn):
+            for w in windows.get((team, game), []):
+                for mm in (m, ""):
+                    played.setdefault((team, mm, w, player), set()).add(game)
+        player_maps = {key: len(g) for key, g in played.items()}
+        return cls({k.window for k in found}, dict(games), player_maps)
+
+
+@dataclass(frozen=True)
+class Known:
+    ids: set[str]  # every GRID ID in the build tables
+    handles: frozenset[str]  # public player handles; some are all digits ("113")
+    kept: Kept | None = None  # None: the unit and sum rules are skipped
+
+    # the GRID IDs, handles and kept units of the build database
+    @classmethod
+    def of(cls, build: Engine) -> Known:
+        with build.connect() as conn:
+            try:
+                handles = frozenset(r.player for r in keep.team_rosters(conn))
+                return cls(grid_ids(build), handles, Kept.of(conn))
+            finally:
+                for read in (keep.windows, keep.team_rosters, rows.team_ids, rows.handles):
+                    read.cache_clear()
+
+
+NOTHING = Known(ids=set(), handles=frozenset())
+
+
+def _text(value: str, known: Known) -> str | None:
+    if value in known.ids or UUID.search(value):
+        return "grid_id"
+    if NUMBER.match(value) and not SEASON.match(value) and value not in known.handles:
+        return "grid_id"
+    if DATE.match(value):
+        return "date"
+    return None
+
+
+def _thin(n: object) -> bool:
+    return isinstance(n, int) and one_game(n)
+
+
+def _centred(v: object) -> bool:
+    return isinstance(v, int | float) and v % GRID_CM == GRID_CM // 2
+
+
+# The JSON checks of one answer, stored or served. A key that is itself an ID or a date is
+# reported at its parent, so a finding never carries it.
+def payload(table: str, at: str, value: object, known: Known = NOTHING) -> list[Finding]:
+    out = []
+    if isinstance(value, dict):
+        out += [Finding(table, at, rule) for rule in _groups(value)]
+        for key, v in value.items():
+            name = str(key)
+            if name in FORBIDDEN_KEYS and v not in (None, [], {}, ""):
+                out.append(Finding(table, at, "forbidden_column"))
+            if rule := _text(name, known):
+                out.append(Finding(table, at, rule))
+            out += payload(table, at if rule else f"{at}.{key}", v, known)
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            out += payload(table, f"{at}[{i}]", v, known)
+    elif isinstance(value, str) and (rule := _text(value, known)):
+        out.append(Finding(table, at, rule))
+    return out
+
+
+# a rate or group over one game, a map layer cell under the floor
+def _groups(v: dict) -> list[str]:
+    out = []
+    if {"x", "n", "unit"} <= v.keys() and _thin(v["n"]):
+        out.append("one_game_group")
+    if v.get("hidden") is True and (v.get("x") or v.get("n")):
+        out.append("hidden_with_counts")
+    if _thin(v.get("games")):
+        out.append("one_game_group")
+    if {"rows", "grid", "columns"} <= v.keys() and any(not keep_cell(r[-1]) for r in v["rows"]):
+        out.append("thin_cell")
+    if isinstance(v.get("grid"), int) and v["grid"] > GRID:
+        out.append("fine_grid")
+    return out
+
+
+def _columns(
+    table: str, types: dict[str, str], found: list[RowMapping], known: Known, skip: str | None
+) -> Iterator[Finding]:
+    for c, kind in types.items():
+        if c == skip:
+            continue
+        if kind.startswith(TEMPORAL):
+            yield Finding(table, c, "date")
+        elif kind in TEXT:
+            values = {r[c] for r in found if r[c] is not None}
+            rules = {rule for v in values if (rule := _text(v, known))}
+            yield from (Finding(table, c, rule) for rule in sorted(rules))
+
+
+# rule 2 on the counter rows (a group over one map), rule 3 (cells) and the coarse grid
+def _counter(table: str, columns: dict[str, str], found: list[RowMapping]) -> Iterator[Finding]:
+    def count(c: str, under: int) -> int:
+        return sum(1 for r in found if r[c] is not None and r[c] < under)
+
+    if "maps" in columns and (n := count("maps", MIN_GAMES)):
+        yield Finding(table, f"maps in {n} rows", "one_game_group")
+    # a series record (catalog_teams) of one series; 0 of 0 is allowed
+    if "series" in columns and (n := sum(1 for r in found if r["series"] == 1)):
+        yield Finding(table, f"series in {n} rows", "one_game_group")
+    if table in CELLS and (n := count("n", MIN_CELL)):
+        yield Finding(table, f"n in {n} rows", "thin_cell")
+    for c in CENTRES:
+        if c in columns and not all(_centred(r[c]) for r in found):
+            yield Finding(table, c, "fine_grid")
+
+
+class Units:
+    def __init__(self, kept: Kept) -> None:
+        self.kept = kept
+
+    # A (team, map, window) must come from kept games only: a unit of fewer maps is never shown.
+    def unit(self, team: str, m: str, window: str) -> str | None:
+        if window not in self.kept.windows:
+            return "unknown_window"
+        if m and (team, m, window) not in self.kept.games:
+            return "unkept_unit"
+        return None
+
+    # Every level is summed from the kept units: its maps must be exactly theirs.
+    def total(self, team: str, m: str, window: str, maps: object) -> bool:
+        kept_maps = sum(
+            n
+            for (t, mm, w), n in self.kept.games.items()
+            if t == team and w == window and (not m or mm == m)
+        )
+        return maps == kept_maps
+
+    # A player line adds up from the player's kept maps only: `MIN_GAMES` or more of them.
+    def roster(self, team: str, window: str, players: list[dict]) -> bool:
+        return all(
+            MIN_GAMES
+            <= p["maps"]["x"]
+            <= self.kept.player_maps.get((team, "", window, p["name"]), 0)
+            for p in players
+        )
+
+    # A named handle (Operator holder, spot players) has `MIN_GAMES` kept maps in the window.
+    def named(self, team: str, window: str, handles: list[str | None]) -> bool:
+        return all(
+            h is None or self.kept.player_maps.get((team, "", window, h), 0) >= MIN_GAMES
+            for h in handles
+        )
+
+
+# the relations of a stored answer; an answer of another shape has none (its shape is the
+# schema's to check)
+def _relations(make: Callable[[], list[Relation]]) -> list[Relation]:
+    try:
+        return make()
+    except KeyError, TypeError, IndexError:
+        return []
+
+
+# the one-game remainders of a list of relations
+def _remainders(table: str, at: str, relations: list[Relation]) -> Iterator[Finding]:
+    for relation in relations:
+        if one_game_left(relation):
+            yield Finding(table, f"{at}/{relation.name}", "one_game_remainder")
+
+
+def _season(window: str) -> str | None:
+    return year.group(1) if (year := re.search(r"(20\d\d)", window)) else None
+
+
+# catalog_windows: a team's "all" over its seasons, a season over its events (the event slug holds
+# the season year; a team with an event whose name has none is left out of the second check)
+def window_remainders(found: list[RowMapping]) -> Iterator[Finding]:
+    by_team: dict[str, dict[str, int]] = {}
+    for r in found:
+        by_team.setdefault(r["team"], {})[r["window"]] = r["games"]
+    for team, games in by_team.items():
+        seasons = {w: g for w, g in games.items() if SEASON.match(w)}
+        events = [w for w in games if w != ALL and w not in seasons]
+        relations = [Relation("all", games.get(ALL, 0), [{"n": g} for g in seasons.values()])]
+        if all(_season(w) for w in events):
+            relations += [
+                Relation(s, g, [{"n": games[w]} for w in events if _season(w) == s])
+                for s, g in seasons.items()
+            ]
+        yield from _remainders("catalog_windows", team, relations)
+
+
+def _answers(found: list[RowMapping], known: Known) -> Iterator[Finding]:
+    units = Units(known.kept) if known.kept else None
+    filters: dict[str, dict[str, object]] = {}
+    habits: dict[tuple[str, str], dict[str, dict]] = {}
+    for r in ({**r, "payload": json.loads(r["payload"])} for r in found):
+        # the row's key names the place unless the key itself leaks
+        leaks = any(_text(r[k], known) for k in ANSWER_KEY if r[k])
+        at = "answers" if leaks else "/".join(r[k] for k in ANSWER_KEY)
+        yield from payload("answers", at, r["payload"], known)
+        if r["feature"] == Feature.filters:
+            filters.setdefault(r["team"], {})[r["map"]] = r["payload"]
+            continue
+        if r["feature"] == Feature.reference:  # league-wide, no team or window
+            continue
+        yield from _remainders(
+            "answers", at, _relations(partial(inside, r["feature"], r["payload"]))
+        )
+        if r["feature"] == Feature.habits:
+            habits.setdefault((r["team"], r["window"]), {})[r["map"]] = r["payload"]
+        if units and (rule := units.unit(r["team"], r["map"], r["window"])):
+            yield Finding("answers", at, rule)
+        yield from (Finding("answers", at, rule) for rule in _answer(r, units))
+    for team, by_map in filters.items():
+        if not _filter_sums(by_map):
+            yield Finding("answers", f"filters/{team}", "difference")
+    for (team, window), by_map in habits.items():
+        if "" in by_map:
+            parts = [b for m, b in sorted(by_map.items()) if m]
+            relations = _relations(partial(across_maps, by_map[""], parts))
+            yield from _remainders("answers", f"habits/{team}/{window}", relations)
+
+
+# the rules of one answer kind on one stored answer
+def _answer(r: dict, units: Units | None) -> Iterator[str]:
+    feature, team, window, m, body = r["feature"], r["team"], r["window"], r["map"], r["payload"]
+    if feature == "spots" and any(p["maps"]["x"] < MIN_GAMES for p in body["spots"]):
+        yield "one_game_group"
+    if feature in {"matchup", "counters"}:
+        found = body["counters"]
+        if any(c["hit"]["n"] < MIN_CELL for c in found):
+            yield "thin_counter"
+        if any(n["count"]["x"] < MIN_CELL for c in found for n in c["near"]):
+            yield "thin_near"
+    if feature == "veto" and (
+        set(body) - VETO_KEYS or any(s["rate"]["x"] < MIN_GAMES for s in body.get("usual", []))
+    ):
+        yield "veto_sequence"
+    elif feature == "overview" and units and not units.total(team, m, window, body["maps_played"]):
+        yield "unit_maps"
+    elif feature == "players" and units and not units.roster(team, window, body["players"]):
+        yield "one_game_player"
+    if units and not units.named(team, window, _handles(feature, body)):
+        yield "one_game_player"
+
+
+# the player handles an answer names outside the players list
+def _handles(feature: str, body: dict) -> list[str | None]:
+    if feature == "operator":
+        return [body["main_holder"]]
+    if feature == "spots":
+        return [h for s in body["spots"] for h in s["players"]] + [
+            a["top_player"] for a in body["abilities"]
+        ]
+    return []
+
+
+# The all-maps filter values are the sum of the per-map ones: a difference would show one game.
+def _filter_sums(by_map: dict[str, object]) -> bool:
+    def counts(body: object) -> Counter[tuple[str, str]]:
+        rows = body["values"] if isinstance(body, dict) else []
+        found = body["windows"] if isinstance(body, dict) else []
+        return Counter({(r["kind"], r["value"]): r["games"] for r in rows}) + Counter(
+            {("window", w["value"]): w["games"] for w in found}
+        )
+
+    per_map = sum((counts(b) for m, b in by_map.items() if m), Counter())
+    return "" not in by_map or counts(by_map[""]) == per_map
+
+
+def scan(app: Engine, known: Known = NOTHING) -> list[Finding]:
+    dao = AppDao(app)
+    out = [
+        Finding(table, c, "forbidden_column")
+        for table, columns in dao.types().items()
+        for c in columns
+        if c in FORBIDDEN_COLUMNS
+    ]
+    for table, types, found in dao.rows():
+        body = JSON_TABLES.get(table)
+        out += _columns(table, types, found, known, body)
+        if table == "catalog_windows":
+            out += window_remainders(found)
+        if table == "answers":
+            out += _answers(found, known)
+        elif body:
+            first = next(iter(types))
+            for r in found:
+                out += payload(table, str(r[first]), json.loads(r[body]), known)
+        else:
+            out += _counter(table, types, found)
+    return out

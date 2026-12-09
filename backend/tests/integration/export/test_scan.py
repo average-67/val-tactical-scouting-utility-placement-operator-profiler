@@ -1,0 +1,164 @@
+# The leak scan over a seeded app database: each rule catches its leak.
+
+from typing import TYPE_CHECKING
+
+import pytest
+from sqlalchemy import insert, text
+
+from val_scout.dao.app_schema import answers, labels, metadata, outline
+from val_scout.dao.build_store import write
+from val_scout.dao.engine import connect
+from val_scout.export.check import Kept, Known, scan
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from sqlalchemy import Engine
+
+
+@pytest.fixture
+def tmp_app_db(tmp_path: Path) -> Iterator[Engine]:
+    path = tmp_path / "app.duckdb"
+    write({}, path, metadata)
+    app = connect(path, read_only=False)
+    yield app
+    app.dispose()
+
+
+def insert_answer(app: Engine, payload: object) -> None:
+    with app.begin() as db:
+        db.execute(insert(answers).values(feature="habits", team="alpha", payload=payload))
+
+
+def rules(app: Engine) -> list[str]:
+    return [f.rule for f in scan(app)]
+
+
+def test_scan_of_an_empty_db_is_clean(tmp_app_db: Engine) -> None:
+    assert scan(tmp_app_db) == []
+
+
+def test_scan_catches_one_game_group(tmp_app_db: Engine) -> None:
+    insert_answer(tmp_app_db, {"rate": {"x": 1, "n": 1, "unit": "maps"}})
+    assert rules(tmp_app_db) == ["one_game_group"]
+
+
+def test_scan_catches_thin_cell(tmp_app_db: Engine) -> None:
+    columns = ["cell", "a", "b", "c", "d", "count"]
+    insert_answer(tmp_app_db, {"grid": 20, "columns": columns, "rows": [[17, 0, 0, 0, 0, 3]]})
+    assert rules(tmp_app_db) == ["thin_cell"]
+
+
+def test_scan_catches_a_thin_counter_cell(tmp_app_db: Engine) -> None:
+    with tmp_app_db.begin() as db:
+        db.execute(insert(outline).values(map="lotus", i=1, j=1, n=3, maps=2, bins=96))
+    assert rules(tmp_app_db) == ["thin_cell"]
+
+
+def test_scan_catches_grid_id(tmp_app_db: Engine) -> None:
+    insert_answer(tmp_app_db, {"note": "2843071"})
+    assert rules(tmp_app_db) == ["grid_id"]
+
+
+def test_scan_catches_forbidden_column(tmp_app_db: Engine) -> None:
+    insert_answer(tmp_app_db, {"game_id": "abc"})
+    assert rules(tmp_app_db) == ["forbidden_column"]
+
+
+def test_scan_reads_a_table_outside_the_schema(tmp_app_db: Engine) -> None:
+    with tmp_app_db.begin() as db:
+        db.execute(text("CREATE TABLE extra (team_id VARCHAR, note VARCHAR)"))
+        db.execute(text("INSERT INTO extra VALUES ('x', '2843071')"))
+    assert sorted(rules(tmp_app_db)) == ["forbidden_column", "grid_id"]
+
+
+def test_scan_catches_a_single_series_veto_order(tmp_app_db: Engine) -> None:
+    steps = [{"action": "ban", "map": "bind", "by": "team"}]
+    with tmp_app_db.begin() as db:
+        body = {"maps": [], "after": [], "recent": [{"steps": steps}]}
+        db.execute(insert(answers).values(feature="veto", team="alpha", payload=body))
+    assert rules(tmp_app_db) == ["veto_sequence"]
+
+
+def test_scan_catches_a_usual_entry_of_one_series(tmp_app_db: Engine) -> None:
+    step = {"action": "ban", "map": "bind", "rate": {"x": 1, "n": 4, "unit": "series"}}
+    body = {"maps": [], "after": [], "usual": [step], "thin": False}
+    with tmp_app_db.begin() as db:
+        db.execute(insert(answers).values(feature="veto", team="alpha", payload=body))
+    assert rules(tmp_app_db) == ["veto_sequence"]
+
+
+def test_scan_catches_a_spot_under_two_maps(tmp_app_db: Engine) -> None:
+    rate = {"x": 3, "n": 9, "unit": "rounds"}
+    spot = {"cell": 7, "rounds": rate, "maps": {"x": 1, "n": 4, "unit": "maps"}}
+    with tmp_app_db.begin() as db:
+        body = {"grid": 20, "spots": [spot], "abilities": []}
+        db.execute(insert(answers).values(feature="spots", team="alpha", map="lotus", payload=body))
+    assert rules(tmp_app_db) == ["one_game_group"]
+
+
+def counter(n: int, near: int) -> dict[str, object]:
+    hit = {"x": 3, "n": n, "unit": "rounds"}
+    found = [{"ability": "flash", "count": {"x": near, "n": 40, "unit": "casts"}}]
+    return {"map": "lotus", "spot_cell": 7, "ability": "smoke", "near": found, "hit": hit}
+
+
+@pytest.mark.parametrize(
+    ("feature", "body", "found"),
+    [
+        ("matchup", counter(12, 9), []),
+        ("matchup", counter(5, 9), ["thin_counter"]),
+        ("matchup", counter(12, 3), ["thin_near"]),
+        ("counters", counter(5, 9), ["thin_counter"]),
+    ],
+)
+def test_scan_catches_a_thin_counter_or_near_count(
+    tmp_app_db: Engine, feature: str, body: dict, found: list[str]
+) -> None:
+    with tmp_app_db.begin() as db:
+        values = {"feature": feature, "team": "alpha", "opponent": "beta"}
+        db.execute(insert(answers).values(**values, payload={"counters": [body]}))
+    assert rules(tmp_app_db) == found
+
+
+M = {"x": 2, "n": 2, "unit": "maps"}
+SPOT_OK = {"spots": [{"players": ["known"], "maps": M}], "abilities": []}
+SPOT_SUB = {"spots": [{"players": ["sub"], "maps": M}], "abilities": []}
+
+
+@pytest.mark.parametrize(
+    ("feature", "body", "found"),
+    [
+        ("operator", {"main_holder": "known"}, []),
+        ("operator", {"main_holder": "sub"}, ["one_game_player"]),
+        (
+            "spots",
+            {"spots": [{"players": ["known"], "maps": M}], "abilities": [{"top_player": None}]},
+            [],
+        ),
+        (
+            "spots",
+            SPOT_SUB,
+            ["one_game_player"],
+        ),
+        ("spots", {"spots": [], "abilities": [{"top_player": "sub"}]}, ["one_game_player"]),
+    ],
+)
+def test_scan_catches_a_handle_under_the_player_floor(
+    tmp_app_db: Engine, feature: str, body: dict, found: list[str]
+) -> None:
+    known = Known(set(), frozenset(), Kept({"all"}, {}, {("alpha", "", "all", "known"): 2}))
+    with tmp_app_db.begin() as db:
+        db.execute(
+            insert(answers).values(feature=feature, team="alpha", window="all", payload=body)
+        )
+    assert [f.rule for f in scan(tmp_app_db, known)] == found
+
+
+def test_scan_catches_a_thin_label_count(tmp_app_db: Engine) -> None:
+    with tmp_app_db.begin() as db:
+        db.execute(
+            insert(labels).values(map="lotus", label="plant_site", x=250, y=250, n=3, maps=4)
+        )
+    assert rules(tmp_app_db) == ["thin_cell"]
