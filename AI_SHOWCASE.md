@@ -1,0 +1,65 @@
+# AI-powered workflow: a VALORANT scouting tool for coaches
+
+A coach scouting an opponent needs their utility placement habits, Operator play and map veto, each with the number of rounds or maps behind it. We built that over the licensed GRID pro games. The licence forbids publishing any single game, so every number has to survive a privacy floor.
+
+This file shows how the work was split between agents and JetBrains tools, what each one found, and what we learned. Every claim links to a commit, a file or a screenshot in this repository. The session-by-session record is the Log in [docs/jetbrains.md](docs/jetbrains.md).
+
+## Who did what
+
+| Agent or tool | Role | Evidence |
+| -- | -- | -- |
+| Claude Code (not a JetBrains tool) | Tested ideas on the data; designed and built the backend test-first; checked every agent's diff | `Assisted-by: Claude Code` trailers |
+| Junie (Air, CLI) | Rebuilt the branch, investigated a database finding, fixed every confirmed review finding test-first, merged `main`, trimmed the comments | `Co-authored-by: Junie` trailers |
+| Air | Reviewed the whole backend branch with subagents and throwaway synthetic tests | [review](docs/img/2026-12-09-air-review.png) |
+| DataGrip | Checked which teams the stored answers cover | `backend/sql/`, `.idea/dataSources.xml`, screenshots |
+| PyCharm | Run configurations, HTTP client requests with response tests | `.run/`, `backend/http/` |
+| Qodana | PyCharm's inspections over the whole repo, then on every pull request | `qodana.yaml`, `.github/workflows/code_quality.yml` |
+| Junie GitHub Action | Reviews every pull request | `.github/workflows/junie-review.yml` |
+
+Rule we kept: one agent builds, a different tool finds the problem, Junie fixes it test-first, and a person checks the diff.
+
+## What we tried, what helped, what we learned
+
+### 1. Landing the branch
+
+- **Tried:** the backend was built on a local branch of 95 working commits.
+- **Helped:** Junie CLI rebuilt it as 12 area commits on `feat/backend` (`3df0efd`..`ec0a67f`), kept every tool's trailer, and proved an empty diff against the source branch (63 model calls, about $0.10).
+- **Learned:** headless Junie with a narrow brief and a hard proof step ("the diff must be empty") is cheap and safe for mechanical git work.
+
+### 2. A database question that led to a bug
+
+- **Tried:** a DataGrip query over the app database: which features have stored answers for how many of the 146 listed teams. Veto had 17, matchup 144.
+- **Helped:** Junie traced both from the code: veto needs 2+ series with recorded steps, and matchup rows are optional extras. It pinned the expected 404s with synthetic tests (`9127d11`). While reading, it noticed a real bug: a rate hidden by the one-game-remainder rule always got the unit "maps", even for rounds. It fixed that test-first (`24d60d3`).
+- **Learned:** an agent sent to explain a number reads the code around it and finds what nobody asked about. Ask it to list side findings rather than fix them, then decide.
+
+![Feature coverage in DataGrip](docs/img/2026-12-09-datagrip-feature-coverage.png)
+
+### 3. Review loop: Air finds, Claude Code checks, Junie fixes
+
+- **Tried:** Air reviewed `feat/backend` against `main` for 13 minutes. It used three subagents and temporary synthetic tests, then removed them, and posted about 40 comments.
+- **Checked:** before any fix, we read the code behind each of the 24 distinct leads: 17 real, 3 not real, 4 unverifiable without opening the data.
+- **Helped:** Junie fixed the five worst in a separate worktree, one test-first commit each (`7679d78`..`eb3c8ff`; 257 tests pass, about $0.39):
+  - a habit rate resting on one map is now hidden (privacy);
+  - ingest and export refuse outputs that would ship raw data or overwrite the build;
+  - the export temp file is unique and deleted on failure;
+  - a player missing from rosters no longer crashes the export;
+  - the runner-up is never shown as the main Operator holder.
+- **Learned:** a review that writes its own tests produces many confirmed leads, but not all of them hold. A second read of the code before fixing kept Junie off the wrong ones.
+
+![Air review](docs/img/2026-12-09-air-review.png)
+
+### 4. Keeping the branch mergeable and readable
+
+- **Merge:** `main` had an older guidance commit that conflicted in 11 files. Junie merged it, kept one still-true line from `main`, and proved no conflicts remain (`dda0203`).
+- **Comments:** Junie cut the backend's comments to the ones that explain why, from 436 lines to 222, changing no code (`6d5e8ff`). We checked this by comparing the syntax tree of every changed file before and after.
+- **Qodana:** 17 notes and no warnings, so nothing needed fixing.
+
+### 5. Where agents went wrong
+
+- A Junie session failed on the first try because we passed the wrong flag. Rerunning without it worked.
+- Junie logged its own sessions as "pending developer review". We rewrote those Log rows with what was checked.
+- 4 review leads could not be confirmed without opening the licensed data, so they stay open rather than guessed.
+
+## Data rule
+
+GRID data never left the machine. There are no transcripts, rows or IDs here, and the screenshots show aggregates only.
