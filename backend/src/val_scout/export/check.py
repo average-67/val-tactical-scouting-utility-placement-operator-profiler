@@ -23,7 +23,15 @@ from val_scout.dao.app import AppDao
 from val_scout.dao.app_schema import ANSWER_KEY
 from val_scout.dao.build_store import grid_ids
 from val_scout.export import keep
-from val_scout.export.remainder import Relation, across_maps, inside, one_game_left
+from val_scout.export.remainder import (
+    WINDOWED,
+    Relation,
+    across_maps,
+    across_windows,
+    inside,
+    one_game_left,
+    window_tree,
+)
 from val_scout.schemas.enums import Feature
 from val_scout.services import rows
 
@@ -336,6 +344,7 @@ def _answers(found: list[RowMapping], known: Known) -> Iterator[Finding]:
     units = Units(known.kept) if known.kept else None
     filters: dict[str, dict[str, object]] = {}
     habits: dict[tuple[str, str], dict[str, dict]] = {}
+    windowed: dict[tuple[str, str, str], dict[str, dict]] = {}
     for r in ({**r, "payload": json.loads(r["payload"])} for r in found):
         # the row's key names the place unless the key itself leaks
         leaks = any(_text(r[k], known) for k in ANSWER_KEY if r[k])
@@ -349,6 +358,7 @@ def _answers(found: list[RowMapping], known: Known) -> Iterator[Finding]:
         yield from _remainders(
             "answers", at, _relations(partial(inside, r["feature"], r["payload"]))
         )
+        windowed.setdefault((r["team"], r["feature"], r["map"]), {})[r["window"]] = r["payload"]
         if r["feature"] == Feature.habits:
             habits.setdefault((r["team"], r["window"]), {})[r["map"]] = r["payload"]
         if units and (rule := units.unit(r["team"], r["map"], r["window"])):
@@ -357,11 +367,26 @@ def _answers(found: list[RowMapping], known: Known) -> Iterator[Finding]:
     for by_map in filters.values():
         if not _filter_sums(by_map):
             yield Finding("answers", "filters", "difference")
+    yield from _across_windows(windowed, known)
     for by_map in habits.values():
         if "" in by_map:
             parts = [b for m, b in sorted(by_map.items()) if m]
             relations = _relations(partial(across_maps, by_map[""], parts))
             yield from _remainders("answers", "habits", relations)
+
+
+# a cell in a window and in the windows under it differs by 0 or 2+
+def _across_windows(
+    windowed: dict[tuple[str, str, str], dict[str, dict]], known: Known
+) -> Iterator[Finding]:
+    if known.kept is None:
+        return
+    for (team, feature, _), bodies in windowed.items():
+        if feature in WINDOWED:
+            tree = window_tree(team, known.kept.window_kinds, known.kept.season_events)
+            yield from _remainders(
+                "answers", f"{team}/{feature}", across_windows(feature, tree, bodies)
+            )
 
 
 def _answer(r: dict, units: Units | None) -> Iterator[str]:
