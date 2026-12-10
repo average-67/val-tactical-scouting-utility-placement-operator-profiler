@@ -1,7 +1,7 @@
 # Privacy floor (docs/decisions.md, section 2): the writer drops violations, the leak scan fails on
 # any left behind. Both share these values.
 
-MIN_GAMES = 2  # a group, rate, unit (team x map x window), player in it or median over one map
+MIN_GAMES = 2  # a group, rate, unit (team x map x event), player in it or median over one map
 MIN_CELL = 8  # a map cell with fewer samples can point at one game
 GRID_CM = 500  # hosted map cells: every published coordinate is the centre of a 500 cm cell
 GRID = 20  # map layer cells per side of the outline box: 560 cm or more on every map

@@ -29,7 +29,9 @@ def test_players_of_an_event_window(league: Connection) -> None:
     assert players.build(league, TANGO, "2024") is None
 
 
-def test_player_eligibility_is_counted_within_each_window(tmp_path: Path) -> None:
+# windows nest: a map is kept only when its team x map x event unit has MIN_GAMES maps, so "all"
+# minus its seasons can never leave one game
+def test_one_map_per_event_is_kept_out_of_every_window(tmp_path: Path) -> None:
     rows = {name: [] for name in ("games", "game_team", "loadouts", "rosters")}
     for event, game in (("Cup A 2025", "g1"), ("Cup B 2025", "g2")):
         player_id, name, agent = "p1", "Alice", "jett"
@@ -80,14 +82,8 @@ def test_player_eligibility_is_counted_within_each_window(tmp_path: Path) -> Non
     finally:
         engine.dispose()
 
-    assert all_players is not None
-    assert season_players is not None
+    assert all_players is None
+    assert season_players is None
     assert event_players is None
-    assert [(p.name, p.maps.x) for p in all_players.players] == [("Alice", 2)]
-    assert [(p.name, p.maps.x) for p in season_players.players] == [("Alice", 2)]
-    assert kept.player_maps[("tango", "lotus", "all", "Alice")] == 2
-    assert kept.player_maps[("tango", "lotus", "2025", "Alice")] == 2
-    filter_players = [
-        (r["value"], r["games"]) for r in filters[0]["payload"]["values"] if r["kind"] == "player"
-    ]
-    assert filter_players == [("Alice", 2)]
+    assert not kept.player_maps
+    assert all(r["kind"] != "player" for r in filters[0]["payload"]["values"])

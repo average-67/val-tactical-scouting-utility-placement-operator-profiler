@@ -1,4 +1,5 @@
-# Keep MIN_GAMES maps per team x map x window so rollups cannot expose one game.
+# Keep MIN_GAMES maps per team x map x event, counted within one level, so windows nest and no
+# window minus another exposes one game.
 # shortcut: every cached read here and in the feature modules is kept per connection until the
 # export clears it; fine for one export run, revisit if the services ever answer live requests
 
@@ -93,7 +94,7 @@ def windows(conn: Connection) -> Subquery:
 def kept(conn: Connection) -> Subquery:
     w = windows(conn)
     cols = (*UNIT, "started_at", "window", "label", "kind")
-    n = func.count().over(partition_by=(w.c.team_id, w.c.map, w.c.window)).label("n")
+    n = func.count().over(partition_by=(w.c.team_id, w.c.map, w.c.event, w.c.kind)).label("n")
     inner = select(*(w.c[c] for c in cols), n).subquery()
     return select(*(inner.c[c] for c in cols)).where(inner.c.n >= MIN_GAMES).subquery("kept")
 

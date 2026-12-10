@@ -1,5 +1,5 @@
-# Keep only team x map x window units of `MIN_GAMES` maps or more (services/rows.py `kept`).
-# Omit smaller units before rollups so subtraction cannot reveal one game.
+# Keep only team x map x event units of `MIN_GAMES` maps or more (services/rows.py `kept`).
+# Omit smaller units at every level so subtraction cannot reveal one game.
 # Teams are slugs and players handles, as in every answer.
 
 from collections import Counter
