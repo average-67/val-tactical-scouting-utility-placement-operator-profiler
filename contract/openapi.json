@@ -3869,7 +3869,7 @@
     },
     "/api/teams/{team}/sheet.pdf": {
       "get": {
-        "description": "Decision: what to print or send to the coaches for the series.\n\nThe same values and parameters as /sheet, written as a 1-2 page A4 PDF: key points, then the veto, habits, compositions, setups and counters as tables, every number with its sample, privacy-hidden values shown as hidden. The one route that answers a file, not values (docs/decisions.md, section 7).",
+        "description": "Decision: what to print or send to the coaches for the series.\n\nThe same values and parameters as /sheet, written as an A4 PDF, two pages for a usual map pool: key points, then the veto, habits, compositions, setups and counters as tables, every number with its sample, privacy-hidden values shown as hidden. The one route that answers a file, not values (docs/decisions.md, section 7).",
         "operationId": "sheet_pdf_file",
         "parameters": [
           {

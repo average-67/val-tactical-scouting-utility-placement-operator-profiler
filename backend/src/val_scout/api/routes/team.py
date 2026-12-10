@@ -264,7 +264,8 @@ def _pair_routes(api: APIRouter) -> None:
         | PAIR_ERRORS,
         summary="Download the sheet as a PDF",
         description="Decision: what to print or send to the coaches for the series.\n\n"
-        "The same values and parameters as /sheet, written as a 1-2 page A4 PDF: key points, then "
+        "The same values and parameters as /sheet, written as an A4 PDF, two pages for a usual "
+        "map pool: key points, then "
         "the veto, habits, compositions, setups and counters as tables, every number with its "
         "sample, privacy-hidden values shown as hidden. The one route that answers a file, not "
         "values (docs/decisions.md, section 7).",
