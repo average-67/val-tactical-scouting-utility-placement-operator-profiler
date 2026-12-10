@@ -14,6 +14,7 @@ from val_scout.export.remainder import (
     published,
     published_habits,
     settle,
+    window_relations,
     window_tree,
 )
 from val_scout.schemas.enums import HabitKey, Side, Unit
@@ -311,3 +312,22 @@ def test_a_veto_in_all_against_its_season_leaves_one_series_outside() -> None:
     settle(found)
     assert not any(one_game_left(r) for r in found)
     assert bodies["2025"]["maps"][0]["picks"]["hidden"]
+
+
+# hiding a cell across windows can leave one series inside the answer, so both are settled together
+def test_hiding_across_windows_leaves_no_one_series_inside_the_answer() -> None:
+    def veto(n: int, a: int, b: int) -> dict[str, Any]:
+        def cell(x: int) -> dict[str, Any]:
+            return rate(n, x=x, unit="series")
+
+        maps = [
+            {"map": m, "bans": cell(0), "picks": cell(x), "first_bans": cell(0), "decider": cell(0)}
+            for m, x in (("a", a), ("b", b))
+        ]
+        return {"maps": maps, "after": [], "usual": [], "thin": True}
+
+    bodies = {"all": veto(5, 2, 3), "2025": veto(3, 1, 2)}
+    settle(window_relations("veto", [("all", ["2025"])], bodies))
+    for body in bodies.values():
+        assert not any(one_game_left(r) for r in inside("veto", body))
+    assert not any(one_game_left(r) for r in across_windows("veto", [("all", ["2025"])], bodies))

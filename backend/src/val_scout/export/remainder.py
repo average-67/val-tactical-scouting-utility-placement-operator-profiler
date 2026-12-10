@@ -171,6 +171,15 @@ def across_windows(
     return out
 
 
+# the cross-window relations and each window's own: hiding a cell for one can leave one series
+# for the other, so they are settled together
+def window_relations(
+    feature: str, tree: list[tuple[str, list[str]]], bodies: dict[str, Json]
+) -> list[Relation]:
+    own = [r for body in bodies.values() for r in inside(feature, body)]
+    return [*across_windows(feature, tree, bodies), *own]
+
+
 # the windows of one team: all over its seasons, each season over its events, and the meta window
 # (inside every other window) against each of them, since the rest of a window is what is left
 def window_tree(
