@@ -1,79 +1,16 @@
-# Habit repeat tests were measured once on the whole data (docs/decisions.md, section 5).
-
 from collections import Counter
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Rate
-from val_scout.core.rules import HISTORY_ONLY
 from val_scout.core.windows import ALL
-from val_scout.schemas.enums import HabitKey, OutlineLabel, Unit
-from val_scout.schemas.reference import BuyLeague, HabitNote, ReferenceOut
+from val_scout.schemas.enums import OutlineLabel, Unit
+from val_scout.schemas.reference import BuyLeague, ReferenceOut
 from val_scout.services import operator
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
 
-# rank correlations of team values, earlier against later games; None: the test was not one
-# (operator: a Brier skill; pistol: no gain over the league; comp: share of later games)
-MAPS = 1983  # valid maps of the whole data
-HABIT_NOTES = (
-    HabitNote(
-        key=HabitKey.pace,
-        repeats=HabitKey.pace not in HISTORY_ONLY,
-        maps=MAPS,
-        teams=None,
-        correlation_low=0.42,
-        correlation_high=0.58,
-    ),
-    HabitNote(
-        key=HabitKey.trade,
-        repeats=HabitKey.trade not in HISTORY_ONLY,
-        maps=MAPS,
-        teams=139,
-        correlation_low=0.48,
-        correlation_high=0.48,
-    ),
-    HabitNote(
-        key=HabitKey.operator,
-        repeats=HabitKey.operator not in HISTORY_ONLY,
-        maps=MAPS,
-        teams=None,
-        correlation_low=None,
-        correlation_high=None,
-    ),
-    HabitNote(
-        key=HabitKey.post_plant,
-        repeats=HabitKey.post_plant not in HISTORY_ONLY,
-        maps=MAPS,
-        teams=None,
-        correlation_low=0.43,
-        correlation_high=0.43,
-    ),
-    HabitNote(
-        key=HabitKey.spacing,
-        repeats=HabitKey.spacing not in HISTORY_ONLY,
-        maps=MAPS,
-        teams=None,
-        correlation_low=0.38,
-        correlation_high=0.38,
-    ),
-    HabitNote(
-        key=HabitKey.pistol,
-        repeats=HabitKey.pistol not in HISTORY_ONLY,
-        maps=MAPS,
-        teams=None,
-        correlation_low=None,
-        correlation_high=None,
-    ),
-    HabitNote(
-        key=HabitKey.comp,
-        repeats=HabitKey.comp not in HISTORY_ONLY,
-        maps=MAPS,
-        teams=None,
-        correlation_low=None,
-        correlation_high=None,
-    ),
-)
+    from val_scout.schemas.reference import Evaluation
 
 
 def buy_league(conn: Connection) -> BuyLeague:
@@ -94,9 +31,10 @@ def buy_league(conn: Connection) -> BuyLeague:
     )
 
 
-def build(conn: Connection) -> ReferenceOut:
+# The habit notes come from `val-scout evaluate` (export/evaluation.py), cached beside the build.
+def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
     return ReferenceOut(
-        habit_notes=list(HABIT_NOTES),
+        habit_notes=evaluation.habit_notes,
         buy_league=buy_league(conn),
         outline_labels=list(OutlineLabel),
     )

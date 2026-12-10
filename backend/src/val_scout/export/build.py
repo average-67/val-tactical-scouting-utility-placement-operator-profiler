@@ -20,6 +20,7 @@ from val_scout.dao.engine import connect
 from val_scout.export import answers, claims, keep
 from val_scout.export.check import Finding, Known, scan
 from val_scout.export.counters import outlines, teams
+from val_scout.export.evaluation import evaluate
 from val_scout.export.near import near_casts
 from val_scout.export.remainder import published, published_habits
 from val_scout.schemas.enums import Feature
@@ -43,6 +44,7 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, Engine
 
     from val_scout.schemas.matchup import Counter
+    from val_scout.schemas.reference import Evaluation
 
 # the services' reads kept for one export run
 CACHED = (
@@ -86,7 +88,8 @@ def same_output(build: Path, out: Path) -> bool:
     )
 
 
-def run(build: Engine, out: Path) -> Manifest:
+# Without a cached evaluation the export runs the repeat tests itself.
+def run(build: Engine, out: Path, evaluation: Evaluation | None = None) -> Manifest:
     if build.url.database and same_output(Path(build.url.database), out):
         msg = "export output must not replace the build database"
         raise ValueError(msg)
@@ -99,7 +102,7 @@ def run(build: Engine, out: Path) -> Manifest:
         # one build connection for the export and the claims check: the check reuses its counts
         with build.connect() as conn:
             try:
-                tables = _tables(conn)
+                tables = _tables(conn, evaluation or evaluate(conn))
                 counts = write(tables, tmp, app_schema.metadata, zstd=True)
                 app = connect(tmp, read_only=True)
                 try:
@@ -117,7 +120,7 @@ def run(build: Engine, out: Path) -> Manifest:
         tmp.unlink(missing_ok=True)
 
 
-def _tables(conn: Connection) -> dict[str, list[tuple]]:
+def _tables(conn: Connection, evaluation: Evaluation) -> dict[str, list[tuple]]:
     catalog_teams = teams(conn)
     outline, labels = outlines(conn)
     catalog_windows = _windows(conn)
@@ -129,7 +132,7 @@ def _tables(conn: Connection) -> dict[str, list[tuple]]:
     }
     groups = _groups(conn)
     suppressed: list[dict[str, object]] = []
-    found = answers.filters(conn, groups) + _features(conn, groups, suppressed)
+    found = answers.filters(conn, groups) + _features(conn, groups, suppressed, evaluation)
     # keys the floor left out, without counts: the API tells "too few" from "none"
     tables["suppressed"] = [tuple(r.get(k, "") for k in ANSWER_KEY) for r in suppressed]
     tables["answers"] = [
@@ -162,11 +165,11 @@ def _groups(conn: Connection) -> dict[str, list[tuple[str, list[str]]]]:
 
 
 def _features(
-    conn: Connection, groups: dict, suppressed: list[dict[str, object]]
+    conn: Connection, groups: dict, suppressed: list[dict[str, object]], evaluation: Evaluation
 ) -> list[dict[str, object]]:
     out = _windows_of_teams(conn, groups, suppressed)
     out += places(conn, groups)
-    out.append(answers.row(Feature.reference, _dump(reference.build(conn))))
+    out.append(answers.row(Feature.reference, _dump(reference.build(conn, evaluation))))
     return out
 
 

@@ -62,6 +62,13 @@ class HabitKey(StrEnum):
     comp = "comp"
 
 
+# how a repeat test scores a habit: 0 means the earlier games do not forecast the later ones
+class HabitTest(StrEnum):
+    correlation = "correlation"
+    brier_skill = "brier_skill"
+    share_gain = "share_gain"
+
+
 class VetoAction(StrEnum):
     ban = "ban"
     pick = "pick"

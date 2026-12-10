@@ -486,9 +486,9 @@
         "type": "string"
       },
       "HabitNote": {
-        "description": "What the repeat test showed for one habit (docs/decisions.md, section 5).",
+        "description": "What the repeat test showed for one habit (docs/evaluation.md).",
         "properties": {
-          "correlation_high": {
+          "baseline": {
             "anyOf": [
               {
                 "type": "number"
@@ -497,10 +497,10 @@
                 "type": "null"
               }
             ],
-            "description": "The highest measured; equal to the low when one test ran.",
-            "title": "Correlation High"
+            "description": "share_gain only: the baseline's share of later units (the value is the gain over it); null for the other tests.",
+            "title": "Baseline"
           },
-          "correlation_low": {
+          "high": {
             "anyOf": [
               {
                 "type": "number"
@@ -509,15 +509,27 @@
                 "type": "null"
               }
             ],
-            "description": "Rank correlation of team values, earlier against later games: the lowest measured; null when the test was not a correlation.",
-            "title": "Correlation Low"
+            "description": "95% interval of the value, high end.",
+            "title": "High"
           },
           "key": {
             "$ref": "#/components/schemas/HabitKey",
             "description": "The habit, as in /habits."
           },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "95% interval of the value, low end, from a bootstrap over teams.",
+            "title": "Low"
+          },
           "maps": {
-            "description": "Valid maps in the whole dataset the test ran on (a research value fixed when the test ran, not a count in the requested window).",
+            "description": "Maps of the teams in the test, the whole kept data.",
             "title": "Maps",
             "type": "integer"
           },
@@ -526,29 +538,61 @@
             "title": "Repeats",
             "type": "boolean"
           },
-          "teams": {
+          "side": {
             "anyOf": [
               {
-                "type": "integer"
+                "$ref": "#/components/schemas/Side"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Teams in the test (research value); null when it was not recorded.",
-            "title": "Teams"
+            "description": "The side the test ran on; null when the sides were pooled."
+          },
+          "teams": {
+            "description": "Teams in the test.",
+            "title": "Teams",
+            "type": "integer"
+          },
+          "test": {
+            "$ref": "#/components/schemas/HabitTest",
+            "description": "correlation: rank correlation of team values across teams; brier_skill: the team's earlier rate against the league's as a forecast; share_gain: the share of later units the team's earlier favourite returns in, minus the baseline's share."
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The statistic; above 0: earlier games forecast later ones. Null: too few teams to test.",
+            "title": "Value"
           }
         },
         "required": [
-          "key",
-          "repeats",
+          "test",
           "maps",
           "teams",
-          "correlation_low",
-          "correlation_high"
+          "value",
+          "low",
+          "high",
+          "baseline",
+          "key",
+          "repeats"
         ],
         "title": "HabitNote",
         "type": "object"
+      },
+      "HabitTest": {
+        "enum": [
+          "correlation",
+          "brier_skill",
+          "share_gain"
+        ],
+        "title": "HabitTest",
+        "type": "string"
       },
       "HabitsOut": {
         "description": "The team's habits on one map, or on all maps, in the window.",
@@ -1269,7 +1313,7 @@
             "description": "The league figure behind the Operator answers."
           },
           "habit_notes": {
-            "description": "One per habit key.",
+            "description": "One per habit key and tested side, computed by `val-scout evaluate`.",
             "items": {
               "$ref": "#/components/schemas/HabitNote"
             },

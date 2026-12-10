@@ -8,7 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from val_scout.api.app import contract, create_app
-from val_scout.core.settings import CONTRACT, Settings
+from val_scout.core.settings import CONTRACT, REPO, Settings
 from val_scout.dao.catalog import Catalog
 from val_scout.dao.engine import connect
 
@@ -75,6 +75,10 @@ def parser() -> argparse.ArgumentParser:
     x.add_argument("--build", type=Path, default=settings.build_db)
     x.add_argument("--out", type=Path, default=settings.app_db)
     x.set_defaults(run=_job("run_export"))
+    e = sub.add_parser("evaluate", help="run the habit repeat tests for the reference and docs")
+    e.add_argument("--build", type=Path, default=settings.build_db)
+    e.add_argument("--markdown", type=Path, default=REPO / "docs/evaluation.md")
+    e.set_defaults(run=_job("run_evaluate"))
     v = sub.add_parser("serve", help="serve the API over the app database")
     v.add_argument(
         "--data",

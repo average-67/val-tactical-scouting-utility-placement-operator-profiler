@@ -170,7 +170,9 @@ def test_matchup_needs_another_team(local: TestClient, params: dict, code: str) 
 
 def test_reference_has_habit_codes(local: TestClient) -> None:
     out = local.get("/api/reference").json()
-    assert [n["key"] for n in out["habit_notes"]] == list(HabitKey)
+    notes = [(n["key"], n["side"]) for n in out["habit_notes"]]
+    assert notes[:2] == [("pace", "attacker"), ("pace", "defender")]
+    assert [k for k, _ in notes[1:]] == list(HabitKey)
     repeats = {n["key"]: n["repeats"] for n in out["habit_notes"]}
     habits = local.get(f"{T}/habits", params={"map": "lotus"}).json()["habits"]
     assert all(h["repeats"] == repeats[h["key"]] for h in habits)

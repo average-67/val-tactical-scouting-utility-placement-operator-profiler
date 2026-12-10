@@ -11,6 +11,7 @@ from val_scout.core.evidence import Rate
 from val_scout.core.floor import keep_group
 from val_scout.core.order import ranked
 from val_scout.core.rules import EARLY, GUN_BUYS, HISTORY_ONLY, TRADE_WINDOW
+from val_scout.core.windows import ALL
 from val_scout.dao.build_schema import comps, kills, plants, team_round
 from val_scout.schemas.enums import HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
@@ -126,16 +127,34 @@ def _pistol(r: Rounds) -> Select:
     return r.grouped(r.base, _count(tr.won), func.count(), where=(tr.buy == "pistol",))
 
 
+def _queries(r: Rounds) -> list[tuple[Select, tuple[HabitKey, ...]]]:
+    return [
+        (_pace(r), (HabitKey.pace,)),
+        (_trade(r), (HabitKey.trade,)),
+        (_operator(r), (HabitKey.operator,)),
+        (_post_plant(r), (HabitKey.post_plant, HabitKey.spacing)),
+        (_pistol(r), (HabitKey.pistol,)),
+    ]
+
+
+# habit -> (team, game, map, side, x, n) over all games: the repeat tests split them by date
+def per_game(conn: Connection) -> dict[HabitKey, list[tuple[str, str, str, str, int, int]]]:
+    out = defaultdict(list)
+    r = Rounds(conn)
+    for query, names in _queries(r):
+        for team, _, m, side, game, *values in conn.execute(query.where(r.k.c.window == ALL)):
+            for name, x, n in zip(names, values[::2], values[1::2], strict=True):
+                out[name].append((team, game, m, side, int(x or 0), int(n or 0)))
+    return out
+
+
 # Empty team or map keys denote totals; comps use an empty side.
 @cache
 def counts(conn: Connection) -> Counts:
     out: Counts = defaultdict(Counter)
     r = Rounds(conn)
-    _read(conn, _pace(r), out, (HabitKey.pace,))
-    _read(conn, _trade(r), out, (HabitKey.trade,))
-    _read(conn, _operator(r), out, (HabitKey.operator,))
-    _read(conn, _post_plant(r), out, (HabitKey.post_plant, HabitKey.spacing))
-    _read(conn, _pistol(r), out, (HabitKey.pistol,))
+    for query, names in _queries(r):
+        _read(conn, query, out, names)
     k = r.k
     query = (
         select(k.c.team_id, k.c.window, k.c.map, comps.c.comp, func.count())

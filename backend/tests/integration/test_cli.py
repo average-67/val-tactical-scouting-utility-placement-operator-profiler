@@ -7,6 +7,7 @@ from unittest.mock import Mock
 import pytest
 from sqlalchemy import func, select
 
+from support import build_db
 from support.catalog import catalog_of
 from support.grid import make_grid
 from val_scout import jobs
@@ -15,6 +16,8 @@ from val_scout.core.rules import EXPORT_VERSION
 from val_scout.dao.build_schema import games
 from val_scout.dao.engine import connect
 from val_scout.export.build import run
+from val_scout.schemas.enums import HabitKey, Side
+from val_scout.schemas.reference import Evaluation
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -105,3 +108,31 @@ def test_export_run_refuses_to_replace_its_build_database(tmp_path: Path) -> Non
             run(engine, build)
     finally:
         engine.dispose()
+
+
+def test_evaluate_writes_the_markdown_and_the_cache_the_export_reads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path, markdown = tmp_path / "build.duckdb", tmp_path / "evaluation.md"
+    build_db.write(path).dispose()
+    assert main(["evaluate", "--build", str(path), "--markdown", str(markdown)]) == 0
+    cached = Evaluation.model_validate_json(jobs.evaluation_path(path).read_text())
+    assert [(n.key, n.side) for n in cached.habit_notes][:2] == [
+        (HabitKey.pace, Side.attacker),
+        (HabitKey.pace, Side.defender),
+    ]
+    assert "| pace | attacker |" in markdown.read_text()
+    # a fresh cache is read, not run again
+    monkeypatch.setattr(jobs, "evaluate", Mock(side_effect=AssertionError))
+    engine = connect(path, read_only=True)
+    try:
+        assert jobs.cached_evaluation(path, engine) == cached
+    finally:
+        engine.dispose()
+
+
+def test_evaluate_refuses_to_replace_its_build_database(tmp_path: Path) -> None:
+    path = tmp_path / "build.duckdb"
+    path.write_text("synthetic build")
+    assert main(["evaluate", "--build", str(path), "--markdown", str(path)]) == 1
+    assert path.read_text() == "synthetic build"
