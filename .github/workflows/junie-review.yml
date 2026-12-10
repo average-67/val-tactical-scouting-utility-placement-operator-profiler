@@ -28,5 +28,6 @@ jobs:
         uses: JetBrains/junie-github-action@v1
         with:
           junie_api_key: ${{ env.JUNIE_API_KEY }}
+          model: junie-lite  # free model; the default needs paid credits
           use_single_comment: true
           prompt: "code-review"
