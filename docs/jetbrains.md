@@ -55,7 +55,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-09 | bury7 | PyCharm HTTP client | Run the team requests with their response tests | `backend/http/team.http` against the served app database (export version 15): every response test passed | Kept | [screenshot](img/2026-12-09-pycharm-http-client.png) |
 | 2026-12-09 | bury7 | PyCharm debugger | Step into a live matchup request | Debugged `val-scout serve`, stopped in the matchup route (`api/routes/team.py:95`) before any stored answer loads, so the screenshot shows only the request (team, window, opponent) | Kept | [screenshot](img/2026-12-09-pycharm-debugger.png) |
 | 2026-12-10 | bury7 | Junie CLI (Junie Lite, read-only) | Fact-check `AI_SHOWCASE.md` and this file against the repository | Checked 108 claims with git, the file tree and the test suite; flagged wrong commit ranges, an overstated Qodana scope, the Junie Action secret gate, the error codes `errors.http` covers and the screenshot wording | Kept the corrections | `25f4f27` |
-| 2026-12-10 | Junie | Junie CLI | Finish the remaining 12 Air review findings | Added synthetic red-green backend and demo tests; fixed ingest state updates, window rollups, nearby cast support, hidden timing stances, catalog validation, finding locations, veto reversals, build-derived window membership, event key collisions and demo reconnect/rate rendering. Bumped `EXPORT_VERSION` to 16; did not run ingest or export | No developer changes yet; awaiting review | `3fdc236`–`23e9442` |
+| 2026-12-10 | bury7 | Junie CLI (Junie Lite, separate worktree) | Finish the remaining 12 Air review findings | Added synthetic red-green backend and demo tests; fixed ingest state updates, window rollups, nearby cast support, hidden timing stances, catalog validation, finding locations, veto reversals, build-derived window membership, event key collisions and demo reconnect/rate rendering. Bumped `EXPORT_VERSION` to 16; did not run ingest or export | Kept, diffs checked by Claude Code; the real export's leak scan then caught a remainder from the window-level keep, fixed in `09056c9` | `3fdc236`–`23e9442` |
 
 ## Air review findings and their fixes
 
@@ -87,7 +87,7 @@ The Air review of `feat/backend` (2026-12-09, [screenshot](img/2026-12-09-air-re
 | Supplemental casts replace feed casts | By design: the supplement carries the casts the feed misses |
 | The frontend client is stale | Frontend is owned by its developer; the contract is current |
 | Ingest envelopes filtered before updating series state | Fixed: `3fdc236` |
-| Rollups filter by season/event after aggregation; player eligibility differs | Fixed: `d84b6df` |
+| Rollups filter by season/event after aggregation; player eligibility differs | Player eligibility fixed in `d84b6df`; its window-level keep let `all` minus its seasons leave one map on real data, so units stay per event (`09056c9`) |
 | Nearby casts rank before distinct-game support is checked | Fixed: `66f853e` |
 | A hidden one-game timing rate still exposes its stance | Fixed: `691bd60` |
 | Catalog counts and hidden series records do not match kept units | Fixed: `48bc297` |
