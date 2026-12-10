@@ -2,6 +2,7 @@
 # within 3.5 m, out of rounds where its agent was played; the league uses the same denominator rule.
 
 
+import copy
 import math
 import statistics
 from collections import Counter, defaultdict
@@ -362,10 +363,12 @@ def located(
     allowed = {h for pid, h in rows.handles(conn).items() if pid in named}
     # only the team's own casts name a player; the league's are counted by position alone
     shown = [
-        c._replace(player=c.player if c.player in allowed else None) if c.team_id == team else c
+        copy.replace(c, player=c.player if c.player in allowed else None)
+        if c.team_id == team
+        else c
         for c in p.casts
     ]
-    p = p._replace(casts=shown)
+    p = copy.replace(p, casts=shown)
     mine = [c for c in shown if c.team_id == team]
     table = _abilities([c for c in mine if c.ability is not None], p.rounds.get(team, 0))
     cls: dict[str, str] = {}
