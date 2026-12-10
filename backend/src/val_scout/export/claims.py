@@ -7,12 +7,20 @@ from typing import TYPE_CHECKING
 
 from val_scout.dao.answers import AnswerDao
 from val_scout.export import keep
-from val_scout.export.check import Finding
-from val_scout.export.remainder import published, published_habits
+from val_scout.export.check import Finding, Kept
+from val_scout.export.remainder import (
+    across_windows,
+    published,
+    published_habits,
+    settle,
+    window_tree,
+)
 from val_scout.schemas.enums import Feature
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.matchup import CountersOut
+from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.overview import OverviewOut
+from val_scout.schemas.veto import VetoOut
 from val_scout.services import habits, matchup, operator, overview, rows, sheet, spots, veto
 
 if TYPE_CHECKING:
@@ -20,9 +28,7 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, Engine
 
     from val_scout.schemas.matchup import Counter
-    from val_scout.schemas.operator import OperatorOut
     from val_scout.schemas.spots import SpotsOut
-    from val_scout.schemas.veto import VetoOut
 
 RULE = "claim_mismatch"
 
@@ -36,34 +42,65 @@ class Recount:
     counters: dict[str, list[Counter]]
 
 
+type Settled = dict[tuple[str, str, str, str], dict]  # (team, window, feature, map) -> answer
+
+
+# The answers as the export publishes them: hidden by the one-game rule, then settled across
+# maps (habits) and across windows, as `export/build.py` does.
+def settled(conn: Connection, ids: dict[str, str]) -> Settled:
+    kept = Kept.of(conn)
+    played: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    for k in keep.windows(conn):
+        played[k.team][k.window].add(k.map)
+    out: Settled = {}
+    for team, by_window in played.items():
+        group: dict[tuple[str, str], dict[str, dict]] = defaultdict(dict)
+        for window, maps in by_window.items():
+            for feature, model in (
+                (Feature.veto, veto.build(conn, ids[team], window)),
+                (Feature.operator, operator.build(conn, ids[team], window)),
+                (Feature.overview, overview.build(conn, ids[team], window)),
+            ):
+                if model is not None and isinstance(body := published(model), dict):
+                    group[feature, ""][window] = body
+            found = {m: habits.build(conn, ids[team], window, m or None) for m in ("", *maps)}
+            for m, body in published_habits(found).items():
+                group[Feature.habits, m][window] = body
+        tree = window_tree(team, kept.window_kinds, kept.season_events)
+        for (feature, m), bodies in group.items():
+            settle(across_windows(feature, tree, bodies))
+            out |= {(team, w, feature, m): body for w, body in bodies.items()}
+    return out
+
+
+def _start(shown: Settled, team: str, window: str) -> Recount | None:
+    def get[T: BaseModel](feature: Feature, model: type[T]) -> T | None:
+        body = shown.get((team, window, feature, ""))
+        return None if body is None else model.model_validate(body)
+
+    found = get(Feature.overview, OverviewOut)
+    if found is None:
+        return None
+    vetoed = get(Feature.veto, VetoOut)
+    return Recount(vetoed, get(Feature.operator, OperatorOut), sheet.pool(found, vetoed), {}, {})
+
+
 # Match export privacy rules: hide rates with n = 1, whatever their unit.
 def _shown[T: BaseModel](model: T | None) -> T | None:
     return None if model is None else type(model).model_validate(published(model))
 
 
-def _start(conn: Connection, tid: str, window: str) -> Recount | None:
-    found = _shown(overview.build(conn, tid, window))
-    if found is None:
-        return None
-    vetoed = _shown(veto.build(conn, tid, window))
-    shown = _shown(operator.build(conn, tid, window))
-    return Recount(vetoed, shown, sheet.pool(found, vetoed), {}, {})
-
-
 # Count map by map so `spots.map_places` reads each map's casts once.
 def recount(
-    conn: Connection, ids: dict[str, str], window: str, teams: list[str]
+    conn: Connection, ids: dict[str, str], window: str, teams: list[str], shown: Settled
 ) -> dict[str, Recount]:
-    found = {t: r for t in teams if (r := _start(conn, ids[t], window)) is not None}
+    found = {t: r for t in teams if (r := _start(shown, t, window)) is not None}
     kept = defaultdict(set)
     for k in keep.windows(conn):
         if k.window == window:
             kept[k.team].add(k.map)
-    # the habits of a window are settled across its maps, so all of them are counted
-    shown = {
-        t: published_habits(
-            {m: habits.build(conn, ids[t], window, m or None) for m in ("", *kept[t])}
-        )
+    habit_maps = {
+        t: {m: b for (tt, w, f, m), b in shown.items() if (tt, w, f) == (t, window, Feature.habits)}
         for t in found
     }
     for m in sorted({m for r in found.values() for m in r.pool}):
@@ -71,7 +108,7 @@ def recount(
             if m not in r.pool:
                 continue
             r.maps[m] = (
-                HabitsOut.model_validate(shown[team][m]),
+                HabitsOut.model_validate(habit_maps[team][m]),
                 _shown(spots.build(conn, ids[team], window, m)),
             )
             located = spots.located(conn, ids[team], window, m)
@@ -134,8 +171,9 @@ def check(app: Engine, build: Engine, conn: Connection | None = None) -> list[Fi
         pairs[team, window].append((opponent, CountersOut.model_validate(payload)))
     out = []
     ids = rows.team_ids(conn)
+    everything = settled(conn, ids)
     for window, teams in sorted(windows.items()):
-        found = recount(conn, ids, window, teams)
+        found = recount(conn, ids, window, teams, everything)
         for team, fresh in found.items():
             others = [t for t in teams if t != team]
             if not others:

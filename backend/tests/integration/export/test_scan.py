@@ -356,3 +356,68 @@ def test_scan_catches_a_veto_decider_that_leaves_one_series(tmp_app_db: Engine) 
     with tmp_app_db.begin() as db:
         db.execute(insert(answers).values(feature="veto", team="alpha", payload=body))
     assert "one_game_remainder" in rules(tmp_app_db)
+
+
+def test_a_cell_shown_for_a_season_and_one_event_but_not_the_other_is_found(
+    tmp_app_db: Engine,
+) -> None:
+    def players(n: int) -> dict:
+        found = [
+            {
+                "name": "cid",
+                "maps": {"x": n, "n": 5, "unit": "maps", "hidden": False},
+                "agents": [],
+            }
+        ]
+        return {"players": found if n else []}
+
+    kept = Kept(
+        {"2025", "a", "b"},
+        {},
+        {},
+        window_kinds={
+            ("alpha", "2025"): "season",
+            ("alpha", "a"): "event",
+            ("alpha", "b"): "event",
+        },
+        season_events={("alpha", "2025"): {"a", "b"}},
+    )
+    with tmp_app_db.begin() as db:
+        db.execute(
+            insert(answers),
+            [
+                {"feature": "players", "team": "alpha", "window": w, "payload": players(n)}
+                for w, n in (("2025", 3), ("a", 2), ("b", 0))
+            ],
+        )
+    found = scan(tmp_app_db, Known(set(), frozenset({"cid"}), kept))
+    assert [f.rule for f in found if f.rule == "one_game_remainder"] == ["one_game_remainder"]
+
+
+HIDDEN = {"x": 0, "n": 0, "unit": "maps", "hidden": True}
+
+
+def test_a_hidden_player_cell_and_a_hidden_usual_veto_are_not_leaks(tmp_app_db: Engine) -> None:
+    kept = Kept({"2025"}, {}, {("alpha", "", "2025", "cid"): 3})
+    player = {"name": "cid", "maps": HIDDEN, "agents": []}
+    usual = {"action": "ban", "map": "bind", "rate": HIDDEN}
+    with tmp_app_db.begin() as db:
+        db.execute(
+            insert(answers),
+            [
+                {
+                    "feature": "players",
+                    "team": "alpha",
+                    "window": "2025",
+                    "payload": {"players": [player]},
+                },
+                {
+                    "feature": "veto",
+                    "team": "alpha",
+                    "window": "2025",
+                    "payload": {"maps": [], "after": [], "usual": [usual], "thin": False},
+                },
+            ],
+        )
+    found = scan(tmp_app_db, Known(set(), frozenset({"cid"}), kept))
+    assert [f.rule for f in found if f.rule in {"one_game_player", "veto_sequence"}] == []
