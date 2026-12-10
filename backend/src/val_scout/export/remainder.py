@@ -102,7 +102,9 @@ def _settle(relation: Relation) -> bool:
         shown = [p for p in relation.parts if p["n"] > 0]
         if not shown:
             break
-        hide(min(shown, key=lambda p: p["n"]))
+        # a part that adds 0 to the count left cannot fix it: take one that adds, if any
+        adding = [p for p in shown if p[relation.field] > 0] or shown
+        hide(min(adding, key=lambda p: p["n"]))
         changed = True
     return changed
 
@@ -134,11 +136,11 @@ def cells(value: object, path: tuple = ()) -> dict[tuple, Json]:
 
 
 def across_windows(
-    feature: str, tree: dict[str, list[str]], bodies: dict[str, Json]
+    feature: str, tree: list[tuple[str, list[str]]], bodies: dict[str, Json]
 ) -> list[Relation]:
     found = {w: cells(b) for w, b in bodies.items()}
     out = []
-    for parent, kids in tree.items():
+    for parent, kids in tree:
         for path, rate in found.get(parent, {}).items():
             if rate["hidden"] or rate["n"] == 0:
                 continue
@@ -151,14 +153,18 @@ def across_windows(
     return out
 
 
-# the windows of one team: all over its seasons, each season over its events
+# the windows of one team: all over its seasons, each season over its events, and the meta window
+# (inside every other window) against each of them, since the rest of a window is what is left
 def window_tree(
     team: str, kinds: dict[tuple[str, str], str], season_events: dict[tuple[str, str], set[str]]
-) -> dict[str, list[str]]:
-    seasons = sorted(w for (t, w), kind in kinds.items() if t == team and kind == "season")
-    tree = {ALL: seasons}
-    for season in seasons:
-        tree[season] = sorted(season_events.get((team, season), set()))
+) -> list[tuple[str, list[str]]]:
+    def of(kind: str) -> list[str]:
+        return sorted(w for (t, w), k in kinds.items() if t == team and k == kind)
+
+    seasons, metas = of("season"), of("meta")
+    tree = [(ALL, seasons)]
+    tree += [(s, sorted(season_events.get((team, s), set()))) for s in seasons]
+    tree += [(w, metas) for w in (ALL, *seasons, *of("event")) if metas]
     return tree
 
 

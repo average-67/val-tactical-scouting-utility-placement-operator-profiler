@@ -5,6 +5,7 @@ import pytest
 from val_scout.core.evidence import Rate
 from val_scout.export.check import Kept, window_remainders
 from val_scout.export.remainder import (
+    Relation,
     across_maps,
     across_windows,
     inside,
@@ -156,7 +157,7 @@ def players(*found: tuple[str, int, int]) -> dict[str, Any]:
     }
 
 
-TREE = {"all": ["2025"], "2025": ["a", "b"]}
+TREE = [("all", ["2025"]), ("2025", ["a", "b"])]
 
 
 def test_a_season_against_its_events_cell_by_cell_leaves_one_map_when_an_event_drops_the_cell() -> (
@@ -187,9 +188,44 @@ def test_habits_are_compared_on_n_only_and_the_league_never() -> None:
     assert not any(one_game_left(r) for r in found)
 
 
-def test_the_window_tree_is_all_over_seasons_and_each_season_over_its_events() -> None:
-    kinds = {("t", "2025"): "season", ("t", "a"): "event", ("u", "2024"): "season"}
-    assert window_tree("t", kinds, {("t", "2025"): {"b", "a"}}) == {
-        "all": ["2025"],
-        "2025": ["a", "b"],
+def test_the_window_tree_is_all_over_seasons_each_season_over_its_events_and_meta_over_all() -> (
+    None
+):
+    kinds = {
+        ("t", "2025"): "season",
+        ("t", "a"): "event",
+        ("t", "patches-1-2"): "meta",
+        ("u", "2024"): "season",
     }
+    assert window_tree("t", kinds, {("t", "2025"): {"b", "a"}}) == [
+        ("all", ["2025"]),
+        ("2025", ["a", "b"]),
+        ("all", ["patches-1-2"]),
+        ("2025", ["patches-1-2"]),
+        ("a", ["patches-1-2"]),
+    ]
+
+
+def test_a_meta_window_against_the_window_around_it_leaves_one_win_when_x_differs_by_one() -> None:
+    def overview(wins: int, played: int) -> dict[str, Any]:
+        return {
+            "maps_played": played,
+            "rounds": 0,
+            "maps": [{"map": "m", "maps": rate(played, x=wins)}],
+        }
+
+    bodies = {"all": overview(3, 4), "meta": overview(2, 2)}
+    found = across_windows("overview", [("all", ["meta"])], bodies)
+    assert [r.field for r in found if one_game_left(r)] == ["x"]
+    settle(found)
+    assert bodies["meta"]["maps"][0]["maps"]["hidden"]
+    assert not any(one_game_left(r) for r in found)
+
+
+def test_a_part_that_adds_nothing_to_the_count_left_is_not_hidden_first() -> None:
+    def cell(x: int, n: int) -> dict[str, Any]:
+        return {"x": x, "n": n, "unit": "maps", "hidden": False}
+
+    parts = [cell(0, 2), cell(2, 6)]
+    settle([Relation("x", 3, parts, "x")])
+    assert [p["hidden"] for p in parts] == [False, True]

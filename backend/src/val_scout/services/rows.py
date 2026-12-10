@@ -148,7 +148,9 @@ def windows(conn: Connection) -> Subquery:
 def kept(conn: Connection) -> Subquery:
     w = windows(conn)
     cols = (*UNIT, "started_at", "window", "label", "kind")
-    n = func.count().over(partition_by=(w.c.team_id, w.c.map, w.c.event, w.c.kind)).label("n")
+    # per season too: an event without a year can span two, and a slice of one map would show
+    year = _season(w.c.event, w.c.started_at)
+    n = func.count().over(partition_by=(w.c.team_id, w.c.map, w.c.event, year, w.c.kind)).label("n")
     inner = select(*(w.c[c] for c in cols), n).subquery()
     return select(*(inner.c[c] for c in cols)).where(inner.c.n >= MIN_GAMES).subquery("kept")
 
