@@ -80,7 +80,7 @@ def pistols(rounds: Iterable[Row]) -> set[tuple[Any, Any, Any]]:
         by_game[r["game_id"], r["team_id"]].append(r)
     marked = set()
     for (game, team), unsorted in by_game.items():
-        found = sorted(unsorted, key=lambda r: (r["round"] is None, r["round"]))
+        found = sorted(unsorted, key=lambda row: (row["round"] is None, row["round"]))
         first = next((r["side"] for r in found if r["side"] is not None), None)
         swap = min(
             (r["round"] for r in found if first is not None and r["side"] not in (None, first)),

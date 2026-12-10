@@ -20,7 +20,7 @@ def client(tmp_path: Path) -> TestClient:
     app = FastAPI()
 
     @app.get("/api/team/{team}")
-    def team(team: str) -> None:
+    def team_route(team: str) -> None:
         raise NotFound(ErrorCode.team_not_found, team=team)
 
     @app.get("/api/map")

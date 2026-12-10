@@ -121,10 +121,15 @@ def run(build: Engine, out: Path) -> Manifest:
 
 
 def _tables(conn: Connection) -> dict[str, list[tuple]]:
-    tables: dict[str, list[tuple]] = {}
-    tables["catalog_teams"] = teams(conn)
-    tables["outline"], tables["labels"] = outlines(conn)
-    tables["catalog_windows"] = _windows(conn)
+    catalog_teams = teams(conn)
+    outline, labels = outlines(conn)
+    catalog_windows = _windows(conn)
+    tables: dict[str, list[tuple]] = {
+        "catalog_teams": catalog_teams,
+        "outline": outline,
+        "labels": labels,
+        "catalog_windows": catalog_windows,
+    }
     groups = _groups(conn)
     suppressed: list[dict[str, object]] = []
     found = answers.filters(conn, groups) + _features(conn, groups, suppressed)
@@ -203,7 +208,7 @@ def places(conn: Connection, groups: dict) -> list[dict[str, object]]:
     ids = rows.team_ids(conn)
     names = {tid: team for team, tid in ids.items() if team in groups}
     out = []
-    places = sorted(
+    ordered_places = sorted(
         (window, m, team)
         for team, by_window in groups.items()
         for window, kept_maps in by_window
@@ -211,7 +216,7 @@ def places(conn: Connection, groups: dict) -> list[dict[str, object]]:
     )
     base: dict[tuple[str, str], list[Counter]] = defaultdict(list)
     pairs: dict[tuple[str, str, str], list[Counter]] = defaultdict(list)
-    for (window, m), here in groupby(places, key=lambda p: p[:2]):
+    for (window, m), here in groupby(ordered_places, key=lambda p: p[:2]):
         targets = {}
         for _, _, team in here:
             tid = ids[team]

@@ -42,7 +42,7 @@ def peaks(xy: Sequence[Xy], rid: Sequence[Hashable], min_rounds: int) -> list[in
     near = neighbours(xy)
     taken = [False] * len(xy)
     out = []
-    for i in sorted(range(len(xy)), key=lambda i: -len(near[i])):  # ties: the first cast
+    for i in sorted(range(len(xy)), key=lambda idx: -len(near[idx])):  # ties: the first cast
         if len(near[i]) < min_rounds:
             break  # fewer casts than rounds needed, and the rest score lower
         if taken[i]:

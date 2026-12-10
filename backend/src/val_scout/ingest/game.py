@@ -386,7 +386,7 @@ class FeedReader:
     def rows(self, casts: list[dict] | None = None) -> SeriesRows:
         out = SeriesRows()
         by_game: dict[str, list[Round]] = {}
-        for r in sorted(self.rounds.values(), key=lambda r: r.started):
+        for r in sorted(self.rounds.values(), key=lambda round_: round_.started):
             if r.game_id in self.valid:
                 by_game.setdefault(r.game_id, []).append(r)
         for game_rounds in by_game.values():

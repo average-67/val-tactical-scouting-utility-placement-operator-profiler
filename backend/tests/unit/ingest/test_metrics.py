@@ -2,14 +2,14 @@ from val_scout.ingest.metrics import clock, operator_sources, round_at, sniper, 
 
 
 def test_operator_sources() -> None:
-    def lo(pid: str, rnd: int, money: int, sniper: str | None) -> dict:
+    def lo(pid: str, rnd: int, money: int, weapon: str | None) -> dict:
         return {
             "game_id": "g",
             "round": rnd,
             "team_id": "t",
             "player_id": pid,
             "money": money,
-            "sniper": sniper,
+            "sniper": weapon,
         }
 
     rows = [

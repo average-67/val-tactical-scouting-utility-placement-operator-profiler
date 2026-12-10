@@ -84,8 +84,8 @@ def buy_league(conn: Connection) -> BuyLeague:
         for *_, n, held, won, held_won in found:
             total.update(n=n, held=held or 0, won=won or 0, held_won=held_won or 0)
 
-    def rounds(x: int, n: int) -> Rate:
-        return Rate(x=x, n=n, unit=Unit.rounds)
+    def rounds(x: int, sample_size: int) -> Rate:
+        return Rate(x=x, n=sample_size, unit=Unit.rounds)
 
     return BuyLeague(
         held=rounds(total["held"], total["n"]),

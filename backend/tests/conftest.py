@@ -51,9 +51,9 @@ def shared_db3(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 # the app database exported from a fixture build database, next to it
-def export(build_db: Path) -> Path:
-    out = build_db.parent / "data" / "app.duckdb"
-    build = connect(build_db, read_only=True)
+def export(build_path: Path) -> Path:
+    out = build_path.parent / "data" / "app.duckdb"
+    build = connect(build_path, read_only=True)
     try:
         manifest = run(build, out)
     finally:

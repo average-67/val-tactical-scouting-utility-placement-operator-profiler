@@ -87,8 +87,8 @@ def _kills(game: str) -> list[dict[str, Any]]:
         (1, 10.0, DOT, OSCAR, ACE, TANGO),
         (1, 12.0, BEE, TANGO, DOT, OSCAR),
         (2, 30.0, DOT, OSCAR, BEE, TANGO),
+        (3, 5.0, ACE, TANGO, DOT, OSCAR),
     ]
-    k.append((3, 5.0, ACE, TANGO, DOT, OSCAR))
     return [
         {"game_id": game, "round": r, "t": t, "killer_id": a[0], "killer_team": at}
         | {"victim_id": v[0], "victim_team": vt}

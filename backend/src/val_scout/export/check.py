@@ -214,8 +214,8 @@ def _columns(
 
 
 def _counter(table: str, columns: dict[str, str], found: list[RowMapping]) -> Iterator[Finding]:
-    def count(c: str, under: int) -> int:
-        return sum(1 for r in found if r[c] is not None and r[c] < under)
+    def count(column_name: str, under: int) -> int:
+        return sum(1 for r in found if r[column_name] is not None and r[column_name] < under)
 
     if "maps" in columns and (n := count("maps", MIN_GAMES)):
         yield Finding(table, f"maps in {n} rows", "one_game_group")
@@ -398,9 +398,9 @@ def _handles(feature: str, body: dict) -> list[str | None]:
 # The all-maps filter values are the sum of the per-map ones: a difference would show one game.
 def _filter_sums(by_map: dict[str, object]) -> bool:
     def counts(body: object) -> Counter[tuple[str, str]]:
-        rows = body["values"] if isinstance(body, dict) else []
+        row_values = body["values"] if isinstance(body, dict) else []
         found = body["windows"] if isinstance(body, dict) else []
-        return Counter({(r["kind"], r["value"]): r["games"] for r in rows}) + Counter(
+        return Counter({(r["kind"], r["value"]): r["games"] for r in row_values}) + Counter(
             {("window", w["value"]): w["games"] for w in found}
         )
 

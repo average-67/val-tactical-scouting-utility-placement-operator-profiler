@@ -38,9 +38,10 @@ def sites(points: list[Point], k: int, steps: int = 50) -> tuple[list[Point], li
         if len(seeds) == k:
             break
 
-    def labels(centres: list[Point]) -> list[int]:
+    def labels(current_centres: list[Point]) -> list[int]:
         dist = [
-            [(x - cx) * (x - cx) + (y - cy) * (y - cy) for cx, cy in centres] for x, y in points
+            [(x - cx) * (x - cx) + (y - cy) * (y - cy) for cx, cy in current_centres]
+            for x, y in points
         ]
         return [d.index(min(d)) for d in dist]
 

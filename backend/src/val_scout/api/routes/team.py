@@ -245,7 +245,7 @@ def _pair_routes(api: APIRouter) -> None:
         responses=PAIR_ERRORS,
     )
     def sheet(f: MatchupFilters, answers: Answers) -> Response:
-        matchup = _matchup(answers, f)
+        matchup_answer = _matchup(answers, f)
         overview = OverviewOut.model_validate(stored(answers, Feature.overview, f))
         read = partial(optional, answers, f)
-        return reply(sheet_service.from_answers(read, overview, matchup))
+        return reply(sheet_service.from_answers(read, overview, matchup_answer))
