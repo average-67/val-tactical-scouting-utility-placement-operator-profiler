@@ -151,7 +151,7 @@
         "description": "Our own plain name for a place on the map, as one cell of the layer frame.",
         "properties": {
           "cell": {
-            "description": "row * grid + col on the 0..1 frame of the outline box, the frame of `Spot.cell`; a higher row is further up as the outline is drawn.",
+            "description": "row * grid + col on the minimap image (`OutlineOut.frame`), the frame of `Spot.cell`; row 0 is the top.",
             "title": "Cell",
             "type": "integer"
           },
@@ -365,6 +365,34 @@
           "windows"
         ],
         "title": "Filters",
+        "type": "object"
+      },
+      "Frame": {
+        "description": "Where cell numbers sit: counted on the minimap image of the Riot content catalog.",
+        "properties": {
+          "grid": {
+            "description": "Cells per side of the image.",
+            "title": "Grid",
+            "type": "integer"
+          },
+          "image": {
+            "description": "The map image the cells are counted on: \"val-catalog:<map uuid>\".",
+            "title": "Image",
+            "type": "string"
+          },
+          "origin": {
+            "const": "top-left",
+            "default": "top-left",
+            "description": "Row 0 is the top of the image, column 0 the left.",
+            "title": "Origin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image",
+          "grid"
+        ],
+        "title": "Frame",
         "type": "object"
       },
       "Habit": {
@@ -730,8 +758,12 @@
             "title": "Columns",
             "type": "array"
           },
+          "frame": {
+            "$ref": "#/components/schemas/Frame",
+            "description": "How to place cells on the minimap image."
+          },
           "grid": {
-            "description": "Cells per side; cell = row * grid + col on the 0..1 frame of the map image.",
+            "description": "Cells per side; cell = row * grid + col, row from the top, column from the left of the minimap image.",
             "title": "Grid",
             "type": "integer"
           },
@@ -760,6 +792,7 @@
         },
         "required": [
           "grid",
+          "frame",
           "columns",
           "rows",
           "names"
@@ -1090,6 +1123,10 @@
             "title": "Cells",
             "type": "array"
           },
+          "frame": {
+            "$ref": "#/components/schemas/Frame",
+            "description": "The minimap image `callouts[].cell` is counted on."
+          },
           "labels": {
             "description": "spawns and plant sites, sorted by label, x, y",
             "items": {
@@ -1134,6 +1171,7 @@
           "cells",
           "labels",
           "callout_grid",
+          "frame",
           "callouts"
         ],
         "title": "OutlineOut",
@@ -1455,7 +1493,7 @@
             "type": "string"
           },
           "cell": {
-            "description": "Cell of the spot's centre (a real cast position): row * grid + col on the map outline's 0..1 frame.",
+            "description": "Cell of the spot's centre (a real cast position): row * grid + col on the minimap image (`SpotsOut.frame`), row 0 at the top.",
             "title": "Cell",
             "type": "integer"
           },
@@ -1545,6 +1583,10 @@
             "title": "Abilities",
             "type": "array"
           },
+          "frame": {
+            "$ref": "#/components/schemas/Frame",
+            "description": "The minimap image `Spot.cell` is counted on."
+          },
           "grid": {
             "description": "Cells per side of the frame `Spot.cell` points into.",
             "title": "Grid",
@@ -1561,6 +1603,7 @@
         },
         "required": [
           "grid",
+          "frame",
           "spots",
           "abilities"
         ],

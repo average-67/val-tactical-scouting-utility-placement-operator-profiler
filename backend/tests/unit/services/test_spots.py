@@ -104,7 +104,7 @@ def test_spot_limit_applies_after_the_minimum_game_floor() -> None:
         place,
         "T",
         Side.defender,
-        (-1000.0, 11000.0, -1000.0, 1000.0),
+        "bind",
         dict.fromkeys([*single_game, qualifying], "placeable"),
     )
 

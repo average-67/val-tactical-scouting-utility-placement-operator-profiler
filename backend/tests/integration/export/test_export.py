@@ -12,7 +12,6 @@ from val_scout.dao.engine import connect
 from val_scout.export import build as export_build
 from val_scout.export.check import Finding, Known, scan
 from val_scout.schemas.enums import Feature
-from val_scout.services import maps
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -126,15 +125,6 @@ def test_the_scan_finds_each_kind_of_leak(app_db: Path, known: Known, tmp_path: 
         ("answers", "fine_grid"),
         ("answers", "one_game_player"),
     } <= found
-
-
-# the map layers count cells over the box the exported outline is drawn in
-def test_the_map_layers_share_the_outline_box(shared_db3: Path) -> None:
-    build = connect(shared_db3, read_only=True)
-    with build.connect() as conn:
-        outline, box = maps.outline(conn, "lotus"), maps.boxes(conn)["lotus"]
-    build.dispose()
-    assert box == (outline.x0, outline.x1, outline.y0, outline.y1)
 
 
 def test_a_database_exported_by_older_code_stops_at_start(app_db: Path, tmp_path: Path) -> None:

@@ -34,14 +34,16 @@ def _positions(conn: Connection, *cols: object) -> Select:
 
 @cache
 def holder_cells(conn: Connection) -> dict[Key, list[tuple[int, str, int]]]:
-    sp, tr, b = sniper_positions.c, team_round.c, maps.box_table(conn)
+    sp, tr, f = sniper_positions.c, team_round.c, maps.frame_table()
     k = rows.kept(conn)
-    at = maps.cell(sp.x, sp.y, b).label("cell")
+    at = maps.cell(sp.x, sp.y, f).label("cell")
     n = func.count().label("n")
+    joined = _positions(conn, k.c.map).join(f, f.c.map == k.c.map)
+    maps.require_inside(conn, joined, sp.x, sp.y, f)
     query = (
         _positions(conn, at, tr.side, n)
-        .join(b, b.c.map == k.c.map)
-        .where(maps.inside(sp.x, sp.y, b), tr.side.in_(maps.SIDES))
+        .join(f, f.c.map == k.c.map)
+        .where(sp.x.is_not(None), tr.side.in_(maps.SIDES))
         .group_by(k.c.team_id, k.c.window, k.c.map, at, tr.side)
         .having(n >= maps.MIN_CELL)
     )
@@ -105,5 +107,5 @@ def build(conn: Connection, team: str, window: str, map_name: str) -> OperatorTi
     found = stances(conn).get(key, {})
     return OperatorTimingOut(
         windows=[_window(i, *found.get(i, (0, 0))) for i in range(len(WINDOWS))],
-        layer=maps.layer(holder_cells(conn).get(key, [])),
+        layer=maps.layer(map_name, holder_cells(conn).get(key, [])),
     )

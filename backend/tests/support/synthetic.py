@@ -11,7 +11,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-MAP = "ascent"
+MAP = "bind"
 T_GAMES = [f"tg{i}" for i in range(5)]
 O_GAMES = ["og0", "og1"]
 ROUNDS = range(1, 11)

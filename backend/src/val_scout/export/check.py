@@ -18,6 +18,7 @@ from val_scout.core.floor import (
     keep_cell,
     one_game,
 )
+from val_scout.core.minimaps import MINIMAPS, frame_image
 from val_scout.core.windows import ALL
 from val_scout.dao.app import AppDao
 from val_scout.dao.app_schema import ANSWER_KEY
@@ -43,6 +44,7 @@ if TYPE_CHECKING:
 # payload keys that name one game, round or moment, beyond the forbidden columns; a key with no
 # value (null, empty) carries nothing
 FORBIDDEN_KEYS = FORBIDDEN_COLUMNS | {"round", "t", "evidence", "file", "session"}
+FRAMES = frozenset(frame_image(m) for m in MINIMAPS)  # the minimap ids are public catalog ids
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 NUMBER = re.compile(r"^\d{3,}$")
 SEASON = re.compile(r"^20\d\d$")
@@ -156,6 +158,8 @@ NOTHING = Known(ids=set(), handles=frozenset())
 
 
 def _text(value: str, known: Known) -> str | None:
+    if value in FRAMES:
+        return None
     if value in known.ids or UUID.search(value):
         return "grid_id"
     if NUMBER.match(value) and not SEASON.match(value) and value not in known.handles:
