@@ -281,7 +281,8 @@ class Units:
     # A player line adds up from the player's kept maps only: `MIN_GAMES` or more of them.
     def roster(self, team: str, window: str, players: list[dict]) -> bool:
         return all(
-            MIN_GAMES
+            p["maps"].get("hidden")
+            or MIN_GAMES
             <= p["maps"]["x"]
             <= self.kept.player_maps.get((team, "", window, p["name"]), 0)
             for p in players
@@ -400,7 +401,11 @@ def _answer(r: dict, units: Units | None) -> Iterator[str]:
         if any(n["count"]["x"] < MIN_CELL for c in found for n in c["near"]):
             yield "thin_near"
     if feature == "veto" and (
-        set(body) - VETO_KEYS or any(s["rate"]["x"] < MIN_GAMES for s in body.get("usual", []))
+        set(body) - VETO_KEYS
+        or any(
+            s["rate"]["x"] < MIN_GAMES and not s["rate"].get("hidden")
+            for s in body.get("usual", [])
+        )
     ):
         yield "veto_sequence"
     elif feature == "overview" and units and not units.total(team, m, window, body["maps_played"]):

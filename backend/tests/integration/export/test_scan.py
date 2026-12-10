@@ -373,3 +373,32 @@ def test_a_cell_shown_for_a_season_and_one_event_but_not_the_other_is_found(
         )
     found = scan(tmp_app_db, Known(set(), frozenset({"cid"}), kept))
     assert [f.rule for f in found if f.rule == "one_game_remainder"] == ["one_game_remainder"]
+
+
+HIDDEN = {"x": 0, "n": 0, "unit": "maps", "hidden": True}
+
+
+def test_a_hidden_player_cell_and_a_hidden_usual_veto_are_not_leaks(tmp_app_db: Engine) -> None:
+    kept = Kept({"2025"}, {}, {("alpha", "", "2025", "cid"): 3})
+    player = {"name": "cid", "maps": HIDDEN, "agents": []}
+    usual = {"action": "ban", "map": "bind", "rate": HIDDEN}
+    with tmp_app_db.begin() as db:
+        db.execute(
+            insert(answers),
+            [
+                {
+                    "feature": "players",
+                    "team": "alpha",
+                    "window": "2025",
+                    "payload": {"players": [player]},
+                },
+                {
+                    "feature": "veto",
+                    "team": "alpha",
+                    "window": "2025",
+                    "payload": {"maps": [], "after": [], "usual": [usual], "thin": False},
+                },
+            ],
+        )
+    found = scan(tmp_app_db, Known(set(), frozenset({"cid"}), kept))
+    assert [f.rule for f in found if f.rule in {"one_game_player", "veto_sequence"}] == []

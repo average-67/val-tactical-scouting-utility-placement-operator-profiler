@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from support import build_db
-from val_scout.export import build
+from val_scout.export import build, claims
+from val_scout.services import rows
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -97,3 +98,20 @@ def test_a_veto_cell_cannot_be_subtracted_from_the_season_to_one_series(
     for cell in season:
         shown = sum(m["bans"]["n"] for ev in events for m in ev if m["map"] == cell["map"])
         assert cell["bans"]["hidden"] or cell["bans"]["n"] - shown != 1, cell["map"]
+
+
+# the claim check recounts answers the way the export publishes them, cross-window hiding included
+def test_the_claim_recount_settles_across_windows_like_the_export(tmp_path: Path) -> None:
+    engine = build_db.write(tmp_path / "build.duckdb", league())
+    try:
+        with engine.connect() as conn:
+            exported = build._windows_of_teams(conn, build._groups(conn), [])  # noqa: SLF001
+            recounted = claims.settled(conn, rows.team_ids(conn))
+    finally:
+        engine.dispose()
+    wanted = {
+        (r["team"], r["window"], r["feature"], r.get("map", "")): json.loads(str(r["payload"]))
+        for r in exported
+        if r["payload"] and r["feature"] in {"veto", "operator", "overview", "habits"}
+    }
+    assert recounted == wanted
