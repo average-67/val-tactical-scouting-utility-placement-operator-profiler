@@ -54,6 +54,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-09 | Junie | Junie | Complete remaining Air backend review fixes | Added synthetic regressions and fixes for reversed-kill Operator tracking, veto rates, hidden matchup totals, key collisions, rate-limit identity/eviction and demo credentials/layers; bumped `EXPORT_VERSION` to 15 | Kept, diff checked by Claude Code | `f7ef7b1`–`96c85c3` |
 | 2026-12-09 | bury7 | PyCharm HTTP client | Run the team requests with their response tests | `backend/http/team.http` against the served app database (export version 15): every response test passed | Kept | [screenshot](img/2026-12-09-pycharm-http-client.png) |
 | 2026-12-09 | bury7 | PyCharm debugger | Step into a live matchup request | Debugged `val-scout serve`, stopped in the matchup route (`api/routes/team.py:95`) before any stored answer loads, so the screenshot shows only the request (team, window, opponent) | Kept | [screenshot](img/2026-12-09-pycharm-debugger.png) |
+| 2026-12-10 | bury7 | Junie CLI (Junie Lite, read-only) | Fact-check `AI_SHOWCASE.md` and this file against the repository | Checked 108 claims with git, the file tree and the test suite; flagged wrong commit ranges, an overstated Qodana scope, the Junie Action secret gate, the error codes `errors.http` covers and the screenshot wording | Kept the corrections | `25f4f27` |
 
 ## Air review findings and their fixes
 
