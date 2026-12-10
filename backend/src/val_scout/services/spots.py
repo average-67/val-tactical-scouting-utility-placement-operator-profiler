@@ -78,22 +78,25 @@ def is_near(x: float | None, y: float | None, spot: Xy, radius: float) -> bool:
     return x is not None and y is not None and close((x, y), spot, radius)
 
 
-# Team and league hits use the same ability and radius rule, counted once per round.
+# Team and league hits use the same ability and radius rule, counted once per round; spots sit in
+# radius-sized squares, so each cast is checked against the nine squares around it only.
 def spot_hits(
     found: Iterable[Cast], spots: list[tuple[str, float, float]], radius: float
 ) -> set[tuple[int, str, int, str]]:
-    by_ability: dict[str | None, list[tuple[int, float, float]]] = defaultdict(list)
+    squares: dict[tuple[str | None, int, int], list[tuple[int, float, float]]] = defaultdict(list)
     for i, (ability, x, y) in enumerate(spots):
-        by_ability[ability].append((i, x, y))
+        squares[ability, math.floor(x / radius), math.floor(y / radius)].append((i, x, y))
     r2 = radius * radius
     out = set()
     for c in found:
-        here = by_ability.get(c.ability)
-        if here is None or c.x is None or c.y is None:
+        if c.x is None or c.y is None:
             continue
-        for i, x, y in here:
-            if (c.x - x) * (c.x - x) + (c.y - y) * (c.y - y) < r2:
-                out.add((i, c.game_id, c.round, c.team_id))
+        sx, sy = math.floor(c.x / radius), math.floor(c.y / radius)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for i, x, y in squares.get((c.ability, sx + dx, sy + dy), ()):
+                    if (c.x - x) * (c.x - x) + (c.y - y) * (c.y - y) < r2:
+                        out.add((i, c.game_id, c.round, c.team_id))
     return out
 
 
@@ -126,23 +129,27 @@ def candidates(found: Iterable[Cast], min_rounds: int = 3) -> list[dict]:
     return out
 
 
-# Hits outside the agent's played rounds do not count for either team or league.
+# Hits outside the agent's played rounds do not count for either team or league; each spot walks
+# its own hits, not the agent's whole base.
 def shares(
     agents: list[str], hits: set[tuple[int, str, int, str]], base: Iterable[Base]
 ) -> list[dict]:
-    by_agent: dict[str, list[tuple[str, int, str]]] = defaultdict(list)
+    played: dict[str, Counter[tuple[str, int, str]]] = defaultdict(Counter)
     for b in base:
-        by_agent[b.agent].append((b.game_id, b.round, b.team_id))
+        played[b.agent][b.game_id, b.round, b.team_id] += 1
+    by_spot: dict[int, list[tuple[str, int, str]]] = defaultdict(list)
+    for idx, game, rnd, team in hits:
+        by_spot[idx].append((game, rnd, team))
     out = []
     for idx, agent in enumerate(agents):
-        played = by_agent.get(agent, [])
-        hit = [r for r in played if (idx, *r) in hits]
+        rounds = played.get(agent, Counter())
+        hit = [r for r in by_spot.get(idx, ()) for _ in range(rounds.get(r, 0))]
         out.append(
             {
-                "rounds": {"x": len(hit), "n": len(played), "unit": "rounds"},
+                "rounds": {"x": len(hit), "n": rounds.total(), "unit": "rounds"},
                 "games": {
                     "x": len({(g, t) for g, _, t in hit}),
-                    "n": len({(g, t) for g, _, t in played}),
+                    "n": len({(g, t) for g, _, t in rounds}),
                     "unit": "maps",
                 },
                 "evidence": sorted((g, r) for g, r, _ in hit)[:EVIDENCE],

@@ -96,23 +96,20 @@ def run(build: Engine, out: Path) -> Manifest:
     os.close(fd)
     try:
         tmp.unlink()  # DuckDB creates its own database file.
+        # one build connection for the export and the claims check: the check reuses its counts
         with build.connect() as conn:
             try:
                 tables = _tables(conn)
+                counts = write(tables, tmp, app_schema.metadata, zstd=True)
+                app = connect(tmp, read_only=True)
+                try:
+                    issues = scan(app, Known.of(build))
+                    issues += claims.check(app, build, conn)
+                finally:
+                    app.dispose()
             finally:
                 for read in CACHED:
                     read.cache_clear()
-        counts = write(tables, tmp, app_schema.metadata, zstd=True)
-        app = connect(tmp, read_only=True)
-        try:
-            issues = scan(app, Known.of(build))
-            try:
-                issues += claims.check(app, build)
-            finally:
-                for read in CACHED:
-                    read.cache_clear()
-        finally:
-            app.dispose()
         if not issues:
             tmp.replace(out)
         return Manifest(answers=counts["answers"], rows=counts, issues=tuple(issues))
