@@ -24,10 +24,10 @@ The same layout as the League of Legends app; these files are the same text in b
 | `services/` | feature logic, `build(conn, team, window, ...)` per area; `rows.py`, `common.py`, `reference.py` | `dao`, `schemas`, `core` |
 | `schemas/` | Pydantic models per area, `enums.py` (every code a `StrEnum`), `base.py` (`Out`, `In`), `common.py`, `errors.py` | `core` |
 | `core/` | `evidence`, `order`, `floor`, `rules`, `windows`, `abilities`, `callouts`, `settings`, `errors` | nothing above it |
-| `export/` | app database writer (`build.py`, `keep.py`, `answers.py`, `counters.py`, `near.py`), one-game remainders `remainder.py`, leak scan `check.py`, claim check `claims.py` | build database, `services` |
+| `export/` | app database writer (`build.py`, `keep.py`, `answers.py`, `counters.py`, `near.py`), one-game remainders `remainder.py`, leak scan `check.py`, claim check `claims.py`, habit repeat tests `evaluation.py` | build database, `services` |
 | `api/` | `create_app`, `contract`, `cache`, `routes/` (`catalog`, `team`), `deps`, `policy`, `errors`, `vercel` | app database |
-| `jobs.py` | `ingest` and `export` entry points | all of the above |
-| `cli.py` | `ingest`, `export`, `serve`, `openapi` | `jobs` (lazily), `api` |
+| `jobs.py` | `ingest`, `export` and `evaluate` entry points; the evaluation cache beside the build database | all of the above |
+| `cli.py` | `ingest`, `export`, `evaluate`, `serve`, `openapi` | `jobs` (lazily), `api` |
 
 ## Rules
 
@@ -46,7 +46,7 @@ The same layout as the League of Legends app; these files are the same text in b
 - Comments are `#` lines above heavy logic only; no docstrings on obvious code (ruff `D` is off).
 - Exception: Pydantic models in `schemas/` (and `Rate`) carry a one-line class docstring and `Field(description=...)`; they are the API docs in `contract/openapi.json`.
 - After changing API models or routes, run `uv run val-scout openapi` to regenerate `contract/openapi.json`.
-- `val-scout ingest` writes sorted tables, the derived tables and an `ingest_report` table (also `ingest_report.json` beside the build database) and logs it. `ingest` and `export` live in `jobs.py`, which `cli.py` loads only when one of them runs; `serve` and `openapi` work without the `local` extra, which is uvicorn only (`tests/unit/test_cli_without_extra.py`). The CLI is `main(argv) -> int`: status goes to logging, a failed `openapi --check` returns 1.
+- `val-scout ingest` writes sorted tables, the derived tables and an `ingest_report` table (also `ingest_report.json` beside the build database) and logs it. `ingest`, `export` and `evaluate` live in `jobs.py`, which `cli.py` loads only when one of them runs; `serve` and `openapi` work without the `local` extra, which is uvicorn only (`tests/unit/test_cli_without_extra.py`). The CLI is `main(argv) -> int`: status goes to logging, a failed `openapi --check` returns 1.
 
 ### REST and API contract
 

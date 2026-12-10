@@ -14,7 +14,8 @@ from val_scout.schemas.enums import HabitKey, SpotHabit
 # 15: reversed-kill tracking, aligned veto rates, hidden matchup totals, unique keys
 # 16: window eligibility, distinct-game nearby casts, hidden timing stances, unique event keys
 # 17: meta window (latest patches until 5 maps) in filters and every windowed answer
-EXPORT_VERSION = 17
+# 18: habit notes computed by `val-scout evaluate`, one per habit and tested side
+EXPORT_VERSION = 18
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy
@@ -27,8 +28,8 @@ FORWARD = 0.05  # share of the spawn-to-spawn distance past the nearest site: a 
 # habits the repeat tests showed as history only: earlier games do not forecast later ones
 HISTORY_ONLY = frozenset({HabitKey.pistol})
 
-# Repeat test: spots in at least HABIT_GAMES maps and HABIT_SHARE of maps returned in 65% of later
-# maps vs 49% for other teams; under STANDARD_SHARE they matched at 19% vs 19%.
+# Repeat test (`val-scout evaluate`, docs/evaluation.md): spots in at least HABIT_GAMES maps and
+# HABIT_SHARE of maps return in later maps well above other teams; under STANDARD_SHARE, barely.
 HABIT_GAMES = 4
 HABIT_SHARE = 0.8
 STANDARD_SHARE = 0.4
