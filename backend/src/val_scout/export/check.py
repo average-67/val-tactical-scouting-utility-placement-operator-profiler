@@ -5,7 +5,7 @@
 import json
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -59,6 +59,7 @@ class Kept:
     windows: set[str]
     games: dict[tuple[str, str, str], int]  # kept maps per (team, map, window)
     player_maps: dict[tuple[str, str, str, str], int]  # (team, map or "", window, player)
+    catalog_teams: dict[str, tuple[int, int, int, int, bool]] = field(default_factory=dict)
 
     @classmethod
     def of(cls, conn: Connection) -> Kept:
@@ -69,7 +70,24 @@ class Kept:
             for mm in (m, ""):
                 played.setdefault((team, mm, w, player), set()).add(game)
         player_maps = {key: len(g) for key, g in played.items()}
-        return cls({k.window for k in found}, dict(games), player_maps)
+        team_games: dict[str, list[keep.KeptGame]] = {}
+        for game in keep.team_games(conn):
+            team_games.setdefault(game.team, []).append(game)
+        team_series: dict[str, list[bool | None]] = {}
+        for team, _, _, won, _ in keep.team_series(conn):
+            team_series.setdefault(team, []).append(won)
+        catalog_teams = {}
+        for team, team_found in team_games.items():
+            series = team_series.get(team, [])
+            hidden = one_game(len(series))
+            catalog_teams[team] = (
+                len(team_found),
+                sum(1 for game in team_found if game.won),
+                0 if hidden else len(series),
+                0 if hidden else sum(1 for won in series if won),
+                hidden,
+            )
+        return cls({k.window for k in found}, dict(games), player_maps, catalog_teams)
 
 
 @dataclass(frozen=True)
@@ -85,7 +103,13 @@ class Known:
                 handles = frozenset(r.player for r in keep.team_rosters(conn))
                 return cls(grid_ids(build), handles, Kept.of(conn))
             finally:
-                for read in (keep.windows, keep.team_rosters, rows.team_ids, rows.handles):
+                for read in (
+                    keep.windows,
+                    keep.team_games,
+                    keep.team_rosters,
+                    rows.team_ids,
+                    rows.handles,
+                ):
                     read.cache_clear()
 
 
@@ -173,6 +197,25 @@ def _counter(table: str, columns: dict[str, str], found: list[RowMapping]) -> It
     for c in CENTRES:
         if c in columns and not all(_centred(r[c]) for r in found):
             yield Finding(table, c, "fine_grid")
+
+
+def _catalog_windows(found: list[RowMapping], kept: Kept) -> Iterator[Finding]:
+    expected: Counter[tuple[str, str]] = Counter()
+    for (team, _, window), games in kept.games.items():
+        expected[team, window] += games
+    actual = {(r["team"], r["window"]): r["games"] for r in found}
+    if dict(expected) != actual:
+        yield Finding("catalog_windows", "games", "catalog_counts")
+
+
+def _catalog_teams(found: list[RowMapping], kept: Kept) -> Iterator[Finding]:
+    expected = {team: counts[:4] for team, counts in kept.catalog_teams.items()}
+    actual = {r["team"]: (r["maps"], r["wins"], r["series"], r["series_won"]) for r in found}
+    if expected != actual:
+        yield Finding("catalog_teams", "counts", "catalog_counts")
+    hidden = {team: counts[4] for team, counts in kept.catalog_teams.items()}
+    if hidden != {r["team"]: r["series_hidden"] for r in found}:
+        yield Finding("catalog_teams", "series_hidden", "catalog_hidden")
 
 
 class Units:
@@ -328,6 +371,8 @@ def _filter_sums(by_map: dict[str, object]) -> bool:
 
 def scan(app: Engine, known: Known = NOTHING) -> list[Finding]:
     dao = AppDao(app)
+    catalog_window_rows: list[RowMapping] = []
+    catalog_team_rows: list[RowMapping] = []
     out = [
         Finding(table, c, "forbidden_column")
         for table, columns in dao.types().items()
@@ -338,7 +383,10 @@ def scan(app: Engine, known: Known = NOTHING) -> list[Finding]:
         body = JSON_TABLES.get(table)
         out += _columns(table, types, found, known, body)
         if table == "catalog_windows":
+            catalog_window_rows = found
             out += window_remainders(found)
+        if table == "catalog_teams":
+            catalog_team_rows = found
         if table == "answers":
             out += _answers(found, known)
         elif body:
@@ -347,4 +395,7 @@ def scan(app: Engine, known: Known = NOTHING) -> list[Finding]:
                 out += payload(table, str(r[first]), json.loads(r[body]), known)
         else:
             out += _counter(table, types, found)
+    if known.kept:
+        out += list(_catalog_windows(catalog_window_rows, known.kept))
+        out += list(_catalog_teams(catalog_team_rows, known.kept))
     return out

@@ -1,11 +1,20 @@
 # The leak scan over a seeded app database: each rule catches its leak.
 
+from collections import Counter
 from typing import TYPE_CHECKING
 
 import pytest
 from sqlalchemy import insert, text
 
-from val_scout.dao.app_schema import answers, labels, metadata, outline
+from support import build_db
+from val_scout.dao.app_schema import (
+    answers,
+    catalog_teams,
+    catalog_windows,
+    labels,
+    metadata,
+    outline,
+)
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
 from val_scout.export.check import Kept, Known, scan
@@ -37,6 +46,59 @@ def rules(app: Engine) -> list[str]:
 
 def test_scan_of_an_empty_db_is_clean(tmp_app_db: Engine) -> None:
     assert scan(tmp_app_db) == []
+
+
+def test_catalog_window_counts_match_the_kept_units(tmp_app_db: Engine) -> None:
+    known = Known(set(), frozenset(), Kept({"all"}, {("alpha", "lotus", "all"): 2}, {}))
+    with tmp_app_db.begin() as db:
+        db.execute(insert(catalog_windows).values(team="alpha", window="all", games=3))
+
+    assert [(f.table, f.where, f.rule) for f in scan(tmp_app_db, known)] == [
+        ("catalog_windows", "games", "catalog_counts")
+    ]
+
+
+def test_catalog_team_counts_and_hidden_series_match_the_kept_units(
+    tmp_app_db: Engine, tmp_path: Path
+) -> None:
+    build = build_db.write(tmp_path / "build.duckdb")
+    try:
+        known = Known.of(build)
+    finally:
+        build.dispose()
+    assert known.kept is not None
+    window_counts: Counter[tuple[str, str]] = Counter()
+    for (team, _, window), games in known.kept.games.items():
+        window_counts[team, window] += games
+    with tmp_app_db.begin() as db:
+        db.execute(
+            insert(catalog_windows),
+            [
+                {"team": team, "window": window, "games": games}
+                for (team, window), games in window_counts.items()
+            ],
+        )
+        db.execute(
+            insert(catalog_teams).values(
+                team="tango",
+                name="Tango",
+                tag="T",
+                league="americas",
+                maps=3,
+                wins=2,
+                series=0,
+                series_won=0,
+                series_hidden=True,
+            )
+        )
+
+    catalog_findings = [
+        (f.table, f.where, f.rule) for f in scan(tmp_app_db, known) if f.table == "catalog_teams"
+    ]
+    assert catalog_findings == [
+        ("catalog_teams", "counts", "catalog_counts"),
+        ("catalog_teams", "series_hidden", "catalog_hidden"),
+    ]
 
 
 def test_scan_catches_one_game_group(tmp_app_db: Engine) -> None:
