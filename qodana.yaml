@@ -8,6 +8,13 @@ exclude:
   - name: PyInconsistentReturnsInspection
   - name: PyTypeHintsInspection
   - name: PyClassHasNoInitInspection
+  # tests reach into private helpers and fake protocols with plain methods on purpose
+  - name: PyProtectedMemberInspection
+    paths:
+      - backend/tests
+  - name: PyMethodMayBeStaticInspection
+    paths:
+      - backend/tests
   - name: All
     paths:
       - .agents
