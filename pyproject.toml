@@ -12,6 +12,8 @@ target-version = "py314"
 line-length = 100
 src = ["backend/src", "backend/tests"]
 force-exclude = true
+# vendored agent skills keep their upstream text and examples
+extend-exclude = [".agents"]
 
 [tool.ruff.lint]
 select = ["ALL"]

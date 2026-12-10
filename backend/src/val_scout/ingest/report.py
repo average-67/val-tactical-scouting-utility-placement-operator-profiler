@@ -21,6 +21,26 @@ def integrity(games: list[Row], rounds: list[Row]) -> tuple[int, int]:
     return len(games), bad
 
 
+# Game k must be the k-th veto pick or decider; an unplayed decider or missing game is no mismatch.
+# Series with a veto and no valid game are never parsed, so veto_only cannot occur here.
+def veto_status(games: list[Row], vetoes: list[Row]) -> dict[str, str]:
+    played: dict[str, dict[int, str]] = {}
+    for g in games:
+        played.setdefault(g["series_id"], {})[g["game_number"]] = g["map"]
+    picked: dict[str, list[str]] = {}
+    for v in sorted(vetoes, key=lambda v: (v["series_id"], v["seq"])):
+        if v["action"] != "ban":
+            picked.setdefault(v["series_id"], []).append(v["map"])
+    return {
+        s: "games_only"
+        if s not in picked
+        else "agree"
+        if all(picked[s][k - 1 : k] == [m] for k, m in maps.items())
+        else "differ"
+        for s, maps in played.items()
+    }
+
+
 class IngestReport:
     def __init__(self) -> None:
         self.counts: Counter[str] = Counter()
@@ -29,8 +49,16 @@ class IngestReport:
         self.counts["games:listed"] = len(listed)
         self.counts["games:kept"] = len(kept)
         self.counts["games:dropped_session_invalid"] = len(listed) - len(kept)
+        sessions: dict[str, set] = {}
+        for g in listed:
+            sessions.setdefault(g["series_id"], set()).add(g["session"])
+        self.counts["check:multi_session"] = sum(len(v) > 1 for v in sessions.values())
         self.counts["series:read"] = len({g["series_id"] for g in kept})
         self.counts["series:listed"] = len({g["series_id"] for g in listed})
+
+    def add_checks(self, games: list[Row], vetoes: list[Row]) -> None:
+        for status in veto_status(games, vetoes).values():
+            self.counts[f"check:veto_{status}"] += 1
 
     def add_series(self, stats: Counter) -> None:
         self.counts.update(stats)

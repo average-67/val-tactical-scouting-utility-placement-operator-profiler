@@ -262,6 +262,7 @@ def ingest(data: Path, db: Path, workers: int | None = None) -> IngestReport:
     tables = {name: ordered(rows, SORT[name]) for name, rows in {**meta, **parts}.items()}
     for name, build in DERIVED.items():
         tables[name] = build(tables)
+    report.add_checks(tables["games"], tables["vetoes"])
     report.add_tables(tables)
     tables["ingest_report"] = report.rows()
     build_store.write({name: table_rows(name, rows) for name, rows in tables.items()}, db)

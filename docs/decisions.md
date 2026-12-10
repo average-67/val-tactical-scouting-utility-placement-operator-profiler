@@ -82,3 +82,21 @@ Accepted 2026-12-10. Comps and map bans follow the patch, so those answers read 
 - The filters list the meta window as `patches-<first>-<last>` with its maps, and as `meta`; no meta window under 5 maps.
 - Players, veto, habits (whose comp figure drove the test; pistol and post-plant were not tested), matchup and sheet default to it; matchup and sheet fall back to the season when the opponent has no maps in the team's meta window. Overview, Operator, Operator timing, utility and spots keep the latest season.
 - Privacy: a patch range cuts across events, so the range widens by a patch until every team x map x event x season unit (an event without a year can span two seasons), and every player's maps in such a unit, is all in it, all out of it, or 2+ maps on each side. Then the meta window and any other window differ by 0 or 2+ maps in every unit, and no subtraction gives one map (section 4). The meta window is a fourth level of `services/rows.py` `windows`, so the kept-unit rules and the leak scan cover it as they cover the others.
+
+## 7. The sheet as a PDF: one route that returns a file
+
+Accepted 2026-12-10. Every other route returns values and the client words them; `GET /api/teams/{team}/sheet.pdf` returns a file.
+
+- Why: coaches print or send the pre-match brief, and paper is allowed at events. A PDF made by the client would repeat the sheet's rules (hidden values, `x/n` samples) in a second place; the backend writes it from the same `SheetOut`, so a value the sheet hides is hidden in the file and nothing is counted anew.
+- Same parameters, filters and errors as `/sheet` (the code is shared); the English words of the file are fixed, as in the app. Text only, no images; footer with Riot's notice and "Data: GRID".
+- fpdf2 is pure Python (with Pillow and fontTools wheels), so it runs on Vercel without system libraries. The core PDF fonts are Latin-1 only, so DejaVu Sans (free licence, `assets/DejaVu-LICENSE.txt`) is bundled; names outside Latin, Greek and Cyrillic are not drawn.
+- The answer cache stores JSON only, so the file is rebuilt per request.
+
+## 8. Data checks on every ingest
+
+`val-scout ingest` counts these in the ingest report (`check:` rows, also in `ingest_report.json`), as the League of Legends app does.
+
+- Veto against the maps played: `check:veto_<status>` per series with the maps of its valid games by `game_number` against the veto's picks and decider, game k against the k-th pick; an unplayed decider or a game missing from the data is no mismatch. On the 2025-26 feeds, 90 series have a veto and all 90 agree; 727 have none. Statuses: `agree`, `differ`, `games_only` (valid games, no veto). A series with a veto and no valid game is never read, so there is no `veto_only`.
+- Sessions: `check:multi_session` counts series whose games span more than one `session` in `meta/games.csv`. Only `session_valid` games are read.
+- Rolled-back games: a `series-!started-game` event drops the game's rounds, kills, plants and loadouts, and `check:rolled_back` counts it (`reverted:series-!started-game` counts the reversal events).
+- Counts on the 2025-26 feeds: 2 multi-session series and 3 rolled-back games dropped.
