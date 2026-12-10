@@ -52,13 +52,13 @@ def _slugs(conn: Connection) -> dict[str, str]:
 # each kept team-game once per window it falls in
 @cache
 def windows(conn: Connection) -> list[Kept]:
-    k, slugs = rows.kept(), _slugs(conn)
+    k, slugs = rows.kept(conn), _slugs(conn)
     query = select(k.c.team_id, k.c.game_id, k.c.map, k.c.window, k.c.label, k.c.kind)
     return [Kept(slugs[t], g, m, w, lb, kind) for t, g, m, w, lb, kind in conn.execute(query)]
 
 
 def window_membership(conn: Connection) -> list[tuple[str, str, str, str, str]]:
-    w, k, slugs = rows.windows(), rows.kept(), _slugs(conn)
+    w, k, slugs = rows.windows(conn), rows.kept(conn), _slugs(conn)
     all_units = (
         select(k.c.team_id, k.c.game_id, k.c.map).where(k.c.window == ALL).distinct().subquery()
     )
@@ -76,7 +76,7 @@ def window_membership(conn: Connection) -> list[tuple[str, str, str, str, str]]:
 # each kept team-game once
 @cache
 def team_games(conn: Connection) -> list[KeptGame]:
-    u, gt, slugs = rows.units(), game_team.c, _slugs(conn)
+    u, gt, slugs = rows.units(conn), game_team.c, _slugs(conn)
     query = select(gt.team_id, gt.game_id, gt.series_id, gt.team_name, gt.started_at, gt.won)
     query = query.join_from(
         game_team, u, and_(gt.game_id == u.c.game_id, gt.team_id == u.c.team_id)
@@ -86,7 +86,7 @@ def team_games(conn: Connection) -> list[KeptGame]:
 
 # the series rows of the series a team has a kept game in: (team, started_at, series, won, event)
 def team_series(conn: Connection) -> list[tuple[str, datetime | None, str, bool | None, str]]:
-    u, st, slugs = rows.units(), series_team.c, _slugs(conn)
+    u, st, slugs = rows.units(conn), series_team.c, _slugs(conn)
     pairs = select(u.c.series_id, u.c.team_id).distinct().subquery()
     query = select(st.team_id, st.started_at, st.series_id, st.won, st.event).join_from(
         series_team, pairs, and_(st.series_id == pairs.c.series_id, st.team_id == pairs.c.team_id)
@@ -96,7 +96,7 @@ def team_series(conn: Connection) -> list[tuple[str, datetime | None, str, bool 
 
 @cache
 def team_rosters(conn: Connection) -> list[KeptRoster]:
-    u, r, slugs, names = rows.units(), rosters.c, _slugs(conn), rows.handles(conn)
+    u, r, slugs, names = rows.units(conn), rosters.c, _slugs(conn), rows.handles(conn)
     query = select(r.team_id, r.game_id, u.c.map, r.player_id, r.character_name).join_from(
         rosters, u, and_(r.game_id == u.c.game_id, r.team_id == u.c.team_id)
     )
@@ -109,7 +109,7 @@ def team_rosters(conn: Connection) -> list[KeptRoster]:
 # Each player's (team, game, map, window) in kept units where the player meets `MIN_GAMES`: the
 # only source of player rows.
 def kept_players(conn: Connection) -> list[tuple[str, str, str, str, str]]:
-    k, lo, slugs, names = rows.kept(), loadouts.c, _slugs(conn), rows.handles(conn)
+    k, lo, slugs, names = rows.kept(conn), loadouts.c, _slugs(conn), rows.handles(conn)
     query = (
         select(k.c.team_id, k.c.game_id, k.c.map, k.c.window, lo.player_id)
         .distinct()

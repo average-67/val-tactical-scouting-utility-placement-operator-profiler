@@ -133,6 +133,10 @@ class Known:
                     keep.windows,
                     keep.team_games,
                     keep.team_rosters,
+                    rows.event_keys,
+                    rows.windows,
+                    rows.kept,
+                    rows.units,
                     rows.team_ids,
                     rows.handles,
                 ):

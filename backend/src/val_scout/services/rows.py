@@ -6,7 +6,7 @@ import re
 from functools import cache
 from typing import TYPE_CHECKING
 
-from sqlalchemy import String, cast, func, literal, select, union_all
+from sqlalchemy import String, and_, case, cast, func, literal, select, union_all
 
 from val_scout.core.floor import MIN_GAMES
 from val_scout.core.windows import ALL
@@ -31,14 +31,49 @@ def _slug(event: ColumnElement) -> ColumnElement:
     return func.trim(func.regexp_replace(func.lower(event), "[^a-z0-9]+", "-", "g"), "-")
 
 
-def windows() -> Subquery:
+@cache
+def event_keys(conn: Connection) -> dict[tuple[str, str | None], str]:
+    gt = game_team.c
+    season = _season(gt.event, gt.started_at)
+    found = conn.execute(select(gt.team_id, gt.event, season).distinct())
+    events: dict[str, set[str | None]] = {}
+    reserved: dict[str, set[str]] = {}
+    for team, event, year in found:
+        events.setdefault(team, set()).add(event)
+        if year is not None:
+            reserved.setdefault(team, set()).add(year)
+    keys = {}
+    for team, names in events.items():
+        used = {ALL, *reserved.get(team, set())}
+        for event in sorted(names, key=lambda name: (name is not None, name or "")):
+            base = slug(event or "")
+            key, suffix = base, 2
+            while key in used:
+                key = f"{base}-{suffix}"
+                suffix += 1
+            keys[team, event] = key
+            used.add(key)
+    return keys
+
+
+def _event_key(conn: Connection, team: ColumnElement, event: ColumnElement) -> ColumnElement:
+    keys = event_keys(conn)
+    whens = [
+        (and_(team == t, event.is_(None) if name is None else event == name), key)
+        for (t, name), key in sorted(keys.items(), key=lambda item: (item[0][0], item[0][1] or ""))
+    ]
+    return case(*whens, else_=_slug(event)) if whens else _slug(event)
+
+
+@cache
+def windows(conn: Connection) -> Subquery:
     gt = game_team.c
     cols = [gt[c] for c in UNIT]
     season = _season(gt.event, gt.started_at)
     levels = (
         (literal(ALL), literal("All games"), literal("all")),
         (season, season, literal("season")),
-        (_slug(gt.event), gt.event, literal("event")),
+        (_event_key(conn, gt.team_id, gt.event), gt.event, literal("event")),
     )
     return union_all(
         *(
@@ -54,16 +89,18 @@ def windows() -> Subquery:
     ).subquery("windows")
 
 
-def kept() -> Subquery:
-    w = windows()
+@cache
+def kept(conn: Connection) -> Subquery:
+    w = windows(conn)
     cols = (*UNIT, "started_at", "window", "label", "kind")
     n = func.count().over(partition_by=(w.c.team_id, w.c.map, w.c.window)).label("n")
     inner = select(*(w.c[c] for c in cols), n).subquery()
     return select(*(inner.c[c] for c in cols)).where(inner.c.n >= MIN_GAMES).subquery("kept")
 
 
-def units() -> Subquery:
-    k = kept()
+@cache
+def units(conn: Connection) -> Subquery:
+    k = kept(conn)
     return (
         select(*(k.c[c] for c in UNIT), k.c.started_at).where(k.c.window == ALL).subquery("units")
     )

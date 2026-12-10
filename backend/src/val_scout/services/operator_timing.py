@@ -19,8 +19,8 @@ WINDOWS = ((0, 20), (20, 40), (40, 60), (60, ROUND_SECONDS))
 type Key = tuple[str, str, str]  # (team, window, map)
 
 
-def _positions(*cols: object) -> Select:
-    k, sp, tr = rows.kept(), sniper_positions.c, team_round.c
+def _positions(conn: Connection, *cols: object) -> Select:
+    k, sp, tr = rows.kept(conn), sniper_positions.c, team_round.c
     return (
         select(k.c.team_id, k.c.window, k.c.map, *cols)
         .join_from(sniper_positions, k, and_(sp.game_id == k.c.game_id, sp.team_id == k.c.team_id))
@@ -35,11 +35,11 @@ def _positions(*cols: object) -> Select:
 @cache
 def holder_cells(conn: Connection) -> dict[Key, list[tuple[int, str, int]]]:
     sp, tr, b = sniper_positions.c, team_round.c, maps.box_table(conn)
-    k = rows.kept()
+    k = rows.kept(conn)
     at = maps.cell(sp.x, sp.y, b).label("cell")
     n = func.count().label("n")
     query = (
-        _positions(at, tr.side, n)
+        _positions(conn, at, tr.side, n)
         .join(b, b.c.map == k.c.map)
         .where(maps.inside(sp.x, sp.y, b), tr.side.in_(maps.SIDES))
         .group_by(k.c.team_id, k.c.window, k.c.map, at, tr.side)
@@ -70,7 +70,7 @@ def _forward(m: str, conn: Connection, x: float, y: float) -> bool | None:
 @cache
 def stances(conn: Connection) -> dict[Key, dict[int, tuple[int, int]]]:
     sp, tr = sniper_positions.c, team_round.c
-    query = _positions(sp.game_id, sp.round, sp.t, sp.x, sp.y).where(
+    query = _positions(conn, sp.game_id, sp.round, sp.t, sp.x, sp.y).where(
         tr.side == "defender", sp.t >= 0, sp.x.is_not(None)
     )
     rounds: dict[tuple, bool] = {}

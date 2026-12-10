@@ -29,7 +29,7 @@ class Pools:
 
 @cache
 def pools(conn: Connection) -> dict[tuple[str, str], Pools]:
-    k, lo = rows.kept(), loadouts.c
+    k, lo = rows.kept(conn), loadouts.c
     played = (
         select(lo.game_id, lo.team_id, lo.player_id, lo.agent, k.c.map, k.c.window)
         .distinct()

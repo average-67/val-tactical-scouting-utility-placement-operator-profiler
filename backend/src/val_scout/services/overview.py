@@ -30,7 +30,7 @@ def _pair(won_played: list) -> tuple[int, int]:
 @cache
 def records(conn: Connection) -> dict[tuple[str, str], Record]:
     out: dict[tuple[str, str], Record] = defaultdict(Record)
-    k = rows.kept()
+    k = rows.kept(conn)
     keys = (k.c.team_id, k.c.window, k.c.map)
     query = select(*keys, func.sum(cast(k.c.won, Integer)), func.count()).group_by(*keys)
     for team, window, m, *won_played in conn.execute(query):

@@ -39,8 +39,8 @@ def _count(cond: ColumnElement[bool]) -> ColumnElement[int]:
 
 
 class Rounds:
-    def __init__(self) -> None:
-        self.k = rows.kept()
+    def __init__(self, conn: Connection) -> None:
+        self.k = rows.kept(conn)
         tr = team_round.c
         self.keys = (self.k.c.team_id, self.k.c.window, self.k.c.map, tr.side, self.k.c.game_id)
         self.base = team_round.join(
@@ -130,7 +130,7 @@ def _pistol(r: Rounds) -> Select:
 @cache
 def counts(conn: Connection) -> Counts:
     out: Counts = defaultdict(Counter)
-    r = Rounds()
+    r = Rounds(conn)
     _read(conn, _pace(r), out, (HabitKey.pace,))
     _read(conn, _trade(r), out, (HabitKey.trade,))
     _read(conn, _operator(r), out, (HabitKey.operator,))

@@ -68,7 +68,7 @@ def sites(points: list[Point], k: int, steps: int = 50) -> tuple[list[Point], li
 # This outline box defines the 0..1 frame of every map layer.
 @cache
 def boxes(conn: Connection) -> dict[str, Box]:
-    u, a, k = rows.units(), abilities.c, kills.c
+    u, a, k = rows.units(conn), abilities.c, kills.c
     kept = select(u.c.game_id, u.c.map).distinct().subquery("kept_games")
     points = union_all(
         select(u.c.map, a.x, a.y).join_from(
@@ -121,7 +121,7 @@ def cell_of(x: float, y: float, box: Box) -> int:
 def counted_landmarks(
     conn: Connection, map_name: str
 ) -> tuple[dict[str, tuple[float, float, int]], list[tuple[float, float, int]]]:
-    u, a, p = rows.units(), abilities.c, plants.c
+    u, a, p = rows.units(conn), abilities.c, plants.c
     spawn = (
         select(a.side, func.median(a.x), func.median(a.y), func.count())
         .join_from(abilities, u, and_(a.game_id == u.c.game_id, a.team_id == u.c.team_id))
@@ -150,7 +150,7 @@ def landmarks(conn: Connection, map_name: str) -> tuple[dict[str, Point], list[P
 
 # Bin positions using the unrounded outline box.
 def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
-    u, a, k = rows.units(), abilities.c, kills.c
+    u, a, k = rows.units(conn), abilities.c, kills.c
     kept = select(u.c.game_id, u.c.map).distinct().subquery("kept_games")
     points = union_all(
         select(a.x, a.y)
@@ -201,7 +201,7 @@ def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
 # Only cells meeting the privacy floor are included.
 @cache
 def cast_cells(conn: Connection) -> dict[tuple[str, str, str], list[tuple[int, str, str, int]]]:
-    k, c, b = rows.kept(), casts.c, box_table(conn)
+    k, c, b = rows.kept(conn), casts.c, box_table(conn)
     at = cell(c.x, c.y, b).label("cell")
     n = func.count().label("n")
     query = (

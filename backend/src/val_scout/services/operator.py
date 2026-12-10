@@ -28,7 +28,7 @@ def _count(cond: ColumnElement[bool]) -> ColumnElement[int]:
 
 @cache
 def held_rounds(conn: Connection) -> dict[Key, list[tuple]]:
-    k, tr = rows.kept(), team_round.c
+    k, tr = rows.kept(conn), team_round.c
     held = tr.operators > 0
     keys = (k.c.team_id, k.c.window, k.c.map, tr.side, tr.buy)
     query = (
@@ -44,7 +44,7 @@ def held_rounds(conn: Connection) -> dict[Key, list[tuple]]:
 
 @cache
 def maps_played(conn: Connection) -> dict[Key, Counter[str]]:
-    k = rows.kept()
+    k = rows.kept(conn)
     query = select(k.c.team_id, k.c.window, k.c.map, func.count()).group_by(
         k.c.team_id, k.c.window, k.c.map
     )
@@ -56,7 +56,7 @@ def maps_played(conn: Connection) -> dict[Key, Counter[str]]:
 
 @cache
 def holders(conn: Connection) -> dict[Key, tuple[Counter[str], Counter[int]]]:
-    k, lo = rows.kept(), loadouts.c
+    k, lo = rows.kept(conn), loadouts.c
     keys = (k.c.team_id, k.c.window, lo.game_id, lo.player_id)
     query = (
         select(*keys, func.count())
@@ -78,7 +78,7 @@ def holders(conn: Connection) -> dict[Key, tuple[Counter[str], Counter[int]]]:
 # A duel is the round's first kill with a holder as killer or victim.
 @cache
 def openings(conn: Connection) -> dict[Key, Counter[str]]:
-    k, lo, kl = rows.kept(), loadouts.c, kills.c
+    k, lo, kl = rows.kept(conn), loadouts.c, kills.c
     order = func.row_number().over(
         partition_by=(kl.game_id, kl.round), order_by=(kl.t, kl.killer_id, kl.victim_id)
     )

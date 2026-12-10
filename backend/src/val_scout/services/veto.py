@@ -23,7 +23,7 @@ type Steps = list[tuple[str | None, str, str]]
 
 @cache
 def series(conn: Connection) -> dict[tuple[str, str], list[Steps]]:
-    k, st, v = rows.kept(), series_team.c, vetoes.c
+    k, st, v = rows.kept(conn), series_team.c, vetoes.c
     on = and_(st.series_id == k.c.series_id, st.team_id == k.c.team_id)
     query = (
         select(k.c.team_id, k.c.window, st.series_id)

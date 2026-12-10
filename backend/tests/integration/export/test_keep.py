@@ -77,6 +77,43 @@ def test_windows_are_all_the_season_and_the_event(tmp_path: Path) -> None:
     }
 
 
+def test_colliding_event_slugs_get_unique_keys_per_team(tmp_path: Path) -> None:
+    at = datetime(2025, 6, 1, tzinfo=UTC)
+    events = {"a": "Cup A", "b": "Cup-A", "c": "2025"}
+    rows = {
+        "game_team": [
+            {
+                "game_id": f"{e}{i}",
+                "team_id": "1",
+                "team_name": "T",
+                "map": "lotus",
+                "event": event,
+            }
+            | {"started_at": at}
+            for e, event in events.items()
+            for i in (1, 2)
+        ]
+    }
+    engine = build_db.write(tmp_path / "build.duckdb", rows)
+    try:
+        with engine.connect() as conn:
+            found = keep.windows(conn)
+    finally:
+        engine.dispose()
+        keep.windows.cache_clear()
+
+    event_rows = [row for row in found if row.kind == "event"]
+    assert {(row.game, row.window, row.label) for row in event_rows} == {
+        ("a1", "cup-a", events["a"]),
+        ("a2", "cup-a", events["a"]),
+        ("b1", "cup-a-2", events["b"]),
+        ("b2", "cup-a-2", events["b"]),
+        ("c1", "2025-2", events["c"]),
+        ("c2", "2025-2", events["c"]),
+    }
+    assert len({(row.team, row.game, row.window) for row in found}) == len(found)
+
+
 # excluded-only maps have no published outline cells
 def test_outlines_skip_maps_without_kept_units(
     shared_db3: Path, monkeypatch: pytest.MonkeyPatch

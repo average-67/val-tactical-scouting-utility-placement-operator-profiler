@@ -214,7 +214,7 @@ class Place(NamedTuple):
 
 @lru_cache(maxsize=1)
 def place(conn: Connection, window: str, map_name: str) -> Place:
-    k, c, lo, tr = rows.kept(), casts.c, loadouts.c, team_round.c
+    k, c, lo, tr = rows.kept(conn), casts.c, loadouts.c, team_round.c
     here = (k.c.window == window, k.c.map == map_name)
     cols = (c.game_id, c.round, c.t, c.player_id, c.side, c.ability, c.x, c.y, c.agent, c.slot)
     query = (
