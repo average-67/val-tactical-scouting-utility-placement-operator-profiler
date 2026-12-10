@@ -1818,7 +1818,7 @@
           },
           "team_verdict": {
             "$ref": "#/components/schemas/VetoVerdict",
-            "description": "too_few or no_data: no step for that team."
+            "description": "Follows the first-ban step: habit (meta window) or history; too_few: no first ban reached 2 series; no_data: no stored veto, no step for that team."
           }
         },
         "required": [
@@ -1857,7 +1857,7 @@
                 "type": "null"
               }
             ],
-            "description": "Null with `map`. x = series with that first ban or pick (decider: both teams' series with it left over); n = the vetoed series behind it."
+            "description": "Null with `map`. x = series with that first ban or pick (decider: the series it was left over, counted for the one team with the most); n = that team's vetoed series."
           },
           "step": {
             "description": "Place in the order, from 1.",

@@ -1,16 +1,23 @@
 # A plan is history from the two stored veto answers: no forecast, no count made here.
 
-from val_scout.core.evidence import Rate
-from val_scout.schemas.enums import Unit, VetoAction, VetoVerdict, VetoWho
+from typing import TYPE_CHECKING
+
+from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho
 from val_scout.schemas.veto import VetoOut, VetoPlanOut, VetoStep
+
+if TYPE_CHECKING:
+    from val_scout.core.evidence import Rate
 
 DECIDER_LEAST = 2  # series with a map left over before it is named
 
 
-def verdict(veto: VetoOut | None) -> VetoVerdict:
+# follows the first-ban step: the part that was tested; a plan with no first ban is thin
+def verdict(veto: VetoOut | None, *, meta: bool) -> VetoVerdict:
     if veto is None:
         return VetoVerdict.no_data
-    return VetoVerdict.too_few if veto.thin else VetoVerdict.habit
+    if _next(veto, VetoAction.ban, set()) is None:
+        return VetoVerdict.too_few
+    return VetoVerdict.habit if meta else VetoVerdict.history
 
 
 # the most frequent map of this action not used in an earlier step, 2+ series (the `usual` bar)
@@ -24,23 +31,23 @@ def _next(veto: VetoOut | None, action: VetoAction, used: set[str]) -> tuple[str
     return shown[0] if shown else None
 
 
+# shortcut: the stored answers carry no series ids, so the two teams' deciders cannot be merged
+# without counting their series against each other twice; the map with the most series for one
+# team gives its own x/n. Merge by series id when the answers hold them.
 def _decider(
     team: VetoOut | None, opponent: VetoOut | None, used: set[str]
 ) -> tuple[str, Rate] | None:
-    x: dict[str, int] = {}
-    for veto in (team, opponent):
-        for m in veto.maps if veto else []:
-            if m.map not in used and not m.decider.hidden:
-                x[m.map] = x.get(m.map, 0) + m.decider.x
-    if not x:
-        return None
-    best = min(x, key=lambda m: (-x[m], m))
-    total = sum(m.decider.n for v in (team, opponent) if v for m in v.maps[:1])
-    return (best, Rate(x=x[best], n=total, unit=Unit.series)) if x[best] >= DECIDER_LEAST else None
+    found = [
+        (m.map, m.decider)
+        for veto in (team, opponent)
+        for m in (veto.maps if veto else [])
+        if m.map not in used and not m.decider.hidden and m.decider.x >= DECIDER_LEAST
+    ]
+    return min(found, key=lambda p: (-p[1].x, p[0])) if found else None
 
 
 def compose(team: VetoOut | None, opponent: VetoOut | None, *, meta: bool) -> VetoPlanOut:
-    tv, ov = verdict(team), verdict(opponent)
+    tv, ov = verdict(team, meta=meta), verdict(opponent, meta=meta)
     ban = VetoVerdict.habit if meta else VetoVerdict.history
     wanted = [
         (VetoWho.team, VetoAction.ban, team, tv, ban),
@@ -50,7 +57,7 @@ def compose(team: VetoOut | None, opponent: VetoOut | None, *, meta: bool) -> Ve
     ]
     order: list[VetoStep] = []
     for who, action, veto, state, shown in wanted:
-        if state in {VetoVerdict.too_few, VetoVerdict.no_data}:
+        if state == VetoVerdict.no_data:
             continue
         found = _next(veto, action, {s.map for s in order if s.map})
         order.append(

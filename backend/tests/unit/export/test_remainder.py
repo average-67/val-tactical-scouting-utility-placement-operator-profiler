@@ -161,13 +161,28 @@ def veto_body(*maps: dict[str, Any]) -> dict[str, Any]:
 def test_veto_deciders_leave_no_one_series_by_subtraction() -> None:
     # 5 series, deciders 2 + 2: the fifth is left alone, so a published part must go
     body = veto_body(vmap("a", first=3, decider=2), vmap("b", first=2, decider=2))
-    assert [one_game_left(r) for r in inside("veto", body)] == [False, True]
+    assert {r.name: one_game_left(r) for r in inside("veto", body)} == {
+        "first_bans": False,
+        "picks": False,
+        "decider": True,
+    }
     done = _settle_veto_body(body)
     assert all(not one_game_left(r) for r in inside("veto", done))
     assert sum(m["decider"]["hidden"] for m in done["maps"]) == 1
     assert [m["decider"]["x"] for m in done["maps"]] == [0, 2] or [
         m["decider"]["x"] for m in done["maps"]
     ] == [2, 0]
+
+
+def test_veto_picks_leave_no_one_series_by_subtraction() -> None:
+    # 5 series, picks 2 + 2 (one series ended with no recorded pick)
+    maps = [vmap("a", first=0, decider=0), vmap("b", first=0, decider=0)]
+    for m in maps:
+        m["picks"] = rate(5, x=2, unit="series")
+    body = veto_body(*maps)
+    assert {r.name: one_game_left(r) for r in inside("veto", body)}["picks"]
+    done = _settle_veto_body(body)
+    assert sum(m["picks"]["hidden"] for m in done["maps"]) == 1
 
 
 def test_veto_with_no_remainder_is_left_alone() -> None:

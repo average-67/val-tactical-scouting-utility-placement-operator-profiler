@@ -48,7 +48,9 @@ def test_order_follows_the_best_of_three_rules() -> None:
     ]
     assert [s.step for s in out.order] == [1, 2, 3, 4, 5]
     assert out.order[0].rate == r(3, 6)
-    assert out.order[-1].rate == r(3, 12)  # both teams' deciders
+    # one team's own rate: the stored answers carry no series ids to merge the two without
+    # counting their series against each other twice
+    assert out.order[-1].rate == r(2, 6)
     # only the return of a first ban was tested: picks and the decider stay history
     assert [s.verdict for s in out.order] == [
         VetoVerdict.habit,
@@ -68,7 +70,10 @@ def test_too_few_vetoes_gives_no_step_for_that_team() -> None:
     thin = answer([vmap("bind", 1, 0, 1, n=3)], [])
     out = veto_plan.compose(thin, THEIRS, meta=True)
     assert out.team_verdict == VetoVerdict.too_few
-    assert [(s.who, s.verdict) for s in out.order if s.who == VetoWho.team] == []
+    assert [(s.who, s.map, s.verdict) for s in out.order if s.who == VetoWho.team] == [
+        (VetoWho.team, None, VetoVerdict.too_few),
+        (VetoWho.team, None, VetoVerdict.too_few),
+    ]
     assert veto_plan.compose(None, THEIRS, meta=True).team_verdict == VetoVerdict.no_data
 
 
@@ -99,3 +104,25 @@ def test_no_map_left_with_data_is_a_too_few_step() -> None:
         None,
         VetoVerdict.too_few,
     )
+
+
+def test_verdict_follows_the_first_ban_step() -> None:
+    picks_only = answer(
+        [vmap("lotus", 0, 3)], [VetoUsual(action=VetoAction.pick, map="lotus", rate=r(3, 6))]
+    )
+    out = veto_plan.compose(picks_only, THEIRS, meta=True)
+    assert out.team_verdict == VetoVerdict.too_few  # no first ban reached 2 series
+    assert [(s.action, s.verdict) for s in out.order if s.who == VetoWho.team] == [
+        (VetoAction.ban, VetoVerdict.too_few),
+        (VetoAction.pick, VetoVerdict.history),
+    ]
+    assert veto_plan.compose(MINE, THEIRS, meta=True).team_verdict == VetoVerdict.habit
+    assert veto_plan.compose(MINE, THEIRS, meta=False).team_verdict == VetoVerdict.history
+
+
+def test_a_decider_of_the_same_series_is_not_counted_twice() -> None:
+    both = answer(
+        [vmap("split", decider=4, n=4)], [VetoUsual(action=VetoAction.ban, map="x", rate=r(2, 4))]
+    )
+    step = veto_plan.compose(both, both, meta=True).order[-1]
+    assert step.rate == r(4, 4)  # not 8/8

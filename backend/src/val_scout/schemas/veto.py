@@ -74,8 +74,9 @@ class VetoStep(Out):
     )
     rate: Rate | None = Field(
         default=None,
-        description="Null with `map`. x = series with that first ban or pick (decider: both "
-        "teams' series with it left over); n = the vetoed series behind it.",
+        description="Null with `map`. x = series with that first ban or pick (decider: the "
+        "series it was left over, counted for the one team with the most); n = that team's "
+        "vetoed series.",
     )
     verdict: VetoVerdict = Field(
         description="habit for a first ban in the meta window, else history."
@@ -85,7 +86,10 @@ class VetoStep(Out):
 class VetoPlanOut(Out):
     """A suggested veto order for the team against the opponent, history first."""
 
-    team_verdict: VetoVerdict = Field(description="too_few or no_data: no step for that team.")
+    team_verdict: VetoVerdict = Field(
+        description="Follows the first-ban step: habit (meta window) or history; too_few: no first "
+        "ban reached 2 series; no_data: no stored veto, no step for that team."
+    )
     opponent_verdict: VetoVerdict = Field(description="As `team_verdict`, for the opponent.")
     order: list[VetoStep] = Field(
         description="Best-of-three order with `team` banning first: its ban, the opponent's ban, "

@@ -78,13 +78,17 @@ def inside(feature: str, body: Json) -> list[Relation]:
     return []
 
 
+# the veto fields that cannot sum over n: one first ban, one pick and one decider a series
+VETO_PARTS = ("first_bans", "picks", "decider")
+
+
 # series left after the first bans (or deciders) of every map: the parts are counted by x
 def _veto_relations(body: Json) -> list[Relation]:
     found = [m for m in body["maps"] if not m["bans"]["hidden"]]
     total = found[0]["bans"]["n"] if found else 0
     return [
         Relation(field, total, [{"n": m[field]["x"]} for m in found if not m[field]["hidden"]])
-        for field in ("first_bans", "decider")
+        for field in VETO_PARTS
         if total
     ]
 
