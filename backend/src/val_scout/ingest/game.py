@@ -168,6 +168,7 @@ class FeedReader:
             self.stats["unmatched:series-!started-game"] += 1
             return
         self.voids.append((game, min(starts), at))
+        self.stats["check:rolled_back"] += 1
         self._drop(lambda g, _: g == game)
         if self.current is not None and self.current.game_id == game:
             self.current = None

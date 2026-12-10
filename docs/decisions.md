@@ -80,3 +80,12 @@ Accepted 2026-12-10. Comps and map bans follow the patch, so those answers read 
 - The filters list the meta window as `patches-<first>-<last>` with its maps, and as `meta`; no meta window under 5 maps.
 - Players, veto, habits (whose comp figure drove the test; pistol and post-plant were not tested), matchup and sheet default to it; matchup and sheet fall back to the season when the opponent has no maps in the team's meta window. Overview, Operator, Operator timing, utility and spots keep the latest season.
 - Privacy: a patch range cuts across events, so the range widens by a patch until every team x map x event x season unit (an event without a year can span two seasons), and every player's maps in such a unit, is all in it, all out of it, or 2+ maps on each side. Then the meta window and any other window differ by 0 or 2+ maps in every unit, and no subtraction gives one map (section 4). The meta window is a fourth level of `services/rows.py` `windows`, so the kept-unit rules and the leak scan cover it as they cover the others.
+
+## 7. Data checks on every ingest
+
+`val-scout ingest` counts these in the ingest report (`check:` rows, also in `ingest_report.json`), as the League of Legends app does.
+
+- Veto against the maps played: `check:veto_<status>` per series with the maps of its valid games by `game_number` against the veto's picks and decider in order; an unplayed decider is no mismatch. On the 2025-26 feeds, 90 series have a veto and all 90 agree; 727 have none. Statuses: `agree`, `differ`, `veto_only` (a veto, no valid game), `games_only` (valid games, no veto).
+- Sessions: `check:multi_session` counts series whose games span more than one `session` in `meta/games.csv`. Only `session_valid` games are read.
+- Rolled-back games: a `series-!started-game` event drops the game's rounds, kills, plants and loadouts, and `check:rolled_back` counts it (`reverted:series-!started-game` counts the reversal events).
+- Counts on the 2025-26 feeds: 2 multi-session series and 3 rolled-back games dropped.

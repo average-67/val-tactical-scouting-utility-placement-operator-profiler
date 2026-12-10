@@ -44,6 +44,7 @@ def test_ingest_report_is_stored(db2: Path) -> None:
         engine.dispose()
     assert report["games:kept"] == 2
     assert report["games:dropped_session_invalid"] == 0
+    assert report["check:multi_session"] == 0
     assert report["rounds"] == 2
     assert report["rounds:no_winner"] == 0
     assert report["operator:held"] == 2

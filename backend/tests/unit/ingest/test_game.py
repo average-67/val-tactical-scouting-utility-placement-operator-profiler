@@ -232,6 +232,7 @@ def test_reversed_game_start_drops_the_game(tmp_path: Path) -> None:
     assert not rows.kills
     assert not rows.loadouts
     assert rows.stats["reverted:series-!started-game"] == 1
+    assert rows.stats["check:rolled_back"] == 1
 
 
 def test_stats_count_rounds_without_a_winner(tmp_path: Path) -> None:
