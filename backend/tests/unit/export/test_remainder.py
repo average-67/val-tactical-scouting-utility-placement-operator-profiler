@@ -15,6 +15,7 @@ from val_scout.export.remainder import (
 from val_scout.schemas.enums import HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.schemas.overview import MapRecord, OverviewOut
+from val_scout.schemas.veto import VetoOut
 
 
 def rate(n: int, *, x: int = 0, unit: str = "maps") -> dict[str, Any]:
@@ -138,3 +139,46 @@ def test_every_rate_over_one_is_hidden_whatever_its_unit() -> None:
     assert out["a"][0]["hidden"]
     assert (out["a"][0]["x"], out["a"][0]["n"], out["a"][0]["unit"]) == (0, 0, "casts")
     assert out["b"] == rate(2)
+
+
+def vmap(name: str, *, first: int, decider: int, n: int = 5) -> dict[str, Any]:
+    def rs(x: int) -> dict[str, Any]:
+        return rate(n, x=x, unit="series")
+
+    return {
+        "map": name,
+        "bans": rs(0),
+        "picks": rs(0),
+        "first_bans": rs(first),
+        "decider": rs(decider),
+    }
+
+
+def veto_body(*maps: dict[str, Any]) -> dict[str, Any]:
+    return {"maps": list(maps), "after": [], "usual": [], "thin": True}
+
+
+def test_veto_deciders_leave_no_one_series_by_subtraction() -> None:
+    # 5 series, deciders 2 + 2: the fifth is left alone, so a published part must go
+    body = veto_body(vmap("a", first=3, decider=2), vmap("b", first=2, decider=2))
+    assert [one_game_left(r) for r in inside("veto", body)] == [False, True]
+    done = _settle_veto_body(body)
+    assert all(not one_game_left(r) for r in inside("veto", done))
+    assert sum(m["decider"]["hidden"] for m in done["maps"]) == 1
+    assert [m["decider"]["x"] for m in done["maps"]] == [0, 2] or [
+        m["decider"]["x"] for m in done["maps"]
+    ] == [2, 0]
+
+
+def test_veto_with_no_remainder_is_left_alone() -> None:
+    body = veto_body(vmap("a", first=3, decider=3), vmap("b", first=2, decider=2))
+    assert not any(
+        m[f]["hidden"] for m in _settle_veto_body(body)["maps"] for f in ("first_bans", "decider")
+    )
+
+
+def _settle_veto_body(body: dict[str, Any]) -> dict[str, Any]:
+    out = VetoOut.model_validate(body)
+    published_body = published(out)
+    assert isinstance(published_body, dict)
+    return published_body

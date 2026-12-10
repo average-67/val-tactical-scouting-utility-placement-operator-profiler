@@ -10,6 +10,7 @@ from val_scout.core.floor import one_game
 from val_scout.schemas.enums import Stance
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.overview import OverviewOut
+from val_scout.schemas.veto import VetoOut
 
 if TYPE_CHECKING:
     from pydantic import BaseModel
@@ -72,7 +73,30 @@ def inside(feature: str, body: Json) -> list[Relation]:
             Relation("by_map", rounds, [m["hold"] for m in body["by_map"]]),
             Relation("won", rounds, [body["won_with"], body["won_without"]]),
         ]
+    if feature == "veto":
+        return _veto_relations(body)
     return []
+
+
+# series left after the first bans (or deciders) of every map: the parts are counted by x
+def _veto_relations(body: Json) -> list[Relation]:
+    found = [m for m in body["maps"] if not m["bans"]["hidden"]]
+    total = found[0]["bans"]["n"] if found else 0
+    return [
+        Relation(field, total, [{"n": m[field]["x"]} for m in found if not m[field]["hidden"]])
+        for field in ("first_bans", "decider")
+        if total
+    ]
+
+
+# hide the smallest shown part of a veto field that leaves one series
+def _settle_veto(body: Json) -> None:
+    for relation in _veto_relations(body):
+        if not one_game_left(relation):
+            continue
+        shown = [m[relation.name] for m in body["maps"] if m[relation.name]["x"] > 0]
+        if shown:
+            hide(min(shown, key=lambda p: p["x"]))
 
 
 # a habit's all-maps count over the same habit on each map of the window
@@ -100,8 +124,12 @@ def _settle(relation: Relation) -> None:
 
 def published(model: BaseModel) -> object:
     body = no_single_games(model.model_dump(mode="json"))
-    feature = {OverviewOut: "overview", OperatorOut: "operator"}.get(type(model), "")
-    if isinstance(body, dict):
+    feature = {OverviewOut: "overview", OperatorOut: "operator", VetoOut: "veto"}.get(
+        type(model), ""
+    )
+    if isinstance(body, dict) and feature == "veto":
+        _settle_veto(body)
+    elif isinstance(body, dict):
         for relation in inside(feature, body):
             _settle(relation)
     return body

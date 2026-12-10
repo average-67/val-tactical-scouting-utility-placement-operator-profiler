@@ -1692,7 +1692,8 @@
       "VetoAction": {
         "enum": [
           "ban",
-          "pick"
+          "pick",
+          "decider"
         ],
         "title": "VetoAction",
         "type": "string"
@@ -1730,6 +1731,10 @@
             "$ref": "#/components/schemas/Rate",
             "description": "x = series where the team banned it; n = its vetoed series."
           },
+          "decider": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = series where it was left as the decider; n = the same series. x may be hidden by the one-series remainder rule."
+          },
           "first_bans": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = series where it was the team's first ban."
@@ -1748,7 +1753,8 @@
           "map",
           "bans",
           "picks",
-          "first_bans"
+          "first_bans",
+          "decider"
         ],
         "title": "VetoMap",
         "type": "object"
@@ -1765,7 +1771,7 @@
             "type": "array"
           },
           "maps": {
-            "description": "Maps the team banned or picked, most banned first.",
+            "description": "Maps the team banned, picked or saw left as the decider, most banned first, then most picked, most often the decider, by name.",
             "items": {
               "$ref": "#/components/schemas/VetoMap"
             },
@@ -1795,6 +1801,75 @@
         "title": "VetoOut",
         "type": "object"
       },
+      "VetoPlanOut": {
+        "description": "A suggested veto order for the team against the opponent, history first.",
+        "properties": {
+          "opponent_verdict": {
+            "$ref": "#/components/schemas/VetoVerdict",
+            "description": "As `team_verdict`, for the opponent."
+          },
+          "order": {
+            "description": "Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the likely decider. Sides and the forced second bans are not scored. Empty when neither team has enough vetoes.",
+            "items": {
+              "$ref": "#/components/schemas/VetoStep"
+            },
+            "title": "Order",
+            "type": "array"
+          },
+          "team_verdict": {
+            "$ref": "#/components/schemas/VetoVerdict",
+            "description": "too_few or no_data: no step for that team."
+          }
+        },
+        "required": [
+          "team_verdict",
+          "opponent_verdict",
+          "order"
+        ],
+        "title": "VetoPlanOut",
+        "type": "object"
+      },
+      "VetoStep": {
+        "description": "One step of the suggested order, from what the teams did before.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/VetoAction",
+            "description": "ban, pick or decider."
+          },
+          "map": {
+            "description": "The map each team's veto history points to.",
+            "title": "Map",
+            "type": "string"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = series with that first ban or pick (decider: both teams' series with it left over); n = the vetoed series behind it."
+          },
+          "step": {
+            "description": "Place in the order, from 1.",
+            "title": "Step",
+            "type": "integer"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/VetoVerdict",
+            "description": "habit for a first ban in the meta window, else history."
+          },
+          "who": {
+            "$ref": "#/components/schemas/VetoWho",
+            "description": "team, opponent, or both (the decider: left over)."
+          }
+        },
+        "required": [
+          "step",
+          "who",
+          "action",
+          "map",
+          "rate",
+          "verdict"
+        ],
+        "title": "VetoStep",
+        "type": "object"
+      },
       "VetoUsual": {
         "description": "What the team most often did before: history, not a forecast.",
         "properties": {
@@ -1819,6 +1894,25 @@
         ],
         "title": "VetoUsual",
         "type": "object"
+      },
+      "VetoVerdict": {
+        "enum": [
+          "habit",
+          "history",
+          "too_few",
+          "no_data"
+        ],
+        "title": "VetoVerdict",
+        "type": "string"
+      },
+      "VetoWho": {
+        "enum": [
+          "team",
+          "opponent",
+          "both"
+        ],
+        "title": "VetoWho",
+        "type": "string"
       },
       "WindowEntry": {
         "description": "One window value (`all`, a season year, a patch range or an event slug), with the team's\ngames in it.",
@@ -4218,6 +4312,194 @@
           }
         },
         "summary": "Show a team's map bans and picks",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/veto/plan": {
+      "get": {
+        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, x/n series): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step for it. Opponent required; the team banning first is `team`.",
+        "operationId": "veto_plan",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams, usually our own team: required. Unknown: 404; the team itself or a team without the window: 422.",
+            "in": "query",
+            "name": "opponent",
+            "required": true,
+            "schema": {
+              "description": "The other team's slug from /api/teams, usually our own team: required. Unknown: 404; the team itself or a team without the window: 422.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Opponent",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VetoPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "below_privacy_floor": {
+                    "value": {
+                      "code": "below_privacy_floor",
+                      "params": {
+                        "feature": "players",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input; no opponent; the opponent is the team or has no game in the window"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Suggest a veto order against one opponent",
         "tags": [
           "team"
         ]
