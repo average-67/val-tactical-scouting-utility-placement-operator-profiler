@@ -20,11 +20,9 @@ def lines(path: Path) -> Iterator[str]:
         yield from f
 
 
-# Filtering lines before JSON decoding keeps a full ingest to a few minutes.
-def read_events(path: Path, markers: tuple[str, ...]) -> Iterator[tuple[float, dict]]:
+# Every event updates state; FeedReader filters which event types become rows.
+def read_events(path: Path) -> Iterator[tuple[float, dict]]:
     for line in lines(path):
-        if not any(m in line for m in markers):
-            continue
         envelope = json.loads(line)
         at = ts(envelope["occurredAt"])
         for event in envelope["events"]:

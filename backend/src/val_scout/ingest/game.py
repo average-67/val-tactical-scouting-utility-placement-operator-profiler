@@ -36,7 +36,7 @@ REVERSALS = (
 )
 # events read only for the positions of every player in their state
 TRACKED = ("player-damaged-player", "game-set-gameClock")
-MARKERS = tuple(f'"type":"{t}"' for t in (*WANTED, *REVERSALS, *TRACKED))
+ROW_EVENTS = frozenset((*WANTED, *REVERSALS, *TRACKED))
 
 
 @dataclass(slots=True)
@@ -90,14 +90,16 @@ class FeedReader:
         self.stats: Counter = Counter()
 
     def feed(self, path: Path) -> None:
-        for at, event in read_events(path, MARKERS):
+        for at, event in read_events(path):
             self.state.apply(event)
-            kind = event["type"]
+            kind = event.get("type")
+            if kind not in ROW_EVENTS:
+                continue
             if kind in WANTED:
                 getattr(self, "_" + kind.replace("-", "_"))(event, at)
             elif kind in REVERSALS:
                 self._revert(event, at)
-            if self.snipers:
+            if self.snipers and kind in TRACKED:
                 self._track(event, at)
 
     def _track(self, e: dict, at: float) -> None:
