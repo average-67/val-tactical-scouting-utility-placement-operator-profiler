@@ -13,9 +13,15 @@ def verdict(veto: VetoOut | None) -> VetoVerdict:
     return VetoVerdict.too_few if veto.thin else VetoVerdict.habit
 
 
-def _usual(veto: VetoOut | None, action: VetoAction) -> tuple[str, Rate] | None:
-    found = next((u for u in veto.usual if u.action == action), None) if veto else None
-    return (found.map, found.rate) if found else None
+# the most frequent map of this action not used in an earlier step, 2+ series (the `usual` bar)
+def _next(veto: VetoOut | None, action: VetoAction, used: set[str]) -> tuple[str, Rate] | None:
+    field = "first_bans" if action == VetoAction.ban else "picks"
+    rates = [(m.map, getattr(m, field)) for m in veto.maps if m.map not in used] if veto else []
+    shown = sorted(
+        (p for p in rates if not p[1].hidden and p[1].x >= DECIDER_LEAST),
+        key=lambda p: (-p[1].x, p[0]),
+    )
+    return shown[0] if shown else None
 
 
 def _decider(
@@ -33,7 +39,6 @@ def _decider(
     return (best, Rate(x=x[best], n=total, unit=Unit.series)) if x[best] >= DECIDER_LEAST else None
 
 
-# shortcut: no clash check between the two teams' maps (a pick the other bans), add on coach need
 def compose(team: VetoOut | None, opponent: VetoOut | None, *, meta: bool) -> VetoPlanOut:
     tv, ov = verdict(team), verdict(opponent)
     ban = VetoVerdict.habit if meta else VetoVerdict.history
@@ -47,18 +52,18 @@ def compose(team: VetoOut | None, opponent: VetoOut | None, *, meta: bool) -> Ve
     for who, action, veto, state, shown in wanted:
         if state in {VetoVerdict.too_few, VetoVerdict.no_data}:
             continue
-        if found := _usual(veto, action):
-            order.append(
-                VetoStep(
-                    step=len(order) + 1,
-                    who=who,
-                    action=action,
-                    map=found[0],
-                    rate=found[1],
-                    verdict=shown,
-                )
+        found = _next(veto, action, {s.map for s in order if s.map})
+        order.append(
+            VetoStep(
+                step=len(order) + 1,
+                who=who,
+                action=action,
+                map=found[0] if found else None,
+                rate=found[1] if found else None,
+                verdict=shown if found else VetoVerdict.too_few,
             )
-    if found := _decider(team, opponent, {s.map for s in order}):
+        )
+    if found := _decider(team, opponent, {s.map for s in order if s.map}):
         order.append(
             VetoStep(
                 step=len(order) + 1,

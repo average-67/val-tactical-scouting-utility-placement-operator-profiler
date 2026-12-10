@@ -1837,13 +1837,27 @@
             "description": "ban, pick or decider."
           },
           "map": {
-            "description": "The map each team's veto history points to.",
-            "title": "Map",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The map the veto history points to, not used in an earlier step; null: no other map reached 2 series (`too_few`).",
+            "title": "Map"
           },
           "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = series with that first ban or pick (decider: both teams' series with it left over); n = the vetoed series behind it."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null with `map`. x = series with that first ban or pick (decider: both teams' series with it left over); n = the vetoed series behind it."
           },
           "step": {
             "description": "Place in the order, from 1.",
@@ -1863,8 +1877,6 @@
           "step",
           "who",
           "action",
-          "map",
-          "rate",
           "verdict"
         ],
         "title": "VetoStep",

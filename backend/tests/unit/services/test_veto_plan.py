@@ -47,8 +47,8 @@ def test_order_follows_the_best_of_three_rules() -> None:
         (VetoWho.both, "decider", "split"),
     ]
     assert [s.step for s in out.order] == [1, 2, 3, 4, 5]
-    assert (out.order[0].rate.x, out.order[0].rate.n) == (3, 6)
-    assert (out.order[-1].rate.x, out.order[-1].rate.n) == (3, 12)  # both teams' deciders
+    assert out.order[0].rate == r(3, 6)
+    assert out.order[-1].rate == r(3, 12)  # both teams' deciders
     # only the return of a first ban was tested: picks and the decider stay history
     assert [s.verdict for s in out.order] == [
         VetoVerdict.habit,
@@ -70,3 +70,32 @@ def test_too_few_vetoes_gives_no_step_for_that_team() -> None:
     assert out.team_verdict == VetoVerdict.too_few
     assert [(s.who, s.verdict) for s in out.order if s.who == VetoWho.team] == []
     assert veto_plan.compose(None, THEIRS, meta=True).team_verdict == VetoVerdict.no_data
+
+
+def test_a_map_used_in_an_earlier_step_is_not_used_again() -> None:
+    clash = answer(
+        [vmap("bind", 3, 0, 4), vmap("haven", 2, 0, 2), vmap("lotus", 0, 2)],
+        [
+            VetoUsual(action=VetoAction.ban, map="bind", rate=r(4, 6)),
+            VetoUsual(action=VetoAction.pick, map="lotus", rate=r(2, 6)),
+        ],
+    )
+    out = veto_plan.compose(MINE, clash, meta=True)
+    taken = [(s.who, s.action, s.map) for s in out.order if s.map]
+    assert len(taken) == len({m for _, _, m in taken})  # no map twice
+    step = out.order[1]
+    assert (step.who, step.action, step.map) == (VetoWho.opponent, "ban", "haven")
+    assert step.rate == r(2, 6)  # haven's own rate, not bind's
+
+
+def test_no_map_left_with_data_is_a_too_few_step() -> None:
+    only_bind = answer(
+        [vmap("bind", 3, 0, 3)], [VetoUsual(action=VetoAction.ban, map="bind", rate=r(3, 6))]
+    )
+    step = veto_plan.compose(MINE, only_bind, meta=True).order[1]
+    assert (step.who, step.map, step.rate, step.verdict) == (
+        VetoWho.opponent,
+        None,
+        None,
+        VetoVerdict.too_few,
+    )

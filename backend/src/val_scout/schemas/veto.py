@@ -67,10 +67,15 @@ class VetoStep(Out):
     step: int = Field(description="Place in the order, from 1.")
     who: VetoWho = Field(description="team, opponent, or both (the decider: left over).")
     action: VetoAction = Field(description="ban, pick or decider.")
-    map: str = Field(description="The map each team's veto history points to.")
-    rate: Rate = Field(
-        description="x = series with that first ban or pick (decider: both teams' series with "
-        "it left over); n = the vetoed series behind it."
+    map: str | None = Field(
+        default=None,
+        description="The map the veto history points to, not used in an earlier step; null: no "
+        "other map reached 2 series (`too_few`).",
+    )
+    rate: Rate | None = Field(
+        default=None,
+        description="Null with `map`. x = series with that first ban or pick (decider: both "
+        "teams' series with it left over); n = the vetoed series behind it.",
     )
     verdict: VetoVerdict = Field(
         description="habit for a first ban in the meta window, else history."
