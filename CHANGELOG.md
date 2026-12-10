@@ -40,6 +40,19 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **api:** Rate limit cannot be bypassed with a forged header (with Junie)
 - **demo:** Password stays with its API origin; defense layer shows defense only (with Junie)
 - **api:** Structured OPTIONS errors and clipped field paths, as in the LoL backend (with Claude Code)
+- **ingest:** Every envelope updates state before filtering (with Junie)
+- **export:** Window filter before rollups, one player eligibility (with Junie)
+- **spots:** Nearby casts need distinct-game support (with Junie)
+- **operator:** A hidden timing window hides its stance (with Junie)
+- **export:** Catalog counts match the kept units (with Junie)
+- **export:** Findings never echo rejected identifiers (with Junie)
+- **veto:** Reverted steps dropped, sequence renumbered (with Junie)
+- **export:** Event membership from the build, not a regex (with Junie)
+- **export:** Event keys never collide (with Junie)
+- **demo:** Empty team list and reconnect clear stale state (with Junie)
+- **demo:** Hidden and missing are told apart (with Junie)
+- **demo:** Rates render as x/n (with Junie)
+- **export:** Keep units per team, map and event again so windows nest (with Claude Code)
 
 ### Docs
 
@@ -59,6 +72,10 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - Name the remainder rule in the docs list (with Claude Code)
 - **showcase:** Corrections from Junie Lite's fact-check (with Claude Code)
 - **jetbrains:** Log the showcase fact-check (with Claude Code)
+- **changelog:** Regenerated from the commits (with Claude Code)
+- **junie:** Record Air review fixes (with Junie)
+- **backend:** The full list of files shared with the sibling app (with Claude Code)
+- **jetbrains:** The window-keep regression the real export caught (with Claude Code)
 
 ### Code quality
 
@@ -68,6 +85,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **backend:** Shared cache file identical to the League of Legends app; drop a stale comment (with Claude Code)
 - **http:** HTTP client checks of the documented error codes (with Claude Code)
 - **core:** Evidence and settings text identical to the LoL backend (with Claude Code)
+- **export:** Use build mapping in remainder cases (with Junie)
 
 ### Tooling
 
