@@ -245,6 +245,8 @@ def layer(map_name: str, found: list[tuple], extra: str | None = None) -> MapLay
         columns=columns,
         rows=shown,
         names=names,
+        u=[round((r[0] % GRID + 0.5) / GRID, 4) for r in shown],
+        v=[round((r[0] // GRID + 0.5) / GRID, 4) for r in shown],
     )
 
 

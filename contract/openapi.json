@@ -788,6 +788,22 @@
             },
             "title": "Rows",
             "type": "array"
+          },
+          "u": {
+            "description": "Per row of `rows`, the cell centre across the image, 0..1 from the left: (col + 0.5) / grid.",
+            "items": {
+              "type": "number"
+            },
+            "title": "U",
+            "type": "array"
+          },
+          "v": {
+            "description": "Per row of `rows`, the cell centre down the image, 0..1 from the top: (row + 0.5) / grid.",
+            "items": {
+              "type": "number"
+            },
+            "title": "V",
+            "type": "array"
           }
         },
         "required": [

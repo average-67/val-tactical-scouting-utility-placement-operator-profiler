@@ -75,3 +75,8 @@ def test_a_map_with_many_positions_off_its_image_raises(tmp_path: Path) -> None:
 
 def test_a_stray_position_off_the_image_is_dropped(tmp_path: Path) -> None:
     _layer_with_off_image_casts(tmp_path, copies=1)
+
+
+def test_layer_rows_carry_their_cell_centre() -> None:
+    layer = maps.layer(synthetic.MAP, [(2 * GRID + 5, "attacker", "x", 9)], "ability")
+    assert (layer.u, layer.v) == ([0.275], [0.125])

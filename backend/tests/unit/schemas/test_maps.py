@@ -19,3 +19,10 @@ def test_map_layer_cell_bounds() -> None:
 def test_map_layer_row_length() -> None:
     with pytest.raises(ValidationError):
         MapLayer(grid=100, frame=FRAME, columns=["cell", "count"], rows=[[1]], names={})
+
+
+def test_map_layer_u_v_match_the_rows() -> None:
+    kw = {"grid": 2, "frame": FRAME, "columns": ["cell", "count"], "rows": [[3, 1]], "names": {}}
+    assert MapLayer(**kw, u=[0.75], v=[0.75]).u == [0.75]
+    with pytest.raises(ValidationError):
+        MapLayer(**kw, u=[0.75], v=[])

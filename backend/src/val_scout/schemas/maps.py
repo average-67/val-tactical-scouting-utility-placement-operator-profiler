@@ -96,9 +96,22 @@ class MapLayer(Out):
     names: dict[str, list[str]] = Field(
         description="For each index column, the string table its integers point into."
     )
+    u: list[float] = Field(
+        default_factory=list,
+        description="Per row of `rows`, the cell centre across the image, 0..1 from the left: "
+        "(col + 0.5) / grid.",
+    )
+    v: list[float] = Field(
+        default_factory=list,
+        description="Per row of `rows`, the cell centre down the image, 0..1 from the top: "
+        "(row + 0.5) / grid.",
+    )
 
     @model_validator(mode="after")
     def _check_rows(self) -> Self:
+        if self.u and not len(self.u) == len(self.v) == len(self.rows):
+            msg = "u and v need one value per row"
+            raise ValueError(msg)
         cell = self.columns.index("cell") if "cell" in self.columns else None
         for row in self.rows:
             if len(row) != len(self.columns):
