@@ -13,7 +13,8 @@ from val_scout.schemas.enums import HabitKey, SpotHabit
 # 8: veto `usual`/`thin`, habit `seen`, sheet chips; 7: per-team counters
 # 15: reversed-kill tracking, aligned veto rates, hidden matchup totals, unique keys
 # 16: window eligibility, distinct-game nearby casts, hidden timing stances, unique event keys
-EXPORT_VERSION = 16
+# 17: meta window (latest patches until 5 maps) in filters and every windowed answer
+EXPORT_VERSION = 17
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy

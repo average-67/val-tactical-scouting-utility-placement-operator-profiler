@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
 from val_scout.core.floor import MIN_GAMES
+from val_scout.core.windows import PATCHES
 from val_scout.export import keep
 from val_scout.schemas.enums import Feature
 
@@ -25,8 +26,10 @@ def _shown(counts: Counter[str]) -> list[tuple[str, int]]:
     )
 
 
-def _windows(found: Iterable[keep.Kept]) -> list[dict[str, object]]:
-    return [{"value": w, "games": n} for w, n in _shown(Counter(k.window for k in found))]
+def _windows(found: Iterable[keep.Kept]) -> dict[str, object]:
+    windows = [{"value": w, "games": n} for w, n in _shown(Counter(k.window for k in found))]
+    meta = next((w for w in windows if str(w["value"]).startswith(PATCHES)), None)
+    return {"windows": windows, "meta": meta}
 
 
 # `groups` lists (window, maps) per team with kept games.
@@ -56,13 +59,10 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
             total.update({(k, v): n for k, v, n in shown})
             values = [{"kind": k, "value": v, "games": n} for k, v, n in shown]
             windows = _windows(k for k in by_team[team] if k.map == m)
-            out.append(
-                row(Feature.filters, {"values": values, "windows": windows}, team=team, map=m)
-            )
+            out.append(row(Feature.filters, {"values": values, **windows}, team=team, map=m))
         values = [
             {"kind": k, "value": v, "games": n}
             for (k, v), n in sorted(total.items(), key=lambda kv: (kv[0][0], -kv[1], kv[0][1]))
         ]
-        windows = _windows(by_team[team])
-        out.append(row(Feature.filters, {"values": values, "windows": windows}, team=team))
+        out.append(row(Feature.filters, {"values": values, **_windows(by_team[team])}, team=team))
     return out

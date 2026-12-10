@@ -4,20 +4,21 @@
 # export clears it; fine for one export run, revisit if the services ever answer live requests
 
 import re
+from collections import Counter
 from functools import cache
 from typing import TYPE_CHECKING
 
-from sqlalchemy import String, and_, case, cast, func, literal, select, union_all
+from sqlalchemy import String, and_, case, cast, func, literal, or_, select, union_all
 
 from val_scout.core.floor import MIN_GAMES
-from val_scout.core.windows import ALL
-from val_scout.dao.build_schema import game_team, games, rosters
+from val_scout.core.windows import ALL, META_MAPS, patch_key, patch_version
+from val_scout.dao.build_schema import game_team, games, loadouts, rosters
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Sequence
     from datetime import datetime
 
-    from sqlalchemy import ColumnElement, Connection, Subquery
+    from sqlalchemy import ColumnElement, Connection, Select, Subquery
 
 UNIT = ("game_id", "team_id", "series_id", "map", "event", "won")
 
@@ -66,6 +67,56 @@ def _event_key(conn: Connection, team: ColumnElement, event: ColumnElement) -> C
     return case(*whens, else_=_slug(event)) if whens else _slug(event)
 
 
+# A unit (team x map x event x season: an event without a year can span two) is all in the meta
+# window, all out of it, or 2+ maps each side, so the meta window and any other window differ by
+# 0 or 2+ maps in every unit.
+def _splits_well(inside: int, total: int) -> bool:
+    return inside in {0, total} or MIN_GAMES <= inside <= total - MIN_GAMES
+
+
+# team -> (meta key, its patches): the latest patches until META_MAPS kept maps, widened by a patch
+# while a unit, or one player's maps in a unit (player rows count them per window), would split
+# badly; no entry under META_MAPS maps
+@cache
+def meta_patches(conn: Connection) -> dict[str, tuple[str, list[str]]]:
+    gt, lo = game_team.c, loadouts.c
+    season = _season(gt.event, gt.started_at)
+    players: dict[tuple[str, str], set[str]] = {}
+    for game, team, player in conn.execute(select(lo.game_id, lo.team_id, lo.player_id).distinct()):
+        players.setdefault((game, team), set()).add(player)
+    # a cut is (unit, None) for the unit's maps or (unit, player) for one player's maps in it
+    by_team: dict[str, list[tuple[list[tuple], str | None]]] = {}
+    query = select(gt.game_id, gt.team_id, gt.map, gt.event, season, gt.patch)
+    for game, team, m, event, year, patch in conn.execute(query):
+        unit = (m, event, year)
+        cuts = [(unit, None), *((unit, p) for p in players.get((game, team), ()))]
+        by_team.setdefault(team, []).append((cuts, patch))
+    out = {}
+    for team, found in by_team.items():
+        total = Counter(cut for cuts, _ in found for cut in cuts)
+        units = {u for (u, p), n in total.items() if p is None and n >= MIN_GAMES}
+        newest = sorted({p for _, p in found if p}, key=patch_version, reverse=True)
+        for first in newest:
+            span = [p for p in newest if patch_version(p) >= patch_version(first)]
+            inside = Counter(c for cuts, p in found if p in span for c in cuts if c[0] in units)
+            if sum(inside[u, None] for u in units) >= META_MAPS and all(
+                _splits_well(inside[c], n) for c, n in total.items() if c[0] in units
+            ):
+                out[team] = (patch_key(first, newest[0]), span)
+                break
+    return out
+
+
+def _meta_level(conn: Connection, cols: Sequence[ColumnElement]) -> list[Select]:
+    gt, found = game_team.c, meta_patches(conn)
+    if not found:
+        return []
+    key = case(*((gt.team_id == t, k) for t, (k, _) in sorted(found.items())))
+    inside = or_(*(and_(gt.team_id == t, gt.patch.in_(ps)) for t, (_, ps) in found.items()))
+    meta = select(*cols, gt.started_at, key.label("window"), key.label("label"), literal("meta"))
+    return [meta.where(inside)]
+
+
 @cache
 def windows(conn: Connection) -> Subquery:
     gt = game_team.c
@@ -86,7 +137,8 @@ def windows(conn: Connection) -> Subquery:
                 kind.label("kind"),
             )
             for w, label, kind in levels
-        )
+        ),
+        *_meta_level(conn, cols),
     ).subquery("windows")
 
 
