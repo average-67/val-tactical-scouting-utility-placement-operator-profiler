@@ -1,3 +1,4 @@
+import re
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -5,6 +6,7 @@ from fastapi import APIRouter, Response
 
 from val_scout.api.deps import (
     Answers,
+    CatalogDep,
     MatchupFilters,
     MetaFilters,
     MetaMapFilters,
@@ -27,6 +29,7 @@ from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
 from val_scout.services import matchup as matchup_service
 from val_scout.services import sheet as sheet_service
+from val_scout.services import sheet_brief, sheet_pdf
 
 if TYPE_CHECKING:
     from val_scout.api.policy import Filters, Matchup
@@ -97,6 +100,12 @@ def _matchup(answers: AnswerDao, f: Matchup) -> MatchupOut:
     if found is None:
         raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
     return found
+
+
+def _sheet(answers: AnswerDao, f: Matchup) -> SheetOut:
+    matchup_answer = _matchup(answers, f)
+    overview = OverviewOut.model_validate(stored(answers, Feature.overview, f))
+    return sheet_service.from_answers(partial(optional, answers, f), overview, matchup_answer)
 
 
 def router() -> APIRouter:
@@ -246,7 +255,35 @@ def _pair_routes(api: APIRouter) -> None:
         responses=PAIR_ERRORS,
     )
     def sheet(f: MatchupFilters, answers: Answers) -> Response:
-        matchup_answer = _matchup(answers, f)
-        overview = OverviewOut.model_validate(stored(answers, Feature.overview, f))
-        read = partial(optional, answers, f)
-        return reply(sheet_service.from_answers(read, overview, matchup_answer))
+        return reply(_sheet(answers, f))
+
+    @api.get(
+        "/sheet.pdf",
+        response_class=Response,
+        responses={200: {"content": {"application/pdf": {}}, "description": "The sheet as A4 PDF"}}
+        | PAIR_ERRORS,
+        summary="Download the sheet as a PDF",
+        description="Decision: what to print or send to the coaches for the series.\n\n"
+        "The same values and parameters as /sheet, written as a 1-2 page A4 PDF: key points, then "
+        "the veto, habits, compositions, setups and counters as tables, every number with its "
+        "sample, privacy-hidden values shown as hidden. The one route that answers a file, not "
+        "values (docs/decisions.md, section 7).",
+    )
+    def sheet_pdf_file(f: MatchupFilters, answers: Answers, catalog: CatalogDep) -> Response:
+        found = _sheet(answers, f)
+        names = {t.slug: t.name for t in catalog.teams()}
+        brief = sheet_brief.build(
+            names.get(f.team, f.team),
+            names.get(f.opponent, f.opponent),
+            f.window,
+            catalog.health().data_cut,
+            found,
+        )
+        name = re.sub(
+            r"[^a-z0-9._-]", "-", f"{f.team}-vs-{f.opponent}-{f.window}-brief.pdf".lower()
+        )
+        return Response(
+            sheet_pdf.render(brief),
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{name}"'},
+        )
