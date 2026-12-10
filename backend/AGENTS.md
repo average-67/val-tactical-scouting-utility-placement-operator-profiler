@@ -72,7 +72,7 @@ The same layout as the League of Legends app; these files are the same text in b
 
 ### Vercel
 
-- Project root `backend/`; `[tool.vercel] entrypoint = "src.val_scout.api.vercel:app"` (module-level `app`, loaded once per instance; a bare `val_scout...` fails the build: no module file at the project root). Main dependencies only: fastapi, pydantic, duckdb, sqlalchemy, duckdb-engine. The `local` extra (uvicorn) is asked for only by the root `dev` group, so `uv sync --no-dev` and a Vercel install leave it out.
+- Project root `backend/`; `[tool.vercel] entrypoint = "src.val_scout.api.vercel:app"` (module-level `app`, loaded once per instance; a bare `val_scout...` fails the build: no module file at the project root). Main dependencies only: fastapi, pydantic, duckdb, sqlalchemy, duckdb-engine, tzdata. The `local` extra (uvicorn) is asked for only by the root `dev` group, so `uv sync --no-dev` and a Vercel install leave it out.
 - `backend/vercel.json` sets `maxDuration` 10. `backend/.vercelignore` keeps tests, HTTP files, SQL and `.cache` out of the upload and is the licence gate: only `data/app.duckdb` ships from `data/`.
 - Limit 250 MB uncompressed, 500 MB for Python, large functions (beta) up to 5 GB (https://vercel.com/docs/functions/limitations, checked 2026-12-09). Bundle measured 2026-12-09: 97 MB runtime dependencies, 0.2 MB source, 19.8 MiB `app.duckdb`, about 117 MB. The filesystem is read-only except `/tmp`. The in-process cache and rate limit are per instance; a WAF rule is the real limit.
 - `vercel build` (2026-12-10, local, no upload) passed: runtime python3.14, `maxDuration` 10 from the function key, `val_scout` installed into `_vendor/`, no uvicorn.
