@@ -50,7 +50,7 @@ def _start(conn: Connection, tid: str, window: str) -> Recount | None:
     return Recount(vetoed, shown, sheet.pool(found, vetoed), {}, {})
 
 
-# Count map by map so `spots.place` reads each map's casts once.
+# Count map by map so `spots.map_places` reads each map's casts once.
 def recount(
     conn: Connection, ids: dict[str, str], window: str, teams: list[str]
 ) -> dict[str, Recount]:

@@ -64,7 +64,7 @@ CACHED = (
     maps.boxes,
     maps.counted_landmarks,
     maps.cast_cells,
-    spots.place,
+    spots.map_places,
     spots.located,
 )
 
@@ -200,20 +200,21 @@ def _windows_of_teams(
     return out
 
 
-# Walk by window and map so spots read each place once; pairs with no nearby casts store nothing.
+# Walk map by map, then window, so spots read each map's casts once; pairs with no nearby casts
+# store nothing.
 def places(conn: Connection, groups: dict) -> list[dict[str, object]]:
     ids = rows.team_ids(conn)
     names = {tid: team for team, tid in ids.items() if team in groups}
     out = []
     ordered_places = sorted(
-        (window, m, team)
+        (m, window, team)
         for team, by_window in groups.items()
         for window, kept_maps in by_window
         for m in kept_maps
     )
     base: dict[tuple[str, str], list[Counter]] = defaultdict(list)
     pairs: dict[tuple[str, str, str], list[Counter]] = defaultdict(list)
-    for (window, m), here in groupby(ordered_places, key=lambda p: p[:2]):
+    for (m, window), here in groupby(ordered_places, key=lambda p: p[:2]):
         targets = {}
         for _, _, team in here:
             tid = ids[team]

@@ -220,13 +220,14 @@ class Place(NamedTuple):
     rounds: dict[str, int]  # each team's rounds
 
 
+# One map's casts, agent rounds and team rounds for every window at once: three reads per map
+# instead of three per window and map. The export walks map by map, so one map is held at a time.
 @lru_cache(maxsize=1)
-def place(conn: Connection, window: str, map_name: str) -> Place:
+def map_places(conn: Connection, map_name: str) -> dict[str, Place]:
     k, c, lo, tr = rows.kept(conn), casts.c, loadouts.c, team_round.c
-    here = (k.c.window == window, k.c.map == map_name)
     cols = (c.game_id, c.round, c.t, c.player_id, c.side, c.ability, c.x, c.y, c.agent, c.slot)
     query = (
-        select(k.c.team_id, *cols, tr.game_id.is_not(None))
+        select(k.c.window, k.c.team_id, *cols, tr.game_id.is_not(None))
         .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
         .outerjoin(
             team_round,
@@ -236,28 +237,39 @@ def place(conn: Connection, window: str, map_name: str) -> Place:
                 tr.team_id == c.team_id,
             ),
         )
-        .where(*here)
-        .order_by(c.game_id, c.round, c.t, c.player_id, c.ability, c.x, c.y)
+        .where(k.c.map == map_name)
+        .order_by(k.c.window, c.game_id, c.round, c.t, c.player_id, c.ability, c.x, c.y)
     )
     handles = rows.handles(conn)
-    found = [
-        Cast(*r[:-2], handles.get(r[4]), utility_class(r[6], r[-2]), r[-1])
-        for r in conn.execute(query)
-    ]
+    found: dict[str, list[Cast]] = defaultdict(list)
+    for window, *r in conn.execute(query):
+        found[window].append(Cast(*r[:-2], handles.get(r[4]), utility_class(r[6], r[-2]), r[-1]))
     query = (
-        select(lo.agent, lo.game_id, lo.round, lo.team_id, lo.side)
+        select(k.c.window, lo.agent, lo.game_id, lo.round, lo.team_id, lo.side)
         .distinct()
         .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
-        .where(*here, lo.agent.is_not(None))
+        .where(k.c.map == map_name, lo.agent.is_not(None))
     )
-    base = [Base(*r) for r in conn.execute(query)]
+    base: dict[str, list[Base]] = defaultdict(list)
+    for window, *r in conn.execute(query):
+        base[window].append(Base(*r))
     query = (
-        select(k.c.team_id, func.count())
+        select(k.c.window, k.c.team_id, func.count())
         .join_from(team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
-        .where(*here)
-        .group_by(k.c.team_id)
+        .where(k.c.map == map_name)
+        .group_by(k.c.window, k.c.team_id)
     )
-    return Place(found, base, dict(conn.execute(query).all()))
+    rounds: dict[str, dict[str, int]] = defaultdict(dict)
+    for window, team, n in conn.execute(query):
+        rounds[window][team] = n
+    return {
+        w: Place(found.get(w, []), base.get(w, []), rounds.get(w, {}))
+        for w in {*found, *base, *rounds}
+    }
+
+
+def place(conn: Connection, window: str, map_name: str) -> Place:
+    return map_places(conn, map_name).get(window, Place([], [], {}))
 
 
 # The real cast centre, in centimetres, is used for export counters and never stored.

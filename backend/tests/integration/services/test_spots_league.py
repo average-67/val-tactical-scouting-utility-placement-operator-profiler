@@ -87,7 +87,7 @@ def test_ability_round_counts_ignore_casts_without_a_decided_round(tmp_path: Pat
     rows["casts"].append(turret | {"round": 11})
     engine = build_db.write(tmp_path / "build.duckdb", rows)
     spots.located.cache_clear()
-    spots.place.cache_clear()
+    spots.map_places.cache_clear()
     maps.boxes.cache_clear()
     try:
         with engine.connect() as conn:
@@ -95,7 +95,7 @@ def test_ability_round_counts_ignore_casts_without_a_decided_round(tmp_path: Pat
     finally:
         engine.dispose()
         spots.located.cache_clear()
-        spots.place.cache_clear()
+        spots.map_places.cache_clear()
         maps.boxes.cache_clear()
 
     assert out is not None
