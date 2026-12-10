@@ -3,7 +3,7 @@ from typing import Any
 import pytest
 
 from val_scout.core.evidence import Rate
-from val_scout.export.check import window_remainders
+from val_scout.export.check import Kept, window_remainders
 from val_scout.export.remainder import (
     across_maps,
     inside,
@@ -55,11 +55,26 @@ def test_a_season_against_its_events_and_all_against_its_seasons() -> None:
     def games(**by_window: int) -> list[Any]:
         return [{"team": "t", "window": w, "games": g} for w, g in by_window.items()]
 
+    def remainders(found: list[Any]) -> list[Any]:
+        kept = Kept(
+            set(),
+            {},
+            {},
+            window_kinds={
+                ("t", "2024"): "season",
+                ("t", "2025"): "season",
+                ("t", "a-2025"): "event",
+                ("t", "b-2025"): "event",
+            },
+            season_events={("t", "2025"): {"a-2025", "b-2025"}},
+        )
+        return list(window_remainders(found, kept))
+
     ok = games(all=5, **{"2025": 5, "a-2025": 3, "b-2025": 2})
-    assert list(window_remainders(ok)) == []
+    assert remainders(ok) == []
     short = games(all=5, **{"2025": 5, "a-2025": 3, "b-2025": 1})
-    assert [f.rule for f in window_remainders(short)] == ["one_game_remainder"]
-    assert [f.rule for f in window_remainders(games(all=5, **{"2024": 2, "2025": 2}))] == [
+    assert [f.rule for f in remainders(short)] == ["one_game_remainder"]
+    assert [f.rule for f in remainders(games(all=5, **{"2024": 2, "2025": 2}))] == [
         "one_game_remainder"
     ]
 
