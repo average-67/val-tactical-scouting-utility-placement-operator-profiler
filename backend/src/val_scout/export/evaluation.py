@@ -115,8 +115,8 @@ def brier_skill[K: str, C: Hashable](
         if base:
             scores[team] = (own, base)
 
-    def skill(scores: list[tuple[float, float]]) -> float:
-        return 1 - sum(o for o, _ in scores) / sum(b for _, b in scores)
+    def skill(pairs: list[tuple[float, float]]) -> float:
+        return 1 - sum(o for o, _ in pairs) / sum(b for _, b in pairs)
 
     return _found(scores, skill)
 
