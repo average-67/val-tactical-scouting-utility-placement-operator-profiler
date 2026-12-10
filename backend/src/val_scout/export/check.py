@@ -60,6 +60,8 @@ class Kept:
     games: dict[tuple[str, str, str], int]  # kept maps per (team, map, window)
     player_maps: dict[tuple[str, str, str, str], int]  # (team, map or "", window, player)
     catalog_teams: dict[str, tuple[int, int, int, int, bool]] = field(default_factory=dict)
+    window_kinds: dict[tuple[str, str], str] = field(default_factory=dict)
+    season_events: dict[tuple[str, str], set[str]] = field(default_factory=dict)
 
     @classmethod
     def of(cls, conn: Connection) -> Kept:
@@ -87,7 +89,31 @@ class Kept:
                 0 if hidden else sum(1 for won in series if won),
                 hidden,
             )
-        return cls({k.window for k in found}, dict(games), player_maps, catalog_teams)
+        window_kinds: dict[tuple[str, str], str] = {}
+        season_games: dict[tuple[str, str], set[str]] = {}
+        event_games: dict[tuple[str, str], set[str]] = {}
+        for team, game, _, window, kind in keep.window_membership(conn):
+            window_kinds[team, window] = kind
+            if kind == "season":
+                season_games.setdefault((team, window), set()).add(game)
+            elif kind == "event":
+                event_games.setdefault((team, window), set()).add(game)
+        season_events = {
+            season: {
+                event[1]
+                for event, event_games_found in event_games.items()
+                if event[0] == season[0] and event_games_found & season_games_found
+            }
+            for season, season_games_found in season_games.items()
+        }
+        return cls(
+            {k.window for k in found},
+            dict(games),
+            player_maps,
+            catalog_teams,
+            window_kinds,
+            season_events,
+        )
 
 
 @dataclass(frozen=True)
@@ -271,24 +297,33 @@ def _remainders(table: str, at: str, relations: list[Relation]) -> Iterator[Find
             yield Finding(table, f"{at}/{relation.name}", "one_game_remainder")
 
 
-def _season(window: str) -> str | None:
-    return year.group(1) if (year := re.search(r"(20\d\d)", window)) else None
-
-
-# Skip the season check for a team with an event slug that lacks a season year.
-def window_remainders(found: list[RowMapping]) -> Iterator[Finding]:
+def window_remainders(found: list[RowMapping], kept: Kept | None = None) -> Iterator[Finding]:
+    if kept is None:
+        for row in found:
+            if one_game(row["games"]):
+                yield Finding("catalog_windows", "windows", "one_game_group")
+        return
     by_team: dict[str, dict[str, int]] = {}
     for r in found:
         by_team.setdefault(r["team"], {})[r["window"]] = r["games"]
-    for games in by_team.values():
-        seasons = {w: g for w, g in games.items() if SEASON.match(w)}
-        events = [w for w in games if w != ALL and w not in seasons]
-        relations = [Relation("all", games.get(ALL, 0), [{"n": g} for g in seasons.values()])]
-        if all(_season(w) for w in events):
-            relations += [
-                Relation(s, g, [{"n": games[w]} for w in events if _season(w) == s])
-                for s, g in seasons.items()
-            ]
+    for team, games in by_team.items():
+        seasons = [
+            window
+            for (mapped_team, window), kind in kept.window_kinds.items()
+            if mapped_team == team and kind == "season"
+        ]
+        relations = [Relation("all", games.get(ALL, 0), [{"n": games.get(s, 0)} for s in seasons])]
+        relations.extend(
+            Relation(
+                season,
+                games.get(season, 0),
+                [
+                    {"n": games.get(event, 0)}
+                    for event in kept.season_events.get((team, season), set())
+                ],
+            )
+            for season in seasons
+        )
         yield from _remainders("catalog_windows", "windows", relations)
 
 
@@ -384,7 +419,6 @@ def scan(app: Engine, known: Known = NOTHING) -> list[Finding]:
         out += _columns(table, types, found, known, body)
         if table == "catalog_windows":
             catalog_window_rows = found
-            out += window_remainders(found)
         if table == "catalog_teams":
             catalog_team_rows = found
         if table == "answers":
@@ -398,4 +432,7 @@ def scan(app: Engine, known: Known = NOTHING) -> list[Finding]:
     if known.kept:
         out += list(_catalog_windows(catalog_window_rows, known.kept))
         out += list(_catalog_teams(catalog_team_rows, known.kept))
+        out += list(window_remainders(catalog_window_rows, known.kept))
+    else:
+        out += list(window_remainders(catalog_window_rows))
     return out

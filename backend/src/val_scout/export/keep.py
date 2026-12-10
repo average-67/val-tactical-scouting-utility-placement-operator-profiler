@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from sqlalchemy import and_, select
 
 from val_scout.core.floor import MIN_GAMES
+from val_scout.core.windows import ALL
 from val_scout.dao.build_schema import game_team, games, loadouts, rosters, series_team
 from val_scout.services import rows
 
@@ -24,6 +25,7 @@ class Kept(NamedTuple):
     map: str
     window: str
     label: str  # the window's name: "All games", the season, or the event
+    kind: str
 
 
 class KeptGame(NamedTuple):
@@ -51,8 +53,24 @@ def _slugs(conn: Connection) -> dict[str, str]:
 @cache
 def windows(conn: Connection) -> list[Kept]:
     k, slugs = rows.kept(), _slugs(conn)
-    query = select(k.c.team_id, k.c.game_id, k.c.map, k.c.window, k.c.label)
-    return [Kept(slugs[t], g, m, w, lb) for t, g, m, w, lb in conn.execute(query)]
+    query = select(k.c.team_id, k.c.game_id, k.c.map, k.c.window, k.c.label, k.c.kind)
+    return [Kept(slugs[t], g, m, w, lb, kind) for t, g, m, w, lb, kind in conn.execute(query)]
+
+
+def window_membership(conn: Connection) -> list[tuple[str, str, str, str, str]]:
+    w, k, slugs = rows.windows(), rows.kept(), _slugs(conn)
+    all_units = (
+        select(k.c.team_id, k.c.game_id, k.c.map).where(k.c.window == ALL).distinct().subquery()
+    )
+    query = select(w.c.team_id, w.c.game_id, w.c.map, w.c.window, w.c.kind).join(
+        all_units,
+        and_(
+            w.c.team_id == all_units.c.team_id,
+            w.c.game_id == all_units.c.game_id,
+            w.c.map == all_units.c.map,
+        ),
+    )
+    return [(slugs[t], game, m, window, kind) for t, game, m, window, kind in conn.execute(query)]
 
 
 # each kept team-game once

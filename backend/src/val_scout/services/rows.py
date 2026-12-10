@@ -35,18 +35,28 @@ def windows() -> Subquery:
     gt = game_team.c
     cols = [gt[c] for c in UNIT]
     season = _season(gt.event, gt.started_at)
-    levels = ((literal(ALL), literal("All games")), (season, season), (_slug(gt.event), gt.event))
+    levels = (
+        (literal(ALL), literal("All games"), literal("all")),
+        (season, season, literal("season")),
+        (_slug(gt.event), gt.event, literal("event")),
+    )
     return union_all(
         *(
-            select(*cols, gt.started_at, w.label("window"), label.label("label"))
-            for w, label in levels
+            select(
+                *cols,
+                gt.started_at,
+                w.label("window"),
+                label.label("label"),
+                kind.label("kind"),
+            )
+            for w, label, kind in levels
         )
     ).subquery("windows")
 
 
 def kept() -> Subquery:
     w = windows()
-    cols = (*UNIT, "started_at", "window", "label")
+    cols = (*UNIT, "started_at", "window", "label", "kind")
     n = func.count().over(partition_by=(w.c.team_id, w.c.map, w.c.window)).label("n")
     inner = select(*(w.c[c] for c in cols), n).subquery()
     return select(*(inner.c[c] for c in cols)).where(inner.c.n >= MIN_GAMES).subquery("kept")

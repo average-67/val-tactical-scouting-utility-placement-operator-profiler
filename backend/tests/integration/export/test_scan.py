@@ -1,12 +1,14 @@
 # The leak scan over a seeded app database: each rule catches its leak.
 
 from collections import Counter
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import pytest
 from sqlalchemy import insert, text
 
 from support import build_db
+from support.build_db import TANGO
 from val_scout.dao.app_schema import (
     answers,
     catalog_teams,
@@ -161,13 +163,54 @@ def test_findings_never_echo_rejected_identifiers_in_their_locations(tmp_app_db:
     found = scan(tmp_app_db)
 
     assert all(identifier not in finding.where for finding in found)
-    assert ("catalog_windows", "windows/all", "one_game_remainder") in {
+    assert ("catalog_windows", "windows", "one_game_group") in {
         (f.table, f.where, f.rule) for f in found
     }
     assert ("answers", "filters", "difference") in {(f.table, f.where, f.rule) for f in found}
     assert any(
         f.table == "answers" and f.where.startswith("habits/") and f.rule == "one_game_remainder"
         for f in found
+    )
+
+
+def test_window_remainders_use_build_event_membership(tmp_app_db: Engine, tmp_path: Path) -> None:
+    rows = {name: [] for name in ("games", "game_team")}
+    for event, games in (("Spring Split", ("g1", "g2")), ("Summer Split", ("g3",))):
+        for game in games:
+            started = datetime(2025, 1, 1, tzinfo=UTC)
+            rows["games"].append({"game_id": game, "started_at": started})
+            rows["game_team"].append(
+                {
+                    "game_id": game,
+                    "series_id": f"s-{game}",
+                    "team_id": TANGO,
+                    "team_name": "Tango",
+                    "map": "lotus",
+                    "event": event,
+                    "started_at": started,
+                    "won": True,
+                }
+            )
+    build = build_db.write(tmp_path / "build.duckdb", rows)
+    try:
+        known = Known.of(build)
+    finally:
+        build.dispose()
+    with tmp_app_db.begin() as db:
+        db.execute(
+            insert(catalog_windows),
+            [
+                {"team": "tango", "window": "all", "games": 3},
+                {"team": "tango", "window": "2025", "games": 3},
+                {"team": "tango", "window": "spring-split", "games": 2},
+            ],
+        )
+
+    assert any(
+        finding.table == "catalog_windows"
+        and finding.rule == "one_game_remainder"
+        and finding.where == "windows/2025"
+        for finding in scan(tmp_app_db, known)
     )
 
 
