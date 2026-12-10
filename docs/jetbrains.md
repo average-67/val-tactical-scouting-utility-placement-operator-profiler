@@ -20,7 +20,6 @@ How we used JetBrains tools, with evidence. The story for judges is [AI_SHOWCASE
 | `.air/review/review-prompt.md` | the checklist for Air code review |
 | `.agents/skills/` | nine review, TDD, debugging and verification skills Junie loads (MIT, sources pinned) |
 | `.junie/commands/check.md` | `/check`: every CI check in order |
-| `.github/workflows/junie-review.yml` | Junie reviews every pull request once `JUNIE_API_KEY` is set |
 | `qodana.yaml` | PyCharm's inspections as a Qodana run (community Python linter) |
 | `.run/` | Python run configurations for the CLI: debuggable, startable from PyCharm's MCP server |
 | `.idea/dataSources.xml`, `.idea/sqldialects.xml`, `backend/sql/` | the read-only DataGrip connection to the aggregate app database and the queries that cross-check the API |
@@ -57,6 +56,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-10 | bury7 | Junie CLI (Junie Lite, read-only) | Fact-check `AI_SHOWCASE.md` and this file against the repository | Checked 108 claims with git, the file tree and the test suite; flagged wrong commit ranges, an overstated Qodana scope, the Junie Action secret gate, the error codes `errors.http` covers and the screenshot wording | Kept the corrections | `25f4f27` |
 | 2026-12-10 | bury7 | Junie CLI (Junie Lite, separate worktree) | Finish the remaining 12 Air review findings | Added synthetic red-green backend and demo tests; fixed ingest state updates, window rollups, nearby cast support, hidden timing stances, catalog validation, finding locations, veto reversals, build-derived window membership, event key collisions and demo reconnect/rate rendering. Bumped `EXPORT_VERSION` to 16; did not run ingest or export | Kept, diffs checked by Claude Code; the real export's leak scan then caught a remainder from the window-level keep, fixed in `09056c9` | `3fdc236`–`23e9442` |
 | 2026-12-10 | Junie | Junie | Fix Qodana findings from the pull request run | Renamed shadowing names and changed the flagged container constructions to literals without changing behavior; retained the public NamedTuple `_replace` calls | Kept | `backend/src/val_scout/`; `backend/tests/` |
+| 2026-12-10 | bury7 | Qodana Cloud | Analyse the pull request | 17 new notices, no warnings; Junie Lite fixed them, a local Qodana run in Docker then showed 0 | Kept | [comment](img/2026-12-10-qodana-pr-comment.png), [Qodana Cloud](img/2026-12-10-qodana-cloud.png), `932072b` |
 
 ## Air review findings and their fixes
 

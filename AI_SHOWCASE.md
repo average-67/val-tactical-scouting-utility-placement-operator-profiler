@@ -14,7 +14,6 @@ This file shows how the work was split between agents and JetBrains tools, what 
 | DataGrip | Checked which teams the stored answers cover | `backend/sql/`, `.idea/dataSources.xml`, screenshots |
 | PyCharm | Run configurations, HTTP client requests with response tests | `.run/`, `backend/http/` |
 | Qodana | PyCharm's inspections over the backend, then on every pull request | `qodana.yaml`, `.github/workflows/code_quality.yml` |
-| Junie GitHub Action | Reviews every pull request once `JUNIE_API_KEY` is set | `.github/workflows/junie-review.yml` |
 
 Rule we kept: one agent builds, a different tool finds the problem, Junie fixes it test-first, and a person checks the diff.
 
@@ -52,7 +51,9 @@ Rule we kept: one agent builds, a different tool finds the problem, Junie fixes 
 
 - **Merge:** `main` had an older guidance commit that conflicted in 11 files. Junie merged it, kept one still-true line from `main`, and proved no conflicts remain (`dda0203`).
 - **Comments:** Junie cut the backend's comments to the ones that explain why, from 436 lines to 222, changing no code (`6d5e8ff`). We checked this by comparing the syntax tree of every changed file before and after.
-- **Qodana:** 17 notes and no warnings, so nothing needed fixing.
+- **Qodana:** on the pull request, 17 notices and no warnings. Junie Lite fixed them without changing behaviour (`932072b`, `c745b96`); tests may use private helpers and fake classes (`qodana.yaml`).
+
+![Qodana on the pull request](docs/img/2026-12-10-qodana-pr-comment.png) ![Qodana Cloud](docs/img/2026-12-10-qodana-cloud.png)
 
 ### 5. The second round of fixes
 
