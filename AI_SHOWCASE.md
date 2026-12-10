@@ -53,7 +53,13 @@ Rule we kept: one agent builds, a different tool finds the problem, Junie fixes 
 - **Comments:** Junie cut the backend's comments to the ones that explain why, from 436 lines to 222, changing no code (`6d5e8ff`). We checked this by comparing the syntax tree of every changed file before and after.
 - **Qodana:** on the pull request, 17 notices and no warnings. Junie Lite fixed them without changing behaviour (`932072b`, `c745b96`); tests may use private helpers and fake classes (`qodana.yaml`).
 
-![Qodana on the pull request](docs/img/2026-12-10-qodana-pr-comment.png) ![Qodana Cloud](docs/img/2026-12-10-qodana-cloud.png)
+Before:
+
+![Qodana on the pull request, before](docs/img/2026-12-10-qodana-pr-comment.png) ![Qodana Cloud, before](docs/img/2026-12-10-qodana-cloud.png)
+
+After:
+
+![Qodana on the pull request, after](docs/img/2026-12-10-qodana-pr-comment-after.png) ![Qodana Cloud, after](docs/img/2026-12-10-qodana-cloud-after.png)
 
 ### 5. The second round of fixes
 
