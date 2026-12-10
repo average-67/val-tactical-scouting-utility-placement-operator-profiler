@@ -18,7 +18,7 @@ How we used JetBrains tools, with evidence. The story for judges is [AI_SHOWCASE
 | -- | -- |
 | `.idea/inspectionProfiles/` | shared project inspection profile |
 | `.air/review/review-prompt.md` | the checklist for Air code review |
-| `.agents/skills/` | nine review, TDD, debugging and verification skills Junie loads (MIT, sources pinned) |
+| `.agents/skills/` | fourteen review, TDD, debugging, verification and code-style (Python, JavaScript, React) skills Junie loads (MIT, sources pinned) |
 | `.junie/commands/check.md` | `/check`: every CI check in order |
 | `qodana.yaml` | PyCharm's inspections as a Qodana run (community Python linter) |
 | `.run/` | Python run configurations for the CLI: debuggable, startable from PyCharm's MCP server |
