@@ -331,3 +331,12 @@ def test_hiding_across_windows_leaves_no_one_series_inside_the_answer() -> None:
     for body in bodies.values():
         assert not any(one_game_left(r) for r in inside("veto", body))
     assert not any(one_game_left(r) for r in across_windows("veto", [("all", ["2025"])], bodies))
+
+
+# a map whose bans were hidden across windows still has its picks and deciders published
+def test_a_veto_map_with_hidden_bans_still_counts_its_other_parts() -> None:
+    a = vmap("a", first=0, decider=2)
+    b = vmap("b", first=0, decider=2)
+    a["bans"] = {"x": 0, "n": 0, "unit": "series", "hidden": True}
+    found = {r.name: one_game_left(r) for r in inside("veto", veto_body(a, b))}
+    assert found["decider"]  # 5 series, 2 + 2 shown: one left

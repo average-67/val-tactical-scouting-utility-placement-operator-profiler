@@ -86,10 +86,10 @@ VETO_PARTS = ("first_bans", "picks", "decider")
 
 # series left after the first bans, picks or deciders of every map: the parts are counted by x
 def _veto_relations(body: Json) -> list[Relation]:
-    found = [m for m in body["maps"] if not m["bans"]["hidden"]]
-    total = found[0]["bans"]["n"] if found else 0
+    # a hidden cell has n = 0: the series count is the largest n of any cell
+    total = max((m[f]["n"] for m in body["maps"] for f in ("bans", *VETO_PARTS)), default=0)
     return [
-        Relation(field, total, [m[field] for m in found if not m[field]["hidden"]], "x")
+        Relation(field, total, [m[field] for m in body["maps"] if not m[field]["hidden"]], "x")
         for field in VETO_PARTS
         if total
     ]
