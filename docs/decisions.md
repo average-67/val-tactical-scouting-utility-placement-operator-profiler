@@ -81,7 +81,16 @@ Accepted 2026-12-10. Comps and map bans follow the patch, so those answers read 
 - Players, veto, habits (whose comp figure drove the test; pistol and post-plant were not tested), matchup and sheet default to it; matchup and sheet fall back to the season when the opponent has no maps in the team's meta window. Overview, Operator, Operator timing, utility and spots keep the latest season.
 - Privacy: a patch range cuts across events, so the range widens by a patch until every team x map x event x season unit (an event without a year can span two seasons), and every player's maps in such a unit, is all in it, all out of it, or 2+ maps on each side. Then the meta window and any other window differ by 0 or 2+ maps in every unit, and no subtraction gives one map (section 4). The meta window is a fourth level of `services/rows.py` `windows`, so the kept-unit rules and the leak scan cover it as they cover the others.
 
-## 7. Data checks on every ingest
+## 7. The sheet as a PDF: one route that returns a file
+
+Accepted 2026-12-10. Every other route returns values and the client words them; `GET /api/teams/{team}/sheet.pdf` returns a file.
+
+- Why: coaches print or send the pre-match brief, and paper is allowed at events. A PDF made by the client would repeat the sheet's rules (hidden values, `x/n` samples) in a second place; the backend writes it from the same `SheetOut`, so a value the sheet hides is hidden in the file and nothing is counted anew.
+- Same parameters, filters and errors as `/sheet` (the code is shared); the English words of the file are fixed, as in the app. Text only, no images; footer with Riot's notice and "Data: GRID".
+- fpdf2 is pure Python (with Pillow and fontTools wheels), so it runs on Vercel without system libraries. The core PDF fonts are Latin-1 only, so DejaVu Sans (free licence, `assets/DejaVu-LICENSE.txt`) is bundled; names outside Latin, Greek and Cyrillic are not drawn.
+- The answer cache stores JSON only, so the file is rebuilt per request.
+
+## 8. Data checks on every ingest
 
 `val-scout ingest` counts these in the ingest report (`check:` rows, also in `ingest_report.json`), as the League of Legends app does.
 
