@@ -72,6 +72,7 @@ function page(url, saved = {}) {
 
 function text(value) {
   if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(text).join("");
   return `${value?.textContent || ""}${(value?.children || []).map(text).join("")}`;
 }
 
@@ -191,4 +192,27 @@ test("hidden rates and privacy errors differ from missing data", () => {
   assert.equal(text(heat(null)), "No data");
   assert.equal(say(new ApiError(404, "below_privacy_floor")), "Too few games to show this finding.");
   assert.equal(say(new ApiError(404, "team_not_found")), "No such team.");
+});
+
+test("nearby cast rates render as nodes with x/n", async () => {
+  const { context } = page("https://demo.example/");
+  Object.assign(context.testHooks.S, { us: "cloud9", them: "alpha", window: "all" });
+  context.api.matchup = {
+    team: { maps: [] },
+    opponent: { maps: [] },
+    habits: [],
+    counters: [
+      {
+        map: "lotus",
+        ability: "tripwire",
+        hit: { x: 2, n: 3, unit: "rounds" },
+        near: [{ ability: "smoke", count: { x: 3, n: 4, unit: "casts" } }],
+      },
+    ],
+  };
+
+  const report = text(await context.testHooks.renderMatchup());
+
+  assert.match(report, /Smoke 3\/4 casts/);
+  assert.doesNotMatch(report, /\[object Object\]/);
 });

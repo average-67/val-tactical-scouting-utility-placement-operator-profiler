@@ -467,7 +467,7 @@ async function renderMatchup() {
     h("h3", null, "Habits side by side"),
     m.habits.length ? table(["Habit", us, them, "Tag"], m.habits.map((x) => [habitLabel(x), rate(x.team), rate(x.opponent), WORDS.repeats[x.repeats]])) : hint("No habits."),
     h("h3", null, `Our defense spots near ${them} attack casts${S.map ? ` on ${onMap()}` : ""}`),
-    near.length ? [table(["Map", "Our ability", "Our defense rounds with it there", `${them} casts near it`], near.map((c) => [nice(c.map), nice(c.ability), rate(c.hit), c.near.length ? c.near.map((n) => `${nice(n.ability)} ${n.count} casts`).join(", ") : "none near"])),
+    near.length ? [table(["Map", "Our ability", "Our defense rounds with it there", `${them} casts near it`], near.map((c) => [nice(c.map), nice(c.ability), rate(c.hit), c.near.length ? c.near.map((n, i) => h("span", null, i ? ", " : "", `${nice(n.ability)} `, ev(n.count))) : "none near"])),
       ly && await mapView(S.map, { layer: ly, marks: near.map((c, i) => ({ cell: c.spot_cell, label: i + 1 })), caption: `Our defense spots on ${onMap()}, numbered as in the table.` })]
       : hint("No defense spot of ours has enough rounds to compare."),
   ];
