@@ -505,33 +505,56 @@ function refresh() {
   for (const [id, render] of [["overview", renderOverview], ["utility", renderUtility], ["operator", renderOperator], ["habits", renderHabits],
     ["veto", renderVeto], ["players", renderPlayers], ["matchup", renderMatchup], ["sheet", renderSheet]]) fill(id, render);
 }
-async function pickWindow() {
+async function pickWindow(gen = S.gen) {
   const f = await team("filters", { map: S.map });
+  if (gen !== S.gen) return;
   options($("window"), f.windows.map((w) => [w.value, `${windowLabel(w.value)} (${w.games} maps)`]), S.window);
   if (!f.windows.some((w) => w.value === S.window)) S.window = $("window").value = f.windows.some((w) => w.value === "all") ? "all" : f.windows[0]?.value || "";
 }
-async function pickMap() { await pickWindow(); refresh(); }
+async function pickMap(gen = S.gen) {
+  await pickWindow(gen);
+  if (gen !== S.gen) return;
+  refresh();
+}
 async function pickTeam(id) {
+  const gen = S.gen;
   Object.assign(S, { them: id, ability: "" });
   $("them").value = id;
-  await pickWindow();
+  await pickWindow(gen);
+  if (gen !== S.gen) return;
   const o = await team("overview", { window: S.window });
+  if (gen !== S.gen) return;
   const pool = [...o.maps].sort((a, b) => b.maps.n - a.maps.n);
   if (!pool.some((m) => m.map === S.map)) S.map = pool[0]?.map || "";
   options($("map"), [["", "All maps"], ...pool.map((m) => [m.map, `${nice(m.map)} (${m.maps.n} maps)`])], S.map);
-  await pickMap();
+  await pickMap(gen);
 }
 const failed = (e) => { $("health").textContent = e instanceof ApiError ? say(e) : `Could not load: ${e.message}`; };
 
 async function connect() {
   savePassword();
   cache.clear();
+  const gen = ++S.gen;
+  Object.assign(S, {
+    us: "", them: "", map: "", window: "", cls: "placeable", ability: "", side: "", names: {}, ref: null,
+  });
+  for (const id of ["us", "them", "map", "window"]) {
+    $(id).replaceChildren();
+    $(id).value = "";
+  }
+  $("evidence").textContent = "";
+  for (const id of ["overview", "utility", "operator", "habits", "veto", "players", "matchup", "sheet"]) {
+    $(id).querySelector(".body").replaceChildren();
+  }
   let teams, health;
   try { [health, teams, S.ref] = await Promise.all([get("/api/health"), get("/api/teams"), get("/api/reference")]); } catch (e) {
+    if (gen !== S.gen) return;
     $("health").textContent = `Not connected (${e instanceof ApiError ? say(e) : e.message}). Start the API with "uv run val-scout serve" or set the address under Connection.`;
     return;
   }
-  $("health").textContent = `${health.maps.toLocaleString("en")} maps, ${health.teams} teams, up to ${health.data_cut}. ${WORDS.status[health.status] || ""}`.trim();
+  if (gen !== S.gen) return;
+  $("health").textContent = `${health.maps.toLocaleString("en")} maps, ${health.teams} teams, up to ${health.data_cut}. ${teams.length ? WORDS.status[health.status] || "" : "No teams available."}`.trim();
+  if (!teams.length) return;
   S.names = Object.fromEntries(teams.map((t) => [t.slug, t.name]));
   const ours = OURS.filter((t) => S.names[t]);
   options($("us"), (ours.length ? ours : [teams[0].slug]).map((t) => [t, name(t)]), ours.includes(S.us) ? S.us : ours[0]);

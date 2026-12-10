@@ -11,14 +11,22 @@ function page(url, saved = {}) {
   const elements = new Map();
   const requests = [];
   const values = new Map(Object.entries(saved));
-  const node = (tag = "div") => ({
-    tagName: tag.toUpperCase(),
-    nodeType: 1,
-    append() {},
-    replaceChildren() {},
-    listeners: {},
-    addEventListener(name, fn) { this.listeners[name] = fn; },
-  });
+  const node = (tag = "div") => {
+    const element = {
+      tagName: tag.toUpperCase(),
+      nodeType: 1,
+      children: [],
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; },
+      querySelector(selector) {
+        if (selector === ".body") return (this.body ||= node());
+        return null;
+      },
+      listeners: {},
+      addEventListener(name, fn) { this.listeners[name] = fn; },
+    };
+    return element;
+  };
   const document = {
     createElement: node,
     getElementById(id) {
@@ -31,6 +39,7 @@ function page(url, saved = {}) {
     URLSearchParams,
     location: new URL(url),
     document,
+    api: { health: {}, teams: [], reference: {}, filters: { windows: [] }, overview: { maps: [] }, matchup: {} },
     sessionStorage: {
       getItem: (key) => values.get(key) ?? null,
       setItem: (key, value) => values.set(key, value),
@@ -41,6 +50,12 @@ function page(url, saved = {}) {
       let data = {};
       if (target.includes("/operator/timing")) data = context.timing;
       else if (target.includes("/operator?")) data = context.operator;
+      else if (target.endsWith("/api/health")) data = context.api.health;
+      else if (target.endsWith("/api/teams")) data = context.api.teams;
+      else if (target.endsWith("/api/reference")) data = context.api.reference;
+      else if (target.includes("/filters")) data = context.api.filters;
+      else if (target.includes("/overview")) data = context.api.overview;
+      else if (target.includes("/matchup")) data = context.api.matchup;
       return { ok: true, json: async () => data };
     },
     btoa: (value) => Buffer.from(value).toString("base64"),
@@ -49,7 +64,7 @@ function page(url, saved = {}) {
   };
   vm.createContext(context);
   vm.runInContext(
-    `${script.replace(/\nconnect\(\);\s*$/, "")}\nglobalThis.testHooks = { get, renderOperator, savePassword, S, setMapView(fn) { mapView = fn; } };`,
+    `${script.replace(/\nconnect\(\);\s*$/, "")}\nglobalThis.testHooks = { get, rate, ev, heat, say, ApiError, renderOperator, renderMatchup, connect, savePassword, S, setMapView(fn) { mapView = fn; } };`,
     context,
   );
   return { context, elements, requests, values };
@@ -122,4 +137,38 @@ test("the Operator timing map receives defender positions only", async () => {
   await context.testHooks.renderOperator();
 
   assert.deepEqual(JSON.parse(JSON.stringify(rows)), [[2, 5]]);
+});
+
+test("reconnecting with no teams clears selection and the old report", async () => {
+  const { context, elements } = page("https://demo.example/");
+  const { S } = context.testHooks;
+  Object.assign(S, {
+    us: "old-us", them: "old-them", map: "old-map", window: "old-window",
+    ability: "old-ability", side: "defender", names: { "old-them": "Old team" }, ref: { old: true },
+  });
+  for (const id of ["overview", "utility", "operator", "habits", "veto", "players", "matchup", "sheet"]) {
+    context.document.getElementById(id).querySelector(".body").append("stale report");
+  }
+  context.document.getElementById("evidence").textContent = "stale evidence";
+  context.api.health = { maps: 0, teams: 0, data_cut: "", status: "no_data" };
+  context.api.teams = [];
+  context.api.reference = { fresh: true };
+
+  await context.testHooks.connect();
+
+  assert.deepEqual(
+    JSON.parse(JSON.stringify({
+      us: S.us, them: S.them, map: S.map, window: S.window, ability: S.ability, side: S.side, names: S.names, ref: S.ref,
+    })),
+    { us: "", them: "", map: "", window: "", ability: "", side: "", names: {}, ref: { fresh: true } },
+  );
+  for (const id of ["us", "them", "map", "window"]) {
+    assert.equal(elements.get(id).value, "");
+    assert.deepEqual(elements.get(id).children, []);
+  }
+  for (const id of ["overview", "utility", "operator", "habits", "veto", "players", "matchup", "sheet"]) {
+    assert.deepEqual(elements.get(id).querySelector(".body").children, []);
+  }
+  assert.equal(elements.get("evidence").textContent, "");
+  assert.match(elements.get("health").textContent, /0 teams/);
 });
