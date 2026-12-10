@@ -44,7 +44,7 @@ All from the repo root with `uv run val-scout ...` ([cli.py](../backend/src/val_
 | `serve [--data FILE] [--host H] [--port P]` | Serve the API over the app database (defaults 127.0.0.1:8200); refuses to start without the file. The repo `demo/` page is served at `/` unless `VERCEL` is set. |
 | `openapi [--out FILE] [--check]` | Write `contract/openapi.json`; `--check` fails if out of date (CI). |
 
-Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e2e`, `uv run prek run --all-files`. CI is one job: prek, `uv run pytest -m "not e2e"` and the contract check.
+Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e2e`, `uv run prek run --all-files`. CI: prek; `uv run pytest -m "not e2e"`, the contract check and the demo page tests; the frontend job.
 
 ### 4.2 Environment
 
@@ -62,4 +62,4 @@ Project root `backend/`, entrypoint `src.val_scout.api.vercel:app` in `[tool.ver
 
 ### 4.4 The `.http` files ([backend/http/](../backend/http/))
 
-`catalog.http`, `team.http` and `operator.http`. Variables come from the folder's JetBrains HTTP Client environment file.
+`catalog.http`, `team.http`, `operator.http` and `errors.http`. Variables come from the folder's JetBrains HTTP Client environment file.

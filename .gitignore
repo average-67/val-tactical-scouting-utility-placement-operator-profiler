@@ -245,9 +245,6 @@ notebooks/
 backend/http/http-client.private.env.json
 .mcp.json
 
-# backend
-backend/src/*/static/
-
 # frontend
 frontend/dist/
 node_modules/

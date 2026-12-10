@@ -67,7 +67,7 @@ The same layout as the League of Legends app; these files are the same text in b
 - One data path: the API reads `backend/data/app.duckdb` only. Never read `.cache/build.duckdb` or GRID files from a route. Why DuckDB: [docs/decisions.md](../docs/decisions.md).
 - Queries are SQLAlchemy Core over DuckDB; table definitions live only in `dao/*_schema.py`. No polars, numpy, pandas or pyarrow: plain rows and DuckDB SQL.
 - `core/floor.py` is the only source of the privacy floor; the export drops under it and `export/check.py` fails on a leak.
-- Ruff `select = ["ALL"]` with short reasoned ignores; ty on py314, pinned by `uv.lock`; prek runs format, lint, ty and `uv lock --locked` on commit, pytest on push, and the `type(scope): summary` check on the message. CI is one Ubuntu job: prek, `uv run pytest -m "not e2e"` (unit and integration) and the contract check; e2e runs locally.
+- Ruff `select = ["ALL"]` with short reasoned ignores; ty on py314, pinned by `uv.lock`; prek runs format, lint, ty and `uv lock --locked` on commit, pytest on push, and the `type(scope): summary` check on the message. CI: prek; `uv run pytest -m "not e2e"` (unit and integration), the contract check and the demo page tests; the frontend job; e2e runs locally.
 - Ports: LoL 8100, VALORANT 8200.
 
 ### Vercel

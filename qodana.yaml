@@ -20,7 +20,6 @@ exclude:
       - .agents
       - .cache
       - .venv
-      - backend/.venv
       - backend/data
       - contract
       - demo

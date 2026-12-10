@@ -19,7 +19,7 @@ VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Ca
 uv sync
 uv run val-scout ingest        # about 5 minutes: builds the build database .cache/build.duckdb
 uv run val-scout export        # the aggregate-only backend/data/app.duckdb, leak-scanned
-uv run val-scout serve         # http://127.0.0.1:8200 over backend/data/app.duckdb, demo at /, API docs at /docs
+uv run val-scout serve         # needs export first; http://127.0.0.1:8200 over backend/data/app.duckdb, demo at /, API docs at /docs
 uv run val-scout openapi       # regenerate contract/openapi.json after API changes
 uv run pytest                  # unit and integration
 uv run pytest -m e2e           # the real server over HTTP
@@ -27,7 +27,7 @@ uv run prek install            # once
 uv run prek run --all-files    # lint and format
 ```
 
-`demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
+CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check, the demo page tests and the frontend checks; e2e runs locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed. `demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
 
 ## Environment
 
@@ -43,14 +43,14 @@ uv run prek run --all-files    # lint and format
 
 The API reads only `backend/data/app.duckdb`, written by `val-scout export` and checked by its leak scan (no GRID IDs, games, rounds, dates or evidence lists; team x map x event units of fewer than 2 maps left out of every level; 500 cm map cells with at least 8 samples), the same locally and on Vercel; `val-scout serve` refuses to start without it. Teams are slugs (`cloud9`) and players handles. Filters are `window` (`all`, a season such as `2025`, or an event slug listed by `/api/teams/{team}/filters`), `map`, and `opponent` for the matchup and the sheet. Map views are counted cells, never single positions.
 
-### Deploy the demo (written down, not run yet)
+### Deploy the demo
 
-CI has no GRID data, so the deploy runs from a machine that has it (the deploy install is `uv sync --no-dev`: the main deps only, without the `local` extra that ingest and export need):
+CI has no GRID data, so the deploy runs from a machine that has it:
 
 1. `uv run val-scout ingest` and `uv run val-scout export`; the export fails, and leaves nothing at `backend/data/app.duckdb`, if its leak scan finds anything.
 1. Check it locally: `uv run val-scout serve`.
 1. The Vercel project root is `backend/`: run `vercel deploy` there. `backend/.vercelignore` lets `data/app.duckdb` through and keeps `.cache/`, every other data file, the tests and local tooling out. Deploy from the CLI, not from Git: `data/app.duckdb` is git-ignored. `[tool.vercel]` in `backend/pyproject.toml` points at `src.val_scout.api.vercel:app`, the same app over `data/app.duckdb` (relative to `backend/`; `VAL_SCOUT_APP_DB` overrides it).
-1. In the Vercel project settings set `VAL_SCOUT_CORS_ORIGINS` to the frontend's origin and add a WAF rate-limit rule. Check `/api/teams` after the first deploy.
+1. In the Vercel project settings set `VAL_SCOUT_PASSWORD` and `VAL_SCOUT_CORS_ORIGINS` (the frontend's origin) and add a WAF rate-limit rule. Check `/api/health` after the first deploy.
 
 `backend/data/` never goes into git.
 
