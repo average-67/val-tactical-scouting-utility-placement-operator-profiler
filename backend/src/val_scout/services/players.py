@@ -29,23 +29,27 @@ class Pools:
 
 @cache
 def pools(conn: Connection) -> dict[tuple[str, str], Pools]:
-    u, lo = rows.units(), loadouts.c
+    k, lo = rows.kept(), loadouts.c
     played = (
-        select(lo.game_id, lo.team_id, lo.player_id, lo.agent, u.c.map, u.c.event)
+        select(lo.game_id, lo.team_id, lo.player_id, lo.agent, k.c.map, k.c.window)
         .distinct()
-        .join_from(loadouts, u, and_(lo.game_id == u.c.game_id, lo.team_id == u.c.team_id))
+        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
         .subquery()
     )
     p = played.c
-    maps = func.count(func.distinct(p.game_id)).over(
-        partition_by=(p.team_id, p.map, p.event, p.player_id)
+    player_games = select(p.game_id, p.team_id, p.player_id, p.map, p.window).distinct().subquery()
+    pg = player_games.c
+    maps = func.count().over(partition_by=(pg.team_id, pg.map, pg.window, pg.player_id))
+    counted = select(pg.game_id, pg.team_id, pg.player_id, pg.window, maps.label("maps")).subquery()
+    on = and_(
+        p.game_id == counted.c.game_id,
+        p.team_id == counted.c.team_id,
+        p.player_id == counted.c.player_id,
+        p.window == counted.c.window,
     )
-    counted = select(p.game_id, p.team_id, p.player_id, p.agent, maps.label("maps")).subquery()
-    k = rows.kept()
-    on = and_(counted.c.game_id == k.c.game_id, counted.c.team_id == k.c.team_id)
     query = (
-        select(k.c.team_id, k.c.window, counted.c.player_id, counted.c.agent, counted.c.game_id)
-        .join_from(counted, k, on)
+        select(p.team_id, p.window, p.player_id, p.agent, p.game_id)
+        .join(counted, on)
         .where(counted.c.maps >= MIN_GAMES)
     )
     out: dict[tuple[str, str], Pools] = defaultdict(Pools)

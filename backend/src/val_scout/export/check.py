@@ -64,14 +64,10 @@ class Kept:
     def of(cls, conn: Connection) -> Kept:
         found = keep.windows(conn)
         games = Counter((k.team, k.map, k.window) for k in found)
-        windows: dict[tuple[str, str], list[str]] = {}
-        for k in found:
-            windows.setdefault((k.team, k.game), []).append(k.window)
         played: dict[tuple[str, str, str, str], set[str]] = {}
-        for team, game, m, player in keep.kept_players(conn):
-            for w in windows.get((team, game), []):
-                for mm in (m, ""):
-                    played.setdefault((team, mm, w, player), set()).add(game)
+        for team, game, m, w, player in keep.kept_players(conn):
+            for mm in (m, ""):
+                played.setdefault((team, mm, w, player), set()).add(game)
         player_maps = {key: len(g) for key, g in played.items()}
         return cls({k.window for k in found}, dict(games), player_maps)
 

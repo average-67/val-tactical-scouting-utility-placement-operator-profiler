@@ -1,4 +1,4 @@
-# Keep MIN_GAMES maps per team x map x event so window differences cannot expose one game.
+# Keep MIN_GAMES maps per team x map x window so rollups cannot expose one game.
 # shortcut: every cached read here and in the feature modules is kept per connection until the
 # export clears it; fine for one export run, revisit if the services ever answer live requests
 
@@ -31,25 +31,32 @@ def _slug(event: ColumnElement) -> ColumnElement:
     return func.trim(func.regexp_replace(func.lower(event), "[^a-z0-9]+", "-", "g"), "-")
 
 
-def units() -> Subquery:
+def windows() -> Subquery:
     gt = game_team.c
-    n = func.count().over(partition_by=(gt.team_id, gt.map, gt.event)).label("n")
-    inner = select(*(gt[c] for c in UNIT), gt.started_at, n).subquery()
-    return (
-        select(*(inner.c[c] for c in (*UNIT, "started_at")))
-        .where(inner.c.n >= MIN_GAMES)
-        .subquery("units")
-    )
+    cols = [gt[c] for c in UNIT]
+    season = _season(gt.event, gt.started_at)
+    levels = ((literal(ALL), literal("All games")), (season, season), (_slug(gt.event), gt.event))
+    return union_all(
+        *(
+            select(*cols, gt.started_at, w.label("window"), label.label("label"))
+            for w, label in levels
+        )
+    ).subquery("windows")
 
 
 def kept() -> Subquery:
-    u = units()
-    cols = [u.c[c] for c in UNIT]
-    season = _season(u.c.event, u.c.started_at)
-    levels = ((literal(ALL), literal("All games")), (season, season), (_slug(u.c.event), u.c.event))
-    return union_all(
-        *(select(*cols, w.label("window"), label.label("label")) for w, label in levels)
-    ).subquery("kept")
+    w = windows()
+    cols = (*UNIT, "started_at", "window", "label")
+    n = func.count().over(partition_by=(w.c.team_id, w.c.map, w.c.window)).label("n")
+    inner = select(*(w.c[c] for c in cols), n).subquery()
+    return select(*(inner.c[c] for c in cols)).where(inner.c.n >= MIN_GAMES).subquery("kept")
+
+
+def units() -> Subquery:
+    k = kept()
+    return (
+        select(*(k.c[c] for c in UNIT), k.c.started_at).where(k.c.window == ALL).subquery("units")
+    )
 
 
 def slug(name: str) -> str:

@@ -1,5 +1,5 @@
-# Keep only team x map x event units of `MIN_GAMES` maps or more (services/rows.py `units`).
-# Omit smaller units at every level so subtraction cannot reveal one game.
+# Keep only team x map x window units of `MIN_GAMES` maps or more (services/rows.py `kept`).
+# Omit smaller units before rollups so subtraction cannot reveal one game.
 # Teams are slugs and players handles, as in every answer.
 
 from collections import Counter
@@ -88,18 +88,18 @@ def team_rosters(conn: Connection) -> list[KeptRoster]:
     ]
 
 
-# Each player's (team, game, map) in kept units where the player has `MIN_GAMES` maps: the only
-# source of player rows.
-def kept_players(conn: Connection) -> list[tuple[str, str, str, str]]:
-    u, lo, slugs, names = rows.units(), loadouts.c, _slugs(conn), rows.handles(conn)
+# Each player's (team, game, map, window) in kept units where the player meets `MIN_GAMES`: the
+# only source of player rows.
+def kept_players(conn: Connection) -> list[tuple[str, str, str, str, str]]:
+    k, lo, slugs, names = rows.kept(), loadouts.c, _slugs(conn), rows.handles(conn)
     query = (
-        select(lo.team_id, lo.game_id, u.c.map, u.c.event, lo.player_id)
+        select(k.c.team_id, k.c.game_id, k.c.map, k.c.window, lo.player_id)
         .distinct()
-        .join_from(loadouts, u, and_(lo.game_id == u.c.game_id, lo.team_id == u.c.team_id))
+        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
     )
-    found = [(slugs[t], g, m, e, names.get(p, p)) for t, g, m, e, p in conn.execute(query)]
-    maps = Counter((t, m, e, p) for t, _, m, e, p in found)
-    return [(t, g, m, p) for t, g, m, e, p in found if maps[t, m, e, p] >= MIN_GAMES]
+    found = [(slugs[t], g, m, w, names.get(p, p)) for t, g, m, w, p in conn.execute(query)]
+    maps = Counter((t, m, w, p) for t, _, m, w, p in found)
+    return [(t, g, m, w, p) for t, g, m, w, p in found if maps[t, m, w, p] >= MIN_GAMES]
 
 
 # the latest event (a window label, never a date): every answer counts games up to it
