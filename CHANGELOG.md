@@ -76,6 +76,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **junie:** Record Air review fixes (with Junie)
 - **backend:** The full list of files shared with the sibling app (with Claude Code)
 - **jetbrains:** The window-keep regression the real export caught (with Claude Code)
+- **changelog:** Regenerated from the commits (with Claude Code)
 
 ### Code quality
 
@@ -86,6 +87,8 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **http:** HTTP client checks of the documented error codes (with Claude Code)
 - **core:** Evidence and settings text identical to the LoL backend (with Claude Code)
 - **export:** Use build mapping in remainder cases (with Junie)
+- **backend:** Qodana findings from the pull request run (with Junie)
+- **spots:** Copy.replace instead of NamedTuple.\_replace (with Claude Code)
 
 ### Tooling
 
@@ -97,3 +100,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **qodana:** Exclude the false positives found on the LoL app; log Junie's branch rebuild (with Claude Code)
 - **qodana:** Run the Qodana scan on pull requests and main, results in Qodana Cloud (with Claude Code)
 - **merge:** Bring main's guidance commit into the backend branch (with Junie)
+- **junie:** Review with the free Junie Lite model (with Claude Code)
+- **junie:** Drop stale workflow comments (with Claude Code)
+- **junie:** Back to the default model; Junie Lite cannot run with an API key (with Claude Code)
+- **qodana:** Private helpers and fake protocols are fine in tests (with Claude Code)
