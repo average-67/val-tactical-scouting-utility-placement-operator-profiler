@@ -2,7 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
-from val_scout.schemas.enums import VetoAction
+from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho
 
 
 class VetoMap(Out):
@@ -12,6 +12,10 @@ class VetoMap(Out):
     bans: Rate = Field(description="x = series where the team banned it; n = its vetoed series.")
     picks: Rate = Field(description="x = series where the team picked it; n = the same series.")
     first_bans: Rate = Field(description="x = series where it was the team's first ban.")
+    decider: Rate = Field(
+        description="x = series where it was left as the decider; n = the same series. "
+        "x may be hidden by the one-series remainder rule."
+    )
 
 
 class VetoFollow(Out):
@@ -42,7 +46,10 @@ class VetoUsual(Out):
 class VetoOut(Out):
     """The team's map bans and picks in the window, from the recorded veto steps."""
 
-    maps: list[VetoMap] = Field(description="Maps the team banned or picked, most banned first.")
+    maps: list[VetoMap] = Field(
+        description="Maps the team banned, picked or saw left as the decider, most banned "
+        "first, then most picked, most often the decider, by name."
+    )
     after: list[VetoFollow] = Field(description="Up to 5 'once X is out, they pick Y', strongest.")
     usual: list[VetoUsual] = Field(
         description="From the shares above only: the first ban it made most often, then the pick "
@@ -51,4 +58,41 @@ class VetoOut(Out):
     )
     thin: bool = Field(
         description="True: no first ban or pick reached 2 series, so `usual` is empty."
+    )
+
+
+class VetoStep(Out):
+    """One step of the suggested order, from what the teams did before."""
+
+    step: int = Field(description="Place in the order, from 1.")
+    who: VetoWho = Field(description="team, opponent, or both (the decider: left over).")
+    action: VetoAction = Field(description="ban, pick or decider.")
+    map: str | None = Field(
+        default=None,
+        description="The map the veto history points to, not used in an earlier step; null: no "
+        "other map reached 2 series (`too_few`).",
+    )
+    rate: Rate | None = Field(
+        default=None,
+        description="Null with `map`. x = series with that first ban or pick (decider: the "
+        "series it was left over, counted for the one team with the most); n = that team's "
+        "vetoed series.",
+    )
+    verdict: VetoVerdict = Field(
+        description="habit for a first ban in the meta window, else history."
+    )
+
+
+class VetoPlanOut(Out):
+    """A suggested veto order for the team against the opponent, history first."""
+
+    team_verdict: VetoVerdict = Field(
+        description="Follows the first-ban step: habit (meta window) or history; too_few: no first "
+        "ban reached 2 series; no_data: no stored veto, no step for that team."
+    )
+    opponent_verdict: VetoVerdict = Field(description="As `team_verdict`, for the opponent.")
+    order: list[VetoStep] = Field(
+        description="Best-of-three order with `team` banning first: its ban, the opponent's ban, "
+        "its pick, the opponent's pick, then the likely decider. Sides and the forced second "
+        "bans are not scored. Empty when neither team has enough vetoes."
     )

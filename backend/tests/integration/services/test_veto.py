@@ -11,8 +11,16 @@ def test_veto_counts_the_vetoed_series_with_a_kept_map(league: Connection) -> No
     out = veto.build(league, TANGO, "all")
     assert out is not None  # s3 has only the dropped Ascent map: two series count
     shares = {m.map: (m.bans.x, m.picks.x, m.first_bans.x, m.bans.n) for m in out.maps}
-    assert shares == {"bind": (2, 0, 2, 2), "lotus": (0, 1, 0, 2), "ascent": (0, 1, 0, 2)}
-    assert list(shares) == ["bind", "ascent", "lotus"]  # most banned, then most picked, then name
+    assert shares == {
+        "bind": (2, 0, 2, 2),
+        "lotus": (0, 1, 0, 2),
+        "ascent": (0, 1, 0, 2),
+        "breeze": (0, 0, 0, 2),
+        "split": (0, 0, 0, 2),
+    }
+    # most banned, then most picked, then most often left as decider, then name
+    assert list(shares) == ["bind", "ascent", "lotus", "breeze", "split"]
+    assert {m.map: m.decider.x for m in out.maps if m.decider.x} == {"split": 1, "breeze": 1}
     assert set(out.model_dump()) == {
         "maps",
         "after",
@@ -99,3 +107,10 @@ def test_usual_ties_go_by_map_name() -> None:
     b = series((TANGO, "ban", "bind"), (TANGO, "pick", "haven"))
     out = veto.usual(veto.maps(TANGO, [a, a, b, b]))
     assert [(u.action, u.map) for u in out] == [("ban", "bind"), ("pick", "haven")]
+
+
+def test_decider_counts_the_map_left_over() -> None:
+    left = series((TANGO, "ban", "bind"), (None, "decider", "haven"))
+    maps = {m.map: m for m in veto.maps(TANGO, [left, left, BIND_OUT])}
+    assert (maps["haven"].decider.x, maps["haven"].decider.n) == (2, 3)
+    assert maps["bind"].decider.x == 0

@@ -1,0 +1,128 @@
+from val_scout.core.evidence import Rate
+from val_scout.schemas.enums import Unit, VetoAction, VetoVerdict, VetoWho
+from val_scout.schemas.veto import VetoMap, VetoOut, VetoUsual
+from val_scout.services import veto_plan
+
+
+def r(x: int, n: int) -> Rate:
+    return Rate(x=x, n=n, unit=Unit.series)
+
+
+def vmap(
+    name: str, bans: int = 0, picks: int = 0, first: int = 0, *, decider: int = 0, n: int = 6
+) -> VetoMap:
+    return VetoMap(
+        map=name, bans=r(bans, n), picks=r(picks, n), first_bans=r(first, n), decider=r(decider, n)
+    )
+
+
+def answer(maps: list[VetoMap], usual: list[VetoUsual]) -> VetoOut:
+    return VetoOut(maps=maps, after=[], usual=usual, thin=not usual)
+
+
+MINE = answer(
+    [vmap("bind", 4, 0, 3), vmap("lotus", 0, 3), vmap("split", decider=2)],
+    [
+        VetoUsual(action=VetoAction.ban, map="bind", rate=r(3, 6)),
+        VetoUsual(action=VetoAction.pick, map="lotus", rate=r(3, 6)),
+    ],
+)
+THEIRS = answer(
+    [vmap("haven", 3, 0, 2), vmap("ascent", 0, 2), vmap("split", decider=1)],
+    [
+        VetoUsual(action=VetoAction.ban, map="haven", rate=r(2, 6)),
+        VetoUsual(action=VetoAction.pick, map="ascent", rate=r(2, 6)),
+    ],
+)
+
+
+def test_order_follows_the_best_of_three_rules() -> None:
+    out = veto_plan.compose(MINE, THEIRS, meta=True)
+    steps = [(s.who, s.action, s.map) for s in out.order]
+    assert steps == [
+        (VetoWho.team, "ban", "bind"),
+        (VetoWho.opponent, "ban", "haven"),
+        (VetoWho.team, "pick", "lotus"),
+        (VetoWho.opponent, "pick", "ascent"),
+        (VetoWho.both, "decider", "split"),
+    ]
+    assert [s.step for s in out.order] == [1, 2, 3, 4, 5]
+    assert out.order[0].rate == r(3, 6)
+    # one team's own rate: the stored answers carry no series ids to merge the two without
+    # counting their series against each other twice
+    assert out.order[-1].rate == r(2, 6)
+    # only the return of a first ban was tested: picks and the decider stay history
+    assert [s.verdict for s in out.order] == [
+        VetoVerdict.habit,
+        VetoVerdict.habit,
+        VetoVerdict.history,
+        VetoVerdict.history,
+        VetoVerdict.history,
+    ]
+
+
+def test_verdict_is_history_outside_the_meta_window() -> None:
+    out = veto_plan.compose(MINE, THEIRS, meta=False)
+    assert {s.verdict for s in out.order} == {VetoVerdict.history}
+
+
+def test_too_few_vetoes_gives_no_step_for_that_team() -> None:
+    thin = answer([vmap("bind", 1, 0, 1, n=3)], [])
+    out = veto_plan.compose(thin, THEIRS, meta=True)
+    assert out.team_verdict == VetoVerdict.too_few
+    assert [(s.who, s.map, s.verdict) for s in out.order if s.who == VetoWho.team] == [
+        (VetoWho.team, None, VetoVerdict.too_few),
+        (VetoWho.team, None, VetoVerdict.too_few),
+    ]
+    assert veto_plan.compose(None, THEIRS, meta=True).team_verdict == VetoVerdict.no_data
+
+
+def test_a_map_used_in_an_earlier_step_is_not_used_again() -> None:
+    clash = answer(
+        [vmap("bind", 3, 0, 4), vmap("haven", 2, 0, 2), vmap("lotus", 0, 2)],
+        [
+            VetoUsual(action=VetoAction.ban, map="bind", rate=r(4, 6)),
+            VetoUsual(action=VetoAction.pick, map="lotus", rate=r(2, 6)),
+        ],
+    )
+    out = veto_plan.compose(MINE, clash, meta=True)
+    taken = [(s.who, s.action, s.map) for s in out.order if s.map]
+    assert len(taken) == len({m for _, _, m in taken})  # no map twice
+    step = out.order[1]
+    assert (step.who, step.action, step.map) == (VetoWho.opponent, "ban", "haven")
+    assert step.rate == r(2, 6)  # haven's own rate, not bind's
+
+
+def test_no_map_left_with_data_is_a_too_few_step() -> None:
+    only_bind = answer(
+        [vmap("bind", 3, 0, 3)], [VetoUsual(action=VetoAction.ban, map="bind", rate=r(3, 6))]
+    )
+    step = veto_plan.compose(MINE, only_bind, meta=True).order[1]
+    assert (step.who, step.map, step.rate, step.verdict) == (
+        VetoWho.opponent,
+        None,
+        None,
+        VetoVerdict.too_few,
+    )
+
+
+def test_verdict_follows_the_first_ban_step() -> None:
+    picks_only = answer(
+        [vmap("lotus", 0, 3)], [VetoUsual(action=VetoAction.pick, map="lotus", rate=r(3, 6))]
+    )
+    out = veto_plan.compose(picks_only, THEIRS, meta=True)
+    assert out.team_verdict == VetoVerdict.too_few  # no first ban reached 2 series
+    assert [(s.action, s.verdict) for s in out.order if s.who == VetoWho.team] == [
+        (VetoAction.ban, VetoVerdict.too_few),
+        (VetoAction.pick, VetoVerdict.history),
+    ]
+    assert veto_plan.compose(MINE, THEIRS, meta=True).team_verdict == VetoVerdict.habit
+    assert veto_plan.compose(MINE, THEIRS, meta=False).team_verdict == VetoVerdict.history
+
+
+def test_a_decider_of_the_same_series_is_not_counted_twice() -> None:
+    both = answer(
+        [vmap("split", decider=4, n=4)], [VetoUsual(action=VetoAction.ban, map="x", rate=r(2, 4))]
+    )
+    step = veto_plan.compose(both, both, meta=True).order[-1]
+    assert step.rate == r(4, 4)  # not 8/8

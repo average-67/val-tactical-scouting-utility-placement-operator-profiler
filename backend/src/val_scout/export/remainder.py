@@ -11,6 +11,7 @@ from val_scout.core.windows import ALL
 from val_scout.schemas.enums import Feature, Stance
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.overview import OverviewOut
+from val_scout.schemas.veto import VetoOut
 
 if TYPE_CHECKING:
     from pydantic import BaseModel
@@ -74,7 +75,24 @@ def inside(feature: str, body: Json) -> list[Relation]:
             Relation("by_map", rounds, [m["hold"] for m in body["by_map"]]),
             Relation("won", rounds, [body["won_with"], body["won_without"]]),
         ]
+    if feature == "veto":
+        return _veto_relations(body)
     return []
+
+
+# the veto fields that cannot sum over n: one first ban, one pick and one decider a series
+VETO_PARTS = ("first_bans", "picks", "decider")
+
+
+# series left after the first bans, picks or deciders of every map: the parts are counted by x
+def _veto_relations(body: Json) -> list[Relation]:
+    # a hidden cell has n = 0: the series count is the largest n of any cell
+    total = max((m[f]["n"] for m in body["maps"] for f in ("bans", *VETO_PARTS)), default=0)
+    return [
+        Relation(field, total, [m[field] for m in body["maps"] if not m[field]["hidden"]], "x")
+        for field in VETO_PARTS
+        if total
+    ]
 
 
 # a habit's all-maps count over the same habit on each map of the window
@@ -153,6 +171,15 @@ def across_windows(
     return out
 
 
+# the cross-window relations and each window's own: hiding a cell for one can leave one series
+# for the other, so they are settled together
+def window_relations(
+    feature: str, tree: list[tuple[str, list[str]]], bodies: dict[str, Json]
+) -> list[Relation]:
+    own = [r for body in bodies.values() for r in inside(feature, body)]
+    return [*across_windows(feature, tree, bodies), *own]
+
+
 # the windows of one team: all over its seasons, each season over its events, and the meta window
 # (inside every other window) against each of them, since the rest of a window is what is left
 def window_tree(
@@ -177,7 +204,9 @@ def settle(relations: list[Relation]) -> None:
 
 def published(model: BaseModel) -> object:
     body = no_single_games(model.model_dump(mode="json"))
-    feature = {OverviewOut: "overview", OperatorOut: "operator"}.get(type(model), "")
+    feature = {OverviewOut: "overview", OperatorOut: "operator", VetoOut: "veto"}.get(
+        type(model), ""
+    )
     if isinstance(body, dict):
         settle(inside(feature, body))
     return body

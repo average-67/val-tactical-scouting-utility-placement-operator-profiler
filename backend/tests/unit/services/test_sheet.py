@@ -18,8 +18,10 @@ def test_the_pool_leaves_out_a_map_banned_in_most_series() -> None:
     overview = OverviewOut(record=None, maps=maps, rounds=27, maps_played=6)
     veto = VetoOut(
         maps=[
-            VetoMap(map="b", bans=r(3, 4), picks=r(0, 4), first_bans=r(2, 4)),
-            VetoMap(map="c", bans=r(2, 4), picks=r(1, 4), first_bans=r(0, 4)),  # half: kept
+            VetoMap(map="b", bans=r(3, 4), picks=r(0, 4), first_bans=r(2, 4), decider=r(0, 4)),
+            VetoMap(
+                map="c", bans=r(2, 4), picks=r(1, 4), first_bans=r(0, 4), decider=r(0, 4)
+            ),  # half: kept
         ],
         after=[],
         usual=[],

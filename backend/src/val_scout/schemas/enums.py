@@ -72,6 +72,21 @@ class HabitTest(StrEnum):
 class VetoAction(StrEnum):
     ban = "ban"
     pick = "pick"
+    decider = "decider"
+
+
+class VetoWho(StrEnum):
+    team = "team"
+    opponent = "opponent"
+    both = "both"
+
+
+# how far a suggested veto step can be trusted
+class VetoVerdict(StrEnum):
+    habit = "habit"  # a first ban in the meta window: the part that was tested to repeat
+    history = "history"  # what they did before; no repeat test behind it
+    too_few = "too_few"  # under 2 repeats of a first ban or pick in their vetoed series
+    no_data = "no_data"  # no stored veto answer: under 2 vetoed series in the window
 
 
 class BuyKind(StrEnum):

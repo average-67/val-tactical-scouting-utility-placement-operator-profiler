@@ -14,11 +14,13 @@ from val_scout.export.remainder import (
     published,
     published_habits,
     settle,
+    window_relations,
     window_tree,
 )
 from val_scout.schemas.enums import HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.schemas.overview import MapRecord, OverviewOut
+from val_scout.schemas.veto import VetoOut
 
 
 def rate(n: int, *, x: int = 0, unit: str = "maps") -> dict[str, Any]:
@@ -144,6 +146,64 @@ def test_every_rate_over_one_is_hidden_whatever_its_unit() -> None:
     assert out["b"] == rate(2)
 
 
+def vmap(name: str, *, first: int, decider: int, n: int = 5) -> dict[str, Any]:
+    def rs(x: int) -> dict[str, Any]:
+        return rate(n, x=x, unit="series")
+
+    return {
+        "map": name,
+        "bans": rs(0),
+        "picks": rs(0),
+        "first_bans": rs(first),
+        "decider": rs(decider),
+    }
+
+
+def veto_body(*maps: dict[str, Any]) -> dict[str, Any]:
+    return {"maps": list(maps), "after": [], "usual": [], "thin": True}
+
+
+def test_veto_deciders_leave_no_one_series_by_subtraction() -> None:
+    # 5 series, deciders 2 + 2: the fifth is left alone, so a published part must go
+    body = veto_body(vmap("a", first=3, decider=2), vmap("b", first=2, decider=2))
+    assert {r.name: one_game_left(r) for r in inside("veto", body)} == {
+        "first_bans": False,
+        "picks": False,
+        "decider": True,
+    }
+    done = _settle_veto_body(body)
+    assert all(not one_game_left(r) for r in inside("veto", done))
+    assert sum(m["decider"]["hidden"] for m in done["maps"]) == 1
+    assert [m["decider"]["x"] for m in done["maps"]] == [0, 2] or [
+        m["decider"]["x"] for m in done["maps"]
+    ] == [2, 0]
+
+
+def test_veto_picks_leave_no_one_series_by_subtraction() -> None:
+    # 5 series, picks 2 + 2 (one series ended with no recorded pick)
+    maps = [vmap("a", first=0, decider=0), vmap("b", first=0, decider=0)]
+    for m in maps:
+        m["picks"] = rate(5, x=2, unit="series")
+    body = veto_body(*maps)
+    assert {r.name: one_game_left(r) for r in inside("veto", body)}["picks"]
+    done = _settle_veto_body(body)
+    assert sum(m["picks"]["hidden"] for m in done["maps"]) == 1
+
+
+def test_veto_with_no_remainder_is_left_alone() -> None:
+    body = veto_body(vmap("a", first=3, decider=3), vmap("b", first=2, decider=2))
+    assert not any(
+        m[f]["hidden"] for m in _settle_veto_body(body)["maps"] for f in ("first_bans", "decider")
+    )
+
+
+def _settle_veto_body(body: dict[str, Any]) -> dict[str, Any]:
+    out = VetoOut.model_validate(body)
+    published_body = published(out)
+    assert isinstance(published_body, dict)
+    return published_body
+
+
 def players(*found: tuple[str, int, int]) -> dict[str, Any]:
     return {
         "players": [
@@ -229,3 +289,54 @@ def test_a_part_that_adds_nothing_to_the_count_left_is_not_hidden_first() -> Non
     parts = [cell(0, 2), cell(2, 6)]
     settle([Relation("x", 3, parts, "x")])
     assert [p["hidden"] for p in parts] == [False, True]
+
+
+# 5 series in all (A = 3, B = 2), 4 in the season (A = 2, B = 2): one series is outside the
+# season, and map A's first ban, pick and decider count differs by exactly one
+def test_a_veto_in_all_against_its_season_leaves_one_series_outside() -> None:
+    def veto(n: int, a: int, b: int) -> dict[str, Any]:
+        def cell(x: int) -> dict[str, Any]:
+            return rate(n, x=x, unit="series")
+
+        maps = [
+            {"map": m, "bans": cell(0), "picks": cell(x), "first_bans": cell(x), "decider": cell(x)}
+            for m, x in (("a", a), ("b", b))
+        ]
+        return {"maps": maps, "after": [], "usual": [], "thin": True}
+
+    bodies = {"all": veto(5, 3, 2), "2025": veto(4, 2, 2)}
+    found = across_windows("veto", [("all", ["2025"])], bodies)
+    flagged = {r.name for r in found if one_game_left(r)}
+    for part in ("first_bans", "picks", "decider"):
+        assert any(part in name and name.endswith("/x") and "'a'" in name for name in flagged)
+    settle(found)
+    assert not any(one_game_left(r) for r in found)
+    assert bodies["2025"]["maps"][0]["picks"]["hidden"]
+
+
+# hiding a cell across windows can leave one series inside the answer, so both are settled together
+def test_hiding_across_windows_leaves_no_one_series_inside_the_answer() -> None:
+    def veto(n: int, a: int, b: int) -> dict[str, Any]:
+        def cell(x: int) -> dict[str, Any]:
+            return rate(n, x=x, unit="series")
+
+        maps = [
+            {"map": m, "bans": cell(0), "picks": cell(x), "first_bans": cell(0), "decider": cell(0)}
+            for m, x in (("a", a), ("b", b))
+        ]
+        return {"maps": maps, "after": [], "usual": [], "thin": True}
+
+    bodies = {"all": veto(5, 2, 3), "2025": veto(3, 1, 2)}
+    settle(window_relations("veto", [("all", ["2025"])], bodies))
+    for body in bodies.values():
+        assert not any(one_game_left(r) for r in inside("veto", body))
+    assert not any(one_game_left(r) for r in across_windows("veto", [("all", ["2025"])], bodies))
+
+
+# a map whose bans were hidden across windows still has its picks and deciders published
+def test_a_veto_map_with_hidden_bans_still_counts_its_other_parts() -> None:
+    a = vmap("a", first=0, decider=2)
+    b = vmap("b", first=0, decider=2)
+    a["bans"] = {"x": 0, "n": 0, "unit": "series", "hidden": True}
+    found = {r.name: one_game_left(r) for r in inside("veto", veto_body(a, b))}
+    assert found["decider"]  # 5 series, 2 + 2 shown: one left

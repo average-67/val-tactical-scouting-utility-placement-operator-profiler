@@ -48,20 +48,23 @@ def series(conn: Connection) -> dict[tuple[str, str], list[Steps]]:
 
 def maps(team: str, vetoed: list[Steps]) -> list[VetoMap]:
     n = len(vetoed)
-    banned, picked, first = Counter(), Counter(), Counter()
+    banned, picked, first, left = Counter(), Counter(), Counter(), Counter()
     for steps in vetoed:
+        left.update(m for _, a, m in steps if a == VetoAction.decider)
         mine = [(a, m) for t, a, m in steps if t == team]
         banned.update({m for a, m in mine if a == VetoAction.ban})
         picked.update({m for a, m in mine if a == VetoAction.pick})
         if bans := [m for a, m in mine if a == VetoAction.ban]:
             first[bans[0]] += 1
-    shown = sorted(set(banned) | set(picked), key=lambda m: (-banned[m], -picked[m], m))
+    every = set(banned) | set(picked) | set(left)
+    shown = sorted(every, key=lambda m: (-banned[m], -picked[m], -left[m], m))
     return [
         VetoMap(
             map=m,
             bans=Rate(x=banned[m], n=n, unit=Unit.series),
             picks=Rate(x=picked[m], n=n, unit=Unit.series),
             first_bans=Rate(x=first[m], n=n, unit=Unit.series),
+            decider=Rate(x=left[m], n=n, unit=Unit.series),
         )
         for m in shown
     ]

@@ -339,6 +339,25 @@ def test_scan_catches_a_thin_label_count(tmp_app_db: Engine) -> None:
     assert rules(tmp_app_db) == ["thin_cell"]
 
 
+def test_scan_catches_a_veto_decider_that_leaves_one_series(tmp_app_db: Engine) -> None:
+    def vmap(name: str, decider: int) -> dict:
+        def rs(x: int) -> dict:
+            return {"x": x, "n": 5, "unit": "series", "hidden": False}
+
+        return {
+            "map": name,
+            "bans": rs(0),
+            "picks": rs(0),
+            "first_bans": rs(0),
+            "decider": rs(decider),
+        }
+
+    body = {"maps": [vmap("bind", 2), vmap("lotus", 2)], "after": [], "usual": [], "thin": True}
+    with tmp_app_db.begin() as db:
+        db.execute(insert(answers).values(feature="veto", team="alpha", payload=body))
+    assert "one_game_remainder" in rules(tmp_app_db)
+
+
 def test_a_cell_shown_for_a_season_and_one_event_but_not_the_other_is_found(
     tmp_app_db: Engine,
 ) -> None:

@@ -24,10 +24,10 @@ from val_scout.export.evaluation import evaluate
 from val_scout.export.near import near_casts
 from val_scout.export.remainder import (
     WINDOWED,
-    across_windows,
     published,
     published_habits,
     settle,
+    window_relations,
     window_tree,
 )
 from val_scout.schemas.enums import Feature
@@ -222,7 +222,7 @@ def _settle_windows(conn: Connection, out: list[dict[str, object]]) -> None:
     for (team, feature, _), group in cells.items():
         bodies = {str(r["window"]): json.loads(str(r["payload"])) for r in group}
         tree = window_tree(str(team), kept.window_kinds, kept.season_events)
-        settle(across_windows(str(feature), tree, bodies))
+        settle(window_relations(str(feature), tree, bodies))
         for r in group:
             r["payload"] = _json(bodies[str(r["window"])])
 

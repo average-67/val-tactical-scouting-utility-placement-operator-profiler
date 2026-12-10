@@ -16,6 +16,7 @@ from val_scout.api.deps import (
     reply,
 )
 from val_scout.core.errors import NotFound
+from val_scout.core.windows import PATCHES
 from val_scout.schemas.enums import ErrorCode, Feature
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.maps import MapLayer
@@ -26,10 +27,11 @@ from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.players import PlayersOut
 from val_scout.schemas.sheet import SheetOut
 from val_scout.schemas.spots import SpotsOut
-from val_scout.schemas.veto import VetoOut
+from val_scout.schemas.veto import VetoOut, VetoPlanOut
 from val_scout.services import matchup as matchup_service
 from val_scout.services import sheet as sheet_service
 from val_scout.services import sheet_brief, sheet_pdf
+from val_scout.services import veto_plan as veto_plan_service
 
 if TYPE_CHECKING:
     from val_scout.api.policy import Filters, Matchup
@@ -102,6 +104,16 @@ def _matchup(answers: AnswerDao, f: Matchup) -> MatchupOut:
     return found
 
 
+# no stored veto for a team is `no_data` in the plan, not a 404
+def _veto_plan(answers: AnswerDao, f: Matchup) -> VetoPlanOut:
+    def read(team: str) -> VetoOut | None:
+        found = answers.get(Feature.veto, team=team, window=f.window, map=None)
+        return VetoOut.model_validate(found) if found else None
+
+    meta = f.window.startswith(PATCHES)
+    return veto_plan_service.compose(read(f.team), read(f.opponent), meta=meta)
+
+
 def _sheet(answers: AnswerDao, f: Matchup) -> SheetOut:
     matchup_answer = _matchup(answers, f)
     overview = OverviewOut.model_validate(stored(answers, Feature.overview, f))
@@ -138,6 +150,21 @@ def router() -> APIRouter:
     )
     def veto(f: MetaFilters, answers: Answers) -> Response:
         return reply(VetoOut.model_validate(stored(answers, Feature.veto, f)))
+
+    @api.get(
+        "/veto/plan",
+        response_model=VetoPlanOut,
+        summary="Suggest a veto order against one opponent",
+        description="Decision: whom to ban and pick first, which map is left as the decider.\n\n"
+        "Composed from the two teams' stored veto answers (history, x/n series): the team's first "
+        "ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a "
+        "first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A "
+        "team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step "
+        "for it. Opponent required; the team banning first is `team`.",
+        responses=PAIR_ERRORS,
+    )
+    def veto_plan(f: MatchupFilters, answers: Answers) -> Response:
+        return reply(_veto_plan(answers, f))
 
     @api.get(
         "/habits",

@@ -191,3 +191,11 @@ def test_outline_names_its_places(local: TestClient) -> None:
         "Middle site",
         "South site",
     ]
+
+
+# the plan is composed from the two stored veto answers; none stored is `no_data`, never a 404
+def test_veto_plan_without_stored_vetoes_says_no_data(local: TestClient) -> None:
+    r = local.get(f"{T}/veto/plan", params={"opponent": "beta", "window": "cup"})
+    assert r.status_code == 200
+    assert r.json() == {"team_verdict": "no_data", "opponent_verdict": "no_data", "order": []}
+    assert local.get(f"{T}/veto/plan").status_code == 422

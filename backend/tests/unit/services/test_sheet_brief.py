@@ -19,6 +19,7 @@ def sheet_map(name: str, *, hidden: bool = False) -> SheetMap:
             bans=r(3, 4, Unit.series),
             picks=r(0, 4, Unit.series),
             first_bans=r(2, 4, Unit.series),
+            decider=r(1, 4, Unit.series),
         ),
         pistol=r(0, 0, hidden=hidden),
         post_plant=r(9, 12),

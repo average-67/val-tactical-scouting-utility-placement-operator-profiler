@@ -9,10 +9,10 @@ from val_scout.dao.answers import AnswerDao
 from val_scout.export import keep
 from val_scout.export.check import Finding, Kept
 from val_scout.export.remainder import (
-    across_windows,
     published,
     published_habits,
     settle,
+    window_relations,
     window_tree,
 )
 from val_scout.schemas.enums import Feature
@@ -68,7 +68,7 @@ def settled(conn: Connection, ids: dict[str, str]) -> Settled:
                 group[Feature.habits, m][window] = body
         tree = window_tree(team, kept.window_kinds, kept.season_events)
         for (feature, m), bodies in group.items():
-            settle(across_windows(feature, tree, bodies))
+            settle(window_relations(feature, tree, bodies))
             out |= {(team, w, feature, m): body for w, body in bodies.items()}
     return out
 
