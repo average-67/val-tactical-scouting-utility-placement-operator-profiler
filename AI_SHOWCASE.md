@@ -74,7 +74,13 @@ After:
 
 ![HTTP client](docs/img/2026-12-09-pycharm-http-client.png) ![Debugger](docs/img/2026-12-09-pycharm-debugger.png)
 
-### 7. Where agents went wrong
+### 7. A privacy hole caught before it shipped
+
+- **Tried:** a new default window (the team's latest patches until 5 maps), chosen because it predicted the next comp 6.7 points better than the season. Before committing, Junie Lite reviewed the diff read-only, asked only to look for a published count that gives one map back by subtraction.
+- **Helped:** it found one. An event without a year in its name can run across two seasons; the check split maps per event, so 5 maps in the new window against 4 in the season could leave one 2025 map. The case was concrete enough to become a failing test as written (`test_meta_window_never_leaves_one_map_of_a_season_in_an_event`); the fix splits each event by season. The same reading pattern then found two more gaps in the LoL version (a side slice and head-to-head games), each fixed test-first in the LoL repo (`bf70103` there). The real-data export's leak scan passed only after the fixes.
+- **Learned:** a cheap read-only review with a narrow question ("can any count give one game back?") finds what tests written by the same author miss. Run it before the slow export, not after.
+
+### 8. Where agents went wrong
 
 - A Junie session failed on the first try because we passed the wrong flag. Rerunning without it worked.
 - Junie logged its own sessions as "pending developer review". We rewrote those Log rows with what was checked.

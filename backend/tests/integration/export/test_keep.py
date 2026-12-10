@@ -40,8 +40,13 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
     windows = [{"value": w, "games": 2} for w in ("2025", "all", "cup")]
     shown = [{"kind": "player", "value": "one", "games": 2}]  # jett and omen: 1 map each
     assert answers.filters(conn, groups) == [
-        answers.row("filters", {"values": shown, "windows": windows}, team="alpha", map="lotus"),
-        answers.row("filters", {"values": shown, "windows": windows}, team="alpha"),
+        answers.row(
+            "filters",
+            {"values": shown, "windows": windows, "meta": None},
+            team="alpha",
+            map="lotus",
+        ),
+        answers.row("filters", {"values": shown, "windows": windows, "meta": None}, team="alpha"),
     ]
 
 
@@ -126,3 +131,60 @@ def test_outlines_skip_maps_without_kept_units(
     for read in (keep.windows, maps.counted_landmarks):
         read.cache_clear()
     assert {r[0] for r in cells} == {"lotus"}
+
+
+def _meta_windows(
+    tmp_path: Path,
+    patches: list[tuple[str, int]],
+    event: str = "Cup 2025",
+    years: list[int] | None = None,
+    sub: set[str] | None = None,
+) -> dict[str, int]:
+    found = [(patch, i) for patch, n in patches for i in range(n)]
+    years = years or [2025] * len(found)
+    rows = {
+        "game_team": [
+            {"game_id": f"{patch}-{i}-{year}", "team_id": "1", "team_name": "T", "map": "lotus"}
+            | {"event": event, "started_at": datetime(year, 6, 1, tzinfo=UTC), "patch": patch}
+            for (patch, i), year in zip(found, years, strict=True)
+        ],
+        "loadouts": [
+            {"game_id": f"{patch}-{i}-{year}", "team_id": "1", "player_id": "sub", "round": 1}
+            for (patch, i), year in zip(found, years, strict=True)
+            if f"{patch}-{i}" in (sub or set())
+        ],
+    }
+    engine = build_db.write(tmp_path / "build.duckdb", rows)
+    with engine.connect() as c:
+        found = [k.window for k in keep.windows(c) if k.kind == "meta"]
+    engine.dispose()
+    keep.windows.cache_clear()
+    return {w: found.count(w) for w in found}
+
+
+def test_meta_window_takes_the_latest_patches_until_five_maps(tmp_path: Path) -> None:
+    found = _meta_windows(tmp_path, [("9.10", 2), ("10.04", 2), ("10.11", 3)])
+    assert found == {"patches-10.04-10.11": 5}
+
+
+def test_meta_window_never_leaves_one_map_of_a_unit(tmp_path: Path) -> None:
+    found = _meta_windows(tmp_path, [("10.04", 1), ("10.11", 5)])
+    assert found == {"patches-10.04-10.11": 6}
+
+
+def test_no_meta_window_under_five_maps(tmp_path: Path) -> None:
+    assert _meta_windows(tmp_path, [("10.04", 2), ("10.11", 2)]) == {}
+
+
+# an event without a year that spans two seasons: its units are split by season too (Junie review)
+def test_meta_window_never_leaves_one_map_of_a_season_in_an_event(tmp_path: Path) -> None:
+    years = [2025, 2025, 2025, 2026, 2026, 2026, 2026]
+    found = _meta_windows(tmp_path, [("10.01", 2), ("10.11", 5)], event="Cup", years=years)
+    assert found == {"patches-10.01-10.11": 7}
+
+
+# a player's maps in a unit: kept player rows count them per window too
+def test_meta_window_never_leaves_one_map_of_a_player(tmp_path: Path) -> None:
+    sub = {"10.04-0", "10.11-0", "10.11-1"}
+    found = _meta_windows(tmp_path, [("10.04", 2), ("10.11", 5)], sub=sub)
+    assert found == {"patches-10.04-10.11": 7}

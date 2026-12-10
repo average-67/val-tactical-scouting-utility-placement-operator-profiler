@@ -5,8 +5,9 @@ from fastapi import APIRouter, Response
 
 from val_scout.api.deps import (
     Answers,
-    MapFilters,
     MatchupFilters,
+    MetaFilters,
+    MetaMapFilters,
     PlaceFilters,
     WindowFilters,
     problem,
@@ -111,7 +112,7 @@ def router() -> APIRouter:
         "2+ maps.",
         responses=ERRORS,
     )
-    def players(f: WindowFilters, answers: Answers) -> Response:
+    def players(f: MetaFilters, answers: Answers) -> Response:
         return reply(PlayersOut.model_validate(stored(answers, Feature.players, f)))
 
     @api.get(
@@ -126,7 +127,7 @@ def router() -> APIRouter:
         "the window: 404 (`below_privacy_floor` for one, `no_games_in_window` for none).",
         responses=ERRORS,
     )
-    def veto(f: WindowFilters, answers: Answers) -> Response:
+    def veto(f: MetaFilters, answers: Answers) -> Response:
         return reply(VetoOut.model_validate(stored(answers, Feature.veto, f)))
 
     @api.get(
@@ -140,7 +141,7 @@ def router() -> APIRouter:
         "repeats in later games. What each counts: /api/reference.",
         responses=MAP_ERRORS,
     )
-    def habits(f: MapFilters, answers: Answers) -> Response:
+    def habits(f: MetaMapFilters, answers: Answers) -> Response:
         return reply(HabitsOut.model_validate(stored(answers, Feature.habits, f, f.map)))
 
     @api.get(

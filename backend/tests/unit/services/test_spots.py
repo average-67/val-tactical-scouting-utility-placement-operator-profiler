@@ -136,3 +136,85 @@ def test_grid_neighbours_equal_all_pairs() -> None:
     xy += [(350.0 * k, 350.0 * k) for k in range(-2, 3)]
     every = [[j for j, at in enumerate(xy) if sp.close(at, here, sp.UTILITY_RADIUS)] for here in xy]
     assert sp.neighbours(xy) == every
+
+
+def _random_casts(rng: random.Random, n: int) -> list[Cast]:
+    out = []
+    for _ in range(n):
+        x, y = rng.uniform(-1200, 1200), rng.uniform(-1200, 1200)
+        out.append(
+            Cast(
+                rng.choice("AB"),
+                f"g{rng.randint(1, 6)}",
+                rng.randint(1, 24),
+                None,
+                None,
+                None,
+                rng.choice(["smoke", "dart", None]),
+                x,
+                y,
+                "sova",
+                None,
+                "basic",
+            )
+        )
+    out += [c._replace(x=None) for c in out[:5]]
+    return out
+
+
+# the plain all-pairs rule the grid search must match
+def test_spot_hits_equal_all_pairs() -> None:
+    rng = random.Random(11)  # noqa: S311
+    found = _random_casts(rng, 400)
+    spots = [
+        (rng.choice(["smoke", "dart"]), rng.uniform(-1200, 1200), rng.uniform(-1200, 1200))
+        for _ in range(30)
+    ]
+    spots += [  # on a cast
+        ("smoke", c.x, c.y)
+        for c in found[:5]
+        if c.ability == "smoke" and c.x is not None and c.y is not None
+    ]
+    every = {
+        (i, c.game_id, c.round, c.team_id)
+        for i, (ability, x, y) in enumerate(spots)
+        for c in found
+        if c.ability == ability and sp.is_near(c.x, c.y, (x, y), sp.UTILITY_RADIUS)
+    }
+    assert sp.spot_hits(found, spots, sp.UTILITY_RADIUS) == every
+
+
+def test_shares_equal_the_plain_count() -> None:
+    rng = random.Random(13)  # noqa: S311
+    base = list(
+        {
+            Base(
+                rng.choice(["sova", "omen"]),
+                f"g{rng.randint(1, 6)}",
+                rng.randint(1, 24),
+                rng.choice("AB"),
+                "attacker",
+            )
+            for _ in range(300)
+        }
+    )
+    hits = {
+        (rng.randint(0, 3), f"g{rng.randint(1, 6)}", rng.randint(1, 24), rng.choice("AB"))
+        for _ in range(200)
+    }
+    agents = ["sova", "omen", "sova", "viper"]
+
+    def plain(idx: int, agent: str) -> dict:
+        played = [(b.game_id, b.round, b.team_id) for b in base if b.agent == agent]
+        hit = [r for r in played if (idx, *r) in hits]
+        return {
+            "rounds": {"x": len(hit), "n": len(played), "unit": "rounds"},
+            "games": {
+                "x": len({(g, t) for g, _, t in hit}),
+                "n": len({(g, t) for g, _, t in played}),
+                "unit": "maps",
+            },
+            "evidence": sorted((g, r) for g, r, _ in hit)[: sp.EVIDENCE],
+        }
+
+    assert sp.shares(agents, hits, base) == [plain(i, a) for i, a in enumerate(agents)]

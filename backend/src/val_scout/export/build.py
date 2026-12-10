@@ -64,7 +64,7 @@ CACHED = (
     maps.boxes,
     maps.counted_landmarks,
     maps.cast_cells,
-    spots.place,
+    spots.map_places,
     spots.located,
 )
 
@@ -96,23 +96,20 @@ def run(build: Engine, out: Path) -> Manifest:
     os.close(fd)
     try:
         tmp.unlink()  # DuckDB creates its own database file.
+        # one build connection for the export and the claims check: the check reuses its counts
         with build.connect() as conn:
             try:
                 tables = _tables(conn)
+                counts = write(tables, tmp, app_schema.metadata, zstd=True)
+                app = connect(tmp, read_only=True)
+                try:
+                    issues = scan(app, Known.of(build))
+                    issues += claims.check(app, build, conn)
+                finally:
+                    app.dispose()
             finally:
                 for read in CACHED:
                     read.cache_clear()
-        counts = write(tables, tmp, app_schema.metadata, zstd=True)
-        app = connect(tmp, read_only=True)
-        try:
-            issues = scan(app, Known.of(build))
-            try:
-                issues += claims.check(app, build)
-            finally:
-                for read in CACHED:
-                    read.cache_clear()
-        finally:
-            app.dispose()
         if not issues:
             tmp.replace(out)
         return Manifest(answers=counts["answers"], rows=counts, issues=tuple(issues))
@@ -203,20 +200,21 @@ def _windows_of_teams(
     return out
 
 
-# Walk by window and map so spots read each place once; pairs with no nearby casts store nothing.
+# Walk map by map, then window, so spots read each map's casts once; pairs with no nearby casts
+# store nothing.
 def places(conn: Connection, groups: dict) -> list[dict[str, object]]:
     ids = rows.team_ids(conn)
     names = {tid: team for team, tid in ids.items() if team in groups}
     out = []
     ordered_places = sorted(
-        (window, m, team)
+        (m, window, team)
         for team, by_window in groups.items()
         for window, kept_maps in by_window
         for m in kept_maps
     )
     base: dict[tuple[str, str], list[Counter]] = defaultdict(list)
     pairs: dict[tuple[str, str, str], list[Counter]] = defaultdict(list)
-    for (window, m), here in groupby(ordered_places, key=lambda p: p[:2]):
+    for (m, window), here in groupby(ordered_places, key=lambda p: p[:2]):
         targets = {}
         for _, _, team in here:
             tid = ids[team]

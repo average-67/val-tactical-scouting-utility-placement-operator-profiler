@@ -50,7 +50,7 @@ def _start(conn: Connection, tid: str, window: str) -> Recount | None:
     return Recount(vetoed, shown, sheet.pool(found, vetoed), {}, {})
 
 
-# Count map by map so `spots.place` reads each map's casts once.
+# Count map by map so `spots.map_places` reads each map's casts once.
 def recount(
     conn: Connection, ids: dict[str, str], window: str, teams: list[str]
 ) -> dict[str, Recount]:
@@ -118,7 +118,12 @@ def _counters(shown: list[Counter], fresh: Recount) -> bool:
     return _claims(on_sheet) == _claims([c for cs in fresh.counters.values() for c in cs])
 
 
-def check(app: Engine, build: Engine) -> list[Finding]:
+# `conn`: the export's open build connection, so the recount reuses the counts the export already
+# cached (the spot search above all) instead of repeating them; the comparison is unchanged
+def check(app: Engine, build: Engine, conn: Connection | None = None) -> list[Finding]:
+    if conn is None:
+        with build.connect() as fresh:
+            return check(app, build, fresh)
     answers = AnswerDao(app)
     windows: dict[str, list[str]] = {}
     for team, window, _, _ in answers.of(Feature.overview):
@@ -128,21 +133,20 @@ def check(app: Engine, build: Engine) -> list[Finding]:
     for team, window, opponent, payload in answers.of(Feature.matchup):
         pairs[team, window].append((opponent, CountersOut.model_validate(payload)))
     out = []
-    with build.connect() as conn:
-        ids = rows.team_ids(conn)
-        for window, teams in sorted(windows.items()):
-            found = recount(conn, ids, window, teams)
-            for team, fresh in found.items():
-                others = [t for t in teams if t != team]
-                if not others:
-                    continue
-                out += _sheet(answers, window, team, others[0], fresh)
-                stored = base.get((team, window))
-                shown = {"": matchup.with_near(stored, None)}
-                shown |= {o: matchup.with_near(stored, pair) for o, pair in pairs[team, window]}
-                out += [
-                    Finding("sheet", f"{team}/{window}/{o}", RULE)
-                    for o, got in shown.items()
-                    if not _counters(got, fresh)
-                ]
+    ids = rows.team_ids(conn)
+    for window, teams in sorted(windows.items()):
+        found = recount(conn, ids, window, teams)
+        for team, fresh in found.items():
+            others = [t for t in teams if t != team]
+            if not others:
+                continue
+            out += _sheet(answers, window, team, others[0], fresh)
+            stored = base.get((team, window))
+            shown = {"": matchup.with_near(stored, None)}
+            shown |= {o: matchup.with_near(stored, pair) for o, pair in pairs[team, window]}
+            out += [
+                Finding("sheet", f"{team}/{window}/{o}", RULE)
+                for o, got in shown.items()
+                if not _counters(got, fresh)
+            ]
     return out

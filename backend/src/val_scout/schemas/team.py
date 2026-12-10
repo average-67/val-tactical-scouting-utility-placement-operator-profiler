@@ -76,7 +76,8 @@ class FilterEntry(Out):
 
 
 class WindowEntry(Out):
-    """One window value (`all`, a season year or an event slug), with the team's games in it."""
+    """One window value (`all`, a season year, a patch range or an event slug), with the team's
+    games in it."""
 
     value: str = Field(description="send it back as `window`")
     games: int = Field(
@@ -106,3 +107,9 @@ class Filters(Out):
         description="patch, comp, agent and player values, by kind then most maps"
     )
     windows: list[WindowEntry] = Field(description="the valid `window` values, most maps first")
+    meta: WindowEntry | None = Field(
+        default=None,
+        description='the meta window, e.g. "patches-12.07-12.09": the team\'s latest patches '
+        "until 5 maps, every team's maps on those patches; the default window of players, veto, "
+        "habits, matchup and sheet; none under 5 maps",
+    )

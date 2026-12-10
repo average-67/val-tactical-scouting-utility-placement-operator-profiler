@@ -69,3 +69,14 @@ The habits marked "repeats" come from tests on the whole GRID data (1,983 valid 
 
 - Repeats: pace (rank correlation 0.42 to 0.58), deaths traded within 5 s (0.48), rounds won after planting (0.43), attackers spread at the plant (0.38), top comp on a map (27% of later games vs 15% for the league's), the Operator bought per map and side (Brier skill +0.023), utility spots seen in 4+ maps and 80%+ of them (65% of later games vs 49% for other teams on the same agent; spots under 40% match other teams), the first map ban within one event (54% vs 26%).
 - History only: plant site, pistol rounds, force buy after a pistol loss, first-contact zone, the Operator setup in the first 20 s, Operator opening duels per player, the Operator on full buys, site after a lost round, comp against comp.
+
+## 6. Default window: the meta window for comps and the veto
+
+Accepted 2026-12-10. Comps and map bans follow the patch, so those answers read the team's latest patches, not its whole season.
+
+- Test (scratch script, aggregates only): for each 2026 team-map, the team's earlier maps under each candidate window predicted its comp on the map (top 1, 1,266 team-maps) and, for 2025, its first map ban (175 series); Operator holds were scored by Brier. 95% series-bootstrap intervals against the season.
+- The team's latest patches until 5 maps won on comps: 509/1266 against 424/1266 for the season (+6.7 points [+5.0, +8.5]), ahead of the event (+3.2) and the latest whole events until 5 maps (+4.7). First ban: +8.6 [+2.9, +15.0], level with the event (+9.1). All history lost.
+- Operator holds: the season stayed best (patch windows 0.6 to 0.8 thousandths of Brier worse), so the Operator answers keep the season default.
+- The filters list the meta window as `patches-<first>-<last>` with its maps, and as `meta`; no meta window under 5 maps.
+- Players, veto, habits (whose comp figure drove the test; pistol and post-plant were not tested), matchup and sheet default to it; matchup and sheet fall back to the season when the opponent has no maps in the team's meta window. Overview, Operator, Operator timing, utility and spots keep the latest season.
+- Privacy: a patch range cuts across events, so the range widens by a patch until every team x map x event x season unit (an event without a year can span two seasons), and every player's maps in such a unit, is all in it, all out of it, or 2+ maps on each side. Then the meta window and any other window differ by 0 or 2+ maps in every unit, and no subtraction gives one map (section 4). The meta window is a fourth level of `services/rows.py` `windows`, so the kept-unit rules and the leak scan cover it as they cover the others.

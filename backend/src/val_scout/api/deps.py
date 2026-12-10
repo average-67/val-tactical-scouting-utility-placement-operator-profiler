@@ -25,9 +25,10 @@ WindowKey = Annotated[
     str | None,
     Query(
         max_length=60,
-        description="One window: all, a season year (2025) or an event slug, from `windows` in "
-        "/api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same "
-        "parameter as the LoL app.",
+        description="One window: all, a season year (2025), a patch range or an event slug, from "
+        "`windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, "
+        "veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has "
+        "it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
         examples=["2025"],
     ),
 ]
@@ -77,6 +78,10 @@ def window_filters(team: Team, policy: Policy, window: WindowKey = None) -> Scop
     return policy.filters(team, window, None)
 
 
+def meta_filters(team: Team, policy: Policy, window: WindowKey = None) -> Scope:
+    return policy.filters(team, window, None, meta=True)
+
+
 def map_filters(
     request: Request,
     team: Team,
@@ -88,10 +93,21 @@ def map_filters(
     return policy.filters(team, window, None, map_name or None)
 
 
+def meta_map_filters(
+    request: Request,
+    team: Team,
+    policy: Policy,
+    window: WindowKey = None,
+    map_name: MapQuery = None,
+) -> Scope:
+    check_map(request, map_name)
+    return policy.filters(team, window, None, map_name or None, meta=True)
+
+
 def matchup_filters(
     team: Team, opponent: Opponent, policy: Policy, window: WindowKey = None
 ) -> Matchup:
-    return policy.matchup(team, opponent, window)
+    return policy.matchup(team, opponent, window, meta=True)
 
 
 def place_filters(scope: Annotated[Scope, Depends(map_filters)]) -> Scope:
@@ -103,6 +119,8 @@ def place_filters(scope: Annotated[Scope, Depends(map_filters)]) -> Scope:
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 WindowFilters = Annotated[Scope, Depends(window_filters)]
 MapFilters = Annotated[Scope, Depends(map_filters)]
+MetaFilters = Annotated[Scope, Depends(meta_filters)]
+MetaMapFilters = Annotated[Scope, Depends(meta_map_filters)]
 PlaceFilters = Annotated[Scope, Depends(place_filters)]
 
 

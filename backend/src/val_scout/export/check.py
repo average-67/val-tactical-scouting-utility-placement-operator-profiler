@@ -134,6 +134,7 @@ class Known:
                     keep.team_games,
                     keep.team_rosters,
                     rows.event_keys,
+                    rows.meta_patches,
                     rows.windows,
                     rows.kept,
                     rows.units,

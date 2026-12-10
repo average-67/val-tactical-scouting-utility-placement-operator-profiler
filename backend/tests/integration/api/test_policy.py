@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 import val_scout
-from support.catalog import catalog_of
+from support.catalog import GAMES, catalog_of
 from val_scout.api.policy import RequestPolicy
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.core.settings import Settings
@@ -18,6 +18,15 @@ def policy(tmp_path_factory: pytest.TempPathFactory) -> RequestPolicy:
 def test_default_window_is_the_latest_season(policy: RequestPolicy) -> None:
     assert policy.filters("alpha", None, None).window == "2026"
     assert policy.filters("gamma", None, None).window == "2024"
+
+
+def test_patch_driven_default_is_the_meta_window(tmp_path: Path) -> None:
+    games = GAMES | {"alpha": GAMES["alpha"] | {"patches-12.07-12.09": 5}}
+    meta = RequestPolicy(catalog_of(tmp_path / "app.duckdb", games))
+    assert meta.filters("alpha", None, None, meta=True).window == "patches-12.07-12.09"
+    assert meta.filters("alpha", None, None).window == "2026"
+    assert meta.filters("alpha", None, "beta", meta=True).window == "2026"
+    assert meta.filters("gamma", None, None, meta=True).window == "2024"
 
 
 def test_window_given_is_kept_with_the_map(policy: RequestPolicy) -> None:
