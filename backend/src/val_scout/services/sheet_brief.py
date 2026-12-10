@@ -33,7 +33,9 @@ def show(rate: Rate | None) -> str:
         return "-"
     if rate.hidden:
         return "hidden"
-    thin = " (few games)" if rate.thin and rate.n else ""
+    if not rate.n:
+        return "no data"
+    thin = f" (few {rate.unit})" if rate.thin else ""
     return f"{rate.x}/{rate.n} {rate.unit}{thin}"
 
 

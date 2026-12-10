@@ -68,3 +68,12 @@ def test_hidden_values_stay_hidden() -> None:
 
 def test_names_pass_through_unchanged() -> None:
     assert "Ольга" in text(brief())
+
+
+def test_an_empty_sample_says_no_data() -> None:
+    assert sheet_brief.show(r(0, 0)) == "no data"
+
+
+def test_thin_note_names_the_unit() -> None:
+    assert sheet_brief.show(r(3, 4, Unit.series)) == "3/4 series (few series)"
+    assert sheet_brief.show(r(3, 4)) == "3/4 rounds (few rounds)"
