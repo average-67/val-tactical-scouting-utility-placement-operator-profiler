@@ -16,6 +16,7 @@ dependencies = [
   "fastapi>=0.165.0",
   "pydantic>=2.12",
   "sqlalchemy>=2.0",
+  "tzdata; sys_platform == 'win32'",  # zoneinfo needs it on Windows (DuckDB TIMESTAMPTZ)
 ]
 
 [project.optional-dependencies]
