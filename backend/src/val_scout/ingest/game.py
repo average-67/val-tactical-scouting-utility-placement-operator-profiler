@@ -26,6 +26,7 @@ WANTED = (
     "series-started-game",
 )
 # a `!` before the action reverses an earlier event, named by `revertedEventId`
+VETO_REVERSALS = ("team-!banned-map", "team-!picked-map", "series-!picked-map")
 REVERSALS = (
     "player-!used-ability",
     "player-!killed-player",
@@ -33,6 +34,7 @@ REVERSALS = (
     "team-!won-round",
     "game-!started-round",
     "series-!started-game",
+    *VETO_REVERSALS,
 )
 # events read only for the positions of every player in their state
 TRACKED = ("player-damaged-player", "game-set-gameClock")
@@ -83,6 +85,7 @@ class FeedReader:
         self.killed_snipers: dict[str, tuple[str, str]] = {}
         self.sniper_positions: dict[tuple[str, int, str, int], dict] = {}
         self.vetoes: list[dict] = []
+        self.veto_events: dict[str, dict] = {}
         self.reverted: set[str] = set()  # event IDs undone by a later `!` event
         self.state = StateTracker()
         self.game_starts: dict[str, str] = {}  # `series-started-game` event ID -> game ID
@@ -139,6 +142,10 @@ class FeedReader:
             self._void_round(eid, at)
         elif e["type"] == "series-!started-game":
             self._void_game(e, eid, at)
+        elif e["type"] in VETO_REVERSALS and (veto := self.veto_events.pop(eid, None)):
+            self.vetoes.remove(veto)
+            for seq, step in enumerate(self.vetoes, 1):
+                step["seq"] = seq
         for r in self.rounds.values():
             if r.win_event == eid:
                 r.winner, r.win_type, r.win_event = None, None, None
@@ -181,15 +188,16 @@ class FeedReader:
             self.game_starts[e["id"]] = e["target"]["id"]
 
     def _veto(self, e: dict, action: str) -> None:
-        self.vetoes.append(
-            {
-                "series_id": self.series_id,
-                "seq": len(self.vetoes) + 1,
-                "team_id": e["actor"]["id"] if e["actor"]["type"] == "team" else None,
-                "action": action,
-                "map": e["target"]["id"],
-            }
-        )
+        veto = {
+            "series_id": self.series_id,
+            "seq": len(self.vetoes) + 1,
+            "team_id": e["actor"]["id"] if e["actor"]["type"] == "team" else None,
+            "action": action,
+            "map": e["target"]["id"],
+        }
+        self.vetoes.append(veto)
+        if eid := e.get("id"):
+            self.veto_events[eid] = veto
 
     def _team_banned_map(self, e: dict, _: float) -> None:
         self._veto(e, "ban")

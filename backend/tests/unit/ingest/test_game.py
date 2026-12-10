@@ -63,6 +63,31 @@ def test_reversed_kill_is_dropped_and_veto_kept(tmp_path: Path) -> None:
     ]
 
 
+def test_reverted_veto_steps_are_dropped_and_renumbered(tmp_path: Path) -> None:
+    events = [
+        {
+            "type": "team-banned-map",
+            "id": "ban",
+            "actor": {"type": "team", "id": "A"},
+            "target": {"id": "bind"},
+        },
+        {
+            "type": "team-picked-map",
+            "id": "pick",
+            "actor": {"type": "team", "id": "B"},
+            "target": {"id": "lotus"},
+        },
+        {"type": "team-!banned-map", "revertedEventId": "ban"},
+    ]
+    write(tmp_path / "f.zst", feed_of(*events))
+
+    rows = read_series("s", tmp_path / "f.zst", None, set())
+
+    assert rows.vetoes == [
+        {"series_id": "s", "seq": 1, "team_id": "B", "action": "pick", "map": "lotus"}
+    ]
+
+
 def test_reversed_kill_restores_operator_tracking(tmp_path: Path) -> None:
     freeze = {
         "type": "round-ended-freezetime",
