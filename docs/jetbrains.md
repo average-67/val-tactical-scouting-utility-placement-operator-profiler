@@ -55,6 +55,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-09 | bury7 | PyCharm HTTP client | Run the team requests with their response tests | `backend/http/team.http` against the served app database (export version 15): every response test passed | Kept | [screenshot](img/2026-12-09-pycharm-http-client.png) |
 | 2026-12-09 | bury7 | PyCharm debugger | Step into a live matchup request | Debugged `val-scout serve`, stopped in the matchup route (`api/routes/team.py:95`) before any stored answer loads, so the screenshot shows only the request (team, window, opponent) | Kept | [screenshot](img/2026-12-09-pycharm-debugger.png) |
 | 2026-12-10 | bury7 | Junie CLI (Junie Lite, read-only) | Fact-check `AI_SHOWCASE.md` and this file against the repository | Checked 108 claims with git, the file tree and the test suite; flagged wrong commit ranges, an overstated Qodana scope, the Junie Action secret gate, the error codes `errors.http` covers and the screenshot wording | Kept the corrections | `25f4f27` |
+| 2026-12-10 | Junie | Junie CLI | Finish the remaining 12 Air review findings | Added synthetic red-green backend and demo tests; fixed ingest state updates, window rollups, nearby cast support, hidden timing stances, catalog validation, finding locations, veto reversals, build-derived window membership, event key collisions and demo reconnect/rate rendering. Bumped `EXPORT_VERSION` to 16; did not run ingest or export | No developer changes yet; awaiting review | `3fdc236`–`23e9442` |
 
 ## Air review findings and their fixes
 
@@ -85,4 +86,16 @@ The Air review of `feat/backend` (2026-12-09, [screenshot](img/2026-12-09-air-re
 | The leak scan misses columns and JSON keys | Not a bug: keys are scanned recursively, every text column is scanned |
 | Supplemental casts replace feed casts | By design: the supplement carries the casts the feed misses |
 | The frontend client is stale | Frontend is owned by its developer; the contract is current |
-| 13 smaller or data-dependent findings (reverted vetoes, event keys, demo empty states and others) | Open |
+| Ingest envelopes filtered before updating series state | Fixed: `3fdc236` |
+| Rollups filter by season/event after aggregation; player eligibility differs | Fixed: `d84b6df` |
+| Nearby casts rank before distinct-game support is checked | Fixed: `66f853e` |
+| A hidden one-game timing rate still exposes its stance | Fixed: `691bd60` |
+| Catalog counts and hidden series records do not match kept units | Fixed: `48bc297` |
+| Leak-scan locations echo rejected identifiers | Fixed: `50c1c86` |
+| Reverted veto steps remain in the sequence | Fixed: `b37219a` |
+| Season/event membership is inferred from display-key regexes | Fixed: `17c4ce7` |
+| Event keys collide for a team | Fixed: `0fd1109` |
+| Empty demo team list and reconnect retain stale state | Fixed: `0360f51` |
+| Hidden rates and errors are rendered as missing data | Fixed: `1b6638d` |
+| Nearby cast rate objects render as `[object Object]` | Fixed: `23e9442` |
+| Aggregated GRID measurements in tracked docs | Not a bug: aggregates are allowed by `AGENTS.md`; no change |
