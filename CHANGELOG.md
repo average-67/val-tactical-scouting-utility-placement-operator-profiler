@@ -78,6 +78,8 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **jetbrains:** The window-keep regression the real export caught (with Claude Code)
 - **changelog:** Regenerated from the commits (with Claude Code)
 - **changelog:** Regenerated from the commits (with Claude Code)
+- **changelog:** Regenerated from the commits (with Claude Code)
+- **img:** Qodana after the fixes, 0 problems (with Claude Code)
 
 ### Code quality
 
