@@ -11,6 +11,7 @@ import pytest
 from support import build_db
 from support.build_db import ACE, OSCAR, TANGO
 from val_scout.core.floor import GRID
+from val_scout.export.remainder import published
 from val_scout.schemas.enums import Stance
 from val_scout.services import operator_timing
 
@@ -89,3 +90,37 @@ def test_a_team_without_positions_has_an_empty_timeline(timed: Connection) -> No
     out = operator_timing.build(timed, OSCAR, "all", "lotus")
     assert [(w.stance, w.rate.n) for w in out.windows] == [(Stance.none, 0)] * 4
     assert out.layer.rows == []
+
+
+def test_a_hidden_timing_rate_hides_its_stance(tmp_path: Path) -> None:
+    rows = build_db.tables()
+    for game in KEPT:
+        rows["abilities"] += [
+            _ability(game, -10.0, "defender", 0.0, 0.0),
+            _ability(game, -10.0, "attacker", 10000.0, 0.0),
+            _ability(game, 50.0, "attacker", 5000.0, 5000.0),
+            _ability(game, 50.0, "attacker", 5000.0, -5000.0),
+        ]
+    rows["sniper_positions"] = [_position("g1", 5.0, 6000.0)]
+    sites = ((4000.0, 0.0), (4000.0, 4000.0), (4000.0, -4000.0))
+    rows["plants"] += [
+        {"game_id": KEPT[i % 3], "round": 2, "t": 50.0, "team_id": TANGO, "x": x, "y": y}
+        for x, y in sites
+        for i in range(5)
+    ]
+    engine = build_db.write(tmp_path / "build.duckdb", rows)
+    try:
+        with engine.connect() as conn:
+            body = published(operator_timing.build(conn, TANGO, "all", "lotus"))
+    finally:
+        engine.dispose()
+
+    assert isinstance(body, dict)
+    windows = body["windows"]
+    assert isinstance(windows, list)
+    hidden = windows[0]
+    assert isinstance(hidden, dict)
+    rate = hidden["rate"]
+    assert isinstance(rate, dict)
+    assert rate["hidden"] is True
+    assert hidden["stance"] == Stance.none.value
