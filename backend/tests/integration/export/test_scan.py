@@ -101,6 +101,76 @@ def test_catalog_team_counts_and_hidden_series_match_the_kept_units(
     ]
 
 
+def test_findings_never_echo_rejected_identifiers_in_their_locations(tmp_app_db: Engine) -> None:
+    identifier = "2843071"
+    habit = {
+        "habits": [
+            {
+                "key": "pistol",
+                "side": "attacker",
+                "rate": {"x": 1, "n": 3, "unit": "rounds"},
+                "league": {"x": 1, "n": 3, "unit": "rounds"},
+                "seen": {"x": 3, "n": 3, "unit": "maps"},
+            }
+        ]
+    }
+    with tmp_app_db.begin() as db:
+        db.execute(insert(catalog_windows).values(team=identifier, window="all", games=1))
+        db.execute(
+            insert(answers),
+            [
+                {
+                    "feature": "filters",
+                    "team": identifier,
+                    "window": "all",
+                    "opponent": "",
+                    "map": "",
+                    "payload": {
+                        "values": [{"kind": "player", "value": "Alice", "games": 2}],
+                        "windows": [],
+                    },
+                },
+                {
+                    "feature": "habits",
+                    "team": identifier,
+                    "window": "all",
+                    "opponent": "",
+                    "map": "",
+                    "payload": habit,
+                },
+                {
+                    "feature": "habits",
+                    "team": identifier,
+                    "window": "all",
+                    "opponent": "",
+                    "map": "lotus",
+                    "payload": {
+                        "habits": [
+                            {
+                                **habit["habits"][0],
+                                "rate": {"x": 1, "n": 2, "unit": "rounds"},
+                                "league": {"x": 1, "n": 2, "unit": "rounds"},
+                                "seen": {"x": 2, "n": 2, "unit": "maps"},
+                            }
+                        ]
+                    },
+                },
+            ],
+        )
+
+    found = scan(tmp_app_db)
+
+    assert all(identifier not in finding.where for finding in found)
+    assert ("catalog_windows", "windows/all", "one_game_remainder") in {
+        (f.table, f.where, f.rule) for f in found
+    }
+    assert ("answers", "filters", "difference") in {(f.table, f.where, f.rule) for f in found}
+    assert any(
+        f.table == "answers" and f.where.startswith("habits/") and f.rule == "one_game_remainder"
+        for f in found
+    )
+
+
 def test_scan_catches_one_game_group(tmp_app_db: Engine) -> None:
     insert_answer(tmp_app_db, {"rate": {"x": 1, "n": 1, "unit": "maps"}})
     assert rules(tmp_app_db) == ["one_game_group"]

@@ -280,7 +280,7 @@ def window_remainders(found: list[RowMapping]) -> Iterator[Finding]:
     by_team: dict[str, dict[str, int]] = {}
     for r in found:
         by_team.setdefault(r["team"], {})[r["window"]] = r["games"]
-    for team, games in by_team.items():
+    for games in by_team.values():
         seasons = {w: g for w, g in games.items() if SEASON.match(w)}
         events = [w for w in games if w != ALL and w not in seasons]
         relations = [Relation("all", games.get(ALL, 0), [{"n": g} for g in seasons.values()])]
@@ -289,7 +289,7 @@ def window_remainders(found: list[RowMapping]) -> Iterator[Finding]:
                 Relation(s, g, [{"n": games[w]} for w in events if _season(w) == s])
                 for s, g in seasons.items()
             ]
-        yield from _remainders("catalog_windows", team, relations)
+        yield from _remainders("catalog_windows", "windows", relations)
 
 
 def _answers(found: list[RowMapping], known: Known) -> Iterator[Finding]:
@@ -314,14 +314,14 @@ def _answers(found: list[RowMapping], known: Known) -> Iterator[Finding]:
         if units and (rule := units.unit(r["team"], r["map"], r["window"])):
             yield Finding("answers", at, rule)
         yield from (Finding("answers", at, rule) for rule in _answer(r, units))
-    for team, by_map in filters.items():
+    for by_map in filters.values():
         if not _filter_sums(by_map):
-            yield Finding("answers", f"filters/{team}", "difference")
-    for (team, window), by_map in habits.items():
+            yield Finding("answers", "filters", "difference")
+    for by_map in habits.values():
         if "" in by_map:
             parts = [b for m, b in sorted(by_map.items()) if m]
             relations = _relations(partial(across_maps, by_map[""], parts))
-            yield from _remainders("answers", f"habits/{team}/{window}", relations)
+            yield from _remainders("answers", "habits", relations)
 
 
 def _answer(r: dict, units: Units | None) -> Iterator[str]:
