@@ -18,11 +18,18 @@ from val_scout.dao.app_schema import ANSWER_KEY
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
 from val_scout.export import answers, claims, keep
-from val_scout.export.check import Finding, Known, scan
+from val_scout.export.check import Finding, Kept, Known, scan
 from val_scout.export.counters import outlines, teams
 from val_scout.export.evaluation import evaluate
 from val_scout.export.near import near_casts
-from val_scout.export.remainder import published, published_habits
+from val_scout.export.remainder import (
+    WINDOWED,
+    across_windows,
+    published,
+    published_habits,
+    settle,
+    window_tree,
+)
 from val_scout.schemas.enums import Feature
 from val_scout.schemas.matchup import CountersOut
 from val_scout.services import (
@@ -200,7 +207,24 @@ def _windows_of_teams(
                 out.append(
                     answers.row(Feature.habits, _json(body), team=team, window=window, map=m)
                 )
+    _settle_windows(conn, out)
     return out
+
+
+# A cell in a season and in its events (and in all over its seasons) must differ by 0 or 2+, or
+# subtracting the shown ones gives one map back: hide the smallest part still shown.
+def _settle_windows(conn: Connection, out: list[dict[str, object]]) -> None:
+    kept = Kept.of(conn)
+    cells: dict[tuple, list[dict[str, object]]] = defaultdict(list)
+    for r in out:
+        if r["feature"] in WINDOWED and r["payload"]:
+            cells[r["team"], r["feature"], r.get("map", "")].append(r)
+    for (team, feature, _), group in cells.items():
+        bodies = {str(r["window"]): json.loads(str(r["payload"])) for r in group}
+        tree = window_tree(str(team), kept.window_kinds, kept.season_events)
+        settle(across_windows(str(feature), tree, bodies))
+        for r in group:
+            r["payload"] = _json(bodies[str(r["window"])])
 
 
 # Walk map by map, then window, so spots read each map's casts once; pairs with no nearby casts

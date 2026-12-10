@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING, Any
 
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import one_game
-from val_scout.schemas.enums import Stance
+from val_scout.core.windows import ALL
+from val_scout.schemas.enums import Feature, Stance
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.overview import OverviewOut
 
@@ -24,10 +25,11 @@ class Relation:
     name: str
     total: int
     parts: list[Json]  # Rate dicts, as dumped
+    field: str = "n"  # the count the relation subtracts: `n`, or `x` across windows
 
     @property
     def left(self) -> int:
-        return self.total - sum(p["n"] for p in self.parts)
+        return self.total - sum(p[self.field] for p in self.parts)
 
 
 def one_game_left(relation: Relation) -> bool:
@@ -92,18 +94,92 @@ def across_maps(whole: Json, by_map: list[Json]) -> list[Relation]:
     return out
 
 
-def _settle(relation: Relation) -> None:
-    shown = [p for p in relation.parts if p["n"] > 0]
-    if one_game_left(relation) and shown:
-        hide(min(shown, key=lambda p: p["n"]))
+# a part hidden here no longer counts, so the loop goes on while one game is still left and a part
+# is still shown
+def _settle(relation: Relation) -> bool:
+    changed = False
+    while one_game_left(relation):
+        shown = [p for p in relation.parts if p["n"] > 0]
+        if not shown:
+            break
+        # a part that adds 0 to the count left cannot fix it: take one that adds, if any
+        adding = [p for p in shown if p[relation.field] > 0] or shown
+        hide(min(adding, key=lambda p: p["n"]))
+        changed = True
+    return changed
+
+
+# The same cell in a window and in the windows under it (all over seasons, a season over its
+# events): a cell is a rate found by its names in the answer, and a window that leaves it out
+# counts 0. Counts that need not add up are left out: the league's, and spots (their cell and
+# agent change with the window). `x` is subtracted too except for habits, whose rate is of the
+# window's own top comp.
+# the features whose answer counts the same cells in every window
+WINDOWED = {Feature.players, Feature.veto, Feature.overview, Feature.operator, Feature.habits}
+ID_FIELDS = ("name", "agent", "map", "key", "side", "ability", "gone", "then", "action")
+
+
+def cells(value: object, path: tuple = ()) -> dict[tuple, Json]:
+    out: dict[tuple, Json] = {}
+    if isinstance(value, dict):
+        if {"x", "n", "unit"} <= value.keys():
+            return {path: value}
+        for k, v in value.items():
+            if "league" not in k:
+                out |= cells(v, (*path, k))
+    elif isinstance(value, list):
+        for item in value:
+            if isinstance(item, dict) and "cell" not in item:
+                ident = tuple(item[f] for f in ID_FIELDS if f in item)
+                out |= cells(item, (*path, ident))
+    return out
+
+
+def across_windows(
+    feature: str, tree: list[tuple[str, list[str]]], bodies: dict[str, Json]
+) -> list[Relation]:
+    found = {w: cells(b) for w, b in bodies.items()}
+    out = []
+    for parent, kids in tree:
+        for path, rate in found.get(parent, {}).items():
+            if rate["hidden"] or rate["n"] == 0:
+                continue
+            parts = [found[k][path] for k in kids if path in found.get(k, {})]
+            if not any(p["n"] > 0 for p in parts):
+                continue
+            for field in ("n",) if feature == "habits" else ("n", "x"):
+                name = f"{parent}/{'/'.join(map(str, path))}/{field}"
+                out.append(Relation(name, rate[field], parts, field))
+    return out
+
+
+# the windows of one team: all over its seasons, each season over its events, and the meta window
+# (inside every other window) against each of them, since the rest of a window is what is left
+def window_tree(
+    team: str, kinds: dict[tuple[str, str], str], season_events: dict[tuple[str, str], set[str]]
+) -> list[tuple[str, list[str]]]:
+    def of(kind: str) -> list[str]:
+        return sorted(w for (t, w), k in kinds.items() if t == team and k == kind)
+
+    seasons, metas = of("season"), of("meta")
+    tree = [(ALL, seasons)]
+    tree += [(s, sorted(season_events.get((team, s), set()))) for s in seasons]
+    tree += [(w, metas) for w in (ALL, *seasons, *of("event")) if metas]
+    return tree
+
+
+def settle(relations: list[Relation]) -> None:
+    while True:
+        changed = [_settle(r) for r in relations]  # every relation, not only up to the first
+        if not any(changed):
+            break
 
 
 def published(model: BaseModel) -> object:
     body = no_single_games(model.model_dump(mode="json"))
     feature = {OverviewOut: "overview", OperatorOut: "operator"}.get(type(model), "")
     if isinstance(body, dict):
-        for relation in inside(feature, body):
-            _settle(relation)
+        settle(inside(feature, body))
     return body
 
 
@@ -112,6 +188,5 @@ def published_habits(models: dict[str, HabitsOut]) -> dict[str, Json]:
     dumped = {m: no_single_games(h.model_dump(mode="json")) for m, h in models.items()}
     bodies: dict[str, Json] = {m: d for m, d in dumped.items() if isinstance(d, dict)}
     if "" in bodies:
-        for relation in across_maps(bodies[""], [b for m, b in sorted(bodies.items()) if m]):
-            _settle(relation)
+        settle(across_maps(bodies[""], [b for m, b in sorted(bodies.items()) if m]))
     return bodies

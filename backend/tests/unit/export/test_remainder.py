@@ -5,12 +5,16 @@ import pytest
 from val_scout.core.evidence import Rate
 from val_scout.export.check import Kept, window_remainders
 from val_scout.export.remainder import (
+    Relation,
     across_maps,
+    across_windows,
     inside,
     no_single_games,
     one_game_left,
     published,
     published_habits,
+    settle,
+    window_tree,
 )
 from val_scout.schemas.enums import HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
@@ -138,3 +142,90 @@ def test_every_rate_over_one_is_hidden_whatever_its_unit() -> None:
     assert out["a"][0]["hidden"]
     assert (out["a"][0]["x"], out["a"][0]["n"], out["a"][0]["unit"]) == (0, 0, "casts")
     assert out["b"] == rate(2)
+
+
+def players(*found: tuple[str, int, int]) -> dict[str, Any]:
+    return {
+        "players": [
+            {
+                "name": name,
+                "maps": rate(n, x=x),
+                "agents": [{"agent": "jett", "maps": rate(x, x=x)}],
+            }
+            for name, x, n in found
+        ]
+    }
+
+
+TREE = [("all", ["2025"]), ("2025", ["a", "b"])]
+
+
+def test_a_season_against_its_events_cell_by_cell_leaves_one_map_when_an_event_drops_the_cell() -> (
+    None
+):
+    bodies = {
+        "2025": players(("cid", 3, 5)),
+        "a": players(("cid", 2, 3)),
+        "b": {"players": []},  # Cid's one map in event b is under the floor
+    }
+    found = across_windows("players", TREE, bodies)
+    assert [r.name.split("/")[-1] for r in found if one_game_left(r)] == ["x", "n", "x"]
+    settle(found)
+    assert bodies["a"]["players"][0]["maps"]["hidden"]  # the smallest part still shown goes
+    assert not any(one_game_left(r) for r in found)
+
+
+def test_habits_are_compared_on_n_only_and_the_league_never() -> None:
+    def body(n: int, league: int) -> dict[str, Any]:
+        return {
+            "habits": [
+                {"key": "pace", "side": "attacker", "rate": rate(n, x=1), "league": rate(league)}
+            ]
+        }
+
+    found = across_windows("habits", TREE, {"2025": body(5, 9), "a": body(3, 0), "b": body(2, 0)})
+    assert [r.name for r in found] == ["2025/habits/('pace', 'attacker')/rate/n"]
+    assert not any(one_game_left(r) for r in found)
+
+
+def test_the_window_tree_is_all_over_seasons_each_season_over_its_events_and_meta_over_all() -> (
+    None
+):
+    kinds = {
+        ("t", "2025"): "season",
+        ("t", "a"): "event",
+        ("t", "patches-1-2"): "meta",
+        ("u", "2024"): "season",
+    }
+    assert window_tree("t", kinds, {("t", "2025"): {"b", "a"}}) == [
+        ("all", ["2025"]),
+        ("2025", ["a", "b"]),
+        ("all", ["patches-1-2"]),
+        ("2025", ["patches-1-2"]),
+        ("a", ["patches-1-2"]),
+    ]
+
+
+def test_a_meta_window_against_the_window_around_it_leaves_one_win_when_x_differs_by_one() -> None:
+    def overview(wins: int, played: int) -> dict[str, Any]:
+        return {
+            "maps_played": played,
+            "rounds": 0,
+            "maps": [{"map": "m", "maps": rate(played, x=wins)}],
+        }
+
+    bodies = {"all": overview(3, 4), "meta": overview(2, 2)}
+    found = across_windows("overview", [("all", ["meta"])], bodies)
+    assert [r.field for r in found if one_game_left(r)] == ["x"]
+    settle(found)
+    assert bodies["meta"]["maps"][0]["maps"]["hidden"]
+    assert not any(one_game_left(r) for r in found)
+
+
+def test_a_part_that_adds_nothing_to_the_count_left_is_not_hidden_first() -> None:
+    def cell(x: int, n: int) -> dict[str, Any]:
+        return {"x": x, "n": n, "unit": "maps", "hidden": False}
+
+    parts = [cell(0, 2), cell(2, 6)]
+    settle([Relation("x", 3, parts, "x")])
+    assert [p["hidden"] for p in parts] == [False, True]
