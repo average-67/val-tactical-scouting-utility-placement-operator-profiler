@@ -4,7 +4,7 @@ FastAPI API over the aggregate-only app database (DuckDB through SQLAlchemy Core
 
 ## Structure
 
-The same layout as the League of Legends app; `core/evidence.py` (`Rate`, `wilson`, `THIN`), `core/order.py` (`ranked`) and `api/cache.py` (`AnswerCache`) are the same text in both, change both together. Code lives in `src/val_scout/`; `tests/` mirrors it.
+The same layout as the League of Legends app; these files are the same text in both apart from the package name, change both together: `core/evidence.py` (`Rate`, `wilson`, `THIN`), `core/order.py` (`ranked`), `core/errors.py`, `api/cache.py` (`AnswerCache`), `api/errors.py`, `api/vercel.py`, `dao/engine.py` and the rate limit in `api/app.py`. Code lives in `src/val_scout/`; `tests/` mirrors it.
 
 - `ingest/`: reads the GRID feeds (`stream.py` decodes the feed and keeps the series state, `game.py` turns one series into rows, `metrics.py` holds the pure counting rules) and writes the build database `.cache/build.duckdb` as plain rows (`dao/build_store.py` `write`, schema in `dao/build_schema.py`, every row tagged `source`), with `ingest_report.json` beside it. Nothing else writes the tables; `ingest/` never imports SQLAlchemy.
 - `dao/`: the only code that defines the tables. The app reads `catalog.py` (`Catalog`: health, teams, windows, filters, maps, outlines), `answers.py` (`AnswerDao`: stored answers, manifest) and `counters.py` (`CounterDao`: outline cells and labels) over the app database (`app_schema.py`); `app.py` (`AppDao`) gives the leak scan every table.
