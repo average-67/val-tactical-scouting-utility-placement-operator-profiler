@@ -67,15 +67,15 @@ The same layout as the League of Legends app; these files are the same text in b
 - One data path: the API reads `backend/data/app.duckdb` only. Never read `.cache/build.duckdb` or GRID files from a route. Why DuckDB: [docs/decisions.md](../docs/decisions.md).
 - Queries are SQLAlchemy Core over DuckDB; table definitions live only in `dao/*_schema.py`. No polars, numpy, pandas or pyarrow: plain rows and DuckDB SQL.
 - `core/floor.py` is the only source of the privacy floor; the export drops under it and `export/check.py` fails on a leak.
-- Ruff `select = ["ALL"]` with short reasoned ignores; ty on py314, pinned by `uv.lock`; prek runs format, lint, ty and `uv lock --locked` on commit, pytest on push, and the `type(scope): summary` check on the message. CI is one Ubuntu job: prek, `uv run pytest -m "not e2e"` (unit and integration) and the contract check; e2e runs locally.
+- Ruff `select = ["ALL"]` with short reasoned ignores; ty on py314, pinned by `uv.lock`; prek runs format, lint, ty and `uv lock --locked` on commit, pytest on push, and the `type(scope): summary` check on the message. CI: prek; `uv run pytest -m "not e2e"` (unit and integration), the contract check and the demo page tests; the frontend job; e2e runs locally.
 - Ports: LoL 8100, VALORANT 8200.
 
 ### Vercel
 
-- Project root `backend/`; `[tool.vercel] entrypoint = "val_scout.api.vercel:app"` (module-level `app`, loaded once per instance). Main dependencies only: fastapi, pydantic, duckdb, sqlalchemy, duckdb-engine, tzdata. The `local` extra (uvicorn) is asked for only by the root `dev` group, so `uv sync --no-dev` and a Vercel install leave it out.
-- `backend/vercel.json` excludes `tests/**`, `http/**` and `.cache/**` from the function and sets `maxDuration` 10. `backend/.vercelignore` is the licence gate: only `data/app.duckdb` ships from `data/`.
+- Project root `backend/`; `[tool.vercel] entrypoint = "src.val_scout.api.vercel:app"` (module-level `app`, loaded once per instance; a bare `val_scout...` fails the build: no module file at the project root). Main dependencies only: fastapi, pydantic, duckdb, sqlalchemy, duckdb-engine, tzdata. The `local` extra (uvicorn) is asked for only by the root `dev` group, so `uv sync --no-dev` and a Vercel install leave it out.
+- `backend/vercel.json` sets `maxDuration` 10. `backend/.vercelignore` keeps tests, HTTP files, SQL and `.cache` out of the upload and is the licence gate: only `data/app.duckdb` ships from `data/`.
 - Limit 250 MB uncompressed, 500 MB for Python, large functions (beta) up to 5 GB (https://vercel.com/docs/functions/limitations, checked 2026-12-09). Bundle measured 2026-12-09: 97 MB runtime dependencies, 0.2 MB source, 19.8 MiB `app.duckdb`, about 117 MB. The filesystem is read-only except `/tmp`. The in-process cache and rate limit are per instance; a WAF rule is the real limit.
-- Not deployed yet: confirm the `vercel.json` function key and the install behaviour on the first deploy.
+- `vercel build` (2026-12-10, local, no upload) passed: runtime python3.14, `maxDuration` 10 from the function key, `val_scout` installed into `_vendor/`, no uvicorn.
 
 ## Commands
 

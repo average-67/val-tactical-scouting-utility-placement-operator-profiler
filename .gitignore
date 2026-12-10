@@ -245,9 +245,6 @@ notebooks/
 backend/http/http-client.private.env.json
 .mcp.json
 
-# backend
-backend/src/*/static/
-
 # frontend
 frontend/dist/
 node_modules/
@@ -297,6 +294,3 @@ docs/**/_manual/
 
 # the app database written by `val-scout export`: built from GRID data, never committed
 backend/data/
-# the old hosted folder, until every checkout has dropped it
-backend/hosted/
-backend/hosted.tmp/

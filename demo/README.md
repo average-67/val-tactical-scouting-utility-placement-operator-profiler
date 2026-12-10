@@ -4,10 +4,12 @@ One self-contained HTML file that shows every feature of the API the way the fin
 
 ## How to open
 
-1. Start the API: `uv run val-scout serve`.
-1. Open `http://127.0.0.1:8200/`: the API serves the page at `/`. Or open `demo/index.html` as a file. The API address defaults to the server the page came from (`http://127.0.0.1:8200` for a file); change it with `?api=http://localhost:8813` or under "Connection", which also takes the password of a hosted API.
+1. Start the API: `uv run val-scout serve` (over the app database from `uv run val-scout export`).
+1. Open `http://127.0.0.1:8200/`: the API serves the page at `/`. Or open `demo/index.html` as a file. The API address defaults to the server the page came from (`http://127.0.0.1:8200` for a file); change it with `?api=http://host:port` or under "Connection", which also takes the password of a hosted API.
 
 Or serve the folder: `python -m http.server -d demo 8080`, then open http://localhost:8080/?api=http://127.0.0.1:8200.
+
+Tests: `node --test demo/test.js` (no install; CI runs it).
 
 ## What it shows
 

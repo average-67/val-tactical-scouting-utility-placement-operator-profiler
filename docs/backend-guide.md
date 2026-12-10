@@ -44,7 +44,7 @@ All from the repo root with `uv run val-scout ...` ([cli.py](../backend/src/val_
 | `serve [--data FILE] [--host H] [--port P]` | Serve the API over the app database (defaults 127.0.0.1:8200); refuses to start without the file. The repo `demo/` page is served at `/` unless `VERCEL` is set. |
 | `openapi [--out FILE] [--check]` | Write `contract/openapi.json`; `--check` fails if out of date (CI). |
 
-Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e2e`, `uv run prek run --all-files`. CI is one job: prek, `uv run pytest -m "not e2e"` and the contract check.
+Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e2e`, `uv run prek run --all-files`. CI: prek; `uv run pytest -m "not e2e"`, the contract check and the demo page tests; the frontend job.
 
 ### 4.2 Environment
 
@@ -56,10 +56,10 @@ Serving (`api/app.py`): `create_app(settings)` over `settings.app_db` (`VAL_SCOU
 - `VAL_SCOUT_CORS_ORIGINS`: comma-separated browser origins allowed to call the API. Unset: local pages only.
 - `VAL_SCOUT_RATE_LIMIT`: requests per minute per client (default 300, kept in the process, so per instance).
 
-### 4.3 Docker ([Dockerfile](../Dockerfile))
+### 4.3 Vercel ([backend/vercel.json](../backend/vercel.json))
 
-`python:3.14-slim` + `uv`; `uv sync --locked --no-dev --extra local --package val-scout`; `CMD val-scout serve --data /data/app.duckdb --port 8200`. Mount only the exported app database, never the build database. Vercel: see the README and the decisions.
+Project root `backend/`, entrypoint `src.val_scout.api.vercel:app` in `[tool.vercel]`. Deploy with `vercel deploy` from `backend/` after `val-scout export`: `backend/data/app.duckdb` is git-ignored, so a Git-connected deploy would ship without it. `backend/.vercelignore` lets only `data/app.duckdb` through from `data/`. See the README and [decisions.md](decisions.md).
 
 ### 4.4 The `.http` files ([backend/http/](../backend/http/))
 
-`catalog.http`, `team.http` and `operator.http`. Variables come from the folder's JetBrains HTTP Client environment file.
+`catalog.http`, `team.http`, `operator.http` and `errors.http`. Variables come from the folder's JetBrains HTTP Client environment file.
