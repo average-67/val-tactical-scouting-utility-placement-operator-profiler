@@ -205,6 +205,7 @@ const WORDS = {
     team_not_found: () => "No such team.",
     window_not_found: () => "No such window for this team.",
     no_games_in_window: () => "No games for this team, map and window: too few maps.",
+    below_privacy_floor: () => "Too few games to show this finding.",
     champion_not_found: () => "No such champion.",
     map_not_found: () => "No such map.",
     invalid_opponent: () => "Pick an opponent other than our own team.",
@@ -247,15 +248,16 @@ function options(sel, list, cur) {
 const pc = (r) => (r && r.n ? Math.round((100 * r.x) / r.n) : 0);
 const range = (r) => (r.low == null ? "" : `95% range ${Math.round(100 * r.low)}% to ${Math.round(100 * r.high)}%`);
 const thin = (r) => (r.thin ? h("span", { className: "thin", title: "Small sample: a lead, not a pattern" }, "thin") : null);
-const ev = (r) => h("span", { title: range(r) }, h("span", { className: "ev" }, `${r.x}/${r.n}${r.unit ? " " + r.unit : ""}`), thin(r));
-const rate = (r) => (r && r.n ? h("span", null, h("b", null, `${pc(r)}%`), " ", ev(r)) : h("span", { className: "muted" }, "no sample"));
+const ev = (r) => (r?.hidden ? h("span", { className: "muted" }, "Too few games") : !r || !r.n ? h("span", { className: "muted" }, "No data") : h("span", { title: range(r) }, h("span", { className: "ev" }, `${r.x}/${r.n}${r.unit ? " " + r.unit : ""}`), thin(r)));
+const rate = (r) => (r?.hidden ? h("span", { className: "muted" }, "Too few games") : r && r.n ? h("span", null, h("b", null, `${pc(r)}%`), " ", ev(r)) : h("span", { className: "muted" }, "No data"));
 // bar with an optional 2 px tick for the league or other teams
 const meter = (r, base) => h("span", { className: "ev" }, h("span", { className: "track" },
   h("span", { className: "fill", style: `width:${pc(r)}%` }), base && base.n ? h("span", { className: "tick", style: `left:${pc(base)}%`, title: `others ${pc(base)}% (${base.x}/${base.n} ${base.unit})` }) : null), rate(r));
 const key = (a, b) => h("p", { className: "key" }, h("i"), a, b ? [h("i", { className: "t" }), " ", b] : null);
 // heat cell: the accent mixed into the surface by share, 0 to 60%
 function heat(r) {
-  if (!r || !r.n) return h("td", { className: "heat muted" }, "-");
+  if (r?.hidden) return h("td", { className: "heat muted" }, "Too few games");
+  if (!r || !r.n) return h("td", { className: "heat muted" }, "No data");
   return h("td", { className: "heat", style: `background:color-mix(in oklab, var(--accent) ${Math.round(pc(r) * 0.6)}%, var(--surface))` }, `${pc(r)}%`, h("small", null, `${r.x}/${r.n}`), thin(r));
 }
 const name = (t = S.them) => S.names[t] || t;

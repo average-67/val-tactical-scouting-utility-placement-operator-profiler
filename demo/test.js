@@ -70,6 +70,11 @@ function page(url, saved = {}) {
   return { context, elements, requests, values };
 }
 
+function text(value) {
+  if (typeof value === "string") return value;
+  return `${value?.textContent || ""}${(value?.children || []).map(text).join("")}`;
+}
+
 test("a saved password is not sent to an API origin from the page URL", async () => {
   const { context, elements, requests, values } = page(
     "https://demo.example/?api=https%3A%2F%2Fattacker.example",
@@ -171,4 +176,19 @@ test("reconnecting with no teams clears selection and the old report", async () 
   }
   assert.equal(elements.get("evidence").textContent, "");
   assert.match(elements.get("health").textContent, /0 teams/);
+});
+
+test("hidden rates and privacy errors differ from missing data", () => {
+  const { context } = page("https://demo.example/");
+  const { rate, ev, heat, say, ApiError } = context.testHooks;
+  const hidden = { x: 0, n: 0, unit: "maps", hidden: true };
+
+  assert.equal(text(rate(hidden)), "Too few games");
+  assert.equal(text(rate(null)), "No data");
+  assert.equal(text(ev(hidden)), "Too few games");
+  assert.equal(text(ev(null)), "No data");
+  assert.equal(text(heat(hidden)), "Too few games");
+  assert.equal(text(heat(null)), "No data");
+  assert.equal(say(new ApiError(404, "below_privacy_floor")), "Too few games to show this finding.");
+  assert.equal(say(new ApiError(404, "team_not_found")), "No such team.");
 });
