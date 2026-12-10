@@ -16,6 +16,8 @@ def test_veto_status_per_series() -> None:
         game("b", 1, "bind"),
         game("c", 1, "bind"),
         game("e", 1, "haven"),
+        game("f", 1, "bind"),
+        game("f", 3, "lotus"),
     ]
     vetoes = [
         step("a", 1, "ban", "split"),
@@ -25,13 +27,16 @@ def test_veto_status_per_series() -> None:
         step("c", 1, "pick", "bind"),
         step("c", 2, "decider", "lotus"),
         step("d", 1, "pick", "bind"),
+        step("f", 1, "pick", "bind"),
+        step("f", 2, "pick", "pearl"),
+        step("f", 3, "decider", "lotus"),
     ]
     assert veto_status(games, vetoes) == {
         "a": "agree",
         "b": "differ",
         "c": "agree",
-        "d": "veto_only",
         "e": "games_only",
+        "f": "agree",
     }
 
 

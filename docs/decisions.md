@@ -85,7 +85,7 @@ Accepted 2026-12-10. Comps and map bans follow the patch, so those answers read 
 
 `val-scout ingest` counts these in the ingest report (`check:` rows, also in `ingest_report.json`), as the League of Legends app does.
 
-- Veto against the maps played: `check:veto_<status>` per series with the maps of its valid games by `game_number` against the veto's picks and decider in order; an unplayed decider is no mismatch. On the 2025-26 feeds, 90 series have a veto and all 90 agree; 727 have none. Statuses: `agree`, `differ`, `veto_only` (a veto, no valid game), `games_only` (valid games, no veto).
+- Veto against the maps played: `check:veto_<status>` per series with the maps of its valid games by `game_number` against the veto's picks and decider, game k against the k-th pick; an unplayed decider or a game missing from the data is no mismatch. On the 2025-26 feeds, 90 series have a veto and all 90 agree; 727 have none. Statuses: `agree`, `differ`, `games_only` (valid games, no veto). A series with a veto and no valid game is never read, so there is no `veto_only`.
 - Sessions: `check:multi_session` counts series whose games span more than one `session` in `meta/games.csv`. Only `session_valid` games are read.
 - Rolled-back games: a `series-!started-game` event drops the game's rounds, kills, plants and loadouts, and `check:rolled_back` counts it (`reverted:series-!started-game` counts the reversal events).
 - Counts on the 2025-26 feeds: 2 multi-session series and 3 rolled-back games dropped.

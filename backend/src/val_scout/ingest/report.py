@@ -21,11 +21,12 @@ def integrity(games: list[Row], rounds: list[Row]) -> tuple[int, int]:
     return len(games), bad
 
 
-# The maps played must be the veto's picks and decider in order; an unplayed decider is no mismatch.
+# Game k must be the k-th veto pick or decider; an unplayed decider or missing game is no mismatch.
+# Series with a veto and no valid game are never parsed, so veto_only cannot occur here.
 def veto_status(games: list[Row], vetoes: list[Row]) -> dict[str, str]:
-    played: dict[str, list[str]] = {}
-    for g in sorted(games, key=lambda g: (g["series_id"], g["game_number"])):
-        played.setdefault(g["series_id"], []).append(g["map"])
+    played: dict[str, dict[int, str]] = {}
+    for g in games:
+        played.setdefault(g["series_id"], {})[g["game_number"]] = g["map"]
     picked: dict[str, list[str]] = {}
     for v in sorted(vetoes, key=lambda v: (v["series_id"], v["seq"])):
         if v["action"] != "ban":
@@ -33,12 +34,10 @@ def veto_status(games: list[Row], vetoes: list[Row]) -> dict[str, str]:
     return {
         s: "games_only"
         if s not in picked
-        else "veto_only"
-        if s not in played
         else "agree"
-        if picked[s][: len(played[s])] == played[s]
+        if all(picked[s][k - 1 : k] == [m] for k, m in maps.items())
         else "differ"
-        for s in played.keys() | picked.keys()
+        for s, maps in played.items()
     }
 
 
