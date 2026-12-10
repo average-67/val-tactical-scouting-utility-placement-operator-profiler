@@ -115,8 +115,8 @@ def brier_skill[K: str, C: Hashable](
         if base:
             scores[team] = (own, base)
 
-    def skill(found: list[tuple[float, float]]) -> float:
-        return 1 - sum(o for o, _ in found) / sum(b for _, b in found)
+    def skill(scores: list[tuple[float, float]]) -> float:
+        return 1 - sum(o for o, _ in scores) / sum(b for _, b in scores)
 
     return _found(scores, skill)
 
@@ -125,8 +125,8 @@ def share_gain[K: str](teams: Mapping[K, Sequence[int]]) -> Found:
     found = {t: s for t, s in teams.items() if s[1] and s[3]}
 
     def gain(shares: list[Sequence[int]]) -> float:
-        x, n, bx, bn = (sum(s[i] for s in shares) for i in range(4))
-        return x / n - bx / bn
+        x, n, baseline_x, baseline_n = (sum(s[i] for s in shares) for i in range(4))
+        return x / n - baseline_x / baseline_n
 
     bx, bn = sum(s[2] for s in found.values()), sum(s[3] for s in found.values())
     return _found(found, gain, bx / bn if bn else None)
@@ -356,11 +356,11 @@ INTRO = " ".join(
 
 
 def to_markdown(evaluation: Evaluation) -> str:
-    rows: list[tuple[str, str, str, RepeatNote]] = [
+    entries: list[tuple[str, str, str, RepeatNote]] = [
         (n.key.value, n.side or "-", "repeats" if n.repeats else "history only", n)
         for n in evaluation.habit_notes
     ]
-    rows += [
+    entries += [
         ("utility spot in 4+ maps and 80%+ of them", "", "", evaluation.spots_own),
         ("utility spot in under 40% of maps", "", "", evaluation.spots_standard),
         ("first map ban within one event", "", "", evaluation.first_ban),
@@ -373,7 +373,7 @@ def to_markdown(evaluation: Evaluation) -> str:
         "| Habit | Side | Label | Test | Teams | Maps | Value | 95% interval | Baseline |",
         "| -- | -- | -- | -- | -: | -: | -: | -- | -: |",
     ]
-    for name, side, label, n in rows:
+    for name, side, label, n in entries:
         interval = f"{_number(n.low)} to {_number(n.high)}" if n.low is not None else "-"
         out.append(
             f"| {name} | {side} | {label} | {n.test.value} | {n.teams} | {n.maps} | "
