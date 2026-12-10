@@ -37,21 +37,18 @@ jobs:
           printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
           uv run prek run --stage commit-msg --commit-msg-filename "$RUNNER_TEMP/title"
 
+  # Light by design: e2e runs locally (`uv run pytest -m e2e`).
   backend-test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run pytest || [ $? -eq 5 ]
+      - name: Unit and integration tests
+        run: uv run pytest -m "not e2e"
       - name: Contract is up to date
-        if: hashFiles('backend/src/val_scout/cli.py') != ''
         run: uv run val-scout openapi --check
 
   # frontend

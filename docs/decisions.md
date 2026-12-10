@@ -1,0 +1,71 @@
+# Decisions
+
+How the backend runs: [backend-guide.md](backend-guide.md).
+
+## 1. DuckDB storage, one data path
+
+Accepted 2026-12-09. Replaces the Parquet and Polars tables with a local mode and a hosted mode.
+
+The first backend read Parquet tables through Polars and had two read paths: a local mode over the full tables and a hosted mode over the exported app database. Two paths meant two sets of routes to keep equal, and Polars stayed in the Vercel bundle (the main dependencies measured about 181 MB).
+
+- Ingest writes the build database `.cache/build.duckdb` (SQLAlchemy Core, tables in `dao/build_schema.py`). It holds licensed detail and never leaves the machine.
+- `val-scout export` reads it through the services and writes the app database `backend/data/app.duckdb`: aggregates only, under the privacy floor (section 2), then the leak scan fails the export on any finding.
+- The API reads only the app database (`dao/catalog.py`, `dao/answers.py`, `dao/counters.py`). There is no local mode and no hosted mode: `serve` and Vercel run the same app, and `serve` refuses to start without the app database.
+- One endpoint per feature, values and codes only (no prose from the API).
+- No polars, numpy, pandas or pyarrow anywhere: ingest and export use plain rows and DuckDB SQL (`jobs.py`, loaded by `cli.py` only when one of them runs). The API import never touches a dataframe library (`tests/unit/test_slim_import.py`), and `serve` and `openapi` run without the `local` extra, which is uvicorn only (`tests/unit/test_cli_without_extra.py`).
+
+Options, measured 2026-12-09 (Linux, Python 3.14), installed runtime dependencies of the API:
+
+| Option | Runtime dependencies | Verdict |
+| -- | -- | -- |
+| Polars over Parquet | 175 MB | rejected: the largest wheel, and a second query language |
+| DuckDB with SQLAlchemy Core | 66 MB for DuckDB, 97 MB in all | chosen |
+| Standard library only (`json`, `gzip`) | 0 MB | rejected: smallest, but every filter and sum is hand-written Python over files |
+
+Bundle, measured 2026-12-09: runtime dependencies from `uv export --no-dev --package val-scout --no-emit-project` (no dev group, no `local` extra) 97 MB, `val_scout` source 0.2 MB, `app.duckdb` 19.8 MiB, about 117 MB. Vercel's limits, checked 2026-12-09 at https://vercel.com/docs/functions/limitations: 250 MB uncompressed, 500 MB for Python functions, large functions (beta) up to 5 GB. The bundle is under both.
+
+- The deploy is a local `vercel deploy` from `backend/` after `export`; CI has no GRID data. `vercel.json` excludes tests, HTTP files and `.cache` from the function, and the install of the main dependencies leaves the `local` extra out.
+- The app database is replaced by a redeploy. A running server keeps the file it opened until it restarts.
+- Windows, filters and teams are checked once against the catalog in the app database (`api/policy.py`), so an unknown value is a 404 or 422 code, not an empty answer.
+
+Move the app data to remote storage when it passes 300 MB (the bundle would near the 500 MB Python limit with the 97 MB of dependencies), or when coaches need a data refresh without a redeploy.
+
+## 2. Privacy floor and leak scan
+
+The GRID licence (`LICENSE.md` in the data repo) counts as Data any derived dataset that "still contains or allows reconstruction" of the original (section 1), forbids uploading, mirroring or re-hosting it with a third party (section 3(a)) and allows results, statistics and charts (section 4(b)). A Vercel server is a third party, so the app database holds only aggregates that cannot be traced to one game. The values of the floor live in `core/floor.py`; the scan is `export/check.py`.
+
+Rules:
+
+1. **Windows, not dates.** Answers use windows: `all`, a season or an event. No date filter, no day counts.
+1. **Smallest unit.** A team on one map in one event is published only if it spans at least 2 maps. A smaller unit is left out of every level, so no level minus another reveals one map.
+1. **Map cells.** Positions become 500 cm cells, snapped to the cell centre; the layer grid is 20 per side and a cell is published only with n >= 8.
+1. **Rates.** Every rate is `x/n` with its unit and the thin flag (n < 8). A rate the floor removed is reported as hidden, not as zero.
+1. **No identifiers.** No GRID IDs or UUIDs. Teams are slugs. Players are public handles, named only with 2 or more kept maps in the window (players list, Operator holder, spot players).
+1. **No per-game lists.** No game, series, round or time columns, no lists in per-game order, no evidence lists.
+
+The leak scan is the last step of `export` and runs in the tests. It fails on a forbidden column or JSON key, a date-shaped value or column, a GRID ID, UUID or long number that is not a season or a known handle, a rate or group over one game, a hidden rate that still carries counts, a map grid finer than 20, a cell under 8 samples or a coordinate that is not a cell centre, a row that rests on fewer than 2 kept maps, a unit that is not kept, and a one-game remainder (`one_game_remainder`, section 4). An e2e test serves the app database, calls every documented route and runs the same JSON checks on each answer.
+
+## 3. App database shape: answers, manifest, version
+
+Accepted 2026-12-09. Written the same way in the League of Legends app.
+
+- One `answers` table keyed by `ANSWER_KEY = (feature, team, window, opponent, map)`, `""` where a part does not apply. The filters (per team and map) and the league-wide reference (empty key) are answers rows too; `AnswerDao.get(feature, **key)` refuses a key part it does not know. A `suppressed` table marks keys the floor removed (404 `below_privacy_floor`).
+- `catalog_windows` holds each team's kept maps per window (`team`, `window`, `games`); the request policy reads it, not an answer.
+- Health comes from the `manifest` table (`version`, `data_cut`, `maps`, `teams`), not from an answer row.
+- `core/rules.py` holds `EXPORT_VERSION`, bumped when an exported table or answer changes. `Catalog` compares it with the manifest on the first read and raises a `RuntimeError` naming `val-scout export`; `serve` runs that read before it starts and exits 1, so a stale file is never served silently.
+- The app database is written with zstd compression.
+- Nothing stored for a valid key is a 404 `no_games_in_window` (an absent resource); 422 stays for contradictory input and values over their length limit.
+- The app database path is anchored to the settings file (`backend/data/app.duckdb` from any directory, the same file on Vercel, where `backend/` is the project root).
+
+## 4. One-game rule and remainders
+
+Accepted 2026-12-09, the stricter of the two earlier rules. Any published `Rate` with n = 1 is hidden (`hidden` true, x = n = 0), whatever its unit: a count over one event can still be one map or one round. The helper is `one_game(n)` in `core/floor.py`; the export walks every answer (`export/remainder.py`) and the leak scan fails a one-game rate that got through.
+
+A total minus the parts published under it must be 0 or at least 2, else the subtraction gives one game back (a hidden part counts 0). The relations: a team's `all` window over its seasons and a season over its events (`catalog_windows`); an overview's maps and rounds over its map records; an Operator answer's rounds over its buys, maps and results; a habit's all-maps count over the same habit on each map; the all-maps filter values and windows over the per-map ones. The writer settles each relation by hiding the smallest part still shown as well, and the leak scan reads the same relations from the stored answers.
+
+## 5. What repeats, and what is only history
+
+The habits marked "repeats" come from tests on the whole GRID data (1,983 valid maps, 40,623 rounds, January 2025 to September 2026): split a team's games by date, check that the earlier half predicts the later one, then repeat on the team's next event. A habit that repeats is shown as a tendency with its `x/n` and the league figure; history is shown as what they did, never as a forecast. The notes are served by `GET /api/reference`.
+
+- Repeats: pace (rank correlation 0.42 to 0.58), deaths traded within 5 s (0.48), rounds won after planting (0.43), attackers spread at the plant (0.38), top comp on a map (27% of later games vs 15% for the league's), the Operator bought per map and side (Brier skill +0.023), utility spots seen in 4+ maps and 80%+ of them (65% of later games vs 49% for other teams on the same agent; spots under 40% match other teams), the first map ban within one event (54% vs 26%).
+- History only: plant site, pistol rounds, force buy after a pistol loss, first-contact zone, the Operator setup in the first 20 s, Operator opening duels per player, the Operator on full buys, site after a lost round, comp against comp.

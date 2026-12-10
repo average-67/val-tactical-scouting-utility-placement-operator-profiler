@@ -1,0 +1,80 @@
+from pydantic import Field
+
+from val_scout.core.evidence import Rate
+from val_scout.schemas.base import Out
+from val_scout.schemas.enums import Side, SpotHabit
+
+
+class Spot(Out):
+    """A place where the team casts one ability again and again, set against the league."""
+
+    cell: int = Field(
+        description="Cell of the spot's centre (a real cast position): row * grid + col on the "
+        "map outline's 0..1 frame."
+    )
+    side: Side = Field(description="The side its casts were found on.")
+    ability: str = Field(description="Ability name.")
+    agent: str = Field(description="The agent who cast it most here; `rounds` counts its rounds.")
+    rounds: Rate = Field(
+        description="x = rounds with the ability cast within 3.5 m of the spot; n = the team's "
+        "rounds on the agent on that side."
+    )
+    league: Rate = Field(description="The same over every other team in the window, map and side.")
+    maps: Rate = Field(
+        description="x = maps with a cast here; n = the team's maps on the agent on that side. "
+        "Behind `habit`; always 2+ maps."
+    )
+    early: Rate = Field(
+        description="x = casts here before 20 s of the round (buy phase included); n = casts "
+        "here. More than half: a setup, the only kind that can be `theirs`."
+    )
+    habit: SpotHabit = Field(
+        description="theirs: a setup (most casts before 20 s) used in 4+ maps and 80%+ of them, "
+        "10+ points above the league; standard: under 40% of the maps or under 10 points above "
+        "the league; seen: in between, or no league sample. What the test showed: "
+        "/api/reference."
+    )
+    players: list[str] = Field(description="Up to 3 handles who cast it here, most casts first.")
+    median_t: float | None = Field(
+        description="Median seconds after the buy phase of its live-round casts; null when those "
+        "come from under 2 maps."
+    )
+    timed: Rate = Field(
+        description="The sample behind `median_t`: x = casts here after the buy phase; n = casts "
+        "here."
+    )
+
+
+class AbilityRow(Out):
+    """One ability's use by the team on the map."""
+
+    ability: str = Field(description="Ability name.")
+    agent: str = Field(description="Agent who cast it.")
+    cls: str = Field(
+        description="Utility class: placeable | recon | smoke | stall | flash | ultimate | other."
+    )
+    uses: Rate = Field(
+        description="x = casts of the ability, buy phase included; n = all the team's casts on "
+        "the map."
+    )
+    rounds: Rate = Field(description="x = rounds with a cast; n = the team's rounds on the map.")
+    buy_phase: Rate = Field(description="x = casts during the buy phase; n = casts of it.")
+    median_t: float | None = Field(
+        description="Median seconds after the buy phase of its live-round casts; null when those "
+        "come from under 2 maps."
+    )
+    timed: Rate = Field(
+        description="The sample behind `median_t`: x = casts after the buy phase; n = casts of it."
+    )
+    top_player: str | None = Field(description="Handle who cast it most (ties by handle).")
+
+
+class SpotsOut(Out):
+    """The team's repeated utility spots and its ability table on one map in the window."""
+
+    grid: int = Field(description="Cells per side of the frame `Spot.cell` points into.")
+    spots: list[Spot] = Field(
+        description="Per side, the 8 most-used spots of each utility class; most rounds first "
+        "(ties by cell and ability). Only spots used in 2+ maps."
+    )
+    abilities: list[AbilityRow] = Field(description="Both sides; by class, then most used.")

@@ -1,0 +1,1 @@
+Source: https://github.com/mattpocock/skills (plugin 1.3.2, upstream 1fffdf0). MIT. Changed: line 26 points to backend/AGENTS.md instead of the codebase-design skill, which is not vendored.

@@ -1,0 +1,147 @@
+from typing import Annotated, Any
+
+from fastapi import Depends, Query, Request, Response
+from fastapi import Path as PathParam
+from pydantic_core import to_json
+
+from val_scout.api.policy import Filters as Scope
+from val_scout.api.policy import Matchup, RequestPolicy
+from val_scout.core.errors import InvalidInput, NotFound
+from val_scout.dao.answers import AnswerDao
+from val_scout.dao.catalog import Catalog
+from val_scout.schemas.enums import ErrorCode
+from val_scout.schemas.errors import ErrorOut
+
+# Free text is bounded: a bad value gives 422, never a long echo or a database error.
+Team = Annotated[
+    str,
+    PathParam(
+        max_length=40,
+        description="Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+        examples=["cloud9"],
+    ),
+]
+WindowKey = Annotated[
+    str | None,
+    Query(
+        max_length=60,
+        description="One window: all, a season year (2025) or an event slug, from `windows` in "
+        "/api/teams/{team}/filters; unset: the team's latest season. Unknown: 404. The same "
+        "parameter as the LoL app.",
+        examples=["2025"],
+    ),
+]
+MapQuery = Annotated[
+    str | None,
+    Query(
+        alias="map",
+        max_length=40,
+        description="Map name from /api/maps; unset for all maps. Unknown: 404.",
+        examples=["lotus"],
+    ),
+]
+Opponent = Annotated[
+    str,
+    Query(
+        max_length=40,
+        description="The other team's slug from /api/teams, usually our own team: required. "
+        "Unknown: 404; the team itself or a team without the window: 422.",
+        examples=["cloud9"],
+    ),
+]
+
+
+def check_map(request: Request, name: str | None) -> None:
+    if name and name not in get_catalog(request).maps():
+        raise NotFound(ErrorCode.map_not_found, map=name)
+
+
+def get_catalog(request: Request) -> Catalog:
+    return request.app.state.catalog
+
+
+def get_policy(request: Request) -> RequestPolicy:
+    return RequestPolicy(get_catalog(request))
+
+
+def get_answers(request: Request) -> AnswerDao:
+    return request.app.state.answers
+
+
+Policy = Annotated[RequestPolicy, Depends(get_policy)]
+CatalogDep = Annotated[Catalog, Depends(get_catalog)]
+Answers = Annotated[AnswerDao, Depends(get_answers)]
+
+
+def window_filters(team: Team, policy: Policy, window: WindowKey = None) -> Scope:
+    return policy.filters(team, window, None)
+
+
+def map_filters(
+    request: Request,
+    team: Team,
+    policy: Policy,
+    window: WindowKey = None,
+    map_name: MapQuery = None,
+) -> Scope:
+    check_map(request, map_name)
+    return policy.filters(team, window, None, map_name or None)
+
+
+def matchup_filters(
+    team: Team, opponent: Opponent, policy: Policy, window: WindowKey = None
+) -> Matchup:
+    return policy.matchup(team, opponent, window)
+
+
+def place_filters(scope: Annotated[Scope, Depends(map_filters)]) -> Scope:
+    if not scope.map:
+        raise InvalidInput(ErrorCode.map_required)
+    return scope
+
+
+MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
+WindowFilters = Annotated[Scope, Depends(window_filters)]
+MapFilters = Annotated[Scope, Depends(map_filters)]
+PlaceFilters = Annotated[Scope, Depends(place_filters)]
+
+
+# the params each code carries, as the docs show them; a code not listed carries none
+EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
+    ErrorCode.team_not_found: {"team": "team-slug"},
+    ErrorCode.window_not_found: {"window": "2025"},
+    ErrorCode.no_games_in_window: {"team": "team-slug", "window": "2025"},
+    ErrorCode.below_privacy_floor: {"team": "team-slug", "window": "2025", "feature": "players"},
+    ErrorCode.map_not_found: {"map": "ascent"},
+    ErrorCode.invalid_opponent: {"team": "team-slug"},
+    ErrorCode.invalid_request: {"field": "map", "reason": "string_too_long"},
+}
+
+
+def problem(status: int, description: str, *examples: ErrorCode) -> dict[int | str, dict[str, Any]]:
+    shown = {
+        c.value: {"value": {"code": c.value, "params": EXAMPLE_PARAMS.get(c, {})}} for c in examples
+    }
+    return {
+        status: {
+            "model": ErrorOut,
+            "description": description,
+            "content": {"application/json": {"examples": shown}},
+        }
+    }
+
+
+GATES = problem(
+    401,
+    "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong",
+    ErrorCode.unauthorized,
+) | problem(
+    429,
+    "more than the rate limit (300 requests a minute by default) from one client",
+    ErrorCode.rate_limited,
+)
+
+
+def reply(model: object) -> Response:
+    # one JSON encoding, not two: the model goes straight to bytes
+    return Response(to_json(model), media_type="application/json")

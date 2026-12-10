@@ -1,0 +1,23 @@
+# Vercel project root: backend/. Never upload GRID data or anything built from it (GRID licence
+# §3(a)): only the aggregate-only app database written by `val-scout export` (leak-scanned,
+# data/app.duckdb) may ship, with src/, pyproject.toml and .python-version.
+.cache/
+.venv/
+venv/
+http/
+sql/
+tests/
+AGENTS.md
+**/__pycache__/
+**/*.pyc
+**/*.duckdb
+hosted/
+data/*
+!data/app.duckdb
+**/*.jsonl
+**/*.zst
+**/*.csv
+**/*.parquet
+src/**/*.json
+keys.json
+../stl-*

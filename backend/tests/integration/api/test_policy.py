@@ -1,0 +1,95 @@
+from pathlib import Path
+
+import pytest
+
+import val_scout
+from support.catalog import catalog_of
+from val_scout.api.policy import RequestPolicy
+from val_scout.core.errors import InvalidInput, NotFound
+from val_scout.core.settings import Settings
+from val_scout.schemas.enums import ErrorCode
+
+
+@pytest.fixture(scope="module")
+def policy(tmp_path_factory: pytest.TempPathFactory) -> RequestPolicy:
+    return RequestPolicy(catalog_of(tmp_path_factory.mktemp("catalog") / "app.duckdb"))
+
+
+def test_default_window_is_the_latest_season(policy: RequestPolicy) -> None:
+    assert policy.filters("alpha", None, None).window == "2026"
+    assert policy.filters("gamma", None, None).window == "2024"
+
+
+def test_window_given_is_kept_with_the_map(policy: RequestPolicy) -> None:
+    f = policy.filters("alpha", "2026", "beta", "lotus")
+    assert (f.team, f.window, f.opponent, f.map) == ("alpha", "2026", "beta", "lotus")
+
+
+def test_unknown_team(policy: RequestPolicy) -> None:
+    with pytest.raises(NotFound) as e:
+        policy.filters("zzz", None, None)
+    assert e.value.code == ErrorCode.team_not_found
+
+
+def test_unknown_opponent(policy: RequestPolicy) -> None:
+    with pytest.raises(NotFound) as e:
+        policy.filters("alpha", None, "zzz")
+    assert (e.value.code, e.value.params) == (ErrorCode.team_not_found, {"team": "zzz"})
+
+
+def test_unknown_window(policy: RequestPolicy) -> None:
+    with pytest.raises(NotFound) as e:
+        policy.filters("alpha", "nope", None)
+    assert e.value.code == ErrorCode.window_not_found
+
+
+def test_no_games_in_window(policy: RequestPolicy) -> None:
+    with pytest.raises(NotFound) as e:
+        policy.filters("beta", "2025", None)
+    assert e.value.code == ErrorCode.window_not_found  # a window the team has no row for
+
+
+def test_zero_games_in_a_listed_window(tmp_path: Path) -> None:
+    empty = catalog_of(tmp_path / "app.duckdb", {"alpha": {"all": 0, "2026": 0}})
+    with pytest.raises(NotFound) as e:
+        RequestPolicy(empty).filters("alpha", "2026", None)
+    assert e.value.code == ErrorCode.no_games_in_window
+
+
+def test_opponent_is_team(policy: RequestPolicy) -> None:
+    with pytest.raises(InvalidInput) as e:
+        policy.filters("alpha", None, "alpha")
+    assert e.value.code == ErrorCode.invalid_opponent
+
+
+def test_opponent_outside_the_window(policy: RequestPolicy) -> None:
+    with pytest.raises(InvalidInput) as e:
+        policy.filters("alpha", "2025", "beta")
+    assert e.value.code == ErrorCode.invalid_opponent
+
+
+def test_matchup_has_a_string_opponent(policy: RequestPolicy) -> None:
+    assert policy.matchup("alpha", "beta").opponent == "beta"
+
+
+def test_settings_only_place_reading_env() -> None:
+    src = Path(val_scout.__file__).parent
+    hits = [
+        p
+        for p in src.rglob("*.py")
+        if ("os.environ" in p.read_text() or "os.getenv" in p.read_text())
+        and p.name != "settings.py"
+    ]
+    assert hits == []
+
+
+def test_settings_read_the_prefixed_variables(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("VAL_SCOUT_PASSWORD", "pw")
+    monkeypatch.setenv("VAL_SCOUT_CORS_ORIGINS", "https://a.example, https://b.example")
+    monkeypatch.setenv("VAL_SCOUT_RATE_LIMIT", "7")
+    s = Settings.from_env()
+    assert (s.password, s.cors_origins, s.rate_limit) == (
+        "pw",
+        ("https://a.example", "https://b.example"),
+        7,
+    )

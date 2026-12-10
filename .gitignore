@@ -278,3 +278,25 @@ frontend/.tanstack/
 Thumbs.db
 desktop.ini
 *~
+
+# Local research inputs: third-party transcripts, chat exports, raw rule dumps
+/video_*
+/discord
+/raw-rules-*
+
+# agent scratch
+.superpowers/
+
+# local secrets
+keys.json
+
+# research, reviews and third-party captures live in ../research/ (never in this repo)
+docs/knowledge/
+docs/superpowers/
+docs/**/_manual/
+
+# the app database written by `val-scout export`: built from GRID data, never committed
+backend/data/
+# the old hosted folder, until every checkout has dropped it
+backend/hosted/
+backend/hosted.tmp/

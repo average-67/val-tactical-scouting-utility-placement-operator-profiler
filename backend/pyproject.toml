@@ -1,7 +1,7 @@
 [project]
 name = "val-scout"
 version = "0.1.0"
-requires-python = ">=3.15"
+requires-python = ">=3.14"
 license = "MIT"
 authors = [
   { name = "bury7" },
@@ -11,16 +11,26 @@ maintainers = [
   { name = "bury7" },
 ]
 dependencies = [
-  "duckdb>=2.0.1",
+  "duckdb>=2.0",
+  "duckdb-engine>=0.17",
   "fastapi>=0.165.0",
-  "numpy>=2.5.5",
-  "polars[pyarrow]>=2.2.0",
-  "scikit-learn>=1.9.1",
-  "uvicorn[standard]>=0.54.0",
+  "pydantic>=2.12",
+  "sqlalchemy>=2.0",
 ]
+
+[project.optional-dependencies]
+local = ["uvicorn>=0.54.0"]  # `val-scout serve`; not needed on Vercel
+
+[project.scripts]
+val-scout = "val_scout.cli:main"
 
 [project.urls]
 Repository = "https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler"
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14"]
 build-backend = "uv_build"
+
+# Vercel (ready, not deployed): project root `backend`, the app database exported into
+# backend/data/app.duckdb; docs/decisions.md
+[tool.vercel]
+entrypoint = "val_scout.api.vercel:app"

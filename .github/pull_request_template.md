@@ -1,7 +1,5 @@
 ## What and why
 
-Tasks (from `docs/tasks.md`):
-
 ## JetBrains tools used
 
 - [ ] PyCharm

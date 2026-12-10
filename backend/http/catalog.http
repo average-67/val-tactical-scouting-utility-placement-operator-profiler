@@ -1,0 +1,47 @@
+### Health
+GET {{host}}/api/health
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.status === "ok"));
+%}
+
+### Teams
+GET {{host}}/api/teams
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.length > 0));
+%}
+
+### Maps
+GET {{host}}/api/maps
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.length > 0));
+%}
+
+### Map outline
+GET {{host}}/api/maps/{{map}}/outline
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.bins > 0));
+%}
+
+### Reference
+GET {{host}}/api/reference
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.outline_labels.length === 3));
+%}
+
+### Filters for a team and map
+GET {{host}}/api/teams/{{team}}/filters?map={{map}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.windows.length > 0));
+%}

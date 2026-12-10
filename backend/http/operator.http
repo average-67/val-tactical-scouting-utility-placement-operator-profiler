@@ -1,0 +1,31 @@
+### Operator
+GET {{host}}/api/teams/{{team}}/operator
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.hold.defender.n > 0));
+%}
+
+### Operator timing
+GET {{host}}/api/teams/{{team}}/operator/timing?map={{map}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.windows.length > 0));
+%}
+
+### Utility map layer
+GET {{host}}/api/teams/{{team}}/maps/utility?map={{map}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.grid > 0));
+%}
+
+### Spots
+GET {{host}}/api/teams/{{team}}/spots?map={{map}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.spots.length > 0));
+%}

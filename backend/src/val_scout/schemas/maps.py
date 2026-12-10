@@ -1,0 +1,95 @@
+from typing import Self
+
+from pydantic import ConfigDict, Field, model_validator
+
+from val_scout.schemas.base import Out
+from val_scout.schemas.enums import OutlineLabel
+
+
+class LabelEntry(Out):
+    """A named place on a map outline with the samples behind it."""
+
+    label: OutlineLabel = Field(description="Which place it is; the client words it.")
+    x: float = Field(description="map x in centimetres: the centre of a 500 cm cell")
+    y: float = Field(description="map y in centimetres: the centre of a 500 cm cell")
+    n: int = Field(
+        description="samples behind it: buy-phase casts for a spawn, plants for a plant site"
+    )
+
+
+class CalloutEntry(Out):
+    """Our own plain name for a place on the map, as one cell of the layer frame."""
+
+    name: str = Field(
+        description="Plain English name, e.g. 'West site'; not from Riot's materials."
+    )
+    cell: int = Field(
+        description="row * grid + col on the 0..1 frame of the outline box, the frame of "
+        "`Spot.cell`; a higher row is further up as the outline is drawn."
+    )
+
+
+class OutlineOut(Out):
+    """A map's walkable area as counted grid cells and place labels."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "map": "ascent",
+                    "bins": 96,
+                    "x0": -1200.0,
+                    "x1": 9800.0,
+                    "y0": -11500.0,
+                    "y1": 2100.0,
+                    "cells": [[40, 51, 37], [41, 51, 12]],
+                    "labels": [{"label": "plant_site", "x": 6750.0, "y": -7250.0, "n": 120}],
+                }
+            ]
+        }
+    )
+
+    map: str = Field(description="map name, as listed by /api/maps")
+    bins: int = Field(description="cells per side of the square grid (96; 0 for an empty map)")
+    x0: float = Field(description="left edge of the grid box, centimetres")
+    x1: float = Field(description="right edge of the grid box, centimetres")
+    y0: float = Field(description="bottom edge of the grid box, centimetres")
+    y1: float = Field(description="top edge of the grid box, centimetres")
+    cells: list[tuple[int, int, int]] = Field(
+        description="[i, j, n]: column i (along x) and row j (along y), 0 to bins - 1, and n "
+        "positions in that cell; cell i spans x0 + i * (x1 - x0 + 1) / bins onward; only cells "
+        "with n >= 8 are listed"
+    )
+    labels: list[LabelEntry] = Field(description="spawns and plant sites, sorted by label, x, y")
+    callout_grid: int = Field(description="cells per side of the frame `callouts[].cell` is in")
+    callouts: list[CalloutEntry] = Field(
+        description="Our own names for the spawns and plant sites, spawns first; empty for a map "
+        "we have not named. A place by where it lies, not a landing spot."
+    )
+
+
+class MapLayer(Out):
+    """Spots on the map image as rows of integer columns; string columns index a name table."""
+
+    grid: int = Field(
+        description="Cells per side; cell = row * grid + col on the 0..1 frame of the map image."
+    )
+    columns: list[str] = Field(
+        description='Column names; the first is "cell", the last is "count".'
+    )
+    rows: list[list[int]] = Field(description="One row per spot group, one integer per column.")
+    names: dict[str, list[str]] = Field(
+        description="For each index column, the string table its integers point into."
+    )
+
+    @model_validator(mode="after")
+    def _check_rows(self) -> Self:
+        cell = self.columns.index("cell") if "cell" in self.columns else None
+        for row in self.rows:
+            if len(row) != len(self.columns):
+                msg = f"row has {len(row)} values, expected {len(self.columns)}"
+                raise ValueError(msg)
+            if cell is not None and not 0 <= row[cell] < self.grid * self.grid:
+                msg = f"cell {row[cell]} is outside the {self.grid} grid"
+                raise ValueError(msg)
+        return self
