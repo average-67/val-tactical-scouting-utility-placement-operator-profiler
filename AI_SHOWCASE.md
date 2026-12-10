@@ -2,7 +2,7 @@
 
 A coach scouting an opponent needs their utility placement habits, Operator play and map veto, each with the number of rounds or maps behind it. We built that over the licensed GRID pro games. The licence forbids publishing any single game, so every number has to survive a privacy floor.
 
-This file shows how the work was split between agents and JetBrains tools, what each one found, and what we learned. Every claim links to a commit, a file or a screenshot in this repository. The session-by-session record is the Log in [docs/jetbrains.md](docs/jetbrains.md).
+This file shows how the work was split between agents and JetBrains tools, what each one found, and what we learned. Claims link to a commit, a file or a screenshot in this repository; session figures (time, model calls, cost) are the tools' own reports. The session-by-session record is the Log in [docs/jetbrains.md](docs/jetbrains.md).
 
 ## Who did what
 
@@ -13,8 +13,8 @@ This file shows how the work was split between agents and JetBrains tools, what 
 | Air | Reviewed the whole backend branch with subagents and throwaway synthetic tests | [review](docs/img/2026-12-09-air-review.png) |
 | DataGrip | Checked which teams the stored answers cover | `backend/sql/`, `.idea/dataSources.xml`, screenshots |
 | PyCharm | Run configurations, HTTP client requests with response tests | `.run/`, `backend/http/` |
-| Qodana | PyCharm's inspections over the whole repo, then on every pull request | `qodana.yaml`, `.github/workflows/code_quality.yml` |
-| Junie GitHub Action | Reviews every pull request | `.github/workflows/junie-review.yml` |
+| Qodana | PyCharm's inspections over the backend, then on every pull request | `qodana.yaml`, `.github/workflows/code_quality.yml` |
+| Junie GitHub Action | Reviews every pull request once `JUNIE_API_KEY` is set | `.github/workflows/junie-review.yml` |
 
 Rule we kept: one agent builds, a different tool finds the problem, Junie fixes it test-first, and a person checks the diff.
 
@@ -23,7 +23,7 @@ Rule we kept: one agent builds, a different tool finds the problem, Junie fixes 
 ### 1. Landing the branch
 
 - **Tried:** the backend was built on a local branch of 95 working commits.
-- **Helped:** Junie CLI rebuilt it as 12 area commits on `feat/backend` (`3df0efd`..`ec0a67f`), kept every tool's trailer, and proved an empty diff against the source branch (63 model calls, about $0.10).
+- **Helped:** Junie CLI rebuilt it as 12 area commits on `feat/backend` (`3df0efd` to `ec0a67f`), kept every tool's trailer, and proved an empty diff against the source branch (63 model calls, about $0.10).
 - **Learned:** headless Junie with a narrow brief and a hard proof step ("the diff must be empty") is cheap and safe for mechanical git work.
 
 ### 2. A database question that led to a bug
@@ -38,7 +38,7 @@ Rule we kept: one agent builds, a different tool finds the problem, Junie fixes 
 
 - **Tried:** Air reviewed `feat/backend` against `main` for 13 minutes. It used three subagents and temporary synthetic tests, then removed them, and posted about 40 comments.
 - **Checked:** before any fix, we read the code behind each of the 24 distinct leads: 17 real, 3 not real, 4 unverifiable without opening the data.
-- **Helped:** Junie fixed the five worst in a separate worktree, one test-first commit each (`7679d78`..`eb3c8ff`; 257 tests pass, about $0.39):
+- **Helped:** Junie fixed the five worst in a separate worktree, one test-first commit each (`7679d78` to `eb3c8ff`; 257 tests pass, about $0.39):
   - a habit rate resting on one map is now hidden (privacy);
   - ingest and export refuse outputs that would ship raw data or overwrite the build;
   - the export temp file is unique and deleted on failure;
@@ -57,12 +57,12 @@ Rule we kept: one agent builds, a different tool finds the problem, Junie fixes 
 ### 5. The second round of fixes
 
 - **Tried:** after the first five fixes, Junie Lite worked through the rest of the review in a separate worktree, one test-first commit per finding.
-- **Helped:** 12 more fixes (`28ad786`..`96c85c3`): kill positions from excluded games no longer reach the map outline; a failed ingest keeps the previous build; every entry point refuses an outdated database; spot and cast counts use the same rounds; a reversed kill restores the Operator holder; the rate limit ignores forged forwarding headers; the demo keeps its password with its own API address. [docs/jetbrains.md](docs/jetbrains.md) maps every review finding to its commit or the reason it was not a bug.
+- **Helped:** 12 more fixes (`28ad786` to `96c85c3`): kill positions from excluded games no longer reach the map outline; a failed ingest keeps the previous build; every entry point refuses an outdated database; spot and cast counts use the same rounds; a reversed kill restores the Operator holder; the rate limit ignores forged forwarding headers; the demo keeps its password with its own API address. [docs/jetbrains.md](docs/jetbrains.md) maps every review finding to its commit or the reason it was not a bug.
 - **Learned:** a cheaper model does well on fixes when the brief names the file, the line and the failing case. We still read every diff before landing it.
 
 ### 6. Seeing it run in the IDE
 
-- **HTTP client:** `backend/http/team.http` against the served database, 30 of 30 response tests pass; `backend/http/errors.http` checks every documented error code.
+- **HTTP client:** `backend/http/team.http` against the served database, with a response test on every request; `backend/http/errors.http` checks the 404, 405 and 422 error codes.
 - **Debugger:** stopped in the matchup route before any stored answer loads, so the screenshot shows only the request.
 
 ![HTTP client](docs/img/2026-12-09-pycharm-http-client.png) ![Debugger](docs/img/2026-12-09-pycharm-debugger.png)
@@ -75,4 +75,4 @@ Rule we kept: one agent builds, a different tool finds the problem, Junie fixes 
 
 ## Data rule
 
-GRID data never left the machine. There are no transcripts, rows or IDs here, and the screenshots show aggregates only.
+GRID data never left the machine. There are no transcripts, rows or IDs here, and the screenshots show team and champion or agent names and aggregates, never a single game's rows.
