@@ -94,13 +94,15 @@ def meta_patches(conn: Connection) -> dict[str, tuple[str, list[str]]]:
     out = {}
     for team, found in by_team.items():
         total = Counter(cut for cuts, _ in found for cut in cuts)
-        units = {u for (u, p), n in total.items() if p is None and n >= MIN_GAMES}
+        meta_units = {u for (u, p), n in total.items() if p is None and n >= MIN_GAMES}
         newest = sorted({p for _, p in found if p}, key=patch_version, reverse=True)
         for first in newest:
             span = [p for p in newest if patch_version(p) >= patch_version(first)]
-            inside = Counter(c for cuts, p in found if p in span for c in cuts if c[0] in units)
-            if sum(inside[u, None] for u in units) >= META_MAPS and all(
-                _splits_well(inside[c], n) for c, n in total.items() if c[0] in units
+            inside = Counter(
+                c for cuts, p in found if p in span for c in cuts if c[0] in meta_units
+            )
+            if sum(inside[u, None] for u in meta_units) >= META_MAPS and all(
+                _splits_well(inside[c], n) for c, n in total.items() if c[0] in meta_units
             ):
                 out[team] = (patch_key(first, newest[0]), span)
                 break
