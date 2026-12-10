@@ -24,7 +24,7 @@ Options, measured 2026-12-09 (Linux, Python 3.14), installed runtime dependencie
 
 Bundle, measured 2026-12-09: runtime dependencies from `uv export --no-dev --package val-scout --no-emit-project` (no dev group, no `local` extra) 97 MB, `val_scout` source 0.2 MB, `app.duckdb` 19.8 MiB, about 117 MB. Vercel's limits, checked 2026-12-09 at https://vercel.com/docs/functions/limitations: 250 MB uncompressed, 500 MB for Python functions, large functions (beta) up to 5 GB. The bundle is under both.
 
-- The deploy is a local `vercel deploy` from `backend/` after `export`; CI has no GRID data. `vercel.json` excludes tests, HTTP files and `.cache` from the function, and the install of the main dependencies leaves the `local` extra out.
+- The deploy is a local `vercel deploy` from `backend/` after `export`; CI has no GRID data. `.vercelignore` keeps tests, HTTP files and `.cache` out of the upload, and the install of the main dependencies leaves the `local` extra out.
 - The app database is replaced by a redeploy. A running server keeps the file it opened until it restarts.
 - Windows, filters and teams are checked once against the catalog in the app database (`api/policy.py`), so an unknown value is a 404 or 422 code, not an empty answer.
 

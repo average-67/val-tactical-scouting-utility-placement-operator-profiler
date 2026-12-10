@@ -56,9 +56,9 @@ Serving (`api/app.py`): `create_app(settings)` over `settings.app_db` (`VAL_SCOU
 - `VAL_SCOUT_CORS_ORIGINS`: comma-separated browser origins allowed to call the API. Unset: local pages only.
 - `VAL_SCOUT_RATE_LIMIT`: requests per minute per client (default 300, kept in the process, so per instance).
 
-### 4.3 Docker ([Dockerfile](../Dockerfile))
+### 4.3 Vercel ([backend/vercel.json](../backend/vercel.json))
 
-`python:3.14-slim` + `uv`; `uv sync --locked --no-dev --extra local --package val-scout`; `CMD val-scout serve --data /data/app.duckdb --port 8200`. Mount only the exported app database, never the build database. Vercel: see the README and the decisions.
+Project root `backend/`, entrypoint `src.val_scout.api.vercel:app` in `[tool.vercel]`. Deploy with `vercel deploy` from `backend/` after `val-scout export`: `backend/data/app.duckdb` is git-ignored, so a Git-connected deploy would ship without it. `backend/.vercelignore` lets only `data/app.duckdb` through from `data/`. See the README and [decisions.md](decisions.md).
 
 ### 4.4 The `.http` files ([backend/http/](../backend/http/))
 

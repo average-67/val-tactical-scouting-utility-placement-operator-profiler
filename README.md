@@ -49,7 +49,7 @@ CI has no GRID data, so the deploy runs from a machine that has it (the deploy i
 
 1. `uv run val-scout ingest` and `uv run val-scout export`; the export fails, and leaves nothing at `backend/data/app.duckdb`, if its leak scan finds anything.
 1. Check it locally: `uv run val-scout serve`.
-1. The Vercel project root is `backend/`: run `vercel deploy` there. `backend/.vercelignore` lets `data/app.duckdb` through and keeps `.cache/`, every other data file, the tests and local tooling out. `[tool.vercel]` in `backend/pyproject.toml` points at `val_scout.api.vercel:app`, the same app over `data/app.duckdb` (relative to `backend/`; `VAL_SCOUT_APP_DB` overrides it).
+1. The Vercel project root is `backend/`: run `vercel deploy` there. `backend/.vercelignore` lets `data/app.duckdb` through and keeps `.cache/`, every other data file, the tests and local tooling out. Deploy from the CLI, not from Git: `data/app.duckdb` is git-ignored. `[tool.vercel]` in `backend/pyproject.toml` points at `src.val_scout.api.vercel:app`, the same app over `data/app.duckdb` (relative to `backend/`; `VAL_SCOUT_APP_DB` overrides it).
 1. In the Vercel project settings set `VAL_SCOUT_CORS_ORIGINS` to the frontend's origin and add a WAF rate-limit rule. Check `/api/teams` after the first deploy.
 
 `backend/data/` never goes into git.
