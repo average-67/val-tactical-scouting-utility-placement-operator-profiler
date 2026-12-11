@@ -40,13 +40,6 @@ const NAV = [
 ] as const
 const TABS: readonly { to: string; label: string }[] = NAV.flatMap((g) => [...g.items])
 
-/** The lit contour lines follow the pointer: the page background answers the cursor. */
-function trackPointer(e: React.PointerEvent) {
-  const root = document.documentElement.style
-  root.setProperty('--mx', `${e.clientX}px`)
-  root.setProperty('--my', `${e.clientY}px`)
-}
-
 function Brand() {
   const search = useSearch({ from: '__root__' })
   return (
@@ -145,7 +138,7 @@ export function AppShell() {
   const health = useHealth({ query: { staleTime: Infinity } })
   const cut = health.data?.status === 200 ? health.data.data : undefined
   return (
-    <div className="flex min-h-svh" onPointerMove={trackPointer}>
+    <div className="flex min-h-svh">
       {SNOW && (
         <div className="pointer-events-none fixed inset-0 -z-10 print:hidden">
           <PixelField density={0.006} fade={false} />

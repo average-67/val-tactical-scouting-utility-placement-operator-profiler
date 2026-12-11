@@ -245,8 +245,8 @@ body::before {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(280px circle at var(--mx, -999px) var(--my, -999px), color-mix(in srgb, var(--brand) 45%, transparent), transparent 70%), color-mix(in srgb, var(--brand) 9%, transparent);
-  /* the game's own map, pixelated: square cells cut by a 2px grid; lit around the pointer */
+  background: color-mix(in srgb, var(--brand) 9%, transparent);
+  /* the game's own map, pixelated: square cells cut by a 2px grid; static */
   mask:
     url('/bg-map.png') right -8vw center / min(92vh, 900px) no-repeat,
     repeating-linear-gradient(90deg, #000 0 12px, transparent 12px 14px),
