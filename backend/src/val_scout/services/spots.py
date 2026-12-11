@@ -406,6 +406,7 @@ def place(conn: Connection, window: str, map_name: str) -> Place:
 class Own(NamedTuple):
     casts: list[Cast]
     cls: dict[str, str]
+    league: Place | None = None  # the window the league is read in, when not the team's own
 
 
 # The real cast centre, in centimetres, is used for export counters and never stored.
@@ -434,10 +435,12 @@ def side_spots(
         {i for k in CLASSES for i in [j for j in order if cls[at[j][0]] == k][:TOP_SPOTS]},
         key=order.index,
     )
+    lp = own.league or p
+    league_played = played_index(lp.base, side)
     league = shares_of(
         [agents[j] for j in top],
-        league_hits(side_index(p.casts, side), team, [at[j] for j in top], UTILITY_RADIUS),
-        [TeamRounds(played.get(agents[j], none), team, own=False) for j in top],
+        league_hits(side_index(lp.casts, side), team, [at[j] for j in top], UTILITY_RADIUS),
+        [TeamRounds(league_played.get(agents[j], none), team, own=False) for j in top],
     )
     seen = describe(mine, [at[j] for j in top])
     out = []
@@ -531,6 +534,7 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     if map_name not in MINIMAPS:
         return None
     p = place(conn, window, map_name)
+    league_place = place(conn, rows.league_window(conn, team, window), map_name)
     # a handle is named only for a player on the players answer: the same `MIN_GAMES` maps floor
     named = pools(conn).get((team, window, ""), Pools()).maps
     allowed = {h for pid, h in rows.handles(conn).items() if pid in named}
@@ -544,7 +548,7 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     for c in mine:
         if c.ability is not None:
             cls[c.ability] = max(cls.get(c.ability, c.cls), c.cls)
-    own = Own(mine, cls)
+    own = Own(mine, cls, league_place)
     sides = (Side.attacker, Side.defender)
     return table, [found for side in sides for found in side_spots(p, team, side, map_name, own)]
 
