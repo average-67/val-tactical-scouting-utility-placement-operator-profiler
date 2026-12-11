@@ -1,13 +1,13 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useSpots } from '@/api/generated'
 import type { Spot } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
-import { AbilityIcon, Block, Grid2, KpiStrip, Note, Seg, SideDot, useTop, Verdict } from '@/components/scout/dash'
+import { AbilityIcon, Block, KpiStrip, Note, Seg, SideDot, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
-import { MapSelect, useMapOrDefault } from '@/components/scout/pickers'
+import { useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { PageHead } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
@@ -23,22 +23,29 @@ const share = (s: Spot) => (s.rounds.n ? s.rounds.x / s.rounds.n : 0)
 const sideName = (s: string) => (s === 'attacker' ? 'attack' : 'defence')
 
 function Spots() {
-  const { team, window, map: mapParam } = Route.useSearch()
+  const { team, window, map: mapParam, side: sideParam, agent, player, ability } = Route.useSearch()
+  const navigate = useNavigate()
   const map = useMapOrDefault(team, window, mapParam)
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
-  const [side, setSide] = useState<'both' | 'attacker' | 'defender'>('both')
+  const side = sideParam ?? 'both'
   const [theirs, setTheirs] = useState(false)
   const [hover, setHover] = useState<string>()
   const [pin, setPin] = useState<string>()
   const d = q.data?.status === 200 ? q.data.data : undefined
+  const keep = (s: Spot) =>
+    (side === 'both' || s.side === side) &&
+    (!agent || s.agent.toLowerCase().replace(/[^a-z]/g, '') === agent.toLowerCase().replace(/[^a-z]/g, '')) &&
+    (!player || s.players.includes(player)) &&
+    (!ability || s.ability === ability) &&
+    (!theirs || s.habit === 'theirs')
   const list = (d?.spots ?? [])
-    .filter((s) => (side === 'both' || s.side === side) && (!theirs || s.habit === 'theirs') && (!pin || id(s) === pin))
+    .filter((s) => keep(s) && (!pin || id(s) === pin))
     .sort((a, b) => Number(b.habit === 'theirs') - Number(a.habit === 'theirs') || share(b) - share(a))
   const shown = useTop(list, 10)
   const g = d?.grid ?? 20
   const rank = new Map(shown.rows.map((s, i) => [id(s), i + 1]))
   const points: MapPoint[] = (d?.spots ?? [])
-    .filter((s) => (side === 'both' || s.side === side) && (!theirs || s.habit === 'theirs'))
+    .filter((s) => (side === 'both' || s.side === side) && (!agent || s.agent.toLowerCase().replace(/[^a-z]/g, '') === agent.toLowerCase().replace(/[^a-z]/g, '')) && (!player || s.players.includes(player)) && (!ability || s.ability === ability) && (!theirs || s.habit === 'theirs'))
     .map((s) => ({
       id: id(s),
       u: ((s.cell % g) + 0.5) / g,
@@ -61,17 +68,18 @@ function Spots() {
   const kpiSpots = (habits.length ? habits : [...(d?.spots ?? [])].sort((a, b) => share(b) - share(a))).slice(0, 4)
   return (
     <>
-      <PageHead>
-        <MapSelect required fallback={map} />
-      </PageHead>
+      <PageHead
+        filters={['map', 'side', 'agent', 'player', 'ability']}
+        abilities={[...new Set((d?.spots ?? []).map((s) => s.ability))].sort().map((a) => ({ value: a, label: abilityTitle(a) }))}
+      />
       {q.data && q.data.status !== 200 && <p className="mt-10 text-muted-foreground">No repeated spots on this map in this window.</p>}
       {d && map && (
         <>
-          <Verdict
+                    <Verdict
             question={`Which spots do they repeat on ${mapTitle(map)}?`}
             lines={lines}
             empty="No spot is a clear habit: none is a setup in 4 or more maps, well above the league."
-            image={habits[0] && <AgentIcon name={title(habits[0].agent)} size={150} className="rounded-none bg-transparent" />}
+            image={habits[0] && <img src={`/val/portrait/${habits[0].agent.replace(/[^a-z]/g, '')}.webp`} alt="" className="h-full max-h-40 object-contain" />}
           />
           <KpiStrip>
             {kpiSpots.map((s) => (
@@ -84,22 +92,22 @@ function Spots() {
               />
             ))}
           </KpiStrip>
-          <Grid2>
-            <Block title="Where are the repeated spots?" sub="Where the caster stood, within 3.5 m in 3 or more rounds. Numbers match the list; red attack, teal defence, ringed: their habit">
+          <div className="mt-6 grid items-stretch gap-6 xl:grid-cols-2">
+            <div data-attn="spots-map" className="min-w-0 [&>section]:h-full"><Block title="Where are the repeated spots?" sub="Where the caster stood, within 3.5 m in 3 or more rounds. Numbers match the list; red attack, teal defence, ringed: their habit">
               <MapView
                 map={map}
                 unit="rounds"
                 points={points}
                 side={side}
-                onSide={setSide}
+                onSide={(v) => navigate({ to: '.', search: (x) => ({ ...x, side: v === 'both' ? undefined : v }) })}
                 hover={hover}
                 onHover={setHover}
                 selected={pin}
                 onSelect={setPin}
                 max={Math.max(1, ...d.spots.map((x) => x.rounds.x))}
               />
-            </Block>
-            <Block title="Which abilities, and are they habits?" sub="Share of their rounds with the cast at that spot, against the league">
+            </Block></div>
+            <div data-attn="spots-list" className="min-w-0 [&>section]:h-full"><Block title="Which abilities, and are they habits?" sub="Share of their rounds with the cast at that spot, against the league">
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <Seg label="Habits" value={theirs ? 'y' : 'n'} options={[['n', 'All spots'], ['y', 'Their habits only']] as const} onChange={(v) => setTheirs(v === 'y')} />
               </div>
@@ -142,8 +150,8 @@ function Spots() {
               <p className="mt-3 text-label text-faint">
                 Setup: more than half of the casts before 20 s. Their habit: a setup in 4 or more maps, in 80% or more of them, well above the league.
               </p>
-            </Block>
-          </Grid2>
+            </Block></div>
+          </div>
         </>
       )}
     </>

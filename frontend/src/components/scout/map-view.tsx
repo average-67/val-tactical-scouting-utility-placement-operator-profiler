@@ -76,6 +76,7 @@ export function MapView({
   max,
   unit,
   mode: modeProp,
+  defaultMode = 'dots',
   side,
   onSide,
   hover,
@@ -90,6 +91,7 @@ export function MapView({
   max?: number
   unit: string
   mode?: MapMode
+  defaultMode?: MapMode
   side?: MapSide
   onSide?: (s: MapSide) => void
   hover?: string
@@ -102,7 +104,7 @@ export function MapView({
   const outline = useOutline(map, { query: { staleTime: Infinity } })
   const o = outline.data?.status === 200 ? outline.data.data : undefined
   const [ref, width] = useWidth()
-  const [modeState, setMode] = useState<MapMode>('dots')
+  const [modeState, setMode] = useState<MapMode>(defaultMode)
   const mode = modeProp ?? modeState
   const [local, setLocal] = useState<string>()
   const hovered = hover ?? local

@@ -3,6 +3,9 @@ import { ChevronsUpDown } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useFilterValues, useHealth, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
+import { PageFilters } from './page-filters'
+import type { FilterKey } from './page-filters'
+import type { FilterOption } from './filter-bar'
 import { PixelField, SNOW } from './pixel-field'
 import { TeamPicker } from './team-picker'
 import { PixelStar, ThemeToggle } from './theme-toggle'
@@ -191,11 +194,12 @@ export function AppShell() {
 }
 
 /** Page head on one line: what this page is, for whom and over which games; page controls on the right. */
-export function PageHead({ games, children }: { games?: number; children?: ReactNode }) {
+export function PageHead({ games, children, filters, abilities }: { games?: number; children?: ReactNode; filters?: FilterKey[]; abilities?: FilterOption[] }) {
   const { search, f, team, window } = useScouting()
   const path = useLocation({ select: (l) => l.pathname })
   const tab = TABS.find((t) => t.to === path)
   return (
+    <>
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
       <div>
         <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{tab?.label}</h1>
@@ -206,6 +210,8 @@ export function PageHead({ games, children }: { games?: number; children?: React
       </div>
       {children && <div className="no-print flex flex-wrap items-center gap-2">{children}</div>}
     </div>
+    {filters && <PageFilters keys={filters} abilities={abilities} />}
+    </>
   )
 }
 

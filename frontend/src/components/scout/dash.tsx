@@ -21,7 +21,7 @@ export type Line = { lead: string; rest: ReactNode }
  */
 export function Verdict({ question, lines, empty, image }: { question: string; lines: Line[]; empty: string; image?: ReactNode }) {
   return (
-    <section className="relative mt-6 overflow-hidden rounded-lg border border-border bg-card p-6">
+    <section data-attn="verdict" className="relative mt-6 overflow-hidden rounded-lg border border-border bg-card p-6">
       {image && (
         <div
           aria-hidden

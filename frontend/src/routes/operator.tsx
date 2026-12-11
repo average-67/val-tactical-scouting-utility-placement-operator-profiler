@@ -1,284 +1,207 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { useOperator, useOperatorTiming } from "@/api/generated";
-import type { OperatorOut, TimingWindow } from "@/api/generated";
-import {
-  BarList,
-  Block,
-  Grid2,
-  KpiStrip,
-  Note,
-  OperatorImage,
-  SideDot,
-  useTop,
-  Verdict,
-} from "@/components/scout/dash";
-import type { Line } from "@/components/scout/dash";
-import { MapImage } from "@/components/scout/map-image";
-import { MapView } from "@/components/scout/map-view";
-import type { MapSide } from "@/components/scout/map-view";
-import type { MapPoint } from "@/components/scout/map-view";
-import { MapSelect } from "@/components/scout/pickers";
-import { RateText } from "@/components/scout/rate";
-import { PageHead, Status } from "@/components/scout/shell";
-import { Kpi } from "@/components/scout/viz";
-import { mapTitle } from "@/lib/format";
-import { apart } from "@/lib/habits";
-import { cells } from "@/lib/layer";
-import { solid } from "@/lib/rate";
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
+import { useOperator, useOperatorTiming, usePlayers } from '@/api/generated'
+import type { OperatorOut } from '@/api/generated'
+import { AgentIcon } from '@/components/scout/agent-icon'
+import { BarList, Block, KpiStrip, Note, OperatorImage, SideDot, useTop, Verdict } from '@/components/scout/dash'
+import type { Line } from '@/components/scout/dash'
+import { MapImage } from '@/components/scout/map-image'
+import { MapView } from '@/components/scout/map-view'
+import type { MapPoint } from '@/components/scout/map-view'
+import { RateText } from '@/components/scout/rate'
+import { PageHead, Status } from '@/components/scout/shell'
+import { Kpi } from '@/components/scout/viz'
+import { mapTitle } from '@/lib/format'
+import { apart } from '@/lib/habits'
+import { cells } from '@/lib/layer'
 
-export const Route = createFileRoute("/operator")({ component: Operator });
+export const Route = createFileRoute('/operator')({ component: Operator })
 
-const BUY = {
-  pistol: "Pistol rounds",
-  eco: "Eco",
-  half: "Half buy",
-  full: "Full buy",
-} as const;
-const STANCE = {
-  forward: "Forward",
-  held_back: "Held back",
-  none: "No position",
-} as const;
+const BUY = { pistol: 'Pistol rounds', eco: 'Eco', half: 'Half buy', full: 'Full buy' } as const
+const STANCE = { forward: 'Holder forward', held_back: 'Holder held back', none: 'No position' } as const
+const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
 function Operator() {
-  const { team, window, map } = Route.useSearch();
-  const q = useOperator(team, { window });
-  const o = q.data?.status === 200 ? q.data.data : undefined;
+  const { team, window, map, side } = Route.useSearch()
+  const q = useOperator(team, { window })
+  const o = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead />
-      <Status
-        pending={q.isPending}
-        status={q.data?.status}
-        code={q.data && q.data.status !== 200 ? q.data.data.code : undefined}
-      />
-      {o && <Body o={o} team={team} window={window} map={map} />}
+      <PageHead filters={['map', 'side']} />
+      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
+      {o && <Body o={o} team={team} window={window} map={map} side={side} />}
     </>
-  );
+  )
 }
 
-function Body({
-  o,
-  team,
-  window,
-  map,
-}: {
-  o: OperatorOut;
-  team: string;
-  window?: string;
-  map?: string;
-}) {
-  const lines: Line[] = [];
-  if (
-    o.main_holder &&
-    (solid(o.hold.attacker) || solid(o.hold.defender)) &&
-    o.hold.attacker.x + o.hold.defender.x > 0
-  )
+function Body({ o, team, window, map, side }: { o: OperatorOut; team: string; window?: string; map?: string; side?: 'attacker' | 'defender' }) {
+  const navigate = useNavigate()
+  const players = usePlayers(team, { window })
+  const holder = players.data?.status === 200 ? players.data.data.players.find((p) => p.name === o.main_holder) : undefined
+  const holderAgent = holder?.agents[0]
+  const byMap = [...o.by_map].sort((a, b) => b.hold.x - a.hold.x)
+  const shownMap = map ?? byMap[0]?.map
+  const lines: Line[] = []
+  if (o.main_holder && o.hold.attacker.x + o.hold.defender.x > 0)
     lines.push({
       lead: `${o.main_holder} holds the Operator.`,
       rest: (
         <>
-          On defence <RateText rate={o.hold.defender} />, on attack{" "}
-          <RateText rate={o.hold.attacker} />.
+          On defence <RateText rate={o.hold.defender} />, on attack <RateText rate={o.hold.attacker} />.
         </>
       ),
-    });
-  const w = apart(o.won_with, o.won_without);
+    })
+  const w = apart(o.won_with, o.won_without)
   if (w !== 0)
     lines.push({
-      lead:
-        w > 0
-          ? "They win more with the Operator."
-          : "They win less with the Operator.",
+      lead: w > 0 ? 'They win more with the Operator.' : 'They win less with the Operator.',
       rest: (
         <>
-          With <RateText rate={o.won_with} />, without{" "}
-          <RateText rate={o.won_without} />.
+          With <RateText rate={o.won_with} />, without <RateText rate={o.won_without} />.
         </>
       ),
-    });
-  const d = apart(o.opening_duels, o.league_opening_duels);
+    })
+  const d = apart(o.opening_duels, o.league_opening_duels)
   if (d !== 0)
     lines.push({
-      lead:
-        d > 0
-          ? "Their Operator wins more opening duels than the league."
-          : "Their Operator wins fewer opening duels than the league.",
+      lead: d > 0 ? 'Their Operator wins more opening duels than the league.' : 'Their Operator wins fewer opening duels than the league.',
       rest: (
         <>
-          <RateText rate={o.opening_duels} /> against{" "}
-          <RateText rate={o.league_opening_duels} />.
+          <RateText rate={o.opening_duels} /> against <RateText rate={o.league_opening_duels} />.
         </>
       ),
-    });
-  const byMap = [...o.by_map].sort((a, b) => b.hold.x - a.hold.x);
-  const maps = useTop(byMap, 10);
-  const buys = (Object.keys(BUY) as (keyof typeof BUY)[]).flatMap((b) =>
-    o.by_buy[b] ? [{ key: b, label: BUY[b], rate: o.by_buy[b]! }] : [],
-  );
+    })
+  const maps = useTop(byMap, 10)
+  const buys = (Object.keys(BUY) as (keyof typeof BUY)[]).flatMap((b) => (o.by_buy[b] ? [{ key: b, label: BUY[b], rate: o.by_buy[b]! }] : []))
+  const hl = side === 'attacker' ? 'a' : side === 'defender' ? 'd' : undefined
   return (
     <>
-      <Verdict
-        question="Who holds the Operator, and does it pay off?"
-        lines={lines}
-        empty="No clear Operator pattern: little holding, or no clear gap in wins or opening duels."
-        image={<OperatorImage width={320} />}
-      />
-      <KpiStrip>
-        <Kpi label="Rounds with the Operator, defence" rate={o.hold.defender} />
-        <Kpi label="Rounds with the Operator, attack" rate={o.hold.attacker} />
-        <Kpi
-          label="Rounds won with it"
-          rate={o.won_with}
-          league={o.won_without}
-          against="rounds without"
+              <Verdict
+          question="Who holds the Operator, and does it pay off?"
+          lines={lines}
+          empty="No clear Operator pattern: little holding, or no clear gap in wins or opening duels."
+          image={holderAgent ? <img src={`/val/portrait/${holderAgent.agent}.webp`} alt="" className="h-full max-h-40 object-contain" /> : <OperatorImage width={320} />}
         />
-        <Kpi
-          label="Opening duels won by the holder"
-          rate={o.opening_duels}
-          league={o.league_opening_duels}
-        />
-      </KpiStrip>
-      <Grid2>
-        <div className="space-y-6">
-          <Block
-            title="When do they hold it?"
-            sub="Rounds where a player held an Operator at the end of the buy phase"
-          >
-            <BarList
-              items={[
-                {
-                  key: "a",
-                  label: "Attack",
-                  icon: <SideDot side="attacker" />,
-                  rate: o.hold.attacker,
-                },
-                {
-                  key: "d",
-                  label: "Defence",
-                  icon: <SideDot side="defender" />,
-                  rate: o.hold.defender,
-                },
-                ...buys,
-              ]}
-              refName="none"
-            />
-            <dl className="mt-5 grid grid-cols-[1fr_auto] gap-y-2 border-t border-border pt-3">
-              <dt className="text-muted-foreground">Main holder</dt>
-              <dd className="font-medium">{o.main_holder ?? "Nobody"}</dd>
-              <dt className="text-muted-foreground">
-                Maps where it changed hands
-              </dt>
-              <dd>
-                <RateText rate={o.changes_hands} />
-              </dd>
-              <dt className="text-muted-foreground">
-                Rounds with a mid-round pickup
-              </dt>
-              <dd>
-                <RateText rate={o.pickups} />
-              </dd>
-            </dl>
-          </Block>
-          <Block
-            title="Which maps do they hold it on?"
-            sub="Rounds with an Operator held, most rounds first"
-          >
-            <BarList
-              refName="none"
-              items={maps.rows.map((m) => ({
-                key: m.map,
-                label: mapTitle(m.map),
-                icon: <MapImage map={m.map} width={44} height={20} />,
-                rate: m.hold,
-              }))}
-            />
-            {maps.toggle}
-          </Block>
+      <div className="mt-6 grid items-stretch gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div data-attn="operator-map" className="min-w-0">
+          <Timing team={team} window={window} map={shownMap} side={side} mode="map" />
         </div>
-        <Timing team={team} window={window} map={map ?? byMap[0]?.map} />
-      </Grid2>
+        <div className="flex min-w-0 flex-col gap-6">
+          <Block title="Who holds it?" sub="Main holder over the window, from the buy phase of each round">
+            <div className="flex items-center gap-4">
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-section font-semibold">{(o.main_holder ?? '?').slice(0, 2).toUpperCase()}</span>
+              <div className="min-w-0">
+                <div className="text-section font-semibold">{o.main_holder ?? 'Nobody'}</div>
+                {holderAgent && (
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <AgentIcon name={title(holderAgent.agent)} size={20} /> most played {title(holderAgent.agent)} <RateText rate={holderAgent.maps} compact />
+                    <span className="xn">maps</span>
+                  </div>
+                )}
+              </div>
+              <span className="ml-auto hidden sm:block"><OperatorImage width={150} /></span>
+            </div>
+            <div className="mt-5 border-t border-border pt-4">
+              <BarList
+                hl={hl}
+                refName="none"
+                items={[
+                  { key: 'a', label: 'Attack', icon: <SideDot side="attacker" />, rate: o.hold.attacker },
+                  { key: 'd', label: 'Defence', icon: <SideDot side="defender" />, rate: o.hold.defender },
+                  ...buys,
+                ]}
+              />
+            </div>
+          </Block>
+          <div data-attn="operator-timing" className="min-w-0 flex-1 [&>section]:h-full">
+            <Timing team={team} window={window} map={shownMap} side={side} mode="timing" />
+          </div>
+        </div>
+      </div>
+      <KpiStrip>
+        <Kpi label="Rounds won with the Operator" rate={o.won_with} league={o.won_without} against="rounds without" />
+        <Kpi label="Opening duels won by the holder" rate={o.opening_duels} league={o.league_opening_duels} />
+        <Kpi label="Maps where it changed hands" rate={o.changes_hands} />
+        <Kpi label="Rounds with a mid-round pickup" rate={o.pickups} note={`${o.pickups_precise.x}/${o.pickups_precise.n} ${o.pickups_precise.unit} with a known pickup spot`} />
+      </KpiStrip>
+      <div className="mt-6 grid items-stretch gap-6 xl:grid-cols-2">
+        <Block title="Does the Operator pay off?" sub="Share of rounds won; the tick marks the comparison (rounds without it, or the league)">
+          <BarList
+            items={[
+              { key: 'with', label: 'Won with it', rate: o.won_with, ref: o.won_without },
+              { key: 'without', label: 'Won without it', rate: o.won_without },
+              { key: 'duel', label: 'Opening duels won', rate: o.opening_duels, ref: o.league_opening_duels },
+              { key: 'pick', label: 'Pickups with a known spot', rate: o.pickups_precise },
+            ]}
+            refName="comparison"
+          />
+        </Block>
+        <Block title="Which maps do they hold it on?" sub="Rounds with an Operator held, most rounds first; click a map to show it above">
+          <BarList
+            hl={shownMap}
+            refName="none"
+            onPick={(m) => navigate({ to: '.', search: (s) => ({ ...s, map: s.map === m ? undefined : m }) })}
+            items={maps.rows.map((m) => ({ key: m.map, label: mapTitle(m.map), icon: <MapImage map={m.map} width={44} height={20} />, rate: m.hold }))}
+          />
+          {maps.toggle}
+        </Block>
+      </div>
     </>
-  );
+  )
 }
 
-function Timing({
-  team,
-  window,
-  map,
-}: {
-  team: string;
-  window?: string;
-  map?: string;
-}) {
-  const q = useOperatorTiming(
-    team,
-    { map: map ?? "", window },
-    { query: { enabled: !!map } as never },
-  );
-  const t = q.data?.status === 200 ? q.data.data : undefined;
-  const [side, setSide] = useState<MapSide>("both");
-  const [hover, setHover] = useState<string>();
-  const [pin, setPin] = useState<string>();
-  const all = t ? cells(t.layer) : [];
-  const total = all.reduce((n, c) => n + c.count, 0);
-  const points: MapPoint[] = all.map((c) => ({
-    id: `${c.u},${c.v},${c.side}`,
-    u: c.u,
-    v: c.v,
-    weight: c.count,
-    of: total,
-    side: c.side,
-    label: "Operator holder",
-  }));
+/** The positions API feeds both visuals: the map with the holder's positions, and the timing bars, so it is called once per map. */
+function Timing({ team, window, map, side, mode }: { team: string; window?: string; map?: string; side?: 'attacker' | 'defender'; mode: 'map' | 'timing' }) {
+  const q = useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
+  const t = q.data?.status === 200 ? q.data.data : undefined
+  const navigate = useNavigate()
+  const [hover, setHover] = useState<string>()
+  const [pin, setPin] = useState<string>()
+  const all = t ? cells(t.layer) : []
+  const total = all.reduce((n, c) => n + c.count, 0)
+  const points: MapPoint[] = all.map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, of: total, side: c.side, label: 'Operator holder' }))
+  const empty = !map ? <Note>Choose a map.</Note> : q.data && q.data.status !== 200 ? <Note>No Operator positions on this map in this window.</Note> : null
+  if (mode === 'timing')
+    return (
+      <Block title="When is the holder forward?" sub={`${map ? mapTitle(map) : ''}: share of rounds the holder stood past the nearest plant site toward the attackers, by time after the buy phase; the tick marks half`}>
+        {empty}
+        {t && (
+          <BarList
+            refName="half"
+            items={t.windows.map((w) => ({
+              key: String(w.start_s),
+              label: w.rate.thin ? 'few rounds' : w.stance === 'forward' ? 'forward' : w.stance === 'held_back' ? 'held back' : 'no position',
+              rate: w.rate,
+              ref: 50,
+              hint: `${w.rate.thin ? 'Few rounds' : STANCE[w.stance]} · `,
+              icon: <span className="w-[4.5rem] shrink-0 text-muted-foreground">{w.start_s}–{w.end_s} s</span>,
+            }))}
+          />
+        )}
+      </Block>
+    )
   return (
     <Block
       title="Where does the Operator stand?"
-      sub="Holder positions in the first 100 s of the round; dots are cells with 8 or more positions, red attack, teal defence"
+      sub={`${map ? mapTitle(map) : ''}: holder positions in the first 100 s of the round, cells with 8 or more positions; pick a map in the filters or in the list below`}
+      className="h-full"
     >
-      <div className="mb-4 flex">
-        <MapSelect required fallback={map} />
-      </div>
-      {!map && <Note>Choose a map.</Note>}
-      {q.data && q.data.status !== 200 && (
-        <Note>No Operator positions on this map in this window.</Note>
-      )}
+      {empty}
       {t && map && (
-        <>
-          <MapView map={map} unit="positions" points={points} side={side} onSide={setSide} hover={hover} onHover={setHover} selected={pin} onSelect={setPin} />
-          <table className="mt-4 w-full border-collapse">
-            <thead>
-              <tr className="border-b border-border text-left text-label text-muted-foreground">
-                <th className="py-1.5 font-medium">After the buy phase</th>
-                <th className="py-1.5 font-medium">Defence stance</th>
-                <th className="py-1.5 text-right font-medium">
-                  Holder forward
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {t.windows.map((w: TimingWindow) => (
-                <tr key={w.start_s} className="h-8 border-b border-border">
-                  <td>
-                    {w.start_s}–{w.end_s} s
-                  </td>
-                  <td className={w.rate.thin ? "text-faint" : "font-medium"}>
-                    {w.rate.thin ? "—" : STANCE[w.stance]}
-                  </td>
-                  <td className="text-right">
-                    <RateText rate={w.rate} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-3 text-label text-faint">
-            Forward: the holder stood past the nearest plant site toward the
-            attackers in more than half of the rounds.
-          </p>
-        </>
+        <MapView
+          map={map}
+          unit="positions"
+          points={points}
+          defaultMode="heat"
+          side={side ?? 'both'}
+          onSide={(s) => navigate({ to: '.', search: (x) => ({ ...x, side: s === 'both' ? undefined : s }) })}
+          hover={hover}
+          onHover={setHover}
+          selected={pin}
+          onSelect={setPin}
+          className="max-w-[720px]"
+        />
       )}
     </Block>
-  );
+  )
 }
