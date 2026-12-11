@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 
 const CELL = 8
 
-// Pixel snow from 1 December to 7 January; the rest of the year the squares twinkle.
-const now = new Date()
-export const SNOW = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 7)
+// Pixel snow is part of the look all year (user choice, 2026-12-11).
+export const SNOW = true
 
 /** Twinkling pixel squares in the game's colours, drawn behind a band (header, page head). */
 export function PixelField({ density = 0.035, fade = true }: { density?: number; fade?: boolean }) {
