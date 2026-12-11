@@ -57,7 +57,7 @@ const chip = (on: boolean, off?: boolean) =>
 
 function Pick({ c, on, onPick, role = 'button' }: { c: Choice; on: boolean; onPick: () => void; role?: string }) {
   return (
-    <button type="button" role={role} aria-pressed={role === 'button' ? on : undefined} aria-disabled={!!c.off} title={c.off} onClick={() => !c.off && onPick()} className={chip(on, !!c.off)}>
+    <button type="button" role={role} aria-pressed={role === 'button' ? on : undefined} aria-disabled={!!c.off} title={c.off} onClick={() => !c.off && onPick()} className={cn(chip(on, !!c.off), on && 'chip-in')}>
       {c.icon}
       {c.label}
       {count(c)}

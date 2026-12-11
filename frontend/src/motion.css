@@ -10,6 +10,17 @@
     .rv-head { animation: rv-head linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
   }
 }
+/* Menu feel: a page slides in from the side it was picked from, the nav marker glides to the new item, a picked chip fills from its centre. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .page-in { animation: page-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .nav-item { transition: color 150ms, transform 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .nav-item:hover { transform: translateX(3px); }
+  .chip-in { animation: chip-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+}
+@keyframes page-in { from { opacity: 0; transform: translateX(12px); } }
+@keyframes chip-in { from { transform: scale(0.94); } }
+.nav-ind { position: absolute; inset: 0; border-radius: 6px; background: var(--accent-tint); box-shadow: inset 2px 0 0 var(--brand); }
+
 @keyframes rv-in { from { opacity: 0; transform: translateY(14px); } }
 @keyframes rv-head { from { opacity: 0.55; transform: translateY(6px); } }
 

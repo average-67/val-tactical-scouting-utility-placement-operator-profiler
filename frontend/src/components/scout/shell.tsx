@@ -1,3 +1,4 @@
+import { motion } from 'motion/react'
 import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronsUpDown, Crosshair, Sparkles } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
@@ -102,6 +103,18 @@ function TeamCard() {
   )
 }
 
+const GLIDE = { type: 'spring', stiffness: 520, damping: 42 } as const
+
+/** Each route enters with a short slide; filter changes keep the same path, so they do not replay it. */
+function Page() {
+  const path = useLocation({ select: (l) => l.pathname })
+  return (
+    <div key={path} className="page-in">
+      <Outlet />
+    </div>
+  )
+}
+
 function NavLinks({ row }: { row?: boolean }) {
   const search = useSearch({ from: '__root__' })
   let n = 0
@@ -129,17 +142,23 @@ function NavLinks({ row }: { row?: boolean }) {
           {!row && <div className="mb-1 px-2 text-caption font-medium tracking-wide text-faint uppercase">{g.group}</div>}
           {g.items.map((t) => {
             n += 1
+            const no = n
             return (
               <Link
                 key={t.to}
                 to={t.to}
                 search={search}
-                className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                activeProps={{ className: 'nav-active' }}
+                className="nav-item relative flex items-center gap-2.5 rounded-md px-2 py-1.5 text-muted-foreground hover:text-foreground"
+                activeProps={{ className: 'text-foreground' }}
                 activeOptions={{ exact: true, includeSearch: false }}
               >
-                {!row && <span className="font-mono text-caption text-faint">{String(n).padStart(2, '0')}</span>}
-                {t.label}
+                {({ isActive }) => (
+                  <>
+                    {isActive && <motion.span layoutId={row ? 'nav-ind-row' : 'nav-ind'} className="nav-ind" transition={GLIDE} />}
+                    {!row && <span className="relative font-mono text-caption text-faint">{String(no).padStart(2, '0')}</span>}
+                    <span className="relative">{t.label}</span>
+                  </>
+                )}
               </Link>
             )
           })}
@@ -189,7 +208,7 @@ export function AppShell() {
         </header>
         <main className="mx-auto w-full max-w-[1180px] flex-1 px-6 pt-7 pb-16 lg:px-10">
           <ApiDownBanner />
-          <Outlet />
+          <Page />
         </main>
         <footer className="border-t border-border px-6 py-5 text-label text-muted-foreground lg:px-10 print:hidden">
           <p>{riotNotice(APP.name)}</p>
