@@ -8,7 +8,7 @@ import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, Status } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
-import { LABEL } from '@/lib/habits'
+import { LABEL, SHORT } from '@/lib/habits'
 import { solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/habits')({ component: Habits })
@@ -22,16 +22,6 @@ const HELP: Record<HabitKey, string> = {
   pistol: 'First round of each half',
   comp: 'The five agents they field most on this map',
 }
-const SHORT: Record<HabitKey, string> = {
-  pace: 'Early first kill',
-  trade: 'Deaths traded',
-  operator: 'Operator rounds',
-  post_plant: 'Post-plant won',
-  spacing: 'Spread at plant',
-  pistol: 'Pistol won',
-  comp: 'Top comp',
-}
-
 // more / fewer reads for the verdict sentence, per habit
 const MORE: Record<HabitKey, [string, string]> = {
   pace: ['Plays faster than the league', 'Plays slower than the league'],

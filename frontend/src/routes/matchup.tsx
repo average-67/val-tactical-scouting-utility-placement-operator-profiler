@@ -1,14 +1,17 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useMatchup } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
+import { AbilityIcon, Block, Grid2, KpiStrip, Note, PairBars, useTop, Verdict } from '@/components/scout/dash'
+import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
 import { OpponentSelect, useTeamNames } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { Section } from '@/components/scout/section'
 import { PageHead, Status } from '@/components/scout/shell'
-import { apart, LABEL } from '@/lib/habits'
-import { abilityTitle } from '@/lib/layer'
+import { Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
+import { apart, LABEL, SHORT } from '@/lib/habits'
+import { abilityTitle } from '@/lib/layer'
+import { percent, solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/matchup')({ component: Matchup })
 
@@ -22,9 +25,7 @@ function Matchup() {
         <OpponentSelect label="Our team" />
       </PageHead>
       {!opponent && <p className="mt-10 text-muted-foreground">Choose the team that plays against them, usually our own, to compare.</p>}
-      {opponent && (
-        <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? (q.data.data as { code: string }).code : undefined} />
-      )}
+      {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? (q.data.data as { code: string }).code : undefined} />}
       {m && <Body m={m} team={team} opponent={opponent!} />}
     </>
   )
@@ -33,68 +34,61 @@ function Matchup() {
 function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: string }) {
   const { name } = useTeamNames()
   const [them, us] = [name(team), name(opponent)]
-  const quiet = m.counters.length - m.counters.filter((c) => c.near.length > 0).length
+  const label = (h: MatchupOut['habits'][number]) => `${SHORT[h.key]}${h.side ? `, ${h.side === 'attacker' ? 'attack' : 'defence'}` : ''}`
   const diffs = m.habits.filter((h) => apart(h.team, h.opponent) !== 0 && h.repeats)
+  const lines: Line[] = diffs.slice(0, 3).map((h) => ({
+    lead: `${LABEL[h.key]}${h.side ? ` on ${h.side === 'attacker' ? 'attack' : 'defence'}` : ''}: ${apart(h.team, h.opponent) > 0 ? them : us} more.`,
+    rest: <>{them} <RateText rate={h.team} />, {us} <RateText rate={h.opponent} />.</>,
+  }))
   const maps = m.team.maps.map((t) => ({ map: t.map, t, o: m.opponent.maps.find((x) => x.map === t.map) }))
+  // The map where we lead them by the most rounds won, for the picture.
+  const edge = maps.filter((x) => x.o && solid(x.t.rounds) && solid(x.o.rounds)).sort((a, b) => percent(b.o!.rounds) - percent(b.t.rounds) - (percent(a.o!.rounds) - percent(a.t.rounds)))[0]
+  const kpis = [...diffs, ...m.habits.filter((h) => !diffs.includes(h))].slice(0, 4)
+  const hits = m.counters.filter((c) => c.near.length > 0)
+  const rows = useTop(hits, 10)
   return (
     <>
-      <Section title="Where the teams differ" sub={`${them} against ${us}, all maps; only gaps that are clear and carry to later games`}>
-        {diffs.length === 0 ? (
-          <p className="text-muted-foreground">No clear difference in habits.</p>
+      <Verdict
+        question={`Where does ${them} differ from ${us}?`}
+        lines={lines}
+        empty="No clear difference in habits that also carries to later games."
+        image={edge && <MapImage map={edge.map} width={400} height={88} className="h-full w-full rounded-none bg-transparent" />}
+      />
+      <KpiStrip>
+        {kpis.map((h) => (
+          <Kpi key={`${h.key}${h.side}`} label={`${label(h)}: ${them}`} rate={h.team} league={h.opponent} against={us} />
+        ))}
+      </KpiStrip>
+      <Grid2>
+        <Block title="How do their habits compare?" sub={`${them} against ${us}, all maps, share of each habit's rounds`}>
+          <PairBars names={[them, us]} items={m.habits.map((h) => ({ key: `${h.key}${h.side}`, label: label(h), a: h.team, b: h.opponent }))} />
+        </Block>
+        <Block title="Which maps favour whom?" sub="Rounds won in the window on each map">
+          <PairBars
+            names={[them, us]}
+            items={maps.map(({ map, t, o }) => ({
+              key: map,
+              label: mapTitle(map),
+              icon: <MapImage map={map} width={44} height={20} />,
+              a: t.rounds,
+              b: o?.rounds ?? { x: 0, n: 0, unit: 'rounds', hidden: false, low: null, high: null, thin: true },
+            }))}
+          />
+          {m.team.operator?.main_holder && (
+            <p className="mt-4 border-t border-border pt-3 text-muted-foreground">
+              Operator: {them} {m.team.operator.main_holder}
+              {m.opponent.operator?.main_holder && `, ${us} ${m.opponent.operator.main_holder}`}.
+            </p>
+          )}
+        </Block>
+      </Grid2>
+      <section className="mt-6 overflow-x-auto rounded-lg border border-border bg-card p-5">
+        <h2 className="text-section font-semibold">{`Where ${us} already plays into ${them}`}</h2>
+        <p className="mt-0.5 text-label text-faint">{`${them}'s most used defence spots, and what ${us} casts within 8 m of each on attack`}</p>
+        {hits.length === 0 ? (
+          <Note>None of their most used defence spots has 8 or more of our attack casts near it.</Note>
         ) : (
-          <ol className="border-t border-border">
-            {diffs.map((h) => (
-              <li key={`${h.key}${h.side}`} className="border-b border-border py-2.5 text-muted-foreground">
-                <b className="mr-1.5 font-semibold text-foreground">
-                  {LABEL[h.key]}
-                  {h.side && ` on ${h.side === 'attacker' ? 'attack' : 'defence'}`}: {apart(h.team, h.opponent) > 0 ? them : us} more.
-                </b>
-                {them} <RateText rate={h.team} />, {us} <RateText rate={h.opponent} />.
-              </li>
-            ))}
-          </ol>
-        )}
-      </Section>
-
-      <Section title="Maps side by side" sub="Rounds won in the window">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr className="border-b border-border text-left text-label text-muted-foreground">
-              <th className="py-1.5 font-medium">Map</th>
-              <th className="py-1.5 text-right font-medium">{them}</th>
-              <th className="py-1.5 text-right font-medium">{us}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {maps.map(({ map, t, o }) => (
-              <tr key={map} className="h-9 border-b border-border row-live">
-                <td>
-                  <span className="flex items-center gap-2.5">
-                    <MapImage map={map} />
-                    {mapTitle(map)}
-                  </span>
-                </td>
-                <td className="text-right">
-                  <RateText rate={t.rounds} />
-                </td>
-                <td className="text-right">{o ? <RateText rate={o.rounds} /> : <span className="text-faint">not played</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {m.team.operator?.main_holder && (
-          <p className="mt-3 text-muted-foreground">
-            Operator: {them} {m.team.operator.main_holder}
-            {m.opponent.operator?.main_holder && `, ${us} ${m.opponent.operator.main_holder}`}.
-          </p>
-        )}
-      </Section>
-
-      <Section title={`Where ${us} already plays into ${them}`} sub={`${them}'s most used defence spots, and what ${us} casts within 8 m of each on attack`}>
-        {m.counters.filter((c) => c.near.length > 0).length === 0 ? (
-          <p className="text-muted-foreground">None of their most used defence spots has 8 or more of our attack casts near it.</p>
-        ) : (
-          <table className="w-full border-collapse">
+          <table className="mt-3 w-full min-w-[520px] border-collapse">
             <thead>
               <tr className="border-b border-border text-left text-label text-muted-foreground">
                 <th className="py-1.5 font-medium">Map</th>
@@ -103,34 +97,35 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
               </tr>
             </thead>
             <tbody>
-              {m.counters
-                .filter((c) => c.near.length > 0)
-                .map((c) => (
-                <tr key={`${c.map}${c.spot_cell}${c.ability}`} className="h-9 border-b border-border align-middle row-live">
-                  <td>
+              {rows.rows.map((c) => (
+                <tr key={`${c.map}${c.spot_cell}${c.ability}`} className="row-live border-b border-border align-middle">
+                  <td className="h-10">
                     <span className="flex items-center gap-2.5">
                       <MapImage map={c.map} />
                       {mapTitle(c.map)}
                     </span>
                   </td>
                   <td>
-                    {abilityTitle(c.ability)} · <RateText rate={c.hit} />
+                    <span className="flex items-center gap-2"><AbilityIcon ability={c.ability} />{abilityTitle(c.ability)} · <RateText rate={c.hit} /></span>
                   </td>
-                  <td className="py-1.5 text-muted-foreground">
-                    {c.near.map((n, i) => (
-                          <span key={n.ability}>
-                            {i > 0 && ', '}
-                            {abilityTitle(n.ability)} {n.count.x}/{n.count.n} casts
-                          </span>
-                    ))}
+                  <td className="py-1.5">
+                    <ul className="space-y-1">
+                      {c.near.map((n) => (
+                        <li key={n.ability} className="flex items-center gap-2 text-muted-foreground">
+                          <AbilityIcon ability={n.ability} size={18} />
+                          {abilityTitle(n.ability)} <RateText rate={n.count} compact /><span className="xn">casts</span>
+                        </li>
+                      ))}
+                    </ul>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
-        {quiet > 0 && <p className="mt-3 text-label text-faint">{quiet} more of their spots have no attack cast of ours near them (8 or more casts needed).</p>}
-      </Section>
+        {rows.toggle}
+        {m.counters.length - hits.length > 0 && <p className="mt-3 text-label text-faint">{m.counters.length - hits.length} more of their spots have no attack cast of ours near them (8 or more casts needed).</p>}
+      </section>
     </>
   )
 }

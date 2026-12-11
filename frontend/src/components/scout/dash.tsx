@@ -201,3 +201,49 @@ export const RefLegend = ({ name = 'the league' }: { name?: string }) => (
     <span aria-hidden className="ml-3 inline-block h-2 w-4 rounded-[2px]" style={{ background: 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparent 3px 6px)' }} /> hatched: fewer than 8
   </p>
 )
+
+export type PairItem = { key: string; label: ReactNode; icon?: ReactNode; a: Rate; b: Rate }
+
+/** Two bars per row, one per team: the first in the red chart colour, the second in the teal one. */
+export function PairBars({ items, names }: { items: PairItem[]; names: [string, string] }) {
+  const bar = (r: Rate, cls: string) => {
+    const live = !r.hidden && r.n > 0
+    return (
+      <span className="relative block h-2 rounded-[2px] bg-track">
+        {live && (
+          <span
+            className={cn('bar-fill absolute inset-y-0 left-0 block rounded-[2px]', cls)}
+            style={{ width: `${(100 * r.x) / r.n}%`, ...(r.thin ? { opacity: 0.55 } : {}) }}
+          />
+        )}
+      </span>
+    )
+  }
+  return (
+    <>
+      <ul className="space-y-2">
+        {items.map((it) => (
+          <li key={it.key} className="grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 px-1.5 max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]">
+            <span className="flex min-w-0 items-center gap-2">
+              {it.icon}
+              <span className="truncate">{it.label}</span>
+            </span>
+            <span className="space-y-1">
+              {bar(it.a, 'bg-chart-1')}
+              {bar(it.b, 'bg-chart-2')}
+            </span>
+            <span className="space-y-0.5 text-right">
+              <RateText rate={it.a} compact className="block" />
+              <RateText rate={it.b} compact className="block" />
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 flex flex-wrap items-center gap-3 text-caption text-faint">
+        <span><span aria-hidden className="mr-1 inline-block size-2 bg-chart-1" />{names[0]}</span>
+        <span><span aria-hidden className="mr-1 inline-block size-2 bg-chart-2" />{names[1]}</span>
+        <span>dimmed: fewer than 8</span>
+      </p>
+    </>
+  )
+}
