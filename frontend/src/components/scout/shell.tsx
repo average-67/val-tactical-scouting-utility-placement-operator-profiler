@@ -22,6 +22,7 @@ const NAV = [
   {
     group: 'Report',
     items: [
+      { to: '/', label: 'Start' },
       { to: '/report', label: 'Summary' },
       { to: '/overview', label: 'Maps and buys' },
       { to: '/players', label: 'Players' },
@@ -38,10 +39,10 @@ const NAV = [
     ],
   },
   {
-    group: 'About',
+    group: 'Help',
     items: [
       { to: '/method', label: 'Method' },
-      { to: '/about', label: 'Team' },
+      { to: '/about', label: 'About' },
     ],
   },
 ] as const
@@ -50,7 +51,7 @@ const TABS: readonly { to: string; label: string }[] = [...FEATURED, ...NAV.flat
 function Brand() {
   const search = useSearch({ from: '__root__' })
   return (
-    <Link to="/report" search={search} className="flex items-center gap-2.5 text-[15px] font-semibold">
+    <Link to="/" search={search} className="flex items-center gap-2.5 text-[15px] font-semibold">
       <img src={`/logo-${APP.logo}.png`} alt="" className="logo logo-dark h-[30px]" />
       <img src={`/logo-${APP.logo}-light.png`} alt="" className="logo logo-light h-[30px]" />
       <span>{APP.name}</span>

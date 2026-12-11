@@ -1,7 +1,287 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
+import { useMemo } from 'react'
+import { useHabits, useMapsUtility, useOperator, useOperatorTiming, useOverview, usePlayers, useReference, useSpots, useVeto } from '@/api/generated'
+import { AgentIcon } from '@/components/scout/agent-icon'
+import { Verdict, sumRate } from '@/components/scout/dash'
+import type { Line } from '@/components/scout/dash'
+import { FeatureTile, Peek, TileGrid } from '@/components/scout/feature-tile'
+import { MapImage } from '@/components/scout/map-image'
+import { MapView } from '@/components/scout/map-view'
+import type { MapPoint } from '@/components/scout/map-view'
+import { useMapOrDefault } from '@/components/scout/pickers'
+import { RateText } from '@/components/scout/rate'
+import { PageHead } from '@/components/scout/shell'
+import { mapTitle } from '@/lib/format'
+import { abilityTitle, cells } from '@/lib/layer'
+import { percent, solid } from '@/lib/rate'
 
-export const Route = createFileRoute('/')({
-  beforeLoad: ({ search }) => {
-    throw redirect({ to: '/report', search })
-  },
-})
+export const Route = createFileRoute('/')({ component: Start })
+
+const ok = <T extends { status: number; data: unknown }>(r?: T) => (r?.status === 200 ? (r.data as Extract<T, { status: 200 }>['data']) : undefined)
+const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
+const Note = ({ children }: { children: React.ReactNode }) => <p className="text-label text-muted-foreground">{children}</p>
+
+/** The two answers the start page leads with, from the same hooks the Operator and Utility pages use (react-query shares the calls). */
+function useAnswers() {
+  const { team, window, map: mapParam } = Route.useSearch()
+  const op = useOperator(team, { window })
+  const o = ok(op.data)
+  const played = useMapOrDefault(team, window, mapParam)
+  const map = mapParam ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map ?? played
+  const enabled = { query: { enabled: !!map } as never }
+  const timing = useOperatorTiming(team, { map: map ?? '', window }, enabled)
+  const spots = useSpots(team, { map: map ?? '', window }, enabled)
+  const util = useMapsUtility(team, { map: map ?? '', window }, enabled)
+  const t = ok(timing.data)
+  const abilities = ok(spots.data)?.abilities ?? []
+  const lead = abilities.filter((r) => r.cls === 'placeable' && solid(r.rounds)).sort((a, b) => b.rounds.x - a.rounds.x)[0]
+  const [w0, w1] = [t?.windows.find((w) => w.start_s === 0), t?.windows.find((w) => w.start_s === 20)]
+  return { team, window, o, op, map, t, timing, spots, util, lead, w0, w1, pending: op.isPending || timing.isPending || spots.isPending }
+}
+
+const pct = (r?: { x: number; n: number }) => (r && r.n ? `${Math.round((100 * r.x) / r.n)}%` : '–')
+
+function Start() {
+  const { team, window } = Route.useSearch()
+  const a = useAnswers()
+  const ov = ok(useOverview(team, { window }).data)
+  const lines: Line[] = []
+  if (a.lead && a.map)
+    lines.push({
+      lead: `${title(a.lead.agent)}'s ${abilityTitle(a.lead.ability).toLowerCase()} goes down in ${percent(a.lead.rounds)}% of rounds on ${mapTitle(a.map)}.`,
+      rest: <>Their utility: <RateText rate={a.lead.rounds} />{a.lead.median_t !== null && <>, usually {Math.round(a.lead.median_t)} s into the live round</>}.</>,
+    })
+  if (a.w0 && a.w1 && a.map)
+    lines.push({
+      lead: `${a.o?.main_holder ? `${a.o.main_holder} holds` : 'The Operator player holds'} forward in ${pct(a.w0.rate)} of rounds at 0 to 20 s, ${pct(a.w1.rate)} at 20 to 40 s.`,
+      rest: <>0–20 s <RateText rate={a.w0.rate} />; 20–40 s <RateText rate={a.w1.rate} />.</>,
+    })
+  return (
+    <>
+      <PageHead games={ov?.maps_played} />
+      <Verdict question="Where does their utility go, and where and when does their Operator player hold?" lines={lines} empty={a.pending ? 'Reading their rounds…' : 'No utility spot or Operator position repeats in this window.'} />
+      <TileGrid>
+        <OperatorTile />
+        <UtilityTile />
+        <SummaryTile />
+        <MapsTile />
+        <PlayersTile />
+        <HabitsTile />
+        <VetoTile />
+        <SpotsTile />
+        <MatchupTile />
+        <BriefTile />
+        <MethodTile />
+      </TileGrid>
+    </>
+  )
+}
+
+function OperatorTile() {
+  const a = useAnswers()
+  const all = a.t ? cells(a.t.layer) : []
+  const total = all.reduce((n, c) => n + c.count, 0)
+  const points = useMemo<MapPoint[]>(() => all.map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, of: total, side: c.side, label: 'Operator holder' })), [a.t]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <FeatureTile to="/operator" name="Operator" line="Who holds the Operator, where they stand and when they push." wide>
+      <Peek pending={a.pending} data={a.t && a.map ? { t: a.t, map: a.map } : undefined}>
+        {({ t, map }) => (
+          <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,220px)_1fr]">
+            <MapView className="max-w-[220px]" map={map} points={points} unit="positions" grid={t.layer.grid} bare mode="heat" />
+            <div className="space-y-1">
+              <div className="text-label text-muted-foreground">{a.o?.main_holder ?? 'The holder'} on {mapTitle(map)}, held forward</div>
+              {t.windows.slice(0, 3).map((w) => (
+                <div key={w.start_s} className="flex items-baseline gap-2">
+                  <span className="w-16 text-muted-foreground">{w.start_s}–{w.end_s} s</span>
+                  <RateText rate={w.rate} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function UtilityTile() {
+  const a = useAnswers()
+  const layer = ok(a.util.data)
+  const points = useMemo<MapPoint[]>(() => (layer ? cells(layer).map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, side: c.side, label: 'Cast' })) : []), [layer])
+  return (
+    <FeatureTile to="/maps/utility" name="Utility" line="Where their abilities are cast from, and which come down every round." wide>
+      <Peek pending={a.pending || a.util.isPending} data={layer && a.map ? { layer, map: a.map } : undefined}>
+        {({ layer: l, map }) => (
+          <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,220px)_1fr]">
+            <MapView className="max-w-[220px]" map={map} points={points} unit="casts" grid={l.grid} bare mode="heat" />
+            <div className="space-y-1">
+              {a.lead ? (
+                <>
+                  <div className="text-label text-muted-foreground">Most repeated, on {mapTitle(map)}</div>
+                  <div className="font-medium">{title(a.lead.agent)}'s {abilityTitle(a.lead.ability).toLowerCase()}</div>
+                  <RateText rate={a.lead.rounds} />
+                </>
+              ) : <Note>No placed ability repeats on this map.</Note>}
+            </div>
+          </div>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function SummaryTile() {
+  const a = useAnswers()
+  const ov = ok(useOverview(a.team, { window: a.window }).data)
+  return (
+    <FeatureTile to="/report" name="Summary" line="Both answers and the record on one page.">
+      <Peek pending={a.pending} data={ov}>
+        {(d) => (
+          <>
+            {d.record && <div className="flex flex-wrap items-baseline gap-2"><span className="text-label text-muted-foreground">Series won</span><RateText rate={d.record} /></div>}
+            {a.o && <div className="flex flex-wrap items-baseline gap-2"><span className="text-label text-muted-foreground">Rounds won with the Operator</span><RateText rate={a.o.won_with} /></div>}
+          </>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function MapsTile() {
+  const { team, window } = Route.useSearch()
+  const q = useOverview(team, { window })
+  const ov = ok(q.data)
+  const best = ov?.maps.filter((m) => solid(m.rounds)).sort((a, b) => percent(b.rounds) - percent(a.rounds))[0]
+  return (
+    <FeatureTile to="/overview" name="Maps and buys" line="Which maps and buys win rounds.">
+      <Peek pending={q.isPending} data={ov}>
+        {(d) => (
+          <>
+            <div className="flex flex-wrap items-baseline gap-2"><span className="text-label text-muted-foreground">Maps won</span><RateText rate={sumRate(d.maps.map((m) => m.maps), 'maps')} /></div>
+            {best && <div className="flex items-center gap-2"><MapImage map={best.map} width={44} height={20} /><span>Best: {mapTitle(best.map)}</span><RateText rate={best.rounds} compact /></div>}
+          </>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function PlayersTile() {
+  const { team, window } = Route.useSearch()
+  const q = usePlayers(team, { window })
+  return (
+    <FeatureTile to="/players" name="Players" line="Who plays which agent.">
+      <Peek pending={q.isPending} data={ok(q.data)}>
+        {(p) => (
+          <div className="space-y-1">
+            {p.players.slice(0, 3).map((pl) => pl.agents[0] && (
+              <div key={pl.name} className="flex items-center gap-2">
+                <AgentIcon name={title(pl.agents[0].agent)} size={22} />
+                <span className="min-w-0 flex-1 truncate">{pl.name}</span>
+                <RateText rate={pl.agents[0].maps} compact />
+              </div>
+            ))}
+          </div>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function HabitsTile() {
+  const { team, window, map } = Route.useSearch()
+  const q = useHabits(team, { window, map })
+  return (
+    <FeatureTile to="/habits" name="Habits" line="How their play differs from the league.">
+      <Peek pending={q.isPending} data={ok(q.data)}>
+        {(h) => {
+          const rows = h.habits.filter((x) => x.key !== 'comp')
+          return (
+            <div className="flex flex-wrap items-baseline gap-2">
+              <span className="text-kpi leading-none font-semibold">{rows.filter((x) => x.repeats).length}/{rows.length}</span>
+              <span className="xn">habits repeat from game to game</span>
+            </div>
+          )
+        }}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function VetoTile() {
+  const { team, window } = Route.useSearch()
+  const q = useVeto(team, { window })
+  const ban = ok(q.data)?.maps.filter((m) => solid(m.first_bans)).sort((a, b) => b.first_bans.x - a.first_bans.x)[0]
+  return (
+    <FeatureTile to="/veto" name="Veto" line="What they ban and pick first.">
+      <Peek pending={q.isPending} data={ban}>
+        {(m) => (
+          <div className="flex items-center gap-2">
+            <MapImage map={m.map} width={44} height={20} />
+            <span>First ban {mapTitle(m.map)}</span>
+            <RateText rate={m.first_bans} compact />
+          </div>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function SpotsTile() {
+  const a = useAnswers()
+  const d = ok(a.spots.data)
+  return (
+    <FeatureTile to="/spots" name="Spots" line="Where each ability is cast from, round after round.">
+      <Peek pending={a.pending} data={d}>
+        {(s) => (
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="text-kpi leading-none font-semibold">{s.spots.filter((x) => x.habit === 'theirs').length}/{s.spots.length}</span>
+            <span className="xn">spots on {a.map ? mapTitle(a.map) : 'the map'} are their own habit</span>
+          </div>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function MatchupTile() {
+  const { opponent } = Route.useSearch()
+  return (
+    <FeatureTile to="/matchup" name="Comparison" line="Two teams side by side on one map.">
+      <Note>{opponent ? 'Open it to see both teams on the same spots.' : 'Pick the team you meet to compare the two.'}</Note>
+    </FeatureTile>
+  )
+}
+
+function BriefTile() {
+  const a = useAnswers()
+  return (
+    <FeatureTile to="/sheet" name="Brief" line="The one-page brief for the desk: edit it and print it.">
+      <Peek pending={a.pending} data={a.lead ?? a.o}>
+        {() => (
+          <ul className="space-y-1">
+            {a.lead && <li>{title(a.lead.agent)}'s {abilityTitle(a.lead.ability).toLowerCase()} <RateText rate={a.lead.rounds} compact /></li>}
+            {a.o?.main_holder && <li>{a.o.main_holder} holds the Operator <RateText rate={a.o.hold.defender} compact /></li>}
+          </ul>
+        )}
+      </Peek>
+      <span className="text-label font-medium text-brand-2">Edit and print</span>
+    </FeatureTile>
+  )
+}
+
+function MethodTile() {
+  const q = useReference()
+  return (
+    <FeatureTile to="/method" name="Method" line="How far a coach can trust these lists.">
+      <Peek pending={q.isPending} data={ok(q.data)}>
+        {(r) => (
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="text-kpi leading-none font-semibold">{r.habit_notes.filter((n) => n.repeats).length}/{r.habit_notes.length}</span>
+            <span className="xn">habit tests held</span>
+          </div>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}
