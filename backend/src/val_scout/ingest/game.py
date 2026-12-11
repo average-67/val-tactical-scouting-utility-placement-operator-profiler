@@ -102,8 +102,7 @@ class FeedReader:
 
     def feed(self, path: Path) -> None:
         for line in lines(path):
-            if not self._named(line):
-                self.state.defer(line)
+            if not self._named(line) and self.state.defer(line):
                 continue
             envelope = json.loads(line)
             at = ts(envelope["occurredAt"])

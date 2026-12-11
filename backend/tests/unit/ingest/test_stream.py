@@ -121,3 +121,31 @@ def test_lazy_state_matches_merging_every_event() -> None:
                 next((x for x in eager.get("games", []) if x["id"] == g), None) for g in "gh"
             ]
     assert (tracker.full, tracker.partial) == tuple(counts)
+
+
+def _read_state(
+    monkeypatch: pytest.MonkeyPatch, events: list[dict], separators: tuple[str, str] | None = None
+) -> FeedReader:
+    lines = [
+        json.dumps({"occurredAt": "2025-01-01T00:00:00Z", "events": [e]}, separators=separators)
+        for e in events
+    ]
+    monkeypatch.setattr("val_scout.ingest.game.lines", lambda _: iter(lines))
+    reader = FeedReader("s", {"g"})
+    reader.feed(Path("synthetic.jsonl.zst"))
+    return reader
+
+
+# the counts of lines the reader does not parse must not depend on how the JSON is written
+def test_state_counts_do_not_depend_on_the_json_formatting(monkeypatch: pytest.MonkeyPatch) -> None:
+    games = {"games": [{"id": "g"}]}
+    events = [
+        {"type": "player-pickedUp-item", "includesFullState": False, "seriesState": games},
+        {"type": "player-dropped-item", "includesFullState": True, "seriesState": games},
+        {"type": "player-dropped-item", "includesFullState": True, "seriesState": {}},  # no state
+        {"type": "player-dropped-item", "seriesState": games},  # no flag: a partial state
+        {"type": "player-dropped-item", "includesFullState": False, "seriesState": None},
+    ]
+    compact = _read_state(monkeypatch, events, (",", ":")).state
+    spaced = _read_state(monkeypatch, events).state
+    assert (compact.full, compact.partial) == (spaced.full, spaced.partial) == (1, 2)

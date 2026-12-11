@@ -70,11 +70,21 @@ class StateTracker:
             self.pending.append(incoming)
             self.partial += 1
 
-    # a line of events the reader does not parse: only its state counts
-    def defer(self, line: str) -> None:
+    # A line of events the reader does not parse: only its state counts. The flags are counted as
+    # text only when every event of the line is plainly an event with a flag and a non-empty
+    # state (compact JSON, as the feeds are); any other line is refused and parsed.
+    def defer(self, line: str) -> bool:
+        full, partial = line.count(FULL), line.count(PARTIAL)
+        events = line.count('"seriesState"')
+        if not (
+            full + partial == events == line.count('"includesFullState"')
+            and events == line.count('"seriesState":{"')
+        ):
+            return False
         self.pending.append(line)
-        self.full += line.count(FULL)
-        self.partial += line.count(PARTIAL)
+        self.full += full
+        self.partial += partial
+        return True
 
     def game(self, game_id: str) -> dict | None:
         for item in self.pending:
