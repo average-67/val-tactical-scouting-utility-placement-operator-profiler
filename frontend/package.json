@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "api": "orval",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.189",
@@ -39,6 +40,8 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@tanstack/router-plugin": "^1.169.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
