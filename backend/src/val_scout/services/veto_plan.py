@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING
 
+from val_scout.core.windows import PATCHES
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho
 from val_scout.schemas.veto import VetoOut, VetoPlanOut, VetoStep
 
@@ -46,12 +47,23 @@ def _decider(
     return min(found, key=lambda p: (-p[1].x, p[0])) if found else None
 
 
-def compose(team: VetoOut | None, opponent: VetoOut | None, *, meta: bool) -> VetoPlanOut:
-    tv, ov = verdict(team, meta=meta), verdict(opponent, meta=meta)
-    ban = VetoVerdict.habit if meta else VetoVerdict.history
+def _ban(*, meta: bool) -> VetoVerdict:
+    return VetoVerdict.habit if meta else VetoVerdict.history
+
+
+# each team's habit or history is decided by the window its own answer was read in
+def compose(
+    team: VetoOut | None,
+    opponent: VetoOut | None,
+    *,
+    team_window: str,
+    opponent_window: str,
+) -> VetoPlanOut:
+    tm, om = team_window.startswith(PATCHES), opponent_window.startswith(PATCHES)
+    tv, ov = verdict(team, meta=tm), verdict(opponent, meta=om)
     wanted = [
-        (VetoWho.team, VetoAction.ban, team, tv, ban),
-        (VetoWho.opponent, VetoAction.ban, opponent, ov, ban),
+        (VetoWho.team, VetoAction.ban, team, tv, _ban(meta=tm)),
+        (VetoWho.opponent, VetoAction.ban, opponent, ov, _ban(meta=om)),
         (VetoWho.team, VetoAction.pick, team, tv, VetoVerdict.history),
         (VetoWho.opponent, VetoAction.pick, opponent, ov, VetoVerdict.history),
     ]
@@ -81,4 +93,10 @@ def compose(team: VetoOut | None, opponent: VetoOut | None, *, meta: bool) -> Ve
                 verdict=VetoVerdict.history,
             )
         )
-    return VetoPlanOut(team_verdict=tv, opponent_verdict=ov, order=order)
+    return VetoPlanOut(
+        team_verdict=tv,
+        opponent_verdict=ov,
+        team_window=team_window,
+        opponent_window=opponent_window,
+        order=order,
+    )

@@ -91,6 +91,11 @@ class VetoPlanOut(Out):
         "ban reached 2 series; no_data: no stored veto, no step for that team."
     )
     opponent_verdict: VetoVerdict = Field(description="As `team_verdict`, for the opponent.")
+    team_window: str = Field(
+        description="The window the team's veto was read in: its own meta window, else its latest "
+        "season, or the `window` asked for. Every x/n of its steps is of that window."
+    )
+    opponent_window: str = Field(description="As `team_window`, for the opponent.")
     order: list[VetoStep] = Field(
         description="Best-of-three order with `team` banning first: its ban, the opponent's ban, "
         "its pick, the opponent's pick, then the likely decider. Sides and the forced second "

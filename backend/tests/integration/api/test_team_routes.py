@@ -5,10 +5,12 @@ import duckdb
 import pytest
 
 from support.client import client_of
+from val_scout.core.evidence import Rate
 from val_scout.core.settings import BACKEND
-from val_scout.schemas.enums import Feature, HabitKey
+from val_scout.schemas.enums import Feature, HabitKey, Unit
 from val_scout.schemas.matchup import MatchupOut
 from val_scout.schemas.overview import OverviewOut
+from val_scout.schemas.veto import VetoMap, VetoOut
 from val_scout.services import sheet as sheet_service
 
 if TYPE_CHECKING:
@@ -202,5 +204,52 @@ def test_outline_names_its_places(local: TestClient) -> None:
 def test_veto_plan_without_stored_vetoes_says_no_data(local: TestClient) -> None:
     r = local.get(f"{T}/veto/plan", params={"opponent": "beta", "window": "cup"})
     assert r.status_code == 200
-    assert r.json() == {"team_verdict": "no_data", "opponent_verdict": "no_data", "order": []}
+    assert r.json() == {
+        "team_verdict": "no_data",
+        "opponent_verdict": "no_data",
+        "team_window": "cup",
+        "opponent_window": "cup",
+        "order": [],
+    }
     assert local.get(f"{T}/veto/plan").status_code == 422
+
+
+# no window: each team is read in its own meta window, so two teams with different meta keys both
+# get steps; an explicit window reads both in that one
+def test_veto_plan_reads_each_team_in_its_own_meta_window(app_db: Path, tmp_path: Path) -> None:
+    copy = tmp_path / "app.duckdb"
+    shutil.copy(app_db, copy)
+
+    def veto(first: str) -> str:
+        r = Rate(x=2, n=3, unit=Unit.series)
+        m = VetoMap(map=first, bans=r, picks=r, first_bans=r, decider=r)
+        return VetoOut(maps=[m], after=[], usual=[], thin=True).model_dump_json()
+
+    con = duckdb.connect(str(copy))
+    for team, window, first in (
+        ("alpha", "patches-1.00-1.00", "bind"),
+        ("beta", "patches-2.00-2.00", "haven"),
+    ):
+        con.execute("INSERT INTO catalog_windows VALUES (?, ?, 4)", [team, window])
+        con.execute(
+            "INSERT INTO answers VALUES ('veto', ?, ?, '', '', ?)", [team, window, veto(first)]
+        )
+    con.close()
+    out = client_of(copy).get(f"{T}/veto/plan", params={"opponent": "beta"}).json()
+    assert (out["team_window"], out["opponent_window"]) == (
+        "patches-1.00-1.00",
+        "patches-2.00-2.00",
+    )
+    assert [(s["who"], s["map"]) for s in out["order"][:2]] == [
+        ("team", "bind"),
+        ("opponent", "haven"),
+    ]
+    same = (
+        client_of(copy).get(f"{T}/veto/plan", params={"opponent": "beta", "window": "cup"}).json()
+    )
+    assert (same["team_window"], same["opponent_window"]) == ("cup", "cup")
+
+
+def test_veto_plan_unknown_team_repeated_as_opponent_is_404(local: TestClient) -> None:
+    r = local.get("/api/teams/nobody/veto/plan", params={"opponent": "nobody"})
+    assert (r.status_code, r.json()["code"]) == (404, "team_not_found")

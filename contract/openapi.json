@@ -1931,6 +1931,11 @@
             "$ref": "#/components/schemas/VetoVerdict",
             "description": "As `team_verdict`, for the opponent."
           },
+          "opponent_window": {
+            "description": "As `team_window`, for the opponent.",
+            "title": "Opponent Window",
+            "type": "string"
+          },
           "order": {
             "description": "Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the likely decider. Sides and the forced second bans are not scored. Empty when neither team has enough vetoes.",
             "items": {
@@ -1942,11 +1947,18 @@
           "team_verdict": {
             "$ref": "#/components/schemas/VetoVerdict",
             "description": "Follows the first-ban step: habit (meta window) or history; too_few: no first ban reached 2 series; no_data: no stored veto, no step for that team."
+          },
+          "team_window": {
+            "description": "The window the team's veto was read in: its own meta window, else its latest season, or the `window` asked for. Every x/n of its steps is of that window.",
+            "title": "Team Window",
+            "type": "string"
           }
         },
         "required": [
           "team_verdict",
           "opponent_verdict",
+          "team_window",
+          "opponent_window",
           "order"
         ],
         "title": "VetoPlanOut",
@@ -4638,7 +4650,7 @@
     },
     "/api/teams/{team}/veto/plan": {
       "get": {
-        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, x/n series): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step for it. Opponent required; the team banning first is `team`.",
+        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, x/n series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step for it. Opponent required; the team banning first is `team`.",
         "operationId": "veto_plan",
         "parameters": [
           {
