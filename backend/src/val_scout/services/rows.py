@@ -148,9 +148,13 @@ def last_plan(conn: Connection) -> dict[str, LastRanges]:
     oldest = datetime.min.replace(tzinfo=UTC)
     out = {}
     for team, mine in sorted(found.items()):
+        # a series starts at its earliest known map start; undated ones count only when none is
         began: dict[str, datetime] = {}
         for _, series, _, _, _, started in mine:
-            began[series] = min(began.get(series, started or oldest), started or oldest)
+            if started is not None:
+                began[series] = min(began.get(series, started), started)
+        for _, series, _, _, _, _ in mine:
+            began.setdefault(series, oldest)
         mine.sort(key=lambda r: (began[r[1]], r[1], r[2] if r[2] is not None else 0, r[0]))
         games = [
             LastGame(g, (m, event or "", season_of(event, started)))

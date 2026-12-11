@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 CACHES = (keep.windows, keep.team_games, keep.team_rosters, rows.range_plan, rows.last_plan)
 
 
-def _league(tmp_path: Path):  # noqa: ANN202
+def _league(tmp_path: Path, maps: int = 14, *, same_map: bool = False):  # noqa: ANN202
     # 14 maps over lotus and bind, two per series, one series a day; the listing order is not the
     # time order, so the window must sort by the series date
     game_rows = [
@@ -27,12 +27,12 @@ def _league(tmp_path: Path):  # noqa: ANN202
             "game_number": i % 2 + 1,
             "team_id": "1",
             "team_name": "T",
-            "map": ("lotus", "bind")[i % 2],
+            "map": "lotus" if same_map else ("lotus", "bind")[i % 2],
             "event": "Cup A",
             "patch": "1.0",
             "started_at": datetime(2025, 6, 1, tzinfo=UTC) + timedelta(days=i // 2),
         }
-        for i in range(14)
+        for i in range(maps)
     ]
     game_rows.reverse()
     return build_db.write(tmp_path / "build.duckdb", {"game_team": game_rows})
@@ -80,3 +80,23 @@ def test_filters_list_the_last_windows(tmp_path: Path) -> None:
     assert kinds["last-10"] == "last"
     assert "last-20" not in kinds
     assert not {u["value"] for u in body["unavailable"]} & set(kinds)
+
+
+def test_a_cut_the_remainder_rule_blocks_is_listed_as_unavailable(tmp_path: Path) -> None:
+    # 11 maps of one unit: last-10 would leave one map of all outside it
+    engine = _league(tmp_path, maps=11, same_map=True)
+    try:
+        with engine.connect() as c:
+            groups = defaultdict(lambda: defaultdict(list))
+            for k in keep.windows(c):
+                groups[k.team][k.window].append(k.map)
+            groups = {
+                t: sorted((w, sorted(set(m))) for w, m in ws.items()) for t, ws in groups.items()
+            }
+            found = answers.filters(c, groups)
+    finally:
+        engine.dispose()
+        _clear()
+    body = next(r["payload"] for r in found if not r.get("map"))
+    assert {"value": "last-10", "games": 10, "kind": "last"} in body["unavailable"]
+    assert "last-5" in {w["value"] for w in body["windows"]}
