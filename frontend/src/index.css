@@ -213,3 +213,21 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Print (the Brief): light page, dark text, no chrome, one map per A4 page. */
+@page { size: A4; margin: 12mm; }
+@media print {
+  :root, [data-game] {
+    --background: white; --foreground: black; --card: white; --card-foreground: black;
+    --muted-foreground: #333; --faint: #555; --border: #bbb; --track: #e4e4e4;
+    --secondary: #eee; --accent-tint: #f3f3f3; --primary-foreground: white;
+  }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body { background: white; color: black; }
+  .game-stripe, canvas, select, nav, button, .no-print { display: none !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  .reveal > *, .bar-fill, .icon-pop { animation: none !important; }
+  .brief-map { break-before: page; break-inside: avoid; }
+  .brief-map:first-of-type { break-before: auto; }
+  section { box-shadow: none !important; }
+}
