@@ -3,9 +3,11 @@ import { useHabits } from '@/api/generated'
 import type { Habit, HabitKey, HabitsOut } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { MapSelect } from '@/components/scout/pickers'
+import { BarList, Block, Grid2, KpiStrip, Note, RoleIcon, SideDot, useTop, Verdict } from '@/components/scout/dash'
+import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
-import { Section } from '@/components/scout/section'
 import { PageHead, Status } from '@/components/scout/shell'
+import { Kpi } from '@/components/scout/viz'
 import { LABEL } from '@/lib/habits'
 import { solid } from '@/lib/rate'
 
@@ -20,6 +22,16 @@ const HELP: Record<HabitKey, string> = {
   pistol: 'First round of each half',
   comp: 'The five agents they field most on this map',
 }
+const SHORT: Record<HabitKey, string> = {
+  pace: 'Early first kill',
+  trade: 'Deaths traded',
+  operator: 'Operator rounds',
+  post_plant: 'Post-plant won',
+  spacing: 'Spread at plant',
+  pistol: 'Pistol won',
+  comp: 'Top comp',
+}
+
 // more / fewer reads for the verdict sentence, per habit
 const MORE: Record<HabitKey, [string, string]> = {
   pace: ['Plays faster than the league', 'Plays slower than the league'],
@@ -57,28 +69,75 @@ function Body({ h }: { h: HabitsOut }) {
   const comp = h.habits.find((x) => x.key === 'comp')
   const rows = h.habits.filter((x) => x.key !== 'comp')
   const plan = rows.filter((x) => gap(x) !== 0 && x.repeats)
+  const lines: Line[] = plan.slice(0, 3).map((x) => ({
+    lead: `${MORE[x.key][gap(x) === 1 ? 0 : 1]}${x.side ? ` on ${x.side === 'attacker' ? 'attack' : 'defence'}` : ''}.`,
+    rest: (
+      <>
+        <RateText rate={x.rate} /> against <RateText rate={x.league} /> for the league.
+      </>
+    ),
+  }))
+  const kpi = (['pace', 'trade', 'post_plant', 'pistol'] as HabitKey[]).flatMap((k) => rows.find((x) => x.key === k && x.side !== 'defender') ?? [])
+  const all = useTop(rows, 10)
+  const name = (x: Habit) => `${LABEL[x.key]}${x.side ? `, ${x.side === 'attacker' ? 'attack' : 'defence'}` : ''}`
+  const lead = comp?.comp?.[0]
   return (
     <>
-      <Section title="Plan for" sub="Clearly different from the league, seen in 3 or more maps, and a kind of habit that carried to later games">
-        {plan.length === 0 ? (
-          <p className="text-muted-foreground">Nothing stands out from the league in this window.</p>
-        ) : (
-          <ol className="border-t border-border">
-            {plan.map((x) => (
-              <li key={`${x.key}${x.side}`} className="border-b border-border py-2.5 text-muted-foreground">
-                <b className="mr-1.5 font-semibold text-foreground">
-                  {MORE[x.key][gap(x) === 1 ? 0 : 1]}
-                  {x.side && ` on ${x.side === 'attacker' ? 'attack' : 'defence'}`}.
-                </b>
-                <RateText rate={x.rate} /> against <RateText rate={x.league} /> for the league.
-              </li>
-            ))}
-          </ol>
-        )}
-      </Section>
-
-      <Section title="Every habit against the league" sub="The league is every other team in the same window and map">
-        <table className="w-full border-collapse">
+      <Verdict
+        question="How do they play differently from the league?"
+        lines={lines}
+        empty="Nothing stands out from the league in this window: no habit is clearly apart, seen in 3 or more maps and carried to later games."
+        image={lead && <AgentIcon name={lead} size={150} className="rounded-none bg-transparent" />}
+      />
+      <KpiStrip>
+        {kpi.map((x) => (
+          <Kpi key={`${x.key}${x.side}`} label={name(x)} rate={x.rate} league={x.league} />
+        ))}
+      </KpiStrip>
+      <Grid2>
+        <Block title="Where do they differ from the league?" sub="Each habit as a share of its rounds; the tick marks the league (every other team, same window and map)">
+          <BarList
+            items={rows.map((x) => ({ key: `${x.key}${x.side}`, label: SHORT[x.key], icon: x.side ? <SideDot side={x.side} /> : undefined, rate: x.rate, ref: x.league, hint: `${HELP[x.key]} · ` }))}
+          />
+        </Block>
+        <div className="space-y-6">
+          <Block title="Which agents do they field here?" sub={comp?.comp ? LABEL.comp : 'Choose a map to see its top comp'}>
+            {comp?.comp ? (
+              <>
+                <ul className="flex flex-wrap gap-3">
+                  {comp.comp.map((a) => (
+                    <li key={a} className="flex flex-col items-center gap-1">
+                      <AgentIcon name={a} size={56} />
+                      <span className="flex items-center gap-1 text-label text-muted-foreground">
+                        <RoleIcon agent={a} size={14} />
+                        {a.replace(/^./, (c) => c.toUpperCase())}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-muted-foreground">
+                  Played in <RateText rate={comp.rate} />
+                </p>
+              </>
+            ) : (
+              <Note>Pick a map above: a comp is only defined on one map.</Note>
+            )}
+          </Block>
+          <Block title="Which habits carry to later games?" sub="Tested on every team in the league: does the habit in early games predict the same habit later?">
+            <ul className="space-y-1.5">
+              {rows.map((x) => (
+                <li key={`${x.key}${x.side}`} className="flex items-center justify-between gap-3">
+                  <span className="truncate text-muted-foreground">{name(x)}</span>
+                  <span className={x.repeats ? 'font-medium' : 'text-faint'}>{x.repeats ? 'Yes, tested' : 'History only'}</span>
+                </li>
+              ))}
+            </ul>
+          </Block>
+        </div>
+      </Grid2>
+      <section className="mt-6 overflow-x-auto rounded-lg border border-border bg-card p-5">
+        <h2 className="text-section font-semibold">Every habit against the league</h2>
+        <table className="mt-3 w-full min-w-[640px] border-collapse">
           <thead>
             <tr className="border-b border-border text-left text-label text-muted-foreground">
               <th className="py-1.5 font-medium">Habit</th>
@@ -90,47 +149,29 @@ function Body({ h }: { h: HabitsOut }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((x) => (
-              <tr key={`${x.key}${x.side}`} className="h-9 border-b border-border row-live">
+            {all.rows.map((x) => (
+              <tr key={`${x.key}${x.side}`} className="row-live h-9 border-b border-border">
                 <td title={HELP[x.key]}>{LABEL[x.key]}</td>
                 <td>
                   {x.side ? (
                     <span className="flex items-center gap-2 text-muted-foreground">
-                      <span className={`size-2 rounded-full ${x.side === 'attacker' ? 'bg-side-1' : 'bg-side-2'}`} />
+                      <SideDot side={x.side} />
                       {x.side === 'attacker' ? 'Attack' : 'Defence'}
                     </span>
                   ) : (
                     <span className="text-faint">Both</span>
                   )}
                 </td>
-                <td className="text-right">
-                  <RateText rate={x.rate} />
-                </td>
-                <td className="text-right">
-                  <RateText rate={x.league} />
-                </td>
-                <td className="text-right">
-                  <RateText rate={x.seen} compact />
-                </td>
+                <td className="text-right"><RateText rate={x.rate} /></td>
+                <td className="text-right"><RateText rate={x.league} /></td>
+                <td className="text-right"><RateText rate={x.seen} compact /></td>
                 <td className="pl-6 text-muted-foreground">{x.repeats ? 'Yes, tested' : 'History only'}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      </Section>
-
-      {comp?.comp && (
-        <Section title="Top comp on this map" sub={LABEL.comp}>
-          <div className="flex items-center gap-3">
-            {comp.comp.map((a) => (
-              <AgentIcon key={a} name={a} size={40} />
-            ))}
-            <span className="text-muted-foreground">
-              Played in <RateText rate={comp.rate} />
-            </span>
-          </div>
-        </Section>
-      )}
+        {all.toggle}
+      </section>
     </>
   )
 }

@@ -165,7 +165,7 @@ export function BarList({ items, hl, onHover, refName = 'league' }: { items: Bar
             key={it.key}
             onMouseEnter={() => onHover?.(it.key)}
             onMouseLeave={() => onHover?.(undefined)}
-            className={cn('grid grid-cols-[minmax(0,9.5rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]', hl === it.key && 'bg-accent-tint')}
+            className={cn('grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]', hl === it.key && 'bg-accent-tint')}
             title={tip}
           >
             <span className="flex min-w-0 items-center gap-2">
