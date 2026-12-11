@@ -8,6 +8,7 @@ import { type MapPoint, MapView } from '@/components/scout/map-view'
 import { OpponentSelect } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { type Meta, Cover, Paper, Plan, ReportActions, Tendencies, type Tendency, Topic, useReportMeta } from '@/components/scout/report'
+import { Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
 import { PageHead, Status } from '@/components/scout/shell'
 import { mapTitle } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
@@ -35,7 +36,7 @@ function Brief() {
       {!opponent && <p className="mt-10 text-muted-foreground">Choose our team to build the scouting brief for each map of the series.</p>}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? (q.data.data as { code: string }).code : undefined} />}
       {s && s.maps.length === 0 && <p className="mt-10 text-muted-foreground">No map in the predicted pool.</p>}
-      {s && s.maps.length > 0 && <Sheet maps={s.maps} meta={meta} />}
+      {s && s.maps.length > 0 && opponent && <Sheet maps={s.maps} meta={meta} team={team} opponent={opponent} window={window} />}
     </>
   )
 }
@@ -53,7 +54,7 @@ const point = (s: Spot, i: number): MapPoint => ({
   badge: i + 1,
 })
 
-function Sheet({ maps, meta }: { maps: SheetMap[]; meta: Meta }) {
+function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta: Meta; team: string; opponent: string; window?: string }) {
   const rounds = sumRate(
     maps.flatMap((m) => (m.operator.hold ? [m.operator.hold] : [])),
     'rounds',
@@ -76,142 +77,123 @@ function Sheet({ maps, meta }: { maps: SheetMap[]; meta: Meta }) {
     items.push({
       icon: <MapImage map={likelyBan.map} width={24} height={24} />,
       lead: `They are likeliest to ban ${mapTitle(likelyBan.map)}.`,
-      rest: (
-        <>
-          Banned in <RateText rate={likelyBan.veto!.bans} />.
-        </>
-      ),
+      rest: 'Banned in',
+      evidence: <RateText rate={likelyBan.veto!.bans} />,
     })
   if (top)
     items.push({
       icon: <AbilityIcon ability={top.ability} size={24} />,
       lead: `${title(top.agent)} sets up ${abilityTitle(top.ability)} on ${mapTitle(top.map)} before 20 s.`,
-      rest: (
-        <>
-          On {top.side === 'attacker' ? 'attack' : 'defence'} in <RateText rate={top.rounds} />.
-        </>
-      ),
+      rest: `On ${top.side === 'attacker' ? 'attack' : 'defence'} in`,
+      evidence: <RateText rate={top.rounds} />,
     })
   if (operators[0]) {
     const m = operators[0]
     items.push({
       icon: <img src="/val/operator.webp" alt="Operator" className="h-5 w-auto" />,
       lead: `${m.operator.main_holder ?? 'A player'} holds the Operator on ${mapTitle(m.map)}.`,
-      rest: (
-        <>
-          Held at the end of the buy phase in <RateText rate={m.operator.hold!} />.
-        </>
-      ),
+      rest: 'Held at the end of the buy phase in',
+      evidence: <RateText rate={m.operator.hold!} />,
     })
   }
   if (bestPlant)
     items.push({
       icon: <MapImage map={bestPlant.map} width={24} height={24} />,
       lead: `Best post-plant record on ${mapTitle(bestPlant.map)}.`,
-      rest: (
-        <>
-          Rounds won after the plant: <RateText rate={bestPlant.post_plant} />.
-        </>
-      ),
+      rest: 'Rounds won after the plant:',
+      evidence: <RateText rate={bestPlant.post_plant} />,
     })
   if (hit)
     items.push({
       icon: <AbilityIcon ability={hit.ability} size={24} />,
       lead: `Their ${abilityTitle(hit.ability)} on ${mapTitle(hit.map)} is a spot our casts reach.`,
-      rest: (
-        <>
-          They cast it there in <RateText rate={hit.hit} />.
-        </>
-      ),
+      rest: 'They cast it there in',
+      evidence: <RateText rate={hit.hit} />,
     })
   else if (bestPistol)
     items.push({
       icon: <MapImage map={bestPistol.map} width={24} height={24} />,
       lead: `Pistol rounds go their way on ${mapTitle(bestPistol.map)}.`,
-      rest: (
-        <>
-          Won: <RateText rate={bestPistol.pistol} />.
-        </>
-      ),
+      rest: 'Won:',
+      evidence: <RateText rate={bestPistol.pistol} />,
     })
 
-  return (
-    <Paper meta={meta} credit={CREDIT}>
-      <Cover
-        kicker="Pre-match scouting brief · VALORANT"
-        team={meta.team}
-        forTeam={meta.opponent}
-        hero={top ? <img src={`/val/portrait/${top.agent}.webp`} alt="" /> : undefined}
-        facts={[
-          { label: 'Window', value: meta.window },
-          { label: 'Maps in the pool', value: maps.length },
-          { label: 'Rounds analysed', value: rounds.n },
-          { label: 'Generated', value: meta.date },
-        ]}
-      >
-        <Tendencies items={items} />
-        <Plan
-          cols={[
-            {
-              title: 'Veto',
-              sub: 'Share of their vetoed series: ban, pick',
-              children: (
-                <ul>
-                  {maps.map((m) => (
-                    <li key={m.map}>
-                      <MapImage map={m.map} width={32} height={24} />
-                      <span>{mapTitle(m.map)}</span>
-                      {m.veto && !m.veto.bans.hidden ? <RateText rate={m.veto.bans} compact /> : <span className="text-faint">—</span>}
-                    </li>
-                  ))}
-                </ul>
-              ),
-            },
-            {
-              title: 'Where utility goes',
-              sub: 'Setups before 20 s, rounds of the agent',
-              children: (
-                <ul>
-                  {setups.slice(0, 5).map((d) => (
-                    <li key={`${d.map}${d.cell}${d.ability}`}>
-                      <AbilityIcon ability={d.ability} size={22} />
-                      <span className="flex flex-col leading-tight">
-                        <span className="truncate">{abilityTitle(d.ability)}</span>
-                        <span className="text-caption text-faint">
-                          {mapTitle(d.map)} · {d.side === 'attacker' ? 'attack' : 'defence'}
-                        </span>
-                      </span>
-                      <RateText rate={d.rounds} compact />
-                    </li>
-                  ))}
-                </ul>
-              ),
-            },
-            {
-              title: 'Operator',
-              sub: 'Held at the end of the buy phase',
-              children: (
-                <ul>
-                  {operators.slice(0, 5).map((m) => (
-                    <li key={m.map}>
-                      <MapImage map={m.map} width={32} height={24} />
-                      <span>
-                        {mapTitle(m.map)} <span className="text-faint">{m.operator.main_holder}</span>
-                      </span>
-                      <RateText rate={m.operator.hold!} compact />
-                    </li>
-                  ))}
-                  {operators.length === 0 && <li className="text-faint">No Operator hold with a sample behind it.</li>}
-                </ul>
-              ),
-            },
-          ]}
-        />
+  const sections: SectionDef[] = [
+    { id: 'tendencies', title: 'Key tendencies', group: 'cover', render: () => <Tendencies items={items} /> },
+    {
+      id: 'plan',
+      title: 'The plan',
+      group: 'cover',
+      render: () => (
+            <Plan
+              cols={[
+                {
+                  title: 'Veto',
+                  sub: 'Share of their vetoed series: ban, pick',
+                  children: (
+                    <ul>
+                      {maps.map((m) => (
+                        <Kept key={m.map} k={`veto:${m.map}`}>
+                          <MapImage map={m.map} width={32} height={24} />
+                          <span>{mapTitle(m.map)}</span>
+                          {m.veto && !m.veto.bans.hidden ? <RateText rate={m.veto.bans} compact /> : <span className="text-faint">—</span>}
+                        </Kept>
+                      ))}
+                    </ul>
+                  ),
+                },
+                {
+                  title: 'Where utility goes',
+                  sub: 'Setups before 20 s, rounds of the agent',
+                  children: (
+                    <ul>
+                      {setups.slice(0, 5).map((d) => (
+                        <Kept key={`${d.map}${d.cell}${d.ability}`} k={`${d.map}:${d.cell}:${d.ability}`}>
+                          <AbilityIcon ability={d.ability} size={22} />
+                          <span className="flex flex-col leading-tight">
+                            <span className="truncate">{abilityTitle(d.ability)}</span>
+                            <span className="text-caption text-faint">
+                              {mapTitle(d.map)} · {d.side === 'attacker' ? 'attack' : 'defence'}
+                            </span>
+                          </span>
+                          <RateText rate={d.rounds} compact />
+                        </Kept>
+                      ))}
+                    </ul>
+                  ),
+                },
+                {
+                  title: 'Operator',
+                  sub: 'Held at the end of the buy phase',
+                  children: (
+                    <ul>
+                      {operators.slice(0, 5).map((m) => (
+                        <Kept key={m.map} k={`op:${m.map}`}>
+                          <MapImage map={m.map} width={32} height={24} />
+                          <span>
+                            {mapTitle(m.map)} <span className="text-faint">{m.operator.main_holder}</span>
+                          </span>
+                          <RateText rate={m.operator.hold!} compact />
+                        </Kept>
+                      ))}
+                      {operators.length === 0 && <li className="text-faint">No Operator hold with a sample behind it.</li>}
+                    </ul>
+                  ),
+                },
+              ]}
+            />
+      ),
+    },
+    {
+      id: 'comps',
+      title: 'Top composition by map',
+      group: 'cover',
+      render: () => (
         <div className="rp-block">
-          <h2 className="rp-h2">Their top composition by map</h2>
+          <Ed k="title" text="Their top composition by map" as="h2" className="rp-h2" />
           <ul className="rp-comps">
             {maps.map((m) => (
-              <li key={m.map}>
+              <Kept key={m.map} k={m.map}>
                 <MapImage map={m.map} width={32} height={24} />
                 <span>{mapTitle(m.map)}</span>
                 <span className="flex gap-1">
@@ -219,16 +201,45 @@ function Sheet({ maps, meta }: { maps: SheetMap[]; meta: Meta }) {
                     <AgentIcon key={a} name={title(a)} size={22} />
                   ))}
                 </span>
-              </li>
+              </Kept>
             ))}
           </ul>
         </div>
-      </Cover>
+      ),
+    },
+    ...maps.map((m): SectionDef => ({ id: `map:${m.map}`, title: mapTitle(m.map), group: 'later', render: () => <MapTopic m={m} /> })),
+  ]
+  const agents = [...new Set([...maps.flatMap((m) => m.comp), ...maps.flatMap((m) => m.defaults.map((d) => d.agent))])].map(title).sort()
 
-      {maps.map((m) => (
-        <MapTopic key={m.map} m={m} />
-      ))}
-    </Paper>
+  return (
+    <ReportEditor
+      game="val"
+      team={team}
+      opponent={opponent}
+      window={window}
+      sections={sections}
+      pool={agents.map((name) => ({ name, icon: <AgentIcon name={name} size={20} /> }))}
+      poolLabel="agents"
+      maps={maps.map((m) => ({ id: m.map, label: mapTitle(m.map), node: <MapImage map={m.map} kind="map" width={280} height={280} /> }))}
+    >
+      <Paper meta={meta} credit={CREDIT}>
+        <Cover
+          kicker="Pre-match scouting brief · VALORANT"
+          team={meta.team}
+          forTeam={meta.opponent}
+          hero={top ? <img src={`/val/portrait/${top.agent}.webp`} alt="" /> : undefined}
+          facts={[
+            { label: 'Window', value: meta.window },
+            { label: 'Maps in the pool', value: maps.length },
+            { label: 'Rounds analysed', value: rounds.n },
+            { label: 'Generated', value: meta.date },
+          ]}
+        >
+          <Sections group="cover" />
+        </Cover>
+        <Sections group="later" />
+      </Paper>
+    </ReportEditor>
   )
 }
 
@@ -253,7 +264,7 @@ function MapTopic({ m }: { m: SheetMap }) {
   return (
     <Topic page title={mapTitle(m.map)} sub="Share of rounds, series or maps with x/n; history only means it did not repeat in later games">
       <div>
-        <h3>Veto, pistols and post-plant</h3>
+        <Ed k="h-veto" text="Veto, pistols and post-plant" as="h3" />
         <BarList
           refName="none"
           items={[
@@ -288,7 +299,7 @@ function MapTopic({ m }: { m: SheetMap }) {
           ]}
         />
         <p className="mt-1 text-caption text-faint">{m.veto ? 'Veto: series of their vetoes.' : 'Fewer than 2 vetoed series: no veto shares.'} Pistol and post-plant: rounds.</p>
-        <h3>Top composition</h3>
+        <Ed k="h-comp" text="Top composition" as="h3" />
         <div className="flex items-center gap-1.5">
           {m.comp.length === 0 ? '—' : m.comp.map((a) => <AgentIcon key={a} name={title(a)} size={32} />)}
           <span className="ml-2 text-caption text-faint">{chip('comp')}</span>
@@ -310,29 +321,29 @@ function MapTopic({ m }: { m: SheetMap }) {
           </p>
         </div>
         <div>
-          <h3>Setups before 20 s, rounds of the agent</h3>
+          <Ed k="h-setups" text="Setups before 20 s, rounds of the agent" as="h3" />
           <ul>
             {m.defaults.map((s, i) => (
-              <li key={`${s.cell}${s.ability}${s.side}`} className="rp-row">
+              <Kept key={`${s.cell}${s.ability}${s.side}`} k={`set:${s.cell}:${s.ability}:${s.side}`} className="rp-row">
                 <span className="rp-badge">{i + 1}</span>
                 <SideDot side={s.side} />
                 <AgentIcon name={title(s.agent)} size={22} />
                 <AbilityIcon ability={s.ability} size={22} />
                 <span className="flex-1">{abilityTitle(s.ability)}</span>
                 <RateText rate={s.rounds} compact />
-              </li>
+              </Kept>
             ))}
             {m.defaults.length === 0 && <li className="rp-row text-muted-foreground">No repeated setup.</li>}
           </ul>
-          <h3>Their defence spots and our casts near them</h3>
+          <Ed k="h-hits" text="Their defence spots and our casts near them" as="h3" />
           <ul>
             {hits.map((c, i) => (
-              <li key={`${c.spot_cell}${c.ability}`} className="rp-row flex-wrap">
+              <Kept key={`${c.spot_cell}${c.ability}`} k={`hit:${c.spot_cell}:${c.ability}`} className="rp-row flex-wrap">
                 <span className="rp-badge">{m.defaults.length + i + 1}</span>
                 <AbilityIcon ability={c.ability} size={22} />
                 <span>{abilityTitle(c.ability)}</span> <RateText rate={c.hit} compact />
                 <span className="ml-auto text-muted-foreground">our casts near: {c.near.map((n) => `${abilityTitle(n.ability)} ${n.count.x}/${n.count.n}`).join(', ')}</span>
-              </li>
+              </Kept>
             ))}
             {hits.length === 0 && <li className="rp-row text-muted-foreground">No cast of ours near their usual spots.</li>}
           </ul>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
+import { Ed, EditToggle, Kept, useKept } from './report-editor'
 
 /** Same file in both apps: the scouting brief's paper, cover, plan and topic pieces. Game parts live in the route. */
 
@@ -29,9 +30,11 @@ export function ReportActions({ pdf }: { pdf: string }) {
       <button type="button" onClick={() => globalThis.print()} className="rounded-md bg-primary px-3 py-1 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring">
         Print / Save as PDF
       </button>
+      <EditToggle />
       <a href={pdf} target="_blank" rel="noreferrer" className="rounded-md border border-input px-3 py-1 text-label text-foreground row-live focus-visible:outline-2 focus-visible:outline-ring">
         Download server PDF
       </a>
+      <span className="text-label text-faint">The server PDF is the unedited data version; Print keeps your edits.</span>
     </div>
   )
 }
@@ -71,8 +74,8 @@ export function Cover({ kicker, team, forTeam, facts, hero, children }: { kicker
             {hero}
           </div>
         )}
-        <p className="rp-kicker">{kicker}</p>
-        <h1 className="rp-title">{team}</h1>
+        <Ed k="kicker" text={kicker} as="p" className="rp-kicker" />
+        <Ed k="title" text={team} as="h1" className="rp-title" />
         <p className="rp-for">
           Scouted for <strong>{forTeam}</strong>
         </p>
@@ -90,25 +93,32 @@ export function Cover({ kicker, team, forTeam, facts, hero, children }: { kicker
   )
 }
 
-export type Tendency = { icon?: ReactNode; lead: string; rest: ReactNode }
+/** `rest` is the sentence around the evidence; `evidence` holds the x/n figures, which stay data. */
+export type Tendency = { icon?: ReactNode; lead: string; rest: string; evidence: ReactNode }
 
 /** The 3 to 5 habits, each a sentence with its sample. */
 export function Tendencies({ items }: { items: Tendency[] }) {
+  const { off } = useKept()
+  const shown = items.slice(0, 5)
+  const live = shown.filter((t) => !off(t.lead))
   return (
     <div className="rp-block">
-      <h2 className="rp-h2">Key tendencies</h2>
+      <Ed k="title" text="Key tendencies" as="h2" className="rp-h2" />
       {items.length === 0 ? (
-        <p className="text-muted-foreground">No habit stands out in this window: the picks and bans are spread out.</p>
+        <Ed k="none" text="No habit stands out in this window: the picks and bans are spread out." as="p" className="text-muted-foreground" />
       ) : (
         <ol className="rp-tend">
-          {items.slice(0, 5).map((t, i) => (
-            <li key={t.lead}>
-              <span className="rp-num">{i + 1}</span>
+          {shown.map((t) => (
+            <Kept key={t.lead} k={t.lead}>
+              <span className="rp-num">{live.includes(t) ? live.indexOf(t) + 1 : '–'}</span>
               <span className="rp-ico">{t.icon}</span>
               <span>
-                <strong>{t.lead}</strong> <span className="text-muted-foreground">{t.rest}</span>
+                <Ed k={`${t.lead}:lead`} text={t.lead} as="strong" />{' '}
+                <span className="text-muted-foreground">
+                  <Ed k={`${t.lead}:rest`} text={t.rest} /> {t.evidence}
+                </span>
               </span>
-            </li>
+            </Kept>
           ))}
         </ol>
       )}
@@ -118,16 +128,18 @@ export function Tendencies({ items }: { items: Tendency[] }) {
 
 /** The plan: columns of short answers to what to do about it. */
 export function Plan({ cols }: { cols: { title: string; sub: string; children: ReactNode }[] }) {
+  const { editing, off } = useKept()
+  const count = cols.filter((c) => editing || !off(`col:${c.title}`)).length
   return (
     <div className="rp-block">
-      <h2 className="rp-h2">The plan</h2>
-      <div className="rp-plan" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
+      <Ed k="title" text="The plan" as="h2" className="rp-h2" />
+      <div className="rp-plan" style={{ gridTemplateColumns: `repeat(${Math.max(count, 1)}, minmax(0, 1fr))` }}>
         {cols.map((c) => (
-          <div key={c.title}>
-            <h3>{c.title}</h3>
-            <p>{c.sub}</p>
+          <Kept as="div" corner key={c.title} k={`col:${c.title}`}>
+            <Ed k={`${c.title}:title`} text={c.title} as="h3" />
+            <Ed k={`${c.title}:sub`} text={c.sub} as="p" />
             {c.children}
-          </div>
+          </Kept>
         ))}
       </div>
     </div>
@@ -138,8 +150,8 @@ export function Plan({ cols }: { cols: { title: string; sub: string; children: R
 export function Topic({ title, sub, page, children }: { title: string; sub?: string; page?: boolean; children: ReactNode }) {
   return (
     <section className={page ? 'rp-topic rp-page' : 'rp-topic'}>
-      <h2 className="rp-h2 rp-h2-lg">{title}</h2>
-      {sub && <p className="rp-sub">{sub}</p>}
+      <Ed k="title" text={title} as="h2" className="rp-h2 rp-h2-lg" />
+      {sub && <Ed k="sub" text={sub} as="p" className="rp-sub" />}
       <div className="rp-body">{children}</div>
     </section>
   )
