@@ -1,3 +1,4 @@
+import json
 import shutil
 from typing import TYPE_CHECKING
 
@@ -252,6 +253,12 @@ def test_veto_plan_reads_each_team_in_its_own_meta_window(app_db: Path, tmp_path
         ("beta", "patches-2.00-2.00", "haven"),
     ):
         con.execute("INSERT INTO catalog_windows VALUES (?, ?, 4)", [team, window])
+        # the export names the meta window in the team's filters answer
+        meta = {"value": window, "games": 4, "kind": "meta"}
+        con.execute(
+            "UPDATE answers SET payload = ? WHERE feature = 'filters' AND team = ? AND map = ''",
+            [json.dumps({"values": [], "windows": [meta], "meta": meta}), team],
+        )
         con.execute(
             "INSERT INTO answers VALUES ('veto', ?, ?, '', '', ?)", [team, window, veto(first)]
         )

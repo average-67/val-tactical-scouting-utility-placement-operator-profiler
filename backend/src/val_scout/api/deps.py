@@ -25,8 +25,10 @@ WindowKey = Annotated[
     str | None,
     Query(
         max_length=60,
-        description="One window: all, a season year (2025), a patch range or an event slug, from "
-        "`windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, "
+        description="One window: all, a season year (2025), an event slug or a patch range "
+        "(`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), "
+        "exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the "
+        "patch-driven answers (players, "
         "veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has "
         "it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
         examples=["2025"],

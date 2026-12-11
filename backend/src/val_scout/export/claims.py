@@ -78,7 +78,7 @@ def settled(conn: Connection, ids: dict[str, str]) -> Settled:
             found = {m: habits.build(conn, ids[team], window, m or None) for m in ("", *maps)}
             for m, body in published_habits(found).items():
                 group[Feature.habits][window, m] = body
-        tree = window_tree(team, kept.window_kinds, kept.season_events)
+        tree = window_tree(team, kept.window_kinds, kept.season_events, kept.members)
         for feature, bodies in group.items():
             settle_cells(feature, tree, bodies)
             out |= {(team, w, feature, m): body for (w, m), body in bodies.items()}

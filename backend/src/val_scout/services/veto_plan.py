@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from val_scout.core.windows import PATCHES
+from val_scout.core.windows import is_patch_window
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho
 from val_scout.schemas.veto import VetoOut, VetoPlanOut, VetoStep
 
@@ -59,7 +59,7 @@ def compose(
     team_window: str,
     opponent_window: str,
 ) -> VetoPlanOut:
-    tm, om = team_window.startswith(PATCHES), opponent_window.startswith(PATCHES)
+    tm, om = is_patch_window(team_window), is_patch_window(opponent_window)
     tv, ov = verdict(team, meta=tm), verdict(opponent, meta=om)
     wanted = [
         (VetoWho.team, VetoAction.ban, team, tv, _ban(meta=tm)),

@@ -377,6 +377,15 @@
           }
         ],
         "properties": {
+          "events": {
+            "default": [],
+            "description": "the event windows with their maps",
+            "items": {
+              "$ref": "#/components/schemas/WindowEntry"
+            },
+            "title": "Events",
+            "type": "array"
+          },
           "meta": {
             "anyOf": [
               {
@@ -388,6 +397,33 @@
             ],
             "description": "the meta window, e.g. \"patches-12.07-12.09\": the team's latest patches until 5 maps, every team's maps on those patches; the default window of players, veto, habits, matchup and sheet; none under 5 maps"
           },
+          "patches": {
+            "default": [],
+            "description": "the patches the team played with 2+ maps, oldest first",
+            "items": {
+              "$ref": "#/components/schemas/PatchEntry"
+            },
+            "title": "Patches",
+            "type": "array"
+          },
+          "seasons": {
+            "default": [],
+            "description": "the season windows with their maps",
+            "items": {
+              "$ref": "#/components/schemas/WindowEntry"
+            },
+            "title": "Seasons",
+            "type": "array"
+          },
+          "unavailable": {
+            "default": [],
+            "description": "patch ranges between two patches the team played that have 2+ maps but are not served (their ends would let two answers differ by one map); a request for one is a 404 `window_not_found`. Empty on a map.",
+            "items": {
+              "$ref": "#/components/schemas/WindowEntry"
+            },
+            "title": "Unavailable",
+            "type": "array"
+          },
           "values": {
             "description": "patch, comp, agent and player values, by kind then most maps",
             "items": {
@@ -397,7 +433,7 @@
             "type": "array"
           },
           "windows": {
-            "description": "the valid `window` values, most maps first",
+            "description": "every valid `window` value: all, seasons, events and the served patch ranges (`patches-<a>-<b>`, `<season>~patches-<a>-<b>`, `<event>~patches-<a>-<b>`), most maps first; send nothing else",
             "items": {
               "$ref": "#/components/schemas/WindowEntry"
             },
@@ -1313,6 +1349,27 @@
         "title": "OverviewOut",
         "type": "object"
       },
+      "PatchEntry": {
+        "description": "One patch the team played, with its maps.",
+        "properties": {
+          "games": {
+            "description": "the team's maps on this patch (on the map, when given): 2+",
+            "title": "Games",
+            "type": "integer"
+          },
+          "patch": {
+            "description": "the patch, e.g. 11.04: a start or end of a patch range",
+            "title": "Patch",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patch",
+          "games"
+        ],
+        "title": "PatchEntry",
+        "type": "object"
+      },
       "Player": {
         "description": "One player of the team with their agent pool in the window.",
         "properties": {
@@ -2124,12 +2181,16 @@
         "type": "object"
       },
       "WindowEntry": {
-        "description": "One window value (`all`, a season year, a patch range or an event slug), with the team's\ngames in it.",
+        "description": "One window value (`all`, a season year, an event slug or a patch range), with the team's\nmaps in it.",
         "properties": {
           "games": {
             "description": "the team's maps in the window (on the map, when given): 2 or more",
             "title": "Games",
             "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WindowKind",
+            "description": "what the window is; `meta` is the default patch range"
           },
           "value": {
             "description": "send it back as `window`",
@@ -2139,10 +2200,24 @@
         },
         "required": [
           "value",
-          "games"
+          "games",
+          "kind"
         ],
         "title": "WindowEntry",
         "type": "object"
+      },
+      "WindowKind": {
+        "enum": [
+          "all",
+          "season",
+          "event",
+          "meta",
+          "range",
+          "season_range",
+          "event_range"
+        ],
+        "title": "WindowKind",
+        "type": "string"
       }
     }
   },
@@ -2753,7 +2828,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -2767,7 +2842,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
               "examples": [
                 "2025"
               ],
@@ -2938,7 +3013,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -2952,7 +3027,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
               "examples": [
                 "2025"
               ],
@@ -3144,7 +3219,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -3158,7 +3233,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
               "examples": [
                 "2025"
               ],
@@ -3328,7 +3403,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -3342,7 +3417,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
               "examples": [
                 "2025"
               ],
@@ -3524,7 +3599,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -3538,7 +3613,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
               "examples": [
                 "2025"
               ],
@@ -3715,7 +3790,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -3729,7 +3804,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
               "examples": [
                 "2025"
               ],
@@ -3880,7 +3955,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -3894,7 +3969,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
               "examples": [
                 "2025"
               ],
@@ -4080,7 +4155,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -4094,7 +4169,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
               "examples": [
                 "2025"
               ],
@@ -4268,7 +4343,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -4282,7 +4357,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
               "examples": [
                 "2025"
               ],
@@ -4437,7 +4512,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -4451,7 +4526,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
               "examples": [
                 "2025"
               ],
@@ -4628,7 +4703,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -4642,7 +4717,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
               "examples": [
                 "2025"
               ],
@@ -4808,7 +4883,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -4822,7 +4897,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
               "examples": [
                 "2025"
               ],
