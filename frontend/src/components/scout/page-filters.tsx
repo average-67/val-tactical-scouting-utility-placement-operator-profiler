@@ -37,8 +37,10 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
     label: windowLabel(w.value),
     count: search.map ? (onThisMap.get(w.value) ?? 0) : w.games,
     off: search.map && !onThisMap.get(w.value) ? `No games for this team on ${mapTitle(search.map)} in ${windowLabel(w.value)}` : undefined,
-    kind: w.value === 'all' ? 'all' : /^\d{4}$/.test(w.value) ? 'season' : w.value.startsWith('patches-') ? 'meta' : 'event',
+    kind: w.kind,
   }))
+  const patches = (f?.patches ?? []).map((x) => ({ value: x.patch, label: x.patch, count: x.games }))
+  const hidden = Object.fromEntries((f?.unavailable ?? []).map((w) => [w.value, w.games]))
   const of = (kind: string): Choice[] => values.filter((x) => x.kind === kind).map((x) => ({ value: x.value, label: title(x.value), count: x.games, icon: kind === 'agent' ? <AgentIcon name={x.value} size={18} /> : undefined }))
   const set = (patch: Record<string, string | undefined>) => navigate({ to: '.', search: { ...search, ...patch } })
   const multi = (key: 'player' | 'agent', label: string, any: string): Field => ({ key, label, any, multi: true, page: true, choices: of(key), values: csv(search[key]), onChange: (v) => set({ [key]: v.join(',') || undefined }) })
@@ -90,6 +92,8 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
   return (
     <FilterPanel
       windows={windows}
+      patches={patches}
+      hidden={hidden}
       window={current}
       defaultWindow={defaultWindow}
       onWindow={(w) => set({ window: w === defaultWindow ? undefined : w })}

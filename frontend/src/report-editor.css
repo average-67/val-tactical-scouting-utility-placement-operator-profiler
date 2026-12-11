@@ -55,6 +55,6 @@
 
 @media print {
   .ed-off, .ed-pick, .ed-reset, .ed-panel { display: none !important; }
-  main > .ed-layout { display: block !important; }
+  main .page-in > .ed-layout.ed-layout { display: block !important; }
   .ed-icon { display: none; }
 }

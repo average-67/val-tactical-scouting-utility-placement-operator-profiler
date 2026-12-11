@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 
 /** One option. `off` is the reason it cannot be picked now; it is shown, never hidden. */
 export type Choice = { value: string; label: string; count?: number; icon?: ReactNode; off?: string }
-export type WindowKind = 'meta' | 'season' | 'event' | 'all'
+export type WindowKind = 'meta' | 'season' | 'event' | 'all' | 'range' | 'season_range' | 'event_range' | 'last'
 export type WindowChoice = Choice & { kind: WindowKind }
 /** `page` fields only narrow rows the page already has; the others change the API call. `values` is empty for "any". */
 export type Field = {
@@ -27,6 +27,10 @@ export type PanelProps = {
   /** The window used when the URL has none: shown as "default", and not counted as a filter. */
   defaultWindow?: string
   onWindow: (value: string) => void
+  /** The team's patches, oldest first, with their games: the From and To choices of a patch range. */
+  patches?: Choice[]
+  /** Windows that exist but are not served (too few games, or one game away from another count), by value, with their games. */
+  hidden?: Record<string, number>
   fields: Field[]
   /** Games (or maps) behind the page; the unit is "games" or "maps". */
   total?: number
@@ -169,36 +173,98 @@ function Control({ f }: { f: Field }) {
   )
 }
 
-/** The window as three fields (Patch, Season, Event) that share one API value: picking in one clears the other two. */
+/** A window key split into its scope (a season, an event or all games) and its patch range: `2026~patches-16.2-16.4`, `patches-16.17-16.17`, `2026`. */
+export function splitWindow(value: string): { scope: string; from?: string; to?: string } {
+  const [head, tail] = value.includes('~') ? value.split('~') : value.startsWith('patches-') ? ['all', value] : [value, undefined]
+  const m = tail?.match(/^patches-(.+)-(.+)$/)
+  return { scope: head, from: m?.[1], to: m?.[2] }
+}
+const rangeKey = (scope: string, from: string, to: string) => `${scope === 'all' ? '' : `${scope}~`}patches-${from}-${to}`
+
+/**
+ * The window as exact fields: Season or Event (the scope), then a patch range From and To inside it. Each field can be combined with the others;
+ * a range that is not served (too few games, or one game away from another published count) is greyed with its reason, never hidden.
+ */
 function Games({ p }: { p: PanelProps }) {
-  const current = p.windows.find((w) => w.value === p.window)
+  const served = new Map(p.windows.map((w) => [w.value, w]))
+  const cur = splitWindow(p.window)
   const all = p.windows.find((w) => w.kind === 'all')
-  const fields: Field[] = (
-    [
-      { kind: 'meta', label: 'Patch' },
-      { kind: 'season', label: 'Season' },
-      { kind: 'event', label: 'Event' },
-    ] as const
-  )
-    .map(({ kind, label }) => ({
-      key: `window-${kind}`,
-      label,
-      any: 'Any',
-      choices: p.windows.filter((w) => w.kind === kind).map((w) => ({ ...w, label: w.value === p.defaultWindow ? `${w.label} · default` : w.label })),
-      values: current?.kind === kind ? [current.value] : [],
-      onChange: (v: string[]) => p.onWindow(v[0] ?? all?.value ?? p.window),
-    }))
-    .filter((f) => f.choices.length > 0)
-  const off = p.windows.find((w) => w.off)
+  const patches = p.patches ?? []
+  const at = (v?: string) => patches.findIndex((x) => x.value === v)
+  const why = (key: string) => (p.hidden?.[key] !== undefined ? `Not shown: ${p.hidden[key]} ${p.unit}, too close to another count to keep single ${p.unit} private` : `No range here: too few ${p.unit}, or too long`)
+  const go = (scope: string, from?: string, to?: string) => p.onWindow(from && to ? rangeKey(scope, from, to) : scope === 'all' ? (all?.value ?? 'all') : scope)
+  const scopeField = (kind: 'season' | 'event', label: string): Field => ({
+    key: `window-${kind}`,
+    label,
+    any: 'Any',
+    choices: p.windows.filter((w) => w.kind === kind),
+    values: p.windows.some((w) => w.kind === kind && w.value === cur.scope) ? [cur.scope] : [],
+    // keep the patch range when it is served inside the new scope
+    onChange: (v) => {
+      const scope = v[0] ?? 'all'
+      const keep = cur.from && cur.to && served.has(rangeKey(scope, cur.from, cur.to))
+      go(scope, keep ? cur.from : undefined, keep ? cur.to : undefined)
+    },
+  })
+  const pick = (from?: string, to?: string) => (from && to && served.has(rangeKey(cur.scope, from, to)) ? undefined : from && to ? why(rangeKey(cur.scope, from, to)) : undefined)
+  const firstTo = (from: string) => patches.slice(at(from)).find((x) => served.has(rangeKey(cur.scope, from, x.value)))?.value
+  const fromField: Field = {
+    key: 'window-from',
+    label: 'Patches from',
+    any: 'Any',
+    choices: patches.map((x) => ({ ...x, off: firstTo(x.value) ? undefined : `No served range starts at ${x.label} here` })),
+    values: cur.from ? [cur.from] : [],
+    onChange: (v) => {
+      const from = v[0]
+      if (!from) return go(cur.scope)
+      const to = cur.to && at(cur.to) >= at(from) && served.has(rangeKey(cur.scope, from, cur.to)) ? cur.to : firstTo(from)
+      go(cur.scope, from, to)
+    },
+  }
+  const toField: Field = {
+    key: 'window-to',
+    label: 'to',
+    any: 'Any',
+    choices: cur.from
+      ? patches.slice(at(cur.from)).map((x) => {
+          const key = rangeKey(cur.scope, cur.from!, x.value)
+          return { ...x, count: served.get(key)?.count ?? p.hidden?.[key], off: pick(cur.from, x.value) }
+        })
+      : [],
+    values: cur.to ? [cur.to] : [],
+    onChange: (v) => (v[0] ? go(cur.scope, cur.from, v[0]) : go(cur.scope)),
+  }
+  const last = p.windows.filter((w) => w.kind === 'last')
+  const fields = [scopeField('season', 'Season'), scopeField('event', 'Event')].filter((f) => f.choices.length > 0)
+  const isDefault = p.window === p.defaultWindow
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         {fields.map((f) => (
           <Control key={f.key} f={f} />
         ))}
-        {all && <Pick c={{ value: all.value, label: 'All games', count: all.count }} on={current?.kind === 'all'} onPick={() => p.onWindow(all.value)} />}
+        {all && <Pick c={{ value: all.value, label: 'All games', count: all.count }} on={p.window === all.value} onPick={() => p.onWindow(all.value)} />}
       </div>
-      {off && <p className="text-caption text-faint">Greyed out: {off.off}</p>}
+      {patches.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+          <Control f={fromField} />
+          {cur.from && <Control f={toField} />}
+          {p.defaultWindow && !isDefault && (
+            <button type="button" onClick={() => p.onWindow(p.defaultWindow!)} className="text-label text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+              Back to the default patch
+            </button>
+          )}
+          {isDefault && <span className="text-caption text-faint">Default: the latest patch with enough games</span>}
+        </div>
+      )}
+      {last.length > 0 && (
+        <div role="group" aria-label="Recent games" className="flex flex-wrap items-center gap-1">
+          <span className="min-w-16 text-label text-muted-foreground">Recent</span>
+          {last.map((w) => (
+            <Pick key={w.value} c={w} on={p.window === w.value} onPick={() => p.onWindow(w.value)} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }
