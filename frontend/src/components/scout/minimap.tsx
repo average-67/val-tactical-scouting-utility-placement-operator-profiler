@@ -10,7 +10,7 @@ export function Minimap({ map, children, size = 520 }: { map: string; children?:
   const outline = useOutline(map, { query: { staleTime: Infinity } })
   const o = outline.data?.status === 200 ? outline.data.data : undefined
   return (
-    <div className="relative shrink-0 overflow-hidden rounded-lg bg-secondary" style={{ width: size, height: size }}>
+    <div className="relative shrink-0 overflow-hidden rounded-lg bg-secondary" style={{ width: size, maxWidth: '100%', aspectRatio: '1' }}>
       {MAPS.has(map) ? (
         <img src={`/val/map-${map}.webp`} alt={`${mapTitle(map)} minimap`} className="absolute inset-0 size-full opacity-80" />
       ) : (
