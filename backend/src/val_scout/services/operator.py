@@ -12,7 +12,7 @@ from val_scout.core.floor import keep_group, one_game
 from val_scout.core.order import ranked
 from val_scout.dao.build_schema import kills, loadouts, team_round
 from val_scout.schemas.enums import BuyKind, Unit, Weapon
-from val_scout.schemas.operator import BySide, MapHold, OperatorOut
+from val_scout.schemas.operator import AgentHold, BySide, MapHold, OperatorOut
 from val_scout.services import rows
 from val_scout.services.players import Pools, pools
 
@@ -82,6 +82,35 @@ def holders(
     for (team, window, at, _), n in players.items():
         out[team, window, at][1][n > 1] += 1
     return out
+
+
+# Rounds an Operator was held, by the holder's agent, with the kept maps it happened on.
+@cache
+def holder_agents(
+    conn: Connection, weapon: Weapon = Weapon.operator
+) -> dict[Slice, dict[str, tuple[int, int]]]:
+    k, lo, tr = rows.kept(conn), loadouts.c, team_round.c
+    keys = (k.c.team_id, k.c.window, k.c.map, lo.agent)
+    query = (
+        select(*keys, func.count(), func.count(lo.game_id.distinct()))
+        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        # only rounds the team round table has, the same rounds `held_rounds` counts
+        .join(
+            team_round,
+            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
+        )
+        .where(lo.sniper == weapon, lo.agent.is_not(None))
+        .group_by(*keys)
+    )
+    rounds: dict[Slice, dict[str, list[int]]] = defaultdict(dict)
+    for team, window, m, agent, n, maps in conn.execute(query):
+        for at in ("", m):
+            found = rounds[team, window, at].setdefault(agent, [0, 0])
+            found[0] += n
+            found[1] += maps  # a game has one map, so the maps add up over the map slices
+    return {
+        key: {a: (n, maps) for a, (n, maps) in agents.items()} for key, agents in rounds.items()
+    }
 
 
 # A duel is the round's first kill with a holder as killer or victim.
@@ -177,13 +206,21 @@ def build(
     leader = top[0][0][2] if top else None
     hands = changed[True] + changed[False]
     played = maps_played(conn)[team, window]
+    league_at = rows.league_window(conn, team, window)
     mine = openings(conn, weapon).get((team, window, at), Counter())
+    own_league = openings(conn, weapon).get((team, league_at, at), Counter())
     by_map = [
         MapHold(map=m, hold=_rate(c["held"], c["n"]))
         for m, c in per_map.items()
         if keep_group(played[m])
     ]
+    held_total = total["held"]
     picked = pickup_rounds(conn, weapon).get((team, window, at), Counter())
+    agents = [
+        AgentHold(agent=a, held=_rate(n, held_total))
+        for a, (n, maps) in holder_agents(conn, weapon).get((team, window, at), {}).items()
+        if keep_group(maps)
+    ]
     return OperatorOut(
         hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),
         by_buy={b: _rate(buy[b]["held"], buy[b]["n"]) for b in BuyKind},
@@ -198,6 +235,9 @@ def build(
         won_with=_rate(total["held_won"], total["held"]),
         won_without=_rate(total["won"] - total["held_won"], total["n"] - total["held"]),
         opening_duels=_duels(mine),
-        league_opening_duels=_duels(openings(conn, weapon).get(("", window, at), Counter()) - mine),
+        league_opening_duels=_duels(
+            openings(conn, weapon).get(("", league_at, at), Counter()) - own_league
+        ),
         by_map=sorted(by_map, key=lambda h: (-h.hold.n, h.map)),
+        by_agent=sorted(agents, key=lambda a: (-a.held.x, a.agent)),
     )

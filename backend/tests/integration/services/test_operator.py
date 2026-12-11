@@ -34,6 +34,19 @@ def test_operator_rounds_per_side_buy_and_map(league: Connection) -> None:
     assert [(m.map, xn(m.hold)) for m in out.by_map] == [("lotus", (6, 12))]
 
 
+def test_operator_agents_count_rounds_and_only_agents_held_on_two_maps(league: Connection) -> None:
+    expected = [("jett", 3, 6), ("omen", 2, 6)]
+    out = operator.build(league, TANGO, "all")
+    assert out is not None
+    assert [(a.agent, a.held.x, a.held.n) for a in out.by_agent] == expected
+    assert all(a.held.unit == Unit.rounds for a in out.by_agent)
+
+    lotus = operator.build(league, TANGO, "all", "lotus")
+    assert lotus is not None
+    assert [(a.agent, a.held.x, a.held.n) for a in lotus.by_agent] == expected
+    assert all(a.held.unit == Unit.rounds for a in lotus.by_agent)
+
+
 def test_operator_holders_and_first_duels(league: Connection) -> None:
     out = operator.build(league, TANGO, "cup-2025")
     assert out is not None
@@ -46,6 +59,7 @@ def test_operator_holders_and_first_duels(league: Connection) -> None:
 def test_a_team_without_an_operator_has_no_holder(league: Connection) -> None:
     out = operator.build(league, OSCAR, "all")
     assert out is not None
+    assert out.by_agent == []
     assert (out.main_holder, xn(out.changes_hands), xn(out.hold.attacker)) == (None, (0, 0), (0, 6))
     assert xn(out.league_opening_duels) == (0, 3)  # Tango's holders
     assert operator.build(league, TANGO, "nope") is None

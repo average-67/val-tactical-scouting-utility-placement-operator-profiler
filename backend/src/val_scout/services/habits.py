@@ -170,8 +170,10 @@ def counts(conn: Connection) -> Counts:
 
 def _sums(conn: Connection, team: str, window: str, map_name: str | None, side: str) -> tuple:
     c, key = counts(conn), (window, map_name or "", side)
-    mine = c.get((team, *key), Counter())
-    return mine, c.get(("", *key), Counter()) - mine
+    at = (rows.league_window(conn, team, window), *key[1:])
+    return c.get((team, *key), Counter()), c.get(("", *at), Counter()) - c.get(
+        (team, *at), Counter()
+    )
 
 
 def _rate(c: Counter[tuple[str, ...]], key: HabitKey, seen: Counter) -> Rate:

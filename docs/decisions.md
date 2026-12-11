@@ -161,3 +161,40 @@ What this does not do: a patch whose maps are too few to end a block stays unsel
 The Operator answers take a `weapon` (Operator, Outlaw, Marshal, Odin); each non-default weapon is its own stored feature rather than a new answer-key column, so keys, floor, remainders and the leak scan stay as they were and the only change is the feature set `OPERATOR_FEATURES`. Hand-off sources stay Operator-only.
 
 Odin heat layer: skipped, not filtered. Over the meta window the Odin has 0 map cells with 8+ positions, and on Icebox 6 of 590 Odin positions are off the minimap, over `OFF_IMAGE_SHARE` (1%), so `maps.require_inside` raised. The guard is unchanged (it protects against a wrong map transform; dropping points per layer would hide that signal) and the layer is not read for Marshal and Odin (`operator_timing.LAYERED` holds the Operator and Outlaw). An empty layer is the same answer the data gives, without a failing guard. Stance windows are still counted for all four.
+
+## 13. Last N maps windows (2026-12-11)
+
+Keys `last-5`, `last-10`, `last-20` (`core/last.py`, kind `last`): the team's most recent N valid maps, ordered by the series' first start, then the series, then the map number. It counts maps, never days, and is not combined with a season, an event or a patch range.
+
+- Same floor: the window's units (map x event x season) need 2+ maps in it (`kept`), so a map seen once in the last N is not published.
+- Served only when the team has more than N maps (else it is `all`), 2+ kept maps remain, and the window differs by 0 or 2+ kept maps from every window it nests with (all, a season, an event, a patch range, a smaller last window). Otherwise `/filters` lists it under `unavailable` with kind `last` and `games` = N, and a request for it is 404 `window_not_found`.
+- Team only: the opponent side takes no last-N key (`RequestPolicy.filters` with an opponent, hence the matchup, the veto plan and the sheet, answer 404 `window_not_found`).
+- League figures (habits, the Operator's opening duels, the spots' league share) of a last-N answer are read in the latest season the team's newest map falls in (`rows.league_window`), minus the team's own maps there; other teams' last N maps are not the same stretch of games.
+- The window is paired in the writer and the leak scan like a patch range (`RANGED` holds `last`): cells settle against all, seasons, events and every window inside it.
+
+## 14. The opponent filter on the Operator, its timing and the utility map (2026-12-11)
+
+`GET /api/teams/{team}/{operator, operator/timing, maps/utility}` take an optional `opponent`: the answer counts only the maps the team played against that team. The slice is counted in an inner window `<window>><opponent slug>` (`core/windows.py` `OPP`, kind `opponent`, built in `services/rows.py` `_opponent_level` from `all`, each season and the meta window) so every service, the floor and the remainder rules run unchanged; the export stores it under the window with the opponent in the answer key (`answers.opponent`), and the leak scan reads it in its own window. Events, patch ranges and last-N windows are not sliced (404 `no_games_in_window`).
+
+- Floor: the unit rule applies inside the slice, so a map counts only when the team met the opponent on it 2+ times in one event. Of 3,966 team-maps there are 296 such team x opponent x map x event units; that is why only 67 of 146 teams have any slice.
+- Remainders: `window_tree` pairs a window with the slices of its opponents; a total minus the published slices must be 0 or 2+ in every cell, and the writer hides the smallest part still shown.
+- Measured (2026-12-11, 12 cores shared, `--workers 4`): 93,581 to 101,687 answers (+8,106 slice answers: 1,129 per Operator weapon, 718 per timing weapon and for the utility map; 411 team x opponent x window slices, 67 teams), app database 41.7 MB to 43.0 MB, export 280 s to 353 s (1.26x). No cap was needed; the rows that would explode (opponent x every patch range x map) are the ones left out, the three base windows keep the extra work to one more level.
+- Known limit (found by Junie, verified): the timing answers (`operator/timing`, and the utility map) are not settled across windows (`WINDOWED` leaves them out) and come from the map jobs after the writer's settlement, so a window and its slice can differ by one round in a timing rate. The same holds for a season against all; closing it needs stable time-window identities in `cells`.
+
+## 15. Who holds the Operator, by agent (2026-12-11)
+
+`OperatorOut.by_agent` (per weapon, per map slice, and per opponent slice): for each agent whose player held the weapon on 2+ kept maps of the window, `held` = x rounds held by that agent over n rounds the team held one (`services/operator.py` `holder_agents`). Agents held on one map are left out, not hidden. The rounds left by the listed agents (total minus the shown parts, counted by x) must be 0 or 2+: `inside()` has the relation `by_agent`, and the writer hides the part with the smallest sample, of those the smallest x (the tie rule in `_settle` now takes the smaller x when samples tie). Across windows and map slices the agent entries are cells like any other (`agent` is an identity field).
+
+## 16. Counter suggestions from strong habits (2026-12-11)
+
+`GET /api/teams/{team}/counters` (`services/counters.py`, thresholds in `core/counters.py`) is composed at request time from the stored overview, Operator, veto and per-map spots answers of the window (the meta window when unset); no new raw data and no new stored answer. A rule fires only when its rate is not hidden, has the sample minimum (8 rounds, 4 series) and reaches its share:
+
+| Rule | Habit | Share | Minimum |
+| -- | -- | -- | -- |
+| `operator_hold` | Operator held in a side's rounds | 40% | 8 rounds |
+| `operator_agent` | one agent's player held it, of the rounds held | 50% | 8 rounds |
+| `spot` | one ability cast from one place, of the rounds on its agent (2+ maps, and 10 points above the league's share) | 60% | 8 rounds |
+| `first_ban` | one map banned first | 50% | 4 series |
+| `eco_threat` | eco rounds won | 30% | 8 rounds |
+
+Each suggestion has `rule`, `side`, `map`, `subject`, the `evidence` Rate (x/n with its unit) and the `threshold` it cleared; the list is strongest share first and may be empty. The league gap is there because a first run, without it, listed every Viper wall (cast in nearly every Viper round of every team): 739 suggestions over 60 teams, nearly all of that kind. There is no site data in the stored answers (a plant's site is not kept), so "a site they stack" is read through the spots; a site rule would need a new stored count. The shares are first choices, not tested against outcomes.

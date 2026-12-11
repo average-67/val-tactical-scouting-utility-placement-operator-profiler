@@ -74,6 +74,26 @@
         "title": "AbilityRow",
         "type": "object"
       },
+      "AgentHold": {
+        "description": "How much of the team's Operator rounds one agent's player held it.",
+        "properties": {
+          "agent": {
+            "description": "Agent name, lower case.",
+            "title": "Agent",
+            "type": "string"
+          },
+          "held": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds an Operator was held by a player on this agent; n = rounds the team held one. Agents held on 2+ maps only; the rest is not listed."
+          }
+        },
+        "required": [
+          "agent",
+          "held"
+        ],
+        "title": "AgentHold",
+        "type": "object"
+      },
       "AgentRate": {
         "description": "One agent of a player's pool in the window.",
         "properties": {
@@ -274,6 +294,17 @@
         "title": "Counter",
         "type": "object"
       },
+      "CounterRule": {
+        "enum": [
+          "operator_hold",
+          "operator_agent",
+          "spot",
+          "first_ban",
+          "eco_threat"
+        ],
+        "title": "CounterRule",
+        "type": "string"
+      },
       "ErrorCode": {
         "enum": [
           "team_not_found",
@@ -417,7 +448,7 @@
           },
           "unavailable": {
             "default": [],
-            "description": "patch ranges between two patches the team played that have 2+ maps but are not served (their ends would let two answers differ by one map); a request for one is a 404 `window_not_found`. Empty on a map.",
+            "description": "patch ranges between two patches the team played that have 2+ maps but are not served (their ends would let two answers differ by one map), and last-N windows (`kind` last, `games` is N) the floor drops; a request for one is a 404 `window_not_found`. Empty on a map.",
             "items": {
               "$ref": "#/components/schemas/WindowEntry"
             },
@@ -433,7 +464,7 @@
             "type": "array"
           },
           "windows": {
-            "description": "every valid `window` value: all, seasons, events and the served patch ranges (`patches-<a>-<b>`, `<season>~patches-<a>-<b>`, `<event>~patches-<a>-<b>`), most maps first; send nothing else",
+            "description": "every valid `window` value: all, seasons, events and the served patch ranges (`patches-<a>-<b>`, `<season>~patches-<a>-<b>`, `<event>~patches-<a>-<b>`) and the last-N windows (`last-5`, `last-10`, `last-20`: the team's most recent N maps, kind `last`), most maps first; send nothing else",
             "items": {
               "$ref": "#/components/schemas/WindowEntry"
             },
@@ -1026,6 +1057,15 @@
       "OperatorOut": {
         "description": "The team's Operator in the window: how often, on which buys, who holds it, and duels.",
         "properties": {
+          "by_agent": {
+            "default": [],
+            "description": "Who holds it, by agent: most rounds first (ties by agent). With a map: on that map alone.",
+            "items": {
+              "$ref": "#/components/schemas/AgentHold"
+            },
+            "title": "By Agent",
+            "type": "array"
+          },
           "by_buy": {
             "additionalProperties": {
               "$ref": "#/components/schemas/Rate"
@@ -1779,6 +1819,93 @@
         "title": "Stance",
         "type": "string"
       },
+      "Suggestion": {
+        "description": "One counter suggestion: a strong habit of the team, the evidence and the rule that fired.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x/n of the unit given: the habit's own sample."
+          },
+          "map": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The map it was seen on; null for all maps.",
+            "title": "Map"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/CounterRule",
+            "description": "The rule that fired."
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side the habit is on; null when it has none."
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the habit is about: the agent (operator_agent), the ability (spot), the map (first_ban) or the buy (eco_threat); null for operator_hold.",
+            "title": "Subject"
+          },
+          "threshold": {
+            "description": "The share (0 to 1) the habit had to reach for the rule.",
+            "title": "Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rule",
+          "side",
+          "map",
+          "subject",
+          "evidence",
+          "threshold"
+        ],
+        "title": "Suggestion",
+        "type": "object"
+      },
+      "SuggestionsOut": {
+        "description": "Counter suggestions for a team in a window, composed from its stored answers.",
+        "properties": {
+          "suggestions": {
+            "description": "Strongest share first (ties by rule, map, subject); empty when no habit clears its threshold and the floor.",
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          },
+          "window": {
+            "description": "The window the answers were read in.",
+            "title": "Window",
+            "type": "string"
+          }
+        },
+        "required": [
+          "window",
+          "suggestions"
+        ],
+        "title": "SuggestionsOut",
+        "type": "object"
+      },
       "TeamEntry": {
         "description": "One team with a published unit: the slug every other route takes, and its record.",
         "examples": [
@@ -2214,7 +2341,8 @@
           "meta",
           "range",
           "season_range",
-          "event_range"
+          "event_range",
+          "last"
         ],
         "title": "WindowKind",
         "type": "string"
@@ -2672,6 +2800,171 @@
         ]
       }
     },
+    "/api/teams/{team}/counters": {
+      "get": {
+        "description": "Decision: what to prepare against them.\n\nPlain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under the floor or the share is left out, so the list can be empty.",
+        "operationId": "counters",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "below_privacy_floor": {
+                    "value": {
+                      "code": "below_privacy_floor",
+                      "params": {
+                        "feature": "players",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Suggest counters from the team's strongest habits",
+        "tags": [
+          "team"
+        ]
+      }
+    },
     "/api/teams/{team}/filters": {
       "get": {
         "description": "Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.",
@@ -2994,7 +3287,7 @@
     },
     "/api/teams/{team}/maps/utility": {
       "get": {
-        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; cells with 8+ casts only. Map required.",
+        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; cells with 8+ casts only. Map required. `opponent` as in /operator.",
         "operationId": "maps_utility",
         "parameters": [
           {
@@ -3010,6 +3303,28 @@
               "maxLength": 40,
               "title": "Team",
               "type": "string"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season or the meta window, on a map where they met 2+ times in one event. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window`.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season or the meta window, on a map where they met 2+ times in one event. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window`.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
             }
           },
           {
@@ -3135,6 +3450,14 @@
             "content": {
               "application/json": {
                 "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
                   "invalid_request": {
                     "value": {
                       "code": "invalid_request",
@@ -3156,7 +3479,7 @@
                 }
               }
             },
-            "description": "invalid input; no map"
+            "description": "invalid input; no map; the opponent is the team or has no game in the window"
           },
           "429": {
             "content": {
@@ -3373,7 +3696,7 @@
     },
     "/api/teams/{team}/operator": {
       "get": {
-        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal or Odin, counted the same way from the loadout; Marshal and Odin are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator.",
+        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal or Odin, counted the same way from the loadout; Marshal and Odin are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter).",
         "operationId": "operator",
         "parameters": [
           {
@@ -3400,6 +3723,28 @@
               "$ref": "#/components/schemas/Weapon",
               "default": "operator",
               "description": "The weapon the answer counts: the Operator (default), Outlaw, Marshal or Odin. Held at the end of the buy phase; the thin ones (Marshal, Odin) are often hidden."
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season or the meta window, on a map where they met 2+ times in one event. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window`.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season or the meta window, on a map where they met 2+ times in one event. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window`.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
             }
           },
           {
@@ -3525,6 +3870,14 @@
             "content": {
               "application/json": {
                 "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
                   "invalid_request": {
                     "value": {
                       "code": "invalid_request",
@@ -3540,7 +3893,7 @@
                 }
               }
             },
-            "description": "invalid input"
+            "description": "invalid input; the opponent is the team or has no game in the window"
           },
           "429": {
             "content": {
@@ -3569,7 +3922,7 @@
     },
     "/api/teams/{team}/operator/timing": {
       "get": {
-        "description": "Decision: when to expect their Operator forward on defense.\n\nPer time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator and the Outlaw only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance.",
+        "description": "Decision: when to expect their Operator forward on defense.\n\nPer time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator and the Outlaw only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator.",
         "operationId": "operator_timing",
         "parameters": [
           {
@@ -3596,6 +3949,28 @@
               "$ref": "#/components/schemas/Weapon",
               "default": "operator",
               "description": "The weapon the answer counts: the Operator (default), Outlaw, Marshal or Odin. Held at the end of the buy phase; the thin ones (Marshal, Odin) are often hidden."
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season or the meta window, on a map where they met 2+ times in one event. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window`.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season or the meta window, on a map where they met 2+ times in one event. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window`.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
             }
           },
           {
@@ -3721,6 +4096,14 @@
             "content": {
               "application/json": {
                 "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
                   "invalid_request": {
                     "value": {
                       "code": "invalid_request",
@@ -3742,7 +4125,7 @@
                 }
               }
             },
-            "description": "invalid input; no map"
+            "description": "invalid input; no map; the opponent is the team or has no game in the window"
           },
           "429": {
             "content": {

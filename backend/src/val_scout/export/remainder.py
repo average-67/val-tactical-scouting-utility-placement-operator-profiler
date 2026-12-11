@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import one_game
-from val_scout.core.windows import ALL, RANGED
+from val_scout.core.windows import ALL, OPPONENT, RANGED, split_opponent
 from val_scout.schemas.enums import OPERATOR_FEATURES, Feature, Stance
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.overview import OverviewOut
@@ -82,10 +82,17 @@ def inside(feature: str, body: Json) -> list[Relation]:
             Relation("by_buy", rounds, list(body["by_buy"].values())),
             Relation("by_map", rounds, [m["hold"] for m in body["by_map"]]),
             Relation("won", rounds, [body["won_with"], body["won_without"]]),
+            *_by_agent(body),
         ]
     if feature == "veto":
         return _veto_relations(body)
     return []
+
+
+# the rounds held by agent over the rounds held, when the answer lists agents
+def _by_agent(body: Json) -> list[Relation]:
+    parts = [a["held"] for a in body.get("by_agent", [])]
+    return [Relation("by_agent", body["won_with"]["n"], parts, "x")] if parts else []
 
 
 # the veto fields that cannot sum over n: one first ban, one pick and one decider a series
@@ -130,7 +137,8 @@ def _settle(relation: Relation) -> bool:
             break
         # a part that adds 0 to the count left cannot fix it: take one that adds, if any
         adding = [p for p in shown if p[relation.field] > 0] or shown
-        hide(min(adding, key=lambda p: p["n"]))
+        # the smallest sample; for parts counted by x, of those the smallest x
+        hide(min(adding, key=lambda p: (p["n"], p[relation.field])))
         changed = True
     return changed
 
@@ -193,9 +201,10 @@ def window_relations(
 
 
 # the windows of one team: all over its seasons, each season over its events, and every patch-range
-# window (meta, range, season or event range) against each of them, since the rest of a window is
-# what is left; a range inside another range (`members`: the games of each window) is a pair too:
-# ranges nest in many ways, and each pair must differ by 0 or 2+ in every cell
+# or last-N window (meta, range, season or event range, last) against each of them, since the rest
+# of a window is what is left; a range inside another range (`members`: the games of each
+# window) is a pair too: ranges nest in many ways, and each pair must differ by 0 or 2+ in every
+# cell
 def window_tree(
     team: str,
     kinds: dict[tuple[str, str], str],
@@ -210,6 +219,12 @@ def window_tree(
     tree = [(ALL, seasons)]
     tree += [(s, sorted(season_events.get((team, s), set()))) for s in seasons]
     tree += [(w, [k]) for w in (ALL, *seasons, *of("event")) for k in ranged]
+    # a window over the windows of its opponents: a unit of one map against an opponent is not
+    # published, so the parts rarely add up and the rest must still not be one map
+    by_base: dict[str, list[str]] = {}
+    for w in of(OPPONENT):
+        by_base.setdefault(split_opponent(w)[0], []).append(w)
+    tree += sorted(by_base.items())
     return tree + [(w, [k]) for w, k in nested(team, kinds, members or {}) if (w, [k]) not in tree]
 
 

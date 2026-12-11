@@ -39,6 +39,7 @@ class WindowKind(StrEnum):
     range = "range"
     season_range = "season_range"
     event_range = "event_range"
+    last = "last"
 
 
 class HealthStatus(StrEnum):
@@ -94,6 +95,8 @@ def weapon_feature(base: Feature, weapon: Weapon) -> Feature:
 
 OPERATOR_FEATURES = frozenset(weapon_feature(Feature.operator, w) for w in Weapon)
 TIMING_FEATURES = frozenset(weapon_feature(Feature.operator_timing, w) for w in Weapon)
+# the answers that take an `opponent` as a slice of their window (the others are pair answers)
+OPPONENT_FEATURES = OPERATOR_FEATURES | TIMING_FEATURES | {Feature.maps_utility}
 
 
 class HabitKey(StrEnum):
@@ -138,6 +141,14 @@ class VetoVerdict(StrEnum):
     history = "history"  # what they did before; no repeat test behind it
     too_few = "too_few"  # under 2 repeats of a first ban or pick in their vetoed series
     no_data = "no_data"  # no stored veto answer: under 2 vetoed series in the window
+
+
+class CounterRule(StrEnum):
+    operator_hold = "operator_hold"  # holds the Operator in a large share of a side's rounds
+    operator_agent = "operator_agent"  # one agent's player holds it in most of those rounds
+    spot = "spot"  # casts one ability from one place in most of its rounds on the agent
+    first_ban = "first_ban"  # bans one map first in most of its vetoed series
+    eco_threat = "eco_threat"  # wins a high share of its eco rounds
 
 
 class BuyKind(StrEnum):

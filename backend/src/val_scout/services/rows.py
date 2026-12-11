@@ -4,7 +4,7 @@
 # export clears it; fine for one export run, revisit if the services ever answer live requests
 
 import re
-from datetime import UTC
+from datetime import UTC, datetime
 from functools import cache
 from typing import TYPE_CHECKING
 
@@ -24,13 +24,13 @@ from sqlalchemy import (
 )
 
 from val_scout.core.floor import MIN_GAMES
+from val_scout.core.last import LASTS, LastGame, LastRanges, last_key, plan_last
 from val_scout.core.ranges import RangeGame, TeamRanges, plan
-from val_scout.core.windows import ALL
+from val_scout.core.windows import ALL, OPP, OPPONENT, OPPONENT_BASES
 from val_scout.dao.build_schema import game_team, games, loadouts, rosters
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence
-    from datetime import datetime
 
     from sqlalchemy import ColumnElement, Connection, Select, Subquery
 
@@ -60,7 +60,7 @@ def event_keys(conn: Connection) -> dict[tuple[str, str | None], str]:
             reserved.setdefault(team, set()).add(year)
     keys = {}
     for team, names in events.items():
-        used = {ALL, *reserved.get(team, set())}
+        used = {ALL, *map(last_key, LASTS), *reserved.get(team, set())}
         for event in sorted(names, key=lambda name: (name is not None, name or "")):
             base = slug(event or "")
             key, suffix = base, 2
@@ -131,6 +131,93 @@ def range_plan(conn: Connection) -> dict[str, TeamRanges]:
     return out
 
 
+# team -> its last-N windows (core/last.py), from the raw tables like `range_plan`; every valid map
+# counts, ordered by its series' first start, then the series, then the map number
+@cache
+def last_plan(conn: Connection) -> dict[str, LastRanges]:
+    gt = game_team.c
+    keys, ranges = event_keys(conn), range_plan(conn)
+    found: dict[str, list[tuple]] = {}
+    query = select(
+        gt.game_id, gt.team_id, gt.series_id, gt.game_number, gt.map, gt.event, gt.started_at
+    )
+    for game, team, series, number, m, event, started in conn.execute(
+        query.order_by(gt.team_id, gt.game_id)
+    ):
+        found.setdefault(team, []).append((game, series, number, m, event, started))
+    oldest = datetime.min.replace(tzinfo=UTC)
+    out = {}
+    for team, mine in sorted(found.items()):
+        # a series starts at its earliest known map start; undated ones count only when none is
+        began: dict[str, datetime] = {}
+        for _, series, _, _, _, started in mine:
+            if started is not None:
+                began[series] = min(began.get(series, started), started)
+        for _, series, _, _, _, _ in mine:
+            began.setdefault(series, oldest)
+        mine.sort(key=lambda r: (began[r[1]], r[1], r[2] if r[2] is not None else 0, r[0]))
+        games = [
+            LastGame(g, (m, event or "", season_of(event, started)))
+            for g, _, _, m, event, started in mine
+        ]
+        fixed = {frozenset(g.game for g in games)}
+        tr = ranges.get(team)
+        fixed |= {s.games for s in tr.served.values()} if tr else set()
+        fixed |= _levels(team, mine, keys)
+        out[team] = plan_last(games, fixed)
+    return out
+
+
+# the games of each season and each event of one team, as sets
+def _levels(
+    team: str, mine: list[tuple], keys: dict[tuple[str, str | None], str]
+) -> set[frozenset[str]]:
+    seasons: dict[str, set[str]] = {}
+    events: dict[str, set[str]] = {}
+    for game, _, _, _, event, started in mine:
+        seasons.setdefault(season_of(event, started), set()).add(game)
+        events.setdefault(keys[team, event], set()).add(game)
+    return {frozenset(g) for g in (*seasons.values(), *events.values())}
+
+
+# the window a team's league figures are read in: a last-N window compares with the league of the
+# latest season its maps fall in (other teams' last N maps are not the same stretch of games)
+def league_window(conn: Connection, team: str, window: str) -> str:
+    found = last_plan(conn).get(team)
+    return found.seasons.get(window, window) if found else window
+
+
+def _last_level(conn: Connection, cols: Sequence[ColumnElement]) -> list[Select]:
+    gt = game_team.c
+    served = [
+        (t, k, g)
+        for t, p in sorted(last_plan(conn).items())
+        for k, games_ in sorted(p.served.items())
+        for g in sorted(games_)
+    ]
+    if not served:
+        return []
+    found = values(
+        column("team_id", String),
+        column("window", String),
+        column("game_id", String),
+        name="lasts",
+    ).data(served)
+    joined = game_team.join(
+        found, and_(gt.team_id == found.c.team_id, gt.game_id == found.c.game_id)
+    )
+    query = select(
+        *cols,
+        gt.started_at,
+        found.c.window.label("window"),
+        func.concat("Last ", func.regexp_extract(found.c.window, r"(\d+)", 1), " maps").label(
+            "label"
+        ),
+        literal("last").label("kind"),
+    )
+    return [query.select_from(joined)]
+
+
 def _range_level(conn: Connection, cols: Sequence[ColumnElement]) -> list[Select]:
     gt, found = game_team.c, range_plan(conn)
     served = [(t, k, s) for t, p in sorted(found.items()) for k, s in sorted(p.served.items())]
@@ -193,7 +280,7 @@ def windows(conn: Connection) -> Subquery:
         (season, season, literal("season")),
         (_event_key(conn, gt.team_id, gt.event), gt.event, literal("event")),
     )
-    return union_all(
+    plain = union_all(
         *(
             select(
                 *cols,
@@ -205,7 +292,32 @@ def windows(conn: Connection) -> Subquery:
             for w, label, kind in levels
         ),
         *_range_level(conn, cols),
-    ).subquery("windows")
+        *_last_level(conn, cols),
+    ).subquery("plain")
+    return union_all(select(plain), *_opponent_level(conn, plain)).subquery("windows")
+
+
+# each game of all, a season and the meta window again, in the window of its opponent
+def _opponent_level(conn: Connection, plain: Subquery) -> list[Select]:
+    slugs = {gid: key for key, gid in team_ids(conn).items()}
+    if not slugs:
+        return []
+    names = values(column("opp_id", String), column("slug", String), name="opponents").data(
+        sorted(slugs.items())
+    )
+    gt = game_team.c
+    p = plain.c
+    joined = plain.join(game_team, and_(p.game_id == gt.game_id, p.team_id == gt.team_id)).join(
+        names, names.c.opp_id == gt.opp_id
+    )
+    cols = [p[c] for c in (*UNIT, "started_at")]
+    query = select(
+        *cols,
+        func.concat(p.window, OPP, names.c.slug).label("window"),
+        p.label.label("label"),
+        literal(OPPONENT).label("kind"),
+    )
+    return [query.select_from(joined).where(p.kind.in_(sorted(OPPONENT_BASES)))]
 
 
 @cache
