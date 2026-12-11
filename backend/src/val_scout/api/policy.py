@@ -24,6 +24,14 @@ class Matchup:
     opponent: str
 
 
+@dataclass(frozen=True)
+class VetoPair:
+    team: str
+    opponent: str
+    team_window: str
+    opponent_window: str
+
+
 # the one place a request's team, opponent and window are checked
 class RequestPolicy:
     def __init__(self, catalog: Catalog) -> None:
@@ -65,6 +73,18 @@ class RequestPolicy:
         if found and (opponent is None or self.catalog.shares_window(team, opponent, found)):
             return found
         return max((k for k in keys if k.isdigit()), key=int, default="all")
+
+    # with no window each team is read in its own default window; with one, both in it
+    def veto_pair(self, team: str, opponent: str, window: str | None = None) -> VetoPair:
+        if window:
+            f = self.matchup(team, opponent, window, meta=True)
+            return VetoPair(team, opponent, f.window, f.window)
+        self.team(team)
+        if opponent == team:
+            raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
+        mine = self.filters(team, None, None, meta=True)
+        theirs = self.filters(opponent, None, None, meta=True)
+        return VetoPair(team, opponent, mine.window, theirs.window)
 
     def matchup(
         self, team: str, opponent: str, window: str | None = None, *, meta: bool = False

@@ -3,6 +3,8 @@ from val_scout.schemas.enums import Unit, VetoAction, VetoVerdict, VetoWho
 from val_scout.schemas.veto import VetoMap, VetoOut, VetoUsual
 from val_scout.services import veto_plan
 
+META, SEASON = "patches-11.00-11.00", "2025"
+
 
 def r(x: int, n: int) -> Rate:
     return Rate(x=x, n=n, unit=Unit.series)
@@ -37,7 +39,7 @@ THEIRS = answer(
 
 
 def test_order_follows_the_best_of_three_rules() -> None:
-    out = veto_plan.compose(MINE, THEIRS, meta=True)
+    out = veto_plan.compose(MINE, THEIRS, team_window=META, opponent_window=META)
     steps = [(s.who, s.action, s.map) for s in out.order]
     assert steps == [
         (VetoWho.team, "ban", "bind"),
@@ -62,19 +64,22 @@ def test_order_follows_the_best_of_three_rules() -> None:
 
 
 def test_verdict_is_history_outside_the_meta_window() -> None:
-    out = veto_plan.compose(MINE, THEIRS, meta=False)
+    out = veto_plan.compose(MINE, THEIRS, team_window=SEASON, opponent_window=SEASON)
     assert {s.verdict for s in out.order} == {VetoVerdict.history}
 
 
 def test_too_few_vetoes_gives_no_step_for_that_team() -> None:
     thin = answer([vmap("bind", 1, 0, 1, n=3)], [])
-    out = veto_plan.compose(thin, THEIRS, meta=True)
+    out = veto_plan.compose(thin, THEIRS, team_window=META, opponent_window=META)
     assert out.team_verdict == VetoVerdict.too_few
     assert [(s.who, s.map, s.verdict) for s in out.order if s.who == VetoWho.team] == [
         (VetoWho.team, None, VetoVerdict.too_few),
         (VetoWho.team, None, VetoVerdict.too_few),
     ]
-    assert veto_plan.compose(None, THEIRS, meta=True).team_verdict == VetoVerdict.no_data
+    assert (
+        veto_plan.compose(None, THEIRS, team_window=META, opponent_window=META).team_verdict
+        == VetoVerdict.no_data
+    )
 
 
 def test_a_map_used_in_an_earlier_step_is_not_used_again() -> None:
@@ -85,7 +90,7 @@ def test_a_map_used_in_an_earlier_step_is_not_used_again() -> None:
             VetoUsual(action=VetoAction.pick, map="lotus", rate=r(2, 6)),
         ],
     )
-    out = veto_plan.compose(MINE, clash, meta=True)
+    out = veto_plan.compose(MINE, clash, team_window=META, opponent_window=META)
     taken = [(s.who, s.action, s.map) for s in out.order if s.map]
     assert len(taken) == len({m for _, _, m in taken})  # no map twice
     step = out.order[1]
@@ -97,7 +102,7 @@ def test_no_map_left_with_data_is_a_too_few_step() -> None:
     only_bind = answer(
         [vmap("bind", 3, 0, 3)], [VetoUsual(action=VetoAction.ban, map="bind", rate=r(3, 6))]
     )
-    step = veto_plan.compose(MINE, only_bind, meta=True).order[1]
+    step = veto_plan.compose(MINE, only_bind, team_window=META, opponent_window=META).order[1]
     assert (step.who, step.map, step.rate, step.verdict) == (
         VetoWho.opponent,
         None,
@@ -110,19 +115,35 @@ def test_verdict_follows_the_first_ban_step() -> None:
     picks_only = answer(
         [vmap("lotus", 0, 3)], [VetoUsual(action=VetoAction.pick, map="lotus", rate=r(3, 6))]
     )
-    out = veto_plan.compose(picks_only, THEIRS, meta=True)
+    out = veto_plan.compose(picks_only, THEIRS, team_window=META, opponent_window=META)
     assert out.team_verdict == VetoVerdict.too_few  # no first ban reached 2 series
     assert [(s.action, s.verdict) for s in out.order if s.who == VetoWho.team] == [
         (VetoAction.ban, VetoVerdict.too_few),
         (VetoAction.pick, VetoVerdict.history),
     ]
-    assert veto_plan.compose(MINE, THEIRS, meta=True).team_verdict == VetoVerdict.habit
-    assert veto_plan.compose(MINE, THEIRS, meta=False).team_verdict == VetoVerdict.history
+    assert (
+        veto_plan.compose(MINE, THEIRS, team_window=META, opponent_window=META).team_verdict
+        == VetoVerdict.habit
+    )
+    assert (
+        veto_plan.compose(MINE, THEIRS, team_window=SEASON, opponent_window=SEASON).team_verdict
+        == VetoVerdict.history
+    )
 
 
 def test_a_decider_of_the_same_series_is_not_counted_twice() -> None:
     both = answer(
         [vmap("split", decider=4, n=4)], [VetoUsual(action=VetoAction.ban, map="x", rate=r(2, 4))]
     )
-    step = veto_plan.compose(both, both, meta=True).order[-1]
+    step = veto_plan.compose(both, both, team_window=META, opponent_window=META).order[-1]
     assert step.rate == r(4, 4)  # not 8/8
+
+
+def test_each_team_is_read_in_its_own_window() -> None:
+    out = veto_plan.compose(MINE, THEIRS, team_window=META, opponent_window=SEASON)
+    assert (out.team_verdict, out.opponent_verdict) == (VetoVerdict.habit, VetoVerdict.history)
+    assert (out.team_window, out.opponent_window) == (META, SEASON)
+    assert [(s.who, s.verdict) for s in out.order[:2]] == [
+        (VetoWho.team, VetoVerdict.habit),
+        (VetoWho.opponent, VetoVerdict.history),
+    ]

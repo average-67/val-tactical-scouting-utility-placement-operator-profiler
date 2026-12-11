@@ -5,7 +5,7 @@ from fastapi import Path as PathParam
 from pydantic_core import to_json
 
 from val_scout.api.policy import Filters as Scope
-from val_scout.api.policy import Matchup, RequestPolicy
+from val_scout.api.policy import Matchup, RequestPolicy, VetoPair
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.catalog import Catalog
@@ -110,6 +110,12 @@ def matchup_filters(
     return policy.matchup(team, opponent, window, meta=True)
 
 
+def veto_pair_filters(
+    team: Team, opponent: Opponent, policy: Policy, window: WindowKey = None
+) -> VetoPair:
+    return policy.veto_pair(team, opponent, window)
+
+
 def place_filters(scope: Annotated[Scope, Depends(map_filters)]) -> Scope:
     if not scope.map:
         raise InvalidInput(ErrorCode.map_required)
@@ -117,6 +123,7 @@ def place_filters(scope: Annotated[Scope, Depends(map_filters)]) -> Scope:
 
 
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
+VetoPairFilters = Annotated[VetoPair, Depends(veto_pair_filters)]
 WindowFilters = Annotated[Scope, Depends(window_filters)]
 MapFilters = Annotated[Scope, Depends(map_filters)]
 MetaFilters = Annotated[Scope, Depends(meta_filters)]
