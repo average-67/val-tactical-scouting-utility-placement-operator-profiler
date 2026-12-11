@@ -9,7 +9,7 @@ from val_scout.api.policy import Matchup, RequestPolicy, VetoPair
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.catalog import Catalog
-from val_scout.schemas.enums import ErrorCode
+from val_scout.schemas.enums import ErrorCode, Weapon
 from val_scout.schemas.errors import ErrorOut
 
 # Free text is bounded: a bad value gives 422, never a long echo or a database error.
@@ -41,6 +41,13 @@ MapQuery = Annotated[
         max_length=40,
         description="Map name from /api/maps; unset for all maps. Unknown: 404.",
         examples=["lotus"],
+    ),
+]
+WeaponQuery = Annotated[
+    Weapon,
+    Query(
+        description="The weapon the answer counts: the Operator (default), Outlaw, Marshal or "
+        "Odin. Held at the end of the buy phase; the thin ones (Marshal, Odin) are often hidden.",
     ),
 ]
 Opponent = Annotated[

@@ -155,3 +155,9 @@ Measured on the real data (2026-12-11, 3,966 team-maps, 160 teams, 12 cores, sha
 Cap and map slices. No cap on range length was needed: the export stayed under 1.4x because the blocks leave few windows, so `MAX_SPAN` in `core/ranges.py` is `None` (set it to cap the span in blocks; windows over it are then listed as unavailable). Map slices stay on for every window: the per-map answers (players, Operator, habits, spots, utility, timing, counters and the matchup per window) multiply by the new windows too, which is the part counted in that time, so no window has fewer answers than another. If the count grows (more teams, more patches), serve only the all-maps answers for ranges first.
 
 What this does not do: a patch whose maps are too few to end a block stays unselectable as an end (it is listed with its maps under `unavailable` when the range has 2+ maps); the coach reads the count in the grey entry and moves one patch.
+
+## 12. Weapons beside the Operator: the Odin layer (2026-12-11)
+
+The Operator answers take a `weapon` (Operator, Outlaw, Marshal, Odin); each non-default weapon is its own stored feature rather than a new answer-key column, so keys, floor, remainders and the leak scan stay as they were and the only change is the feature set `OPERATOR_FEATURES`. Hand-off sources stay Operator-only.
+
+Odin heat layer: skipped, not filtered. Over the meta window the Odin has 0 map cells with 8+ positions, and on Icebox 6 of 590 Odin positions are off the minimap, over `OFF_IMAGE_SHARE` (1%), so `maps.require_inside` raised. The guard is unchanged (it protects against a wrong map transform; dropping points per layer would hide that signal) and the layer is not read for Marshal and Odin (`operator_timing.LAYERED` holds the Operator and Outlaw). An empty layer is the same answer the data gives, without a failing guard. Stance windows are still counted for all four.

@@ -36,7 +36,7 @@ from val_scout.export.remainder import (
     one_game_left,
     window_tree,
 )
-from val_scout.schemas.enums import Feature
+from val_scout.schemas.enums import OPERATOR_FEATURES, Feature
 from val_scout.services import rows
 
 if TYPE_CHECKING:
@@ -441,13 +441,13 @@ def _answer(r: dict, units: Units | None) -> Iterator[str]:
         yield "one_game_player"
     # an Operator holder is named on a map slice by the maps played there
     if units and not units.named(
-        team, window, _handles(feature, body), m if feature == "operator" else ""
+        team, window, _handles(feature, body), m if feature in OPERATOR_FEATURES else ""
     ):
         yield "one_game_player"
 
 
 def _handles(feature: str, body: dict) -> list[str | None]:
-    if feature == "operator":
+    if feature in OPERATOR_FEATURES:
         return [body["main_holder"]]
     if feature == "spots":
         return [h for s in body["spots"] for h in s["players"]] + [

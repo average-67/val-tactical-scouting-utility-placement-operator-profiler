@@ -52,6 +52,19 @@ def test_players_and_operator_answer_on_a_map(local: TestClient) -> None:
     assert [m["map"] for m in lotus["by_map"]] == ["lotus"]
 
 
+def test_the_weapon_picks_its_own_answer(local: TestClient) -> None:
+    default = local.get(f"{T}/operator").json()
+    assert local.get(f"{T}/operator", params={"weapon": "operator"}).json() == default
+    for weapon in ("outlaw", "marshal", "odin"):
+        got = local.get(f"{T}/operator", params={"weapon": weapon})
+        assert got.status_code == 200
+        assert got.json()["hold"]["attacker"]["unit"] == "rounds"
+        timing = local.get(f"{T}/operator/timing", params={"weapon": weapon, "map": "lotus"})
+        assert timing.status_code == 200
+        assert timing.json()["layer"]["rows"] == [] or weapon == "outlaw"
+    assert local.get(f"{T}/operator", params={"weapon": "vandal"}).status_code == 422
+
+
 def test_nothing_stored_is_404_no_games_in_window(local: TestClient) -> None:
     assert "alpha" in {team["slug"] for team in local.get("/api/teams").json()}
     r = local.get(f"{T}/veto")  # no veto in the fixture

@@ -105,19 +105,19 @@
         "type": "string"
       },
       "BuyLeague": {
-        "description": "The Operator across every team, all kept maps.",
+        "description": "A weapon (the Operator in `buy_league`) across every team, all kept maps.",
         "properties": {
           "held": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds with an Operator held; n = rounds."
+            "description": "x = rounds with it held; n = rounds."
           },
           "won_with": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds won; n = rounds with an Operator held."
+            "description": "x = rounds won; n = rounds with it held."
           },
           "won_without": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds won; n = rounds without one."
+            "description": "x = rounds won; n = rounds without it."
           }
         },
         "required": [
@@ -807,6 +807,20 @@
         ],
         "title": "LabelEntry",
         "type": "object"
+      },
+      "LeagueWeapon": {
+        "enum": [
+          "operator",
+          "outlaw",
+          "marshal",
+          "odin",
+          "judge",
+          "vandal",
+          "phantom",
+          "sheriff"
+        ],
+        "title": "LeagueWeapon",
+        "type": "string"
       },
       "MapHold": {
         "description": "How often the team holds the Operator on one map.",
@@ -1502,11 +1516,20 @@
             },
             "title": "Outline Labels",
             "type": "array"
+          },
+          "weapon_league": {
+            "description": "Per weapon: team-rounds with it held at the end of the buy phase, and the rounds won with it held and without it (x/n team-rounds). Descriptive: a weapon is held on richer buys, so the difference is not the weapon's effect.",
+            "items": {
+              "$ref": "#/components/schemas/WeaponLeague"
+            },
+            "title": "Weapon League",
+            "type": "array"
           }
         },
         "required": [
           "habit_notes",
           "buy_league",
+          "weapon_league",
           "outline_labels"
         ],
         "title": "ReferenceOut",
@@ -2117,6 +2140,45 @@
         ],
         "title": "VetoWho",
         "type": "string"
+      },
+      "Weapon": {
+        "enum": [
+          "operator",
+          "outlaw",
+          "marshal",
+          "odin"
+        ],
+        "title": "Weapon",
+        "type": "string"
+      },
+      "WeaponLeague": {
+        "description": "One weapon across every team, all kept maps: rounds won with it held, descriptive only.",
+        "properties": {
+          "held": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds with it held; n = rounds."
+          },
+          "weapon": {
+            "$ref": "#/components/schemas/LeagueWeapon",
+            "description": "The weapon, held by a player at the end of the buy."
+          },
+          "won_with": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds won; n = rounds with it held."
+          },
+          "won_without": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds won; n = rounds without it."
+          }
+        },
+        "required": [
+          "held",
+          "won_with",
+          "won_without",
+          "weapon"
+        ],
+        "title": "WeaponLeague",
+        "type": "object"
       },
       "WindowEntry": {
         "description": "One window value (`all`, a season year, an event slug or a patch range), with the team's\nmaps in it.",
@@ -3311,7 +3373,7 @@
     },
     "/api/teams/{team}/operator": {
       "get": {
-        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone.",
+        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal or Odin, counted the same way from the loadout; Marshal and Odin are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator.",
         "operationId": "operator",
         "parameters": [
           {
@@ -3327,6 +3389,17 @@
               "maxLength": 40,
               "title": "Team",
               "type": "string"
+            }
+          },
+          {
+            "description": "The weapon the answer counts: the Operator (default), Outlaw, Marshal or Odin. Held at the end of the buy phase; the thin ones (Marshal, Odin) are often hidden.",
+            "in": "query",
+            "name": "weapon",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Weapon",
+              "default": "operator",
+              "description": "The weapon the answer counts: the Operator (default), Outlaw, Marshal or Odin. Held at the end of the buy phase; the thin ones (Marshal, Odin) are often hidden."
             }
           },
           {
@@ -3496,7 +3569,7 @@
     },
     "/api/teams/{team}/operator/timing": {
       "get": {
-        "description": "Decision: when to expect their Operator forward on defense.\n\nPer time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required.",
+        "description": "Decision: when to expect their Operator forward on defense.\n\nPer time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator and the Outlaw only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance.",
         "operationId": "operator_timing",
         "parameters": [
           {
@@ -3512,6 +3585,17 @@
               "maxLength": 40,
               "title": "Team",
               "type": "string"
+            }
+          },
+          {
+            "description": "The weapon the answer counts: the Operator (default), Outlaw, Marshal or Odin. Held at the end of the buy phase; the thin ones (Marshal, Odin) are often hidden.",
+            "in": "query",
+            "name": "weapon",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Weapon",
+              "default": "operator",
+              "description": "The weapon the answer counts: the Operator (default), Outlaw, Marshal or Odin. Held at the end of the buy phase; the thin ones (Marshal, Odin) are often hidden."
             }
           },
           {

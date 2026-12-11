@@ -5,6 +5,7 @@ from val_scout.schemas.base import Out
 from val_scout.schemas.enums import (
     HabitKey,
     HabitTest,
+    LeagueWeapon,
     OutlineLabel,
     Side,
     VetoAction,
@@ -103,11 +104,17 @@ class Evaluation(Out):
 
 
 class BuyLeague(Out):
-    """The Operator across every team, all kept maps."""
+    """A weapon (the Operator in `buy_league`) across every team, all kept maps."""
 
-    held: Rate = Field(description="x = rounds with an Operator held; n = rounds.")
-    won_with: Rate = Field(description="x = rounds won; n = rounds with an Operator held.")
-    won_without: Rate = Field(description="x = rounds won; n = rounds without one.")
+    held: Rate = Field(description="x = rounds with it held; n = rounds.")
+    won_with: Rate = Field(description="x = rounds won; n = rounds with it held.")
+    won_without: Rate = Field(description="x = rounds won; n = rounds without it.")
+
+
+class WeaponLeague(BuyLeague):
+    """One weapon across every team, all kept maps: rounds won with it held, descriptive only."""
+
+    weapon: LeagueWeapon = Field(description="The weapon, held by a player at the end of the buy.")
 
 
 class ReferenceOut(Out):
@@ -117,6 +124,11 @@ class ReferenceOut(Out):
         description="One per habit key and tested side, computed by `val-scout evaluate`."
     )
     buy_league: BuyLeague = Field(description="The league figure behind the Operator answers.")
+    weapon_league: list[WeaponLeague] = Field(
+        description="Per weapon: team-rounds with it held at the end of the buy phase, and the "
+        "rounds won with it held and without it (x/n team-rounds). Descriptive: a weapon is held "
+        "on richer buys, so the difference is not the weapon's effect."
+    )
     outline_labels: list[OutlineLabel] = Field(
         description="The label codes of /api/maps/{map_name}/outline; the client words them."
     )

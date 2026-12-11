@@ -12,7 +12,7 @@ from support import build_db
 from support.build_db import ACE, OSCAR, TANGO
 from val_scout.core.floor import GRID
 from val_scout.export.remainder import published
-from val_scout.schemas.enums import Stance
+from val_scout.schemas.enums import Stance, Weapon
 from val_scout.services import operator_timing
 
 if TYPE_CHECKING:
@@ -33,9 +33,9 @@ def _ability(game: str, t: float, side: str, x: float, y: float) -> dict:
     }
 
 
-def _position(game: str, t: float, x: float) -> dict:
+def _position(game: str, t: float, x: float, weapon: str = "operator") -> dict:
     return {"game_id": game, "round": 4, "t": t, "player_id": ACE[0], "team_id": TANGO} | {
-        "weapon": "operator",
+        "weapon": weapon,
         "x": x,
         "y": 0.0,
     }
@@ -53,6 +53,8 @@ def timed(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
         ]
         rows["sniper_positions"] += [_position(g, float(t), 6000.0) for t in range(8)]
         rows["sniper_positions"].append(_position(g, 25.0, 2000.0))
+        rows["sniper_positions"] += [_position(g, float(t), 2000.0, "outlaw") for t in range(8)]
+        rows["sniper_positions"] += [_position(g, float(t), 6000.0, "odin") for t in range(8)]
     sites = ((4000.0, 0.0), (4000.0, 4000.0), (4000.0, -4000.0))
     rows["plants"] += [
         {"game_id": KEPT[i % 3], "round": 2, "t": 50.0, "team_id": TANGO, "x": x, "y": y}
@@ -124,3 +126,22 @@ def test_a_hidden_timing_rate_hides_its_stance(tmp_path: Path) -> None:
     assert isinstance(rate, dict)
     assert rate["hidden"] is True
     assert hidden["stance"] == Stance.none.value
+
+
+def test_the_outlaw_has_its_own_stances_and_layer(timed: Connection) -> None:
+    out = operator_timing.build(timed, TANGO, "all", "lotus", Weapon.outlaw)
+    assert _windows(out)[0] == (0, 20, Stance.held_back, 0, 3)
+    assert [r[1:] for r in out.layer.rows] == [[1, 24]]  # (2000, 0) on defense, 8 a game
+
+
+# Odin positions are thin and Icebox has some off the minimap: the layer is empty, not read
+def test_the_odin_has_stances_but_an_empty_layer(timed: Connection) -> None:
+    out = operator_timing.build(timed, TANGO, "all", "lotus", Weapon.odin)
+    assert _windows(out)[0] == (0, 20, Stance.forward, 3, 3)
+    assert out.layer.rows == []
+
+
+def test_the_marshal_without_positions_is_empty(timed: Connection) -> None:
+    out = operator_timing.build(timed, TANGO, "all", "lotus", Weapon.marshal)
+    assert [(w.stance, w.rate.n) for w in out.windows] == [(Stance.none, 0)] * 4
+    assert out.layer.rows == []

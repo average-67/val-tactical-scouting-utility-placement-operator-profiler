@@ -13,12 +13,13 @@ from val_scout.api.deps import (
     MetaMapFilters,
     PlaceFilters,
     VetoPairFilters,
+    WeaponQuery,
     WindowFilters,
     problem,
     reply,
 )
 from val_scout.core.errors import NotFound
-from val_scout.schemas.enums import ErrorCode, Feature
+from val_scout.schemas.enums import ErrorCode, Feature, Weapon, weapon_feature
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.maps import MapLayer
 from val_scout.schemas.matchup import MatchupOut
@@ -207,11 +208,17 @@ def router() -> APIRouter:
         "A round counts when a player holds the Operator at the end of the buy phase (the "
         "loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, "
         "the main holder, maps where it changed hands, and the first duels its holders take "
-        "against every other team's in the window. With a map: all of it on that map alone.",
+        "against every other team's in the window. With a map: all of it on that map alone. "
+        "`weapon` picks the Operator (default), Outlaw, Marshal or Odin, counted the same way "
+        "from the loadout; Marshal and Odin are held in few rounds, so many of their numbers "
+        "are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator.",
         responses=MAP_ERRORS,
     )
-    def operator(f: MapFilters, answers: Answers) -> Response:
-        return reply(OperatorOut.model_validate(stored(answers, Feature.operator, f, f.map)))
+    def operator(
+        f: MapFilters, answers: Answers, weapon: WeaponQuery = Weapon.operator
+    ) -> Response:
+        found = stored(answers, weapon_feature(Feature.operator, weapon), f, f.map)
+        return reply(OperatorOut.model_validate(found))
 
     @api.get(
         "/operator/timing",
@@ -221,11 +228,15 @@ def router() -> APIRouter:
         "Per time window of the round, whether defense holders stand forward (past the nearest "
         "plant site toward the attackers) or held back, as x/n rounds; and the cells holders "
         "stand in during the first 100 s (8+ positions per cell). History only: setups repeat "
-        "weakly. Map required.",
+        "weakly. Map required. `weapon` as in /operator: the heat layer is filled for the "
+        "Operator and the Outlaw only (Marshal and Odin have too few positions per cell, the "
+        "layer is empty); for the Odin read the stances as set-up spots, not as an advance.",
         responses=PLACE_ERRORS,
     )
-    def operator_timing(f: PlaceFilters, answers: Answers) -> Response:
-        found = stored(answers, Feature.operator_timing, f, f.map)
+    def operator_timing(
+        f: PlaceFilters, answers: Answers, weapon: WeaponQuery = Weapon.operator
+    ) -> Response:
+        found = stored(answers, weapon_feature(Feature.operator_timing, weapon), f, f.map)
         return reply(OperatorTimingOut.model_validate(found))
 
     @api.get(
