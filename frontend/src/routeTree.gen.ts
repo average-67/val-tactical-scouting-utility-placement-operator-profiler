@@ -15,6 +15,7 @@ import { Route as OperatorRouteImport } from './routes/operator'
 import { Route as OverviewRouteImport } from './routes/overview'
 import { Route as PlayersRouteImport } from './routes/players'
 import { Route as VetoRouteImport } from './routes/veto'
+import { Route as MapsUtilityRouteImport } from './routes/maps.utility'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const VetoRoute = VetoRouteImport.update({
   path: '/veto',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MapsUtilityRoute = MapsUtilityRouteImport.update({
+  id: '/maps/utility',
+  path: '/maps/utility',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/overview': typeof OverviewRoute
   '/players': typeof PlayersRoute
   '/veto': typeof VetoRoute
+  '/maps/utility': typeof MapsUtilityRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/overview': typeof OverviewRoute
   '/players': typeof PlayersRoute
   '/veto': typeof VetoRoute
+  '/maps/utility': typeof MapsUtilityRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,12 +79,27 @@ export interface FileRoutesById {
   '/overview': typeof OverviewRoute
   '/players': typeof PlayersRoute
   '/veto': typeof VetoRoute
+  '/maps/utility': typeof MapsUtilityRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/habits' | '/operator' | '/overview' | '/players' | '/veto'
+  fullPaths:
+    | '/'
+    | '/habits'
+    | '/operator'
+    | '/overview'
+    | '/players'
+    | '/veto'
+    | '/maps/utility'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/habits' | '/operator' | '/overview' | '/players' | '/veto'
+  to:
+    | '/'
+    | '/habits'
+    | '/operator'
+    | '/overview'
+    | '/players'
+    | '/veto'
+    | '/maps/utility'
   id:
     | '__root__'
     | '/'
@@ -85,6 +108,7 @@ export interface FileRouteTypes {
     | '/overview'
     | '/players'
     | '/veto'
+    | '/maps/utility'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -94,6 +118,7 @@ export interface RootRouteChildren {
   OverviewRoute: typeof OverviewRoute
   PlayersRoute: typeof PlayersRoute
   VetoRoute: typeof VetoRoute
+  MapsUtilityRoute: typeof MapsUtilityRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -140,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VetoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/maps/utility': {
+      id: '/maps/utility'
+      path: '/maps/utility'
+      fullPath: '/maps/utility'
+      preLoaderRoute: typeof MapsUtilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -150,6 +182,7 @@ const rootRouteChildren: RootRouteChildren = {
   OverviewRoute: OverviewRoute,
   PlayersRoute: PlayersRoute,
   VetoRoute: VetoRoute,
+  MapsUtilityRoute: MapsUtilityRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

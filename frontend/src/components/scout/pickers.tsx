@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useMaps, useTeams } from '@/api/generated'
+import { useMaps, useOverview, useTeams } from '@/api/generated'
 import { mapTitle } from '@/lib/format'
 
 export function useTeamNames() {
@@ -58,4 +58,10 @@ export function MapSelect({ required, fallback }: { required?: boolean; fallback
       </select>
     </label>
   )
+}
+
+/** The `map` search param, else the team's most played map in the window. */
+export function useMapOrDefault(team: string, window: string | undefined, map: string | undefined) {
+  const overview = useOverview(team, { window })
+  return map ?? (overview.data?.status === 200 ? overview.data.data.maps[0]?.map : undefined)
 }
