@@ -102,6 +102,7 @@ The Air review of `feat/backend` (2026-12-09, [screenshot](img/2026-12-09-air-re
 | Catalog counts and hidden series records do not match kept units | Fixed: `48bc297` |
 | Leak-scan locations echo rejected identifiers | Fixed: `50c1c86` |
 | Reverted veto steps remain in the sequence | Fixed: `b37219a` |
+| Veto holdout: a verdict group of one series printed its outcome; equal start times could see each other | Fixed: `022211a` (the other two findings, no-data counted as `too_few` and each team read in its own window, are documented in `docs/decisions.md` section 9) |
 | Season/event membership is inferred from display-key regexes | Fixed: `17c4ce7` |
 | Event keys collide for a team | Fixed: `0fd1109` |
 | Empty demo team list and reconnect retain stale state | Fixed: `0360f51` |
