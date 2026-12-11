@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useOperator, useOperatorTiming } from '@/api/generated'
-import type { OperatorOut, Rate, TimingWindow } from '@/api/generated'
+import type { OperatorOut, TimingWindow } from '@/api/generated'
 import { MapImage } from '@/components/scout/map-image'
 import { CellDots, Minimap } from '@/components/scout/minimap'
 import { MapSelect } from '@/components/scout/pickers'
@@ -8,6 +8,7 @@ import { RateBar, RateText } from '@/components/scout/rate'
 import { Section } from '@/components/scout/section'
 import { PageHead, Status } from '@/components/scout/shell'
 import { mapTitle } from '@/lib/format'
+import { apart } from '@/lib/habits'
 import { cells } from '@/lib/layer'
 import { solid } from '@/lib/rate'
 
@@ -15,12 +16,6 @@ export const Route = createFileRoute('/operator')({ component: Operator })
 
 const BUY = { pistol: 'Pistol rounds', eco: 'Eco', half: 'Half buy', full: 'Full buy' } as const
 const STANCE = { forward: 'Forward', held_back: 'Held back', none: 'No position' } as const
-
-/** Clearly above (1) or below (-1) the other rate: Wilson ranges do not overlap. */
-function apart(a: Rate, b: Rate): 1 | 0 | -1 {
-  if (!solid(a) || !solid(b) || a.low === null || a.high === null || b.low === null || b.high === null) return 0
-  return a.low > b.high ? 1 : a.high < b.low ? -1 : 0
-}
 
 function Operator() {
   const { team, window, map } = Route.useSearch()

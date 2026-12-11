@@ -6,19 +6,11 @@ import { MapSelect } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { Section } from '@/components/scout/section'
 import { PageHead, Status } from '@/components/scout/shell'
+import { LABEL } from '@/lib/habits'
 import { solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/habits')({ component: Habits })
 
-const LABEL: Record<HabitKey, string> = {
-  pace: 'Early first kill',
-  trade: 'Deaths traded within 5 s',
-  operator: 'Gun rounds with an Operator',
-  post_plant: 'Post-plant rounds won',
-  spacing: 'Attackers spread out at the plant',
-  pistol: 'Pistol rounds won',
-  comp: 'Top agent comp',
-}
 const HELP: Record<HabitKey, string> = {
   pace: 'Rounds with the first kill in the first 20 s after the buy phase',
   trade: 'Their deaths avenged by a teammate within 5 s',

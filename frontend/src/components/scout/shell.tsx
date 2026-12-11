@@ -12,6 +12,7 @@ const TABS = [
   { to: '/operator', label: 'Operator' },
   { to: '/maps/utility', label: 'Utility' },
   { to: '/spots', label: 'Spots' },
+  { to: '/matchup', label: 'Matchup' },
 ] as const
 
 export function AppShell() {

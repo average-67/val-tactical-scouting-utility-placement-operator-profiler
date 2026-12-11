@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HabitsRouteImport } from './routes/habits'
+import { Route as MatchupRouteImport } from './routes/matchup'
 import { Route as OperatorRouteImport } from './routes/operator'
 import { Route as OverviewRouteImport } from './routes/overview'
 import { Route as PlayersRouteImport } from './routes/players'
@@ -26,6 +27,11 @@ const IndexRoute = IndexRouteImport.update({
 const HabitsRoute = HabitsRouteImport.update({
   id: '/habits',
   path: '/habits',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MatchupRoute = MatchupRouteImport.update({
+  id: '/matchup',
+  path: '/matchup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OperatorRoute = OperatorRouteImport.update({
@@ -62,6 +68,7 @@ const MapsUtilityRoute = MapsUtilityRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/habits': typeof HabitsRoute
+  '/matchup': typeof MatchupRoute
   '/operator': typeof OperatorRoute
   '/overview': typeof OverviewRoute
   '/players': typeof PlayersRoute
@@ -72,6 +79,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/habits': typeof HabitsRoute
+  '/matchup': typeof MatchupRoute
   '/operator': typeof OperatorRoute
   '/overview': typeof OverviewRoute
   '/players': typeof PlayersRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/habits': typeof HabitsRoute
+  '/matchup': typeof MatchupRoute
   '/operator': typeof OperatorRoute
   '/overview': typeof OverviewRoute
   '/players': typeof PlayersRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/habits'
+    | '/matchup'
     | '/operator'
     | '/overview'
     | '/players'
@@ -105,6 +115,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/habits'
+    | '/matchup'
     | '/operator'
     | '/overview'
     | '/players'
@@ -115,6 +126,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/habits'
+    | '/matchup'
     | '/operator'
     | '/overview'
     | '/players'
@@ -126,6 +138,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HabitsRoute: typeof HabitsRoute
+  MatchupRoute: typeof MatchupRoute
   OperatorRoute: typeof OperatorRoute
   OverviewRoute: typeof OverviewRoute
   PlayersRoute: typeof PlayersRoute
@@ -148,6 +161,13 @@ declare module '@tanstack/react-router' {
       path: '/habits'
       fullPath: '/habits'
       preLoaderRoute: typeof HabitsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/matchup': {
+      id: '/matchup'
+      path: '/matchup'
+      fullPath: '/matchup'
+      preLoaderRoute: typeof MatchupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/operator': {
@@ -198,6 +218,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HabitsRoute: HabitsRoute,
+  MatchupRoute: MatchupRoute,
   OperatorRoute: OperatorRoute,
   OverviewRoute: OverviewRoute,
   PlayersRoute: PlayersRoute,
