@@ -29,6 +29,8 @@ export type MapPoint = {
   /** Number drawn on the dot, to match a list beside the map. */
   badge?: number
   ring?: boolean
+  /** Short note drawn on the map when the mark is one of the three biggest, e.g. "13 casts · 0:02". Default: its count with sample size. */
+  tag?: string
 }
 
 export type MapMode = 'dots' | 'icons' | 'heat'
@@ -59,6 +61,25 @@ function placeLabels(callouts: { name: string; cell: number }[], grid: number, w
     const x = Math.min(w - half, Math.max(half, (((c.cell % grid) + 0.5) / grid) * w))
     const y = ((Math.floor(c.cell / grid) + 0.5) / grid) * w
     if (out.every((p) => Math.abs(p.x - x) > half + (p.name.length * 6.6 + 10) / 2 || Math.abs(p.y - y) > 18)) out.push({ name: c.name, x, y })
+  }
+  return out
+}
+
+/** Tags for the three biggest clusters: first free spot (right, left, above, below) that clears every callout label and every earlier tag; none free, no tag. */
+function placeTags(points: { u: number; v: number; text: string }[], taken: { x: number; y: number; hw: number }[], w: number) {
+  const out: { text: string; x: number; y: number }[] = []
+  const boxes = taken.map((t) => ({ x: t.x, y: t.y, hw: t.hw, hh: 9 }))
+  for (const p of points) {
+    const hw = p.text.length * 6.4 / 2 + 4
+    const [px, py] = [p.u * w, p.v * w]
+    for (const [dx, dy] of [[hw + 12, 0], [-hw - 12, 0], [0, -20], [0, 20]]) {
+      const [x, y] = [px + dx, py + dy]
+      if (x - hw < 2 || x + hw > w - 2 || y < 9 || y > w - 9) continue
+      if (boxes.some((b) => Math.abs(b.x - x) < b.hw + hw && Math.abs(b.y - y) < b.hh + 9)) continue
+      boxes.push({ x, y, hw, hh: 9 })
+      out.push({ text: p.text, x, y })
+      break
+    }
   }
   return out
 }
@@ -120,6 +141,15 @@ export function MapView({
   const top = max ?? Math.max(1, ...shown.map((p) => p.weight))
   const active = shown.find((p) => p.id === hovered) ?? shown.find((p) => p.id === selected)
   const labels = o ? placeLabels(o.callouts, o.callout_grid, width) : []
+  // the three biggest clusters, at least 0.12 of the map apart, named like a coach's sheet: "9/20 rounds"
+  const tags = bare ? [] : (() => {
+    const picked: MapPoint[] = []
+    for (const p of [...shown].sort((a, b) => b.weight - a.weight)) {
+      if (picked.length < 3 && p.weight > 0 && picked.every((q) => Math.hypot(q.u - p.u, q.v - p.v) > 0.12)) picked.push(p)
+    }
+    const text = (p: MapPoint) => p.tag ?? (p.rate ? `${p.rate.x}/${p.rate.n} ${p.rate.unit}` : `${p.weight}${p.of ? `/${p.of}` : ''} ${unit}`)
+    return placeTags(picked.map((p) => ({ u: p.u, v: p.v, text: text(p) })), labels.map((l) => ({ x: l.x, y: l.y, hw: (l.name.length * 6.6 + 10) / 2 })), width)
+  })()
   const size = (p: MapPoint) => Math.round((mode === 'icons' ? 22 : 10) + (mode === 'icons' ? 8 : 18) * Math.sqrt(p.weight / top))
   // keyed by content: callers rebuild `points` every render and the layer must not repaint on hover
   const heatKey = mode === 'heat' ? shown.map((p) => `${p.u},${p.v},${p.weight}`).join(';') : ''
@@ -132,12 +162,32 @@ export function MapView({
     setLocal(id)
     onHover?.(id)
   }
+  const LEGEND = (
+      <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-faint', bare ? 'mt-3' : 'mb-3')}>
+        {mode === 'heat' ? (
+          <HeatLegend max={String(top)} unit={`${unit} in one cell`} />
+        ) : (
+          <>
+            {hasSides && (
+              <>
+                <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-side-1" />attack</span>
+                <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-side-2" />defence</span>
+              </>
+            )}
+            <span>size: {unit}, biggest {top}</span>
+          </>
+        )}
+        <span>{shown.length} marks · hover for numbers, click to pin</span>
+        {hint}
+      </div>
+  )
   return (
     <div className={cn('w-full max-w-[640px]', className)}>
       {!bare && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         {onSide && hasSides ? <Seg label="Side" value={side ?? 'both'} options={SIDES} onChange={onSide} /> : <span />}
         {!modeProp && <Seg label="Map view" value={mode} options={MODES} onChange={setMode} />}
       </div>}
+      {!bare && LEGEND}
       <div
         ref={ref}
         className={cn('relative aspect-square w-full overflow-hidden rounded-lg bg-raised', mode === 'heat' && 'cursor-crosshair')}
@@ -162,6 +212,15 @@ export function MapView({
             style={{ left: l.x, top: l.y, textShadow: '0 0 3px var(--background), 0 0 3px var(--background), 0 0 2px var(--background)' }}
           >
             {l.name}
+          </span>
+        ))}
+        {tags.map((t) => (
+          <span
+            key={t.text + t.x}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-sm bg-background/80 px-1 text-[12px] leading-4 font-medium whitespace-nowrap text-foreground xn"
+            style={{ left: t.x, top: t.y }}
+          >
+            {t.text}
           </span>
         ))}
         {mode === 'heat' && active && <span aria-hidden className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-foreground" style={{ left: `${active.u * 100}%`, top: `${active.v * 100}%`, width: `${100 / grid}%`, height: `${100 / grid}%` }} />}
@@ -236,23 +295,7 @@ export function MapView({
           </div>
         )}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-faint">
-        {mode === 'heat' ? (
-          <HeatLegend max={String(top)} unit={`${unit} in one cell`} />
-        ) : (
-          <>
-            {hasSides && (
-              <>
-                <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-side-1" />attack</span>
-                <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-side-2" />defence</span>
-              </>
-            )}
-            <span>size: {unit}, biggest {top}</span>
-          </>
-        )}
-        <span>{shown.length} marks · hover for numbers, click to pin</span>
-        {hint}
-      </div>
+      {bare && LEGEND}
     </div>
   )
 }
