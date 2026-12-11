@@ -81,3 +81,16 @@ def test_a_filter_picks_the_stored_answer_of_its_value(client: TestClient, app_d
             assert got.status_code == 200, (path, window)
             assert got.json() == answers.get(feature, **key), (path, window)
     engine.dispose()
+
+
+# the other team is read from the request: swapping the pair swaps the answer
+def test_the_opponent_filter_picks_the_other_team(client: TestClient) -> None:
+    there = client.get(f"{T}/matchup", params={"opponent": "beta"}).json()
+    back = client.get("/api/teams/beta/matchup", params={"opponent": "alpha"}).json()
+    assert (there["team"], there["opponent"]) == (back["opponent"], back["team"])
+    assert there["team"] != there["opponent"]
+    plan = client.get(f"{T}/veto/plan", params={"opponent": "beta"})
+    assert plan.status_code == 200
+    assert (
+        plan.json() != client.get("/api/teams/beta/veto/plan", params={"opponent": "alpha"}).json()
+    )
