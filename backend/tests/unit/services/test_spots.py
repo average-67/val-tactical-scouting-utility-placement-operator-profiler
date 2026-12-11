@@ -218,3 +218,34 @@ def test_shares_equal_the_plain_count() -> None:
         }
 
     assert sp.shares(agents, hits, base) == [plain(i, a) for i, a in enumerate(agents)]
+
+
+# the league side of a spot: every other team's casts on that side, by the plain all-pairs rule
+def test_league_hits_from_the_side_index_equal_all_pairs() -> None:
+    rng = random.Random(12)  # noqa: S311
+    found = [
+        c._replace(side=rng.choice([Side.attacker, Side.defender, None]))
+        for c in _random_casts(rng, 400)
+    ]
+    spots = [
+        (rng.choice(["smoke", "dart"]), rng.uniform(-1200, 1200), rng.uniform(-1200, 1200))
+        for _ in range(30)
+    ]
+    index = sp.side_index(found, Side.attacker)
+    for team in {c.team_id for c in found}:
+        every = {
+            (i, c.game_id, c.round, c.team_id)
+            for i, (ability, x, y) in enumerate(spots)
+            for c in found
+            if c.side == Side.attacker
+            and c.team_id != team
+            and c.ability == ability
+            and sp.is_near(c.x, c.y, (x, y), sp.UTILITY_RADIUS)
+        }
+        assert sp.league_hits(index, team, spots, sp.UTILITY_RADIUS) == every
+
+
+def test_side_index_is_built_once_per_casts_and_side() -> None:
+    found = _random_casts(random.Random(13), 50)  # noqa: S311
+    assert sp.side_index(found, Side.attacker) is sp.side_index(found, Side.attacker)
+    assert sp.side_index(found, Side.attacker) is not sp.side_index(found, Side.defender)
