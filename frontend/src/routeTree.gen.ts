@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as HabitsRouteImport } from './routes/habits'
 import { Route as OverviewRouteImport } from './routes/overview'
 import { Route as VetoRouteImport } from './routes/veto'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HabitsRoute = HabitsRouteImport.update({
+  id: '/habits',
+  path: '/habits',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OverviewRoute = OverviewRouteImport.update({
@@ -31,30 +37,34 @@ const VetoRoute = VetoRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/habits': typeof HabitsRoute
   '/overview': typeof OverviewRoute
   '/veto': typeof VetoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/habits': typeof HabitsRoute
   '/overview': typeof OverviewRoute
   '/veto': typeof VetoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/habits': typeof HabitsRoute
   '/overview': typeof OverviewRoute
   '/veto': typeof VetoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/overview' | '/veto'
+  fullPaths: '/' | '/habits' | '/overview' | '/veto'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/overview' | '/veto'
-  id: '__root__' | '/' | '/overview' | '/veto'
+  to: '/' | '/habits' | '/overview' | '/veto'
+  id: '__root__' | '/' | '/habits' | '/overview' | '/veto'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  HabitsRoute: typeof HabitsRoute
   OverviewRoute: typeof OverviewRoute
   VetoRoute: typeof VetoRoute
 }
@@ -66,6 +76,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/habits': {
+      id: '/habits'
+      path: '/habits'
+      fullPath: '/habits'
+      preLoaderRoute: typeof HabitsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/overview': {
@@ -87,6 +104,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  HabitsRoute: HabitsRoute,
   OverviewRoute: OverviewRoute,
   VetoRoute: VetoRoute,
 }

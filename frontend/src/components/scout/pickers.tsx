@@ -1,5 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useTeams } from '@/api/generated'
+import { useMaps, useTeams } from '@/api/generated'
+import { mapTitle } from '@/lib/format'
 
 export function useTeamNames() {
   const teams = useTeams()
@@ -28,6 +29,32 @@ export function OpponentSelect() {
               {t.name}
             </option>
           ))}
+      </select>
+    </label>
+  )
+}
+
+/** Map picker: writes the `map` search param; `required` drops the all-maps choice. */
+export function MapSelect({ required }: { required?: boolean }) {
+  const search = useSearch({ from: '__root__' })
+  const navigate = useNavigate()
+  const maps = useMaps()
+  const list = maps.data?.status === 200 ? maps.data.data : []
+  return (
+    <label className="flex items-center gap-2 text-label text-muted-foreground">
+      Map
+      <select
+        className="rounded-md border border-input bg-background px-2 py-1 text-foreground"
+        value={search.map ?? ''}
+        onChange={(e) => navigate({ to: '.', search: { ...search, map: e.target.value || undefined } })}
+      >
+        {!required && <option value="">All maps</option>}
+        {required && !search.map && <option value="">Choose a map</option>}
+        {list.map((m) => (
+          <option key={m} value={m}>
+            {mapTitle(m)}
+          </option>
+        ))}
       </select>
     </label>
   )
