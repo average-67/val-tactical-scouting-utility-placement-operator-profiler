@@ -3,12 +3,15 @@ import { useState } from 'react'
 import { useSpots } from '@/api/generated'
 import type { Spot } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
+import { AbilityIcon, Block, Grid2, KpiStrip, Note, Seg, SideDot, useTop, Verdict } from '@/components/scout/dash'
+import type { Line } from '@/components/scout/dash'
 import { Minimap } from '@/components/scout/minimap'
 import { MapSelect, useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { Section } from '@/components/scout/section'
 import { PageHead } from '@/components/scout/shell'
+import { Kpi } from '@/components/scout/viz'
 import { abilityTitle } from '@/lib/layer'
+import { mapTitle } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/spots')({ component: Spots })
@@ -18,9 +21,9 @@ const SIDES = [
   ['attacker', 'Attack'],
   ['defender', 'Defence'],
 ] as const
-const LIMIT = 12
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 const share = (s: Spot) => (s.rounds.n ? s.rounds.x / s.rounds.n : 0)
+const sideName = (s: string) => (s === 'attacker' ? 'attack' : 'defence')
 
 function Spots() {
   const { team, window, map: mapParam } = Route.useSearch()
@@ -29,13 +32,17 @@ function Spots() {
   const [side, setSide] = useState<'both' | 'attacker' | 'defender'>('both')
   const [theirs, setTheirs] = useState(false)
   const [hover, setHover] = useState<number>()
-  const [all, setAll] = useState(false)
   const d = q.data?.status === 200 ? q.data.data : undefined
   const list = (d?.spots ?? [])
     .filter((s) => (side === 'both' || s.side === side) && (!theirs || s.habit === 'theirs'))
     .sort((a, b) => Number(b.habit === 'theirs') - Number(a.habit === 'theirs') || share(b) - share(a))
-  const rows = all ? list : list.slice(0, LIMIT)
-  const habits = (d?.spots ?? []).filter((s) => s.habit === 'theirs').slice(0, 3)
+  const shown = useTop(list, 10)
+  const habits = (d?.spots ?? []).filter((s) => s.habit === 'theirs')
+  const lines: Line[] = habits.slice(0, 3).map((s) => ({
+    lead: `Expect ${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideName(s.side)}.`,
+    rest: <>Same place in <RateText rate={s.rounds} />, league <RateText rate={s.league} />.</>,
+  }))
+  const kpiSpots = (habits.length ? habits : [...(d?.spots ?? [])].sort((a, b) => share(b) - share(a))).slice(0, 4)
   return (
     <>
       <PageHead>
@@ -44,69 +51,58 @@ function Spots() {
       {q.data && q.data.status !== 200 && <p className="mt-10 text-muted-foreground">No repeated spots on this map in this window.</p>}
       {d && map && (
         <>
-          {habits.length > 0 && (
-            <Section title="Plan for">
-              <ol className="border-t border-border">
-                {habits.map((s) => (
-                  <li key={`${s.cell}${s.ability}${s.side}`} className="border-b border-border py-2.5 text-muted-foreground">
-                    <b className="mr-1.5 font-semibold text-foreground">
-                      Expect {title(s.agent)}'s {abilityTitle(s.ability).toLowerCase()} on {s.side === 'attacker' ? 'attack' : 'defence'}.
-                    </b>
-                    Same place in <RateText rate={s.rounds} />, league <RateText rate={s.league} />.
-                  </li>
-                ))}
-              </ol>
-            </Section>
-          )}
-          <Section title="Repeated spots" sub="Places where they cast one ability within 3.5 m in 3 or more rounds; the caster's position">
-            <div className="flex flex-wrap items-start gap-8">
-              <Minimap map={map} size={460}>
-                {rows.map((s, i) => {
+          <Verdict
+            question={`Which spots do they repeat on ${mapTitle(map)}?`}
+            lines={lines}
+            empty="No spot is a clear habit: none is a setup in 4 or more maps, well above the league."
+            image={habits[0] && <AgentIcon name={title(habits[0].agent)} size={150} className="rounded-none bg-transparent" />}
+          />
+          <KpiStrip>
+            {kpiSpots.map((s) => (
+              <Kpi
+                key={`${s.cell}${s.ability}${s.side}`}
+                label={`${title(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideName(s.side)}`}
+                rate={s.rounds}
+                league={s.league}
+                note={`rounds with this cast, ${s.habit === 'theirs' ? 'their habit' : 'repeated spot'}`}
+              />
+            ))}
+          </KpiStrip>
+          <Grid2>
+            <Block title="Where are the repeated spots?" sub="Where the caster stood, within 3.5 m in 3 or more rounds. Numbers match the list; red attack, teal defence, ringed: their habit">
+              <Minimap map={map} size={560}>
+                {shown.rows.map((s, i) => {
                   const g = d.grid
                   const on = hover === i
+                  const [cx, cy] = [((s.cell % g) + 0.5) / g, (Math.floor(s.cell / g) + 0.5) / g]
                   return (
                     <g key={`${s.cell}${s.ability}${s.side}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(undefined)}>
                       <circle
-                        cx={((s.cell % g) + 0.5) / g}
-                        cy={(Math.floor(s.cell / g) + 0.5) / g}
-                        r={on ? 0.026 : 0.021}
+                        cx={cx}
+                        cy={cy}
+                        r={on ? 0.03 : 0.024}
                         fill={s.side === 'attacker' ? 'var(--side-1)' : 'var(--side-2)'}
                         stroke={s.habit === 'theirs' ? 'var(--foreground)' : 'var(--background)'}
                         strokeWidth={s.habit === 'theirs' ? 0.006 : 0.003}
                       />
-                      <text x={((s.cell % g) + 0.5) / g} y={(Math.floor(s.cell / g) + 0.5) / g + 0.009} fontSize={0.026} textAnchor="middle" fill="var(--primary-foreground)" fontWeight={600}>
+                      <text x={cx} y={cy + 0.009} fontSize={0.026} textAnchor="middle" fill="var(--primary-foreground)" fontWeight={600}>
                         {i + 1}
                       </text>
                     </g>
                   )
                 })}
               </Minimap>
-              <div className="min-w-[420px] flex-1">
-                <div className="mb-4 flex flex-wrap items-center gap-1" role="group" aria-label="Filter">
-                  {SIDES.map(([v, label]) => (
-                    <button
-                      key={v}
-                      type="button"
-                      aria-pressed={side === v}
-                      onClick={() => setSide(v)}
-                      className={cn('rounded-md border border-input px-3 py-1 text-label text-muted-foreground hover:text-foreground', side === v && 'border-primary bg-accent-tint text-foreground')}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    aria-pressed={theirs}
-                    onClick={() => setTheirs(!theirs)}
-                    className={cn('ml-2 rounded-md border border-input px-3 py-1 text-label text-muted-foreground hover:text-foreground', theirs && 'border-primary bg-accent-tint text-foreground')}
-                  >
-                    Their habits only
-                  </button>
-                </div>
-                {list.length === 0 ? (
-                  <p className="text-muted-foreground">No spots for this filter.</p>
-                ) : (
-                  <table className="w-full border-collapse">
+            </Block>
+            <Block title="Which abilities, and are they habits?" sub="Share of their rounds with the cast at that spot, against the league">
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                <Seg label="Side" value={side} options={SIDES} onChange={setSide} />
+                <Seg label="Habits" value={theirs ? 'y' : 'n'} options={[['n', 'All spots'], ['y', 'Their habits only']] as const} onChange={(v) => setTheirs(v === 'y')} />
+              </div>
+              {list.length === 0 ? (
+                <Note>No spots for this filter.</Note>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[380px] border-collapse">
                     <thead>
                       <tr className="border-b border-border text-left text-label text-muted-foreground">
                         <th className="w-7 py-1.5 font-medium">#</th>
@@ -116,46 +112,33 @@ function Spots() {
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map((s, i) => (
-                        <tr
-                          key={`${s.cell}${s.ability}${s.side}`}
-                          onMouseEnter={() => setHover(i)}
-                          onMouseLeave={() => setHover(undefined)}
-                          className={cn('h-9 border-b border-border', hover === i && 'bg-accent')}
-                        >
+                      {shown.rows.map((s, i) => (
+                        <tr key={`${s.cell}${s.ability}${s.side}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(undefined)} className={cn('h-10 border-b border-border', hover === i && 'bg-accent')}>
                           <td className="xn">{i + 1}</td>
                           <td>
                             <span className="flex items-center gap-2">
-                              <span className={cn('size-2 shrink-0 rounded-full', s.side === 'attacker' ? 'bg-side-1' : 'bg-side-2')} />
-                              <AgentIcon name={title(s.agent)} size={20} />
+                              <SideDot side={s.side} />
+                              <AgentIcon name={title(s.agent)} size={22} />
+                              <AbilityIcon ability={s.ability} size={20} />
                               <span className="truncate">{abilityTitle(s.ability)}</span>
                               {s.habit === 'theirs' && <span className="rounded-chip bg-accent-tint px-1.5 text-caption text-accent-text">Their habit</span>}
                               {s.early.x * 2 > s.early.n && <span className="text-caption text-faint">setup</span>}
                             </span>
                           </td>
-                          <td className="text-right">
-                            <RateText rate={s.rounds} compact />
-                            <span className="xn"> {s.rounds.unit}</span>
-                          </td>
-                          <td className="text-right">
-                            <RateText rate={s.league} compact />
-                          </td>
+                          <td className="text-right"><RateText rate={s.rounds} compact /><span className="xn"> {s.rounds.unit}</span></td>
+                          <td className="text-right"><RateText rate={s.league} compact /></td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                )}
-                {list.length > LIMIT && (
-                  <button type="button" onClick={() => setAll(!all)} className="mt-3 text-label text-accent-text hover:underline">
-                    {all ? 'Show fewer' : `Show all ${list.length}`}
-                  </button>
-                )}
-                <p className="mt-3 text-label text-faint">
-                  Setup: more than half of the casts before 20 s. Their habit: a setup in 4 or more maps, in 80% or more of them, well above the league. Red attack, teal defence.
-                </p>
-              </div>
-            </div>
-          </Section>
+                </div>
+              )}
+              {shown.toggle}
+              <p className="mt-3 text-label text-faint">
+                Setup: more than half of the casts before 20 s. Their habit: a setup in 4 or more maps, in 80% or more of them, well above the league.
+              </p>
+            </Block>
+          </Grid2>
         </>
       )}
     </>

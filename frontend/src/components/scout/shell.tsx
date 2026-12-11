@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { useFilterValues, useTeams } from '@/api/generated'
+import { useFilterValues, useHealth, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
 import { PixelField } from './pixel-field'
 
@@ -15,6 +15,7 @@ const TABS = [
   { to: '/spots', label: 'Spots' },
   { to: '/matchup', label: 'Matchup' },
   { to: '/sheet', label: 'Brief' },
+  { to: '/method', label: 'Method' },
 ] as const
 
 export function AppShell() {
@@ -22,12 +23,14 @@ export function AppShell() {
   const navigate = useNavigate()
   const teams = useTeams()
   const teamList = teams.data?.status === 200 ? teams.data.data : []
+  const health = useHealth()
+  const h = health.data?.status === 200 ? health.data.data : undefined
   return (
     <div className="flex min-h-svh flex-col">
       <div className="game-stripe" />
-      <header className="relative border-b border-border bg-card">
+      <header className="print:hidden relative border-b border-border bg-card">
         <PixelField density={0.02} />
-        <div className="relative mx-auto flex h-13 max-w-[1240px] items-center gap-4 px-6 whitespace-nowrap">
+        <div className="relative mx-auto flex h-13 max-w-[1240px] overflow-x-auto items-center gap-4 px-6 whitespace-nowrap">
           <span className="glitch flex shrink-0 items-center gap-2.5 text-[14px] font-semibold">
             <img src="/logo-val.png" alt="" className="logo h-[30px]" />
             Tactical scout
@@ -69,13 +72,18 @@ export function AppShell() {
       <main className="reveal mx-auto w-full max-w-[1240px] flex-1 px-6 pt-9 pb-18">
         <Outlet />
       </main>
-      <footer className="border-t border-border py-5 text-label text-muted-foreground">
+      <footer className="print:hidden border-t border-border py-5 text-label text-muted-foreground">
         <div className="mx-auto max-w-[1240px] px-6">
           <p>
             Tactical scout isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or
             managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
           </p>
-          <p className="mt-1.5 text-faint">Match data: GRID. Agent, map and role images: VALORANT Public Content Catalog, Riot Games.</p>
+          {h && (
+            <p className="mt-1.5">
+              Data up to {h.data_cut} · {h.maps.toLocaleString('en')} maps · {h.teams} teams · export {h.export_version}
+            </p>
+          )}
+          <p className="mt-1.5 text-faint">Match data: GRID. Agent, ability, weapon, map and role images: VALORANT Public Content Catalog, Riot Games.</p>
         </div>
       </footer>
     </div>

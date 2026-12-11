@@ -149,7 +149,7 @@ export type BarItem = { key: string; label: ReactNode; icon?: ReactNode; rate: R
  * Horizontal bar list: icon, name, a bar for the share, a tick for the league (or 50%), then value with x/n.
  * Thin rates are hatched and dimmed; hidden rates are not drawn. `hl` and `onHover` link rows to other panels.
  */
-export function BarList({ items, hl, onHover, refName = 'league' }: { items: BarItem[]; hl?: string; onHover?: (k?: string) => void; refName?: string }) {
+export function BarList({ items, hl, onHover, onPick, refName = 'league' }: { items: BarItem[]; hl?: string; onHover?: (k?: string) => void; onPick?: (k: string) => void; refName?: string }) {
   return (
     <ul className="space-y-1">
       {items.map((it) => {
@@ -165,7 +165,10 @@ export function BarList({ items, hl, onHover, refName = 'league' }: { items: Bar
             key={it.key}
             onMouseEnter={() => onHover?.(it.key)}
             onMouseLeave={() => onHover?.(undefined)}
-            className={cn('grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]', hl === it.key && 'bg-accent-tint')}
+            onClick={onPick && (() => onPick(it.key))}
+            onKeyDown={onPick && ((e) => (e.key === 'Enter' || e.key === ' ') && onPick(it.key))}
+            tabIndex={onPick ? 0 : undefined}
+            className={cn(onPick && 'cursor-pointer focus-visible:outline-2 focus-visible:outline-ring', 'grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]', hl === it.key && 'bg-accent-tint')}
             title={tip}
           >
             <span className="flex min-w-0 items-center gap-2">
