@@ -12,7 +12,7 @@ from val_scout.core.counters import (
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import MIN_GAMES
 from val_scout.schemas.counters import Suggestion
-from val_scout.schemas.enums import BuyKind, CounterRule, Side, SpotHabit, Unit
+from val_scout.schemas.enums import BuyKind, CounterRule, Feature, Side, SpotHabit, Unit
 from val_scout.schemas.maps import Frame
 from val_scout.schemas.operator import AgentHold, BySide, OperatorOut
 from val_scout.schemas.overview import BuyRecord, OverviewOut
@@ -42,7 +42,7 @@ def operator_out(hold: Rate, held: Rate | None = None, defender: Rate | None = N
     )
 
 
-def spot_out(rounds: Rate, maps: Rate | None = None) -> SpotsOut:
+def spot_out(rounds: Rate, maps: Rate | None = None, league: Rate | None = None) -> SpotsOut:
     return SpotsOut(
         grid=1,
         frame=Frame(image="val-catalog:test", grid=1),
@@ -53,7 +53,7 @@ def spot_out(rounds: Rate, maps: Rate | None = None) -> SpotsOut:
                 ability="recon-bolt",
                 agent="sova",
                 rounds=rounds,
-                league=rate(0, 10),
+                league=league if league is not None else rate(0, 10),
                 maps=maps if maps is not None else rate(MIN_GAMES, MIN_GAMES, Unit.maps),
                 early=rate(0, 0),
                 habit=SpotHabit.seen,
@@ -290,3 +290,48 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
         (CounterRule.first_ban, "Ascent", "Bind"),
         (CounterRule.first_ban, "Ascent", "Split"),
     ]
+
+
+def _read(stored: dict[tuple[Feature, str | None], object]):  # noqa: ANN202
+    seen: list[tuple[Feature, str | None]] = []
+
+    def read(feature: Feature, map_name: str | None) -> object:
+        seen.append((feature, map_name))
+        return stored.get((feature, map_name))
+
+    return read, seen
+
+
+def test_from_answers_needs_the_overview() -> None:
+    read, _ = _read({(Feature.operator, None): operator_out(rate(8, 10)).model_dump()})
+    assert counters.from_answers(read, ["lotus"], "all") is None
+
+
+def test_from_answers_reads_only_the_stored_answers_and_skips_the_missing() -> None:
+    stored: dict[tuple[Feature, str | None], object] = {
+        (Feature.overview, None): overview_out(rate(3, 8)).model_dump(),
+        (Feature.spots, "lotus"): spot_out(rate(6, 8)).model_dump(),
+    }
+    read, seen = _read(stored)
+    out = counters.from_answers(read, ["lotus", "bind"], "meta")
+    assert out is not None
+    assert out.window == "meta"
+    assert [(s.rule, s.map) for s in out.suggestions] == [
+        (CounterRule.spot, "lotus"),
+        (CounterRule.eco_threat, None),
+    ]
+    assert {f for f, _ in seen} == {Feature.overview, Feature.operator, Feature.veto, Feature.spots}
+    assert (Feature.spots, "bind") in seen
+
+
+@pytest.mark.parametrize(
+    ("league", "expected"),
+    [
+        (rate(5, 10), 1),  # exactly 10 points above
+        (rate(6, 10), 0),  # same as the league: every team does it
+        (rate(0, 0, hidden=True), 0),
+        (rate(0, 0), 0),  # no league sample
+    ],
+)
+def test_a_spot_must_stand_above_the_league(league: Rate, expected: int) -> None:
+    assert len(counters.spot_rules("Ascent", spot_out(rate(6, 10), league=league))) == expected
