@@ -35,7 +35,6 @@ export function AppShell() {
       )}
       <div className="game-stripe" />
       <header className="print:hidden relative border-b border-border bg-card">
-        <PixelField density={0.02} />
         <div className="relative mx-auto flex h-13 max-w-[1240px] overflow-x-auto items-center gap-4 px-6 whitespace-nowrap">
           <span className="glitch flex shrink-0 items-center gap-2.5 text-[14px] font-semibold">
             <img src="/logo-val.png" alt="" className="logo logo-dark h-[30px]" />
@@ -80,7 +79,7 @@ export function AppShell() {
           </label>
         </div>
       </header>
-      <main className="reveal mx-auto w-full max-w-[1240px] flex-1 px-6 pt-9 pb-18">
+      <main className="mx-auto w-full max-w-[1240px] flex-1 px-6 pt-9 pb-18">
         <Outlet />
       </main>
       <footer className="print:hidden border-t border-border py-5 text-label text-muted-foreground">
@@ -114,7 +113,6 @@ export function PageHead({ games, children }: { games?: number; children?: React
   const tab = Math.max(0, TABS.findIndex((t) => t.to === path))
   return (
     <div className="relative -mx-6 flex flex-wrap items-end justify-between gap-6 overflow-hidden px-6 py-2">
-      <PixelField />
       <div className="relative">
         <p className="font-mono text-caption tracking-[0.12em] text-brand uppercase">
           Session {String(tab + 1).padStart(2, '0')} · {TABS[tab].label}

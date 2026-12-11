@@ -42,7 +42,7 @@ export function PixelField({ density = 0.035, fade = true }: { density?: number;
         const p = cells[i]
         if (!still && SNOW) {
           // a falling flake moves one cell down every few frames
-          if (p.a > 0 && tick % 6 === 0 && i + cols < cells.length && cells[i + cols].a === 0 && Math.random() < 0.6) {
+          if (p.a > 0 && tick % 12 === 0 && i + cols < cells.length && cells[i + cols].a === 0 && Math.random() < 0.6) {
             cells[i + cols] = { ...p, c: p.c }
             cells[i] = { a: 0, v: 0, c: p.c }
             continue
