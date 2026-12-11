@@ -114,3 +114,15 @@ def test_decider_counts_the_map_left_over() -> None:
     maps = {m.map: m for m in veto.maps(TANGO, [left, left, BIND_OUT])}
     assert (maps["haven"].decider.x, maps["haven"].decider.n) == (2, 3)
     assert maps["bind"].decider.x == 0
+
+
+def test_follows_rank_by_rate_shrunk_towards_the_pick_share() -> None:
+    a = series((OSCAR, "ban", "bind"), (TANGO, "pick", "lotus"))
+    b = series((OSCAR, "ban", "split"), (TANGO, "pick", "ascent"))
+    c = series((OSCAR, "ban", "split"), (TANGO, "pick", "haven"))
+    rules = veto.follows(TANGO, [a] * 4 + [b] * 8 + [c])
+    # 4/4 raw beats 8/9, but 4/4 is shrunk further towards a rarer pick
+    assert [(r.gone, r.then, r.rate.x, r.rate.n) for r in rules] == [
+        ("split", "ascent", 8, 9),
+        ("bind", "lotus", 4, 4),
+    ]
