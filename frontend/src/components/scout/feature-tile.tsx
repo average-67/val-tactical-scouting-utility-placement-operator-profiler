@@ -17,7 +17,6 @@ export function FeatureTile({ to, name, line, wide, children }: { to: ComponentP
       to={to}
       search={search as never}
       {...useReveal()}
-      aria-label={`${name}: ${line}`}
       className={cn('panel-live group flex min-w-0 flex-col rounded-lg border border-border bg-card p-5 transition-colors hover:border-brand', wide && 'md:col-span-2')}
     >
       <div className="flex items-start justify-between gap-3">

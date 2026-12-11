@@ -270,7 +270,7 @@ export function MapView({
             <button
               key={p.id}
               type="button"
-              aria-label={`${p.label}${p.rate ? `, ${p.rate.x} of ${p.rate.n} ${p.rate.unit}` : ''}`}
+              aria-label={`${mode === 'dots' && p.badge !== undefined && d >= 18 ? `${p.badge}. ` : ''}${p.label}${p.rate ? `, ${p.rate.x} of ${p.rate.n} ${p.rate.unit}` : ''}`}
               aria-pressed={selected === p.id}
               tabIndex={shown.length <= 60 ? 0 : -1}
               onClick={(e) => {

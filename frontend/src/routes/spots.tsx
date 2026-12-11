@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils'
 export const Route = createFileRoute('/spots')({ component: Spots })
 
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
-const id = (s: Spot) => `${s.cell}${s.ability}${s.side}`
+const id = (s: Spot) => `${s.cell}|${s.agent}|${s.ability}|${s.side}|${s.rounds.x}`
 const share = (s: Spot) => (s.rounds.n ? s.rounds.x / s.rounds.n : 0)
 const sideName = (s: string) => (s === 'attacker' ? 'attack' : 'defence')
 
@@ -118,7 +118,7 @@ function Spots() {
               {list.length === 0 ? (
                 <Note>No spots for this filter.</Note>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Spots table">
                   <table className="w-full min-w-[520px] border-collapse">
                     <thead>
                       <tr className="border-b border-border text-left text-label text-muted-foreground">
