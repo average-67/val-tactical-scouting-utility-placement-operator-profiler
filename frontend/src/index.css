@@ -329,9 +329,9 @@ body::before {
 .rp-foot p + p { margin-top: 4px; }
 
 .rp-head { position: relative; padding-bottom: 16px; border-bottom: 2px solid var(--foreground); }
-.rp-hero { position: absolute; inset: 0 0 auto auto; height: 128px; width: 42%; overflow: hidden; pointer-events: none; }
-.rp-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; opacity: .5; filter: grayscale(.3); }
-.rp-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--background), transparent 75%); }
+.rp-hero { position: absolute; inset: 0 0 auto auto; height: 104px; width: 34%; overflow: hidden; pointer-events: none; }
+.rp-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; opacity: .75; }
+.rp-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--background), transparent 45%); }
 .rp-kicker { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }
 .rp-title { position: relative; margin-top: 6px; font-size: 36px; line-height: 40px; font-weight: 650; letter-spacing: -.025em; }
 .rp-for { position: relative; margin-top: 4px; font-size: 15px; line-height: 22px; color: var(--muted-foreground); }
@@ -368,9 +368,10 @@ body::before {
 .rp-plan > div:last-child { padding-right: 0; }
 .rp-plan h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
 .rp-plan > div > p { margin-bottom: 8px; font-size: 12px; line-height: 16px; color: var(--faint); }
-.rp-plan li { display: flex; align-items: center; gap: 8px; min-height: 30px; border-top: 1px solid var(--border); }
+.rp-plan li { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 3px 0; border-top: 1px solid var(--border); }
 .rp-plan li > :last-child { margin-left: auto; text-align: right; }
-.rp-plan li > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-plan li > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; line-height: 16px; }
+.rp-plan li > :last-child { flex: none; white-space: nowrap; }
 
 .rp-topic { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--line-strong); }
 .rp-topic h3 { margin: 18px 0 6px; font-size: 13px; line-height: 18px; font-weight: 600; }
