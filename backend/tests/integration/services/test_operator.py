@@ -55,7 +55,7 @@ def test_a_team_without_an_operator_has_no_holder(league: Connection) -> None:
 def test_changes_hands_over_one_map_is_hidden(
     league: Connection, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    held = {(TANGO, "all"): (Counter({"p1": 3}), Counter({True: 1}))}
+    held = {(TANGO, "all", ""): (Counter({"p1": 3}), Counter({True: 1}))}
     monkeypatch.setattr(operator, "holders", lambda _conn: held)
     out = operator.build(league, TANGO, "all")
     assert out is not None

@@ -203,6 +203,35 @@ def window_tree(
     return tree
 
 
+# The maps of a window add up to the window: the all-maps answer ("" in `by_map`) over the answer
+# on each map, cell by cell. Only the features answered per map have these.
+SLICED = {Feature.players, Feature.operator}
+
+
+def across_slices(feature: str, by_map: dict[str, Json]) -> list[Relation]:
+    return across_windows(feature, [("", sorted(m for m in by_map if m))], by_map)
+
+
+type Cell = tuple[str, str]  # a window and a map ("" for all maps)
+
+
+# every relation of one feature of one team, settled together: across the windows on each map and
+# across the maps of each window, since a cell hidden for one can leave one game for the other
+def settle_cells(feature: str, tree: list[tuple[str, list[str]]], bodies: dict[Cell, Json]) -> None:
+    relations: list[Relation] = []
+    for m in sorted({m for _, m in bodies}):
+        relations += window_relations(
+            feature, tree, {w: b for (w, mm), b in bodies.items() if mm == m}
+        )
+    for window in sorted({w for w, _ in bodies}):
+        here = {m: b for (w, m), b in bodies.items() if w == window}
+        if feature in SLICED:
+            relations += across_slices(feature, here)
+        elif feature == Feature.habits and "" in here:
+            relations += across_maps(here[""], [b for m, b in sorted(here.items()) if m])
+    settle(relations)
+
+
 def settle(relations: list[Relation]) -> None:
     while True:
         changed = [_settle(r) for r in relations]  # every relation, not only up to the first

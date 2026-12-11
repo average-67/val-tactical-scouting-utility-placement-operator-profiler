@@ -7,6 +7,7 @@ from val_scout.export.check import Kept, window_remainders
 from val_scout.export.remainder import (
     Relation,
     across_maps,
+    across_slices,
     across_windows,
     inside,
     no_single_games,
@@ -14,6 +15,7 @@ from val_scout.export.remainder import (
     published,
     published_habits,
     settle,
+    settle_cells,
     window_relations,
     window_tree,
 )
@@ -361,3 +363,58 @@ def test_a_veto_map_with_hidden_bans_still_counts_its_other_parts() -> None:
     a["bans"] = {"x": 0, "n": 0, "unit": "series", "hidden": True}
     found = {r.name: one_game_left(r) for r in inside("veto", veto_body(a, b))}
     assert found["decider"]  # 5 series, 2 + 2 shown: one left
+
+
+def player(x: int, n: int) -> dict[str, Any]:
+    return {
+        "name": "cid",
+        "maps": rate(n, x=x),
+        "agents": [{"agent": "jett", "maps": rate(x, x=x)}],
+    }
+
+
+def slice_players(x: int, n: int) -> dict[str, Any]:
+    return {"players": [player(x, n)]}
+
+
+# the maps of a window add up to the window: a slice shown for all but one map leaves that map
+def test_a_map_slice_left_alone_leaves_one_map_by_subtraction() -> None:
+    bodies = {"": slice_players(5, 5), "lotus": slice_players(4, 4)}
+    found = across_slices("players", bodies)
+    flagged = {r.name for r in found if one_game_left(r)}
+    assert {"/players/('cid',)/maps/n", "/players/('cid',)/maps/x"} <= flagged
+    assert [
+        r
+        for r in across_slices(
+            "players", {"": slice_players(5, 5), "a": slice_players(3, 3), "b": slice_players(2, 2)}
+        )
+        if one_game_left(r)
+    ] == []
+
+
+def test_the_writer_hides_the_smallest_slice_still_shown() -> None:
+    bodies = {"": slice_players(5, 5), "lotus": slice_players(4, 4)}
+    settle(across_slices("players", bodies))
+    assert bodies["lotus"]["players"][0]["maps"]["hidden"]
+    assert bodies[""]["players"][0]["maps"]["n"] == 5
+    assert not any(one_game_left(r) for r in across_slices("players", bodies))
+
+
+# hiding a map's cell for the windows' sake must hold for the maps of the window too
+def test_cells_settle_over_windows_and_maps_together() -> None:
+    tree = [("all", ["cup"])]
+    bodies = {
+        ("all", ""): slice_players(6, 6),
+        ("all", "lotus"): slice_players(4, 4),
+        ("all", "bind"): slice_players(2, 2),
+        ("cup", ""): slice_players(5, 5),
+        ("cup", "lotus"): slice_players(4, 4),
+        ("cup", "bind"): slice_players(1, 1),
+    }
+    settle_cells("players", tree, bodies)
+    for window in ("all", "cup"):
+        by_map = {m: b for (w, m), b in bodies.items() if w == window}
+        assert not any(one_game_left(r) for r in across_slices("players", by_map)), window
+    for m in ("", "lotus", "bind"):
+        by_window = {w: b for (w, mm), b in bodies.items() if mm == m}
+        assert not any(one_game_left(r) for r in across_windows("players", tree, by_window)), m

@@ -29,8 +29,7 @@ from val_scout.export.remainder import (
     WINDOWED,
     published,
     published_habits,
-    settle,
-    window_relations,
+    settle_cells,
     window_tree,
 )
 from val_scout.schemas.enums import Feature
@@ -237,6 +236,12 @@ def _windows_of_teams(
                     and len(veto.series(conn).get((tid, window), [])) == 1
                 ):
                     suppressed.append(answers.row(feature, None, team=team, window=window))
+            for m in kept_maps:
+                for feature, model in (
+                    (Feature.players, players.build(conn, tid, window, m)),
+                    (Feature.operator, operator.build(conn, tid, window, m)),
+                ):
+                    out.append(answers.row(feature, _dump(model), team=team, window=window, map=m))
             found = {m: habits.build(conn, tid, window, m or None) for m in ("", *kept_maps)}
             for m, body in published_habits(found).items():
                 out.append(
@@ -246,20 +251,21 @@ def _windows_of_teams(
     return out
 
 
-# A cell in a season and in its events (and in all over its seasons) must differ by 0 or 2+, or
-# subtracting the shown ones gives one map back: hide the smallest part still shown.
+# A cell in a season and in its events (and in all over its seasons), and in a window and its maps,
+# must differ by 0 or 2+, or subtracting the shown ones gives one map back: hide the smallest part
+# still shown.
 def _settle_windows(conn: Connection, out: list[dict[str, object]]) -> None:
     kept = Kept.of(conn)
-    cells: dict[tuple, list[dict[str, object]]] = defaultdict(list)
+    cells: dict[tuple, dict[tuple[str, str], dict[str, object]]] = defaultdict(dict)
     for r in out:
         if r["feature"] in WINDOWED and r["payload"]:
-            cells[r["team"], r["feature"], r.get("map", "")].append(r)
-    for (team, feature, _), group in cells.items():
-        bodies = {str(r["window"]): json.loads(str(r["payload"])) for r in group}
+            cells[r["team"], r["feature"]][str(r["window"]), str(r.get("map", ""))] = r
+    for (team, feature), group in cells.items():
+        bodies = {cell: json.loads(str(r["payload"])) for cell, r in group.items()}
         tree = window_tree(str(team), kept.window_kinds, kept.season_events)
-        settle(window_relations(str(feature), tree, bodies))
-        for r in group:
-            r["payload"] = _json(bodies[str(r["window"])])
+        settle_cells(str(feature), tree, bodies)
+        for cell, r in group.items():
+            r["payload"] = _json(bodies[cell])
 
 
 @dataclass(slots=True)

@@ -43,6 +43,14 @@ def test_the_answers_count_only_kept_maps(local: TestClient) -> None:
     assert "comp" not in {h["key"] for h in local.get(f"{T}/habits").json()["habits"]}
 
 
+def test_players_and_operator_answer_on_a_map(local: TestClient) -> None:
+    for feature in ("players", "operator"):
+        assert local.get(f"{T}/{feature}", params={"map": "lotus"}).status_code == 200
+        assert local.get(f"{T}/{feature}", params={"map": "ascent"}).status_code == 404
+    lotus = local.get(f"{T}/operator", params={"map": "lotus"}).json()
+    assert [m["map"] for m in lotus["by_map"]] == ["lotus"]
+
+
 def test_nothing_stored_is_404_no_games_in_window(local: TestClient) -> None:
     assert "alpha" in {team["slug"] for team in local.get("/api/teams").json()}
     r = local.get(f"{T}/veto")  # no veto in the fixture

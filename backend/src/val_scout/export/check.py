@@ -25,9 +25,11 @@ from val_scout.dao.app_schema import ANSWER_KEY
 from val_scout.dao.build_store import grid_ids
 from val_scout.export import keep
 from val_scout.export.remainder import (
+    SLICED,
     WINDOWED,
     Relation,
     across_maps,
+    across_slices,
     across_windows,
     inside,
     one_game_left,
@@ -283,19 +285,19 @@ class Units:
         return maps == kept_maps
 
     # A player line adds up from the player's kept maps only: `MIN_GAMES` or more of them.
-    def roster(self, team: str, window: str, players: list[dict]) -> bool:
+    def roster(self, team: str, window: str, players: list[dict], m: str = "") -> bool:
         return all(
             p["maps"].get("hidden")
             or MIN_GAMES
             <= p["maps"]["x"]
-            <= self.kept.player_maps.get((team, "", window, p["name"]), 0)
+            <= self.kept.player_maps.get((team, m, window, p["name"]), 0)
             for p in players
         )
 
     # A named handle (Operator holder, spot players) has `MIN_GAMES` kept maps in the window.
-    def named(self, team: str, window: str, handles: list[str | None]) -> bool:
+    def named(self, team: str, window: str, handles: list[str | None], m: str = "") -> bool:
         return all(
-            h is None or self.kept.player_maps.get((team, "", window, h), 0) >= MIN_GAMES
+            h is None or self.kept.player_maps.get((team, m, window, h), 0) >= MIN_GAMES
             for h in handles
         )
 
@@ -348,7 +350,7 @@ def window_remainders(found: list[RowMapping], kept: Kept | None = None) -> Iter
 def _answers(found: list[RowMapping], known: Known) -> Iterator[Finding]:
     units = Units(known.kept) if known.kept else None
     filters: dict[str, dict[str, object]] = {}
-    habits: dict[tuple[str, str], dict[str, dict]] = {}
+    by_map: dict[tuple[str, str, str], dict[str, dict]] = {}  # the habits and sliced answers
     windowed: dict[tuple[str, str, str], dict[str, dict]] = {}
     for r in ({**r, "payload": json.loads(r["payload"])} for r in found):
         # the row's key names the place unless the key itself leaks
@@ -364,20 +366,30 @@ def _answers(found: list[RowMapping], known: Known) -> Iterator[Finding]:
             "answers", at, _relations(partial(inside, r["feature"], r["payload"]))
         )
         windowed.setdefault((r["team"], r["feature"], r["map"]), {})[r["window"]] = r["payload"]
-        if r["feature"] == Feature.habits:
-            habits.setdefault((r["team"], r["window"]), {})[r["map"]] = r["payload"]
+        if r["feature"] == Feature.habits or r["feature"] in SLICED:
+            by_map.setdefault((r["team"], r["window"], r["feature"]), {})[r["map"]] = r["payload"]
         if units and (rule := units.unit(r["team"], r["map"], r["window"])):
             yield Finding("answers", at, rule)
         yield from (Finding("answers", at, rule) for rule in _answer(r, units))
-    for by_map in filters.values():
-        if not _filter_sums(by_map):
+    for by_map_filters in filters.values():
+        if not _filter_sums(by_map_filters):
             yield Finding("answers", "filters", "difference")
     yield from _across_windows(windowed, known)
-    for by_map in habits.values():
-        if "" in by_map:
+    yield from _across_maps(by_map)
+
+
+# the all-maps answer against the answers on each map
+def _across_maps(found: dict[tuple[str, str, str], dict[str, dict]]) -> Iterator[Finding]:
+    for (team, window, feature), by_map in found.items():
+        if "" not in by_map:
+            continue
+        if feature == Feature.habits:
             parts = [b for m, b in sorted(by_map.items()) if m]
             relations = _relations(partial(across_maps, by_map[""], parts))
             yield from _remainders("answers", "habits", relations)
+        else:
+            relations = _relations(partial(across_slices, feature, by_map))
+            yield from _remainders("answers", f"{team}/{window}/{feature}", relations)
 
 
 # a cell in a window and in the windows under it differs by 0 or 2+
@@ -414,9 +426,12 @@ def _answer(r: dict, units: Units | None) -> Iterator[str]:
         yield "veto_sequence"
     elif feature == "overview" and units and not units.total(team, m, window, body["maps_played"]):
         yield "unit_maps"
-    elif feature == "players" and units and not units.roster(team, window, body["players"]):
+    elif feature == "players" and units and not units.roster(team, window, body["players"], m):
         yield "one_game_player"
-    if units and not units.named(team, window, _handles(feature, body)):
+    # an Operator holder is named on a map slice by the maps played there
+    if units and not units.named(
+        team, window, _handles(feature, body), m if feature == "operator" else ""
+    ):
         yield "one_game_player"
 
 
