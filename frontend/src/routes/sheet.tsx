@@ -33,7 +33,7 @@ function Brief() {
         <OpponentSelect label="Our team" />
         {opponent && <ReportActions pdf={pdf} />}
       </PageHead>
-      {!opponent && <p className="mt-10 text-muted-foreground">Choose our team to build the scouting brief for each map of the series.</p>}
+      {!opponent && <p className="mt-10 text-muted-foreground">Choose our team to build the match report for each map of the series.</p>}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? (q.data.data as { code: string }).code : undefined} />}
       {s && s.maps.length === 0 && <p className="mt-10 text-muted-foreground">No map in the predicted pool.</p>}
       {s && s.maps.length > 0 && opponent && <Sheet maps={s.maps} meta={meta} team={team} opponent={opponent} window={window} />}
@@ -224,7 +224,7 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
     >
       <Paper meta={meta} credit={CREDIT}>
         <Cover
-          kicker="Pre-match scouting brief · VALORANT"
+          kicker="Match report · VALORANT"
           team={meta.team}
           forTeam={meta.opponent}
           hero={top ? <img src={`/val/portrait/${top.agent}.webp`} alt="" /> : undefined}

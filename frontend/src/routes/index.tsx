@@ -213,7 +213,7 @@ function VetoTile() {
   const q = useVeto(team, { window })
   const ban = ok(q.data)?.maps.filter((m) => solid(m.first_bans)).sort((a, b) => b.first_bans.x - a.first_bans.x)[0]
   return (
-    <FeatureTile to="/veto" name="Veto" line="What they ban and pick first.">
+    <FeatureTile to="/veto" name="Map veto" line="What they ban and pick first.">
       <Peek pending={q.isPending} data={ban}>
         {(m) => (
           <div className="flex items-center gap-2">
@@ -247,7 +247,7 @@ function SpotsTile() {
 function MatchupTile() {
   const { opponent } = Route.useSearch()
   return (
-    <FeatureTile to="/matchup" name="Comparison" line="Two teams side by side on one map.">
+    <FeatureTile to="/matchup" name="Head to head" line="Two teams side by side on one map.">
       <Note>{opponent ? 'Open it to see both teams on the same spots.' : 'Pick the team you meet to compare the two.'}</Note>
     </FeatureTile>
   )
@@ -256,7 +256,7 @@ function MatchupTile() {
 function BriefTile() {
   const a = useAnswers()
   return (
-    <FeatureTile to="/sheet" name="Brief" line="The one-page brief for the desk: edit it and print it.">
+    <FeatureTile to="/sheet" name="Match report" line="The one-page match report for the desk: edit it and print it.">
       <Peek pending={a.pending} data={a.lead ?? a.o}>
         {() => (
           <ul className="space-y-1">
@@ -273,7 +273,7 @@ function BriefTile() {
 function MethodTile() {
   const q = useReference()
   return (
-    <FeatureTile to="/method" name="Method" line="How far a coach can trust these lists.">
+    <FeatureTile to="/method" name="Accuracy" line="How far a coach can trust these lists.">
       <Peek pending={q.isPending} data={ok(q.data)}>
         {(r) => (
           <div className="flex flex-wrap items-baseline gap-2">

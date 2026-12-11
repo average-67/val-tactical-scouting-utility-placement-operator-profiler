@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-/** Same file in both apps: what a coach changed in the brief, kept in this browser. Nothing here touches the data. */
+/** Same file in both apps: what a coach changed in the match report, kept in this browser. Nothing here touches the data. */
 
 export type Group = 'cover' | 'later'
 export type OwnBlock = { kind: 'note' | 'list' | 'map'; title: string; text: string; items: string[]; map: string }

@@ -113,7 +113,7 @@ function Body({ r }: { r: ReferenceOut }) {
         </div>
       </details>
       <details className="mt-3 rounded-lg border border-border bg-card p-5">
-        <summary className="cursor-pointer text-section font-semibold">Method notes</summary>
+        <summary className="cursor-pointer text-section font-semibold">Accuracy notes</summary>
         <ul className="mt-3 space-y-2 text-muted-foreground">
           <li>A habit holds when a team's earlier maps predict its later ones across all teams. Otherwise it is history only.</li>
           <li>Score above 0 means earlier games forecast later ones; the range comes from resampling teams.</li>

@@ -3,7 +3,7 @@ import { useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
 import { Ed, EditToggle, Kept, useKept } from './report-editor'
 
-/** Same file in both apps: the scouting brief's paper, cover, plan and topic pieces. Game parts live in the route. */
+/** Same file in both apps: the match report's paper, cover, plan and topic pieces. Game parts live in the route. */
 
 const TODAY = new Date().toISOString().slice(0, 10)
 
@@ -51,7 +51,7 @@ const pageBoxes = (meta: Meta, credit: string) => `@media print { @page {
 /** The sheet: light on screen and on paper; the running header and footer repeat on every printed page. */
 export function Paper({ meta, credit, children }: { meta: Meta; credit: string; children: ReactNode }) {
   return (
-    <article className="paper" aria-label="Scouting brief">
+    <article className="paper" aria-label="Match report">
       <style>{pageBoxes(meta, credit)}</style>
       {children}
       <div className="rp-foot">

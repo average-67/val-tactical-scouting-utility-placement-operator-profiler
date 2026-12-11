@@ -12,7 +12,7 @@ import { PixelField, SNOW } from './pixel-field'
 import { TeamPicker } from './team-picker'
 import { PixelStar, ThemeToggle } from './theme-toggle'
 
-const APP = { name: 'Tactical scout', logo: 'val', credit: 'Agent, ability, weapon, map and role images: VALORANT Public Content Catalog, Riot Games.' }
+const APP = { name: 'Roundbook', logo: 'val', credit: 'Agent, ability, weapon, map and role images: VALORANT Public Content Catalog, Riot Games.' }
 
 /** Side navigation, the same in both apps: the category's headline tools first, then report, compare and about. */
 const FEATURED = [
@@ -21,28 +21,28 @@ const FEATURED = [
 ] as const
 const NAV = [
   {
-    group: 'Report',
+    group: 'Scout',
     items: [
       { to: '/', label: 'Start' },
       { to: '/report', label: 'Summary' },
       { to: '/overview', label: 'Maps and buys' },
       { to: '/players', label: 'Players' },
       { to: '/habits', label: 'Habits' },
-      { to: '/veto', label: 'Veto' },
+      { to: '/veto', label: 'Map veto' },
       { to: '/spots', label: 'Spots' },
     ],
   },
   {
-    group: 'Compare',
+    group: 'Prepare',
     items: [
-      { to: '/matchup', label: 'Comparison' },
-      { to: '/sheet', label: 'Brief' },
+      { to: '/matchup', label: 'Head to head' },
+      { to: '/sheet', label: 'Match report' },
     ],
   },
   {
     group: 'Help',
     items: [
-      { to: '/method', label: 'Method' },
+      { to: '/method', label: 'Accuracy' },
       { to: '/about', label: 'About' },
     ],
   },
