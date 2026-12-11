@@ -10,5 +10,5 @@ export default defineConfig({
   plugins: [tanstackRouter({ target: 'react', autoCodeSplitting: true }), react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
   server: { proxy: { '/api': 'http://localhost:8200' } },
-  test: { environment: 'jsdom', globals: true },
+  test: { environment: 'jsdom', globals: true, exclude: ['e2e/**', 'node_modules/**'] },
 })
