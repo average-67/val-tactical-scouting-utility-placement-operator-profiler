@@ -46,12 +46,20 @@ def _windows(found: Iterable[keep.Kept]) -> dict[str, object]:
 
 # the team's maps on each patch (2+), by version
 def _patches(found: Iterable[keep.Kept], patch_of: dict[str, str]) -> list[dict[str, object]]:
-    kept = {k.game for k in found if k.window == ALL}
-    counts = Counter(patch_of[g] for g in kept if g in patch_of)
+    kept = list(found)
+    games_by_patch: dict[str, set[str]] = defaultdict(set)
+    for k in kept:
+        if k.window == ALL and k.game in patch_of:
+            games_by_patch[patch_of[k.game]].add(k.game)
     return [
-        {"patch": p, "games": n}
-        for p, n in sorted(counts.items(), key=lambda r: patch_version(r[0]))
-        if n >= MIN_GAMES
+        {
+            "patch": patch,
+            "games": len(games),
+            "seasons": sorted({k.window for k in kept if k.kind == "season" and k.game in games}),
+            "events": sorted({k.window for k in kept if k.kind == "event" and k.game in games}),
+        }
+        for patch, games in sorted(games_by_patch.items(), key=lambda r: patch_version(r[0]))
+        if len(games) >= MIN_GAMES
     ]
 
 
