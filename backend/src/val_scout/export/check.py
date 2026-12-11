@@ -19,7 +19,7 @@ from val_scout.core.floor import (
     one_game,
 )
 from val_scout.core.minimaps import MINIMAPS, frame_image
-from val_scout.core.windows import ALL
+from val_scout.core.windows import ALL, OPP, opponent_key
 from val_scout.dao.app import AppDao
 from val_scout.dao.app_schema import ANSWER_KEY
 from val_scout.dao.build_store import grid_ids
@@ -36,7 +36,7 @@ from val_scout.export.remainder import (
     one_game_left,
     window_tree,
 )
-from val_scout.schemas.enums import OPERATOR_FEATURES, Feature
+from val_scout.schemas.enums import OPERATOR_FEATURES, OPPONENT_FEATURES, Feature
 from val_scout.services import rows
 
 if TYPE_CHECKING:
@@ -79,7 +79,7 @@ class Kept:
 
     @classmethod
     def of(cls, conn: Connection) -> Kept:
-        found = keep.windows(conn)
+        found = [*keep.windows(conn), *keep.opponent_windows(conn)]
         games = Counter((k.team, k.map, k.window) for k in found)
         played: dict[tuple[str, str, str, str], set[str]] = {}
         for team, game, m, w, player in keep.kept_players(conn):
@@ -148,6 +148,7 @@ class Known:
             finally:
                 for read in (
                     keep.windows,
+                    keep.opponent_windows,
                     keep.team_games,
                     keep.team_rosters,
                     rows.event_keys,
@@ -253,7 +254,8 @@ def _counter(table: str, columns: dict[str, str], found: list[RowMapping]) -> It
 def _catalog_windows(found: list[RowMapping], kept: Kept) -> Iterator[Finding]:
     expected: Counter[tuple[str, str]] = Counter()
     for (team, _, window), games in kept.games.items():
-        expected[team, window] += games
+        if OPP not in window:
+            expected[team, window] += games
     actual = {(r["team"], r["window"]): r["games"] for r in found}
     if dict(expected) != actual:
         yield Finding("catalog_windows", "games", "catalog_counts")
@@ -375,12 +377,16 @@ def _answers(found: list[RowMapping], known: Known) -> Iterator[Finding]:
         yield from _remainders(
             "answers", at, _relations(partial(inside, r["feature"], r["payload"]))
         )
-        windowed.setdefault((r["team"], r["feature"], r["map"]), {})[r["window"]] = r["payload"]
+        # an opponent's slice is read in its own window
+        w = r["window"]
+        if r["feature"] in OPPONENT_FEATURES and r["opponent"]:
+            w = opponent_key(w, r["opponent"])
+        windowed.setdefault((r["team"], r["feature"], r["map"]), {})[w] = r["payload"]
         if r["feature"] == Feature.habits or r["feature"] in SLICED:
-            by_map.setdefault((r["team"], r["window"], r["feature"]), {})[r["map"]] = r["payload"]
-        if units and (rule := units.unit(r["team"], r["map"], r["window"])):
+            by_map.setdefault((r["team"], w, r["feature"]), {})[r["map"]] = r["payload"]
+        if units and (rule := units.unit(r["team"], r["map"], w)):
             yield Finding("answers", at, rule)
-        yield from (Finding("answers", at, rule) for rule in _answer(r, units))
+        yield from (Finding("answers", at, rule) for rule in _answer({**r, "window": w}, units))
     for by_map_filters in filters.values():
         if not _filter_sums(by_map_filters):
             yield Finding("answers", "filters", "difference")

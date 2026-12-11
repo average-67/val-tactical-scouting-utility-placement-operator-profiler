@@ -61,6 +61,19 @@ Opponent = Annotated[
 ]
 
 
+SliceOpponent = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="The other team's slug from /api/teams: the answer counts only the maps the "
+        "team played against it, in `all`, a season or the meta window, on a map where they met "
+        "2+ times in one event. Unset: every opponent. Unknown: 404; the team itself or a team "
+        "without the window: 422; no such slice stored: 404 `no_games_in_window`.",
+        examples=["cloud9"],
+    ),
+]
+
+
 def check_map(request: Request, name: str | None) -> None:
     if name and name not in get_catalog(request).maps():
         raise NotFound(ErrorCode.map_not_found, map=name)
@@ -125,6 +138,16 @@ def veto_pair_filters(
     return policy.veto_pair(team, opponent, window)
 
 
+def opponent_map_filters(
+    scope: Annotated[Scope, Depends(map_filters)], policy: Policy, opponent: SliceOpponent = None
+) -> Scope:
+    return policy.filters(scope.team, scope.window, opponent, scope.map) if opponent else scope
+
+
+def opponent_place_filters(scope: Annotated[Scope, Depends(opponent_map_filters)]) -> Scope:
+    return place_filters(scope)
+
+
 def place_filters(scope: Annotated[Scope, Depends(map_filters)]) -> Scope:
     if not scope.map:
         raise InvalidInput(ErrorCode.map_required)
@@ -138,6 +161,8 @@ MapFilters = Annotated[Scope, Depends(map_filters)]
 MetaFilters = Annotated[Scope, Depends(meta_filters)]
 MetaMapFilters = Annotated[Scope, Depends(meta_map_filters)]
 PlaceFilters = Annotated[Scope, Depends(place_filters)]
+OpponentMapFilters = Annotated[Scope, Depends(opponent_map_filters)]
+OpponentPlaceFilters = Annotated[Scope, Depends(opponent_place_filters)]
 
 
 # the params each code carries, as the docs show them; a code not listed carries none

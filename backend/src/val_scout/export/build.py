@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.floor import GRID_CM, MIN_CELL, MIN_GAMES
 from val_scout.core.rules import EXPORT_VERSION
+from val_scout.core.windows import OPP, split_opponent
 from val_scout.dao import app_schema
 from val_scout.dao.app_schema import ANSWER_KEY
 from val_scout.dao.build_store import write
@@ -155,9 +156,12 @@ def _checks(
 
 def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str, list[tuple]]:
     groups = _groups(conn)
+    opponents = _opponent_groups(conn, groups)
     suppressed: list[dict[str, object]] = []
     # the maps run in the workers while this process does the rest
-    with _jobs(conn, groups, workers) as jobs:
+    with _jobs(
+        conn, {t: [*ws, *opponents.get(t, [])] for t, ws in groups.items()}, workers
+    ) as jobs:
         catalog_teams = teams(conn)
         outline, labels = outlines(conn)
         catalog_windows = _windows(conn)
@@ -168,7 +172,7 @@ def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str,
             "catalog_windows": catalog_windows,
         }
         found = answers.filters(conn, groups) + _features(
-            conn, groups, suppressed, evaluation, jobs
+            conn, (groups, opponents), suppressed, evaluation, jobs
         )
     # keys the floor left out, without counts: the API tells "too few" from "none"
     tables["suppressed"] = [tuple(r.get(k, "") for k in ANSWER_KEY) for r in suppressed]
@@ -201,14 +205,24 @@ def _groups(conn: Connection) -> dict[str, list[tuple[str, list[str]]]]:
     return {t: sorted(ws.items()) for t, ws in sorted(out.items())}
 
 
+# team -> (window "<window>><opponent>", maps) of the opponent slices, for teams in the catalog
+def _opponent_groups(conn: Connection, groups: dict) -> dict[str, list[tuple[str, list[str]]]]:
+    found = sorted({(k.team, k.window, k.map) for k in keep.opponent_windows(conn)})
+    out: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
+    for team, window, m in found:
+        if split_opponent(window)[1] in groups:
+            out[team][window].append(m)
+    return {t: sorted(ws.items()) for t, ws in sorted(out.items())}
+
+
 def _features(
     conn: Connection,
-    groups: dict,
+    groups: tuple[dict, dict],
     suppressed: list[dict[str, object]],
     evaluation: Evaluation,
     jobs: Jobs[Job, MapRows],
 ) -> list[dict[str, object]]:
-    out = _windows_of_teams(conn, groups, suppressed)
+    out = _windows_of_teams(conn, groups[0], suppressed, groups[1])
     out += _assemble(conn, jobs.results())
     out.append(answers.row(Feature.reference, _dump(reference.build(conn, evaluation))))
     return out
@@ -224,7 +238,10 @@ def _weapon_models(
 
 
 def _windows_of_teams(
-    conn: Connection, groups: dict, suppressed: list[dict[str, object]]
+    conn: Connection,
+    groups: dict,
+    suppressed: list[dict[str, object]],
+    opponents: dict | None = None,
 ) -> list[dict[str, object]]:
     ids = rows.team_ids(conn)
     out = []
@@ -256,8 +273,25 @@ def _windows_of_teams(
                 out.append(
                     answers.row(Feature.habits, _json(body), team=team, window=window, map=m)
                 )
+    out += _opponent_answers(conn, opponents or {})
     _settle_windows(conn, out)
+    for r in out:  # stored under the window, the opponent in the key
+        base, opponent = split_opponent(str(r["window"]))
+        if opponent:
+            r["window"], r["opponent"] = base, opponent
     return out
+
+
+# the Operator against each opponent, by window name "<window>><opponent>" until it is settled
+def _opponent_answers(conn: Connection, opponents: dict) -> list[dict[str, object]]:
+    ids = rows.team_ids(conn)
+    return [
+        answers.row(feature, _dump(model), team=team, window=window, map=m)
+        for team, by_window in opponents.items()
+        for window, kept_maps in by_window
+        for m in ("", *kept_maps)
+        for feature, model in _weapon_models(conn, ids[team], window, m or None)
+    ]
 
 
 # A cell in a season and in its events (and in all over its seasons), and in a window and its maps,
@@ -287,6 +321,21 @@ class MapRows:
 
 # One map, window by window, so spots read the map's casts once; pairs with no nearby casts
 # store nothing. A map needs nothing from another map, so maps can run in separate processes.
+def _map_models(
+    conn: Connection, tid: str, window: str, m: str
+) -> list[tuple[Feature, BaseModel | None]]:
+    return [
+        *(
+            (
+                weapon_feature(Feature.operator_timing, w),
+                operator_timing.build(conn, tid, window, m, w),
+            )
+            for w in Weapon
+        ),
+        (Feature.maps_utility, maps.build(conn, tid, window, m)),
+    ]
+
+
 def map_rows(
     conn: Connection, groups: dict, m: str, only: Collection[str] | None = None
 ) -> MapRows:
@@ -301,17 +350,19 @@ def map_rows(
     result = MapRows()
     for window, here in groupby(found_here, key=itemgetter(0)):
         targets = {}
+        if OPP in window:  # an opponent's slice has the timing and the utility map only
+            base, opponent = split_opponent(window)
+            for _, team in here:
+                result.out += [
+                    answers.row(feature, _dump(model), team=team, window=base, opponent=opponent)
+                    | {"map": m}
+                    for feature, model in _map_models(conn, ids[team], window, m)
+                ]
+            continue
         for _, team in here:
             tid = ids[team]
             for feature, model in (
-                *(
-                    (
-                        weapon_feature(Feature.operator_timing, w),
-                        operator_timing.build(conn, tid, window, m, w),
-                    )
-                    for w in Weapon
-                ),
-                (Feature.maps_utility, maps.build(conn, tid, window, m)),
+                *_map_models(conn, tid, window, m),
                 (Feature.spots, spots.build(conn, tid, window, m)),
             ):
                 result.out.append(

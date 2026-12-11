@@ -27,6 +27,24 @@ def patch_key(first: str, last: str, base: str = "") -> str:
     return f"{base}{SEP}{found}" if base else found
 
 
+# The answers against one opponent (operator, its timing and the utility map) are counted in an
+# inner window "<all, a season or the meta window>><opponent slug>"; it is stored as the base window
+# with the opponent in its key and is never a window of its own.
+OPP = ">"
+OPPONENT = "opponent"  # the kind of such a window
+OPPONENT_BASES = frozenset({"all", "season", "meta"})  # the kinds of window an opponent slices
+
+
+def opponent_key(base: str, opponent: str) -> str:
+    return f"{base}{OPP}{opponent}"
+
+
+# (base window, opponent slug); the opponent is "" for an ordinary window
+def split_opponent(key: str) -> tuple[str, str]:
+    base, _, opponent = key.partition(OPP)
+    return base, opponent
+
+
 PATCH = re.compile(r"\d+(?:\.\d+)*")
 
 
