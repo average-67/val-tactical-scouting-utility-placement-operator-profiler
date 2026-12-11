@@ -1,11 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useReference } from '@/api/generated'
 import type { HabitNote, HabitTest, ReferenceOut } from '@/api/generated'
-import { BarList, Block, Grid2, KpiStrip, SideDot, useTop, Verdict } from '@/components/scout/dash'
+import { BarList, Block, Grid2, SideDot, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
-import { RateText } from '@/components/scout/rate'
 import { PageHead, Status } from '@/components/scout/shell'
-import { Kpi } from '@/components/scout/viz'
 import { LABEL } from '@/lib/habits'
 import { cn } from '@/lib/utils'
 
@@ -18,6 +16,8 @@ const TEST: Record<HabitTest, string> = {
 }
 const OUTLINE: Record<string, string> = { attacker_spawn: 'Attacker spawn', defender_spawn: 'Defender spawn', plant_site: 'Plant site' }
 const noteName = (n: HabitNote) => `${LABEL[n.key]}${n.side ? `, ${n.side === 'attacker' ? 'attack' : 'defence'}` : ''}`
+const num = (v: number | null) => (v === null ? '—' : v.toFixed(2))
+const sample = (n: HabitNote) => `${n.maps.toLocaleString('en')} maps · ${n.teams} teams`
 
 function Method() {
   const q = useReference()
@@ -32,95 +32,94 @@ function Method() {
 }
 
 function Body({ r }: { r: ReferenceOut }) {
-  const held = r.habit_notes.filter((n) => n.repeats)
+  const held = r.habit_notes.filter((n) => n.repeats).length
+  const total = r.habit_notes.length
   const lines: Line[] = [
     {
-      lead: `${held.length} of ${r.habit_notes.length} habit tests held.`,
+      lead: `${held} of ${total} habits held up in later games.`,
       rest: (
         <>
           <span className="xn">
-            {held.length}/{r.habit_notes.length} tests
+            {held}/{total} habits
           </span>{' '}
-          showed that a team's earlier games predict its later ones; the rest are shown as history only.
-        </>
-      ),
-    },
-    {
-      lead: 'League-wide, the Operator is held in a small share of rounds.',
-      rest: (
-        <>
-          Held in <RateText rate={r.buy_league.held} />; won with it <RateText rate={r.buy_league.won_with} />, without <RateText rate={r.buy_league.won_without} />.
+          were tested on every team in the data: a team's earlier maps predicted its later ones. Habits that did not hold are shown as history only.
         </>
       ),
     },
   ]
-  const notes = useTop(r.habit_notes, 10)
   return (
     <>
-      <Verdict question="How far can a coach trust these lists?" lines={lines} empty="No test results yet." />
-      <KpiStrip>
-        <Kpi label="Rounds with an Operator held, league" rate={r.buy_league.held} />
-        <Kpi label="Rounds won with an Operator, league" rate={r.buy_league.won_with} league={r.buy_league.won_without} against="rounds without" />
-        <Kpi label="Rounds won without one, league" rate={r.buy_league.won_without} />
-      </KpiStrip>
+      <Verdict question="Can you trust the habits?" lines={lines} empty="No test results yet." />
       <Grid2>
-        <Block title="Which habits carried to later games?" sub="Every team in the league: did the early games predict the later ones? Held habits get a plan line on the Habits page">
-          <ul className="space-y-3">
+        <Block title="Which habits held up?" sub="Tested on all teams: earlier maps against later maps. Held habits get a plan line on the Habits page.">
+          <ul className="divide-y divide-border">
             {r.habit_notes.map((n) => (
-              <li key={`${n.key}${n.side}`} className="grid grid-cols-[1fr_auto] gap-x-3">
+              <li key={`${n.key}${n.side}`} className="grid grid-cols-[1fr_auto] gap-x-3 py-2 first:pt-0 last:pb-0">
                 <span className="flex items-center gap-2 font-medium">
                   {n.side ? <SideDot side={n.side} /> : null}
                   {noteName(n)}
                 </span>
                 <span className={cn('text-right', n.repeats ? 'font-medium text-positive' : 'text-faint')}>{n.repeats ? 'Held' : 'History only'}</span>
-                <span className="text-label text-muted-foreground">{TEST[n.test]}</span>
-                <span className="xn text-right">
-                  {n.maps.toLocaleString('en')} maps · {n.teams} teams
-                </span>
+                <span className="xn col-span-2">{sample(n)}</span>
               </li>
             ))}
           </ul>
         </Block>
-        <div className="space-y-6">
-          <Block title="What does the league do with the Operator?" sub="All teams, all kept maps; the basis behind the Operator page">
-            <BarList
-              refName="none"
-              items={[
-                { key: 'held', label: 'Rounds with one held', rate: r.buy_league.held },
-                { key: 'with', label: 'Won with one', rate: r.buy_league.won_with },
-                { key: 'without', label: 'Won without one', rate: r.buy_league.won_without },
-              ]}
-            />
-          </Block>
-          <Block title="What is on the map outline?" sub="Labels the map pages draw over the minimap">
-            <p className="text-muted-foreground">{r.outline_labels.map((l) => OUTLINE[l] ?? l).join(' · ')}</p>
-          </Block>
-        </div>
+        <Block title="Operator rounds across the league" sub="All teams, all kept maps; the baseline behind the Operator page.">
+          <BarList
+            refName="none"
+            items={[
+              { key: 'held', label: 'Rounds with one held', rate: r.buy_league.held },
+              { key: 'with', label: 'Won with one', rate: r.buy_league.won_with },
+              { key: 'without', label: 'Won without one', rate: r.buy_league.won_without },
+            ]}
+          />
+        </Block>
       </Grid2>
-      <section className="mt-6 overflow-x-auto rounded-lg border border-border bg-card p-5">
-        <h2 className="text-section font-semibold">All tests</h2>
-        <table className="mt-3 w-full min-w-[520px] border-collapse">
-          <thead>
-            <tr className="border-b border-border text-left text-label text-muted-foreground">
-              <th className="py-1.5 font-medium">Habit</th>
-              <th className="py-1.5 font-medium">What was tested</th>
-              <th className="py-1.5 text-right font-medium">Maps · teams</th>
-              <th className="py-1.5 pl-6 font-medium">Result</th>
-            </tr>
-          </thead>
-          <tbody>
-            {notes.rows.map((n) => (
-              <tr key={`${n.key}${n.side}`} className="row-live h-9 border-b border-border">
-                <td>{noteName(n)}</td>
-                <td className="text-muted-foreground">{TEST[n.test]}</td>
-                <td className="xn text-right">{n.maps.toLocaleString('en')} · {n.teams}</td>
-                <td className="pl-6">{n.repeats ? 'Held' : 'History only'}</td>
+      <details className="mt-6 rounded-lg border border-border bg-card p-5">
+        <summary className="cursor-pointer text-section font-semibold">Show all tests</summary>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[640px] border-collapse">
+            <thead>
+              <tr className="border-b border-border text-left text-label text-muted-foreground">
+                <th className="py-1.5 font-medium">Habit</th>
+                <th className="py-1.5 font-medium">What was tested</th>
+                <th className="py-1.5 text-right font-medium">Maps · teams</th>
+                <th className="py-1.5 text-right font-medium">Score</th>
+                <th className="py-1.5 text-right font-medium">Range</th>
+                <th className="py-1.5 pl-6 font-medium">Result</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {notes.toggle}
-      </section>
+            </thead>
+            <tbody>
+              {r.habit_notes.map((n) => (
+                <tr key={`${n.key}${n.side}`} className="row-live h-9 border-b border-border">
+                  <td>{noteName(n)}</td>
+                  <td className="text-muted-foreground">
+                    {TEST[n.test]}
+                    {n.baseline !== null && <span className="text-faint"> (chance level {n.baseline.toFixed(2)})</span>}
+                  </td>
+                  <td className="xn text-right">
+                    {n.maps.toLocaleString('en')} · {n.teams}
+                  </td>
+                  <td className="xn text-right">{num(n.value)}</td>
+                  <td className="xn text-right">
+                    {num(n.low)} to {num(n.high)}
+                  </td>
+                  <td className="pl-6">{n.repeats ? 'Held' : 'History only'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <details className="mt-3 rounded-lg border border-border bg-card p-5">
+        <summary className="cursor-pointer text-section font-semibold">Method notes</summary>
+        <ul className="mt-3 space-y-2 text-muted-foreground">
+          <li>A habit holds when a team's earlier maps predict its later ones across all teams. Otherwise it is history only.</li>
+          <li>Score above 0 means earlier games forecast later ones; the range comes from resampling teams.</li>
+          <li>Map outline labels: {r.outline_labels.map((l) => OUTLINE[l] ?? l).join(', ')}.</li>
+        </ul>
+      </details>
     </>
   )
 }
