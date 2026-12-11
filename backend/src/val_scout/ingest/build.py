@@ -227,6 +227,15 @@ def _one(job: tuple[str, Path, Path | None, set[str]]) -> tuple[Tables, Counter]
     return {t: getattr(part, t) for t in TABLES}, part.stats
 
 
+# The biggest feeds start first so none is left running alone at the end; results come back in
+# the catalog's order, so the tables are the same as with any schedule.
+def _in_order(pool: ProcessPoolExecutor, jobs: list[tuple]) -> list[tuple[Tables, Counter]]:
+    by_size = sorted(range(len(jobs)), key=lambda i: -jobs[i][1].stat().st_size)
+    done = pool.map(_one, [jobs[i] for i in by_size])
+    found = dict(zip(by_size, done, strict=True))
+    return [found[i] for i in range(len(jobs))]
+
+
 # Fixture catalog CSVs can lack columns, which are stored as null.
 def table_rows(name: str, rows: list[Row]) -> Iterator[tuple]:
     columns = [c for c in metadata.tables[name].columns if c.name != "source"]
@@ -255,7 +264,7 @@ def ingest(data: Path, db: Path, workers: int | None = None) -> IngestReport:
         jobs.setdefault(row["series_id"], (row["series_id"], data / row["file"], supplement, valid))
     parts: Tables = {t: [] for t in TABLES}
     with ProcessPoolExecutor(workers or max(1, (os.cpu_count() or 2) - 2)) as pool:
-        for part, stats in pool.map(_one, list(jobs.values()), chunksize=2):
+        for part, stats in _in_order(pool, list(jobs.values())):
             report.add_series(stats)
             for t in TABLES:
                 parts[t] += part[t]

@@ -74,10 +74,12 @@ def parser() -> argparse.ArgumentParser:
     x = sub.add_parser("export", help="write the aggregate-only app database, then leak-scan it")
     x.add_argument("--build", type=Path, default=settings.build_db)
     x.add_argument("--out", type=Path, default=settings.app_db)
+    x.add_argument("--workers", type=int, default=None, help="processes for the per-map features")
     x.set_defaults(run=_job("run_export"))
     e = sub.add_parser("evaluate", help="run the habit repeat tests for the reference and docs")
     e.add_argument("--build", type=Path, default=settings.build_db)
     e.add_argument("--markdown", type=Path, default=REPO / "docs/evaluation.md")
+    e.add_argument("--workers", type=int, default=None, help="processes for the per-map tests")
     e.set_defaults(run=_job("run_evaluate"))
     v = sub.add_parser("serve", help="serve the API over the app database")
     v.add_argument(

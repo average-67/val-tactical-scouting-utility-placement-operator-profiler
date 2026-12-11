@@ -2,11 +2,13 @@ import json
 from typing import TYPE_CHECKING
 
 import pytest
+from sqlalchemy import text
 
 from support import build_db as support_build
 from val_scout.dao.engine import connect
 from val_scout.export import build
 from val_scout.export.check import Finding
+from val_scout.export.evaluation import evaluate
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -80,3 +82,30 @@ def test_suppressed_marker_only_for_one_vetoed_series(
     with synthetic_build_db.connect() as conn:
         build._windows_of_teams(conn, build._groups(conn), out)  # noqa: SLF001
     assert min(len(out), 1) == marked
+
+
+# the per-map features in worker processes give the same app database as in one process
+def test_workers_give_the_same_answers_as_one_process(
+    synthetic_build_db: Engine, tmp_path: Path
+) -> None:
+    def stored(workers: int) -> list[tuple]:
+        out = tmp_path / f"app{workers}.duckdb"
+        manifest = build.run(synthetic_build_db, out, workers=workers)
+        assert manifest.findings == 0
+        app = connect(out, read_only=True)
+        try:
+            with app.connect() as db:
+                return [
+                    tuple(row) for row in db.execute(text("SELECT * FROM answers ORDER BY ALL"))
+                ]
+        finally:
+            app.dispose()
+
+    one = stored(1)
+    assert any(row[0] == "spots" for row in one)
+    assert stored(3) == one
+
+
+def test_the_repeat_tests_give_the_same_notes_with_workers(synthetic_build_db: Engine) -> None:
+    with synthetic_build_db.connect() as conn:
+        assert evaluate(conn, 2) == evaluate(conn, 1)

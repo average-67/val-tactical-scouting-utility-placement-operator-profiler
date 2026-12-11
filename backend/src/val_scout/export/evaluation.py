@@ -12,6 +12,7 @@ from val_scout.core.rules import HABIT_GAMES, HABIT_SHARE, HISTORY_ONLY, SETUP_T
 from val_scout.core.windows import ALL
 from val_scout.dao.build_schema import comps, series_team, vetoes
 from val_scout.export.bootstrap import DRAWS, SEED, Found, resampled, share_gain
+from val_scout.export.pool import per_map
 from val_scout.export.veto_holdout import holdout
 from val_scout.schemas.enums import HabitKey, HabitTest, Side, VetoAction, VetoWindow
 from val_scout.schemas.reference import (
@@ -188,53 +189,61 @@ def _first_bans(conn: Connection) -> tuple[dict[str, Shares], dict[str, set[str]
 # A team's setup spots from its earlier maps, by the share of earlier maps they were seen in: a
 # later map with the agent counts when the team casts there again; the baseline is every other
 # team's maps with that agent on that map and side.
-def _spots(conn: Connection, later: set[tuple[str, str]], maps: list[str]) -> tuple[dict, dict]:
+def _spots(
+    conn: Connection, later: set[tuple[str, str]], cost: Mapping[str, int], workers: int
+) -> tuple[dict, dict]:
+    own: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
+    standard: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
+    for found in per_map(conn, cost, _spots_of_map, later, workers).values():
+        for total, part in ((own, found[0]), (standard, found[1])):
+            for team, shares in part.items():
+                total[team] = [a + b for a, b in zip(total[team], shares, strict=True)]
+    return own, standard
+
+
+# one map's counts, to be added over the maps
+def _spots_of_map(conn: Connection, m: str, later: set[tuple[str, str]]) -> tuple[dict, dict]:
     own: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     standard: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     radius = spots.UTILITY_RADIUS
-    for m in maps:
-        p = spots.place(conn, ALL, m)
-        for side in SIDES:
-            on_side = [c for c in p.casts if c.side == side and c.t is not None and c.t < SETUP_T]
-            base = [b for b in p.base if b.side == side]
-            for team in sorted({c.team_id for c in on_side}):
-                before = [
-                    c for c in on_side if c.team_id == team and (team, c.game_id) not in later
-                ]
-                after = [c for c in on_side if c.team_id == team and (team, c.game_id) in later]
-                found = spots.candidates(before) if after else []
-                if not found:
-                    continue
-                at = [(c["ability"], c["x"], c["y"]) for c in found]
-                agents = [c["agent"] for c in found]
-                earlier_base = [
-                    b for b in base if b.team_id == team and (team, b.game_id) not in later
-                ]
-                earlier = spots.shares(agents, spots.spot_hits(before, at, radius), earlier_base)
-                chosen = []
-                for i, s in enumerate(earlier):
-                    x, n = s["games"]["x"], s["games"]["n"]
-                    if n and x >= HABIT_GAMES and x / n >= HABIT_SHARE:
-                        chosen.append((i, own))
-                    elif n and x / n < STANDARD_SHARE:
-                        chosen.append((i, standard))
-                if not chosen:
-                    continue
-                sub_at, sub_agents = [at[i] for i, _ in chosen], [agents[i] for i, _ in chosen]
-                later_base = [b for b in base if b.team_id == team and (team, b.game_id) in later]
-                then = spots.shares(sub_agents, spots.spot_hits(after, sub_at, radius), later_base)
-                others = spots.shares(
-                    sub_agents,
-                    spots.spot_hits((c for c in on_side if c.team_id != team), sub_at, radius),
-                    [b for b in base if b.team_id != team],
-                )
-                for (_, into), mine, theirs in zip(chosen, then, others, strict=True):
-                    s = into[team]
-                    s[0] += mine["games"]["x"]
-                    s[1] += mine["games"]["n"]
-                    s[2] += theirs["games"]["x"]
-                    s[3] += theirs["games"]["n"]
-    return own, standard
+    p = spots.place(conn, ALL, m)
+    for side in SIDES:
+        on_side = [c for c in p.casts if c.side == side and c.t is not None and c.t < SETUP_T]
+        base = [b for b in p.base if b.side == side]
+        for team in sorted({c.team_id for c in on_side}):
+            before = [c for c in on_side if c.team_id == team and (team, c.game_id) not in later]
+            after = [c for c in on_side if c.team_id == team and (team, c.game_id) in later]
+            found = spots.candidates(before) if after else []
+            if not found:
+                continue
+            at = [(c["ability"], c["x"], c["y"]) for c in found]
+            agents = [c["agent"] for c in found]
+            earlier_base = [b for b in base if b.team_id == team and (team, b.game_id) not in later]
+            earlier = spots.shares(agents, spots.spot_hits(before, at, radius), earlier_base)
+            chosen = []
+            for i, s in enumerate(earlier):
+                x, n = s["games"]["x"], s["games"]["n"]
+                if n and x >= HABIT_GAMES and x / n >= HABIT_SHARE:
+                    chosen.append((i, own))
+                elif n and x / n < STANDARD_SHARE:
+                    chosen.append((i, standard))
+            if not chosen:
+                continue
+            sub_at, sub_agents = [at[i] for i, _ in chosen], [agents[i] for i, _ in chosen]
+            later_base = [b for b in base if b.team_id == team and (team, b.game_id) in later]
+            then = spots.shares(sub_agents, spots.spot_hits(after, sub_at, radius), later_base)
+            others = spots.shares(
+                sub_agents,
+                spots.spot_hits((c for c in on_side if c.team_id != team), sub_at, radius),
+                [b for b in base if b.team_id != team],
+            )
+            for (_, into), mine, theirs in zip(chosen, then, others, strict=True):
+                s = into[team]
+                s[0] += mine["games"]["x"]
+                s[1] += mine["games"]["n"]
+                s[2] += theirs["games"]["x"]
+                s[3] += theirs["games"]["n"]
+    return dict(own), dict(standard)
 
 
 def _note(found: Found, test: HabitTest, games: dict[str, set[str]]) -> RepeatNote:
@@ -253,7 +262,7 @@ def _habit(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
     return HabitNote(key=key, side=side, repeats=key not in HISTORY_ONLY, **note.model_dump())
 
 
-def evaluate(conn: Connection) -> Evaluation:
+def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     u = rows.units(conn)
     units = conn.execute(select(u.c.team_id, u.c.game_id, u.c.started_at, u.c.map)).all()
     later = later_games((t, g, at) for t, g, at, _ in units)
@@ -282,7 +291,7 @@ def evaluate(conn: Connection) -> Evaluation:
         skill(HabitKey.pistol),
         _habit(HabitKey.comp, None, comp),
     ]
-    own, standard = _spots(conn, later, sorted({m for *_, m in units}))
+    own, standard = _spots(conn, later, Counter(m for *_, m in units), workers)
     bans, series = _first_bans(conn)
     series_games: dict[str, set[str]] = defaultdict(set)
     sid_of = dict(conn.execute(select(u.c.game_id, u.c.series_id)).all())
