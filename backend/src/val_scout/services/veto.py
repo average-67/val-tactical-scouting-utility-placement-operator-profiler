@@ -113,10 +113,13 @@ def usual(shown: list[VetoMap], least: int = 2) -> list[VetoUsual]:
 
 
 # None under two vetoed series: a share over one series is that series
-def build(conn: Connection, team: str, window: str) -> VetoOut | None:
-    vetoed = series(conn).get((team, window), [])
+def summarise(team: str, vetoed: list[Steps]) -> VetoOut | None:
     if not keep_group(len(vetoed)):
         return None
     shown = maps(team, vetoed)
     found = usual(shown)
     return VetoOut(maps=shown, after=follows(team, vetoed), usual=found, thin=not found)
+
+
+def build(conn: Connection, team: str, window: str) -> VetoOut | None:
+    return summarise(team, series(conn).get((team, window), []))

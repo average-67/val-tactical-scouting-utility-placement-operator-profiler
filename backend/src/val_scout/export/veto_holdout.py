@@ -1,0 +1,273 @@
+# The veto plan held out in time (docs/evaluation.md): every series with recorded veto steps is
+# forecast by `services/veto_plan.py` from the two teams' earlier series only, then scored against
+# what was played; 95% intervals from a bootstrap over whole series.
+# shortcut: the meta window is the latest patches until META_MAPS maps as of the series, without
+# the export's widening rule (a privacy step with no effect on a forecast); one orientation per
+# series, the team with the lower ID is "the team" of the plan.
+
+from collections import Counter, defaultdict
+from typing import TYPE_CHECKING, NamedTuple
+
+from sqlalchemy import select
+
+from val_scout.core.order import ranked
+from val_scout.core.windows import META_MAPS, patch_version
+from val_scout.dao.build_schema import game_team, series_team, vetoes
+from val_scout.export.bootstrap import Found, resampled, share_gain
+from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho, VetoWindow
+from val_scout.schemas.reference import VetoHoldoutNote, VetoVerdictNote, VetoWindowNote
+from val_scout.services import rows, veto, veto_plan
+from val_scout.services.rows import _season
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from datetime import datetime
+
+    from sqlalchemy import Connection
+
+    from val_scout.schemas.veto import VetoOut, VetoStep
+    from val_scout.services.veto import Steps
+
+type Slot = tuple[VetoWho, VetoAction]
+SLOTS: tuple[Slot, ...] = (
+    (VetoWho.team, VetoAction.ban),
+    (VetoWho.opponent, VetoAction.ban),
+    (VetoWho.team, VetoAction.pick),
+    (VetoWho.opponent, VetoAction.pick),
+    (VetoWho.both, VetoAction.decider),
+)
+LEAST_SERIES = 10  # an interval over fewer series is not shown
+ACTIONS = (VetoAction.ban, VetoAction.pick, VetoAction.decider)
+
+
+class Held(NamedTuple):
+    sid: str
+    at: datetime
+    season: str
+    teams: tuple[str, str]  # sorted; the first is "the team" of the plan
+    steps: Steps
+
+
+class Played(NamedTuple):
+    sid: str
+    at: datetime
+    patch: str | None
+
+
+class Trial(NamedTuple):
+    sid: str
+    who: VetoWho
+    step: VetoAction
+    verdict: VetoVerdict  # the plan as the app shows it: the meta window when the team has one
+    app: bool | None  # None: no map named
+    windows: dict[VetoWindow, bool | None]
+    league: bool
+
+
+def _hit(step: VetoStep | None, actual: frozenset[str]) -> bool | None:
+    return None if step is None or step.map is None else step.map in actual
+
+
+def _actual(held: Held) -> dict[Slot, frozenset[str]]:
+    a = held.teams[0]
+    out: dict[Slot, set[str]] = defaultdict(set)
+    seen: set[tuple[str, str]] = set()
+    for team, action, m in held.steps:
+        if action == VetoAction.decider:
+            out[VetoWho.both, VetoAction.decider].add(m)
+        elif team in held.teams:
+            who = VetoWho.team if team == a else VetoWho.opponent
+            if action == VetoAction.pick or (team, action) not in seen:  # the first ban only
+                out[who, VetoAction(action)].add(m)
+            seen.add((team, action))
+    return {k: frozenset(v) for k, v in out.items()}
+
+
+class Holdout:
+    def __init__(self, held: Iterable[Held], plays: Mapping[str, Sequence[Played]]) -> None:
+        self.held = sorted(held, key=lambda h: (h.at, h.sid))
+        self.plays = plays
+        self.played = {t: {p.sid for p in ps} for t, ps in plays.items()}
+
+    def _earlier(self, team: str, index: int) -> list[Held]:
+        mine = self.played.get(team, set())
+        return [h for h in reversed(self.held[:index]) if h.sid in mine]
+
+    # the team's latest patches until META_MAPS earlier maps, as the meta window is cut
+    def _meta(self, team: str, target: Held) -> set[str] | None:
+        games = [
+            p
+            for p in self.plays.get(team, ())
+            if p.patch and (p.at, p.sid) < (target.at, target.sid)
+        ]
+        newest = sorted({p.patch for p in games if p.patch}, key=patch_version, reverse=True)
+        for first in newest:
+            span = {p for p in newest if patch_version(p) >= patch_version(first)}
+            inside = {p.sid for p in games if p.patch in span}
+            if sum(p.patch in span for p in games) >= META_MAPS:
+                return inside
+        return None
+
+    def _veto(self, team: str, index: int, window: VetoWindow) -> VetoOut | None:
+        target = self.held[index]
+        earlier = self._earlier(team, index)
+        if window == VetoWindow.season:
+            earlier = [h for h in earlier if h.season == target.season]
+        elif window == VetoWindow.meta:
+            meta = self._meta(team, target)
+            earlier = [] if meta is None else [h for h in earlier if h.sid in meta]
+        return veto.summarise(team, [h.steps for h in earlier])
+
+    def _plan(self, index: int, window: VetoWindow) -> dict[Slot, VetoStep]:
+        a, b = self.held[index].teams
+        plan = veto_plan.compose(
+            self._veto(a, index, window),
+            self._veto(b, index, window),
+            meta=window == VetoWindow.meta,
+        )
+        return {(s.who, s.action): s for s in plan.order}
+
+    def _league(self, index: int) -> dict[Slot, str | None]:
+        counts: dict[VetoAction, Counter[str]] = {a: Counter() for a in ACTIONS}
+        for h in self.held[:index]:
+            for (_, action), maps in _actual(h).items():
+                counts[action].update(maps)
+        used: set[str] = set()
+        out: dict[Slot, str | None] = {}
+        for who, action in SLOTS:
+            top = [m for m, _ in ranked(counts[action]) if m not in used]
+            out[who, action] = top[0] if top else None
+            used.update(top[:1])
+        return out
+
+    def trials(self) -> list[Trial]:
+        out: list[Trial] = []
+        for i, target in enumerate(self.held):
+            actual, league = _actual(target), self._league(i)
+            plans = {w: self._plan(i, w) for w in VetoWindow}
+            a = target.teams[0]
+            app = plans[VetoWindow.meta if self._meta(a, target) else VetoWindow.season]
+            for slot in SLOTS:
+                if slot not in actual or league[slot] is None:
+                    continue
+                found = app.get(slot)
+                out.append(
+                    Trial(
+                        target.sid,
+                        *slot,
+                        verdict=found.verdict if found and found.map else VetoVerdict.too_few,
+                        app=_hit(found, actual[slot]),
+                        windows={w: _hit(p.get(slot), actual[slot]) for w, p in plans.items()},
+                        league=league[slot] in actual[slot],
+                    )
+                )
+        return out
+
+
+type Items = dict[str, tuple[int, int, int, int]]  # series -> x, n, league x, n
+
+
+def _note(step: VetoAction, items: Items, *, scored: bool = True) -> dict:
+    x, n, bx = (sum(v[i] for v in items.values()) for i in (0, 1, 2))
+    rate, gain = Found(None, None, None, frozenset()), Found(None, None, None, frozenset())
+    if scored and len(items) >= LEAST_SERIES:
+        rate = resampled(items, lambda found: sum(v[0] for v in found) / sum(v[1] for v in found))
+        gain = share_gain(items)
+    return {
+        "step": step,
+        "series": len(items),
+        "steps": n,
+        "hits": x,
+        "low": rate.low,
+        "high": rate.high,
+        "league_hits": bx,
+        "gain": gain.value,
+        "gain_low": gain.low,
+        "gain_high": gain.high,
+    }
+
+
+def _items(trials: Iterable[Trial], hit: Callable[[Trial], bool | None]) -> Items:
+    out: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
+    for t in trials:
+        s = out[t.sid]
+        s[0] += bool(hit(t))
+        s[1] += 1
+        s[2] += t.league
+        s[3] += 1
+    return {sid: (s[0], s[1], s[2], s[3]) for sid, s in out.items()}
+
+
+def summarise(trials: Sequence[Trial], vetoed: int) -> VetoHoldoutNote:
+    by_verdict, by_window = [], []
+    for action in ACTIONS:
+        of = [t for t in trials if t.step == action]
+        for verdict in VetoVerdict:
+            found = [t for t in of if t.verdict == verdict]
+            if found:
+                items = _items(found, lambda t: t.app)
+                by_verdict.append(
+                    VetoVerdictNote(
+                        verdict=verdict,
+                        **_note(action, items, scored=verdict != VetoVerdict.too_few),
+                    )
+                )
+        meta = [t for t in of if t.windows[VetoWindow.meta] is not None]
+        for w in VetoWindow if meta else ():
+            hits = _items(meta, lambda t, w=w: t.windows[w])
+            every = _items(meta, lambda t: t.windows[VetoWindow.all])
+            paired = {k: (v[0], v[1], every[k][0], v[1]) for k, v in hits.items()}
+            over = (
+                share_gain(paired)
+                if len(paired) >= LEAST_SERIES
+                else Found(None, None, None, frozenset())
+            )
+            by_window.append(
+                VetoWindowNote(
+                    window=w,
+                    over_all=over.value,
+                    over_all_low=over.low,
+                    over_all_high=over.high,
+                    **_note(action, hits),
+                )
+            )
+    return VetoHoldoutNote(
+        vetoed_series=vetoed,
+        scored_series=len({t.sid for t in trials}),
+        by_verdict=by_verdict,
+        by_window=by_window,
+    )
+
+
+def holdout(conn: Connection) -> VetoHoldoutNote:
+    v, st, gt = vetoes.c, series_team.c, game_team.c
+    steps: dict[str, Steps] = defaultdict(list)
+    for sid, team, action, m in conn.execute(
+        select(v.series_id, v.team_id, v.action, v.map).order_by(v.series_id, v.seq)
+    ):
+        steps[sid].append((team, action, m))
+    info = conn.execute(
+        select(st.series_id, st.team_id, st.started_at, _season(st.event, st.started_at))
+        .where(st.series_id.in_(sorted(steps)))
+        .order_by(st.series_id, st.team_id)
+    ).all()
+    teams: dict[str, list[str]] = defaultdict(list)
+    for sid, team, *_ in info:
+        teams[sid].append(team)
+    at = {sid: (when, season) for sid, _, when, season in info}
+    u = rows.units(conn)
+    plays: dict[str, list[Played]] = defaultdict(list)
+    kept = (
+        select(gt.team_id, gt.series_id, st.started_at, gt.patch)
+        .join_from(game_team, u, (gt.game_id == u.c.game_id) & (gt.team_id == u.c.team_id))
+        .join(series_team, (st.series_id == gt.series_id) & (st.team_id == gt.team_id))
+        .order_by(gt.team_id, st.started_at, gt.game_id)
+    )
+    for team, sid, when, patch in conn.execute(kept):
+        plays[team].append(Played(sid, when, patch))
+    held = [
+        Held(sid, *at[sid], (a, b), steps[sid])
+        for sid, (a, b) in ((s, sorted(t)) for s, t in teams.items())
+        if len(teams[sid]) == 2 and sid in at  # noqa: PLR2004 - a series is two teams
+    ]
+    return summarise(Holdout(held, plays).trials(), len(steps))

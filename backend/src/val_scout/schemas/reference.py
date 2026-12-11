@@ -2,7 +2,15 @@ from pydantic import Field
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
-from val_scout.schemas.enums import HabitKey, HabitTest, OutlineLabel, Side
+from val_scout.schemas.enums import (
+    HabitKey,
+    HabitTest,
+    OutlineLabel,
+    Side,
+    VetoAction,
+    VetoVerdict,
+    VetoWindow,
+)
 
 
 class RepeatNote(Out):
@@ -41,6 +49,49 @@ class HabitNote(RepeatNote):
     )
 
 
+class VetoScoreNote(Out):
+    """Hits of the veto plan on the series after the history it was built from."""
+
+    step: VetoAction = Field(description="ban: a team's first ban; pick: one of its picks.")
+    series: int = Field(description="Series in the count: the unit the intervals resample.")
+    steps: int = Field(description="n: steps scored, two teams per series, the decider once.")
+    hits: int = Field(description="x: steps where the named map is the one that was played.")
+    low: float | None = Field(
+        description="95% interval of x/n, low end; null under 10 series or nothing predicted."
+    )
+    high: float | None = Field(description="95% interval of x/n, high end.")
+    league_hits: int = Field(description="x of the league's most common map, on the same steps.")
+    gain: float | None = Field(description="x/n minus the league's x/n; null: nothing predicted.")
+    gain_low: float | None = Field(description="95% interval of the gain, low end.")
+    gain_high: float | None = Field(description="95% interval of the gain, high end.")
+
+
+class VetoVerdictNote(VetoScoreNote):
+    """The plan as a coach sees it, grouped by the verdict code of each step."""
+
+    verdict: VetoVerdict = Field(description="habit, history, or too_few (no map named).")
+
+
+class VetoWindowNote(VetoScoreNote):
+    """One history window on the steps where the meta window named a map."""
+
+    window: VetoWindow = Field(description="The earlier series the plan was built from.")
+    over_all: float | None = Field(
+        description="x/n minus the all-history window's x/n on the same steps."
+    )
+    over_all_low: float | None = Field(description="95% interval of that, low end.")
+    over_all_high: float | None = Field(description="95% interval of that, high end.")
+
+
+class VetoHoldoutNote(Out):
+    """The veto plan held out in time: every series forecast from earlier series only."""
+
+    vetoed_series: int = Field(description="Series with recorded veto steps.")
+    scored_series: int = Field(description="Of those, series with at least one scored step.")
+    by_verdict: list[VetoVerdictNote] = Field(description="The plan as shown, per verdict code.")
+    by_window: list[VetoWindowNote] = Field(description="Meta window, season and all history.")
+
+
 class Evaluation(Out):
     """Every repeat test, as `val-scout evaluate` caches it beside the build database."""
 
@@ -48,6 +99,7 @@ class Evaluation(Out):
     spots_own: RepeatNote = Field(description="Utility spots in 4+ maps and 80%+ of them.")
     spots_standard: RepeatNote = Field(description="Utility spots in under 40% of maps.")
     first_ban: RepeatNote = Field(description="The first map ban within one event, by series.")
+    veto_holdout: VetoHoldoutNote = Field(description="The veto plan against later series.")
 
 
 class BuyLeague(Out):
