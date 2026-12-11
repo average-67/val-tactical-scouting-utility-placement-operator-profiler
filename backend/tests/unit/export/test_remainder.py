@@ -48,7 +48,7 @@ def test_an_overview_against_its_buys() -> None:
         "rounds": 9,
         "economy": [{"won": rate(n, unit="rounds")} for n in (4, 0, 4)],
     }
-    relation = {r.name: r for r in inside("overview", body)}["economy_won"]
+    relation = {r.name: r for r in inside("overview", body)}["economy"]
     assert (relation.name, one_game_left(relation)) == ("economy", True)
 
 
