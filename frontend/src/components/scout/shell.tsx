@@ -17,6 +17,7 @@ const NAV = [
   {
     group: 'Scout',
     items: [
+      { to: '/report', label: 'Report' },
       { to: '/overview', label: 'Overview' },
       { to: '/veto', label: 'Veto' },
       { to: '/habits', label: 'Habits' },
@@ -46,7 +47,7 @@ const TABS: readonly { to: string; label: string }[] = NAV.flatMap((g) => [...g.
 function Brand() {
   const search = useSearch({ from: '__root__' })
   return (
-    <Link to="/overview" search={search} className="flex items-center gap-2.5 text-[15px] font-semibold">
+    <Link to="/report" search={search} className="flex items-center gap-2.5 text-[15px] font-semibold">
       <img src={`/logo-${APP.logo}.png`} alt="" className="logo logo-dark h-[30px]" />
       <img src={`/logo-${APP.logo}-light.png`} alt="" className="logo logo-light h-[30px]" />
       <span>{APP.name}</span>

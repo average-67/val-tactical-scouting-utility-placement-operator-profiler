@@ -2,6 +2,6 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/')({
   beforeLoad: ({ search }) => {
-    throw redirect({ to: '/overview', search })
+    throw redirect({ to: '/report', search })
   },
 })

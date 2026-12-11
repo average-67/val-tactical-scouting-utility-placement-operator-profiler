@@ -84,6 +84,7 @@ export function MapView({
   selected,
   onSelect,
   hint,
+  bare,
   className,
 }: {
   map: string
@@ -99,6 +100,8 @@ export function MapView({
   selected?: string
   onSelect?: (id?: string) => void
   hint?: ReactNode
+  /** No side or view controls: for the small maps of the report. */
+  bare?: boolean
   className?: string
 }) {
   const outline = useOutline(map, { query: { staleTime: Infinity } })
@@ -120,10 +123,10 @@ export function MapView({
   }
   return (
     <div className={cn('w-full max-w-[640px]', className)}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      {!bare && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         {onSide && hasSides ? <Seg label="Side" value={side ?? 'both'} options={SIDES} onChange={onSide} /> : <span />}
         {!modeProp && <Seg label="Map view" value={mode} options={MODES} onChange={setMode} />}
-      </div>
+      </div>}
       <div ref={ref} className="relative aspect-square w-full overflow-hidden rounded-lg bg-raised" onClick={() => onSelect?.(undefined)}>
         {MAPS.has(map) ? (
           <img src={`/val/map-${map}.webp`} alt={`${mapTitle(map)} minimap`} className="absolute inset-0 size-full opacity-80" />
@@ -201,7 +204,7 @@ export function MapView({
             style={{
               left: `${active.u * 100}%`,
               top: `${active.v * 100}%`,
-              transform: `translate(${active.u > 0.6 ? 'calc(-100% - 14px)' : '14px'}, ${active.v > 0.7 ? '-100%' : '-50%'})`,
+              transform: `translate(${active.u > 0.45 ? 'calc(-100% - 14px)' : '14px'}, ${active.v > 0.7 ? '-100%' : '-50%'})`,
             }}
           >
             <div className="flex items-center gap-1.5 font-medium text-foreground">
