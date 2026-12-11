@@ -12,7 +12,7 @@ import { RateText } from '@/components/scout/rate'
 import { PageHead } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
 import { abilityTitle } from '@/lib/layer'
-import { mapTitle } from '@/lib/format'
+import { csv, mapTitle } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/spots')({ component: Spots })
@@ -23,7 +23,8 @@ const share = (s: Spot) => (s.rounds.n ? s.rounds.x / s.rounds.n : 0)
 const sideName = (s: string) => (s === 'attacker' ? 'attack' : 'defence')
 
 function Spots() {
-  const { team, window, map: mapParam, side: sideParam, agent, player, ability } = Route.useSearch()
+  const { team, window, map: mapParam, side: sideParam, agent: agentParam, player: playerParam, ability } = Route.useSearch()
+  const [agent, player] = [csv(agentParam), csv(playerParam)]
   const navigate = useNavigate()
   const map = useMapOrDefault(team, window, mapParam)
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
@@ -34,8 +35,8 @@ function Spots() {
   const d = q.data?.status === 200 ? q.data.data : undefined
   const keep = (s: Spot) =>
     (side === 'both' || s.side === side) &&
-    (!agent || s.agent.toLowerCase().replace(/[^a-z]/g, '') === agent.toLowerCase().replace(/[^a-z]/g, '')) &&
-    (!player || s.players.includes(player)) &&
+    (!agent.length || agent.some((a) => s.agent.toLowerCase().replace(/[^a-z]/g, '') === a.toLowerCase().replace(/[^a-z]/g, ''))) &&
+    (!player.length || player.some((p) => s.players.includes(p))) &&
     (!ability || s.ability === ability) &&
     (!theirs || s.habit === 'theirs')
   const list = (d?.spots ?? [])
@@ -45,7 +46,7 @@ function Spots() {
   const g = d?.grid ?? 20
   const rank = new Map(shown.rows.map((s, i) => [id(s), i + 1]))
   const points: MapPoint[] = (d?.spots ?? [])
-    .filter((s) => (side === 'both' || s.side === side) && (!agent || s.agent.toLowerCase().replace(/[^a-z]/g, '') === agent.toLowerCase().replace(/[^a-z]/g, '')) && (!player || s.players.includes(player)) && (!ability || s.ability === ability) && (!theirs || s.habit === 'theirs'))
+    .filter((s) => (side === 'both' || s.side === side) && (!agent.length || agent.some((a) => s.agent.toLowerCase().replace(/[^a-z]/g, '') === a.toLowerCase().replace(/[^a-z]/g, ''))) && (!player.length || player.some((p) => s.players.includes(p))) && (!ability || s.ability === ability) && (!theirs || s.habit === 'theirs'))
     .map((s) => ({
       id: id(s),
       u: ((s.cell % g) + 0.5) / g,
@@ -70,6 +71,7 @@ function Spots() {
     <>
       <PageHead
         filters={['map', 'side', 'agent', 'player', 'ability']}
+        required={['map']}
         abilities={[...new Set((d?.spots ?? []).map((s) => s.ability))].sort().map((a) => ({ value: a, label: abilityTitle(a) }))}
       />
       {q.data && q.data.status !== 200 && <p className="mt-10 text-muted-foreground">No repeated spots on this map in this window.</p>}

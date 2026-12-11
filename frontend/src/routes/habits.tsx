@@ -2,7 +2,6 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useHabits } from '@/api/generated'
 import type { Habit, HabitKey, HabitsOut } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
-import { MapSelect } from '@/components/scout/pickers'
 import { BarList, Block, Grid2, KpiStrip, Note, RoleIcon, SideDot, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
@@ -46,9 +45,7 @@ function Habits() {
   const h = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead>
-        <MapSelect />
-      </PageHead>
+      <PageHead filters={['map']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
       {h && <Body h={h} />}
     </>

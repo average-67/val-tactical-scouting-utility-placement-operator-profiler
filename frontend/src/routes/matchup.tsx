@@ -7,7 +7,7 @@ import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
-import { OpponentSelect, useTeamNames } from '@/components/scout/pickers'
+import { useTeamNames } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, Status } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
@@ -24,9 +24,7 @@ function Matchup() {
   const m = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead>
-        <OpponentSelect label="Our team" />
-      </PageHead>
+      <PageHead filters={['opponent']} required={['opponent']} labels={{ opponent: 'Our team' }} />
       {!opponent && <p className="mt-10 text-muted-foreground">Choose the team that plays against them, usually our own, to compare.</p>}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? (q.data.data as { code: string }).code : undefined} />}
       {m && <Body m={m} team={team} opponent={opponent!} />}

@@ -1,63 +1,93 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useFilterValues, useMaps, useOverview, useTeams } from '@/api/generated'
+import { csv, mapTitle } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
-import { mapTitle } from '@/lib/format'
-import { FilterBar } from './filter-bar'
-import type { FilterField, FilterOption } from './filter-bar'
+import { windowLabel } from '@/lib/window'
+import { AbilityIcon } from './dash'
+import { AgentIcon } from './agent-icon'
+import { type Choice, type Field, FilterPanel, type WindowChoice } from './filter-panel'
 
 export type FilterKey = 'map' | 'opponent' | 'side' | 'player' | 'agent' | 'ability'
 
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
 /**
- * The filter bar of a page. `map`, `opponent` go to the API; `side`, `player`, `agent`, `ability` narrow the rows the page already has
- * ("Filtered on this page"). `abilities` are the ability options of that page, with their counts.
+ * The filter panel of a page. `map`, `opponent` and the window go to the API; `side`, `player`, `agent`, `ability` narrow the rows the page already has
+ * (marked "this page"). `abilities` are the ability options of that page, with their counts; `required` keys have no "all" choice.
  */
-export function PageFilters({ keys, abilities }: { keys: FilterKey[]; abilities?: FilterOption[] }) {
+export function PageFilters({ keys, abilities, required = [], labels = {}, games }: { keys: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; games?: number }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const maps = useMaps()
-  const overview = useOverview(search.team, { window: search.window }, { query: { enabled: keys.includes('map') } })
+  const wantsMap = keys.includes('map')
+  const overview = useOverview(search.team, { window: search.window }, { query: { enabled: wantsMap } })
   const teams = useTeams()
-  const values = useFilterValues(search.team, { map: search.map })
-  const v = values.data?.status === 200 ? values.data.data.values : []
+  const all = useFilterValues(search.team)
+  const onMap = useFilterValues(search.team, { map: search.map })
+  const f = all.data?.status === 200 ? all.data.data : undefined
+  const values = onMap.data?.status === 200 ? onMap.data.data.values : []
   const played = new Map(overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.n]) : [])
   const mapList = maps.data?.status === 200 ? maps.data.data : []
-  const of = (kind: string): FilterOption[] => v.filter((x) => x.kind === kind).map((x) => ({ value: x.value, label: title(x.value), count: x.games }))
-  const all: Record<FilterKey, Omit<FilterField, 'onChange'> & { client?: boolean }> = {
+  const map = search.map ?? (required.includes('map') ? [...played.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] : undefined)
+  const defaultWindow = f?.meta?.value ?? 'all'
+  const current = search.window ?? defaultWindow
+  const onThisMap = new Map((search.map && onMap.data?.status === 200 ? onMap.data.data.windows : f?.windows ?? []).map((w) => [w.value, w.games]))
+  const windows: WindowChoice[] = (f?.windows ?? []).map((w) => ({
+    value: w.value,
+    label: windowLabel(w.value),
+    count: search.map ? (onThisMap.get(w.value) ?? 0) : w.games,
+    off: search.map && !onThisMap.get(w.value) ? `No games for this team on ${mapTitle(search.map)} in ${windowLabel(w.value)}` : undefined,
+    kind: w.value === 'all' ? 'all' : /^\d{4}$/.test(w.value) ? 'season' : w.value.startsWith('patches-') ? 'meta' : 'event',
+  }))
+  const of = (kind: string): Choice[] => values.filter((x) => x.kind === kind).map((x) => ({ value: x.value, label: title(x.value), count: x.games, icon: kind === 'agent' ? <AgentIcon name={x.value} size={18} /> : undefined }))
+  const set = (patch: Record<string, string | undefined>) => navigate({ to: '.', search: { ...search, ...patch } })
+  const multi = (key: 'player' | 'agent', label: string, any: string): Field => ({ key, label, any, multi: true, page: true, choices: of(key), values: csv(search[key]), onChange: (v) => set({ [key]: v.join(',') || undefined }) })
+  const out: Record<FilterKey, Field> = {
     map: {
       key: 'map',
       label: 'Map',
-      value: search.map,
       any: 'All maps',
-      options: [...mapList].sort((a, b) => (played.get(b) ?? 0) - (played.get(a) ?? 0)).map((m) => ({ value: m, label: mapTitle(m), count: played.get(m) ?? 0 })),
+      required: required.includes('map'),
+      values: map ? [map] : [],
+      choices: [...mapList]
+        .sort((a, b) => (played.get(b) ?? 0) - (played.get(a) ?? 0))
+        .map((m) => ({ value: m, label: mapTitle(m), count: played.get(m) ?? 0, off: played.get(m) ? undefined : `No games for this team on ${mapTitle(m)} in ${windowLabel(current)}` })),
+      onChange: (v) => set({ map: v[0] }),
     },
     opponent: {
       key: 'opponent',
-      label: 'Against',
-      value: search.opponent,
-      any: 'Any team',
-      options: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name, count: t.games })),
+      label: labels.opponent ?? 'Opponent',
+      any: required.includes('opponent') ? 'Choose a team' : 'Any team',
+      required: required.includes('opponent'),
+      values: search.opponent ? [search.opponent] : [],
+      choices: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name })),
+      onChange: (v) => set({ opponent: v[0] }),
     },
-    side: { key: 'side', label: 'Side', value: search.side, client: true, any: 'Both', segmented: true, options: [{ value: 'attacker', label: 'Attack' }, { value: 'defender', label: 'Defence' }] },
-    player: { key: 'player', label: 'Player', value: search.player, client: true, any: 'All players', options: of('player') },
-    agent: { key: 'agent', label: 'Agent', value: search.agent, client: true, any: 'All agents', options: of('agent') },
+    side: { key: 'side', label: 'Side', any: 'Both', segmented: true, page: true, values: search.side ? [search.side] : [], choices: [{ value: 'attacker', label: 'Attack' }, { value: 'defender', label: 'Defence' }], onChange: (v) => set({ side: v[0] }) },
+    player: multi('player', 'Player', 'All players'),
+    agent: multi('agent', 'Agent', 'All agents'),
     ability: {
       key: 'ability',
       label: 'Ability',
-      value: search.ability,
-      client: true,
       any: 'All abilities',
-      options: (abilities ?? []).map((o) => ({ value: o.value, count: o.count, label: o.label || abilityTitle(o.value) })),
+      page: true,
+      values: search.ability ? [search.ability] : [],
+      choices: (abilities ?? []).map((o) => ({ ...o, label: o.label || abilityTitle(o.value), icon: <AbilityIcon ability={o.value} size={16} /> })),
+      onChange: (v) => set({ ability: v[0] }),
     },
   }
-  const groups = keys.map((k) => all[k])
-  const set = (key: string, value?: string) => navigate({ to: '.', search: { ...search, [key]: value } })
+  const fields = keys.map((k) => out[k])
+  const winCount = windows.find((w) => w.value === current)?.count
   return (
-    <FilterBar
-      fields={groups.map((g) => ({ ...g, onChange: (v) => set(g.key, v) }))}
-      note={groups.some((g) => g.client && g.value) ? 'Filtered on this page' : undefined}
-      onReset={() => navigate({ to: '.', search: { team: search.team, window: search.window } })}
+    <FilterPanel
+      windows={windows}
+      window={current}
+      defaultWindow={defaultWindow}
+      onWindow={(w) => set({ window: w === defaultWindow ? undefined : w })}
+      fields={fields}
+      total={games ?? (search.opponent || !f ? undefined : winCount)}
+      unit="maps"
+      onClear={() => navigate({ to: '.', search: { team: search.team } })}
     />
   )
 }

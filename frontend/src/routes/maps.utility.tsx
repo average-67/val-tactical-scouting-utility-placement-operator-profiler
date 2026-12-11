@@ -11,7 +11,7 @@ import { useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { PageHead } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
-import { mapTitle } from '@/lib/format'
+import { csv, mapTitle } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
@@ -37,7 +37,8 @@ const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
 const casts = (x: number, n: number): Rate => ({ x, n, unit: 'casts', hidden: false, low: null, high: null, thin: n < 8 })
 
 function Utility() {
-  const { team, window, map: mapParam, side, agent, player, ability } = Route.useSearch()
+  const { team, window, map: mapParam, side, agent: agentParam, player: playerParam, ability } = Route.useSearch()
+  const [agent, player] = [csv(agentParam), csv(playerParam)]
   const navigate = useNavigate()
   const map = useMapOrDefault(team, window, mapParam)
   const enabled = { query: { enabled: !!map } as never }
@@ -53,7 +54,7 @@ function Utility() {
   const key = (c: (typeof all)[number]) => `${c.u},${c.v},${c.side}`
   // Row filters: the API has none of these, so they narrow the rows the page already has.
   const rows = rowsAll
-    .filter((r) => (!agent || norm(r.agent) === norm(agent)) && (!player || r.top_player === player) && (!ability || r.ability === ability) && (cls === 'all' || r.cls === cls))
+    .filter((r) => (!agent.length || agent.some((a) => norm(r.agent) === norm(a))) && (!player.length || player.includes(r.top_player ?? '')) && (!ability || r.ability === ability) && (cls === 'all' || r.cls === cls))
     .sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.x - a.rounds.x)
   const allowed = new Set(rows.map((r) => r.ability))
   const inCell = (c: (typeof all)[number]) => (side ? c.side === side : true) && allowed.has(c.ability ?? '')
@@ -105,6 +106,7 @@ function Utility() {
     <>
       <PageHead
         filters={['map', 'side', 'agent', 'player', 'ability']}
+        required={['map']}
         abilities={rowsAll.map((r) => ({ value: r.ability, label: abilityTitle(r.ability), count: r.rounds.x })).sort((a, b) => a.label.localeCompare(b.label))}
       />
       {q.data && q.data.status !== 200 && <p className="mt-10 text-muted-foreground">No utility casts on this map in this window.</p>}

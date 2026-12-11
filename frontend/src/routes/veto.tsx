@@ -4,7 +4,7 @@ import type { Rate, VetoMap, VetoOut, VetoPlanOut, VetoStep, VetoVerdict } from 
 import { Block, Grid2, KpiStrip, Note, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
-import { OpponentSelect, useTeamNames } from '@/components/scout/pickers'
+import { useTeamNames } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, Status } from '@/components/scout/shell'
 import { HeatCell, HeatLegend, Kpi } from '@/components/scout/viz'
@@ -25,9 +25,7 @@ function Veto() {
   const p = plan.data?.status === 200 ? plan.data.data : undefined
   return (
     <>
-      <PageHead>
-        <OpponentSelect />
-      </PageHead>
+      <PageHead filters={['opponent']} />
       <Status pending={veto.isPending} status={veto.data?.status} code={err(veto)} />
       {v && <Body v={v} p={p} planPending={!!opponent && plan.isPending} planFailed={!!opponent && !!plan.data && plan.data.status !== 200} opponent={opponent} team={team} />}
     </>

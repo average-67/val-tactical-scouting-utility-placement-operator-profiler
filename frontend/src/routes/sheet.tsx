@@ -5,7 +5,6 @@ import { AgentIcon } from '@/components/scout/agent-icon'
 import { AbilityIcon, BarList, KpiStrip, SideDot, sumRate, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
-import { OpponentSelect } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, Status } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
@@ -25,8 +24,7 @@ function Brief() {
   const pdf = `/api/teams/${team}/sheet.pdf?opponent=${opponent ?? ''}${window ? `&window=${window}` : ''}`
   return (
     <>
-      <PageHead>
-        <OpponentSelect label="Our team" />
+      <PageHead filters={['opponent']} required={['opponent']} labels={{ opponent: 'Our team' }}>
         {opponent && (
           <>
             <a href={pdf} className={`${btn} bg-primary text-primary-foreground`}>

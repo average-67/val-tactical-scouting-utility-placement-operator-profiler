@@ -7,6 +7,7 @@ import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, Status } from '@/components/scout/shell'
 import { HeatCell, HeatLegend, Kpi } from '@/components/scout/viz'
+import { csv } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
 import { ROLE_NAME, roleOf } from '@/lib/val-assets'
 import type { Role } from '@/lib/val-assets'
@@ -16,12 +17,13 @@ export const Route = createFileRoute('/players')({ component: Players })
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
 function Players() {
-  const { team, window, player, agent } = Route.useSearch()
+  const { team, window, player: playerParam, agent: agentParam } = Route.useSearch()
+  const [player, agent] = [csv(playerParam), csv(agentParam)]
   const q = usePlayers(team, { window })
   const raw = q.data?.status === 200 ? q.data.data : undefined
   // Player and agent filters narrow the rows already loaded; the API has no parameter for them.
   const norm = (a: string) => a.toLowerCase().replace(/[^a-z]/g, '')
-  const p = raw && { players: raw.players.filter((pl) => !player || pl.name === player).map((pl) => ({ ...pl, agents: pl.agents.filter((a) => !agent || norm(a.agent) === norm(agent)) })) }
+  const p = raw && { players: raw.players.filter((pl) => !player.length || player.includes(pl.name)).map((pl) => ({ ...pl, agents: pl.agents.filter((a) => !agent.length || agent.some((x) => norm(a.agent) === norm(x))) })) }
   return (
     <>
       <PageHead games={raw?.players[0]?.maps.n} filters={['player', 'agent']} />

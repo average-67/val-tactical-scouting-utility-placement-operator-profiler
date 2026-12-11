@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useOutline } from '@/api/generated'
 import type { Rate } from '@/api/generated'
 import { mapTitle } from '@/lib/format'
@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { MAPS } from '@/lib/val-assets'
 import { AbilityIcon, Seg } from './dash'
 import { AgentIcon } from './agent-icon'
+import { frameUV, HeatLayer, HeatLegend, nearestPoint } from './heat-layer'
 
 /** One mark on the map: a cell where something happened, in the 0..1 frame (u across, v down) of the API. */
 export type MapPoint = {
@@ -100,7 +101,7 @@ export function MapView({
   onHover?: (id?: string) => void
   selected?: string
   onSelect?: (id?: string) => void
-  /** Cells per side of the layer, for the square heat cells. */
+  /** Cells per side of the layer: sets the blur radius of the heat view. */
   grid?: number
   hint?: ReactNode
   /** No side or view controls: for the small maps of the report. */
@@ -120,6 +121,13 @@ export function MapView({
   const active = shown.find((p) => p.id === hovered) ?? shown.find((p) => p.id === selected)
   const labels = o ? placeLabels(o.callouts, o.callout_grid, width) : []
   const size = (p: MapPoint) => Math.round((mode === 'icons' ? 22 : 10) + (mode === 'icons' ? 8 : 18) * Math.sqrt(p.weight / top))
+  // keyed by content: callers rebuild `points` every render and the layer must not repaint on hover
+  const heatKey = mode === 'heat' ? shown.map((p) => `${p.u},${p.v},${p.weight}`).join(';') : ''
+  const heatPoints = useMemo(() => (heatKey ? heatKey.split(';').map((t) => { const [u, v, w] = t.split(',').map(Number); return { u, v, w } }) : []), [heatKey])
+  const nearest = (e: React.MouseEvent<HTMLElement>) => {
+    const { u, v } = frameUV(e, e.currentTarget)
+    return nearestPoint(shown, u, v, 1.1 / grid)
+  }
   const set = (id?: string) => {
     setLocal(id)
     onHover?.(id)
@@ -130,12 +138,23 @@ export function MapView({
         {onSide && hasSides ? <Seg label="Side" value={side ?? 'both'} options={SIDES} onChange={onSide} /> : <span />}
         {!modeProp && <Seg label="Map view" value={mode} options={MODES} onChange={setMode} />}
       </div>}
-      <div ref={ref} className="relative aspect-square w-full overflow-hidden rounded-lg bg-raised" onClick={() => onSelect?.(undefined)}>
+      <div
+        ref={ref}
+        className={cn('relative aspect-square w-full overflow-hidden rounded-lg bg-raised', mode === 'heat' && 'cursor-crosshair')}
+        onClick={(e) => {
+          if (mode !== 'heat') return onSelect?.(undefined)
+          const n = nearest(e)
+          onSelect?.(n && n.id !== selected ? n.id : undefined)
+        }}
+        onPointerMove={mode === 'heat' ? (e) => set(nearest(e)?.id) : undefined}
+        onMouseLeave={mode === 'heat' ? () => set(undefined) : undefined}
+      >
         {MAPS.has(map) ? (
-          <img src={`/val/map-${map}.webp`} alt={`${mapTitle(map)} minimap`} className="absolute inset-0 size-full opacity-80" />
+          <img src={`/val/map-${map}.webp`} alt={`${mapTitle(map)} minimap`} className={cn('absolute inset-0 size-full opacity-80', mode === 'heat' && 'opacity-60 saturate-50 [[data-theme=light]_&]:opacity-50')} />
         ) : (
           <span className="absolute bottom-2 left-3 text-caption text-faint">No minimap image for {mapTitle(map)}</span>
         )}
+        {mode === 'heat' && <HeatLayer points={heatPoints} max={top} radius={1.35 / grid} />}
         {labels.map((l) => (
           <span
             key={l.name}
@@ -145,8 +164,9 @@ export function MapView({
             {l.name}
           </span>
         ))}
-        {shown.map((p) => {
-          const d = mode === 'heat' ? 100 / grid : size(p)
+        {mode === 'heat' && active && <span aria-hidden className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-foreground" style={{ left: `${active.u * 100}%`, top: `${active.v * 100}%`, width: `${100 / grid}%`, height: `${100 / grid}%` }} />}
+        {mode !== 'heat' && shown.map((p) => {
+          const d = size(p)
           const on = hovered === p.id || selected === p.id
           return (
             <button
@@ -165,7 +185,6 @@ export function MapView({
               onBlur={() => set(undefined)}
               className={cn(
                 'absolute grid -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-2 border-background text-[12px] font-semibold text-primary-foreground transition-[width,height] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                mode === 'heat' && 'rounded-none border-0 bg-transparent p-px',
                 mode === 'icons' && 'bg-card',
                 on && 'z-10 ring-2 ring-foreground',
                 p.ring && !on && 'ring-2 ring-foreground/60',
@@ -174,18 +193,12 @@ export function MapView({
               style={{
                 left: `${p.u * 100}%`,
                 top: `${p.v * 100}%`,
-                width: mode === 'heat' ? `${d}%` : on ? d + 6 : d,
-                height: mode === 'heat' ? `${d}%` : on ? d + 6 : d,
+                width: on ? d + 6 : d,
+                height: on ? d + 6 : d,
                 background: mode === 'dots' ? sideColour(p.side) : undefined,
                 opacity: mode === 'dots' ? 0.85 : undefined,
               }}
             >
-              {mode === 'heat' && (
-                <span
-                  className={cn('block size-full bg-chart-1', on && 'ring-2 ring-foreground')}
-                  style={{ opacity: on ? 1 : 0.12 + 0.78 * Math.sqrt(p.weight / top) }}
-                />
-              )}
               {mode === 'dots' && p.badge !== undefined && d >= 18 && <span>{p.badge}</span>}
               {mode === 'icons' && (p.ability ? <AbilityIcon ability={p.ability} size={d - 8} className="!bg-foreground" /> : p.agent ? <AgentIcon name={p.agent} size={d - 4} /> : null)}
               {mode === 'icons' && p.side && <span aria-hidden className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full border border-background" style={{ background: sideColour(p.side) }} />}
@@ -225,11 +238,7 @@ export function MapView({
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-faint">
         {mode === 'heat' ? (
-          <span className="flex items-center gap-2">
-            0
-            <span aria-hidden className="h-2 w-40 rounded-[2px]" style={{ background: 'linear-gradient(90deg, color-mix(in oklab, var(--chart-1) 12%, transparent), var(--chart-1))' }} />
-            {top} {unit} in one cell
-          </span>
+          <HeatLegend max={String(top)} unit={`${unit} in one cell`} />
         ) : (
           <>
             {hasSides && (
