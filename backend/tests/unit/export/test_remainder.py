@@ -29,6 +29,7 @@ def rate(n: int, *, x: int = 0, unit: str = "maps") -> dict[str, Any]:
 
 def overview(total: int, *parts: int) -> dict[str, Any]:
     return {
+        "economy": [],
         "maps_played": total,
         "rounds": 0,
         "maps": [{"map": f"m{i}", "maps": rate(n), "rounds": rate(0)} for i, n in enumerate(parts)],
@@ -39,6 +40,25 @@ def overview(total: int, *parts: int) -> dict[str, Any]:
 def test_an_overview_against_its_map_records(left: int, *, flagged: bool) -> None:
     found = inside("overview", overview(5 + left, 3, 2))
     assert any(one_game_left(r) for r in found) is flagged
+
+
+# a buy kind hidden at n = 1 would leave that round when the rounds are subtracted
+def test_an_overview_against_its_buys() -> None:
+    body = overview(0) | {
+        "rounds": 9,
+        "economy": [{"won": rate(n, unit="rounds")} for n in (4, 0, 4)],
+    }
+    relation = {r.name: r for r in inside("overview", body)}["economy"]
+    assert (relation.name, one_game_left(relation)) == ("economy", True)
+
+
+# the wins left by the buys are one round's result when the hidden buy was one round
+def test_an_overview_against_the_wins_of_its_buys() -> None:
+    maps = [{"maps": rate(1), "rounds": rate(9, x=5, unit="rounds")}]
+    economy = [{"won": rate(n, x=x, unit="rounds")} for n, x in ((4, 2), (0, 0), (5, 2))]
+    body = {"maps_played": 1, "rounds": 9, "maps": maps, "economy": economy}
+    relation = {r.name: r for r in inside("overview", body)}["economy_won"]
+    assert (relation.left, one_game_left(relation)) == (1, True)
 
 
 def test_an_operator_answer_against_its_buys() -> None:
@@ -115,6 +135,7 @@ def test_a_hidden_one_map_part_leaves_one_map_by_subtraction_so_the_writer_hides
 def test_a_rounds_rate_hidden_by_the_remainder_rule_keeps_its_unit() -> None:
     model = OverviewOut(
         record=None,
+        economy=[],
         maps=[
             MapRecord(
                 map="m1",

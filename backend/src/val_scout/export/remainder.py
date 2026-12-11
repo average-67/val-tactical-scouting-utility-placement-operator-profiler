@@ -67,6 +67,14 @@ def inside(feature: str, body: Json) -> list[Relation]:
         return [
             Relation("maps", body["maps_played"], [m["maps"] for m in found]),
             Relation("rounds", body["rounds"], [m["rounds"] for m in found]),
+            Relation("economy", body["rounds"], [e["won"] for e in body["economy"]]),
+            # the wins a hidden buy leaves are its round's result
+            Relation(
+                "economy_won",
+                sum(m["rounds"]["x"] for m in found),
+                [e["won"] for e in body["economy"]],
+                "x",
+            ),
         ]
     if feature == "operator":
         rounds = body["hold"]["attacker"]["n"] + body["hold"]["defender"]["n"]
@@ -134,7 +142,7 @@ def _settle(relation: Relation) -> bool:
 # window's own top comp.
 # the features whose answer counts the same cells in every window
 WINDOWED = {Feature.players, Feature.veto, Feature.overview, Feature.operator, Feature.habits}
-ID_FIELDS = ("name", "agent", "map", "key", "side", "ability", "gone", "then", "action")
+ID_FIELDS = ("name", "agent", "map", "buy", "key", "side", "ability", "gone", "then", "action")
 
 
 def cells(value: object, path: tuple = ()) -> dict[tuple, Json]:
