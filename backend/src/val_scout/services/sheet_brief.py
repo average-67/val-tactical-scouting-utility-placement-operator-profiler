@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from val_scout.core.windows import window_label
 from val_scout.schemas.enums import HabitKey, SpotHabit
 
 if TYPE_CHECKING:
@@ -130,7 +131,7 @@ def build(team: str, opponent: str, window: str, data_cut: str, sheet: SheetOut)
     ]
     return Brief(
         title=f"{team} vs {opponent}: pre-match brief",
-        subtitle=f"Window: {window}. Data up to: {data_cut}.",
+        subtitle=f"Window: {window_label(window)}. Data up to: {data_cut}.",
         takeaways=_takeaways(maps),
         tables=[t for t in tables if t.rows],
     )
