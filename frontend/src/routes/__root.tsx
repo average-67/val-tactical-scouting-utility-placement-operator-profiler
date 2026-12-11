@@ -1,9 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext } from '@tanstack/react-router'
+import { Weapon } from '@/api/generated'
 import { AppShell } from '@/components/scout/shell'
 
 /** Every page reads the scouted team, the window and (for matchup pages) our own team from the URL. */
-export type Search = { team: string; window?: string; opponent?: string; map?: string; side?: 'attacker' | 'defender'; player?: string; agent?: string; ability?: string }
+export type Search = { team: string; window?: string; opponent?: string; map?: string; side?: 'attacker' | 'defender'; player?: string; agent?: string; ability?: string; weapon?: Weapon }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   validateSearch: (search: Record<string, unknown>): Search => ({
@@ -15,6 +16,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     player: typeof search.player === 'string' ? search.player : undefined,
     agent: typeof search.agent === 'string' ? search.agent : undefined,
     ability: typeof search.ability === 'string' ? search.ability : undefined,
+    weapon: typeof search.weapon === 'string' && search.weapon in Weapon && search.weapon !== 'operator' ? (search.weapon as Weapon) : undefined,
   }),
   component: AppShell,
 })

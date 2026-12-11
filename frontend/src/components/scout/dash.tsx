@@ -140,9 +140,14 @@ export const RoleGlyph = ({ role, size = 18 }: { role: keyof typeof ROLE_NAME; s
   <Glyph src={`/val/role-${role}.webp`} w={size} h={size} label={ROLE_NAME[role]} className="bg-muted-foreground" />
 )
 
-export const OperatorImage = ({ width = 260, className }: { width?: number; className?: string }) => (
-  <Glyph src="/val/operator.webp" w={width} h={Math.round((width * 104) / 512)} label="Operator" className={cn('bg-foreground', className)} />
+/** Height per 512 px of width of each weapon image in public/val. */
+const WEAPON_H = { operator: 104, outlaw: 109, marshal: 89, odin: 139 } as const
+
+export const WeaponImage = ({ weapon = 'operator', width = 260, className }: { weapon?: keyof typeof WEAPON_H; width?: number; className?: string }) => (
+  <Glyph src={`/val/${weapon}.webp`} w={width} h={Math.round((width * WEAPON_H[weapon]) / 512)} label={weapon.replace(/^./, (c) => c.toUpperCase())} className={cn('bg-foreground', className)} />
 )
+
+export const OperatorImage = (p: { width?: number; className?: string }) => <WeaponImage {...p} />
 
 export type BarItem = { key: string; label: ReactNode; icon?: ReactNode; rate: Rate; ref?: Rate | number; refLabel?: string; hint?: string }
 

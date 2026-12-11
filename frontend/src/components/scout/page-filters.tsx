@@ -7,7 +7,7 @@ import { AbilityIcon } from './dash'
 import { AgentIcon } from './agent-icon'
 import { type Choice, type Field, FilterPanel, type WindowChoice } from './filter-panel'
 
-export type FilterKey = 'map' | 'opponent' | 'side' | 'player' | 'agent' | 'ability'
+export type FilterKey = 'map' | 'opponent' | 'side' | 'player' | 'agent' | 'ability' | 'weapon'
 
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
@@ -62,6 +62,15 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       values: search.opponent ? [search.opponent] : [],
       choices: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name })),
       onChange: (v) => set({ opponent: v[0] }),
+    },
+    weapon: {
+      key: 'weapon',
+      label: 'Weapon',
+      any: 'Operator',
+      segmented: true,
+      values: search.weapon ? [search.weapon] : [],
+      choices: [{ value: 'outlaw', label: 'Outlaw' }, { value: 'marshal', label: 'Marshal' }, { value: 'odin', label: 'Odin' }],
+      onChange: (v) => set({ weapon: v[0] }),
     },
     side: { key: 'side', label: 'Side', any: 'Both', segmented: true, page: true, values: search.side ? [search.side] : [], choices: [{ value: 'attacker', label: 'Attack' }, { value: 'defender', label: 'Defence' }], onChange: (v) => set({ side: v[0] }) },
     player: multi('player', 'Player', 'All players'),

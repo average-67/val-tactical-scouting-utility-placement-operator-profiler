@@ -117,14 +117,14 @@ export const BuyKind = {
 } as const;
 
 /**
- * The Operator across every team, all kept maps.
+ * A weapon (the Operator in `buy_league`) across every team, all kept maps.
  */
 export interface BuyLeague {
-  /** x = rounds with an Operator held; n = rounds. */
+  /** x = rounds with it held; n = rounds. */
   held: Rate;
-  /** x = rounds won; n = rounds with an Operator held. */
+  /** x = rounds won; n = rounds with it held. */
   won_with: Rate;
-  /** x = rounds won; n = rounds without one. */
+  /** x = rounds won; n = rounds without it. */
   won_without: Rate;
 }
 
@@ -256,26 +256,59 @@ export interface FilterEntry {
   value: string;
 }
 
+export type WindowKind = typeof WindowKind[keyof typeof WindowKind];
+
+
+export const WindowKind = {
+  all: 'all',
+  season: 'season',
+  event: 'event',
+  meta: 'meta',
+  range: 'range',
+  season_range: 'season_range',
+  event_range: 'event_range',
+} as const;
+
 /**
- * One window value (`all`, a season year, a patch range or an event slug), with the team's
- * games in it.
+ * One window value (`all`, a season year, an event slug or a patch range), with the team's
+ * maps in it.
  */
 export interface WindowEntry {
   /** the team's maps in the window (on the map, when given): 2 or more */
   games: number;
+  /** what the window is; `meta` is the default patch range */
+  kind: WindowKind;
   /** send it back as `window` */
   value: string;
+}
+
+/**
+ * One patch the team played, with its maps.
+ */
+export interface PatchEntry {
+  /** the team's maps on this patch (on the map, when given): 2+ */
+  games: number;
+  /** the patch, e.g. 11.04: a start or end of a patch range */
+  patch: string;
 }
 
 /**
  * The values the team's filters can take, with the games behind each.
  */
 export interface Filters {
+  /** the event windows with their maps */
+  events?: WindowEntry[];
   /** the meta window, e.g. "patches-12.07-12.09": the team's latest patches until 5 maps, every team's maps on those patches; the default window of players, veto, habits, matchup and sheet; none under 5 maps */
   meta?: WindowEntry | null;
+  /** the patches the team played with 2+ maps, oldest first */
+  patches?: PatchEntry[];
+  /** the season windows with their maps */
+  seasons?: WindowEntry[];
+  /** patch ranges between two patches the team played that have 2+ maps but are not served (their ends would let two answers differ by one map); a request for one is a 404 `window_not_found`. Empty on a map. */
+  unavailable?: WindowEntry[];
   /** patch, comp, agent and player values, by kind then most maps */
   values: FilterEntry[];
-  /** the valid `window` values, most maps first */
+  /** every valid `window` value: all, seasons, events and the served patch ranges (`patches-<a>-<b>`, `<season>~patches-<a>-<b>`, `<event>~patches-<a>-<b>`), most maps first; send nothing else */
   windows: WindowEntry[];
 }
 
@@ -424,6 +457,20 @@ export interface LabelEntry {
   /** map y in centimetres: the centre of a 500 cm cell */
   y: number;
 }
+
+export type LeagueWeapon = typeof LeagueWeapon[keyof typeof LeagueWeapon];
+
+
+export const LeagueWeapon = {
+  operator: 'operator',
+  outlaw: 'outlaw',
+  marshal: 'marshal',
+  odin: 'odin',
+  judge: 'judge',
+  vandal: 'vandal',
+  phantom: 'phantom',
+  sheriff: 'sheriff',
+} as const;
 
 /**
  * How often the team holds the Operator on one map.
@@ -636,6 +683,20 @@ export interface PlayersOut {
 }
 
 /**
+ * One weapon across every team, all kept maps: rounds won with it held, descriptive only.
+ */
+export interface WeaponLeague {
+  /** x = rounds with it held; n = rounds. */
+  held: Rate;
+  /** The weapon, held by a player at the end of the buy. */
+  weapon: LeagueWeapon;
+  /** x = rounds won; n = rounds with it held. */
+  won_with: Rate;
+  /** x = rounds won; n = rounds without it. */
+  won_without: Rate;
+}
+
+/**
  * League-wide reference: the habit tests, the Operator league figure, the outline labels.
  */
 export interface ReferenceOut {
@@ -645,6 +706,8 @@ export interface ReferenceOut {
   habit_notes: HabitNote[];
   /** The label codes of /api/maps/{map_name}/outline; the client words them. */
   outline_labels: OutlineLabel[];
+  /** Per weapon: team-rounds with it held at the end of the buy phase, and the rounds won with it held and without it (x/n team-rounds). Descriptive: a weapon is held on richer buys, so the difference is not the weapon's effect. */
+  weapon_league: WeaponLeague[];
 }
 
 export type SpotHabit = typeof SpotHabit[keyof typeof SpotHabit];
@@ -868,20 +931,30 @@ export interface VetoPlanOut {
   team_window: string;
 }
 
+export type Weapon = typeof Weapon[keyof typeof Weapon];
+
+
+export const Weapon = {
+  operator: 'operator',
+  outlaw: 'outlaw',
+  marshal: 'marshal',
+  odin: 'odin',
+} as const;
+
 export type FilterValuesParams = {
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
 };
 
 export type HabitsParams = {
-  /** One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
 };
 
 export type MapsUtilityParams = {
-  /** One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -893,31 +966,35 @@ export type MatchupParams = {
    * @maxLength 40
    */
   opponent: string;
-  /** One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
 };
 
 export type OperatorParams = {
-  /** One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** The weapon the answer counts: the Operator (default), Outlaw, Marshal or Odin. Held at the end of the buy phase; the thin ones (Marshal, Odin) are often hidden. */
+  weapon?: Weapon;
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
 };
 
 export type OperatorTimingParams = {
-  /** One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** The weapon the answer counts: the Operator (default), Outlaw, Marshal or Odin. Held at the end of the buy phase; the thin ones (Marshal, Odin) are often hidden. */
+  weapon?: Weapon;
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
 };
 
 export type OverviewParams = {
-  /** One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
 };
 
 export type PlayersParams = {
-  /** One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -929,7 +1006,7 @@ export type SheetParams = {
    * @maxLength 40
    */
   opponent: string;
-  /** One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
 };
 
@@ -939,19 +1016,19 @@ export type SheetPdfFileParams = {
    * @maxLength 40
    */
   opponent: string;
-  /** One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
 };
 
 export type SpotsParams = {
-  /** One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
 };
 
 export type VetoParams = {
-  /** One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
 };
 
@@ -961,7 +1038,7 @@ export type VetoPlanParams = {
    * @maxLength 40
    */
   opponent: string;
-  /** One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
 };
 
@@ -2558,7 +2635,7 @@ export const getOperatorUrl = (team: string,
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone.
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal or Odin, counted the same way from the loadout; Marshal and Odin are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator.
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export const operator = async (team: string,
@@ -2618,7 +2695,7 @@ export type OperatorQueryError = ErrorOut
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone.
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal or Odin, counted the same way from the loadout; Marshal and Odin are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator.
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError = ErrorOut>(
@@ -2635,7 +2712,7 @@ export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone.
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal or Odin, counted the same way from the loadout; Marshal and Odin are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator.
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError = ErrorOut>(
@@ -2652,7 +2729,7 @@ export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone.
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal or Odin, counted the same way from the loadout; Marshal and Odin are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator.
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError = ErrorOut>(
@@ -2663,7 +2740,7 @@ export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone.
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal or Odin, counted the same way from the loadout; Marshal and Odin are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator.
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError = ErrorOut>(
@@ -2738,7 +2815,7 @@ export const getOperatorTimingUrl = (team: string,
 /**
  * Decision: when to expect their Operator forward on defense.
  *
- * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required.
+ * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator and the Outlaw only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance.
  * @summary Show where a team's Operator stands on a map, by time
  */
 export const operatorTiming = async (team: string,
@@ -2798,7 +2875,7 @@ export type OperatorTimingQueryError = ErrorOut
 /**
  * Decision: when to expect their Operator forward on defense.
  *
- * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required.
+ * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator and the Outlaw only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance.
  * @summary Show where a team's Operator stands on a map, by time
  */
 export function useOperatorTiming<TData = Awaited<ReturnType<typeof operatorTiming>>, TError = ErrorOut>(
@@ -2815,7 +2892,7 @@ export function useOperatorTiming<TData = Awaited<ReturnType<typeof operatorTimi
 /**
  * Decision: when to expect their Operator forward on defense.
  *
- * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required.
+ * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator and the Outlaw only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance.
  * @summary Show where a team's Operator stands on a map, by time
  */
 export function useOperatorTiming<TData = Awaited<ReturnType<typeof operatorTiming>>, TError = ErrorOut>(
@@ -2832,7 +2909,7 @@ export function useOperatorTiming<TData = Awaited<ReturnType<typeof operatorTimi
 /**
  * Decision: when to expect their Operator forward on defense.
  *
- * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required.
+ * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator and the Outlaw only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance.
  * @summary Show where a team's Operator stands on a map, by time
  */
 export function useOperatorTiming<TData = Awaited<ReturnType<typeof operatorTiming>>, TError = ErrorOut>(
@@ -2843,7 +2920,7 @@ export function useOperatorTiming<TData = Awaited<ReturnType<typeof operatorTimi
 /**
  * Decision: when to expect their Operator forward on defense.
  *
- * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required.
+ * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator and the Outlaw only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance.
  * @summary Show where a team's Operator stands on a map, by time
  */
 export function useOperatorTiming<TData = Awaited<ReturnType<typeof operatorTiming>>, TError = ErrorOut>(
