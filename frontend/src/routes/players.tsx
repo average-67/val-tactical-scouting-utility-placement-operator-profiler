@@ -1,11 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { usePlayers } from '@/api/generated'
-import type { Player, PlayersOut } from '@/api/generated'
+import type { Rate, PlayersOut } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
-import { RateBar, RateText } from '@/components/scout/rate'
-import { Section } from '@/components/scout/section'
+import { BarList, Block, Grid2, KpiStrip, RoleGlyph, RoleIcon, sumRate, useTop, Verdict } from '@/components/scout/dash'
+import type { Line } from '@/components/scout/dash'
+import { RateText } from '@/components/scout/rate'
 import { PageHead, Status } from '@/components/scout/shell'
+import { HeatCell, HeatLegend, Kpi } from '@/components/scout/viz'
 import { percent, solid } from '@/lib/rate'
+import { ROLE_NAME, roleOf } from '@/lib/val-assets'
+import type { Role } from '@/lib/val-assets'
 
 export const Route = createFileRoute('/players')({ component: Players })
 
@@ -25,65 +29,121 @@ function Players() {
 }
 
 function Body({ p }: { p: PlayersOut }) {
-  const leans = p.players.flatMap((pl) => {
-    const top = pl.agents[0]
-    return top && solid(top.maps) && percent(top.maps) >= 50 ? [{ pl, top }] : []
-  })
+  const leans = p.players
+    .flatMap((pl) => {
+      const top = pl.agents[0]
+      return top && solid(top.maps) && percent(top.maps) >= 50 ? [{ pl, top }] : []
+    })
+    .sort((a, b) => percent(b.top.maps) - percent(a.top.maps))
+  const lines: Line[] = leans.slice(0, 3).map(({ pl, top }) => ({
+    lead: `${pl.name} mostly plays ${title(top.agent)}.`,
+    rest: (
+      <>
+        <RateText rate={top.maps} /> of their maps.
+      </>
+    ),
+  }))
+  // Columns: the agents played by anyone, most maps first.
+  const total = new Map<string, number>()
+  p.players.forEach((pl) => pl.agents.forEach((a) => total.set(a.agent, (total.get(a.agent) ?? 0) + a.maps.x)))
+  const cols = [...total.entries()].sort((a, b) => b[1] - a[1]).map(([a]) => a).slice(0, 10)
+  const rate = (pl: PlayersOut['players'][number], agent: string): Rate | undefined => pl.agents.find((a) => a.agent === agent)?.maps
+  // Role share: player-maps on agents of the role, out of every player-map.
+  const roles = (['duelist', 'initiator', 'controller', 'sentinel'] as Role[]).map((r) => ({
+    role: r,
+    rate: sumRate(
+      p.players.map((pl) => ({ ...sumRate(pl.agents.filter((a) => roleOf(a.agent) === r).map((a) => a.maps), 'maps'), n: pl.maps.n })),
+      'maps',
+    ),
+  }))
+  const kpis = [...p.players]
+    .flatMap((pl) => (pl.agents[0] ? [{ pl, top: pl.agents[0] }] : []))
+    .sort((a, b) => percent(b.top.maps) - percent(a.top.maps))
+    .slice(0, 4)
+  const rows = useTop(p.players, 10)
+  const lead = leans[0]?.top.agent
   return (
     <>
-      {leans.length > 0 && (
-        <Section title="Plan for">
-          <ol className="border-t border-border">
-            {leans.map(({ pl, top }) => (
-              <li key={pl.name} className="border-b border-border py-2.5 text-muted-foreground">
-                <b className="mr-1.5 font-semibold text-foreground">
-                  {pl.name} mostly plays {title(top.agent)}.
-                </b>
-                <RateText rate={top.maps} /> of their maps.
-              </li>
-            ))}
-          </ol>
-        </Section>
-      )}
-      <Section title="Players and agent pools" sub="Share of the player's maps on each agent in this window">
-        <table className="w-full border-collapse">
+      <Verdict
+        question="Who plays which agent, and what can we plan around?"
+        lines={lines}
+        empty="No player takes one agent in half of their maps: the pools are spread out."
+        image={lead && <AgentIcon name={lead} size={150} className="rounded-none bg-transparent" />}
+      />
+      <KpiStrip>
+        {kpis.map(({ pl, top }) => (
+          <Kpi key={pl.name} label={`${pl.name} on ${title(top.agent)}`} rate={top.maps} />
+        ))}
+      </KpiStrip>
+      <Grid2>
+        <Block title="Which agents does each player use?" sub="Share of the player's maps on each agent; hatched: fewer than 8 maps">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[460px] border-separate border-spacing-0">
+              <thead>
+                <tr>
+                  <th />
+                  {cols.map((a) => (
+                    <th key={a} className="px-0.5 pb-1 font-normal">
+                      <span className="flex flex-col items-center gap-0.5 text-caption text-muted-foreground">
+                        <AgentIcon name={a} size={28} />
+                        {title(a)}
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {p.players.map((pl) => (
+                  <tr key={pl.name}>
+                    <td className="pr-2 font-medium">{pl.name}</td>
+                    {cols.map((a) => {
+                      const r = rate(pl, a)
+                      return r ? <HeatCell key={a} rate={r} /> : <td key={a} className="p-0.5"><div className="h-10" /></td>
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <HeatLegend />
+        </Block>
+        <Block title="Which roles do they play?" sub="Player-maps on agents of each role, out of all player-maps in the window">
+          <BarList items={roles.map(({ role, rate }) => ({ key: role, label: ROLE_NAME[role], icon: <RoleGlyph role={role} size={20} />, rate }))} />
+        </Block>
+      </Grid2>
+      <section className="mt-6 overflow-x-auto rounded-lg border border-border bg-card p-5">
+        <h2 className="text-section font-semibold">Players and agent pools</h2>
+        <table className="mt-3 w-full min-w-[520px] border-collapse">
           <thead>
             <tr className="border-b border-border text-left text-label text-muted-foreground">
               <th className="py-1.5 font-medium">Player</th>
-              <th className="py-1.5 text-right font-medium">Played for the team</th>
-              <th className="py-1.5 pl-8 font-medium">Agents</th>
+              <th className="py-1.5 text-right font-medium">Maps</th>
+              <th className="py-1.5 pl-6 font-medium">Agents, most played first</th>
             </tr>
           </thead>
           <tbody>
-            {p.players.map((pl) => (
-              <Row key={pl.name} pl={pl} />
+            {rows.rows.map((pl) => (
+              <tr key={pl.name} className="row-live border-b border-border align-top">
+                <td className="py-2 font-medium">{pl.name}</td>
+                <td className="py-2 text-right"><RateText rate={pl.maps} compact /><span className="xn"> maps</span></td>
+                <td className="py-2 pl-6">
+                  <ul className="space-y-1.5">
+                    {pl.agents.map((a) => (
+                      <li key={a.agent} className="flex items-center gap-2.5">
+                        <AgentIcon name={title(a.agent)} size={22} />
+                        <RoleIcon agent={a.agent} size={14} />
+                        <span className="w-24 truncate">{title(a.agent)}</span>
+                        <RateText rate={a.maps} />
+                      </li>
+                    ))}
+                  </ul>
+                </td>
+              </tr>
             ))}
           </tbody>
         </table>
-      </Section>
+        {rows.toggle}
+      </section>
     </>
-  )
-}
-
-function Row({ pl }: { pl: Player }) {
-  return (
-    <tr className="border-b border-border align-top row-live">
-      <td className="h-9 py-2 font-medium">{pl.name}</td>
-      <td className="py-2 text-right">
-        <RateText rate={pl.maps} />
-      </td>
-      <td className="py-2 pl-8">
-        <ul className="grid gap-1.5">
-          {pl.agents.slice(0, 6).map((a) => (
-            <li key={a.agent} className="flex items-center gap-2.5">
-              <AgentIcon name={title(a.agent)} size={20} />
-              <span className="w-20">{title(a.agent)}</span>
-              <RateBar rate={a.maps} />
-              <RateText rate={a.maps} />
-            </li>
-          ))}
-        </ul>
-      </td>
-    </tr>
   )
 }
