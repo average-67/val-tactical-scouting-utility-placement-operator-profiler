@@ -34,12 +34,6 @@ export type PanelProps = {
   onClear: () => void
 }
 
-const KINDS: { kind: WindowKind; label: string }[] = [
-  { kind: 'meta', label: 'Meta patches' },
-  { kind: 'season', label: 'Season' },
-  { kind: 'event', label: 'Event' },
-  { kind: 'all', label: 'All' },
-]
 const Portal = createContext<HTMLElement | undefined>(undefined)
 const count = (c: Choice) => (c.count === undefined ? null : <span className="xn">{c.count}</span>)
 
@@ -175,40 +169,36 @@ function Control({ f }: { f: Field }) {
   )
 }
 
+/** The window as three fields (Patch, Season, Event) that share one API value: picking in one clears the other two. */
 function Games({ p }: { p: PanelProps }) {
   const current = p.windows.find((w) => w.value === p.window)
-  const kinds = KINDS.filter((k) => p.windows.some((w) => w.kind === k.kind))
-  const list = p.windows.filter((w) => w.kind === (current?.kind ?? 'meta') && (w.kind === 'season' || w.kind === 'event'))
+  const all = p.windows.find((w) => w.kind === 'all')
+  const fields: Field[] = (
+    [
+      { kind: 'meta', label: 'Patch' },
+      { kind: 'season', label: 'Season' },
+      { kind: 'event', label: 'Event' },
+    ] as const
+  )
+    .map(({ kind, label }) => ({
+      key: `window-${kind}`,
+      label,
+      any: 'Any',
+      choices: p.windows.filter((w) => w.kind === kind).map((w) => ({ ...w, label: w.value === p.defaultWindow ? `${w.label} · default` : w.label })),
+      values: current?.kind === kind ? [current.value] : [],
+      onChange: (v: string[]) => p.onWindow(v[0] ?? all?.value ?? p.window),
+    }))
+    .filter((f) => f.choices.length > 0)
   const off = p.windows.find((w) => w.off)
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <span id="flt-games" className="min-w-16 text-label text-muted-foreground">Games</span>
-        <div role="group" aria-labelledby="flt-games" className="flex flex-wrap gap-1">
-          {kinds.map((k) => {
-            const own = p.windows.filter((w) => w.kind === k.kind)
-            const pick = own.find((w) => !w.off && w.value === p.window) ?? own.find((w) => !w.off)
-            const on = current?.kind === k.kind
-            const shown = on ? current : own.length === 1 ? own[0] : undefined
-            return (
-              <Pick
-                key={k.kind}
-                c={{ value: k.kind, label: k.kind === 'meta' ? `${own[0]?.label ?? k.label}${own[0]?.value === p.defaultWindow ? ' · default' : ''}` : k.label, count: shown?.count, off: pick ? undefined : own[0]?.off }}
-                on={on}
-                onPick={() => pick && p.onWindow(pick.value)}
-              />
-            )
-          })}
-        </div>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        {fields.map((f) => (
+          <Control key={f.key} f={f} />
+        ))}
+        {all && <Pick c={{ value: all.value, label: 'All games', count: all.count }} on={current?.kind === 'all'} onPick={() => p.onWindow(all.value)} />}
       </div>
-      {list.length > 0 && (
-        <div role="group" aria-label={current?.kind === 'season' ? 'Season' : 'Event'} className="flex flex-wrap gap-1 pl-[4.5rem] max-sm:pl-0">
-          {list.map((w) => (
-            <Pick key={w.value} c={w} on={w.value === p.window} onPick={() => p.onWindow(w.value)} />
-          ))}
-        </div>
-      )}
-      {off && <p className="pl-[4.5rem] text-caption text-faint max-sm:pl-0">Greyed out: {off.off}</p>}
+      {off && <p className="text-caption text-faint">Greyed out: {off.off}</p>}
     </div>
   )
 }
