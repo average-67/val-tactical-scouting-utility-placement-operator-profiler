@@ -11,6 +11,7 @@ from val_scout.core.evidence import Rate
 from val_scout.core.floor import GRID
 from val_scout.core.minimaps import frame_image
 from val_scout.core.rules import EXPORT_VERSION
+from val_scout.core.windows import PATCHES
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.app_schema import answers, catalog_teams, catalog_windows
 from val_scout.dao.counters import CounterDao
@@ -26,7 +27,7 @@ BOX = ("x0", "x1", "y0", "y1")
 
 @dataclass(frozen=True, slots=True)
 class WindowRow:
-    key: str  # "all", a season year or an event slug, as in /api/filters
+    key: str  # "all", a season year, an event slug or a patch range, as in /api/filters
     games: int
 
 
@@ -36,6 +37,7 @@ class Catalog:
         self.answers = AnswerDao(engine)
         self.counters = CounterDao(engine)
         self.engine = engine
+        self._meta: dict[str, str | None] = {}
 
     def health(self) -> HealthOut:
         version = self.answers.manifest("version")
@@ -103,6 +105,17 @@ class Catalog:
 
     def windows(self, team: str) -> list[WindowRow]:
         return self._windows.get(team, [])
+
+    # the team's meta window as its filters answer names it; an answer without the field (older
+    # fixtures) falls back to its first patch range
+    def meta_window(self, team: str) -> str | None:
+        if team not in self._meta:
+            got = self.answers.get(Feature.filters, team=team)
+            found: dict = got if isinstance(got, dict) else {}
+            first = next((w.key for w in self.windows(team) if w.key.startswith(PATCHES)), None)
+            meta = found.get("meta")
+            self._meta[team] = (meta or {}).get("value") if "meta" in found else first
+        return self._meta[team]
 
     def games(self, team: str, window: str) -> int:
         return next((w.games for w in self.windows(team) if w.key == window), 0)

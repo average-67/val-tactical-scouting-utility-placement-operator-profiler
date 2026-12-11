@@ -4,14 +4,28 @@
 # export clears it; fine for one export run, revisit if the services ever answer live requests
 
 import re
-from collections import Counter
+from datetime import UTC
 from functools import cache
 from typing import TYPE_CHECKING
 
-from sqlalchemy import String, and_, case, cast, func, literal, or_, select, union_all
+from sqlalchemy import (
+    Integer,
+    String,
+    and_,
+    case,
+    cast,
+    column,
+    func,
+    literal,
+    or_,
+    select,
+    union_all,
+    values,
+)
 
 from val_scout.core.floor import MIN_GAMES
-from val_scout.core.windows import ALL, META_MAPS, patch_key, patch_version
+from val_scout.core.ranges import RangeGame, TeamRanges, plan
+from val_scout.core.windows import ALL
 from val_scout.dao.build_schema import game_team, games, loadouts, rosters
 
 if TYPE_CHECKING:
@@ -67,56 +81,106 @@ def _event_key(conn: Connection, team: ColumnElement, event: ColumnElement) -> C
     return case(*whens, else_=_slug(event)) if whens else _slug(event)
 
 
-# A unit (team x map x event x season: an event without a year can span two) is all in the meta
-# window, all out of it, or 2+ maps each side, so the meta window and any other window differ by
-# 0 or 2+ maps in every unit.
-def _splits_well(inside: int, total: int) -> bool:
-    return inside in {0, total} or MIN_GAMES <= inside <= total - MIN_GAMES
+def season_of(event: str | None, started_at: datetime | None) -> str:
+    found = re.search(r"(20\d\d)", event or "")
+    if found:
+        return found.group(1)
+    return str(started_at.astimezone(UTC).year) if started_at else ""
 
 
-# team -> (meta key, its patches): the latest patches until META_MAPS kept maps, widened by a patch
-# while a unit, or one player's maps in a unit (player rows count them per window), would split
-# badly; no entry under META_MAPS maps
+# team -> its patch ranges (core/ranges.py): from the raw tables, since `kept` is built on them. A
+# team with a game of no patch gets none.
 @cache
-def meta_patches(conn: Connection) -> dict[str, tuple[str, list[str]]]:
+def range_plan(conn: Connection) -> dict[str, TeamRanges]:
     gt, lo = game_team.c, loadouts.c
-    season = _season(gt.event, gt.started_at)
+    keys = event_keys(conn)
     players: dict[tuple[str, str], set[str]] = {}
     for game, team, player in conn.execute(select(lo.game_id, lo.team_id, lo.player_id).distinct()):
         players.setdefault((game, team), set()).add(player)
-    # a cut is (unit, None) for the unit's maps or (unit, player) for one player's maps in it
-    by_team: dict[str, list[tuple[list[tuple], str | None]]] = {}
-    query = select(gt.game_id, gt.team_id, gt.map, gt.event, season, gt.patch)
-    for game, team, m, event, year, patch in conn.execute(query):
-        unit = (m, event, year)
-        cuts = [(unit, None), *((unit, p) for p in players.get((game, team), ()))]
-        by_team.setdefault(team, []).append((cuts, patch))
+    by_team: dict[str, list[RangeGame]] = {}
+    unpatched: set[str] = set()
+    query = select(gt.game_id, gt.team_id, gt.map, gt.event, gt.patch, gt.started_at)
+    for game, team, m, event, patch, started in conn.execute(
+        query.order_by(gt.game_id, gt.team_id)
+    ):
+        year = season_of(event, started)
+        if not patch:
+            unpatched.add(team)
+            continue
+        found = RangeGame(
+            game,
+            patch,
+            (m, event or "", year),
+            frozenset(players.get((game, team), ())),
+            year,
+            keys[team, event],
+        )
+        by_team.setdefault(team, []).append(found)
     out = {}
-    for team, found in by_team.items():
-        total = Counter(cut for cuts, _ in found for cut in cuts)
-        meta_units = {u for (u, p), n in total.items() if p is None and n >= MIN_GAMES}
-        newest = sorted({p for _, p in found if p}, key=patch_version, reverse=True)
-        for first in newest:
-            span = [p for p in newest if patch_version(p) >= patch_version(first)]
-            inside = Counter(
-                c for cuts, p in found if p in span for c in cuts if c[0] in meta_units
-            )
-            if sum(inside[u, None] for u in meta_units) >= META_MAPS and all(
-                _splits_well(inside[c], n) for c, n in total.items() if c[0] in meta_units
-            ):
-                out[team] = (patch_key(first, newest[0]), span)
-                break
+    for team, found in sorted(by_team.items()):
+        if team in unpatched:
+            continue
+        fixed = {frozenset(g.game for g in found)}
+        fixed |= {
+            frozenset(g.game for g in found if g.season == s) for s in {g.season for g in found}
+        }
+        fixed |= {
+            frozenset(g.game for g in found if g.event == e) for e in {g.event for g in found}
+        }
+        out[team] = plan(found, fixed)
     return out
 
 
-def _meta_level(conn: Connection, cols: Sequence[ColumnElement]) -> list[Select]:
-    gt, found = game_team.c, meta_patches(conn)
-    if not found:
+def _range_level(conn: Connection, cols: Sequence[ColumnElement]) -> list[Select]:
+    gt, found = game_team.c, range_plan(conn)
+    served = [(t, k, s) for t, p in sorted(found.items()) for k, s in sorted(p.served.items())]
+    if not served:
         return []
-    key = case(*((gt.team_id == t, k) for t, (k, _) in sorted(found.items())))
-    inside = or_(*(and_(gt.team_id == t, gt.patch.in_(ps)) for t, (_, ps) in found.items()))
-    meta = select(*cols, gt.started_at, key.label("window"), key.label("label"), literal("meta"))
-    return [meta.where(inside)]
+    ranges = values(
+        column("team_id", String),
+        column("window", String),
+        column("kind", String),
+        column("season", String),
+        column("event", String),
+        column("lo", Integer),
+        column("hi", Integer),
+        name="ranges",
+    ).data(
+        [
+            (
+                t,
+                k,
+                s.kind,
+                s.base if s.kind == "season_range" else "",
+                s.base if s.kind == "event_range" else "",
+                s.lo,
+                s.hi,
+            )
+            for t, k, s in served
+        ]
+    )
+    order = values(
+        column("team_id", String),
+        column("patch", String),
+        column("idx", Integer),
+        name="patch_order",
+    ).data([(t, p, i) for t, tr in sorted(found.items()) for i, p in enumerate(tr.patches)])
+    r, o = ranges.c, order.c
+    joined = game_team.join(order, and_(gt.team_id == o.team_id, gt.patch == o.patch)).join(
+        ranges, and_(gt.team_id == r.team_id, o.idx.between(r.lo, r.hi))
+    )
+    inside = and_(
+        or_(r.season == "", _season(gt.event, gt.started_at) == r.season),
+        or_(r.event == "", _event_key(conn, gt.team_id, gt.event) == r.event),
+    )
+    query = select(
+        *cols,
+        gt.started_at,
+        r.window.label("window"),
+        r.window.label("label"),
+        r.kind.label("kind"),
+    )
+    return [query.select_from(joined).where(inside)]
 
 
 @cache
@@ -140,7 +204,7 @@ def windows(conn: Connection) -> Subquery:
             )
             for w, label, kind in levels
         ),
-        *_meta_level(conn, cols),
+        *_range_level(conn, cols),
     ).subquery("windows")
 
 
@@ -150,7 +214,11 @@ def kept(conn: Connection) -> Subquery:
     cols = (*UNIT, "started_at", "window", "label", "kind")
     # per season too: an event without a year can span two, and a slice of one map would show
     year = _season(w.c.event, w.c.started_at)
-    n = func.count().over(partition_by=(w.c.team_id, w.c.map, w.c.event, year, w.c.kind)).label("n")
+    n = (
+        func.count()
+        .over(partition_by=(w.c.team_id, w.c.map, w.c.event, year, w.c.window))
+        .label("n")
+    )
     inner = select(*(w.c[c] for c in cols), n).subquery()
     return select(*(inner.c[c] for c in cols)).where(inner.c.n >= MIN_GAMES).subquery("kept")
 

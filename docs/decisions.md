@@ -81,7 +81,7 @@ Accepted 2026-12-10. Comps and map bans follow the patch, so those answers read 
 - Operator holds: the season stayed best (patch windows 0.6 to 0.8 thousandths of Brier worse), so the Operator answers keep the season default.
 - The filters list the meta window as `patches-<first>-<last>` with its maps, and as `meta`; no meta window under 5 maps.
 - Players, veto, habits (whose comp figure drove the test; pistol and post-plant were not tested), matchup and sheet default to it; matchup and sheet fall back to the season when the opponent has no maps in the team's meta window. Overview, Operator, Operator timing, utility and spots keep the latest season.
-- Privacy: a patch range cuts across events, so the range widens by a patch until every team x map x event x season unit (an event without a year can span two seasons), and every player's maps in such a unit, is all in it, all out of it, or 2+ maps on each side. Then the meta window and any other window differ by 0 or 2+ maps in every unit, and no subtraction gives one map (section 4). The meta window is a fourth level of `services/rows.py` `windows`, so the kept-unit rules and the leak scan cover it as they cover the others.
+- Privacy: a patch range cuts across events. Since 2026-12-11 the meta window is one of the block-aligned patch ranges of section 11 (the latest blocks until 5 maps), so it differs from every other window by 0 or 2+ maps in every unit and every player in a unit (section 4). It is a level of `services/rows.py` `windows`, so the kept-unit rules and the leak scan cover it as they cover the others.
 
 ## 7. The sheet as a PDF: one route that returns a file
 
@@ -129,3 +129,29 @@ Measured on the real data (817 series, 1,983 maps; the machine shared with other
 - The claim check read 14,000 stored answers one connection at a time (about 120 s); it reads the features it needs once.
 - The spot search filtered the whole window for every team (own casts, every other team's rounds per agent); per-window indexes by team and by agent give the same counts (`TeamRounds` equals filtering the base, tested on random data).
 - Left as is: the leak scan's walk over every answer and `no_single_games` (privacy code), the pydantic validation in the claim check, and the DuckDB writes.
+
+## 11. Exact windows: season, tournament, patch range (2026-12-11)
+
+Coaches pick the window by three fields: a season, a tournament (an event belongs to one season, so season plus tournament is the tournament) and a from-to range of patches. A season or a tournament combines with a range. The export precomputes every combination that is safe and has maps; `/filters` lists the rest as unavailable.
+
+Keys (`core/windows.py`; old keys unchanged, the meta window is a patch range):
+
+- `all`, `<season>`, `<event slug>` as before.
+- `patches-<a>-<b>`: every map on patches `a` to `b` by version (`patches-11.04-11.09`, `patches-11.00-11.00` for one patch).
+- `<season>~patches-<a>-<b>` and `<event slug>~patches-<a>-<b>`: the season's or the event's maps in that range.
+- `~` is a URL unreserved character; the key is at most 60 characters (the longest in the data: 52). `a` and `b` are patches the team played in the window's own maps. `split_key` parses a key; `is_patch_window` is the test the veto verdict uses.
+
+Which ranges are served (`core/ranges.py`, pure rows in, no database):
+
+- One-game rule on ranges. Ranges nest in many ways, and two answers whose ranges differ by one patch differ by that patch's maps. The team's patches are cut into blocks in which every unit (team x map x event x season) and every player in a unit has 0 or 2+ maps (greedy from the oldest patch; a rest with one map joins the blocks before it). A range starts at the first patch of a block and ends at the last patch of a block. Any two served ranges, a range and all, a season or an event, then differ by whole blocks: 0 or 2+ in every unit and every player, and the kept rule (units of 2+ maps) drops nothing from a range. Units of one map in all are exempt, as they are never published.
+- What is listed but not served: a range between two patches the team played with 2+ maps whose ends cut a block. `/filters` lists it as `unavailable` with its maps; a request for it is 404 `window_not_found`, like an unknown key. A range under 2 maps is not listed at all.
+- Equal sets are one window: a range with the maps of `all`, of a season or an event, or of an earlier range is not a second key. A combined key's ends are patches the team played in that season or event; blocks are the team's, so a season or event with a range is the same unit-wise cut.
+- The meta window is the latest blocks until 5 maps (the old rule widened by a patch per unit; the new one widens by blocks, so a team's meta can span a little more).
+- Answers over ranges: the nested pairs are hidden-part remainder relations like season over events (`window_tree` and `nested` in `export/remainder.py`: every patch-range window against all, each season and each event, and against every other range inside it). Cells are subsets of the units, so a cell can still differ by one inside a block: the writer hides the smallest part still shown and settles again until no total changed (`settle_cells`; a total is read when its relation is built, so it is rebuilt after a part is hidden). The leak scan reads the same relations from the stored answers, and `catalog_windows` counts of nested ranges follow the same rule.
+- The block rule makes ranges publishable, it does not prove that no combination of three or more answers isolates a game: relations are pairs of nested windows (and the existing partitions all over seasons and a season over events). Two ranges that only overlap are not subtracted (their difference mixes two flanks with opposite signs).
+
+Measured on the real data (2026-12-11, 3,966 team-maps, 160 teams, 12 cores, shared machine): 741 windows and 40,954 answers before; 936 windows and 50,535 answers after (188 bare ranges, 3 season ranges, 3 event ranges besides 122 meta windows, which are counted before and after). Export 221 s before, 272 s after, 310 s on a second run beside another export (1.2x to 1.4x; CPU time 141 s to 221 s, 1.6x; all under the 2x cap), app database 24.1 MB to 30.2 MB. 1,642 ranges are listed as unavailable. Without the block rule a team with P patches has P(P+1)/2 ranges (2,447 over all teams, 136 for the busiest) against 608 on blocks.
+
+Cap and map slices. No cap on range length was needed: the export stayed under 1.4x because the blocks leave few windows, so `MAX_SPAN` in `core/ranges.py` is `None` (set it to cap the span in blocks; windows over it are then listed as unavailable). Map slices stay on for every window: the per-map answers (players, Operator, habits, spots, utility, timing, counters and the matchup per window) multiply by the new windows too, which is the part counted in that time, so no window has fewer answers than another. If the count grows (more teams, more patches), serve only the all-maps answers for ranges first.
+
+What this does not do: a patch whose maps are too few to end a block stays unselectable as an end (it is listed with its maps under `unavailable` when the range has 2+ maps); the coach reads the count in the grey entry and moves one patch.

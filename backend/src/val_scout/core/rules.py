@@ -20,7 +20,8 @@ from val_scout.schemas.enums import HabitKey, SpotHabit
 # 22: veto follow rules ranked by a shrunk rate
 # 21: map layers and spots sit on the catalog minimap and carry their frame
 # 20: veto `decider` per map, hidden by the one-series remainder rule
-EXPORT_VERSION = 25
+# 26: patch-range windows (season or event with a patch range), window kinds, filters with patches
+EXPORT_VERSION = 26
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy

@@ -262,7 +262,7 @@ def _settle_windows(conn: Connection, out: list[dict[str, object]]) -> None:
             cells[r["team"], r["feature"]][str(r["window"]), str(r.get("map", ""))] = r
     for (team, feature), group in cells.items():
         bodies = {cell: json.loads(str(r["payload"])) for cell, r in group.items()}
-        tree = window_tree(str(team), kept.window_kinds, kept.season_events)
+        tree = window_tree(str(team), kept.window_kinds, kept.season_events, kept.members)
         settle_cells(str(feature), tree, bodies)
         for cell, r in group.items():
             r["payload"] = _json(bodies[cell])

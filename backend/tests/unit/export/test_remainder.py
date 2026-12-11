@@ -429,3 +429,56 @@ def test_the_leagues_cells_are_subtracted_across_maps_too() -> None:
     assert [r.name for r in across_slices("operator", bodies) if one_game_left(r)] != []
     settle(across_slices("operator", bodies))
     assert not any(one_game_left(r) for r in across_slices("operator", bodies))
+
+
+KINDS = {
+    ("t", "all"): "all",
+    ("t", "patches-1-2"): "range",
+    ("t", "patches-1-3"): "range",
+    ("t", "patches-3-3"): "range",
+}
+MEMBERS = {
+    ("t", "all"): frozenset("abcdef"),
+    ("t", "patches-1-2"): frozenset("abcd"),
+    ("t", "patches-1-3"): frozenset("abcde"),
+    ("t", "patches-3-3"): frozenset("e"),
+}
+
+
+def test_ranges_inside_ranges_are_pairs_in_the_window_tree() -> None:
+    tree = window_tree("t", KINDS, {}, MEMBERS)
+    assert ("patches-1-3", ["patches-1-2"]) in tree
+    assert ("patches-1-3", ["patches-3-3"]) in tree
+    assert ("patches-1-2", ["patches-1-3"]) not in tree  # not inside it
+    assert ("all", ["patches-1-3"]) in tree
+
+
+# two ranges that differ by one map: the longer has 5 on the cell, the shorter 4
+def test_two_ranges_that_differ_by_one_map_leave_one_game_and_the_larger_cell_is_hidden() -> None:
+    bodies = {"patches-1-3": overview(5, 5), "patches-1-2": overview(4, 4)}
+    tree = window_tree("t", KINDS, {}, MEMBERS)
+    found = across_windows("overview", tree, bodies)
+    assert [r.name for r in found if one_game_left(r)]
+    settle(found)
+    assert not any(one_game_left(r) for r in found)
+    assert bodies["patches-1-2"]["maps"][0]["maps"]["hidden"]
+
+
+def test_two_ranges_that_differ_by_two_maps_stay_as_they_are() -> None:
+    bodies = {"patches-1-3": overview(5, 5), "patches-1-2": overview(3, 3)}
+    found = across_windows("overview", window_tree("t", KINDS, {}, MEMBERS), bodies)
+    assert not any(one_game_left(r) for r in found)
+
+
+def test_window_counts_of_nested_ranges_follow_the_same_rule() -> None:
+    kept = Kept(set(), {}, {}, window_kinds=KINDS, members=MEMBERS)
+    found: Any = [
+        {"team": "t", "window": w, "games": g}
+        for w, g in (("all", 6), ("patches-1-3", 5), ("patches-1-2", 4), ("patches-3-3", 2))
+    ]
+    assert [f.rule for f in window_remainders(found, kept)] == ["one_game_remainder"] * 2
+
+
+def test_settle_says_whether_it_hid_a_part() -> None:
+    assert settle([Relation("a", 5, [rate(3), rate(1)])]) is True
+    assert settle([Relation("a", 5, [rate(3), rate(2)])]) is False

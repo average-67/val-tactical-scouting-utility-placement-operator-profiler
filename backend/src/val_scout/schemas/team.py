@@ -3,7 +3,7 @@ from pydantic import ConfigDict, Field
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.common import example, rated
-from val_scout.schemas.enums import HealthStatus, Unit
+from val_scout.schemas.enums import HealthStatus, Unit, WindowKind
 
 
 class HealthOut(Out):
@@ -76,13 +76,21 @@ class FilterEntry(Out):
 
 
 class WindowEntry(Out):
-    """One window value (`all`, a season year, a patch range or an event slug), with the team's
-    games in it."""
+    """One window value (`all`, a season year, an event slug or a patch range), with the team's
+    maps in it."""
 
     value: str = Field(description="send it back as `window`")
     games: int = Field(
         description="the team's maps in the window (on the map, when given): 2 or more"
     )
+    kind: WindowKind = Field(description="what the window is; `meta` is the default patch range")
+
+
+class PatchEntry(Out):
+    """One patch the team played, with its maps."""
+
+    patch: str = Field(description="the patch, e.g. 11.04: a start or end of a patch range")
+    games: int = Field(description="the team's maps on this patch (on the map, when given): 2+")
 
 
 class Filters(Out):
@@ -106,7 +114,22 @@ class Filters(Out):
     values: list[FilterEntry] = Field(
         description="patch, comp, agent and player values, by kind then most maps"
     )
-    windows: list[WindowEntry] = Field(description="the valid `window` values, most maps first")
+    windows: list[WindowEntry] = Field(
+        description="every valid `window` value: all, seasons, events and the served patch "
+        "ranges (`patches-<a>-<b>`, `<season>~patches-<a>-<b>`, `<event>~patches-<a>-<b>`), most "
+        "maps first; send nothing else"
+    )
+    seasons: list[WindowEntry] = Field(default=[], description="the season windows with their maps")
+    events: list[WindowEntry] = Field(default=[], description="the event windows with their maps")
+    patches: list[PatchEntry] = Field(
+        default=[], description="the patches the team played with 2+ maps, oldest first"
+    )
+    unavailable: list[WindowEntry] = Field(
+        default=[],
+        description="patch ranges between two patches the team played that have 2+ maps but are "
+        "not served (their ends would let two answers differ by one map); a request for one is a "
+        "404 `window_not_found`. Empty on a map.",
+    )
     meta: WindowEntry | None = Field(
         default=None,
         description='the meta window, e.g. "patches-12.07-12.09": the team\'s latest patches '

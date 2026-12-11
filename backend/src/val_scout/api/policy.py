@@ -2,7 +2,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from val_scout.core.errors import InvalidInput, NotFound
-from val_scout.core.windows import PATCHES
 from val_scout.schemas.enums import ErrorCode
 
 if TYPE_CHECKING:
@@ -69,7 +68,7 @@ class RequestPolicy:
     # with no window: the latest season, or with `meta` (patch-driven answers) the meta window when
     # the opponent has it too
     def _default(self, team: str, keys: list[str], opponent: str | None, *, meta: bool) -> str:
-        found = next((k for k in keys if k.startswith(PATCHES)), None) if meta else None
+        found = self.catalog.meta_window(team) if meta else None
         if found and (opponent is None or self.catalog.shares_window(team, opponent, found)):
             return found
         return max((k for k in keys if k.isdigit()), key=int, default="all")
