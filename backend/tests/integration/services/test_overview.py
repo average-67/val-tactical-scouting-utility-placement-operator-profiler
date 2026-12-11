@@ -3,7 +3,8 @@ from typing import TYPE_CHECKING
 from support import build_db
 from support.build_db import OSCAR, TANGO
 from val_scout.core.evidence import Rate
-from val_scout.schemas.enums import Unit
+from val_scout.core.rules import ECO_LOADOUT, HALF_LOADOUT
+from val_scout.schemas.enums import BuyKind, Unit
 from val_scout.services import overview
 
 G = {"g1", "g2"}  # series s1: one series of two maps
@@ -48,3 +49,23 @@ def test_a_series_record_of_one_series_is_hidden(tmp_path: Path) -> None:
     # 1 series: a share over it is that series
     assert out.record == Rate(x=0, n=0, unit=Unit.series, hidden=True)
     assert (out.maps_played, out.maps[0].maps.n) == (2, 2)  # the maps are still served
+
+
+def test_economy_is_the_round_win_rate_per_buy_with_its_rule(league: Connection) -> None:
+    out = overview.build(league, TANGO, "all")
+    assert out is not None
+    # three kept maps: a won pistol, a won half buy and two lost full buys each
+    assert [(e.buy, e.won.x, e.won.n, e.won.unit) for e in out.economy] == [
+        (BuyKind.pistol, 3, 3, Unit.rounds),
+        (BuyKind.eco, 0, 0, Unit.rounds),
+        (BuyKind.half, 3, 3, Unit.rounds),
+        (BuyKind.full, 0, 6, Unit.rounds),
+    ]
+    assert sum(e.won.n for e in out.economy) == out.rounds
+    bounds = {e.buy: (e.loadout_from, e.loadout_below) for e in out.economy}
+    assert bounds == {
+        BuyKind.pistol: (None, None),
+        BuyKind.eco: (0, ECO_LOADOUT),
+        BuyKind.half: (ECO_LOADOUT, HALF_LOADOUT),
+        BuyKind.full: (HALF_LOADOUT, None),
+    }

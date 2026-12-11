@@ -2,6 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
+from val_scout.schemas.enums import BuyKind
 
 
 class MapRecord(Out):
@@ -12,6 +13,22 @@ class MapRecord(Out):
     rounds: Rate = Field(description="x = rounds won; n = rounds played.")
 
 
+class BuyRecord(Out):
+    """The team's round win rate on one kind of buy, with how the buy was decided."""
+
+    buy: BuyKind = Field(description="Buy kind.")
+    won: Rate = Field(description="x = rounds won; n = rounds played with this buy.")
+    loadout_from: int | None = Field(
+        description="Credits: the team's loadout value at the end of the buy phase is at least "
+        "this. Null for the pistol rounds, which are the first round of each half whatever the "
+        "loadout."
+    )
+    loadout_below: int | None = Field(
+        description="Credits: and under this; null for the pistol rounds and the full buy "
+        "(no upper bound)."
+    )
+
+
 class OverviewOut(Out):
     """The team's record and map pool in the window, with the sample behind them."""
 
@@ -20,5 +37,9 @@ class OverviewOut(Out):
         "a series."
     )
     maps: list[MapRecord] = Field(description="One per map, most played first (ties by name).")
+    economy: list[BuyRecord] = Field(
+        description="Round win rate per buy kind (pistol, eco, half, full), in that order; "
+        "the n of the four add up to `rounds`."
+    )
     rounds: int = Field(description="Rounds analysed in the window.")
     maps_played: int = Field(description="Maps analysed in the window.")
