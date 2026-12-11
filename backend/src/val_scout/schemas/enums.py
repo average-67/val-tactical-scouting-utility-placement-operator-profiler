@@ -143,6 +143,14 @@ class VetoVerdict(StrEnum):
     no_data = "no_data"  # no stored veto answer: under 2 vetoed series in the window
 
 
+class CounterRule(StrEnum):
+    operator_hold = "operator_hold"  # holds the Operator in a large share of a side's rounds
+    operator_agent = "operator_agent"  # one agent's player holds it in most of those rounds
+    spot = "spot"  # casts one ability from one place in most of its rounds on the agent
+    first_ban = "first_ban"  # bans one map first in most of its vetoed series
+    eco_threat = "eco_threat"  # wins a high share of its eco rounds
+
+
 class BuyKind(StrEnum):
     pistol = "pistol"
     eco = "eco"
