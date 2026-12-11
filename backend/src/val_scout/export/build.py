@@ -24,7 +24,7 @@ from val_scout.export.check import Finding, Kept, Known, scan
 from val_scout.export.counters import outlines, teams
 from val_scout.export.evaluation import evaluate
 from val_scout.export.near import near_casts
-from val_scout.export.pool import MapJobs
+from val_scout.export.pool import Jobs
 from val_scout.export.remainder import (
     WINDOWED,
     published,
@@ -50,6 +50,8 @@ from val_scout.services import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
+
     from pydantic import BaseModel
     from sqlalchemy import Connection, Engine
 
@@ -156,7 +158,7 @@ def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str,
     groups = _groups(conn)
     suppressed: list[dict[str, object]] = []
     # the maps run in the workers while this process does the rest
-    with MapJobs(conn, _load(groups), _map_of, groups, workers) as jobs:
+    with _jobs(conn, groups, workers) as jobs:
         catalog_teams = teams(conn)
         outline, labels = outlines(conn)
         catalog_windows = _windows(conn)
@@ -205,7 +207,7 @@ def _features(
     groups: dict,
     suppressed: list[dict[str, object]],
     evaluation: Evaluation,
-    jobs: MapJobs[MapRows],
+    jobs: Jobs[Job, MapRows],
 ) -> list[dict[str, object]]:
     out = _windows_of_teams(conn, groups, suppressed)
     out += _assemble(conn, jobs.results())
@@ -270,14 +272,16 @@ class MapRows:
 
 # One map, window by window, so spots read the map's casts once; pairs with no nearby casts
 # store nothing. A map needs nothing from another map, so maps can run in separate processes.
-def map_rows(conn: Connection, groups: dict, m: str) -> MapRows:
+def map_rows(
+    conn: Connection, groups: dict, m: str, only: Collection[str] | None = None
+) -> MapRows:
     ids = rows.team_ids(conn)
     names = {tid: team for team, tid in ids.items() if team in groups}
     found_here = sorted(
         (window, team)
         for team, by_window in groups.items()
         for window, kept_maps in by_window
-        if m in kept_maps
+        if m in kept_maps and (only is None or window in only)
     )
     result = MapRows()
     for window, here in groupby(found_here, key=itemgetter(0)):
@@ -306,21 +310,59 @@ def map_rows(conn: Connection, groups: dict, m: str) -> MapRows:
     return result
 
 
-def _map_of(conn: Connection, m: str, groups: dict) -> MapRows:
-    return map_rows(conn, groups, m)
+type Job = tuple[str, int]  # a map and the number of its run of windows
 
 
-def _load(groups: dict) -> dict[str, int]:
-    maps_found = sorted({m for by in groups.values() for _, kept in by for m in kept})
-    return {m: sum(m in kept for by in groups.values() for _, kept in by) for m in maps_found}
+# A map's windows are cut into runs of about equal work so the biggest maps do not set the time.
+def _plan(groups: dict, workers: int) -> dict[Job, list[str]]:
+    teams: dict[tuple[str, str], int] = defaultdict(int)  # (map, window) -> teams
+    for by_window in groups.values():
+        for window, kept_maps in by_window:
+            for m in kept_maps:
+                teams[m, window] += 1
+    cap = max(1, sum(teams.values()) // (2 * workers)) if workers > 1 else sum(teams.values())
+    plan: dict[Job, list[str]] = {}
+    for m in sorted({m for m, _ in teams}):
+        runs: list[list[str]] = [[]]
+        load = 0
+        for window in sorted(w for mm, w in teams if mm == m):
+            if runs[-1] and load + teams[m, window] > cap:
+                runs.append([])
+                load = 0
+            runs[-1].append(window)
+            load += teams[m, window]
+        plan.update({(m, i): run for i, run in enumerate(runs)})
+    return plan
+
+
+def _cost(groups: dict, plan: dict[Job, list[str]]) -> dict[Job, int]:
+    return {
+        job: sum(
+            m == job[0] and window in plan[job]
+            for by_window in groups.values()
+            for window, kept_maps in by_window
+            for m in kept_maps
+        )
+        for job in plan
+    }
+
+
+def _run_of(conn: Connection, job: Job, context: tuple[dict, dict[Job, list[str]]]) -> MapRows:
+    groups, plan = context
+    return map_rows(conn, groups, job[0], plan[job])
+
+
+def _jobs(conn: Connection, groups: dict, workers: int) -> Jobs[Job, MapRows]:
+    plan = _plan(groups, workers)
+    return Jobs(conn, _cost(groups, plan), _run_of, (groups, plan), workers)
 
 
 def places(conn: Connection, groups: dict, workers: int = 1) -> list[dict[str, object]]:
-    with MapJobs(conn, _load(groups), _map_of, groups, workers) as jobs:
+    with _jobs(conn, groups, workers) as jobs:
         return _assemble(conn, jobs.results())
 
 
-def _assemble(conn: Connection, done: dict[str, MapRows]) -> list[dict[str, object]]:
+def _assemble(conn: Connection, done: dict[Job, MapRows]) -> list[dict[str, object]]:
     out: list[dict[str, object]] = []
     base: dict[tuple[str, str], list[Counter]] = defaultdict(list)
     pairs: dict[tuple[str, str, str], list[Counter]] = defaultdict(list)
