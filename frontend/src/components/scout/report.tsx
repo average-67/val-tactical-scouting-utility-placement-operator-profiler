@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useFilters, useTeams } from '@/api/generated'
+import { useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
 
 /** Same file in both apps: the scouting brief's paper, cover, plan and topic pieces. Game parts live in the route. */
@@ -8,15 +8,16 @@ const TODAY = new Date().toISOString().slice(0, 10)
 
 /** Names for the cover and the running header; falls back to the slugs while the lists load. */
 /** `games`: the sample the answer used; without a `window` the API may have fallen back to a season, so the label follows the window that holds that many games. */
-export function useReportMeta(team: string, opponent: string | undefined, window: string | undefined, games?: number) {
+/** `f`: the window list of the scouted team (/filters in LoL, filter values in VALORANT). */
+export type WindowList = { meta?: { value: string; games: number } | null; windows?: { value: string; games: number }[] }
+
+export function useReportMeta(team: string, opponent: string | undefined, window: string | undefined, f: WindowList | undefined, games?: number) {
   const teams = useTeams()
-  const filters = useFilters(team)
   const list = teams.data?.status === 200 ? teams.data.data : []
-  const f = filters.data?.status === 200 ? filters.data.data : undefined
   const name = (slug?: string) => list.find((t) => t.slug === slug)?.name ?? slug ?? ''
   const used = !window && games !== undefined && f?.meta?.games !== games ? f?.windows?.find((w) => w.games === games)?.value : undefined
   const win = window ?? used ?? f?.meta?.value ?? 'all'
-  return { team: name(team), opponent: name(opponent), window: windowLabel(win, f), date: TODAY, fellBack: !!used }
+  return { team: name(team), opponent: name(opponent), window: windowLabel(win), date: TODAY, fellBack: !!used }
 }
 
 export type Meta = ReturnType<typeof useReportMeta>
