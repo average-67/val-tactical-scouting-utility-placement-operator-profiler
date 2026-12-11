@@ -19,6 +19,16 @@ class MapHold(Out):
     hold: Rate = Field(description="x = rounds with an Operator held; n = the team's rounds.")
 
 
+class AgentHold(Out):
+    """How much of the team's Operator rounds one agent's player held it."""
+
+    agent: str = Field(description="Agent name, lower case.")
+    held: Rate = Field(
+        description="x = rounds an Operator was held by a player on this agent; n = rounds the "
+        "team held one. Agents held on 2+ maps only; the rest is not listed."
+    )
+
+
 class OperatorOut(Out):
     """The team's Operator in the window: how often, on which buys, who holds it, and duels."""
 
@@ -55,3 +65,8 @@ class OperatorOut(Out):
     )
     league_opening_duels: Rate = Field(description="The same over every other team in the window.")
     by_map: list[MapHold] = Field(description="Per map, most rounds first (ties by map).")
+    by_agent: list[AgentHold] = Field(
+        default=[],
+        description="Who holds it, by agent: most rounds first (ties by agent). With a map: on "
+        "that map alone.",
+    )
