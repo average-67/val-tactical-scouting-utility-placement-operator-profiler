@@ -58,10 +58,10 @@ const smooth = (a: number, b: number, x: number) => {
 const SCALE = 0.5 // the field is computed at half size and smoothed up by the browser: blobs stay smooth, cost stays low
 const LEVELS = 3
 
-function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], max: number, radius: number, ramp: string[], contours: boolean, opacity: number) {
+function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], max: number, radius: number, ramp: string[], contours: boolean, opacity: number, detail: number) {
   const box = canvas.parentElement!
-  const W = Math.max(1, Math.round(box.clientWidth * SCALE))
-  const H = Math.max(1, Math.round(box.clientHeight * SCALE))
+  const W = Math.max(1, Math.round(box.clientWidth * SCALE * detail))
+  const H = Math.max(1, Math.round(box.clientHeight * SCALE * detail))
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')!
@@ -111,15 +111,18 @@ function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], max: number, radius:
  * Pass the same `max` to maps that are compared. `radius` is a fraction of the map width. Fills its positioned parent and
  * ignores the pointer; use `nearestPoint` on the parent for hover. One short fade when the points change, nothing loops.
  */
-export function HeatLayer({ points, max, radius = 0.08, ramp = HEAT_RAMP, contours = true, opacity = 0.85, className }: { points: HeatPoint[]; max: number; radius?: number; ramp?: string[]; contours?: boolean; opacity?: number; className?: string }) {
+export function HeatLayer({ points, max, radius = 0.08, ramp = HEAT_RAMP, contours = true, opacity = 0.85, detail = 1, className }: { points: HeatPoint[]; max: number; radius?: number; ramp?: string[]; contours?: boolean; opacity?: number; /** Zoom the layer is shown at: the field is painted this much finer so it stays crisp (capped at 3). */ detail?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const draw = useRef<() => void>(() => {})
+  const shown = useRef<HeatPoint[] | null>(null)
   const rampKey = ramp.join('|')
   useEffect(() => {
-    draw.current = () => ref.current && ref.current.parentElement && paint(ref.current, points, Math.max(max, 1e-9), radius, ramp, contours, opacity)
+    draw.current = () => ref.current && ref.current.parentElement && paint(ref.current, points, Math.max(max, 1e-9), radius, ramp, contours, opacity, Math.min(3, detail))
     draw.current()
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) ref.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' })
-  }, [points, max, radius, rampKey, contours, opacity])
+    const fresh = shown.current !== points
+    shown.current = points
+    if (fresh && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) ref.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' })
+  }, [points, max, radius, rampKey, contours, opacity, detail])
   useEffect(() => {
     const el = ref.current?.parentElement
     if (!el) return
