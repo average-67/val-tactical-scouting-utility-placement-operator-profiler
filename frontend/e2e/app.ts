@@ -23,7 +23,7 @@ export const APP = {
   report: { path: '/sheet' },
   // Filters that change the API call: one per kind, on a page that has them.
   filters: [
-    { name: 'window', path: '/spots', param: 'window', act: (p: Page) => p.getByRole('button', { name: /^All \d+$/ }).click() },
+    { name: 'window', path: '/spots', param: 'window', act: (p: Page) => p.getByRole('button', { name: /^All games/ }).click() },
     {
       name: 'map',
       path: '/spots',

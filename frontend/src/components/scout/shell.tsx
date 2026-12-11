@@ -13,7 +13,7 @@ import { PixelField, SNOW } from './pixel-field'
 import { TeamPicker } from './team-picker'
 import { PixelStar, ThemeToggle } from './theme-toggle'
 
-const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT is a trademark of Riot Games, Inc. Agent, ability, weapon and map images: VALORANT Public Content Catalog, Riot Games.' }
+const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT and its images (Public Content Catalog) belong to Riot Games.' }
 
 /** Side navigation, the same in both apps: the category's headline tools first, then report, compare and about. */
 const FEATURED = [
@@ -197,9 +197,9 @@ export function AppShell() {
             {APP.credit} {LICENCE}
           </p>
           <p className="mt-1.5 text-faint">
-            Built by average-67 for the Cloud9 × JetBrains hackathon; not affiliated with or endorsed by Cloud9, JetBrains or GRID. Team names identify teams only.
-            {cut && cut.status === 'ok' && ` Data up to ${cut.data_cut.replace(' - ', ' ')} · ${cut.maps} maps, ${cut.teams} teams.`}
-            {cut && cut.status !== 'ok' && ' No data loaded.'}
+            By average-67 · not affiliated with Cloud9, JetBrains or GRID
+            {cut && cut.status === 'ok' && ` · data up to ${cut.data_cut.replace(' - ', ' ')} · ${cut.maps.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams`}
+            {cut && cut.status !== 'ok' && ' · no data loaded'}
           </p>
         </footer>
       </div>

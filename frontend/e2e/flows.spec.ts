@@ -117,7 +117,7 @@ test('report editor: hide a section and edit a sentence, the draft survives a re
   await expect(page.getByText(sentence)).toBeVisible()
   // the printed report carries Riot's notice and the data licence
   await expect(page.locator('.rp-foot')).toContainText(`${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games`)
-  await expect(page.locator('.rp-foot')).toContainText('hackathon data © 2026 Cloud9 Esports, Inc.')
+  await expect(page.locator('.rp-foot')).toContainText('© 2026 Cloud9 Esports')
   // put the saved draft back so the next run starts clean
   await page.emulateMedia({ media: 'screen' })
   await page.getByRole('button', { name: 'Edit report' }).click()
@@ -147,10 +147,10 @@ test('the footer carries Riot notice, the licence line and the data cut', async 
   await open(page, `/?${base}`)
   const footer = page.locator('footer')
   await expect(footer).toContainText(`${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`)
-  await expect(footer).toContainText('Licensed for the Sky\'s The Limit 2026 hackathon only')
-  await expect(footer).toContainText('Built by average-67 for the Cloud9 × JetBrains hackathon')
-  await expect(footer).toContainText(/Data up to .+ · \d+ (games|maps), \d+ teams\./)
-  await expect(footer).not.toContainText(/Data up to [^·]* - /)
+  await expect(footer).toContainText('licensed for this hackathon only; aggregated results only')
+  await expect(footer).toContainText('By average-67 · not affiliated with Cloud9, JetBrains or GRID')
+  await expect(footer).toContainText(/data up to .+ · [\d,]+ (games|maps), [\d,]+ teams/)
+  await expect(footer).not.toContainText(/data up to [^·]* - /)
 })
 
 test('an unknown address shows the 404 page with links to Start and the headline tools', async ({ page }) => {

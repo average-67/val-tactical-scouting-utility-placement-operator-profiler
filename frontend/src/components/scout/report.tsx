@@ -39,11 +39,10 @@ export function ReportActions({ pdf }: { pdf: string }) {
   )
 }
 
-/** Riot's required notice, word for word, with the app's name; and the data licence line, on screen and on paper. */
+/** Riot's required notice, word for word, with the app's name; and the data licence sentence, on screen and on paper. */
 export const riotNotice = (app: string) =>
   `${app} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`
-export const LICENCE =
-  "Match data provided by GRID, © GRID eSports GmbH and Riot Games, Inc.; hackathon data © 2026 Cloud9 Esports, Inc. Licensed for the Sky's The Limit 2026 hackathon only; this app shows aggregated results, never the raw data."
+export const LICENCE = 'Match data by GRID (© GRID eSports GmbH, Riot Games; © 2026 Cloud9 Esports), licensed for this hackathon only; aggregated results only.'
 
 /** Running header and footer of every printed page as @page margin boxes: the only place a repeating, dynamic text fits on paper. */
 const pageBoxes = (meta: Meta, credit: string, app: string) => `@media print { @page {

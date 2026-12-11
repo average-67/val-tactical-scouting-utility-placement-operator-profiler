@@ -16,7 +16,7 @@ import { percent, solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/sheet')({ component: Brief })
 
-const CREDIT = 'VALORANT is a trademark of Riot Games, Inc. Agent, ability, weapon and map images: VALORANT Public Content Catalog, Riot Games.'
+const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 const GRID = 20 // cells per side of the spot layer, the same frame the other map pages read
 
