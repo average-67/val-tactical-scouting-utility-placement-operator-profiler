@@ -245,7 +245,7 @@ body::before {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  background: radial-gradient(280px circle at var(--mx, -999px) var(--my, -999px), color-mix(in srgb, var(--brand) 45%, transparent), transparent 70%), color-mix(in srgb, var(--foreground) 6%, transparent);
   mask: url('/contours.svg') center / cover no-repeat;
   pointer-events: none;
 }
@@ -285,7 +285,7 @@ body::before {
   .icon-pop { animation: pop 360ms steps(5) both; }
   .row-live { transition: background-color 120ms, box-shadow 120ms; }
   .row-live:hover { background: var(--accent-tint); box-shadow: inset 2px 0 0 var(--brand); }
-  .tab-active { color: var(--foreground); box-shadow: inset 0 -2px 0 var(--brand); }
+  .nav-active { color: var(--foreground); background: var(--accent-tint); box-shadow: inset 2px 0 0 var(--brand); }
   .game-stripe { height: 2px; background: linear-gradient(90deg, var(--brand), var(--brand-2), var(--brand-3), var(--brand)); background-size: 200% 100%; animation: sweep 6s linear infinite; }
   .panel-live { position: relative; transition: transform 160ms steps(3), box-shadow 160ms; }
   .panel-live:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--brand); }
