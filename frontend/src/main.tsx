@@ -3,6 +3,7 @@ import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './motion.css'
 import { routeTree } from './routeTree.gen'
 
 // Keep the last answer on screen while a new filter loads, and don't refetch what was just read.

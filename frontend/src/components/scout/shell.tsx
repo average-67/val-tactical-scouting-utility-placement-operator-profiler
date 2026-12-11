@@ -6,6 +6,7 @@ import { windowLabel } from '@/lib/window'
 import { PageFilters } from './page-filters'
 import type { FilterKey } from './page-filters'
 import type { Choice } from './filter-panel'
+import { Intro } from './intro'
 import { PixelField, SNOW } from './pixel-field'
 import { TeamPicker } from './team-picker'
 import { PixelStar, ThemeToggle } from './theme-toggle'
@@ -150,6 +151,7 @@ export function AppShell() {
   const cut = health.data?.status === 200 ? health.data.data : undefined
   return (
     <div className="flex min-h-svh">
+      <Intro name={APP.name} logo={APP.logo} />
       {SNOW && (
         <div className="pointer-events-none fixed inset-0 -z-10 print:hidden">
           <PixelField density={0.006} fade={false} />

@@ -280,12 +280,8 @@ body::before {
 @keyframes pop { 0% { transform: scale(0.4); filter: blur(2px); } 60% { transform: scale(1.08); } 100% { transform: none; filter: none; } }
 @keyframes sweep { from { background-position: 0 0; } to { background-position: 200% 0; } }
 
-@keyframes fade-in { from { opacity: 0; transform: translateY(4px); } }
 
 @layer components {
-  /* a page fades in once when you open it; filter changes keep it in place */
-  main > * { animation: fade-in 260ms ease-out both; }
-  main > *:nth-child(2) { animation-delay: 40ms; } main > *:nth-child(3) { animation-delay: 80ms; } main > *:nth-child(n+4) { animation-delay: 120ms; }
 
   .reveal > * { animation: pixel-in 420ms steps(6) both; }
   .reveal > *:nth-child(2) { animation-delay: 60ms; } .reveal > *:nth-child(3) { animation-delay: 120ms; }
