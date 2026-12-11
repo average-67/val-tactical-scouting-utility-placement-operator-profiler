@@ -281,3 +281,17 @@ def test_veto_plan_reads_each_team_in_its_own_meta_window(app_db: Path, tmp_path
 def test_veto_plan_unknown_team_repeated_as_opponent_is_404(local: TestClient) -> None:
     r = local.get("/api/teams/nobody/veto/plan", params={"opponent": "nobody"})
     assert (r.status_code, r.json()["code"]) == (404, "team_not_found")
+
+
+def test_counters_are_composed_from_the_stored_answers(local: TestClient) -> None:
+    got = local.get("/api/teams/alpha/counters", params={"window": "all"})
+    assert got.status_code == 200
+    body = got.json()
+    assert body["window"] == "all"
+    assert isinstance(body["suggestions"], list)
+    for s in body["suggestions"]:
+        assert not s["evidence"]["hidden"]
+        assert s["evidence"]["x"] / s["evidence"]["n"] >= s["threshold"]
+    assert local.get("/api/teams/zzz/counters").status_code == 404
+    refused = local.get("/api/teams/alpha/counters", params={"window": "nope"})
+    assert refused.json()["code"] == "window_not_found"

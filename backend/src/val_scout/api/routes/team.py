@@ -20,6 +20,7 @@ from val_scout.api.deps import (
     reply,
 )
 from val_scout.core.errors import NotFound
+from val_scout.schemas.counters import SuggestionsOut
 from val_scout.schemas.enums import ErrorCode, Feature, Weapon, weapon_feature
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.maps import MapLayer
@@ -31,6 +32,7 @@ from val_scout.schemas.players import PlayersOut
 from val_scout.schemas.sheet import SheetOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut, VetoPlanOut
+from val_scout.services import counters as counters_service
 from val_scout.services import matchup as matchup_service
 from val_scout.services import sheet as sheet_service
 from val_scout.services import sheet_brief, sheet_pdf
@@ -286,8 +288,33 @@ def router() -> APIRouter:
     def spots(f: PlaceFilters, answers: Answers) -> Response:
         return reply(SpotsOut.model_validate(stored(answers, Feature.spots, f, f.map)))
 
+    _counter_routes(api)
     _pair_routes(api)
     return api
+
+
+def _counter_routes(api: APIRouter) -> None:
+    @api.get(
+        "/counters",
+        response_model=SuggestionsOut,
+        summary="Suggest counters from the team's strongest habits",
+        description="Decision: what to prepare against them.\n\n"
+        "Plain suggestions composed from the stored answers of the window (the meta window when "
+        "unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of "
+        "those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map "
+        "banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence "
+        "and the share it had to reach (`threshold`); a habit under the floor or the share is "
+        "left out, so the list can be empty.",
+        responses=ERRORS,
+    )
+    def counters(f: MetaFilters, answers: Answers, catalog: CatalogDep) -> Response:
+        def read(feature: Feature, map_name: str | None) -> object:
+            return answers.get(feature, team=f.team, window=f.window, map=map_name)
+
+        found = counters_service.from_answers(read, catalog.maps(), f.window)
+        if found is None:
+            raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
+        return reply(found)
 
 
 def _pair_routes(api: APIRouter) -> None:
