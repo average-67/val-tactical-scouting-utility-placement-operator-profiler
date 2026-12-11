@@ -32,10 +32,11 @@ from val_scout.export.remainder import (
     across_slices,
     across_windows,
     inside,
+    nested,
     one_game_left,
     window_tree,
 )
-from val_scout.schemas.enums import Feature
+from val_scout.schemas.enums import OPERATOR_FEATURES, Feature
 from val_scout.services import rows
 
 if TYPE_CHECKING:
@@ -74,6 +75,7 @@ class Kept:
     catalog_teams: dict[str, tuple[int, int, int, int, bool]] = field(default_factory=dict)
     window_kinds: dict[tuple[str, str], str] = field(default_factory=dict)
     season_events: dict[tuple[str, str], set[str]] = field(default_factory=dict)
+    members: dict[tuple[str, str], frozenset[str]] = field(default_factory=dict)  # games per window
 
     @classmethod
     def of(cls, conn: Connection) -> Kept:
@@ -104,8 +106,10 @@ class Kept:
         window_kinds: dict[tuple[str, str], str] = {}
         season_games: dict[tuple[str, str], set[str]] = {}
         event_games: dict[tuple[str, str], set[str]] = {}
+        games_of: dict[tuple[str, str], set[str]] = {}
         for team, game, _, window, kind in keep.window_membership(conn):
             window_kinds[team, window] = kind
+            games_of.setdefault((team, window), set()).add(game)
             if kind == "season":
                 season_games.setdefault((team, window), set()).add(game)
             elif kind == "event":
@@ -125,6 +129,7 @@ class Kept:
             catalog_teams,
             window_kinds,
             season_events,
+            {key: frozenset(found) for key, found in games_of.items()},
         )
 
 
@@ -146,7 +151,7 @@ class Known:
                     keep.team_games,
                     keep.team_rosters,
                     rows.event_keys,
-                    rows.meta_patches,
+                    rows.range_plan,
                     rows.windows,
                     rows.kept,
                     rows.units,
@@ -344,6 +349,10 @@ def window_remainders(found: list[RowMapping], kept: Kept | None = None) -> Iter
             )
             for season in seasons
         )
+        relations.extend(
+            Relation(f"{parent}/{kid}", games.get(parent, 0), [{"n": games.get(kid, 0)}])
+            for parent, kid in nested(team, kept.window_kinds, kept.members)
+        )
         yield from _remainders("catalog_windows", "windows", relations)
 
 
@@ -400,7 +409,9 @@ def _across_windows(
         return
     for (team, feature, _), bodies in windowed.items():
         if feature in WINDOWED:
-            tree = window_tree(team, known.kept.window_kinds, known.kept.season_events)
+            tree = window_tree(
+                team, known.kept.window_kinds, known.kept.season_events, known.kept.members
+            )
             yield from _remainders(
                 "answers", f"{team}/{feature}", across_windows(feature, tree, bodies)
             )
@@ -430,13 +441,13 @@ def _answer(r: dict, units: Units | None) -> Iterator[str]:
         yield "one_game_player"
     # an Operator holder is named on a map slice by the maps played there
     if units and not units.named(
-        team, window, _handles(feature, body), m if feature == "operator" else ""
+        team, window, _handles(feature, body), m if feature in OPERATOR_FEATURES else ""
     ):
         yield "one_game_player"
 
 
 def _handles(feature: str, body: dict) -> list[str | None]:
-    if feature == "operator":
+    if feature in OPERATOR_FEATURES:
         return [body["main_holder"]]
     if feature == "spots":
         return [h for s in body["spots"] for h in s["players"]] + [

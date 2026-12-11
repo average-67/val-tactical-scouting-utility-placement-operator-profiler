@@ -37,16 +37,25 @@ def test_the_catalog_of_the_kept_teams(conn: Connection) -> None:
 
 def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
     groups = {"alpha": [("2025", ["lotus"]), ("all", ["lotus"]), ("cup", ["lotus"])]}
-    windows = [{"value": w, "games": 2} for w in ("2025", "all", "cup")]
+    kinds = {"2025": "season", "all": "all", "cup": "event"}
+    windows = [{"value": w, "games": 2, "kind": kinds[w]} for w in ("2025", "all", "cup")]
+    extra = {
+        "seasons": [windows[0]],
+        "events": [windows[2]],
+        "patches": [{"patch": "11.0", "games": 2}],
+        "unavailable": [],
+    }
     shown = [{"kind": "player", "value": "one", "games": 2}]  # jett and omen: 1 map each
     assert answers.filters(conn, groups) == [
         answers.row(
             "filters",
-            {"values": shown, "windows": windows, "meta": None},
+            {"values": shown, "windows": windows, "meta": None, **extra},
             team="alpha",
             map="lotus",
         ),
-        answers.row("filters", {"values": shown, "windows": windows, "meta": None}, team="alpha"),
+        answers.row(
+            "filters", {"values": shown, "windows": windows, "meta": None, **extra}, team="alpha"
+        ),
     ]
 
 

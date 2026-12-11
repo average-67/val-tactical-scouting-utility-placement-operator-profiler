@@ -9,7 +9,7 @@ from val_scout.api.policy import Matchup, RequestPolicy, VetoPair
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.catalog import Catalog
-from val_scout.schemas.enums import ErrorCode
+from val_scout.schemas.enums import ErrorCode, Weapon
 from val_scout.schemas.errors import ErrorOut
 
 # Free text is bounded: a bad value gives 422, never a long echo or a database error.
@@ -25,8 +25,10 @@ WindowKey = Annotated[
     str | None,
     Query(
         max_length=60,
-        description="One window: all, a season year (2025), a patch range or an event slug, from "
-        "`windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, "
+        description="One window: all, a season year (2025), an event slug or a patch range "
+        "(`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), "
+        "exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the "
+        "patch-driven answers (players, "
         "veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has "
         "it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
         examples=["2025"],
@@ -39,6 +41,13 @@ MapQuery = Annotated[
         max_length=40,
         description="Map name from /api/maps; unset for all maps. Unknown: 404.",
         examples=["lotus"],
+    ),
+]
+WeaponQuery = Annotated[
+    Weapon,
+    Query(
+        description="The weapon the answer counts: the Operator (default), Outlaw, Marshal or "
+        "Odin. Held at the end of the buy phase; the thin ones (Marshal, Odin) are often hidden.",
     ),
 ]
 Opponent = Annotated[

@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Any
 
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import one_game
-from val_scout.core.windows import ALL
-from val_scout.schemas.enums import Feature, Stance
+from val_scout.core.windows import ALL, RANGED
+from val_scout.schemas.enums import OPERATOR_FEATURES, Feature, Stance
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.veto import VetoOut
@@ -76,7 +76,7 @@ def inside(feature: str, body: Json) -> list[Relation]:
                 "x",
             ),
         ]
-    if feature == "operator":
+    if feature in OPERATOR_FEATURES:
         rounds = body["hold"]["attacker"]["n"] + body["hold"]["defender"]["n"]
         return [
             Relation("by_buy", rounds, list(body["by_buy"].values())),
@@ -141,7 +141,7 @@ def _settle(relation: Relation) -> bool:
 # agent change with the window). `x` is subtracted too except for habits, whose rate is of the
 # window's own top comp.
 # the features whose answer counts the same cells in every window
-WINDOWED = {Feature.players, Feature.veto, Feature.overview, Feature.operator, Feature.habits}
+WINDOWED = {Feature.players, Feature.veto, Feature.overview, Feature.habits, *OPERATOR_FEATURES}
 ID_FIELDS = ("name", "agent", "map", "buy", "key", "side", "ability", "gone", "then", "action")
 
 
@@ -192,24 +192,41 @@ def window_relations(
     return [*across_windows(feature, tree, bodies), *own]
 
 
-# the windows of one team: all over its seasons, each season over its events, and the meta window
-# (inside every other window) against each of them, since the rest of a window is what is left
+# the windows of one team: all over its seasons, each season over its events, and every patch-range
+# window (meta, range, season or event range) against each of them, since the rest of a window is
+# what is left; a range inside another range (`members`: the games of each window) is a pair too:
+# ranges nest in many ways, and each pair must differ by 0 or 2+ in every cell
 def window_tree(
-    team: str, kinds: dict[tuple[str, str], str], season_events: dict[tuple[str, str], set[str]]
+    team: str,
+    kinds: dict[tuple[str, str], str],
+    season_events: dict[tuple[str, str], set[str]],
+    members: dict[tuple[str, str], frozenset[str]] | None = None,
 ) -> list[tuple[str, list[str]]]:
     def of(kind: str) -> list[str]:
         return sorted(w for (t, w), k in kinds.items() if t == team and k == kind)
 
-    seasons, metas = of("season"), of("meta")
+    seasons = of("season")
+    ranged = sorted(w for (t, w), k in kinds.items() if t == team and k in RANGED)
     tree = [(ALL, seasons)]
     tree += [(s, sorted(season_events.get((team, s), set()))) for s in seasons]
-    tree += [(w, metas) for w in (ALL, *seasons, *of("event")) if metas]
-    return tree
+    tree += [(w, [k]) for w in (ALL, *seasons, *of("event")) for k in ranged]
+    return tree + [(w, [k]) for w, k in nested(team, kinds, members or {}) if (w, [k]) not in tree]
+
+
+# (parent, kid) for every window and every patch-range window inside it, by their games
+def nested(
+    team: str,
+    kinds: dict[tuple[str, str], str],
+    members: dict[tuple[str, str], frozenset[str]],
+) -> list[tuple[str, str]]:
+    mine = {w: g for (t, w), g in members.items() if t == team}
+    ranged = sorted(w for w in mine if kinds.get((team, w)) in RANGED)
+    return [(w, k) for w in sorted(mine) for k in ranged if k != w and mine[k] < mine[w]]
 
 
 # The maps of a window add up to the window: the all-maps answer ("" in `by_map`) over the answer
 # on each map, cell by cell. Only the features answered per map have these.
-SLICED = {Feature.players, Feature.operator}
+SLICED = {Feature.players, *OPERATOR_FEATURES}
 
 
 def across_slices(feature: str, by_map: dict[str, Json]) -> list[Relation]:
@@ -223,25 +240,33 @@ type Cell = tuple[str, str]  # a window and a map ("" for all maps)
 # every relation of one feature of one team, settled together: across the windows on each map and
 # across the maps of each window, since a cell hidden for one can leave one game for the other
 def settle_cells(feature: str, tree: list[tuple[str, list[str]]], bodies: dict[Cell, Json]) -> None:
-    relations: list[Relation] = []
-    for m in sorted({m for _, m in bodies}):
-        relations += window_relations(
-            feature, tree, {w: b for (w, mm), b in bodies.items() if mm == m}
-        )
-    for window in sorted({w for w, _ in bodies}):
-        here = {m: b for (w, m), b in bodies.items() if w == window}
-        if feature in SLICED:
-            relations += across_slices(feature, here)
-        elif feature == Feature.habits and "" in here:
-            relations += across_maps(here[""], [b for m, b in sorted(here.items()) if m])
-    settle(relations)
+    def relations() -> list[Relation]:
+        found: list[Relation] = []
+        for m in sorted({m for _, m in bodies}):
+            found += window_relations(
+                feature, tree, {w: b for (w, mm), b in bodies.items() if mm == m}
+            )
+        for window in sorted({w for w, _ in bodies}):
+            here = {m: b for (w, m), b in bodies.items() if w == window}
+            if feature in SLICED:
+                found += across_slices(feature, here)
+            elif feature == Feature.habits and "" in here:
+                found += across_maps(here[""], [b for m, b in sorted(here.items()) if m])
+        return found
+
+    # a total is read when its relation is built: after a part is hidden for another relation
+    # the totals change, so build them again until nothing is hidden
+    while settle(relations()):
+        pass
 
 
-def settle(relations: list[Relation]) -> None:
+def settle(relations: list[Relation]) -> bool:
+    any_change = False
     while True:
         changed = [_settle(r) for r in relations]  # every relation, not only up to the first
         if not any(changed):
-            break
+            return any_change
+        any_change = True
 
 
 def published(model: BaseModel) -> object:

@@ -6,13 +6,13 @@ import pytest
 from support import build_db
 from support.build_db import OSCAR, TANGO
 from val_scout.core.evidence import Rate
-from val_scout.schemas.enums import BuyKind, Unit
+from val_scout.schemas.enums import BuyKind, Unit, Weapon
 from val_scout.services import operator
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from sqlalchemy import Connection
+    from sqlalchemy import Connection, Engine
 
 
 def xn(r: Rate) -> tuple[int, int]:
@@ -56,7 +56,7 @@ def test_changes_hands_over_one_map_is_hidden(
     league: Connection, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     held = {(TANGO, "all", ""): (Counter({"p1": 3}), Counter({True: 1}))}
-    monkeypatch.setattr(operator, "holders", lambda _conn: held)
+    monkeypatch.setattr(operator, "holders", lambda _conn, _weapon: held)
     out = operator.build(league, TANGO, "all")
     assert out is not None
     assert out.changes_hands == Rate(x=0, n=0, unit=Unit.maps, hidden=True)
@@ -162,3 +162,31 @@ def test_no_operator_kills_no_pickups(league: Connection) -> None:
     out = operator.build(league, TANGO, "all")
     assert out is not None
     assert (xn(out.pickups), xn(out.pickups_precise)) == ((0, 0), (0, 0))
+
+
+def _with_weapon(tmp_path: Path, weapon: str) -> Engine:
+    data = build_db.tables()
+    for row in data["loadouts"]:
+        if row["game_id"] == "g1" and row["round"] == 2 and row["player_id"] == build_db.BEE[0]:
+            row["sniper"] = weapon
+    return build_db.write(tmp_path / "build.duckdb", data)
+
+
+# the other weapons read the loadout the same way, and the Operator's figures do not move
+def test_another_weapon_counts_its_own_rounds(tmp_path: Path) -> None:
+    engine = _with_weapon(tmp_path, "outlaw")
+    try:
+        with engine.connect() as conn:
+            outlaw = operator.build(conn, TANGO, "all", None, Weapon.outlaw)
+            marshal = operator.build(conn, TANGO, "all", None, Weapon.marshal)
+            default = operator.build(conn, TANGO, "all")
+            same = operator.build(conn, TANGO, "all", None, Weapon.operator)
+    finally:
+        engine.dispose()
+    assert outlaw is not None
+    assert marshal is not None
+    assert default is not None
+    assert (xn(outlaw.hold.attacker), xn(outlaw.hold.defender)) == ((1, 6), (0, 6))
+    assert (xn(marshal.hold.attacker), xn(marshal.hold.defender)) == ((0, 6), (0, 6))
+    assert marshal.main_holder is None
+    assert default == same

@@ -31,6 +31,16 @@ class Side(StrEnum):
     defender = "defender"
 
 
+class WindowKind(StrEnum):
+    all = "all"
+    season = "season"
+    event = "event"
+    meta = "meta"
+    range = "range"
+    season_range = "season_range"
+    event_range = "event_range"
+
+
 class HealthStatus(StrEnum):
     ok = "ok"
     no_data = "no_data"
@@ -44,12 +54,46 @@ class Feature(StrEnum):
     overview = "overview"
     operator = "operator"
     operator_timing = "operator_timing"
+    # the Operator's answers are stored as `operator`; each other weapon has its own feature
+    operator_outlaw = "operator_outlaw"
+    operator_marshal = "operator_marshal"
+    operator_odin = "operator_odin"
+    operator_timing_outlaw = "operator_timing_outlaw"
+    operator_timing_marshal = "operator_timing_marshal"
+    operator_timing_odin = "operator_timing_odin"
     maps_utility = "maps_utility"
     spots = "spots"
     matchup = "matchup"  # stored: per pair, the counters the opponent cast near
     counters = "counters"  # stored only: a team's counter spots, for the matchup
     reference = "reference"  # the one league-wide answer, keyed by nothing else
     filters = "filters"  # stored only: the filter menus, per team and map
+
+
+class Weapon(StrEnum):
+    operator = "operator"
+    outlaw = "outlaw"
+    marshal = "marshal"
+    odin = "odin"
+
+
+# the weapons the league table of /reference counts, held at the end of the buy phase
+class LeagueWeapon(StrEnum):
+    operator = "operator"
+    outlaw = "outlaw"
+    marshal = "marshal"
+    odin = "odin"
+    judge = "judge"
+    vandal = "vandal"
+    phantom = "phantom"
+    sheriff = "sheriff"
+
+
+def weapon_feature(base: Feature, weapon: Weapon) -> Feature:
+    return base if weapon == Weapon.operator else Feature(f"{base}_{weapon}")
+
+
+OPERATOR_FEATURES = frozenset(weapon_feature(Feature.operator, w) for w in Weapon)
+TIMING_FEATURES = frozenset(weapon_feature(Feature.operator_timing, w) for w in Weapon)
 
 
 class HabitKey(StrEnum):

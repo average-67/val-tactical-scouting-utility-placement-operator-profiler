@@ -3,10 +3,14 @@
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
+from sqlalchemy import select
+
 from val_scout.core.floor import MIN_GAMES
-from val_scout.core.windows import PATCHES
+from val_scout.core.windows import ALL, patch_version
+from val_scout.dao.build_schema import game_team
 from val_scout.export import keep
 from val_scout.schemas.enums import Feature
+from val_scout.services import rows
 
 KINDS = ("agent", "player")  # the filter kinds a request can use
 
@@ -27,9 +31,28 @@ def _shown(counts: Counter[str]) -> list[tuple[str, int]]:
 
 
 def _windows(found: Iterable[keep.Kept]) -> dict[str, object]:
-    windows = [{"value": w, "games": n} for w, n in _shown(Counter(k.window for k in found))]
-    meta = next((w for w in windows if str(w["value"]).startswith(PATCHES)), None)
-    return {"windows": windows, "meta": meta}
+    kept = list(found)
+    counts = Counter(k.window for k in kept)
+    kinds = {k.window: k.kind for k in kept}
+    shown = [(w, n) for w, n in _shown(counts)]
+    entries = [{"value": w, "games": n, "kind": kinds[w]} for w, n in shown]
+    return {
+        "windows": entries,
+        "meta": next((e for e in entries if e["kind"] == "meta"), None),
+        "seasons": [e for e in entries if e["kind"] == "season"],
+        "events": [e for e in entries if e["kind"] == "event"],
+    }
+
+
+# the team's maps on each patch (2+), by version
+def _patches(found: Iterable[keep.Kept], patch_of: dict[str, str]) -> list[dict[str, object]]:
+    kept = {k.game for k in found if k.window == ALL}
+    counts = Counter(patch_of[g] for g in kept if g in patch_of)
+    return [
+        {"patch": p, "games": n}
+        for p, n in sorted(counts.items(), key=lambda r: patch_version(r[0]))
+        if n >= MIN_GAMES
+    ]
 
 
 # `groups` lists (window, maps) per team with kept games.
@@ -45,6 +68,8 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
         if r.agent is not None:
             played[r.team, r.map]["agent"][r.agent].add(r.game)
         played[r.team, r.map]["player"][r.player].add(r.game)
+    patch_of = {g: p for g, p in conn.execute(select(game_team.c.game_id, game_team.c.patch)) if p}
+    ids, plan = rows.team_ids(conn), rows.range_plan(conn)
     out: list[dict] = []
     for team, by_window in groups.items():
         # the all-maps values are the sum of the published per-map ones, so no difference shows
@@ -58,11 +83,24 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
             ]
             total.update({(k, v): n for k, v, n in shown})
             values = [{"kind": k, "value": v, "games": n} for k, v, n in shown]
-            windows = _windows(k for k in by_team[team] if k.map == m)
-            out.append(row(Feature.filters, {"values": values, **windows}, team=team, map=m))
+            here = [k for k in by_team[team] if k.map == m]
+            body = {"values": values, **_windows(here), "patches": _patches(here, patch_of)}
+            out.append(row(Feature.filters, body | {"unavailable": []}, team=team, map=m))
         values = [
             {"kind": k, "value": v, "games": n}
             for (k, v), n in sorted(total.items(), key=lambda kv: (kv[0][0], -kv[1], kv[0][1]))
         ]
-        out.append(row(Feature.filters, {"values": values, **_windows(by_team[team])}, team=team))
+        body = {"values": values, **_windows(by_team[team])}
+        body |= {"patches": _patches(by_team[team], patch_of)}
+        # ranges with 2+ maps that are not served, with their maps: the floor drops the rest
+        tr = plan.get(ids[team])
+        body["unavailable"] = (
+            [
+                {"value": k, "games": n, "kind": kind}
+                for k, (kind, n) in sorted(tr.unavailable.items(), key=lambda r: (-r[1][1], r[0]))
+            ]
+            if tr
+            else []
+        )
+        out.append(row(Feature.filters, body, team=team))
     return out

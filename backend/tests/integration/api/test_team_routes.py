@@ -1,3 +1,4 @@
+import json
 import shutil
 from typing import TYPE_CHECKING
 
@@ -49,6 +50,19 @@ def test_players_and_operator_answer_on_a_map(local: TestClient) -> None:
         assert local.get(f"{T}/{feature}", params={"map": "ascent"}).status_code == 404
     lotus = local.get(f"{T}/operator", params={"map": "lotus"}).json()
     assert [m["map"] for m in lotus["by_map"]] == ["lotus"]
+
+
+def test_the_weapon_picks_its_own_answer(local: TestClient) -> None:
+    default = local.get(f"{T}/operator").json()
+    assert local.get(f"{T}/operator", params={"weapon": "operator"}).json() == default
+    for weapon in ("outlaw", "marshal", "odin"):
+        got = local.get(f"{T}/operator", params={"weapon": weapon})
+        assert got.status_code == 200
+        assert got.json()["hold"]["attacker"]["unit"] == "rounds"
+        timing = local.get(f"{T}/operator/timing", params={"weapon": weapon, "map": "lotus"})
+        assert timing.status_code == 200
+        assert timing.json()["layer"]["rows"] == [] or weapon == "outlaw"
+    assert local.get(f"{T}/operator", params={"weapon": "vandal"}).status_code == 422
 
 
 def test_nothing_stored_is_404_no_games_in_window(local: TestClient) -> None:
@@ -239,6 +253,12 @@ def test_veto_plan_reads_each_team_in_its_own_meta_window(app_db: Path, tmp_path
         ("beta", "patches-2.00-2.00", "haven"),
     ):
         con.execute("INSERT INTO catalog_windows VALUES (?, ?, 4)", [team, window])
+        # the export names the meta window in the team's filters answer
+        meta = {"value": window, "games": 4, "kind": "meta"}
+        con.execute(
+            "UPDATE answers SET payload = ? WHERE feature = 'filters' AND team = ? AND map = ''",
+            [json.dumps({"values": [], "windows": [meta], "meta": meta}), team],
+        )
         con.execute(
             "INSERT INTO answers VALUES ('veto', ?, ?, '', '', ?)", [team, window, veto(first)]
         )

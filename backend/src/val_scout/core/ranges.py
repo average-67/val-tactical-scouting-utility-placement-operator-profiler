@@ -1,0 +1,172 @@
+# Patch-range windows of one team, from plain rows (no database): which ranges are served, which are
+# only listed with their maps. docs/decisions.md, section 7.
+#
+# The team's patches are cut into blocks in which every unit (map x event x season) and every
+# player in a unit has 0 or 2+ maps. A range starts at the first patch of a block and ends at the
+# last patch of a block, so two ranges (and a range against all, a season or an event) differ by
+# whole blocks: 0 or 2+ maps in every unit, never one.
+
+from collections import Counter
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, NamedTuple
+
+from val_scout.core.floor import MIN_GAMES
+from val_scout.core.windows import META_MAPS, patch_key, patch_version
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Iterable
+
+# longest served range in blocks (a season or event base counts its own blocks); None: no cap
+MAX_SPAN: int | None = None
+
+
+class RangeGame(NamedTuple):
+    game: str
+    patch: str
+    unit: tuple[str, str, str]  # map, event, season
+    players: frozenset[str]
+    season: str
+    event: str  # the event's window key
+
+
+@dataclass(frozen=True, slots=True)
+class Served:
+    kind: str  # meta | range | season_range | event_range
+    base: str  # "", a season or an event key
+    first: str  # first and last patch the team played inside the window
+    last: str
+    lo: int  # patch indexes (version order) of the blocks the range covers
+    hi: int
+    games: frozenset[str]
+    maps: int  # kept maps
+
+
+@dataclass(slots=True)
+class TeamRanges:
+    patches: list[str]  # played, in version order
+    served: dict[str, Served] = field(default_factory=dict)
+    unavailable: dict[str, tuple[str, int]] = field(default_factory=dict)  # key -> kind, maps (2+)
+
+
+def _cuts(g: RangeGame) -> list[tuple]:
+    return [g.unit, *((g.unit, p) for p in sorted(g.players))]
+
+
+def _bad(count: Counter) -> bool:
+    return 1 in count.values()
+
+
+def patch_blocks(games: Iterable[RangeGame]) -> list[list[str]]:
+    found = list(games)
+    patches = sorted({g.patch for g in found}, key=patch_version)
+    total: Counter = Counter(c for g in found for c in _cuts(g))
+    per: dict[str, Counter] = {p: Counter() for p in patches}
+    for g in found:
+        per[g.patch].update(c for c in _cuts(g) if total[c] >= MIN_GAMES)
+
+    def tally(block: list[str]) -> Counter:
+        out: Counter = Counter()
+        for p in block:
+            out.update(per[p])
+        return out
+
+    out: list[list[str]] = []
+    cur: list[str] = []
+    for p in patches:
+        cur.append(p)
+        if not _bad(tally(cur)):
+            out.append(cur)
+            cur = []
+    # a rest with one map in a cut joins the blocks before it until no cut has one
+    while cur and _bad(tally(cur)) and out:
+        cur = out.pop() + cur
+    return [*out, cur] if cur else out
+
+
+def kept_maps(games: Collection[RangeGame]) -> int:
+    units = Counter(g.unit for g in games)
+    return sum(n for n in units.values() if n >= MIN_GAMES)
+
+
+def plan(games: Collection[RangeGame], fixed: Collection[frozenset[str]]) -> TeamRanges:
+    patches = sorted({g.patch for g in games}, key=patch_version)
+    out = TeamRanges(patches)
+    blocks = patch_blocks(games)
+    if not blocks:
+        return out
+    index = {p: i for i, p in enumerate(patches)}
+    seen = {*fixed}
+    bases = [
+        ("range", "", list(games)),
+        *(
+            ("season_range", s, [g for g in games if g.season == s])
+            for s in sorted({g.season for g in games})
+        ),
+        *(
+            ("event_range", e, [g for g in games if g.event == e])
+            for e in sorted({g.event for g in games})
+        ),
+    ]
+    meta = _meta(games, blocks)
+    for kind, base, mine in bases:
+        for i in range(len(blocks)):
+            for j in range(i, len(blocks)):
+                span = {p for b in blocks[i : j + 1] for p in b}
+                got = frozenset(g.game for g in mine if g.patch in span)
+                if not got:
+                    continue
+                inside = [g for g in mine if g.game in got]
+                first, last = (f(g.patch for g in inside) for f in (_oldest, _newest))
+                key = patch_key(first, last, base)
+                is_meta = kind == "range" and (i, j) == meta
+                capped = MAX_SPAN is not None and j - i + 1 > MAX_SPAN
+                if (got in seen or capped or kept_maps(inside) < MIN_GAMES) and not is_meta:
+                    continue
+                seen.add(got)
+                lo, hi = index[blocks[i][0]], index[blocks[j][-1]]
+                out.served[key] = Served(
+                    "meta" if is_meta else kind, base, first, last, lo, hi, got, kept_maps(inside)
+                )
+    _unavailable(out, bases, seen_sets={s.games for s in out.served.values()} | set(fixed))
+    return out
+
+
+def _oldest(found: Iterable[str]) -> str:
+    return min(found, key=patch_version)
+
+
+def _newest(found: Iterable[str]) -> str:
+    return max(found, key=patch_version)
+
+
+# the latest blocks until META_MAPS kept maps: block indexes (first, last), or None
+def _meta(games: Collection[RangeGame], blocks: list[list[str]]) -> tuple[int, int] | None:
+    units = Counter(g.unit for g in games)
+    for i in range(len(blocks) - 1, -1, -1):
+        span = {p for b in blocks[i:] for p in b}
+        if sum(1 for g in games if g.patch in span and units[g.unit] >= MIN_GAMES) >= META_MAPS:
+            return (i, len(blocks) - 1)
+    return None
+
+
+# every range between two patches the base played, not served, with 2+ kept maps
+def _unavailable(
+    out: TeamRanges,
+    bases: list[tuple[str, str, list[RangeGame]]],
+    seen_sets: set[frozenset[str]],
+) -> None:
+    for kind, base, mine in bases:
+        played = sorted({g.patch for g in mine}, key=patch_version)
+        for a, first in enumerate(played):
+            for last in played[a:]:
+                span = [
+                    g
+                    for g in mine
+                    if patch_version(first) <= patch_version(g.patch) <= patch_version(last)
+                ]
+                got = frozenset(g.game for g in span)
+                key = patch_key(first, last, base)
+                if key in out.served or got in seen_sets or kept_maps(span) < MIN_GAMES:
+                    continue
+                seen_sets.add(got)
+                out.unavailable[key] = (kind, kept_maps(span))

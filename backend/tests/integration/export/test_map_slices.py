@@ -21,6 +21,7 @@ from val_scout.dao.engine import connect
 from val_scout.export import build, claims
 from val_scout.export.check import scan
 from val_scout.export.remainder import across_slices, one_game_left
+from val_scout.schemas.enums import OPERATOR_FEATURES
 from val_scout.services import operator, players, rows
 
 if TYPE_CHECKING:
@@ -120,7 +121,7 @@ def test_the_slices_are_stored_per_window_and_map(found: list[dict[str, Any]]) -
     keys = {
         (r["feature"], r["window"], r.get("map", ""))
         for r in found
-        if r["team"] == "tango" and r["feature"] in {"players", "operator"}
+        if r["team"] == "tango" and r["feature"] in {"players", *OPERATOR_FEATURES}
     }
     for feature in ("players", "operator"):
         for window in ("all", "2025", "cup-2025"):
@@ -139,7 +140,7 @@ def test_a_slice_cannot_be_subtracted_from_the_all_maps_answer_to_one_round(
 
 
 def test_no_stored_slice_leaves_one_by_subtraction(found: list[dict[str, Any]]) -> None:
-    for feature in ("players", "operator"):
+    for feature in ("players", *OPERATOR_FEATURES):
         for window in ("all", "2025", "cup-2025"):
             bodies = {m: stored(found, feature, window, m) for m in ("", "lotus", "bind")}
             assert not [r.name for r in across_slices(feature, bodies) if one_game_left(r)]
