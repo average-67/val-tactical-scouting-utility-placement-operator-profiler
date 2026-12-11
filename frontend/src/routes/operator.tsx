@@ -24,19 +24,19 @@ const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 const LAYERED: Weapon[] = ['operator', 'outlaw']
 
 function Operator() {
-  const { team, window, map, side, weapon = 'operator' } = Route.useSearch()
-  const q = useOperator(team, { window, map, weapon })
+  const { team, window, map, side, opponent, weapon = 'operator' } = Route.useSearch()
+  const q = useOperator(team, { window, map, weapon, opponent })
   const o = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead filters={['weapon', 'map', 'side']} />
+      <PageHead filters={['weapon', 'opponent', 'map', 'side']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
-      {o && <Body o={o} team={team} window={window} map={map} side={side} weapon={weapon} />}
+      {o && <Body o={o} team={team} window={window} map={map} side={side} weapon={weapon} opponent={opponent} />}
     </>
   )
 }
 
-function Body({ o, team, window, map, side, weapon }: { o: OperatorOut; team: string; window?: string; map?: string; side?: 'attacker' | 'defender'; weapon: Weapon }) {
+function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut; team: string; window?: string; map?: string; side?: 'attacker' | 'defender'; weapon: Weapon; opponent?: string }) {
   const gun = title(weapon)
   const navigate = useNavigate()
   const players = usePlayers(team, { window, map })
@@ -88,7 +88,7 @@ function Body({ o, team, window, map, side, weapon }: { o: OperatorOut; team: st
         />
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div data-attn="operator-map" className="min-w-0">
-          <Timing team={team} window={window} map={shownMap} side={side} weapon={weapon} mode="map" />
+          <Timing team={team} window={window} map={shownMap} side={side} weapon={weapon} opponent={opponent} mode="map" />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <Block title="Who holds it?" sub="Main holder over the window, from the buy phase of each round">
@@ -116,9 +116,15 @@ function Body({ o, team, window, map, side, weapon }: { o: OperatorOut; team: st
                 ]}
               />
             </div>
+            {!!o.by_agent?.length && (
+              <div className="mt-5 border-t border-border pt-4">
+                <div className="mb-2 text-label text-muted-foreground">On which agent: share of the rounds they held it</div>
+                <BarList refName="none" items={(o.by_agent ?? []).map((a) => ({ key: a.agent, label: title(a.agent), icon: <AgentIcon name={title(a.agent)} size={20} />, rate: a.held }))} />
+              </div>
+            )}
           </Block>
           <div data-attn="operator-timing" className="min-w-0 flex-1 [&>section]:h-full">
-            <Timing team={team} window={window} map={shownMap} side={side} weapon={weapon} mode="timing" />
+            <Timing team={team} window={window} map={shownMap} side={side} weapon={weapon} opponent={opponent} mode="timing" />
           </div>
         </div>
       </div>
@@ -155,8 +161,8 @@ function Body({ o, team, window, map, side, weapon }: { o: OperatorOut; team: st
 }
 
 /** The positions API feeds both visuals: the map with the holder's positions, and the timing bars, so it is called once per map. */
-function Timing({ team, window, map, side, weapon, mode }: { team: string; window?: string; map?: string; side?: 'attacker' | 'defender'; weapon: Weapon; mode: 'map' | 'timing' }) {
-  const q = useOperatorTiming(team, { map: map ?? '', window, weapon }, { query: { enabled: !!map } as never })
+function Timing({ team, window, map, side, weapon, opponent, mode }: { team: string; window?: string; map?: string; side?: 'attacker' | 'defender'; weapon: Weapon; opponent?: string; mode: 'map' | 'timing' }) {
+  const q = useOperatorTiming(team, { map: map ?? '', window, weapon, opponent }, { query: { enabled: !!map } as never })
   const gun = title(weapon)
   // The Odin is set up on a spot rather than pushed forward, so its stance reads as set-up spots.
   const fwd = weapon === 'odin' ? 'set-up spot' : 'forward'

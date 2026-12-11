@@ -37,6 +37,7 @@ const NAV = [
   {
     group: 'Prepare',
     items: [
+      { to: '/counters', label: 'Counters' },
       { to: '/matchup', label: 'Head to head' },
       { to: '/sheet', label: 'Match report' },
     ],
