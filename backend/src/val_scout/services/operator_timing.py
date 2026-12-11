@@ -7,10 +7,9 @@ from sqlalchemy import and_, func, select
 from val_scout.core.evidence import Rate
 from val_scout.core.rules import FORWARD, ROUND_SECONDS
 from val_scout.dao.build_schema import sniper_positions, team_round
-from val_scout.schemas.enums import Stance, Unit
+from val_scout.schemas.enums import Stance, Unit, Weapon
 from val_scout.schemas.operator_timing import OperatorTimingOut, TimingWindow
 from val_scout.services import maps, rows
-from val_scout.services.operator import WEAPON
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Select
@@ -19,7 +18,7 @@ WINDOWS = ((0, 20), (20, 40), (40, 60), (60, ROUND_SECONDS))
 type Key = tuple[str, str, str]  # (team, window, map)
 
 
-def _positions(conn: Connection, *cols: object) -> Select:
+def _positions(conn: Connection, weapon: Weapon, *cols: object) -> Select:
     k, sp, tr = rows.kept(conn), sniper_positions.c, team_round.c
     return (
         select(k.c.team_id, k.c.window, k.c.map, *cols)
@@ -28,20 +27,22 @@ def _positions(conn: Connection, *cols: object) -> Select:
             team_round,
             and_(tr.game_id == sp.game_id, tr.round == sp.round, tr.team_id == sp.team_id),
         )
-        .where(sp.weapon == WEAPON, sp.t <= ROUND_SECONDS)
+        .where(sp.weapon == weapon, sp.t <= ROUND_SECONDS)
     )
 
 
 @cache
-def holder_cells(conn: Connection) -> dict[Key, list[tuple[int, str, int]]]:
+def holder_cells(
+    conn: Connection, weapon: Weapon = Weapon.operator
+) -> dict[Key, list[tuple[int, str, int]]]:
     sp, tr, f = sniper_positions.c, team_round.c, maps.frame_table()
     k = rows.kept(conn)
     at = maps.cell(sp.x, sp.y, f).label("cell")
     n = func.count().label("n")
-    joined = _positions(conn, k.c.map).join(f, f.c.map == k.c.map)
+    joined = _positions(conn, weapon, k.c.map).join(f, f.c.map == k.c.map)
     maps.require_inside(conn, joined, sp.x, sp.y, f)
     query = (
-        _positions(conn, at, tr.side, n)
+        _positions(conn, weapon, at, tr.side, n)
         .join(f, f.c.map == k.c.map)
         .where(sp.x.is_not(None), tr.side.in_(maps.SIDES))
         .group_by(k.c.team_id, k.c.window, k.c.map, at, tr.side)
@@ -70,9 +71,11 @@ def _forward(m: str, conn: Connection, x: float, y: float) -> bool | None:
 
 
 @cache
-def stances(conn: Connection) -> dict[Key, dict[int, tuple[int, int]]]:
+def stances(
+    conn: Connection, weapon: Weapon = Weapon.operator
+) -> dict[Key, dict[int, tuple[int, int]]]:
     sp, tr = sniper_positions.c, team_round.c
-    query = _positions(conn, sp.game_id, sp.round, sp.t, sp.x, sp.y).where(
+    query = _positions(conn, weapon, sp.game_id, sp.round, sp.t, sp.x, sp.y).where(
         tr.side == "defender", sp.t >= 0, sp.x.is_not(None)
     )
     rounds: dict[tuple, bool] = {}
@@ -102,10 +105,19 @@ def _window(i: int, x: int, n: int) -> TimingWindow:
     )
 
 
-def build(conn: Connection, team: str, window: str, map_name: str) -> OperatorTimingOut:
+# Only the Operator and the Outlaw have the 8+ positions a cell needs (marshal: 34 cells in the
+# meta window, odin: 0, and 6 of 590 Odin positions on Icebox are off the minimap, which the 1%
+# guard rightly refuses): the layer of the others is empty and is not read at all.
+LAYERED = frozenset({Weapon.operator, Weapon.outlaw})
+
+
+def build(
+    conn: Connection, team: str, window: str, map_name: str, weapon: Weapon = Weapon.operator
+) -> OperatorTimingOut:
     key = (team, window, map_name)
-    found = stances(conn).get(key, {})
+    found = stances(conn, weapon).get(key, {})
+    cells = holder_cells(conn, weapon).get(key, []) if weapon in LAYERED else []
     return OperatorTimingOut(
         windows=[_window(i, *found.get(i, (0, 0))) for i in range(len(WINDOWS))],
-        layer=maps.layer(map_name, holder_cells(conn).get(key, [])),
+        layer=maps.layer(map_name, cells),
     )

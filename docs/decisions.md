@@ -129,3 +129,9 @@ Measured on the real data (817 series, 1,983 maps; the machine shared with other
 - The claim check read 14,000 stored answers one connection at a time (about 120 s); it reads the features it needs once.
 - The spot search filtered the whole window for every team (own casts, every other team's rounds per agent); per-window indexes by team and by agent give the same counts (`TeamRounds` equals filtering the base, tested on random data).
 - Left as is: the leak scan's walk over every answer and `no_single_games` (privacy code), the pydantic validation in the claim check, and the DuckDB writes.
+
+## 11. Weapons beside the Operator: the Odin layer (2026-12-11)
+
+The Operator answers take a `weapon` (Operator, Outlaw, Marshal, Odin); each non-default weapon is its own stored feature rather than a new answer-key column, so keys, floor, remainders and the leak scan stay as they were and the only change is the feature set `OPERATOR_FEATURES`. Hand-off sources stay Operator-only.
+
+Odin heat layer: skipped, not filtered. Over the meta window the Odin has 0 map cells with 8+ positions, and on Icebox 6 of 590 Odin positions are off the minimap, over `OFF_IMAGE_SHARE` (1%), so `maps.require_inside` raised. The guard is unchanged (it protects against a wrong map transform; dropping points per layer would hide that signal) and the layer is not read for Marshal and Odin (`operator_timing.LAYERED` holds the Operator and Outlaw). An empty layer is the same answer the data gives, without a failing guard. Stance windows are still counted for all four.

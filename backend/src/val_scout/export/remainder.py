@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import one_game
 from val_scout.core.windows import ALL
-from val_scout.schemas.enums import Feature, Stance
+from val_scout.schemas.enums import OPERATOR_FEATURES, Feature, Stance
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.veto import VetoOut
@@ -76,7 +76,7 @@ def inside(feature: str, body: Json) -> list[Relation]:
                 "x",
             ),
         ]
-    if feature == "operator":
+    if feature in OPERATOR_FEATURES:
         rounds = body["hold"]["attacker"]["n"] + body["hold"]["defender"]["n"]
         return [
             Relation("by_buy", rounds, list(body["by_buy"].values())),
@@ -141,7 +141,7 @@ def _settle(relation: Relation) -> bool:
 # agent change with the window). `x` is subtracted too except for habits, whose rate is of the
 # window's own top comp.
 # the features whose answer counts the same cells in every window
-WINDOWED = {Feature.players, Feature.veto, Feature.overview, Feature.operator, Feature.habits}
+WINDOWED = {Feature.players, Feature.veto, Feature.overview, Feature.habits, *OPERATOR_FEATURES}
 ID_FIELDS = ("name", "agent", "map", "buy", "key", "side", "ability", "gone", "then", "action")
 
 
@@ -209,7 +209,7 @@ def window_tree(
 
 # The maps of a window add up to the window: the all-maps answer ("" in `by_map`) over the answer
 # on each map, cell by cell. Only the features answered per map have these.
-SLICED = {Feature.players, Feature.operator}
+SLICED = {Feature.players, *OPERATOR_FEATURES}
 
 
 def across_slices(feature: str, by_map: dict[str, Json]) -> list[Relation]:

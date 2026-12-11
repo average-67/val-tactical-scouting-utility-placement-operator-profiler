@@ -32,7 +32,7 @@ from val_scout.export.remainder import (
     settle_cells,
     window_tree,
 )
-from val_scout.schemas.enums import Feature
+from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.schemas.matchup import CountersOut
 from val_scout.services import (
     habits,
@@ -214,6 +214,15 @@ def _features(
     return out
 
 
+def _weapon_models(
+    conn: Connection, tid: str, window: str, m: str | None
+) -> list[tuple[Feature, BaseModel | None]]:
+    return [
+        (weapon_feature(Feature.operator, w), operator.build(conn, tid, window, m, w))
+        for w in Weapon
+    ]
+
+
 def _windows_of_teams(
     conn: Connection, groups: dict, suppressed: list[dict[str, object]]
 ) -> list[dict[str, object]]:
@@ -226,7 +235,7 @@ def _windows_of_teams(
                 (Feature.players, players.build(conn, tid, window)),
                 (Feature.veto, veto.build(conn, tid, window)),
                 (Feature.overview, overview.build(conn, tid, window)),
-                (Feature.operator, operator.build(conn, tid, window)),
+                *_weapon_models(conn, tid, window, None),
             ):
                 out.append(answers.row(feature, _dump(model), team=team, window=window))
                 # a veto over one vetoed series is left out by the floor; over none, no data
@@ -239,7 +248,7 @@ def _windows_of_teams(
             for m in kept_maps:
                 for feature, model in (
                     (Feature.players, players.build(conn, tid, window, m)),
-                    (Feature.operator, operator.build(conn, tid, window, m)),
+                    *_weapon_models(conn, tid, window, m),
                 ):
                     out.append(answers.row(feature, _dump(model), team=team, window=window, map=m))
             found = {m: habits.build(conn, tid, window, m or None) for m in ("", *kept_maps)}
@@ -295,7 +304,13 @@ def map_rows(
         for _, team in here:
             tid = ids[team]
             for feature, model in (
-                (Feature.operator_timing, operator_timing.build(conn, tid, window, m)),
+                *(
+                    (
+                        weapon_feature(Feature.operator_timing, w),
+                        operator_timing.build(conn, tid, window, m, w),
+                    )
+                    for w in Weapon
+                ),
                 (Feature.maps_utility, maps.build(conn, tid, window, m)),
                 (Feature.spots, spots.build(conn, tid, window, m)),
             ):

@@ -79,6 +79,19 @@ def test_an_operator_answer_against_its_buys() -> None:
     ]
 
 
+def test_every_weapon_answer_has_the_operator_relations() -> None:
+    side = {"attacker": rate(10, unit="rounds"), "defender": rate(10, unit="rounds")}
+    body = {
+        "hold": side,
+        "by_buy": {"full": rate(8), "half": rate(11)},
+        "by_map": [{"hold": rate(20)}],
+        "won_with": rate(12),
+        "won_without": rate(8),
+    }
+    for weapon in ("operator_outlaw", "operator_marshal", "operator_odin"):
+        assert [r.name for r in inside(weapon, body)] == ["by_buy", "by_map", "won"]
+
+
 def test_a_season_against_its_events_and_all_against_its_seasons() -> None:
     def games(**by_window: int) -> list[Any]:
         return [{"team": "t", "window": w, "games": g} for w, g in by_window.items()]

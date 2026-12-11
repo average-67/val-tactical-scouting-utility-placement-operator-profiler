@@ -307,6 +307,7 @@ SPOT_SUB = {"spots": [{"players": ["sub"], "maps": M}], "abilities": []}
     [
         ("operator", {"main_holder": "known"}, []),
         ("operator", {"main_holder": "sub"}, ["one_game_player"]),
+        ("operator_odin", {"main_holder": "sub"}, ["one_game_player"]),
         (
             "spots",
             {"spots": [{"players": ["known"], "maps": M}], "abilities": [{"top_player": None}]},
