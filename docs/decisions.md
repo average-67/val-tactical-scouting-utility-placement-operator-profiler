@@ -101,6 +101,18 @@ Accepted 2026-12-10. Every other route returns values and the client words them;
 - Rolled-back games: a `series-!started-game` event drops the game's rounds, kills, plants and loadouts, and `check:rolled_back` counts it (`reverted:series-!started-game` counts the reversal events).
 - Counts on the 2025-26 feeds: 2 multi-session series and 3 rolled-back games dropped.
 
+## 9. The veto plan held out in time
+
+Added 2026-12-11. `val-scout evaluate` forecasts every series with recorded veto steps from the two teams' earlier series only and scores the plan of `GET /api/teams/{team}/veto/plan` (`export/veto_holdout.py`, the same `veto.summarise` and `veto_plan.compose` the app uses) against the maps banned, picked and left. Tables with x/n and 95% intervals over whole series: [evaluation.md](evaluation.md).
+
+- Data: veto steps exist for 90 of 817 series, all from VCT Americas 2025 stages 1 and 2 and Masters Toronto (March to August 2025), 21 teams. Every team's all-history window is therefore also its season, and the two rows of the window table match. A team needs 2 earlier vetoed series for any answer; the plan names no map for 78 of 175 ban steps, 94 of 178 pick steps and 40 of 86 decider steps.
+- Split: forward in time, no refit. The meta window is cut as of the series (the team's latest patches until 5 earlier kept maps), without the export's privacy widening, which does not change a forecast. One orientation per series: the team with the lower ID is the plan's team.
+- Baseline: the league's most common first ban, pick or decider over all earlier series, skipping a map already named earlier in the order; the all-history window of the team is the second baseline.
+- Result (2026-12-11, intervals in evaluation.md): first bans in the meta window (verdict `habit`) hit 47/96 steps against the league's 10/96, +38.5 points [+27.1, +49.5]. Against the team's all-history first bans on the same steps the meta window gains +10.3 points [+3.2, +17.5] (47/97 against 37/97): the meta window helps for bans. Picks (`history`) hit 24/84 against the league's 13/84, +13.1 points [+1.2, +25.3], but the meta window over all history is +3.6 points \[-2.5, +9.8\]: no difference shown. Deciders (`history`) hit 12/46 against 5/46, +15.2 points [+4.3, +28.3]; the meta window over all history is +10.9 points [0.0, +21.7], at the edge.
+- What this does not settle: `habit` and `history` cannot be compared as verdict groups, because the meta window exists for nearly every team with a veto (1 `history` ban series in the scored data); the window table does it on the same steps instead. Each interval rests on 46 to 67 series; no interval is shown under 10 series. The recorded vetoes cover one season, so nothing here tests a change of season.
+- The app reads the opponent's veto under the same window key as the team's. In the current app database the meta keys of the veto answers are shared by 12 teams (`patches-11.00-11.00`) and 4 (`patches-10.10-10.10`); an opponent on another span has no stored veto in that key and the plan then names only the team's steps (`no_data` for the opponent). Not changed here.
+- Not done: a top-k or whole-set measure (a team bans 2 maps and picks 1 per series; the sets would repeat the first-ban result on fewer steps).
+
 ## Interval, multiple-claim and shrinkage checks (2026-12-11)
 
 - Intervals: the repeat tests in `docs/evaluation.md` already carry a seeded 95% bootstrap interval that resamples whole teams (a team's maps are one cluster, wider than a series resample); nothing in the evaluation is a per-game hit rate, so no series bootstrap was added.

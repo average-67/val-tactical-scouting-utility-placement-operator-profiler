@@ -1,10 +1,9 @@
 # The repeat tests behind the habit notes (docs/evaluation.md): each team's kept maps in date order,
 # the first half earlier and the rest later; 95% intervals from a bootstrap over teams.
 
-import random
 import statistics
 from collections import Counter, defaultdict
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, select
 
@@ -12,34 +11,33 @@ from val_scout.core.order import ranked
 from val_scout.core.rules import HABIT_GAMES, HABIT_SHARE, HISTORY_ONLY, SETUP_T, STANDARD_SHARE
 from val_scout.core.windows import ALL
 from val_scout.dao.build_schema import comps, series_team, vetoes
+from val_scout.export.bootstrap import DRAWS, SEED, Found, resampled, share_gain
 from val_scout.export.pool import per_map
-from val_scout.schemas.enums import HabitKey, HabitTest, Side, VetoAction
-from val_scout.schemas.reference import Evaluation, HabitNote, RepeatNote
+from val_scout.export.veto_holdout import holdout
+from val_scout.schemas.enums import HabitKey, HabitTest, Side, VetoAction, VetoWindow
+from val_scout.schemas.reference import (
+    Evaluation,
+    HabitNote,
+    RepeatNote,
+    VetoHoldoutNote,
+    VetoScoreNote,
+    VetoWindowNote,
+)
 from val_scout.services import habits, rows, spots
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Hashable, Iterable, Mapping
     from datetime import datetime
 
     from sqlalchemy import Connection
 
-EVALUATION_VERSION = 1  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 2  # part of the cache file name in jobs.py
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 PRIOR = 30  # rounds: a team's earlier rate is shrunk towards the league's before it forecasts
-DRAWS = 1000
-SEED = 2026
 
 type Half = tuple[int, int]  # x, n
 type Shares = tuple[int, int, int, int]  # team x, n; baseline x, n
 SIDES = (Side.attacker, Side.defender)
-
-
-class Found(NamedTuple):
-    value: float | None
-    low: float | None
-    high: float | None
-    teams: frozenset
-    baseline: float | None = None
 
 
 def later_games(found: Iterable[tuple[str, str, datetime]]) -> set[tuple[str, str]]:
@@ -51,26 +49,6 @@ def later_games(found: Iterable[tuple[str, str, datetime]]) -> set[tuple[str, st
         games.sort()
         out.update((team, game) for _, game in games[len(games) // 2 :])
     return out
-
-
-def _round(value: float | None) -> float | None:
-    return None if value is None else round(value, 3)
-
-
-def _found[K: str, T](
-    items: Mapping[K, T], stat: Callable[[list[T]], float | None], baseline: float | None = None
-) -> Found:
-    found = [items[k] for k in sorted(items)]  # the draws must not follow the query order
-    value = stat(found) if found else None
-    low = high = None
-    if value is not None:
-        rng = random.Random(SEED)  # noqa: S311 - a seeded resample, not a secret
-        draws = [stat(rng.choices(found, k=len(found))) for _ in range(DRAWS)]
-        kept = [d for d in draws if d is not None]
-        if len(kept) > 1:
-            cuts = statistics.quantiles(kept, n=40)
-            low, high = cuts[0], cuts[-1]
-    return Found(_round(value), _round(low), _round(high), frozenset(items), _round(baseline))
 
 
 def _spearman(pairs: list[tuple[float, float]]) -> float | None:
@@ -88,7 +66,7 @@ def correlation[K: str](halves: Mapping[K, tuple[Half, Half]], least: int = LEAS
         for team, ((xa, na), (xb, nb)) in halves.items()
         if na >= least and nb >= least
     }
-    return _found(pairs, _spearman)
+    return resampled(pairs, _spearman)
 
 
 def _brier(p: float, x: int, n: int) -> float:
@@ -119,18 +97,7 @@ def brier_skill[K: str, C: Hashable](
     def skill(pairs: list[tuple[float, float]]) -> float:
         return 1 - sum(o for o, _ in pairs) / sum(b for _, b in pairs)
 
-    return _found(scores, skill)
-
-
-def share_gain[K: str](teams: Mapping[K, Sequence[int]]) -> Found:
-    found = {t: s for t, s in teams.items() if s[1] and s[3]}
-
-    def gain(shares: list[Sequence[int]]) -> float:
-        x, n, baseline_x, baseline_n = (sum(s[i] for s in shares) for i in range(4))
-        return x / n - baseline_x / baseline_n
-
-    bx, bn = sum(s[2] for s in found.values()), sum(s[3] for s in found.values())
-    return _found(found, gain, bx / bn if bn else None)
+    return resampled(scores, skill)
 
 
 def _halves(found: Iterable[tuple], later: set[tuple[str, str]]) -> dict:
@@ -335,6 +302,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
         spots_own=_note(share_gain(own), HabitTest.share_gain, games),
         spots_standard=_note(share_gain(standard), HabitTest.share_gain, games),
         first_ban=_note(share_gain(bans), HabitTest.share_gain, series_games),
+        veto_holdout=holdout(conn),
     )
 
 
@@ -364,6 +332,91 @@ INTRO = " ".join(
 )
 
 
+VETO_INTRO = " ".join(
+    [
+        "Every series with recorded veto steps is forecast by the veto plan",
+        "(`GET /api/teams/{team}/veto/plan`) from the two teams' earlier series only; the team",
+        "with the lower ID is the plan's team. A ban is a team's first ban, a pick hits when the",
+        "team picked that map, and a step with no map named is `too_few` and counts as a miss.",
+        "n is steps (two teams per series, the decider once), x the hits. Each team is read in",
+        "its own window; a team with fewer than 2 earlier series has no step at all, counted as",
+        "`too_few` here. A group of one series is not shown. The league baseline",
+        "names the most common map of every earlier series (first bans, picks, deciders; a map",
+        "already named earlier in the order is skipped) on the same steps.",
+        f"The interval is 95%, from {DRAWS} bootstrap draws over whole series (seed {SEED}).",
+        "Beats league: yes when the interval of the gain is above 0, worse when below, otherwise",
+        "no difference shown; no interval under 10 series. The first table is the plan as a coach",
+        "sees it: the meta window when the team has 5 earlier maps (verdict habit, first bans",
+        "only), else the season (history). The second table gives the same steps to each window,",
+        "on the steps where the meta window named a map; a window with no map counts as a miss.",
+        "Over all: the window's hits minus the all-history window's on the same steps.",
+    ]
+)
+
+
+def _hits(n: VetoScoreNote) -> str:
+    return f"{n.hits}/{n.steps}"
+
+
+def _interval(low: float | None, high: float | None, shown: Callable[[float | None], str]) -> str:
+    return "-" if low is None else f"{shown(low)} to {shown(high)}"
+
+
+def _beats(n: VetoScoreNote) -> str:
+    if n.gain_low is None or n.gain_high is None:
+        return "-"
+    if n.gain_low > 0:
+        return "yes"
+    return "worse" if n.gain_high < 0 else "no difference shown"
+
+
+def _over_all(n: VetoScoreNote) -> str:
+    if not isinstance(n, VetoWindowNote) or n.over_all is None or n.window != VetoWindow.meta:
+        return "-"
+    return f"{_number(n.over_all)} ({_interval(n.over_all_low, n.over_all_high, _number)})"
+
+
+def _veto_table(head: str, rows_: list[tuple[str, VetoScoreNote]], label: str) -> list[str]:
+    heading = (
+        f"| Step | {label} | Series | Hits | 95% interval | League hits | Gain | 95% interval |"
+    )
+    out = [
+        heading + " Beats league | Over all |",
+        "| -- | -- | -: | -: | -- | -: | -: | -- | -- | -- |",
+    ]
+    for key, n in rows_:
+        rate = _interval(n.low, n.high, _share)
+        gain = _interval(n.gain_low, n.gain_high, _number)
+        out.append(
+            f"| {n.step.value} | {key} | {n.series} | {_hits(n)} | {rate} | "
+            f"{n.league_hits}/{n.steps} | {_number(n.gain)} | {gain} | {_beats(n)} | "
+            f"{_over_all(n)} |"
+        )
+    return [head, "", *out, ""]
+
+
+def _veto_markdown(held: VetoHoldoutNote) -> list[str]:
+    return [
+        "",
+        "## Veto plan held out in time",
+        "",
+        VETO_INTRO,
+        "",
+        f"Series with recorded veto steps: {held.vetoed_series}; scored: {held.scored_series}.",
+        "",
+        *_veto_table(
+            "### The plan by verdict",
+            [(n.verdict.value, n) for n in held.by_verdict],
+            "Verdict",
+        ),
+        *_veto_table(
+            "### One window at a time",
+            [(n.window.value, n) for n in held.by_window],
+            "Window",
+        ),
+    ]
+
+
 def to_markdown(evaluation: Evaluation) -> str:
     entries: list[tuple[str, str, str, RepeatNote]] = [
         (n.key.value, n.side or "-", "repeats" if n.repeats else "history only", n)
@@ -388,4 +441,5 @@ def to_markdown(evaluation: Evaluation) -> str:
             f"| {name} | {side} | {label} | {n.test.value} | {n.teams} | {n.maps} | "
             f"{_number(n.value)} | {interval} | {_share(n.baseline)} |"
         )
-    return "\n".join(out) + "\n"
+    out += _veto_markdown(evaluation.veto_holdout)
+    return "\n".join(out).rstrip("\n") + "\n"
