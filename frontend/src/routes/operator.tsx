@@ -23,7 +23,7 @@ const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
 function Operator() {
   const { team, window, map, side } = Route.useSearch()
-  const q = useOperator(team, { window })
+  const q = useOperator(team, { window, map })
   const o = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
@@ -36,7 +36,7 @@ function Operator() {
 
 function Body({ o, team, window, map, side }: { o: OperatorOut; team: string; window?: string; map?: string; side?: 'attacker' | 'defender' }) {
   const navigate = useNavigate()
-  const players = usePlayers(team, { window })
+  const players = usePlayers(team, { window, map })
   const holder = players.data?.status === 200 ? players.data.data.players.find((p) => p.name === o.main_holder) : undefined
   const holderAgent = holder?.agents[0]
   const byMap = [...o.by_map].sort((a, b) => b.hold.x - a.hold.x)

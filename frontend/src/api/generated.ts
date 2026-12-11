@@ -900,6 +900,8 @@ export type MatchupParams = {
 export type OperatorParams = {
   /** One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
+  /** Map name from /api/maps; unset for all maps. Unknown: 404. */
+  map?: string | null;
 };
 
 export type OperatorTimingParams = {
@@ -917,6 +919,8 @@ export type OverviewParams = {
 export type PlayersParams = {
   /** One window: all, a season year (2025), a patch range or an event slug, from `windows` in /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
+  /** Map name from /api/maps; unset for all maps. Unknown: 404. */
+  map?: string | null;
 };
 
 export type SheetParams = {
@@ -2554,7 +2558,7 @@ export const getOperatorUrl = (team: string,
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window.
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone.
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export const operator = async (team: string,
@@ -2614,7 +2618,7 @@ export type OperatorQueryError = ErrorOut
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window.
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone.
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError = ErrorOut>(
@@ -2631,7 +2635,7 @@ export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window.
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone.
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError = ErrorOut>(
@@ -2648,7 +2652,7 @@ export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window.
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone.
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError = ErrorOut>(
@@ -2659,7 +2663,7 @@ export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window.
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone.
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError = ErrorOut>(
@@ -3094,7 +3098,7 @@ export const getPlayersUrl = (team: string,
 /**
  * Decision: which players' comfort agents to expect on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps.
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps. With a map: the players and their agent pool on that map alone.
  * @summary Show a team's players and agent pools
  */
 export const players = async (team: string,
@@ -3154,7 +3158,7 @@ export type PlayersQueryError = ErrorOut
 /**
  * Decision: which players' comfort agents to expect on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps.
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps. With a map: the players and their agent pool on that map alone.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -3171,7 +3175,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort agents to expect on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps.
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps. With a map: the players and their agent pool on that map alone.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -3188,7 +3192,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort agents to expect on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps.
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps. With a map: the players and their agent pool on that map alone.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -3199,7 +3203,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort agents to expect on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps.
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps. With a map: the players and their agent pool on that map alone.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(

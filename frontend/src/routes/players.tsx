@@ -17,16 +17,16 @@ export const Route = createFileRoute('/players')({ component: Players })
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
 function Players() {
-  const { team, window, player: playerParam, agent: agentParam } = Route.useSearch()
+  const { team, window, map, player: playerParam, agent: agentParam } = Route.useSearch()
   const [player, agent] = [csv(playerParam), csv(agentParam)]
-  const q = usePlayers(team, { window })
+  const q = usePlayers(team, { window, map })
   const raw = q.data?.status === 200 ? q.data.data : undefined
   // Player and agent filters narrow the rows already loaded; the API has no parameter for them.
   const norm = (a: string) => a.toLowerCase().replace(/[^a-z]/g, '')
   const p = raw && { players: raw.players.filter((pl) => !player.length || player.includes(pl.name)).map((pl) => ({ ...pl, agents: pl.agents.filter((a) => !agent.length || agent.some((x) => norm(a.agent) === norm(x))) })) }
   return (
     <>
-      <PageHead games={raw?.players[0]?.maps.n} filters={['player', 'agent']} />
+      <PageHead games={raw?.players[0]?.maps.n} filters={['map', 'player', 'agent']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
       {p && <Body p={p} />}
     </>
