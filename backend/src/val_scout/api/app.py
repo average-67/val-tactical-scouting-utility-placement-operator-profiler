@@ -172,7 +172,6 @@ def _cors(app: FastAPI, origins: tuple[str, ...]) -> None:
     )
 
 
-# the app database is opened when the app is created
 def create_app(settings: Settings) -> FastAPI:
     engine = connect(settings.app_db, read_only=True)
     catalog = Catalog(engine)
