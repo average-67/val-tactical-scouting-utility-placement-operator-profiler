@@ -297,6 +297,7 @@ body::before {
   .icon-pop { animation: pop 360ms steps(5) both; }
   .row-live { transition: background-color 120ms, box-shadow 120ms; }
   .row-live:hover { background: var(--accent-tint); box-shadow: inset 2px 0 0 var(--brand); }
+  .featured-active { border-color: var(--brand); background: var(--accent-tint); }
   .nav-active { color: var(--foreground); background: var(--accent-tint); box-shadow: inset 2px 0 0 var(--brand); }
   .game-stripe { height: 2px; background: linear-gradient(90deg, var(--brand), var(--brand-2), var(--brand-3), var(--brand)); background-size: 200% 100%; animation: sweep 6s linear infinite; }
   .panel-live { position: relative; transition: transform 160ms steps(3), box-shadow 160ms; }

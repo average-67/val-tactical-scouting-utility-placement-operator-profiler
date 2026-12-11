@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
-import { ChevronsUpDown } from 'lucide-react'
+import { ChevronsUpDown, Crosshair, Sparkles } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useFilterValues, useHealth, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
@@ -12,25 +12,26 @@ import { PixelStar, ThemeToggle } from './theme-toggle'
 
 const APP = { name: 'Tactical scout', logo: 'val', credit: 'Agent, ability, weapon, map and role images: VALORANT Public Content Catalog, Riot Games.' }
 
-/** Side navigation, grouped the way a coach preps: scout the team, then prepare the series. */
+/** Side navigation, the same in both apps: the category's headline tools first, then report, compare and about. */
+const FEATURED = [
+  { to: '/operator', label: 'Operator', sub: 'Sniper profiler', icon: Crosshair },
+  { to: '/maps/utility', label: 'Utility', sub: 'Placement and abilities', icon: Sparkles },
+] as const
 const NAV = [
   {
-    group: 'Scout',
+    group: 'Report',
     items: [
-      { to: '/report', label: 'Report' },
       { to: '/overview', label: 'Overview' },
-      { to: '/veto', label: 'Veto' },
-      { to: '/habits', label: 'Habits' },
       { to: '/players', label: 'Players' },
-      { to: '/operator', label: 'Operator' },
-      { to: '/maps/utility', label: 'Utility' },
+      { to: '/habits', label: 'Habits' },
+      { to: '/veto', label: 'Veto' },
       { to: '/spots', label: 'Spots' },
     ],
   },
   {
-    group: 'Prepare',
+    group: 'Compare',
     items: [
-      { to: '/matchup', label: 'Matchup' },
+      { to: '/matchup', label: 'Comparison' },
       { to: '/sheet', label: 'Brief' },
     ],
   },
@@ -42,7 +43,7 @@ const NAV = [
     ],
   },
 ] as const
-const TABS: readonly { to: string; label: string }[] = NAV.flatMap((g) => [...g.items])
+const TABS: readonly { to: string; label: string }[] = [...FEATURED, ...NAV.flatMap((g) => [...g.items])]
 
 function Brand() {
   const search = useSearch({ from: '__root__' })
@@ -113,6 +114,23 @@ function NavLinks({ row }: { row?: boolean }) {
   let n = 0
   return (
     <nav className={row ? 'flex gap-1 overflow-x-auto whitespace-nowrap' : 'space-y-4'}>
+      <div className={row ? 'contents' : 'space-y-1.5'}>
+        {FEATURED.map((t) => (
+          <Link
+            key={t.to}
+            to={t.to}
+            search={search}
+            className={row ? 'flex items-center gap-1.5 rounded-md px-2 py-1.5 font-medium text-foreground' : 'featured flex items-center gap-3 rounded-lg border border-border px-3 py-2.5 transition-colors hover:border-brand'}
+            activeProps={{ className: 'featured-active' }}
+          >
+            <t.icon className="size-4 shrink-0 text-brand" />
+            <span className="min-w-0">
+              <span className="block font-semibold text-foreground">{t.label}</span>
+              {!row && <span className="block truncate text-caption text-faint">{t.sub}</span>}
+            </span>
+          </Link>
+        ))}
+      </div>
       {NAV.map((g) => (
         <div key={g.group} className={row ? 'contents' : ''}>
           {!row && <div className="mb-1 px-2 text-caption font-medium tracking-wide text-faint uppercase">{g.group}</div>}
