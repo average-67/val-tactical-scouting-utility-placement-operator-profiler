@@ -48,8 +48,17 @@ def test_an_overview_against_its_buys() -> None:
         "rounds": 9,
         "economy": [{"won": rate(n, unit="rounds")} for n in (4, 0, 4)],
     }
-    relation = inside("overview", body)[-1]
+    relation = {r.name: r for r in inside("overview", body)}["economy_won"]
     assert (relation.name, one_game_left(relation)) == ("economy", True)
+
+
+# the wins left by the buys are one round's result when the hidden buy was one round
+def test_an_overview_against_the_wins_of_its_buys() -> None:
+    maps = [{"rounds": rate(9, x=5, unit="rounds")}]
+    economy = [{"won": rate(n, x=x, unit="rounds")} for n, x in ((4, 2), (0, 0), (5, 2))]
+    body = {"maps_played": 1, "rounds": 9, "maps": maps, "economy": economy}
+    relation = {r.name: r for r in inside("overview", body)}["economy_won"]
+    assert (relation.left, one_game_left(relation)) == (1, True)
 
 
 def test_an_operator_answer_against_its_buys() -> None:

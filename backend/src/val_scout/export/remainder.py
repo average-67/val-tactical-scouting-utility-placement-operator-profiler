@@ -68,6 +68,13 @@ def inside(feature: str, body: Json) -> list[Relation]:
             Relation("maps", body["maps_played"], [m["maps"] for m in found]),
             Relation("rounds", body["rounds"], [m["rounds"] for m in found]),
             Relation("economy", body["rounds"], [e["won"] for e in body["economy"]]),
+            # the wins a hidden buy leaves are its round's result
+            Relation(
+                "economy_won",
+                sum(m["rounds"]["x"] for m in found),
+                [e["won"] for e in body["economy"]],
+                "x",
+            ),
         ]
     if feature == "operator":
         rounds = body["hold"]["attacker"]["n"] + body["hold"]["defender"]["n"]
