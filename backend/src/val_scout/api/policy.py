@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from val_scout.core.errors import InvalidInput, NotFound
+from val_scout.core.last import last_count
 from val_scout.schemas.enums import ErrorCode
 
 if TYPE_CHECKING:
@@ -57,6 +58,8 @@ class RequestPolicy:
             self.team(opponent)
         keys = [w.key for w in self.catalog.windows(team)]
         chosen = window or self._default(team, keys, opponent, meta=meta)
+        if opponent is not None and last_count(chosen) is not None:
+            raise NotFound(ErrorCode.window_not_found, window=chosen)
         if chosen not in keys:
             raise NotFound(ErrorCode.window_not_found, window=chosen)
         if self.catalog.games(team, chosen) == 0:
