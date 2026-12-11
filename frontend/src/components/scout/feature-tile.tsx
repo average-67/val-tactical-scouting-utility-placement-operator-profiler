@@ -6,7 +6,7 @@ import { useReveal } from './reveal'
 
 /** The start page's bento grid: one column on phones, two from 768, three from 1280. */
 export function TileGrid({ children }: { children: ReactNode }) {
-  return <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{children}</div>
+  return <div className="mt-6 grid auto-rows-min items-start gap-4 md:grid-cols-2 xl:grid-cols-3">{children}</div>
 }
 
 /** One feature as a live tile: its name, what it does in a line, a small preview, and the whole tile links to the page with the team and window kept. */
@@ -25,7 +25,7 @@ export function FeatureTile({ to, name, line, wide, children }: { to: ComponentP
         <ArrowUpRight aria-hidden className="size-4 shrink-0 text-faint transition-colors group-hover:text-brand" />
       </div>
       <p className="mt-0.5 text-label text-faint">{line}</p>
-      <div className="mt-4 flex min-w-0 flex-1 flex-col justify-end gap-3">{children}</div>
+      <div className="mt-4 flex min-w-0 flex-col gap-3">{children}</div>
     </Link>
   )
 }
