@@ -35,7 +35,7 @@ def round_at(starts: list[float], at: float) -> int | None:
     return None if i < 0 else i
 
 
-# Sources are inferred from round-start and buy-end state; mid-round pickups are not seen.
+# Sources are inferred from round-start and buy-end state; pickups are counted in services/operator.
 def operator_sources(loadouts: list[dict], start: dict[tuple[str, int, str], tuple]) -> None:
     teams: dict[tuple[str, int, str], list[dict]] = {}
     for lo in loadouts:

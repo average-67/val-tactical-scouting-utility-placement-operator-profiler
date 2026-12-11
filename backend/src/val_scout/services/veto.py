@@ -8,6 +8,7 @@ from sqlalchemy import and_, select
 
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import keep_group
+from val_scout.core.stats import shrink_mean
 from val_scout.dao.build_schema import series_team, vetoes
 from val_scout.schemas.enums import Unit, VetoAction
 from val_scout.schemas.veto import VetoFollow, VetoMap, VetoOut, VetoUsual
@@ -16,6 +17,7 @@ from val_scout.services import rows
 if TYPE_CHECKING:
     from sqlalchemy import Connection
 
+FOLLOW_PRIOR = 4  # series: weight of the team's overall pick share when ranking the rules
 FOLLOWS = 5  # 'once X is out, they pick Y' rules listed
 # (team ID or None, action, map) per step, in veto order
 type Steps = list[tuple[str | None, str, str]]
@@ -90,7 +92,12 @@ def follows(team: str, vetoed: list[Steps], least: int = 2, base: int = 4) -> li
         for (g, p), k in pair_n.items()
         if k >= least and gone_n[g] >= base and k / gone_n[g] > picks[p] / picked_n
     ]
-    return sorted(found, key=lambda f: (-f.rate.x / f.rate.n, -f.rate.n, f.gone, f.then))[:FOLLOWS]
+
+    # a small series count is shrunk towards the team's overall share of that pick before ranking
+    def shrunk(f: VetoFollow) -> float:
+        return shrink_mean(f.rate.x / f.rate.n, f.rate.n, picks[f.then] / picked_n, FOLLOW_PRIOR)
+
+    return sorted(found, key=lambda f: (-shrunk(f), -f.rate.n, f.gone, f.then))[:FOLLOWS]
 
 
 def usual(shown: list[VetoMap], least: int = 2) -> list[VetoUsual]:
