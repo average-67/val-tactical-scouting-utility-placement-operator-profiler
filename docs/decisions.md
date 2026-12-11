@@ -118,3 +118,14 @@ Added 2026-12-11. `val-scout evaluate` forecasts every series with recorded veto
 - Intervals: the repeat tests in `docs/evaluation.md` already carry a seeded 95% bootstrap interval that resamples whole teams (a team's maps are one cluster, wider than a series resample); nothing in the evaluation is a per-game hit rate, so no series bootstrap was added.
 - Multiple claims: no endpoint states p-value verdicts. Verdicts are fixed rules on x/n (`habit`, `history`, `too_few`, the spot `habit` rule), so Benjamini-Hochberg has nothing to adjust here and was not added.
 - Shrinkage: the repeat test already shrinks a team's rate towards the league's (`PRIOR`). The one ranking on raw small-n rates, the veto `after` rules, now ranks by the rate shrunk towards the team's overall share of the picked map; the shown x/n is unchanged.
+
+## 10. Pipeline speed: same output, less waiting (2026-12-11)
+
+Measured on the real data (817 series, 1,983 maps; the machine shared with other jobs, so wall times move with the load; CPU is the cgroup's user seconds). Every step below was checked by comparing the build database, the app database, `docs/evaluation.md` and the ingest report with the ones of the previous code (`same_db.py`: SAME; `cmp`: equal), so no `EXPORT_VERSION` bump.
+
+- Ingest was parse-bound: most of a feed's time is `json.loads`, and most of the bytes belong to events the reader never keeps whose state is replaced by the next full state before anybody reads it. A line that names none of the kept events now waits as text in `StateTracker` (counted by its full and partial flags, only when the line is plain compact JSON; any other line is parsed) and is merged only if the state is read first. Partial states that arrive as parsed events wait the same way. Single-process CPU over every tenth series: 342 s to 193 s. The biggest feeds start first.
+- The export was one process (99% CPU) while a machine of 12 cores waited. A map's features, counters and near casts need nothing from another map, so `export/pool.py` runs them in workers (a map's windows cut into runs of equal work), and the main process builds the team answers meanwhile. The leak scan runs in another process while the claims are counted. Results are put back in map order, so the rows are those of one process (`--workers 1`, tested equal).
+- The repeat test of the spots is the same shape and runs per map the same way (`evaluate --workers`).
+- The claim check read 14,000 stored answers one connection at a time (about 120 s); it reads the features it needs once.
+- The spot search filtered the whole window for every team (own casts, every other team's rounds per agent); per-window indexes by team and by agent give the same counts (`TeamRounds` equals filtering the base, tested on random data).
+- Left as is: the leak scan's walk over every answer and `no_single_games` (privacy code), the pydantic validation in the claim check, and the DuckDB writes.
