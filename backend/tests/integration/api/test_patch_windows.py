@@ -18,11 +18,18 @@ RANGES = {
     "2026~patches-1.0-1.1": 3,
     "cup-2026~patches-1.0-1.1": 2,
 }
+LAST_WINDOWS = {"last-5": 5, "last-10": 10, "last-20": 20}
 
 
 @pytest.fixture
 def policy(tmp_path: Path) -> RequestPolicy:
     games = GAMES | {"alpha": GAMES["alpha"] | RANGES}
+    return RequestPolicy(catalog_of(tmp_path / "app.duckdb", games))
+
+
+@pytest.fixture
+def last_policy(tmp_path: Path) -> RequestPolicy:
+    games = GAMES | {"alpha": GAMES["alpha"] | LAST_WINDOWS}
     return RequestPolicy(catalog_of(tmp_path / "app.duckdb", games))
 
 
@@ -72,9 +79,30 @@ def test_every_listed_window_is_served_by_a_route(app_db: Path) -> None:
     assert nope.json()["code"] == "window_not_found"
 
 
-def test_a_served_last_window_is_a_window_and_an_unserved_one_is_not(tmp_path: Path) -> None:
-    games = GAMES | {"alpha": GAMES["alpha"] | {"last-5": 5}}
-    policy = RequestPolicy(catalog_of(tmp_path / "app.duckdb", games))
-    assert policy.filters("alpha", "last-5", None).window == "last-5"
+@pytest.mark.parametrize("key", LAST_WINDOWS)
+def test_filters_rejects_last_window_for_opponent(last_policy: RequestPolicy, key: str) -> None:
+    with pytest.raises(NotFound) as e:
+        last_policy.filters("alpha", key, "beta")
+    assert (e.value.code, e.value.params) == (ErrorCode.window_not_found, {"window": key})
+
+
+@pytest.mark.parametrize("key", LAST_WINDOWS)
+def test_matchup_rejects_last_window(last_policy: RequestPolicy, key: str) -> None:
+    with pytest.raises(NotFound) as e:
+        last_policy.matchup("alpha", "beta", key)
+    assert (e.value.code, e.value.params) == (ErrorCode.window_not_found, {"window": key})
+
+
+@pytest.mark.parametrize("key", LAST_WINDOWS)
+def test_veto_pair_rejects_last_window(last_policy: RequestPolicy, key: str) -> None:
+    with pytest.raises(NotFound) as e:
+        last_policy.veto_pair("alpha", "beta", key)
+    assert (e.value.code, e.value.params) == (ErrorCode.window_not_found, {"window": key})
+
+
+def test_a_served_last_window_is_a_window_and_an_unserved_one_is_not(
+    last_policy: RequestPolicy,
+) -> None:
+    assert last_policy.filters("alpha", "last-5", None).window == "last-5"
     with pytest.raises(NotFound):
-        policy.filters("alpha", "last-10", None)
+        last_policy.filters("alpha", "last-100", None)

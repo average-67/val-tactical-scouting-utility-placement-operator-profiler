@@ -168,6 +168,8 @@ Keys `last-5`, `last-10`, `last-20` (`core/last.py`, kind `last`): the team's mo
 
 - Same floor: the window's units (map x event x season) need 2+ maps in it (`kept`), so a map seen once in the last N is not published.
 - Served only when the team has more than N maps (else it is `all`), 2+ kept maps remain, and the window differs by 0 or 2+ kept maps from every window it nests with (all, a season, an event, a patch range, a smaller last window). Otherwise `/filters` lists it under `unavailable` with kind `last` and `games` = N, and a request for it is 404 `window_not_found`.
+- Team only: the opponent side takes no last-N key (`RequestPolicy.filters` with an opponent, hence the matchup, the veto plan and the sheet, answer 404 `window_not_found`).
+- League figures (habits, the Operator's opening duels, the spots' league share) of a last-N answer are read in the latest season the team's newest map falls in (`rows.league_window`), minus the team's own maps there; other teams' last N maps are not the same stretch of games.
 - The window is paired in the writer and the leak scan like a patch range (`RANGED` holds `last`): cells settle against all, seasons, events and every window inside it.
 
 ## 14. The opponent filter on the Operator, its timing and the utility map (2026-12-11)
