@@ -67,7 +67,7 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
           </thead>
           <tbody>
             {maps.map(({ map, t, o }) => (
-              <tr key={map} className="h-9 border-b border-border hover:bg-accent">
+              <tr key={map} className="h-9 border-b border-border row-live">
                 <td>
                   <span className="flex items-center gap-2.5">
                     <MapImage map={map} />
@@ -106,7 +106,7 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
               {m.counters
                 .filter((c) => c.near.length > 0)
                 .map((c) => (
-                <tr key={`${c.map}${c.spot_cell}${c.ability}`} className="h-9 border-b border-border align-middle hover:bg-accent">
+                <tr key={`${c.map}${c.spot_cell}${c.ability}`} className="h-9 border-b border-border align-middle row-live">
                   <td>
                     <span className="flex items-center gap-2.5">
                       <MapImage map={c.map} />

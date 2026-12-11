@@ -86,7 +86,7 @@ function Body({ o }: { o: OverviewOut }) {
           </thead>
           <tbody>
             {o.economy.map((b) => (
-              <tr key={b.buy} className="h-9 border-b border-border hover:bg-accent">
+              <tr key={b.buy} className="h-9 border-b border-border row-live">
                 <td className="font-medium">{BUY[b.buy] ?? b.buy}</td>
                 <td className="text-muted-foreground">{credits(b)}</td>
                 <td className="text-right">
@@ -104,7 +104,7 @@ function Body({ o }: { o: OverviewOut }) {
 
 function MapRow({ m }: { m: MapRecord }) {
   return (
-    <tr className="h-9 border-b border-border hover:bg-accent">
+    <tr className="h-9 border-b border-border row-live">
       <td>
         <span className="flex items-center gap-2.5">
           <MapImage map={m.map} />

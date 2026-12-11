@@ -134,7 +134,7 @@ function Habits({ v }: { v: VetoOut }) {
 
 function Row({ m }: { m: VetoMap }) {
   return (
-    <tr className="h-9 border-b border-border hover:bg-accent">
+    <tr className="h-9 border-b border-border row-live">
       <td>
         <span className="flex items-center gap-2.5">
           <MapImage map={m.map} />

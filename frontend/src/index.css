@@ -45,6 +45,7 @@
   --color-accent-text: var(--accent-text);
   --color-accent-tint: var(--accent-tint);
   --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
   --color-side-1: var(--side-1);
   --color-side-2: var(--side-2);
   --color-gold: var(--gold);
@@ -111,57 +112,102 @@
   color-scheme: dark;
 }
 
-/* Each game brings its own scale: LoL a lifted Rift navy with cream text, VALORANT a lifted ink with bone text. */
+/* Each game brings its exact palette: LoL the client's Runeterra navy, hextech teal and gold; VALORANT its ink, red and bone. */
 [data-game="lol"] {
-  --ink-1: #142033;   /* page */
-  --ink-2: #1b2a42;   /* panel */
-  --ink-3: #22334f;   /* raised */
-  --ink-4: #283b59;   /* hover */
-  --ink-5: #2f4464;   /* pressed, bar track */
-  --ink-6: #2c3d5b;   /* line */
-  --ink-7: #3d5276;   /* strong line */
-  --ink-8: #566c90;   /* control border */
-  --ink-9: #7184a5;
-  --ink-10: #9aa8bf;  /* faint */
-  --ink-11: #bac5d6;  /* muted */
-  --ink-12: #f0e6d2;  /* text: the client's cream */
-  --primary: #5383e8;               /* champion blue, fills */
-  --primary-foreground: #0a1428;
-  --accent-text: #86a9f2;
-  --accent-tint: rgb(83 131 232 / 0.16);
-  --brand: #c8aa6e;                 /* the game's gold: titles' marks, active tab, gold values */
-  --side-1: #4fa3ff;                /* blue side */
+  --ink-1: #0a1428;   /* page: Runeterra night */
+  --ink-2: #111c2e;   /* panel: Nexus slate */
+  --ink-3: #1a2636;   /* raised: Summoner blue */
+  --ink-4: #0a323c;   /* hover: hextech dark */
+  --ink-5: #1e2d40;   /* bar track */
+  --ink-6: #2c3548;   /* line: Baron border */
+  --ink-7: #3c4a60;
+  --ink-8: #5b6a80;   /* control border */
+  --ink-9: #785a28;
+  --ink-10: #a09b8c;  /* faint: client grey */
+  --ink-11: #cdbe91;  /* muted: light gold */
+  --ink-12: #f0e6d2;  /* text: client cream */
+  --primary: #c8aa6e;               /* gold fills: buttons, brand */
+  --primary-foreground: #010a13;
+  --accent-text: #0ac8b9;           /* hextech teal: links, selection, live */
+  --accent-tint: rgb(10 200 185 / 0.12);
+  --brand: #c8aa6e;
+  --brand-2: #0ac8b9;
+  --brand-3: #0397ab;
+  --side-1: #0ac8b9;                /* blue side reads as hextech */
   --side-2: #e84057;                /* red side */
   --gold: #c8aa6e;
+  --chart-1: #0ac8b9;
+  --chart-2: #c8aa6e;
+  --chart-3: #0397ab;
 }
 
 [data-game="val"] {
-  --ink-1: #18212c;
-  --ink-2: #202b38;
-  --ink-3: #283545;
-  --ink-4: #2e3c4e;
-  --ink-5: #354559;
-  --ink-6: #334255;
-  --ink-7: #46586f;
-  --ink-8: #5d6f86;
+  --ink-1: #0f1923;   /* page: the game's ink */
+  --ink-2: #1b2733;
+  --ink-3: #243341;
+  --ink-4: #2c1f29;   /* hover: red-tinted ink */
+  --ink-5: #2a3644;
+  --ink-6: #2e3d4d;
+  --ink-7: #445466;
+  --ink-8: #607186;
   --ink-9: #7a8a9e;
   --ink-10: #9ea9b6;
-  --ink-11: #bcc4ce;
-  --ink-12: #ece8e1;  /* text: the game's bone */
-  --primary: #ff4655;               /* the game's red, fills */
+  --ink-11: #c9c4bc;
+  --ink-12: #ece8e1;  /* text: bone */
+  --primary: #ff4655;
   --primary-foreground: #0f1923;
-  --accent-text: #ff7782;
-  --accent-tint: rgb(255 70 85 / 0.16);
+  --accent-text: #ff4655;
+  --accent-tint: rgb(255 70 85 / 0.12);
   --brand: #ff4655;
+  --brand-2: #ece8e1;
+  --brand-3: #ba3a46;
   --side-1: #ff4655;                /* attack */
   --side-2: #3ad6b8;                /* defence */
   --gold: var(--ink-12);
+  --chart-1: #ff4655;
+  --chart-2: #3ad6b8;
+  --chart-3: #ba3a46;
 }
 
 @layer base {
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground font-sans text-body antialiased; font-variant-numeric: tabular-nums; }
   .xn { font-family: var(--font-mono); font-size: var(--text-label); color: var(--muted-foreground); }  /* the x/n sample, always right after its value */
+}
+
+/* Motion: everything arrives in pixel steps, live things blink. One place, cut by reduced motion below. */
+@keyframes pixel-in { 0% { opacity: 0; transform: translateY(6px); clip-path: inset(0 0 100% 0); } 100% { opacity: 1; transform: none; clip-path: inset(0); } }
+@keyframes bar-grow { from { transform: scaleX(0); } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes march { to { background-position: 16px 100%; } }
+@keyframes float { 50% { transform: translateY(-2px); } }
+@keyframes glow { 50% { filter: drop-shadow(0 0 6px var(--brand)); } }
+@keyframes glitch {
+  0%, 100% { text-shadow: none; transform: none; }
+  20% { text-shadow: -2px 0 var(--brand), 2px 0 var(--brand-2); transform: translateX(1px); }
+  40% { text-shadow: 2px 0 var(--brand), -2px 0 var(--brand-2); transform: translateX(-1px); }
+  60% { text-shadow: none; transform: none; }
+}
+@keyframes pop { 0% { transform: scale(0.4); filter: blur(2px); } 60% { transform: scale(1.08); } 100% { transform: none; filter: none; } }
+@keyframes sweep { from { background-position: 0 0; } to { background-position: 200% 0; } }
+
+@layer components {
+  .reveal > * { animation: pixel-in 420ms steps(6) both; }
+  .reveal > *:nth-child(2) { animation-delay: 60ms; } .reveal > *:nth-child(3) { animation-delay: 120ms; }
+  .reveal > *:nth-child(4) { animation-delay: 180ms; } .reveal > *:nth-child(5) { animation-delay: 240ms; }
+  .reveal > *:nth-child(6) { animation-delay: 300ms; } .reveal > *:nth-child(n+7) { animation-delay: 360ms; }
+  .bar-fill { transform-origin: left; animation: bar-grow 700ms steps(14) both; }
+  .cursor::after { content: ''; display: inline-block; width: 0.45em; height: 0.8em; margin-left: 0.15em; background: var(--brand); animation: blink 1s steps(1) infinite; }
+  .live-dot { display: inline-block; width: 6px; height: 6px; background: var(--brand-2); animation: blink 1.2s steps(1) infinite; }
+  .logo { animation: float 3s steps(3) infinite, glow 3s ease-in-out infinite; }
+  .glitch:hover { animation: glitch 300ms steps(2); }
+  .icon-pop { animation: pop 360ms steps(5) both; }
+  .row-live { transition: background-color 120ms, box-shadow 120ms; }
+  .row-live:hover { background: var(--accent-tint); box-shadow: inset 2px 0 0 var(--brand); }
+  .tab-active { color: var(--foreground); background-image: repeating-linear-gradient(90deg, var(--brand) 0 4px, transparent 4px 8px); background-size: 100% 2px; background-repeat: repeat-x; background-position: 0 100%; animation: march 600ms steps(4) infinite; }
+  .game-stripe { height: 2px; background: linear-gradient(90deg, var(--brand), var(--brand-2), var(--brand-3), var(--brand)); background-size: 200% 100%; animation: sweep 6s linear infinite; }
+  .panel-live { position: relative; transition: transform 160ms steps(3), box-shadow 160ms; }
+  .panel-live:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--brand); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -91,7 +91,7 @@ function Body({ h }: { h: HabitsOut }) {
           </thead>
           <tbody>
             {rows.map((x) => (
-              <tr key={`${x.key}${x.side}`} className="h-9 border-b border-border hover:bg-accent">
+              <tr key={`${x.key}${x.side}`} className="h-9 border-b border-border row-live">
                 <td title={HELP[x.key]}>{LABEL[x.key]}</td>
                 <td>
                   {x.side ? (

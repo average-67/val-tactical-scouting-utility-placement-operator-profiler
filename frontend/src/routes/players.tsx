@@ -67,7 +67,7 @@ function Body({ p }: { p: PlayersOut }) {
 
 function Row({ pl }: { pl: Player }) {
   return (
-    <tr className="border-b border-border align-top hover:bg-accent">
+    <tr className="border-b border-border align-top row-live">
       <td className="h-9 py-2 font-medium">{pl.name}</td>
       <td className="py-2 text-right">
         <RateText rate={pl.maps} />

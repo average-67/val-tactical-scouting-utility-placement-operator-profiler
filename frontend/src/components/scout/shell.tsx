@@ -1,7 +1,8 @@
-import { Link, Outlet, useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useFilterValues, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
+import { PixelField } from './pixel-field'
 
 /** Top bar tabs, one per feature page. Add a page here when its route exists. */
 const TABS = [
@@ -23,10 +24,12 @@ export function AppShell() {
   const teamList = teams.data?.status === 200 ? teams.data.data : []
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex h-13 max-w-[1120px] items-center gap-6 px-8">
-          <span className="flex items-center gap-2.5 text-[14px] font-semibold">
-            <img src="/logo.png" alt="" className="h-[26px]" />
+      <div className="game-stripe" />
+      <header className="relative border-b border-border bg-card">
+        <PixelField density={0.02} />
+        <div className="relative mx-auto flex h-13 max-w-[1240px] items-center gap-4 px-6 whitespace-nowrap">
+          <span className="glitch flex shrink-0 items-center gap-2.5 text-[14px] font-semibold">
+            <img src="/logo-val.png" alt="" className="logo h-[30px]" />
             Tactical scout
           </span>
           <nav className="flex h-full gap-1">
@@ -35,15 +38,19 @@ export function AppShell() {
                 key={t.to}
                 to={t.to}
                 search={search}
-                className="flex items-center px-2.5 text-muted-foreground hover:text-foreground"
-                activeProps={{ className: 'text-foreground shadow-[inset_0_-2px_0_var(--brand)]' }}
+                className="flex items-center px-2 text-muted-foreground transition-colors hover:text-brand-2"
+                activeProps={{ className: 'tab-active' }}
                 activeOptions={{ exact: true, includeSearch: false }}
               >
                 {t.label}
               </Link>
             ))}
           </nav>
-          <label className="ml-auto flex items-center gap-2 text-muted-foreground">
+          <span className="ml-auto flex items-center gap-1.5 font-mono text-caption text-faint" title="Reading the live API">
+            <span className="live-dot" />
+            LIVE
+          </span>
+          <label className="flex items-center gap-2 text-muted-foreground">
             Scouting
             <select
               className="rounded-md border border-input bg-background px-2 py-1 text-foreground"
@@ -59,11 +66,11 @@ export function AppShell() {
           </label>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[1120px] flex-1 px-8 pt-9 pb-18">
+      <main className="reveal mx-auto w-full max-w-[1240px] flex-1 px-6 pt-9 pb-18">
         <Outlet />
       </main>
       <footer className="border-t border-border py-5 text-label text-muted-foreground">
-        <div className="mx-auto max-w-[1120px] px-8">
+        <div className="mx-auto max-w-[1240px] px-6">
           <p>
             Tactical scout isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or
             managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
@@ -84,17 +91,23 @@ export function PageHead({ games, children }: { games?: number; children?: React
   const teamName = (teams.data?.status === 200 ? teams.data.data : []).find((t) => t.slug === search.team)?.name ?? search.team
   const f = filters.data?.status === 200 ? filters.data.data : undefined
   const current = search.window ?? f?.meta?.value ?? 'all'
+  const path = useLocation({ select: (l) => l.pathname })
+  const tab = Math.max(0, TABS.findIndex((t) => t.to === path))
   return (
-    <div className="flex flex-wrap items-end justify-between gap-6">
-      <div>
-        <h1 className="text-page font-semibold tracking-[-0.02em]">{teamName}</h1>
+    <div className="relative -mx-6 flex flex-wrap items-end justify-between gap-6 overflow-hidden px-6 py-2">
+      <PixelField />
+      <div className="relative">
+        <p className="font-mono text-caption tracking-[0.12em] text-brand uppercase">
+          Session {String(tab + 1).padStart(2, '0')} · {TABS[tab].label}
+        </p>
+        <h1 className="glitch cursor mt-1 text-page font-semibold tracking-[-0.02em]">{teamName}</h1>
         <p className="mt-1 text-muted-foreground">
           {windowLabel(current, f)}
           {games !== undefined && ` · ${games} games`}
           {current === f?.meta?.value && ' · meta window'}
         </p>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="relative flex items-center gap-2">
         {children}
         <select
           aria-label="Window"
@@ -115,12 +128,13 @@ export function PageHead({ games, children }: { games?: number; children?: React
 
 /** Loading, error and empty in one place, from the API's ErrorOut codes. */
 export function Status({ pending, status, code }: { pending: boolean; status?: number; code?: string }) {
-  if (pending) return <div className="mt-10 h-24 animate-pulse rounded-lg bg-card" aria-label="Loading" />
+  if (pending) return <div className="mt-10 h-24 animate-pulse rounded-lg bg-accent-tint" aria-label="Loading" />
   if (status && status !== 200) {
     const text: Record<string, string> = {
       no_games_in_window: 'No games for this filter. Try a wider window.',
       below_privacy_floor: 'Too few games to show for this filter.',
       team_not_found: 'Unknown team.',
+      invalid_opponent: 'No comparison: this team has no games in this window, or it is the same team.',
     }
     return <p className="mt-10 text-muted-foreground">{(code && text[code]) ?? 'Could not load this page.'}</p>
   }

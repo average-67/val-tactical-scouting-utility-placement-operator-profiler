@@ -70,7 +70,7 @@ function Utility() {
                     <tr
                       key={a}
                       onClick={() => setAbility(ability === a ? undefined : a)}
-                      className={cn('h-9 cursor-pointer border-b border-border hover:bg-accent', ability === a && 'bg-accent-tint')}
+                      className={cn('h-9 cursor-pointer border-b border-border row-live', ability === a && 'bg-accent-tint')}
                     >
                       <td>{abilityTitle(a)}</td>
                       <td className="text-right">

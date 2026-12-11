@@ -143,7 +143,7 @@ function Body({ o }: { o: OperatorOut }) {
         <table className="w-full border-collapse">
           <tbody>
             {o.by_map.map((m) => (
-              <tr key={m.map} className="h-9 border-b border-border hover:bg-accent">
+              <tr key={m.map} className="h-9 border-b border-border row-live">
                 <td>
                   <span className="flex items-center gap-2.5">
                     <MapImage map={m.map} />
