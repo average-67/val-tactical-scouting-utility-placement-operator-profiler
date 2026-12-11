@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import one_game
-from val_scout.core.windows import ALL
+from val_scout.core.windows import ALL, RANGED
 from val_scout.schemas.enums import Feature, Stance
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.overview import OverviewOut
@@ -192,19 +192,36 @@ def window_relations(
     return [*across_windows(feature, tree, bodies), *own]
 
 
-# the windows of one team: all over its seasons, each season over its events, and the meta window
-# (inside every other window) against each of them, since the rest of a window is what is left
+# the windows of one team: all over its seasons, each season over its events, and every patch-range
+# window (meta, range, season or event range) against each of them, since the rest of a window is
+# what is left; a range inside another range (`members`: the games of each window) is a pair too:
+# ranges nest in many ways, and each pair must differ by 0 or 2+ in every cell
 def window_tree(
-    team: str, kinds: dict[tuple[str, str], str], season_events: dict[tuple[str, str], set[str]]
+    team: str,
+    kinds: dict[tuple[str, str], str],
+    season_events: dict[tuple[str, str], set[str]],
+    members: dict[tuple[str, str], frozenset[str]] | None = None,
 ) -> list[tuple[str, list[str]]]:
     def of(kind: str) -> list[str]:
         return sorted(w for (t, w), k in kinds.items() if t == team and k == kind)
 
-    seasons, metas = of("season"), of("meta")
+    seasons = of("season")
+    ranged = sorted(w for (t, w), k in kinds.items() if t == team and k in RANGED)
     tree = [(ALL, seasons)]
     tree += [(s, sorted(season_events.get((team, s), set()))) for s in seasons]
-    tree += [(w, metas) for w in (ALL, *seasons, *of("event")) if metas]
-    return tree
+    tree += [(w, [k]) for w in (ALL, *seasons, *of("event")) for k in ranged]
+    return tree + [(w, [k]) for w, k in nested(team, kinds, members or {}) if (w, [k]) not in tree]
+
+
+# (parent, kid) for every window and every patch-range window inside it, by their games
+def nested(
+    team: str,
+    kinds: dict[tuple[str, str], str],
+    members: dict[tuple[str, str], frozenset[str]],
+) -> list[tuple[str, str]]:
+    mine = {w: g for (t, w), g in members.items() if t == team}
+    ranged = sorted(w for w in mine if kinds.get((team, w)) in RANGED)
+    return [(w, k) for w in sorted(mine) for k in ranged if k != w and mine[k] < mine[w]]
 
 
 # The maps of a window add up to the window: the all-maps answer ("" in `by_map`) over the answer

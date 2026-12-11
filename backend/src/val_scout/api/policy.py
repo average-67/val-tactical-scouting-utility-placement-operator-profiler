@@ -2,11 +2,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from val_scout.core.errors import InvalidInput, NotFound
-from val_scout.core.windows import PATCHES
-from val_scout.schemas.enums import ErrorCode
+from val_scout.schemas.enums import ErrorCode, WindowKind
 
 if TYPE_CHECKING:
-    from val_scout.dao.catalog import Catalog
+    from val_scout.dao.catalog import Catalog, WindowRow
 
 
 @dataclass(frozen=True)
@@ -56,8 +55,9 @@ class RequestPolicy:
             if opponent == team:
                 raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
             self.team(opponent)
-        keys = [w.key for w in self.catalog.windows(team)]
-        chosen = window or self._default(team, keys, opponent, meta=meta)
+        windows = self.catalog.windows(team)
+        keys = [w.key for w in windows]
+        chosen = window or self._default(team, windows, opponent, meta=meta)
         if chosen not in keys:
             raise NotFound(ErrorCode.window_not_found, window=chosen)
         if self.catalog.games(team, chosen) == 0:
@@ -68,11 +68,13 @@ class RequestPolicy:
 
     # with no window: the latest season, or with `meta` (patch-driven answers) the meta window when
     # the opponent has it too
-    def _default(self, team: str, keys: list[str], opponent: str | None, *, meta: bool) -> str:
-        found = next((k for k in keys if k.startswith(PATCHES)), None) if meta else None
+    def _default(
+        self, team: str, windows: list[WindowRow], opponent: str | None, *, meta: bool
+    ) -> str:
+        found = next((w.key for w in windows if w.kind == WindowKind.meta), None) if meta else None
         if found and (opponent is None or self.catalog.shares_window(team, opponent, found)):
             return found
-        return max((k for k in keys if k.isdigit()), key=int, default="all")
+        return max((w.key for w in windows if w.key.isdigit()), key=int, default="all")
 
     # with no window each team is read in its own default window; with one, both in it
     def veto_pair(self, team: str, opponent: str, window: str | None = None) -> VetoPair:

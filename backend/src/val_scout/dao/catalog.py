@@ -26,8 +26,9 @@ BOX = ("x0", "x1", "y0", "y1")
 
 @dataclass(frozen=True, slots=True)
 class WindowRow:
-    key: str  # "all", a season year or an event slug, as in /api/filters
+    key: str  # "all", a season year, an event slug or a patch range, as in /api/filters
     games: int
+    kind: str = ""  # a WindowKind
 
 
 # Cached reads are safe because the app database never changes while the app runs.
@@ -86,8 +87,8 @@ class Catalog:
         c = catalog_windows.c
         query = select(catalog_windows).order_by(c.team, c.window)
         with self.engine.connect() as db:
-            for team, window, games in db.execute(query):
-                out[team].append(WindowRow(window, games))
+            for team, window, games, kind in db.execute(query):
+                out[team].append(WindowRow(window, games, kind))
         return out
 
     @cached_property
