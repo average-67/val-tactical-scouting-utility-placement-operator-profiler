@@ -2,6 +2,7 @@ from support.spots import spot
 from val_scout.core.evidence import Rate
 from val_scout.schemas.enums import HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
+from val_scout.schemas.maps import Frame
 from val_scout.schemas.matchup import MatchupOut
 from val_scout.schemas.overview import MapRecord, OverviewOut
 from val_scout.schemas.spots import SpotsOut
@@ -35,7 +36,9 @@ def test_the_pool_leaves_out_a_map_banned_in_most_series() -> None:
 def test_defaults_are_the_busiest_setups() -> None:
     late = spot(9, 20, 30).model_copy(update={"early": r(1, 20, Unit.casts)})
     found = [spot(1, 4, 9), late, spot(2, 8, 9, Side.attacker), spot(3, 6, 9), spot(4, 5, 9)]
-    out = sheet.defaults(SpotsOut(grid=20, spots=found, abilities=[]))
+    out = sheet.defaults(
+        SpotsOut(grid=20, frame=Frame(image="val-catalog:x", grid=20), spots=found, abilities=[])
+    )
     assert [s.cell for s in out] == [2, 3, 4]
     assert sheet.defaults(None) == []
 

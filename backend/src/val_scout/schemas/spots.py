@@ -3,6 +3,7 @@ from pydantic import Field
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import Side, SpotHabit
+from val_scout.schemas.maps import Frame
 
 
 class Spot(Out):
@@ -10,7 +11,7 @@ class Spot(Out):
 
     cell: int = Field(
         description="Cell of the spot's centre (a real cast position): row * grid + col on the "
-        "map outline's 0..1 frame."
+        "minimap image (`SpotsOut.frame`), row 0 at the top."
     )
     side: Side = Field(description="The side its casts were found on.")
     ability: str = Field(description="Ability name.")
@@ -73,6 +74,7 @@ class SpotsOut(Out):
     """The team's repeated utility spots and its ability table on one map in the window."""
 
     grid: int = Field(description="Cells per side of the frame `Spot.cell` points into.")
+    frame: Frame = Field(description="The minimap image `Spot.cell` is counted on.")
     spots: list[Spot] = Field(
         description="Per side, the 8 most-used spots of each utility class; most rounds first "
         "(ties by cell and ability). Only spots used in 2+ maps."

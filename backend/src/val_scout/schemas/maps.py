@@ -1,9 +1,21 @@
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import ConfigDict, Field, model_validator
 
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import OutlineLabel
+
+
+class Frame(Out):
+    """Where cell numbers sit: counted on the minimap image of the Riot content catalog."""
+
+    image: str = Field(
+        description='The map image the cells are counted on: "val-catalog:<map uuid>".'
+    )
+    grid: int = Field(description="Cells per side of the image.")
+    origin: Literal["top-left"] = Field(
+        default="top-left", description="Row 0 is the top of the image, column 0 the left."
+    )
 
 
 class LabelEntry(Out):
@@ -24,8 +36,8 @@ class CalloutEntry(Out):
         description="Plain English name, e.g. 'West site'; not from Riot's materials."
     )
     cell: int = Field(
-        description="row * grid + col on the 0..1 frame of the outline box, the frame of "
-        "`Spot.cell`; a higher row is further up as the outline is drawn."
+        description="row * grid + col on the minimap image (`OutlineOut.frame`), the frame of "
+        "`Spot.cell`; row 0 is the top."
     )
 
 
@@ -62,6 +74,7 @@ class OutlineOut(Out):
     )
     labels: list[LabelEntry] = Field(description="spawns and plant sites, sorted by label, x, y")
     callout_grid: int = Field(description="cells per side of the frame `callouts[].cell` is in")
+    frame: Frame = Field(description="The minimap image `callouts[].cell` is counted on.")
     callouts: list[CalloutEntry] = Field(
         description="Our own names for the spawns and plant sites, spawns first; empty for a map "
         "we have not named. A place by where it lies, not a landing spot."
@@ -72,8 +85,10 @@ class MapLayer(Out):
     """Spots on the map image as rows of integer columns; string columns index a name table."""
 
     grid: int = Field(
-        description="Cells per side; cell = row * grid + col on the 0..1 frame of the map image."
+        description="Cells per side; cell = row * grid + col, row from the top, column from the "
+        "left of the minimap image."
     )
+    frame: Frame = Field(description="How to place cells on the minimap image.")
     columns: list[str] = Field(
         description='Column names; the first is "cell", the last is "count".'
     )
@@ -81,9 +96,22 @@ class MapLayer(Out):
     names: dict[str, list[str]] = Field(
         description="For each index column, the string table its integers point into."
     )
+    u: list[float] = Field(
+        default_factory=list,
+        description="Per row of `rows`, the cell centre across the image, 0..1 from the left: "
+        "(col + 0.5) / grid.",
+    )
+    v: list[float] = Field(
+        default_factory=list,
+        description="Per row of `rows`, the cell centre down the image, 0..1 from the top: "
+        "(row + 0.5) / grid.",
+    )
 
     @model_validator(mode="after")
     def _check_rows(self) -> Self:
+        if self.u and not len(self.u) == len(self.v) == len(self.rows):
+            msg = "u and v need one value per row"
+            raise ValueError(msg)
         cell = self.columns.index("cell") if "cell" in self.columns else None
         for row in self.rows:
             if len(row) != len(self.columns):
