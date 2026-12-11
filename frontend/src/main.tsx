@@ -1,5 +1,5 @@
 import { MutationCache, QueryCache, QueryClient, keepPreviousData, QueryClientProvider } from '@tanstack/react-query'
-import { createRouter, RouterProvider } from '@tanstack/react-router'
+import { createRouter, parseSearchWith, RouterProvider, stringifySearchWith } from '@tanstack/react-router'
 import { MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -22,6 +22,9 @@ const router = createRouter({
   context: { queryClient },
   defaultNotFoundComponent: () => <NotFound tools={[{ to: '/operator', label: 'Operator' }, { to: '/maps/utility', label: 'Utility' }]} />,
   defaultErrorComponent: RouteError,
+  // plain text in the URL (?window=2026, not ?window=%222026%22); every page reads its search values as text
+  stringifySearch: stringifySearchWith((v) => (typeof v === 'string' ? v : JSON.stringify(v))),
+  parseSearch: parseSearchWith((v) => v),
 })
 
 declare module '@tanstack/react-router' {
