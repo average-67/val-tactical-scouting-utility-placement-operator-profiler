@@ -222,7 +222,19 @@ type Cell = tuple[str, str]  # a window and a map ("" for all maps)
 
 # every relation of one feature of one team, settled together: across the windows on each map and
 # across the maps of each window, since a cell hidden for one can leave one game for the other
+# A relation's total is read when it is built (an Operator answer's rounds are its sides' n), so a
+# hidden cell can leave a stale total: the relations are built again until none leaves one game.
 def settle_cells(feature: str, tree: list[tuple[str, list[str]]], bodies: dict[Cell, Json]) -> None:
+    while True:
+        relations = _cell_relations(feature, tree, bodies)
+        if not any(one_game_left(r) for r in relations):
+            return
+        settle(relations)
+
+
+def _cell_relations(
+    feature: str, tree: list[tuple[str, list[str]]], bodies: dict[Cell, Json]
+) -> list[Relation]:
     relations: list[Relation] = []
     for m in sorted({m for _, m in bodies}):
         relations += window_relations(
@@ -234,7 +246,7 @@ def settle_cells(feature: str, tree: list[tuple[str, list[str]]], bodies: dict[C
             relations += across_slices(feature, here)
         elif feature == Feature.habits and "" in here:
             relations += across_maps(here[""], [b for m, b in sorted(here.items()) if m])
-    settle(relations)
+    return relations
 
 
 def settle(relations: list[Relation]) -> None:
