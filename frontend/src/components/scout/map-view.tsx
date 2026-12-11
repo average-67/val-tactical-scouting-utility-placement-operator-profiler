@@ -54,9 +54,9 @@ function useWidth() {
 function placeLabels(callouts: { name: string; cell: number }[], grid: number, w: number) {
   const out: { name: string; x: number; y: number }[] = []
   for (const c of callouts) {
-    const x = (((c.cell % grid) + 0.5) / grid) * w
-    const y = ((Math.floor(c.cell / grid) + 0.5) / grid) * w
     const half = (c.name.length * 6.6 + 10) / 2
+    const x = Math.min(w - half, Math.max(half, (((c.cell % grid) + 0.5) / grid) * w))
+    const y = ((Math.floor(c.cell / grid) + 0.5) / grid) * w
     if (out.every((p) => Math.abs(p.x - x) > half + (p.name.length * 6.6 + 10) / 2 || Math.abs(p.y - y) > 18)) out.push({ name: c.name, x, y })
   }
   return out

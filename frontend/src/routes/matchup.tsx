@@ -1,9 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useMatchup } from '@/api/generated'
+import { useState } from 'react'
+import { useMatchup, useSpots } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
-import { AbilityIcon, Block, Grid2, KpiStrip, Note, PairBars, useTop, Verdict } from '@/components/scout/dash'
+import { AbilityIcon, Block, Grid2, KpiStrip, Note, PairBars, Seg, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
+import { MapView } from '@/components/scout/map-view'
+import type { MapPoint } from '@/components/scout/map-view'
 import { OpponentSelect, useTeamNames } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, Status } from '@/components/scout/shell'
@@ -31,6 +34,45 @@ function Matchup() {
   )
 }
 
+/** Both teams' repeated spots on one map, drawn on the same size scale so the two maps compare by eye. */
+function SideBySide({ team, opponent, map, names }: { team: string; opponent: string; map: string; names: [string, string] }) {
+  const { window } = Route.useSearch()
+  const a = useSpots(team, { map, window })
+  const b = useSpots(opponent, { map, window })
+  const sa = a.data?.status === 200 ? a.data.data : undefined
+  const sb = b.data?.status === 200 ? b.data.data : undefined
+  const max = Math.max(1, ...(sa?.spots ?? []).map((s) => s.rounds.x), ...(sb?.spots ?? []).map((s) => s.rounds.x))
+  const pts = (d?: typeof sa): MapPoint[] =>
+    [...(d?.spots ?? [])]
+      .sort((x, y) => y.rounds.x - x.rounds.x)
+      .slice(0, 25)
+      .map((s) => ({
+      id: `${s.cell}${s.ability}${s.side}`,
+      u: ((s.cell % d!.grid) + 0.5) / d!.grid,
+      v: (Math.floor(s.cell / d!.grid) + 0.5) / d!.grid,
+      weight: s.rounds.x,
+      side: s.side,
+      agent: s.agent.replace(/^./, (c) => c.toUpperCase()),
+      ability: s.ability,
+      label: abilityTitle(s.ability),
+      rate: s.rounds,
+    }))
+  return (
+    <section className="mt-6 rounded-lg border border-border bg-card p-5">
+      <h2 className="text-section font-semibold">{`Where do both teams put utility on ${mapTitle(map)}?`}</h2>
+      <p className="mt-0.5 text-label text-faint">The 25 most repeated spots in the chosen window, same size scale (biggest mark: {max} rounds)</p>
+      <div className="mt-4 grid gap-6 md:grid-cols-2">
+        {([[names[0], sa], [names[1], sb]] as const).map(([n, d]) => (
+          <div key={n}>
+            <div className="mb-2 font-medium">{n}</div>
+            {d ? <MapView map={map} points={pts(d)} unit="rounds" max={max} defaultMode="icons" bare /> : <Note>No repeated spots on this map.</Note>}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: string }) {
   const { name } = useTeamNames()
   const [them, us] = [name(team), name(opponent)]
@@ -45,7 +87,33 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
   const edge = maps.filter((x) => x.o && solid(x.t.rounds) && solid(x.o.rounds)).sort((a, b) => percent(b.o!.rounds) - percent(b.t.rounds) - (percent(a.o!.rounds) - percent(a.t.rounds)))[0]
   const kpis = [...diffs, ...m.habits.filter((h) => !diffs.includes(h))].slice(0, 4)
   const hits = m.counters.filter((c) => c.near.length > 0)
-  const rows = useTop(hits, 10)
+  const hitMaps = [...new Set(hits.map((c) => c.map))]
+  const [pickedMap, setPickedMap] = useState<string>()
+  const [hover, setHover] = useState<string>()
+  const [pin, setPin] = useState<string>()
+  const shownMap = pickedMap && hitMaps.includes(pickedMap) ? pickedMap : hitMaps[0]
+  const cid = (c: MatchupOut['counters'][number]) => `${c.spot_cell}${c.ability}`
+  const onMap = hits.filter((c) => c.map === shownMap)
+  const rows = useTop(hits.filter((c) => (!shownMap || c.map === shownMap) && (!pin || cid(c) === pin)), 10)
+  // Their defence spots sit on the same 20-cell grid as the spots page.
+  const G = 20
+  const points: MapPoint[] = onMap.map((c) => ({
+    id: cid(c),
+    u: ((c.spot_cell % G) + 0.5) / G,
+    v: (Math.floor(c.spot_cell / G) + 0.5) / G,
+    weight: c.hit.x,
+    side: 'defender',
+    ability: c.ability,
+    label: `${abilityTitle(c.ability)}, their defence`,
+    rate: c.hit,
+    tip: (
+      <ul className="mt-1 space-y-0.5">
+        {c.near.map((n) => (
+          <li key={n.ability} className="flex items-center gap-1.5 text-muted-foreground"><AbilityIcon ability={n.ability} size={14} />our {abilityTitle(n.ability).toLowerCase()} <span className="xn">{n.count.x}/{n.count.n} casts</span></li>
+        ))}
+      </ul>
+    ),
+  }))
   return (
     <>
       <Verdict
@@ -82,9 +150,20 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
           )}
         </Block>
       </Grid2>
+      {shownMap && <SideBySide team={team} opponent={opponent} map={shownMap} names={[them, us]} />}
       <section className="mt-6 overflow-x-auto rounded-lg border border-border bg-card p-5">
         <h2 className="text-section font-semibold">{`Where ${us} already plays into ${them}`}</h2>
         <p className="mt-0.5 text-label text-faint">{`${them}'s most used defence spots, and what ${us} casts within 8 m of each on attack`}</p>
+        {hitMaps.length > 1 && (
+          <div className="mt-3">
+            <Seg label="Map" value={shownMap ?? ''} options={hitMaps.map((m) => [m, mapTitle(m)] as const)} onChange={(m) => { setPickedMap(m); setPin(undefined) }} />
+          </div>
+        )}
+        {shownMap && (
+          <div className="mt-4 max-w-[520px]">
+            <MapView map={shownMap} points={points} unit="rounds" defaultMode="icons" hover={hover} onHover={setHover} selected={pin} onSelect={setPin} />
+          </div>
+        )}
         {hits.length === 0 ? (
           <Note>None of their most used defence spots has 8 or more of our attack casts near it.</Note>
         ) : (
@@ -98,7 +177,7 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
             </thead>
             <tbody>
               {rows.rows.map((c) => (
-                <tr key={`${c.map}${c.spot_cell}${c.ability}`} className="row-live border-b border-border align-middle">
+                <tr key={`${c.map}${c.spot_cell}${c.ability}`} onMouseEnter={() => setHover(cid(c))} onMouseLeave={() => setHover(undefined)} onClick={() => setPin(pin === cid(c) ? undefined : cid(c))} className={`row-live cursor-pointer border-b border-border align-middle ${hover === cid(c) || pin === cid(c) ? 'bg-accent' : ''}`}>
                   <td className="h-10">
                     <span className="flex items-center gap-2.5">
                       <MapImage map={c.map} />
