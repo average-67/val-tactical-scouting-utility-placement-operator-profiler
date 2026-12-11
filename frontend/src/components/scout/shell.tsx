@@ -6,6 +6,7 @@ import { windowLabel } from '@/lib/window'
 import { PageFilters } from './page-filters'
 import type { FilterKey } from './page-filters'
 import type { Choice } from './filter-panel'
+import { ApiDownBanner, ErrorNotice } from './error-screens'
 import { Intro } from './intro'
 import { PixelField, SNOW } from './pixel-field'
 import { TeamPicker } from './team-picker'
@@ -186,6 +187,7 @@ export function AppShell() {
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1180px] flex-1 px-6 pt-7 pb-16 lg:px-10">
+          <ApiDownBanner />
           <Outlet />
         </main>
         <footer className="border-t border-border px-6 py-5 text-label text-muted-foreground lg:px-10 print:hidden">
@@ -229,14 +231,6 @@ export function PageHead({ games, children, filters, abilities, required, labels
 /** Loading, error and empty in one place, from the API's ErrorOut codes. */
 export function Status({ pending, status, code }: { pending: boolean; status?: number; code?: string }) {
   if (pending) return <div className="mt-10 h-24 animate-pulse rounded-lg bg-accent-tint" aria-label="Loading" />
-  if (status && status !== 200) {
-    const text: Record<string, string> = {
-      no_games_in_window: 'No games for this filter. Try a wider window.',
-      below_privacy_floor: 'Too few games to show for this filter.',
-      team_not_found: 'Unknown team.',
-      invalid_opponent: 'No comparison: this team has no games in this window, or it is the same team.',
-    }
-    return <p className="mt-10 text-muted-foreground">{(code && text[code]) ?? 'Could not load this page.'}</p>
-  }
+  if (status && status !== 200) return <ErrorNotice code={code} />
   return null
 }
