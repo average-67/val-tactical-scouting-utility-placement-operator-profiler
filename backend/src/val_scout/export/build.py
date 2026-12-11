@@ -24,7 +24,7 @@ from val_scout.export.check import Finding, Kept, Known, scan
 from val_scout.export.counters import outlines, teams
 from val_scout.export.evaluation import evaluate
 from val_scout.export.near import near_casts
-from val_scout.export.pool import per_map
+from val_scout.export.pool import MapJobs
 from val_scout.export.remainder import (
     WINDOWED,
     published,
@@ -153,18 +153,22 @@ def _checks(
 
 
 def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str, list[tuple]]:
-    catalog_teams = teams(conn)
-    outline, labels = outlines(conn)
-    catalog_windows = _windows(conn)
-    tables: dict[str, list[tuple]] = {
-        "catalog_teams": catalog_teams,
-        "outline": outline,
-        "labels": labels,
-        "catalog_windows": catalog_windows,
-    }
     groups = _groups(conn)
     suppressed: list[dict[str, object]] = []
-    found = answers.filters(conn, groups) + _features(conn, groups, suppressed, evaluation, workers)
+    # the maps run in the workers while this process does the rest
+    with MapJobs(conn, _load(groups), _map_of, groups, workers) as jobs:
+        catalog_teams = teams(conn)
+        outline, labels = outlines(conn)
+        catalog_windows = _windows(conn)
+        tables: dict[str, list[tuple]] = {
+            "catalog_teams": catalog_teams,
+            "outline": outline,
+            "labels": labels,
+            "catalog_windows": catalog_windows,
+        }
+        found = answers.filters(conn, groups) + _features(
+            conn, groups, suppressed, evaluation, jobs
+        )
     # keys the floor left out, without counts: the API tells "too few" from "none"
     tables["suppressed"] = [tuple(r.get(k, "") for k in ANSWER_KEY) for r in suppressed]
     tables["answers"] = [
@@ -201,10 +205,10 @@ def _features(
     groups: dict,
     suppressed: list[dict[str, object]],
     evaluation: Evaluation,
-    workers: int,
+    jobs: MapJobs[MapRows],
 ) -> list[dict[str, object]]:
     out = _windows_of_teams(conn, groups, suppressed)
-    out += places(conn, groups, workers)
+    out += _assemble(conn, jobs.results())
     out.append(answers.row(Feature.reference, _dump(reference.build(conn, evaluation))))
     return out
 
@@ -306,13 +310,20 @@ def _map_of(conn: Connection, m: str, groups: dict) -> MapRows:
     return map_rows(conn, groups, m)
 
 
-def places(conn: Connection, groups: dict, workers: int = 1) -> list[dict[str, object]]:
+def _load(groups: dict) -> dict[str, int]:
     maps_found = sorted({m for by in groups.values() for _, kept in by for m in kept})
+    return {m: sum(m in kept for by in groups.values() for _, kept in by) for m in maps_found}
+
+
+def places(conn: Connection, groups: dict, workers: int = 1) -> list[dict[str, object]]:
+    with MapJobs(conn, _load(groups), _map_of, groups, workers) as jobs:
+        return _assemble(conn, jobs.results())
+
+
+def _assemble(conn: Connection, done: dict[str, MapRows]) -> list[dict[str, object]]:
     out: list[dict[str, object]] = []
     base: dict[tuple[str, str], list[Counter]] = defaultdict(list)
     pairs: dict[tuple[str, str, str], list[Counter]] = defaultdict(list)
-    load = {m: sum(m in kept for by in groups.values() for _, kept in by) for m in maps_found}
-    done = per_map(conn, load, _map_of, groups, workers)
     for found in done.values():
         spots.located.seed(conn, found.located)
         out += found.out
