@@ -145,26 +145,30 @@ WINDOWED = {Feature.players, Feature.veto, Feature.overview, Feature.operator, F
 ID_FIELDS = ("name", "agent", "map", "buy", "key", "side", "ability", "gone", "then", "action")
 
 
-def cells(value: object, path: tuple = ()) -> dict[tuple, Json]:
+def cells(value: object, path: tuple = (), *, league: bool = False) -> dict[tuple, Json]:
     out: dict[tuple, Json] = {}
     if isinstance(value, dict):
         if {"x", "n", "unit"} <= value.keys():
             return {path: value}
         for k, v in value.items():
-            if "league" not in k:
-                out |= cells(v, (*path, k))
+            if league or "league" not in k:
+                out |= cells(v, (*path, k), league=league)
     elif isinstance(value, list):
         for item in value:
             if isinstance(item, dict) and "cell" not in item:
                 ident = tuple(item[f] for f in ID_FIELDS if f in item)
-                out |= cells(item, (*path, ident))
+                out |= cells(item, (*path, ident), league=league)
     return out
 
 
 def across_windows(
-    feature: str, tree: list[tuple[str, list[str]]], bodies: dict[str, Json]
+    feature: str,
+    tree: list[tuple[str, list[str]]],
+    bodies: dict[str, Json],
+    *,
+    league: bool = False,
 ) -> list[Relation]:
-    found = {w: cells(b) for w, b in bodies.items()}
+    found = {w: cells(b, league=league) for w, b in bodies.items()}
     out = []
     for parent, kids in tree:
         for path, rate in found.get(parent, {}).items():
@@ -201,6 +205,36 @@ def window_tree(
     tree += [(s, sorted(season_events.get((team, s), set()))) for s in seasons]
     tree += [(w, metas) for w in (ALL, *seasons, *of("event")) if metas]
     return tree
+
+
+# The maps of a window add up to the window: the all-maps answer ("" in `by_map`) over the answer
+# on each map, cell by cell. Only the features answered per map have these.
+SLICED = {Feature.players, Feature.operator}
+
+
+def across_slices(feature: str, by_map: dict[str, Json]) -> list[Relation]:
+    # the league's count of a window is the sum of its counts on each map; across windows it is not
+    return across_windows(feature, [("", sorted(m for m in by_map if m))], by_map, league=True)
+
+
+type Cell = tuple[str, str]  # a window and a map ("" for all maps)
+
+
+# every relation of one feature of one team, settled together: across the windows on each map and
+# across the maps of each window, since a cell hidden for one can leave one game for the other
+def settle_cells(feature: str, tree: list[tuple[str, list[str]]], bodies: dict[Cell, Json]) -> None:
+    relations: list[Relation] = []
+    for m in sorted({m for _, m in bodies}):
+        relations += window_relations(
+            feature, tree, {w: b for (w, mm), b in bodies.items() if mm == m}
+        )
+    for window in sorted({w for w, _ in bodies}):
+        here = {m: b for (w, m), b in bodies.items() if w == window}
+        if feature in SLICED:
+            relations += across_slices(feature, here)
+        elif feature == Feature.habits and "" in here:
+            relations += across_maps(here[""], [b for m, b in sorted(here.items()) if m])
+    settle(relations)
 
 
 def settle(relations: list[Relation]) -> None:

@@ -60,7 +60,8 @@ def test_only_a_setup_can_be_their_habit(spot_league: Connection) -> None:
 def test_each_spot_keeps_its_centre_in_centimetres_for_the_export(spot_league: Connection) -> None:
     p = spots.place(spot_league, "all", synthetic.MAP)
     cls = {"nanoswarm": "placeable", "turret": "placeable", "toxic-screen": "smoke"}
-    found = spots.side_spots(p, "T", Side.defender, synthetic.MAP, cls)
+    own = spots.Own(spots.casts_by_team(p.casts)["T"], cls)
+    found = spots.side_spots(p, "T", Side.defender, synthetic.MAP, own)
     assert ("nanoswarm", (1000.0, 1000.0)) in {(s.ability, c) for s, c in found}
     assert all(s.cell == cell_of(synthetic.MAP, *c) for s, c in found)
 

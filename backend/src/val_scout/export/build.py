@@ -6,8 +6,10 @@ import json
 import os
 import tempfile
 from collections import defaultdict
-from dataclasses import dataclass
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass, field
 from itertools import groupby
+from operator import itemgetter
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -22,12 +24,12 @@ from val_scout.export.check import Finding, Kept, Known, scan
 from val_scout.export.counters import outlines, teams
 from val_scout.export.evaluation import evaluate
 from val_scout.export.near import near_casts
+from val_scout.export.pool import Jobs
 from val_scout.export.remainder import (
     WINDOWED,
     published,
     published_habits,
-    settle,
-    window_relations,
+    settle_cells,
     window_tree,
 )
 from val_scout.schemas.enums import Feature
@@ -47,6 +49,8 @@ from val_scout.services import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
+
     from pydantic import BaseModel
     from sqlalchemy import Connection, Engine
 
@@ -95,7 +99,9 @@ def same_output(build: Path, out: Path) -> bool:
 
 
 # Without a cached evaluation the export runs the repeat tests itself.
-def run(build: Engine, out: Path, evaluation: Evaluation | None = None) -> Manifest:
+def run(
+    build: Engine, out: Path, evaluation: Evaluation | None = None, workers: int = 1
+) -> Manifest:
     if build.url.database and same_output(Path(build.url.database), out):
         msg = "export output must not replace the build database"
         raise ValueError(msg)
@@ -108,12 +114,11 @@ def run(build: Engine, out: Path, evaluation: Evaluation | None = None) -> Manif
         # one build connection for the export and the claims check: the check reuses its counts
         with build.connect() as conn:
             try:
-                tables = _tables(conn, evaluation or evaluate(conn))
+                tables = _tables(conn, evaluation or evaluate(conn, workers), workers)
                 counts = write(tables, tmp, app_schema.metadata, zstd=True)
                 app = connect(tmp, read_only=True)
                 try:
-                    issues = scan(app, Known.of(build))
-                    issues += claims.check(app, build, conn)
+                    issues = _checks(app, build, conn, tmp, workers)
                 finally:
                     app.dispose()
             finally:
@@ -126,19 +131,45 @@ def run(build: Engine, out: Path, evaluation: Evaluation | None = None) -> Manif
         tmp.unlink(missing_ok=True)
 
 
-def _tables(conn: Connection, evaluation: Evaluation) -> dict[str, list[tuple]]:
-    catalog_teams = teams(conn)
-    outline, labels = outlines(conn)
-    catalog_windows = _windows(conn)
-    tables: dict[str, list[tuple]] = {
-        "catalog_teams": catalog_teams,
-        "outline": outline,
-        "labels": labels,
-        "catalog_windows": catalog_windows,
-    }
+def _scan_file(path: Path, known: Known) -> list[Finding]:
+    app = connect(path, read_only=True)
+    try:
+        return scan(app, known)
+    finally:
+        app.dispose()
+
+
+# The leak scan and the claim check read the written database independently: with workers the
+# scan runs in another process while the claims are counted here; findings keep their order.
+def _checks(
+    app: Engine, build: Engine, conn: Connection, written: Path, workers: int
+) -> list[Finding]:
+    known = Known.of(build)
+    if workers < 2:  # noqa: PLR2004
+        return [*scan(app, known), *claims.check(app, build, conn)]
+    with ProcessPoolExecutor(1) as pool:
+        pending = pool.submit(_scan_file, written, known)
+        claimed = claims.check(app, build, conn)
+        return [*pending.result(), *claimed]
+
+
+def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str, list[tuple]]:
     groups = _groups(conn)
     suppressed: list[dict[str, object]] = []
-    found = answers.filters(conn, groups) + _features(conn, groups, suppressed, evaluation)
+    # the maps run in the workers while this process does the rest
+    with _jobs(conn, groups, workers) as jobs:
+        catalog_teams = teams(conn)
+        outline, labels = outlines(conn)
+        catalog_windows = _windows(conn)
+        tables: dict[str, list[tuple]] = {
+            "catalog_teams": catalog_teams,
+            "outline": outline,
+            "labels": labels,
+            "catalog_windows": catalog_windows,
+        }
+        found = answers.filters(conn, groups) + _features(
+            conn, groups, suppressed, evaluation, jobs
+        )
     # keys the floor left out, without counts: the API tells "too few" from "none"
     tables["suppressed"] = [tuple(r.get(k, "") for k in ANSWER_KEY) for r in suppressed]
     tables["answers"] = [
@@ -171,10 +202,14 @@ def _groups(conn: Connection) -> dict[str, list[tuple[str, list[str]]]]:
 
 
 def _features(
-    conn: Connection, groups: dict, suppressed: list[dict[str, object]], evaluation: Evaluation
+    conn: Connection,
+    groups: dict,
+    suppressed: list[dict[str, object]],
+    evaluation: Evaluation,
+    jobs: Jobs[Job, MapRows],
 ) -> list[dict[str, object]]:
     out = _windows_of_teams(conn, groups, suppressed)
-    out += places(conn, groups)
+    out += _assemble(conn, jobs.results())
     out.append(answers.row(Feature.reference, _dump(reference.build(conn, evaluation))))
     return out
 
@@ -201,6 +236,12 @@ def _windows_of_teams(
                     and len(veto.series(conn).get((tid, window), [])) == 1
                 ):
                     suppressed.append(answers.row(feature, None, team=team, window=window))
+            for m in kept_maps:
+                for feature, model in (
+                    (Feature.players, players.build(conn, tid, window, m)),
+                    (Feature.operator, operator.build(conn, tid, window, m)),
+                ):
+                    out.append(answers.row(feature, _dump(model), team=team, window=window, map=m))
             found = {m: habits.build(conn, tid, window, m or None) for m in ("", *kept_maps)}
             for m, body in published_habits(found).items():
                 out.append(
@@ -210,56 +251,134 @@ def _windows_of_teams(
     return out
 
 
-# A cell in a season and in its events (and in all over its seasons) must differ by 0 or 2+, or
-# subtracting the shown ones gives one map back: hide the smallest part still shown.
+# A cell in a season and in its events (and in all over its seasons), and in a window and its maps,
+# must differ by 0 or 2+, or subtracting the shown ones gives one map back: hide the smallest part
+# still shown.
 def _settle_windows(conn: Connection, out: list[dict[str, object]]) -> None:
     kept = Kept.of(conn)
-    cells: dict[tuple, list[dict[str, object]]] = defaultdict(list)
+    cells: dict[tuple, dict[tuple[str, str], dict[str, object]]] = defaultdict(dict)
     for r in out:
         if r["feature"] in WINDOWED and r["payload"]:
-            cells[r["team"], r["feature"], r.get("map", "")].append(r)
-    for (team, feature, _), group in cells.items():
-        bodies = {str(r["window"]): json.loads(str(r["payload"])) for r in group}
+            cells[r["team"], r["feature"]][str(r["window"]), str(r.get("map", ""))] = r
+    for (team, feature), group in cells.items():
+        bodies = {cell: json.loads(str(r["payload"])) for cell, r in group.items()}
         tree = window_tree(str(team), kept.window_kinds, kept.season_events)
-        settle(window_relations(str(feature), tree, bodies))
-        for r in group:
-            r["payload"] = _json(bodies[str(r["window"])])
+        settle_cells(str(feature), tree, bodies)
+        for cell, r in group.items():
+            r["payload"] = _json(bodies[cell])
 
 
-# Walk map by map, then window, so spots read each map's casts once; pairs with no nearby casts
-# store nothing.
-def places(conn: Connection, groups: dict) -> list[dict[str, object]]:
+@dataclass(slots=True)
+class MapRows:
+    out: list[dict[str, object]] = field(default_factory=list)
+    base: list[tuple[str, str, list[Counter]]] = field(default_factory=list)  # team, window
+    pairs: list[tuple[tuple[str, str, str], list[Counter]]] = field(default_factory=list)
+    located: dict[tuple[str, str, str], spots.Located] = field(default_factory=dict)
+
+
+# One map, window by window, so spots read the map's casts once; pairs with no nearby casts
+# store nothing. A map needs nothing from another map, so maps can run in separate processes.
+def map_rows(
+    conn: Connection, groups: dict, m: str, only: Collection[str] | None = None
+) -> MapRows:
     ids = rows.team_ids(conn)
     names = {tid: team for team, tid in ids.items() if team in groups}
-    out = []
-    ordered_places = sorted(
-        (m, window, team)
+    found_here = sorted(
+        (window, team)
         for team, by_window in groups.items()
         for window, kept_maps in by_window
-        for m in kept_maps
+        if m in kept_maps and (only is None or window in only)
     )
-    base: dict[tuple[str, str], list[Counter]] = defaultdict(list)
-    pairs: dict[tuple[str, str, str], list[Counter]] = defaultdict(list)
-    for (m, window), here in groupby(ordered_places, key=lambda p: p[:2]):
+    result = MapRows()
+    for window, here in groupby(found_here, key=itemgetter(0)):
         targets = {}
-        for _, _, team in here:
+        for _, team in here:
             tid = ids[team]
             for feature, model in (
                 (Feature.operator_timing, operator_timing.build(conn, tid, window, m)),
                 (Feature.maps_utility, maps.build(conn, tid, window, m)),
                 (Feature.spots, spots.build(conn, tid, window, m)),
             ):
-                out.append(answers.row(feature, _dump(model), team=team, window=window, map=m))
+                result.out.append(
+                    answers.row(feature, _dump(model), team=team, window=window, map=m)
+                )
             located = spots.located(conn, tid, window, m)
+            result.located[tid, window, m] = located
             targets[team] = matchup.counter_spots(located[1]) if located else []
         at = {ids[t]: [centre for _, centre in found] for t, found in targets.items() if found}
         for team, found in targets.items():
-            base[team, window] += matchup.counters(m, found, None)
+            result.base.append((team, window, matchup.counters(m, found, None)))
         for (tid, oid), near in near_casts(spots.place(conn, window, m), at).items():
             team, opponent = names[tid], names.get(oid)
             if opponent is not None and any(w == window for w, _ in groups[opponent]):
                 found = matchup.counters(m, targets[team], near)
-                pairs[team, opponent, window] += [c for c in found if c.near]
+                result.pairs.append(((team, opponent, window), [c for c in found if c.near]))
+    return result
+
+
+type Job = tuple[str, int]  # a map and the number of its run of windows
+
+
+# A map's windows are cut into runs of about equal work so the biggest maps do not set the time.
+def _plan(groups: dict, workers: int) -> dict[Job, list[str]]:
+    teams: dict[tuple[str, str], int] = defaultdict(int)  # (map, window) -> teams
+    for by_window in groups.values():
+        for window, kept_maps in by_window:
+            for m in kept_maps:
+                teams[m, window] += 1
+    cap = max(1, sum(teams.values()) // (2 * workers)) if workers > 1 else sum(teams.values())
+    plan: dict[Job, list[str]] = {}
+    for m in sorted({m for m, _ in teams}):
+        runs: list[list[str]] = [[]]
+        load = 0
+        for window in sorted(w for mm, w in teams if mm == m):
+            if runs[-1] and load + teams[m, window] > cap:
+                runs.append([])
+                load = 0
+            runs[-1].append(window)
+            load += teams[m, window]
+        plan.update({(m, i): run for i, run in enumerate(runs)})
+    return plan
+
+
+def _cost(groups: dict, plan: dict[Job, list[str]]) -> dict[Job, int]:
+    return {
+        job: sum(
+            m == job[0] and window in plan[job]
+            for by_window in groups.values()
+            for window, kept_maps in by_window
+            for m in kept_maps
+        )
+        for job in plan
+    }
+
+
+def _run_of(conn: Connection, job: Job, context: tuple[dict, dict[Job, list[str]]]) -> MapRows:
+    groups, plan = context
+    return map_rows(conn, groups, job[0], plan[job])
+
+
+def _jobs(conn: Connection, groups: dict, workers: int) -> Jobs[Job, MapRows]:
+    plan = _plan(groups, workers)
+    return Jobs(conn, _cost(groups, plan), _run_of, (groups, plan), workers)
+
+
+def places(conn: Connection, groups: dict, workers: int = 1) -> list[dict[str, object]]:
+    with _jobs(conn, groups, workers) as jobs:
+        return _assemble(conn, jobs.results())
+
+
+def _assemble(conn: Connection, done: dict[Job, MapRows]) -> list[dict[str, object]]:
+    out: list[dict[str, object]] = []
+    base: dict[tuple[str, str], list[Counter]] = defaultdict(list)
+    pairs: dict[tuple[str, str, str], list[Counter]] = defaultdict(list)
+    for found in done.values():
+        spots.located.seed(conn, found.located)
+        out += found.out
+        for team, window, counters in found.base:
+            base[team, window] += counters
+        for key, counters in found.pairs:
+            pairs[key] += counters
     for (team, window), found in sorted(base.items()):
         if found:
             model = CountersOut(counters=found)

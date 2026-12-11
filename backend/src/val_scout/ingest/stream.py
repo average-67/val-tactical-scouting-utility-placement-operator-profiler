@@ -20,15 +20,6 @@ def lines(path: Path) -> Iterator[str]:
         yield from f
 
 
-# Every event updates state; FeedReader filters which event types become rows.
-def read_events(path: Path) -> Iterator[tuple[float, dict]]:
-    for line in lines(path):
-        envelope = json.loads(line)
-        at = ts(envelope["occurredAt"])
-        for event in envelope["events"]:
-            yield at, event
-
-
 # Lists of objects with IDs merge by ID.
 def merge(base: dict, delta: dict) -> None:
     for key, value in delta.items():
@@ -53,10 +44,17 @@ def _has_ids(items: list) -> bool:
 
 
 # State is only as fresh as the last parsed event; full states arrive at round starts,
-# freeze-time ends and plants, which the reader parses.
+# freeze-time ends and plants, which the reader parses. A later full state replaces every earlier
+# one, so what comes before it is merged only if the state is read first (it is read at those
+# events only): partial states wait as dicts, and lines the reader does not parse wait as text,
+# counted by their flags. Merging them in order when read gives the state of merging each at once.
+FULL, PARTIAL = '"includesFullState":true', '"includesFullState":false'
+
+
 class StateTracker:
     def __init__(self) -> None:
         self.state: dict = {}
+        self.pending: list[str | dict] = []
         self.full = 0
         self.partial = 0
 
@@ -66,10 +64,40 @@ class StateTracker:
             return
         if event.get("includesFullState"):
             self.state = incoming
+            self.pending.clear()
             self.full += 1
         else:
-            merge(self.state, incoming)
+            self.pending.append(incoming)
             self.partial += 1
 
+    # A line of events the reader does not parse: only its state counts. The flags are counted as
+    # text only when every event of the line is plainly an event with a flag and a non-empty
+    # state (compact JSON, as the feeds are); any other line is refused and parsed.
+    def defer(self, line: str) -> bool:
+        full, partial = line.count(FULL), line.count(PARTIAL)
+        events = line.count('"seriesState"')
+        if not (
+            full + partial == events == line.count('"includesFullState"')
+            and events == line.count('"seriesState":{"')
+        ):
+            return False
+        self.pending.append(line)
+        self.full += full
+        self.partial += partial
+        return True
+
     def game(self, game_id: str) -> dict | None:
+        for item in self.pending:
+            if isinstance(item, dict):
+                merge(self.state, item)
+                continue
+            for event in json.loads(item)["events"]:
+                incoming = event.get("seriesState")
+                if not incoming:
+                    continue
+                if event.get("includesFullState"):
+                    self.state = incoming
+                else:
+                    merge(self.state, incoming)
+        self.pending.clear()
         return next((g for g in self.state.get("games") or [] if g.get("id") == game_id), None)

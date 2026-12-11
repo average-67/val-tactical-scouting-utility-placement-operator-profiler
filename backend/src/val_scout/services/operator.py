@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
 WEAPON = "operator"
 type Key = tuple[str, str]  # (team, window)
+type Slice = tuple[str, str, str]  # (team, window, map); the map "" is all maps
 
 
 def _count(cond: ColumnElement[bool]) -> ColumnElement[int]:
@@ -55,29 +56,30 @@ def maps_played(conn: Connection) -> dict[Key, Counter[str]]:
 
 
 @cache
-def holders(conn: Connection) -> dict[Key, tuple[Counter[str], Counter[int]]]:
+def holders(conn: Connection) -> dict[Slice, tuple[Counter[str], Counter[int]]]:
     k, lo = rows.kept(conn), loadouts.c
-    keys = (k.c.team_id, k.c.window, lo.game_id, lo.player_id)
+    keys = (k.c.team_id, k.c.window, k.c.map, lo.game_id, lo.player_id)
     query = (
         select(*keys, func.count())
         .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
         .where(lo.sniper == WEAPON)
         .group_by(*keys)
     )
-    rounds: dict[Key, Counter[str]] = defaultdict(Counter)
-    players: dict[tuple[str, str, str], int] = Counter()
-    for team, window, game, player, n in conn.execute(query):
-        rounds[team, window][player] += n
-        players[team, window, game] += 1
+    rounds: dict[Slice, Counter[str]] = defaultdict(Counter)
+    players: dict[tuple[str, str, str, str], int] = Counter()
+    for team, window, m, game, player, n in conn.execute(query):
+        for at in ("", m):
+            rounds[team, window, at][player] += n
+            players[team, window, at, game] += 1
     out = {key: (c, Counter()) for key, c in rounds.items()}
-    for (team, window, _), n in players.items():
-        out[team, window][1][n > 1] += 1
+    for (team, window, at, _), n in players.items():
+        out[team, window, at][1][n > 1] += 1
     return out
 
 
 # A duel is the round's first kill with a holder as killer or victim.
 @cache
-def openings(conn: Connection) -> dict[Key, Counter[str]]:
+def openings(conn: Connection) -> dict[Slice, Counter[str]]:
     k, lo, kl = rows.kept(conn), loadouts.c, kills.c
     order = func.row_number().over(
         partition_by=(kl.game_id, kl.round), order_by=(kl.t, kl.killer_id, kl.victim_id)
@@ -92,15 +94,15 @@ def openings(conn: Connection) -> dict[Key, Counter[str]]:
         or_(f.killer_id == lo.player_id, f.victim_id == lo.player_id),
     )
     query = (
-        select(k.c.team_id, k.c.window, func.count(), _count(f.killer_id == lo.player_id))
+        select(k.c.team_id, k.c.window, k.c.map, func.count(), _count(f.killer_id == lo.player_id))
         .join_from(loadouts, ranked_kills, on)
         .join(k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
         .where(lo.sniper == WEAPON)
-        .group_by(k.c.team_id, k.c.window)
+        .group_by(k.c.team_id, k.c.window, k.c.map)
     )
-    out: dict[Key, Counter[str]] = defaultdict(Counter)
-    for team, window, n, won in conn.execute(query):
-        for key in ((team, window), ("", window)):
+    out: dict[Slice, Counter[str]] = defaultdict(Counter)
+    for team, window, m, n, won in conn.execute(query):
+        for key in ((team, window, m), (team, window, ""), ("", window, m), ("", window, "")):
             out[key]["n"] += n
             out[key]["x"] += int(won or 0)
     return out
@@ -110,25 +112,26 @@ def openings(conn: Connection) -> dict[Key, Counter[str]]:
 # is the first sign of the pickup, so its time and spot are not the pickup's; `precise` means every
 # such kill carries the killer's position and a round clock.
 @cache
-def pickup_rounds(conn: Connection) -> dict[Key, Counter[str]]:
+def pickup_rounds(conn: Connection) -> dict[Slice, Counter[str]]:
     k, lo, kl = rows.kept(conn), loadouts.c, kills.c
     same = and_(lo.game_id == kl.game_id, lo.round == kl.round, lo.player_id == kl.killer_id)
     # a killer with no loadout row is an unknown state, not a player with no Operator
     picks = exists().where(same) & ~exists().where(same, lo.sniper == WEAPON)
     located = and_(kl.kx.is_not(None), kl.ky.is_not(None), kl.t >= 0)
-    keys = (k.c.team_id, k.c.window, kl.game_id, kl.round)
+    keys = (k.c.team_id, k.c.window, k.c.map, kl.game_id, kl.round)
     query = (
         select(*keys, func.count(), _count(picks), _count(and_(picks, located)))
         .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
         .where(kl.weapon == WEAPON)
         .group_by(*keys)
     )
-    out: dict[Key, Counter[str]] = defaultdict(Counter)
-    for team, window, _, _, _, picked, placed in conn.execute(query):
-        c = out[team, window]
-        c["n"] += 1
-        c["x"] += bool(picked)
-        c["precise"] += bool(picked) and picked == placed
+    out: dict[Slice, Counter[str]] = defaultdict(Counter)
+    for team, window, m, _, _, _, picked, placed in conn.execute(query):
+        for at in ("", m):
+            c = out[team, window, at]
+            c["n"] += 1
+            c["x"] += bool(picked)
+            c["precise"] += bool(picked) and picked == placed
     return out
 
 
@@ -140,8 +143,11 @@ def _rate(x: int, n: int) -> Rate:
     return Rate(x=x, n=n, unit=Unit.rounds)
 
 
-def build(conn: Connection, team: str, window: str) -> OperatorOut | None:
-    found = held_rounds(conn).get((team, window))
+def build(
+    conn: Connection, team: str, window: str, map_name: str | None = None
+) -> OperatorOut | None:
+    at = map_name or ""
+    found = [r for r in held_rounds(conn).get((team, window), []) if not at or r[0] == at]
     if not found:
         return None
     side: dict[str, Counter[str]] = defaultdict(Counter)
@@ -152,21 +158,21 @@ def build(conn: Connection, team: str, window: str) -> OperatorOut | None:
         c = Counter(n=n, held=int(held or 0), won=int(won or 0), held_won=int(held_won or 0))
         for into in (side[sd], buy[by], per_map[m], total):
             into.update(c)
-    held_by, changed = holders(conn).get((team, window), (Counter(), Counter()))
+    held_by, changed = holders(conn).get((team, window, at), (Counter(), Counter()))
     # a handle is named only for a player on the players answer: the same `MIN_GAMES` maps floor
-    named = pools(conn).get((team, window), Pools()).maps
+    named = pools(conn).get((team, window, at), Pools()).maps
     names = rows.handles(conn)
     top = ranked({(p not in names, names.get(p, ""), p or ""): n for p, n in held_by.items()}, 1)
     leader = top[0][0][2] if top else None
     hands = changed[True] + changed[False]
     played = maps_played(conn)[team, window]
-    mine = openings(conn).get((team, window), Counter())
+    mine = openings(conn).get((team, window, at), Counter())
     by_map = [
         MapHold(map=m, hold=_rate(c["held"], c["n"]))
         for m, c in per_map.items()
         if keep_group(played[m])
     ]
-    picked = pickup_rounds(conn).get((team, window), Counter())
+    picked = pickup_rounds(conn).get((team, window, at), Counter())
     return OperatorOut(
         hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),
         by_buy={b: _rate(buy[b]["held"], buy[b]["n"]) for b in BuyKind},
@@ -181,6 +187,6 @@ def build(conn: Connection, team: str, window: str) -> OperatorOut | None:
         won_with=_rate(total["held_won"], total["held"]),
         won_without=_rate(total["won"] - total["held_won"], total["n"] - total["held"]),
         opening_duels=_duels(mine),
-        league_opening_duels=_duels(openings(conn).get(("", window), Counter()) - mine),
+        league_opening_duels=_duels(openings(conn).get(("", window, at), Counter()) - mine),
         by_map=sorted(by_map, key=lambda h: (-h.hold.n, h.map)),
     )

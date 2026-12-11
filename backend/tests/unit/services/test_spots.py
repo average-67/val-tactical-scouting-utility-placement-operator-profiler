@@ -100,13 +100,8 @@ def test_spot_limit_applies_after_the_minimum_game_floor() -> None:
     base = [Base("killjoy", game, r, "T", "defender") for game in ("g1", "g2") for r in range(1, 9)]
     place = Place(casts_found, base, {"T": 16})
 
-    found = sp.side_spots(
-        place,
-        "T",
-        Side.defender,
-        "bind",
-        dict.fromkeys([*single_game, qualifying], "placeable"),
-    )
+    cls = dict.fromkeys([*single_game, qualifying], "placeable")
+    found = sp.side_spots(place, "T", Side.defender, "bind", sp.Own(casts_found, cls))
 
     assert [spot.ability for spot, _ in found] == [qualifying]
 
@@ -249,3 +244,30 @@ def test_side_index_is_built_once_per_casts_and_side() -> None:
     found = _random_casts(random.Random(13), 50)  # noqa: S311
     assert sp.side_index(found, Side.attacker) is sp.side_index(found, Side.attacker)
     assert sp.side_index(found, Side.attacker) is not sp.side_index(found, Side.defender)
+
+
+# a team's rounds, and every other team's, read from the side's index equal filtering the base
+def test_team_rounds_from_the_played_index_equal_filtering_the_base() -> None:
+    rng = random.Random(5)  # noqa: S311 - a seeded test sequence
+    base = [
+        Base(
+            rng.choice(["sova", "omen", "viper"]),
+            f"g{rng.randint(1, 6)}",
+            rng.randint(1, 9),
+            rng.choice("ABC"),
+            rng.choice(["attacker", "defender"]),
+        )
+        for _ in range(400)
+    ]
+    agents = ["sova", "omen", "viper", "jett"]
+    hits = {
+        (rng.randint(0, 3), f"g{rng.randint(1, 6)}", rng.randint(1, 9), rng.choice("ABC"))
+        for _ in range(300)
+    }
+    played = sp.played_index(base, "attacker")
+    for team in "ABC":
+        for own in (True, False):
+            rounds = [sp.TeamRounds(played.get(a, sp.AgentRounds()), team, own=own) for a in agents]
+            wanted = [b for b in base if b.side == "attacker" and (b.team_id == team) == own]
+            mine = {h for h in hits if (h[3] == team) == own}
+            assert sp.shares_of(agents, mine, rounds) == sp.shares(agents, mine, wanted)

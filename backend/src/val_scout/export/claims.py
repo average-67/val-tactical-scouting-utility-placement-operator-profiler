@@ -5,14 +5,13 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from val_scout.dao.answers import AnswerDao
+from val_scout.dao.answers import AnswerDao, AnswerSnapshot
 from val_scout.export import keep
 from val_scout.export.check import Finding, Kept
 from val_scout.export.remainder import (
     published,
     published_habits,
-    settle,
-    window_relations,
+    settle_cells,
     window_tree,
 )
 from val_scout.schemas.enums import Feature
@@ -31,6 +30,16 @@ if TYPE_CHECKING:
     from val_scout.schemas.spots import SpotsOut
 
 RULE = "claim_mismatch"
+# the answers the sheet is composed from
+READ = (
+    Feature.veto,
+    Feature.operator,
+    Feature.overview,
+    Feature.habits,
+    Feature.spots,
+    Feature.counters,
+    Feature.matchup,
+)
 
 
 @dataclass
@@ -54,22 +63,25 @@ def settled(conn: Connection, ids: dict[str, str]) -> Settled:
         played[k.team][k.window].add(k.map)
     out: Settled = {}
     for team, by_window in played.items():
-        group: dict[tuple[str, str], dict[str, dict]] = defaultdict(dict)
+        group: dict[str, dict[tuple[str, str], dict]] = defaultdict(dict)
         for window, maps in by_window.items():
-            for feature, model in (
-                (Feature.veto, veto.build(conn, ids[team], window)),
-                (Feature.operator, operator.build(conn, ids[team], window)),
-                (Feature.overview, overview.build(conn, ids[team], window)),
+            for feature, m, model in (
+                (Feature.veto, "", veto.build(conn, ids[team], window)),
+                (Feature.overview, "", overview.build(conn, ids[team], window)),
+                *(
+                    (Feature.operator, m, operator.build(conn, ids[team], window, m or None))
+                    for m in ("", *sorted(maps))
+                ),
             ):
                 if model is not None and isinstance(body := published(model), dict):
-                    group[feature, ""][window] = body
+                    group[feature][window, m] = body
             found = {m: habits.build(conn, ids[team], window, m or None) for m in ("", *maps)}
             for m, body in published_habits(found).items():
-                group[Feature.habits, m][window] = body
+                group[Feature.habits][window, m] = body
         tree = window_tree(team, kept.window_kinds, kept.season_events)
-        for (feature, m), bodies in group.items():
-            settle(window_relations(feature, tree, bodies))
-            out |= {(team, w, feature, m): body for w, body in bodies.items()}
+        for feature, bodies in group.items():
+            settle_cells(feature, tree, bodies)
+            out |= {(team, w, feature, m): body for (w, m), body in bodies.items()}
     return out
 
 
@@ -125,7 +137,7 @@ def _claims(counters: list[Counter]) -> list[tuple]:
 
 # Only counters depend on the opponent, so one sheet comparison suffices per team and window.
 def _sheet(
-    answers: AnswerDao, window: str, team: str, opponent: str, fresh: Recount
+    answers: AnswerSnapshot, window: str, team: str, opponent: str, fresh: Recount
 ) -> list[Finding]:
     def get(feature: Feature, who: str, other: str | None) -> object:
         return answers.get(feature, team=who, window=window, opponent=other)
@@ -161,13 +173,14 @@ def check(app: Engine, build: Engine, conn: Connection | None = None) -> list[Fi
     if conn is None:
         with build.connect() as fresh:
             return check(app, build, fresh)
-    answers = AnswerDao(app)
+    dao = AnswerDao(app)
+    answers = dao.snapshot(READ)
     windows: dict[str, list[str]] = {}
-    for team, window, _, _ in answers.of(Feature.overview):
+    for team, window, _, _ in dao.of(Feature.overview):
         windows.setdefault(window, []).append(team)
-    base = {(t, w): CountersOut.model_validate(p) for t, w, _, p in answers.of(Feature.counters)}
+    base = {(t, w): CountersOut.model_validate(p) for t, w, _, p in dao.of(Feature.counters)}
     pairs = defaultdict(list)
-    for team, window, opponent, payload in answers.of(Feature.matchup):
+    for team, window, opponent, payload in dao.of(Feature.matchup):
         pairs[team, window].append((opponent, CountersOut.model_validate(payload)))
     out = []
     ids = rows.team_ids(conn)

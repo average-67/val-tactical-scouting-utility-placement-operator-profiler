@@ -39,6 +39,16 @@ def test_an_answer_is_found_by_its_key_and_none_otherwise(app: Engine) -> None:
         dao.get("spots", team="alpha", round="1")
 
 
+def test_a_snapshot_answers_like_the_dao_for_the_features_it_holds(app: Engine) -> None:
+    dao = AnswerDao(app)
+    snapshot = dao.snapshot(["spots"])
+    for key in ({"team": "alpha", "map": "lotus"}, {"team": "alpha"}, {"team": "beta"}):
+        assert snapshot.get("spots", **key) == dao.get("spots", **key)
+    assert dao.snapshot(["veto"]).get("spots", team="alpha", map="lotus") is None
+    with pytest.raises(TypeError, match="not an answer key"):
+        snapshot.get("spots", round="1")
+
+
 def test_the_manifest(app: Engine) -> None:
     dao = AnswerDao(app)
     assert dao.manifest("us") == ["cloud9"]

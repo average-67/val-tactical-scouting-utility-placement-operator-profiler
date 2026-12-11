@@ -3236,7 +3236,7 @@
     },
     "/api/teams/{team}/operator": {
       "get": {
-        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window.",
+        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone.",
         "operationId": "operator",
         "parameters": [
           {
@@ -3275,6 +3275,28 @@
               ],
               "title": "Window"
             }
+          },
+          {
+            "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+            "in": "query",
+            "name": "map",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+              "examples": [
+                "lotus"
+              ],
+              "title": "Map"
+            }
           }
         ],
         "responses": {
@@ -3310,13 +3332,11 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
+                  "map_not_found": {
                     "value": {
-                      "code": "below_privacy_floor",
+                      "code": "map_not_found",
                       "params": {
-                        "feature": "players",
-                        "team": "team-slug",
-                        "window": "2025"
+                        "map": "ascent"
                       }
                     }
                   },
@@ -3351,7 +3371,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature)"
+            "description": "unknown team, window or map; nothing stored for it"
           },
           "422": {
             "content": {
@@ -3757,7 +3777,7 @@
     },
     "/api/teams/{team}/players": {
       "get": {
-        "description": "Decision: which players' comfort agents to expect on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps.",
+        "description": "Decision: which players' comfort agents to expect on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps. With a map: the players and their agent pool on that map alone.",
         "operationId": "players",
         "parameters": [
           {
@@ -3796,6 +3816,28 @@
               ],
               "title": "Window"
             }
+          },
+          {
+            "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+            "in": "query",
+            "name": "map",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+              "examples": [
+                "lotus"
+              ],
+              "title": "Map"
+            }
           }
         ],
         "responses": {
@@ -3831,13 +3873,11 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
+                  "map_not_found": {
                     "value": {
-                      "code": "below_privacy_floor",
+                      "code": "map_not_found",
                       "params": {
-                        "feature": "players",
-                        "team": "team-slug",
-                        "window": "2025"
+                        "map": "ascent"
                       }
                     }
                   },
@@ -3872,7 +3912,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature)"
+            "description": "unknown team, window or map; nothing stored for it"
           },
           "422": {
             "content": {

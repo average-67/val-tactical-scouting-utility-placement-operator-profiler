@@ -1,0 +1,70 @@
+# Work that needs nothing from other jobs (a map, a map's windows) runs in worker processes, one
+# build connection each.
+
+from collections.abc import Callable, Hashable, Mapping
+from concurrent.futures import Future, ProcessPoolExecutor
+from pathlib import Path
+from typing import Any
+from typing import cast as typing_cast
+
+from sqlalchemy import Connection
+
+from val_scout.dao.engine import connect
+
+# worker process state: the read-only build connection, the function and its context
+_STATE: dict[str, Any] = {}
+
+type JobWork[K, T] = Callable[[Connection, K, Any], T]
+
+
+def _open(path: str, work: JobWork, context: object) -> None:
+    _STATE["conn"] = connect(Path(path), read_only=True).connect()
+    _STATE["work"], _STATE["context"] = work, context
+
+
+def _run(job: Hashable) -> object:
+    return _STATE["work"](_STATE["conn"], job, _STATE["context"])
+
+
+# `work(conn, job, context)` for each job of `cost` (its relative cost), keyed in that order. The
+# costliest jobs start first so none is left running alone at the end. One worker, or a database
+# without a file, runs in this process when `results` is called; the workers read the build
+# database read-only and run while the caller does other work.
+class Jobs[K: Hashable, T]:
+    def __init__(
+        self,
+        conn: Connection,
+        cost: Mapping[K, int],
+        work: JobWork[K, T],
+        context: object,
+        workers: int,
+    ) -> None:
+        self.conn, self.cost, self.work, self.context = conn, cost, work, context
+        self.pool: ProcessPoolExecutor | None = None
+        self.futures: dict[K, Future] = {}
+        path = conn.engine.url.database
+        if workers >= 2 and path and cost:  # noqa: PLR2004
+            order = sorted(cost, key=lambda job: (-cost[job], str(job)))
+            self.pool = ProcessPoolExecutor(
+                min(workers, len(order)), initializer=_open, initargs=(path, work, context)
+            )
+            self.futures = {job: self.pool.submit(_run, job) for job in order}
+
+    def __enter__(self) -> Jobs[K, T]:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        if self.pool is not None:
+            self.pool.shutdown(cancel_futures=True)
+
+    def results(self) -> dict[K, T]:
+        if self.pool is None:
+            return {job: self.work(self.conn, job, self.context) for job in self.cost}
+        return {job: typing_cast("T", self.futures[job].result()) for job in self.cost}
+
+
+def per_map[T](
+    conn: Connection, cost: Mapping[str, int], work: JobWork[str, T], context: object, workers: int
+) -> dict[str, T]:
+    with Jobs(conn, cost, work, context, workers) as jobs:
+        return jobs.results()
