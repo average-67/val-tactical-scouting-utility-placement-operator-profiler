@@ -112,16 +112,13 @@ def openings(conn: Connection) -> dict[Key, Counter[str]]:
 @cache
 def pickup_rounds(conn: Connection) -> dict[Key, Counter[str]]:
     k, lo, kl = rows.kept(conn), loadouts.c, kills.c
-    holds = exists().where(
-        lo.game_id == kl.game_id,
-        lo.round == kl.round,
-        lo.player_id == kl.killer_id,
-        lo.sniper == WEAPON,
-    )
+    same = and_(lo.game_id == kl.game_id, lo.round == kl.round, lo.player_id == kl.killer_id)
+    # a killer with no loadout row is an unknown state, not a player with no Operator
+    picks = exists().where(same) & ~exists().where(same, lo.sniper == WEAPON)
     located = and_(kl.kx.is_not(None), kl.ky.is_not(None), kl.t >= 0)
     keys = (k.c.team_id, k.c.window, kl.game_id, kl.round)
     query = (
-        select(*keys, func.count(), _count(~holds), _count(and_(~holds, located)))
+        select(*keys, func.count(), _count(picks), _count(and_(picks, located)))
         .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
         .where(kl.weapon == WEAPON)
         .group_by(*keys)

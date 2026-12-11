@@ -139,6 +139,25 @@ def test_pickups_count_operator_kills_by_a_player_who_did_not_hold_it(tmp_path: 
     assert (out.pickups.unit, out.pickups_precise.unit) == (Unit.rounds, Unit.rounds)
 
 
+# no loadout row for the killer is an unknown state, not a player with no Operator
+def test_a_killer_without_a_loadout_row_is_not_a_pickup(tmp_path: Path) -> None:
+    data = build_db.tables()
+    data["kills"].append(_operator_kill("g1", 3, build_db.ACE, at=10.0))
+    data["loadouts"] = [
+        r
+        for r in data["loadouts"]
+        if (r["game_id"], r["round"], r["player_id"]) != ("g1", 3, build_db.ACE[0])
+    ]
+    engine = build_db.write(tmp_path / "build.duckdb", data)
+    try:
+        with engine.connect() as conn:
+            out = operator.build(conn, TANGO, "all")
+    finally:
+        engine.dispose()
+    assert out is not None
+    assert (xn(out.pickups), xn(out.pickups_precise)) == ((0, 1), (0, 0))
+
+
 def test_no_operator_kills_no_pickups(league: Connection) -> None:
     out = operator.build(league, TANGO, "all")
     assert out is not None
