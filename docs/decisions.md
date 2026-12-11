@@ -100,3 +100,9 @@ Accepted 2026-12-10. Every other route returns values and the client words them;
 - Sessions: `check:multi_session` counts series whose games span more than one `session` in `meta/games.csv`. Only `session_valid` games are read.
 - Rolled-back games: a `series-!started-game` event drops the game's rounds, kills, plants and loadouts, and `check:rolled_back` counts it (`reverted:series-!started-game` counts the reversal events).
 - Counts on the 2025-26 feeds: 2 multi-session series and 3 rolled-back games dropped.
+
+## Interval, multiple-claim and shrinkage checks (2026-12-11)
+
+- Intervals: the repeat tests in `docs/evaluation.md` already carry a seeded 95% bootstrap interval that resamples whole teams (a team's maps are one cluster, wider than a series resample); nothing in the evaluation is a per-game hit rate, so no series bootstrap was added.
+- Multiple claims: no endpoint states p-value verdicts. Verdicts are fixed rules on x/n (`habit`, `history`, `too_few`, the spot `habit` rule), so Benjamini-Hochberg has nothing to adjust here and was not added.
+- Shrinkage: the repeat test already shrinks a team's rate towards the league's (`PRIOR`). The one ranking on raw small-n rates, the veto `after` rules, now ranks by the rate shrunk towards the team's overall share of the picked map; the shown x/n is unchanged.
