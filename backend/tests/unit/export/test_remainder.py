@@ -418,3 +418,14 @@ def test_cells_settle_over_windows_and_maps_together() -> None:
     for m in ("", "lotus", "bind"):
         by_window = {w: b for (w, mm), b in bodies.items() if mm == m}
         assert not any(one_game_left(r) for r in across_windows("players", tree, by_window)), m
+
+
+# the league's figure of a window is the sum of its figures on each map
+def test_the_leagues_cells_are_subtracted_across_maps_too() -> None:
+    def operator(n: int) -> dict[str, Any]:
+        return {"league_opening_duels": rate(n, x=n, unit="duels")}
+
+    bodies = {"": operator(10), "lotus": operator(4), "bind": operator(5)}
+    assert [r.name for r in across_slices("operator", bodies) if one_game_left(r)] != []
+    settle(across_slices("operator", bodies))
+    assert not any(one_game_left(r) for r in across_slices("operator", bodies))

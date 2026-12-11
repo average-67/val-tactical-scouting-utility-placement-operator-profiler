@@ -145,26 +145,30 @@ WINDOWED = {Feature.players, Feature.veto, Feature.overview, Feature.operator, F
 ID_FIELDS = ("name", "agent", "map", "buy", "key", "side", "ability", "gone", "then", "action")
 
 
-def cells(value: object, path: tuple = ()) -> dict[tuple, Json]:
+def cells(value: object, path: tuple = (), *, league: bool = False) -> dict[tuple, Json]:
     out: dict[tuple, Json] = {}
     if isinstance(value, dict):
         if {"x", "n", "unit"} <= value.keys():
             return {path: value}
         for k, v in value.items():
-            if "league" not in k:
-                out |= cells(v, (*path, k))
+            if league or "league" not in k:
+                out |= cells(v, (*path, k), league=league)
     elif isinstance(value, list):
         for item in value:
             if isinstance(item, dict) and "cell" not in item:
                 ident = tuple(item[f] for f in ID_FIELDS if f in item)
-                out |= cells(item, (*path, ident))
+                out |= cells(item, (*path, ident), league=league)
     return out
 
 
 def across_windows(
-    feature: str, tree: list[tuple[str, list[str]]], bodies: dict[str, Json]
+    feature: str,
+    tree: list[tuple[str, list[str]]],
+    bodies: dict[str, Json],
+    *,
+    league: bool = False,
 ) -> list[Relation]:
-    found = {w: cells(b) for w, b in bodies.items()}
+    found = {w: cells(b, league=league) for w, b in bodies.items()}
     out = []
     for parent, kids in tree:
         for path, rate in found.get(parent, {}).items():
@@ -209,7 +213,8 @@ SLICED = {Feature.players, Feature.operator}
 
 
 def across_slices(feature: str, by_map: dict[str, Json]) -> list[Relation]:
-    return across_windows(feature, [("", sorted(m for m in by_map if m))], by_map)
+    # the league's count of a window is the sum of its counts on each map; across windows it is not
+    return across_windows(feature, [("", sorted(m for m in by_map if m))], by_map, league=True)
 
 
 type Cell = tuple[str, str]  # a window and a map ("" for all maps)
