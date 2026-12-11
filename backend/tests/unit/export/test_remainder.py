@@ -477,3 +477,8 @@ def test_window_counts_of_nested_ranges_follow_the_same_rule() -> None:
         for w, g in (("all", 6), ("patches-1-3", 5), ("patches-1-2", 4), ("patches-3-3", 2))
     ]
     assert [f.rule for f in window_remainders(found, kept)] == ["one_game_remainder"] * 2
+
+
+def test_settle_says_whether_it_hid_a_part() -> None:
+    assert settle([Relation("a", 5, [rate(3), rate(1)])]) is True
+    assert settle([Relation("a", 5, [rate(3), rate(2)])]) is False

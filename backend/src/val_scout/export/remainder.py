@@ -240,25 +240,33 @@ type Cell = tuple[str, str]  # a window and a map ("" for all maps)
 # every relation of one feature of one team, settled together: across the windows on each map and
 # across the maps of each window, since a cell hidden for one can leave one game for the other
 def settle_cells(feature: str, tree: list[tuple[str, list[str]]], bodies: dict[Cell, Json]) -> None:
-    relations: list[Relation] = []
-    for m in sorted({m for _, m in bodies}):
-        relations += window_relations(
-            feature, tree, {w: b for (w, mm), b in bodies.items() if mm == m}
-        )
-    for window in sorted({w for w, _ in bodies}):
-        here = {m: b for (w, m), b in bodies.items() if w == window}
-        if feature in SLICED:
-            relations += across_slices(feature, here)
-        elif feature == Feature.habits and "" in here:
-            relations += across_maps(here[""], [b for m, b in sorted(here.items()) if m])
-    settle(relations)
+    def relations() -> list[Relation]:
+        found: list[Relation] = []
+        for m in sorted({m for _, m in bodies}):
+            found += window_relations(
+                feature, tree, {w: b for (w, mm), b in bodies.items() if mm == m}
+            )
+        for window in sorted({w for w, _ in bodies}):
+            here = {m: b for (w, m), b in bodies.items() if w == window}
+            if feature in SLICED:
+                found += across_slices(feature, here)
+            elif feature == Feature.habits and "" in here:
+                found += across_maps(here[""], [b for m, b in sorted(here.items()) if m])
+        return found
+
+    # a total is read when its relation is built: after a part is hidden for another relation
+    # the totals change, so build them again until nothing is hidden
+    while settle(relations()):
+        pass
 
 
-def settle(relations: list[Relation]) -> None:
+def settle(relations: list[Relation]) -> bool:
+    any_change = False
     while True:
         changed = [_settle(r) for r in relations]  # every relation, not only up to the first
         if not any(changed):
-            break
+            return any_change
+        any_change = True
 
 
 def published(model: BaseModel) -> object:
