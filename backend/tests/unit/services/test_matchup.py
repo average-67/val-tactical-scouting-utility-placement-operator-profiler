@@ -41,6 +41,8 @@ def test_operator_summary_hides_total_when_a_side_is_hidden() -> None:
         by_buy={},
         main_holder=None,
         changes_hands=Rate(x=0, n=0, unit=Unit.maps),
+        pickups=Rate(x=0, n=0, unit=Unit.rounds),
+        pickups_precise=Rate(x=0, n=0, unit=Unit.rounds),
         won_with=Rate(x=0, n=0, unit=Unit.rounds),
         won_without=Rate(x=0, n=0, unit=Unit.rounds),
         opening_duels=Rate(x=0, n=0, unit=Unit.rounds),

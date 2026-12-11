@@ -112,3 +112,34 @@ def test_tied_holders_are_ordered_by_handle_not_player_id(tmp_path: Path) -> Non
         engine.dispose()
     assert out is not None
     assert out.main_holder == "Amy"
+
+
+def _operator_kill(game: str, rnd: int, killer: tuple[str, str], *, at: float | None) -> dict:
+    row = {"game_id": game, "round": rnd, "t": 7.0, "killer_id": killer[0], "killer_team": TANGO}
+    row |= {"victim_id": build_db.DOT[0], "victim_team": OSCAR, "weapon": "operator"}
+    return row | ({"kx": at, "ky": at} if at is not None else {})
+
+
+# a pickup is a round where a player with no Operator at the end of the buy phase killed with one
+def test_pickups_count_operator_kills_by_a_player_who_did_not_hold_it(tmp_path: Path) -> None:
+    data = build_db.tables()
+    data["kills"] += [
+        _operator_kill("g1", 3, build_db.ACE, at=10.0),  # pickup with a position
+        _operator_kill("g2", 3, build_db.ACE, at=None),  # pickup without one
+        _operator_kill("g1", 4, build_db.ACE, at=10.0),  # Ace holds it in round 4: not a pickup
+    ]
+    engine = build_db.write(tmp_path / "build.duckdb", data)
+    try:
+        with engine.connect() as conn:
+            out = operator.build(conn, TANGO, "all")
+    finally:
+        engine.dispose()
+    assert out is not None
+    assert (xn(out.pickups), xn(out.pickups_precise)) == ((2, 3), (1, 2))
+    assert (out.pickups.unit, out.pickups_precise.unit) == (Unit.rounds, Unit.rounds)
+
+
+def test_no_operator_kills_no_pickups(league: Connection) -> None:
+    out = operator.build(league, TANGO, "all")
+    assert out is not None
+    assert (xn(out.pickups), xn(out.pickups_precise)) == ((0, 0), (0, 0))

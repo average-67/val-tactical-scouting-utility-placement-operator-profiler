@@ -978,6 +978,14 @@
             "$ref": "#/components/schemas/Rate",
             "description": "x = first kills of the round made by a holder; n = rounds whose first kill a holder made or took (any weapon)."
           },
+          "pickups": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds where a player who held no Operator at the end of the buy phase killed with one (picked up mid-round); n = rounds where the team killed with an Operator."
+          },
+          "pickups_precise": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = those pickup rounds where every such kill has the killer's position and a round clock; n = pickup rounds. The kill is the first sign of the pickup, so the time and spot are an upper bound and the kill's, not the pickup's."
+          },
           "won_with": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = rounds won; n = rounds with an Operator held."
@@ -992,6 +1000,8 @@
           "by_buy",
           "main_holder",
           "changes_hands",
+          "pickups",
+          "pickups_precise",
           "won_with",
           "won_without",
           "opening_duels",

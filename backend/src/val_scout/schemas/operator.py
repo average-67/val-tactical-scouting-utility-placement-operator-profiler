@@ -38,6 +38,15 @@ class OperatorOut(Out):
         description="x = maps where more than one player held it; n = maps where anyone did. "
         "0/0 under 2 maps."
     )
+    pickups: Rate = Field(
+        description="x = rounds where a player who held no Operator at the end of the buy phase "
+        "killed with one (picked up mid-round); n = rounds where the team killed with an Operator."
+    )
+    pickups_precise: Rate = Field(
+        description="x = those pickup rounds where every such kill has the killer's position and a "
+        "round clock; n = pickup rounds. The kill is the first sign of the pickup, so the time and "
+        "spot are an upper bound and the kill's, not the pickup's."
+    )
     won_with: Rate = Field(description="x = rounds won; n = rounds with an Operator held.")
     won_without: Rate = Field(description="x = rounds won; n = rounds without one.")
     opening_duels: Rate = Field(

@@ -17,7 +17,7 @@ from val_scout.schemas.enums import HabitKey, SpotHabit
 # 18: habit notes computed by `val-scout evaluate`, one per habit and tested side
 # 21: map layers and spots sit on the catalog minimap and carry their frame
 # 20: veto `decider` per map, hidden by the one-series remainder rule
-EXPORT_VERSION = 21
+EXPORT_VERSION = 22
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy
