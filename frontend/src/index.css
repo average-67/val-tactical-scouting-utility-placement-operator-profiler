@@ -241,22 +241,7 @@
 [data-theme="light"] .logo-dark { display: none; }
 [data-theme="light"] .logo-light { display: inline; }
 
-/* Page background: the game's map in pixels, in the game colour, drawn through a mask so both themes work. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: color-mix(in srgb, var(--brand) 9%, transparent);
-  /* the game's own map, pixelated: square cells cut by a 2px grid; static */
-  mask:
-    url('/bg-map.png') right -8vw center / min(92vh, 900px) no-repeat,
-    repeating-linear-gradient(90deg, #000 0 12px, transparent 12px 14px),
-    repeating-linear-gradient(0deg, #000 0 12px, transparent 12px 14px),
-    radial-gradient(min(60vh, 560px) circle at calc(100% - 22vw) 50%, #000 30%, transparent 100%);
-  mask-composite: intersect;
-  pointer-events: none;
-}
+/* Page background: the game map in pixels, drawn by PixelMap (components/scout/pixel-map.tsx). */
 
 @layer base {
   * { @apply border-border outline-ring/50; }

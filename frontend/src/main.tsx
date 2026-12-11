@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import './report-editor.css'
 import './motion.css'
+import { PixelMap } from './components/scout/pixel-map'
 import { routeTree } from './routeTree.gen'
 
 // Keep the last answer on screen while a new filter loads, and don't refetch what was just read.
@@ -22,6 +23,7 @@ declare module '@tanstack/react-router' {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
+      <PixelMap />
       <RouterProvider router={router} />
     </QueryClientProvider>
   </StrictMode>,
