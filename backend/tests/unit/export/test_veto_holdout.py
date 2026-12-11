@@ -1,0 +1,164 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from val_scout.export.veto_holdout import Held, Holdout, Played, summarise
+from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWindow
+
+type Steps = list[tuple[str | None, str, str]]
+
+
+def _at(day: int) -> datetime:
+    return datetime(2025, 1, 1, tzinfo=UTC) + timedelta(days=day)
+
+
+def _steps(a_ban: str, b_ban: str, a_pick: str, b_pick: str, left: str) -> Steps:
+    return [
+        ("a", "ban", a_ban),
+        ("b", "ban", b_ban),
+        ("a", "pick", a_pick),
+        ("b", "pick", b_pick),
+        (None, "decider", left),
+    ]
+
+
+def _series(day: int, steps: Steps, season: str = "2025") -> Held:
+    return Held(f"s{day:02d}", _at(day), season, ("a", "b"), steps)
+
+
+def _plays(held: list[Held], patch: str = "10.1") -> dict[str, list[Played]]:
+    return {t: [Played(h.sid, h.at, patch) for h in held] for t in ("a", "b")}
+
+
+def _run(held: list[Held], plays: dict[str, list[Played]] | None = None) -> list:
+    return Holdout(held, plays or _plays(held)).trials()
+
+
+def test_a_series_is_forecast_from_earlier_series_only() -> None:
+    same = _steps("ascent", "bind", "lotus", "split", "haven")
+    other = _steps("fracture", "bind", "lotus", "split", "haven")
+    held = [_series(1, same), _series(2, same), _series(3, same), _series(4, other)]
+    ban = [t for t in _run(held) if t.step == VetoAction.ban]
+    # the series on day 3 sees 2 earlier series that banned ascent first; day 4 is not read yet
+    assert [t.app for t in ban if t.sid == "s03"] == [True, True]
+    assert [t.app for t in ban if t.sid == "s04"] == [False, True]
+
+
+def test_a_team_with_one_earlier_series_has_no_forecast() -> None:
+    steps = _steps("ascent", "bind", "lotus", "split", "haven")
+    found = _run([_series(1, steps), _series(2, steps)])
+    assert [t.app for t in found if t.sid == "s02"] == [None] * 5
+    assert {t.verdict for t in found if t.sid == "s02"} == {VetoVerdict.too_few}
+
+
+def test_the_meta_window_needs_five_earlier_maps_and_gives_the_habit_verdict() -> None:
+    steps = _steps("ascent", "bind", "lotus", "split", "haven")
+    held = [_series(d, steps) for d in range(1, 5)]
+    plays = _plays(held)
+    first = Holdout(held, plays).trials()
+    assert {t.windows[VetoWindow.meta] for t in first} == {None}
+    # five maps of the team in the patch before the last series: the meta window opens
+    plays["a"] += [Played("s01", _at(1), "10.1")] * 3
+    plays["b"] += [Played("s01", _at(1), "10.1")] * 3
+    later = [t for t in Holdout(held, plays).trials() if t.sid == "s04"]
+    assert {t.verdict for t in later if t.step == VetoAction.ban} == {VetoVerdict.habit}
+    assert later[0].windows[VetoWindow.meta] is True
+
+
+def test_the_meta_window_leaves_out_series_on_an_older_patch() -> None:
+    old = _steps("fracture", "bind", "lotus", "split", "haven")
+    new = _steps("ascent", "bind", "lotus", "split", "haven")
+    held = [_series(d, old) for d in (1, 2, 3)] + [_series(d, new) for d in (4, 5, 6)]
+    plays = {
+        t: [Played(h.sid, h.at, "10.1" if h.sid in {"s01", "s02", "s03"} else "10.2") for h in held]
+        for t in ("a", "b")
+    }
+    plays["a"] += [Played("s04", _at(4), "10.2")] * 3
+    got = next(t for t in Holdout(held, plays).trials() if t.sid == "s06" and t.who == "team")
+    # patch 10.2 holds 5 maps of team a (s04, s05 and 3 more): its meta window is s04 and s05
+    assert got.step == VetoAction.ban
+    assert got.windows[VetoWindow.meta] is True
+    assert got.windows[VetoWindow.all] is False  # 3 old series against 2 new ones
+
+
+def test_the_season_window_leaves_out_an_earlier_season() -> None:
+    old = _steps("fracture", "bind", "lotus", "split", "haven")
+    new = _steps("ascent", "bind", "lotus", "split", "haven")
+    held = [_series(1, old, "2024"), _series(2, old, "2024"), _series(3, new), _series(4, new)]
+    found = [t for t in _run(held) if t.sid == "s04" and t.step == VetoAction.ban]
+    assert found[0].windows[VetoWindow.season] is None  # one earlier series this season
+    assert found[0].windows[VetoWindow.all] is False  # two old and one new: fracture leads
+
+
+def test_the_league_baseline_names_the_most_common_map_and_skips_a_used_one() -> None:
+    steps = _steps("ascent", "ascent", "lotus", "split", "haven")
+    held = [_series(1, steps), _series(2, steps), _series(3, steps)]
+    got = {(t.sid, t.who, t.step): t for t in _run(held)}
+    assert got["s03", "team", VetoAction.ban].league is True
+    # the league has no other first ban than ascent for the second ban to name
+    assert ("s03", "opponent", VetoAction.ban) not in got
+    assert got["s03", "team", VetoAction.pick].league is True
+    assert got["s03", "opponent", VetoAction.pick].league is True  # lotus used: split
+
+
+def test_a_step_that_never_happened_is_not_scored() -> None:
+    steps = _steps("ascent", "bind", "lotus", "split", "haven")
+    no_picks = [s for s in steps if s[1] != "pick"]
+    held = [_series(1, steps), _series(2, steps), _series(3, steps), _series(4, no_picks)]
+    assert not [t for t in _run(held) if t.sid == "s04" and t.step == VetoAction.pick]
+
+
+def test_the_summary_counts_hits_per_verdict_and_per_window() -> None:
+    steps = _steps("ascent", "bind", "lotus", "split", "haven")
+    held = [_series(d, steps) for d in range(1, 8)]
+    note = summarise(_run(held), vetoed=7)
+    bans = next(n for n in note.by_verdict if n.step == VetoAction.ban and n.verdict == "history")
+    assert (bans.hits, bans.steps, bans.series) == (6, 6, 3)  # series 3 to 5, two bans each
+    assert bans.league_hits == 6
+    # series 6 and 7 follow 5 maps of each team: their meta window is open and their bans a habit
+    habit = next(n for n in note.by_verdict if n.step == VetoAction.ban and n.verdict == "habit")
+    assert (habit.hits, habit.steps, habit.series) == (4, 4, 2)
+    assert note.vetoed_series == 7
+    assert note.scored_series == 6
+    # series 2 alone had no forecast: one series, not published
+    assert not [n for n in note.by_verdict if n.verdict == "too_few"]
+
+
+def test_a_series_starting_with_another_does_not_see_it() -> None:
+    steps = _steps("ascent", "bind", "lotus", "split", "haven")
+    twin = Held("s99", _at(3), "2025", ("a", "b"), steps)
+    held = [_series(1, steps), _series(2, steps), _series(3, steps), twin]
+    plays = _plays(held)
+    got = {t.sid for t in Holdout(held, plays).trials() if t.app is not None}
+    assert got == {"s03", "s99"}  # both read series 1 and 2 only; s03 is not history of s99
+
+
+def test_a_verdict_group_of_one_series_is_not_published() -> None:
+    steps = _steps("ascent", "bind", "lotus", "split", "haven")
+    note = summarise(_run([_series(d, steps) for d in range(1, 7)]), vetoed=6)
+    assert all(n.series >= 2 for n in note.by_verdict)
+    assert not [n for n in note.by_verdict if n.verdict == "habit" and n.step == VetoAction.ban]
+
+
+def test_no_interval_is_shown_under_ten_series() -> None:
+    steps = _steps("ascent", "bind", "lotus", "split", "haven")
+    note = summarise(_run([_series(d, steps) for d in range(1, 12)]), vetoed=11)
+    few = next(n for n in note.by_verdict if n.step == VetoAction.ban and n.verdict == "history")
+    assert few.series < 10
+    assert (few.low, few.high, few.gain) == (None, None, None)
+
+
+def test_the_meta_window_is_compared_with_all_history_on_the_same_steps() -> None:
+    old = _steps("fracture", "bind", "lotus", "split", "haven")
+    new = _steps("ascent", "bind", "lotus", "split", "haven")
+    held = [_series(d, old) for d in range(1, 16)] + [_series(d, new) for d in range(16, 41)]
+    plays = {
+        t: [Played(h.sid, h.at, "10.1" if h.at < _at(16) else "10.2") for h in held]
+        for t in ("a", "b")
+    }
+    note = summarise(Holdout(held, plays).trials(), vetoed=len(held))
+    meta = next(n for n in note.by_window if n.step == VetoAction.ban and n.window == "meta")
+    every = next(n for n in note.by_window if n.step == VetoAction.ban and n.window == "all")
+    # from the 5th new map until the new series outnumber the old ones, only the meta window hits
+    assert meta.hits > every.hits
+    assert meta.over_all == pytest.approx((meta.hits - every.hits) / meta.steps, abs=1e-3)

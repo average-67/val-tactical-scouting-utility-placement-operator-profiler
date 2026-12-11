@@ -75,6 +75,13 @@ class VetoAction(StrEnum):
     decider = "decider"
 
 
+# the team's veto history the held-out test reads: its meta window, its season, or everything before
+class VetoWindow(StrEnum):
+    meta = "meta"
+    season = "season"
+    all = "all"
+
+
 class VetoWho(StrEnum):
     team = "team"
     opponent = "opponent"
