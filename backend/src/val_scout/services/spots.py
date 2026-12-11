@@ -103,6 +103,45 @@ def spot_hits(
     return out
 
 
+type SideIndex = dict[tuple[str, int, int], list[tuple[str, str, int, float, float]]]
+MAX_INDEXES = 64
+_indexes: dict[tuple[int, str], tuple[list[Cast], SideIndex]] = {}
+
+
+# One window's casts on one side in radius-sized squares by ability, built once and shared by
+# every team of the window, so each team's league count walks only the squares around its spots.
+def side_index(found: list[Cast], side: str) -> SideIndex:
+    key = (id(found), side)
+    if (hit := _indexes.get(key)) is not None and hit[0] is found:
+        return hit[1]
+    if len(_indexes) > MAX_INDEXES:  # windows of the maps already done
+        _indexes.clear()
+    index: SideIndex = defaultdict(list)
+    for c in found:
+        if c.side == side and c.ability is not None and c.x is not None and c.y is not None:
+            sq = (c.ability, math.floor(c.x / UTILITY_RADIUS), math.floor(c.y / UTILITY_RADIUS))
+            index[sq].append((c.team_id, c.game_id, c.round, c.x, c.y))
+    _indexes[key] = (found, index)
+    return index
+
+
+# The same hits as `spot_hits` over every other team's casts on the indexed side; the index
+# squares must be `radius` wide.
+def league_hits(
+    index: SideIndex, team: str, spots: list[tuple[str, float, float]], radius: float
+) -> set[tuple[int, str, int, str]]:
+    r2 = radius * radius
+    out = set()
+    for i, (ability, x, y) in enumerate(spots):
+        sx, sy = math.floor(x / radius), math.floor(y / radius)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for cast_team, game, rnd, cx, cy in index.get((ability, sx + dx, sy + dy), ()):
+                    if cast_team != team and (cx - x) * (cx - x) + (cy - y) * (cy - y) < r2:
+                        out.add((i, game, rnd, cast_team))
+    return out
+
+
 # A spot uses the agent that cast its ability most often near the centre.
 def candidates(found: Iterable[Cast], min_rounds: int = 3) -> list[dict]:
     def key(v: object) -> tuple[bool, object]:
@@ -221,6 +260,7 @@ class Place(NamedTuple):
     casts: list[Cast]
     base: list[Base]  # the rounds each agent was played
     rounds: dict[str, int]  # each team's rounds
+    unmasked: list[Cast] | None = None  # the read casts, shared by the window's teams
 
 
 # One map's casts, agent rounds and team rounds for every window at once: three reads per map
@@ -303,7 +343,9 @@ def side_spots(
     )
     league = shares(
         [agents[j] for j in top],
-        spot_hits((c for c in on_side if c.team_id != team), [at[j] for j in top], UTILITY_RADIUS),
+        league_hits(
+            side_index(p.unmasked or p.casts, side), team, [at[j] for j in top], UTILITY_RADIUS
+        ),
         [b for b in base if b.team_id != team],
     )
     seen = describe(mine, [at[j] for j in top])
@@ -389,7 +431,7 @@ def located(
         else c
         for c in p.casts
     ]
-    p = copy.replace(p, casts=shown)
+    p = copy.replace(p, casts=shown, unmasked=p.casts)
     mine = [c for c in shown if c.team_id == team]
     table = _abilities([c for c in mine if c.ability is not None], p.rounds.get(team, 0))
     cls: dict[str, str] = {}
