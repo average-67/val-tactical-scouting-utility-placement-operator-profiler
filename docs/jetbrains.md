@@ -63,6 +63,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-10 | bury7 | Junie | Fix the Qodana `units` shadowing notice in `rows.py` | Renamed the local set to `meta_units`, preserving its behavior and the `units()` function | Kept | `backend/src/val_scout/services/rows.py` |
 | 2026-12-11 | bury7 | Junie CLI (Junie Lite, read-only) | Review `feat/operator-pickups` for correctness and privacy | Read the diff, ran the focused tests and ruff. Found one real hole: a killer with no loadout row counted as a pickup (unknown state read as no Operator) | Fixed: the killer must have a loadout row, with a red-green test | `backend/src/val_scout/services/operator.py` |
 | 2026-12-11 | bury7 | Junie CLI (Junie Lite, read-only) | Review `feat/economy-table` for correctness and privacy | Read the economy aggregation, remainder relations and tests. Found one real hole: the wins left by the buys over the maps' round wins reveal a hidden one-round buy's result | Fixed: an `economy_won` relation on `x`, with a unit test | `backend/src/val_scout/export/remainder.py` |
+| 2026-12-11 | bury7 | Junie CLI (Junie Lite, read-only) | Review `test/filters-every-route` | Ran the new test and read the diff. Found one gap: a valid opponent was never checked, only refused when unknown | Fixed for the matchup (the pair swaps the answer); the sheet and the veto plan stay refusal-only, as the guide says | `backend/tests/integration/api/test_filters_every_route.py` |
 
 ## Air review findings and their fixes
 
