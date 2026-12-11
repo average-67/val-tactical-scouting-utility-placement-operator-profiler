@@ -31,7 +31,7 @@ function callout(o: OutlineOut | undefined, cell: number, grid: number) {
 const STANCE = { forward: 'forward', held_back: 'held back', none: 'no position' } as const
 
 function Report() {
-  const { team, window, map: mapParam } = Route.useSearch()
+  const { team, window, map: mapParam, side } = Route.useSearch()
   const { name } = useTeamNames()
   const overview = useOverview(team, { window })
   const ov = overview.data?.status === 200 ? overview.data.data : undefined
@@ -40,16 +40,18 @@ function Report() {
   const playedMap = useMapOrDefault(team, window, mapParam)
   // One map for both answers: the one where they hold the Operator most, unless a map is chosen.
   const heldMap = mapParam ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map ?? playedMap
+  // With "All maps" the cards say which map they show and why.
+  const why = mapParam ? '' : ', their most played Operator map'
   const sentinelTeam = name(team)
   return (
     <>
-      <PageHead games={ov?.maps_played} filters={['map']} />
+      <PageHead games={ov?.maps_played} filters={['map', 'side']} />
       <div className="mt-6 grid items-stretch gap-6 xl:grid-cols-2">
         <div data-attn="utility-answer" className="min-w-0 [&>section]:h-full">
-          <UtilityAnswer team={team} window={window} map={heldMap} who={sentinelTeam} />
+          <UtilityAnswer team={team} window={window} map={heldMap} why={why} side={side} who={sentinelTeam} />
         </div>
         <div data-attn="operator-answer" className="min-w-0 [&>section]:h-full">
-          <OperatorAnswer team={team} window={window} map={heldMap} who={sentinelTeam} holder={o?.main_holder ?? undefined} />
+          <OperatorAnswer team={team} window={window} map={heldMap} why={why} side={side} who={sentinelTeam} holder={o?.main_holder ?? undefined} />
         </div>
       </div>
       {ov && (
@@ -64,19 +66,20 @@ function Report() {
   )
 }
 
-function UtilityAnswer({ team, window, map, who }: { team: string; window?: string; map?: string; who: string }) {
+function UtilityAnswer({ team, window, map, why, side, who }: { team: string; window?: string; map?: string; why: string; side?: Spot['side']; who: string }) {
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
   const outline = useOutline(map ?? '', { query: { enabled: !!map, staleTime: Infinity } as never })
   const o = outline.data?.status === 200 ? outline.data.data : undefined
   const d = q.data?.status === 200 ? q.data.data : undefined
   const [hover, setHover] = useState<string>()
   const id = (s: Spot) => `${s.cell}${s.ability}${s.side}`
-  const solids = (d?.spots ?? []).filter((s) => solid(s.rounds))
+  const rows = (d?.spots ?? []).filter((s) => !side || s.side === side)
+  const solids = rows.filter((s) => solid(s.rounds))
   const pool = (f: (s: Spot) => boolean) => solids.filter(f).sort((a, b) => b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
   // The lead: a Sentinel's habit first, then any habit, then the most repeated spot.
   const lead = pool((s) => s.habit === 'theirs' && roleOf(s.agent) === 'sentinel')[0] ?? pool((s) => s.habit === 'theirs')[0] ?? pool(() => true)[0]
   const g = d?.grid ?? 20
-  const top = [...(d?.spots ?? [])].sort((a, b) => b.rounds.x / (b.rounds.n || 1) - a.rounds.x / (a.rounds.n || 1)).slice(0, 10)
+  const top = [...rows].sort((a, b) => b.rounds.x / (b.rounds.n || 1) - a.rounds.x / (a.rounds.n || 1)).slice(0, 10)
   const points: MapPoint[] = (lead && !top.includes(lead) ? [lead, ...top] : top).map((s) => ({
     id: id(s),
     u: ((s.cell % g) + 0.5) / g,
@@ -91,9 +94,9 @@ function UtilityAnswer({ team, window, map, who }: { team: string; window?: stri
   }))
   const where = lead && callout(o, lead.cell, g)
   return (
-    <Block title="Where does their utility go?" sub={map ? `${mapTitle(map)}, spots where the caster stood within 3.5 m in 3 or more rounds` : ''}>
+    <Block title="Where does their utility go?" sub={map ? `On ${mapTitle(map)}${why}${side ? `, ${side === 'attacker' ? 'attack' : 'defence'} only` : ''}: spots where the caster stood within 3.5 m in 3 or more rounds` : ''}>
       {!lead || !map ? (
-        <p className="text-section text-muted-foreground">No spot repeats on {map ? mapTitle(map) : 'this map'} in this window.</p>
+        <p className="text-section text-muted-foreground">No spot repeats on {map ? mapTitle(map) : 'this map'}{side ? ` on ${side === 'attacker' ? 'attack' : 'defence'}` : ''} in this window.</p>
       ) : (
         <>
           <p className="text-section leading-snug font-semibold">
@@ -103,7 +106,7 @@ function UtilityAnswer({ team, window, map, who }: { team: string; window?: stri
             <RateText rate={lead.rounds} />; league <RateText rate={lead.league} />.
           </p>
           <div className="mt-4 space-y-4">
-            <MapView className="max-w-[340px]" map={map} points={points} unit="rounds" bare defaultMode="icons" hover={hover} onHover={setHover} max={Math.max(1, ...(d?.spots ?? []).map((s) => s.rounds.x))} />
+            <MapView className="max-w-[340px]" map={map} points={points} unit="rounds" bare defaultMode="icons" hover={hover} onHover={setHover} max={Math.max(1, ...rows.map((s) => s.rounds.x))} />
             <BarList
               items={[
                 { key: 'r', label: 'Rounds with it', rate: lead.rounds, ref: lead.league },
@@ -120,17 +123,17 @@ function UtilityAnswer({ team, window, map, who }: { team: string; window?: stri
   )
 }
 
-function OperatorAnswer({ team, window, map, who, holder }: { team: string; window?: string; map?: string; who: string; holder?: string }) {
+function OperatorAnswer({ team, window, map, why, side, who, holder }: { team: string; window?: string; map?: string; why: string; side?: 'attacker' | 'defender'; who: string; holder?: string }) {
   const q = useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
   const t = q.data?.status === 200 ? q.data.data : undefined
   const [hover, setHover] = useState<string>()
-  const all = t ? cells(t.layer) : []
+  const all = t ? cells(t.layer).filter((c) => !side || c.side === side) : []
   const total = all.reduce((n, c) => n + c.count, 0)
   const points: MapPoint[] = all.map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, of: total, side: c.side, label: 'Operator holder' }))
   const [w0, w1] = [t?.windows.find((w) => w.start_s === 0), t?.windows.find((w) => w.start_s === 20)]
   const pct = (r?: { x: number; n: number }) => (r && r.n ? `${Math.round((100 * r.x) / r.n)}%` : '–')
   return (
-    <Block title="How does the Operator player hold?" sub={map ? `${mapTitle(map)}, holder positions in the first 100 s of the round` : ''}>
+    <Block title="How does the Operator player hold?" sub={map ? `On ${mapTitle(map)}${why}: holder positions in the first 100 s of the round${side ? `. The map shows ${side === 'attacker' ? 'attack' : 'defence'} only; the timing bars count both sides` : ''}` : ''}>
       {!t || !map || !w0 || !w1 ? (
         <p className="text-section text-muted-foreground">No Operator positions {map ? `on ${mapTitle(map)} ` : ''}in this window.</p>
       ) : (
