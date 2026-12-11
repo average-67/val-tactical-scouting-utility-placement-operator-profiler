@@ -1,4 +1,6 @@
+import copy
 import json
+import random
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -79,9 +81,43 @@ def test_feed_updates_state_from_envelopes_without_scouting_events(
         json.dumps({"occurredAt": "2025-01-01T00:00:00Z", "events": [event]}, separators=(",", ":"))
         for event in events
     ]
-    monkeypatch.setattr("val_scout.ingest.stream.lines", lambda _: iter(lines))
+    monkeypatch.setattr("val_scout.ingest.game.lines", lambda _: iter(lines))
 
     reader = FeedReader("s", {"g"})
     reader.feed(Path("synthetic.jsonl.zst"))
 
     assert [row["sniper"] for row in reader.rows().loadouts] == ["operator"]
+
+
+def test_lazy_state_matches_merging_every_event() -> None:
+    rng = random.Random(7)  # noqa: S311 - a seeded test sequence
+
+    def event() -> dict:
+        ids = rng.sample("ABC", rng.randint(1, 3))
+        teams = [{"id": t, "score": rng.randint(0, 9)} for t in ids]
+        return {
+            "includesFullState": rng.random() < 0.1,
+            "seriesState": {
+                "games": [{"id": rng.choice("gh"), "n": rng.randint(0, 9), "teams": teams}]
+            },
+        }
+
+    tracker, eager, counts = StateTracker(), {}, [0, 0]
+    for _ in range(300):
+        events = [event() for _ in range(rng.randint(1, 2))]
+        for e in events:
+            if e["includesFullState"]:
+                eager = copy.deepcopy(e["seriesState"])
+            else:
+                merge(eager, copy.deepcopy(e["seriesState"]))
+            counts[not e["includesFullState"]] += 1
+        if rng.random() < 0.5:
+            tracker.defer(json.dumps({"events": events}, separators=(",", ":")))
+        else:
+            for e in events:
+                tracker.apply(copy.deepcopy(e))
+        if rng.random() < 0.3:
+            assert [tracker.game(g) for g in "gh"] == [
+                next((x for x in eager.get("games", []) if x["id"] == g), None) for g in "gh"
+            ]
+    assert (tracker.full, tracker.partial) == tuple(counts)

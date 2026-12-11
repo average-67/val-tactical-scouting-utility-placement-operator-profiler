@@ -1,4 +1,4 @@
-# Only events needed for scouting are parsed (see `stream.read_events`).
+# Only lines with events needed for scouting are parsed (see `FeedReader.feed`).
 
 
 import json
@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from val_scout.ingest.metrics import clock, operator_sources, round_at, sniper, spacing
-from val_scout.ingest.stream import StateTracker, lines, read_events, ts
+from val_scout.ingest.stream import StateTracker, lines, ts
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -38,7 +38,8 @@ REVERSALS = (
 )
 # events read only for the positions of every player in their state
 TRACKED = ("player-damaged-player", "game-set-gameClock")
-ROW_EVENTS = frozenset((*WANTED, *REVERSALS, *TRACKED))
+NAMED = (*WANTED, *REVERSALS)
+ROW_EVENTS = frozenset((*NAMED, *TRACKED))
 
 
 @dataclass(slots=True)
@@ -92,18 +93,31 @@ class FeedReader:
         self.voids: list[tuple[str, float, float]] = []  # (game, from, to): time of undone play
         self.stats: Counter = Counter()
 
+    # Every event updates state; a line with none of the named event types is not parsed: its
+    # state waits in the tracker. Positions are tracked only while a sniper is held.
+    def _named(self, line: str) -> bool:
+        return any(f'"{kind}"' in line for kind in NAMED) or (
+            bool(self.snipers) and any(f'"{kind}"' in line for kind in TRACKED)
+        )
+
     def feed(self, path: Path) -> None:
-        for at, event in read_events(path):
-            self.state.apply(event)
-            kind = event.get("type")
-            if kind not in ROW_EVENTS:
+        for line in lines(path):
+            if not self._named(line):
+                self.state.defer(line)
                 continue
-            if kind in WANTED:
-                getattr(self, "_" + kind.replace("-", "_"))(event, at)
-            elif kind in REVERSALS:
-                self._revert(event, at)
-            if self.snipers and kind in TRACKED:
-                self._track(event, at)
+            envelope = json.loads(line)
+            at = ts(envelope["occurredAt"])
+            for event in envelope["events"]:
+                self.state.apply(event)
+                kind = event.get("type")
+                if kind not in ROW_EVENTS:
+                    continue
+                if kind in WANTED:
+                    getattr(self, "_" + kind.replace("-", "_"))(event, at)
+                elif kind in REVERSALS:
+                    self._revert(event, at)
+                if self.snipers and kind in TRACKED:
+                    self._track(event, at)
 
     def _track(self, e: dict, at: float) -> None:
         r, now = self.current, self._clock(at)
