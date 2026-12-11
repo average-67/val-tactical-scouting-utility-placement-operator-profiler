@@ -70,3 +70,11 @@ def test_every_listed_window_is_served_by_a_route(app_db: Path) -> None:
     nope = client.get("/api/teams/alpha/overview", params={"window": "patches-9.9-9.9"})
     assert nope.status_code == 404
     assert nope.json()["code"] == "window_not_found"
+
+
+def test_a_served_last_window_is_a_window_and_an_unserved_one_is_not(tmp_path: Path) -> None:
+    games = GAMES | {"alpha": GAMES["alpha"] | {"last-5": 5}}
+    policy = RequestPolicy(catalog_of(tmp_path / "app.duckdb", games))
+    assert policy.filters("alpha", "last-5", None).window == "last-5"
+    with pytest.raises(NotFound):
+        policy.filters("alpha", "last-10", None)

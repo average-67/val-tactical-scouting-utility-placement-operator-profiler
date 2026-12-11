@@ -116,8 +116,9 @@ class Filters(Out):
     )
     windows: list[WindowEntry] = Field(
         description="every valid `window` value: all, seasons, events and the served patch "
-        "ranges (`patches-<a>-<b>`, `<season>~patches-<a>-<b>`, `<event>~patches-<a>-<b>`), most "
-        "maps first; send nothing else"
+        "ranges (`patches-<a>-<b>`, `<season>~patches-<a>-<b>`, `<event>~patches-<a>-<b>`) and the "
+        "last-N windows (`last-5`, `last-10`, `last-20`: the team's most recent N maps, kind "
+        "`last`), most maps first; send nothing else"
     )
     seasons: list[WindowEntry] = Field(default=[], description="the season windows with their maps")
     events: list[WindowEntry] = Field(default=[], description="the event windows with their maps")
@@ -127,8 +128,9 @@ class Filters(Out):
     unavailable: list[WindowEntry] = Field(
         default=[],
         description="patch ranges between two patches the team played that have 2+ maps but are "
-        "not served (their ends would let two answers differ by one map); a request for one is a "
-        "404 `window_not_found`. Empty on a map.",
+        "not served (their ends would let two answers differ by one map), and last-N windows "
+        "(`kind` last, `games` is N) the floor drops; a request for one is a 404 "
+        "`window_not_found`. Empty on a map.",
     )
     meta: WindowEntry | None = Field(
         default=None,

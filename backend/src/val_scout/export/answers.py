@@ -69,7 +69,7 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
             played[r.team, r.map]["agent"][r.agent].add(r.game)
         played[r.team, r.map]["player"][r.player].add(r.game)
     patch_of = {g: p for g, p in conn.execute(select(game_team.c.game_id, game_team.c.patch)) if p}
-    ids, plan = rows.team_ids(conn), rows.range_plan(conn)
+    ids, plan, last = rows.team_ids(conn), rows.range_plan(conn), rows.last_plan(conn)
     out: list[dict] = []
     for team, by_window in groups.items():
         # the all-maps values are the sum of the published per-map ones, so no difference shows
@@ -93,13 +93,17 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
         body = {"values": values, **_windows(by_team[team])}
         body |= {"patches": _patches(by_team[team], patch_of)}
         # ranges with 2+ maps that are not served, with their maps: the floor drops the rest
-        tr = plan.get(ids[team])
+        tr, lp = plan.get(ids[team]), last.get(ids[team])
         body["unavailable"] = (
             [
                 {"value": k, "games": n, "kind": kind}
                 for k, (kind, n) in sorted(tr.unavailable.items(), key=lambda r: (-r[1][1], r[0]))
             ]
             if tr
+            else []
+        ) + (
+            [{"value": k, "games": n, "kind": "last"} for k, n in sorted(lp.unavailable.items())]
+            if lp
             else []
         )
         out.append(row(Feature.filters, body, team=team))

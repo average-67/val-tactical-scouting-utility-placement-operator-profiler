@@ -161,3 +161,11 @@ What this does not do: a patch whose maps are too few to end a block stays unsel
 The Operator answers take a `weapon` (Operator, Outlaw, Marshal, Odin); each non-default weapon is its own stored feature rather than a new answer-key column, so keys, floor, remainders and the leak scan stay as they were and the only change is the feature set `OPERATOR_FEATURES`. Hand-off sources stay Operator-only.
 
 Odin heat layer: skipped, not filtered. Over the meta window the Odin has 0 map cells with 8+ positions, and on Icebox 6 of 590 Odin positions are off the minimap, over `OFF_IMAGE_SHARE` (1%), so `maps.require_inside` raised. The guard is unchanged (it protects against a wrong map transform; dropping points per layer would hide that signal) and the layer is not read for Marshal and Odin (`operator_timing.LAYERED` holds the Operator and Outlaw). An empty layer is the same answer the data gives, without a failing guard. Stance windows are still counted for all four.
+
+## 13. Last N maps windows (2026-12-11)
+
+Keys `last-5`, `last-10`, `last-20` (`core/last.py`, kind `last`): the team's most recent N valid maps, ordered by the series' first start, then the series, then the map number. It counts maps, never days, and is not combined with a season, an event or a patch range.
+
+- Same floor: the window's units (map x event x season) need 2+ maps in it (`kept`), so a map seen once in the last N is not published.
+- Served only when the team has more than N maps (else it is `all`), 2+ kept maps remain, and the window differs by 0 or 2+ kept maps from every window it nests with (all, a season, an event, a patch range, a smaller last window). Otherwise `/filters` lists it under `unavailable` with kind `last` and `games` = N, and a request for it is 404 `window_not_found`.
+- The window is paired in the writer and the leak scan like a patch range (`RANGED` holds `last`): cells settle against all, seasons, events and every window inside it.

@@ -152,6 +152,7 @@ class Known:
                     keep.team_rosters,
                     rows.event_keys,
                     rows.range_plan,
+                    rows.last_plan,
                     rows.windows,
                     rows.kept,
                     rows.units,
