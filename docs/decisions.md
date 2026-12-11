@@ -38,7 +38,7 @@ Rules:
 
 1. **Windows, not dates.** Answers use windows: `all`, a season or an event. No date filter, no day counts.
 1. **Smallest unit.** A team on one map in one event is published only if it spans at least 2 maps. A smaller unit is left out of every level, so no level minus another reveals one map.
-1. **Map cells.** Positions become 500 cm cells, snapped to the cell centre; the layer grid is 20 per side and a cell is published only with n >= 8.
+1. **Map cells.** Positions become 500 cm cells, snapped to the cell centre; the layer grid is 20 per side and a cell is published only with n >= 8. The layer grid sits on the catalog minimap of the map, not on a box derived from the data: the transform was checked on every map in the data (attacker and defender buy-phase spawns inside the spawn rooms, planted spikes on the A/B/C sites, 99.9% of positions inside 0..1), and the transform numbers are the only part of the catalog kept (`core/minimaps.py`). The map ids in `frame.image` are public catalog ids, whitelisted by the leak scan.
 1. **Rates.** Every rate is `x/n` with its unit and the thin flag (n < 8). A rate the floor removed is reported as hidden, not as zero.
 1. **No identifiers.** No GRID IDs or UUIDs. Teams are slugs. Players are public handles, named only with 2 or more kept maps in the window (players list, Operator holder, spot players).
 1. **No per-game lists.** No game, series, round or time columns, no lists in per-game order, no evidence lists.

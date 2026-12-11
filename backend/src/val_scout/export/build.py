@@ -70,7 +70,6 @@ CACHED = (
     operator.openings,
     operator_timing.holder_cells,
     operator_timing.stances,
-    maps.boxes,
     maps.counted_landmarks,
     maps.cast_cells,
     spots.map_places,

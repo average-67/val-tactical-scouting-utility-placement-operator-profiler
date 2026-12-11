@@ -3,26 +3,39 @@ from collections import Counter, defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Double, Integer, String, and_, cast, column, func, select, union_all, values
+from sqlalchemy import (
+    Double,
+    Integer,
+    String,
+    and_,
+    case,
+    cast,
+    column,
+    func,
+    select,
+    union_all,
+    values,
+)
 
 from val_scout.core.callouts import callouts
 from val_scout.core.errors import NotFound
 from val_scout.core.floor import GRID, MIN_CELL
+from val_scout.core.minimaps import MINIMAPS, frame_image
 from val_scout.dao.build_schema import abilities, casts, kills, plants
 from val_scout.schemas.enums import ErrorCode, OutlineLabel
-from val_scout.schemas.maps import CalloutEntry, LabelEntry, MapLayer, OutlineOut
+from val_scout.schemas.maps import CalloutEntry, Frame, LabelEntry, MapLayer, OutlineOut
 from val_scout.services import rows
 
 if TYPE_CHECKING:
-    from sqlalchemy import ColumnElement, Connection, FromClause
+    from sqlalchemy import ColumnElement, Connection, FromClause, Select
 
 
 SIDES = ["attacker", "defender"]
 SPAWN_T = -40  # s: buy-phase casts after this, before the round, mark a side's spawn
-type Box = tuple[float, float, float, float]  # x0, x1, y0, y1 in centimetres
 type Point = tuple[float, float]
 
 THREE_SITES = frozenset({"haven", "lotus"})
+OFF_IMAGE_SHARE = 0.01  # at most 1 in 100 positions of a map may fall off its image
 CELL = 500.0  # cm: grid cell for the densest-cell seeds
 SITE_GAP = 2000.0  # cm: two plant sites are at least this far apart
 
@@ -66,55 +79,47 @@ def sites(points: list[Point], k: int, steps: int = 50) -> tuple[list[Point], li
     return centres, [final.count(j) for j in range(len(centres))]
 
 
-# This outline box defines the 0..1 frame of every map layer.
-@cache
-def boxes(conn: Connection) -> dict[str, Box]:
-    u, a, k = rows.units(conn), abilities.c, kills.c
-    kept = select(u.c.game_id, u.c.map).distinct().subquery("kept_games")
-    points = union_all(
-        select(u.c.map, a.x, a.y).join_from(
-            abilities, u, and_(a.game_id == u.c.game_id, a.team_id == u.c.team_id)
-        ),
-        select(kept.c.map, k.kx, k.ky).join_from(kills, kept, k.game_id == kept.c.game_id),
-    ).subquery()
-    p = points.c
-    quantiles = [func.quantile_cont(p[c], q) for c in ("x", "y") for q in (0.001, 0.999)]
-    out = {}
-    for m, *q in conn.execute(select(p.map, *quantiles).group_by(p.map)).all():
-        x0, x1, y0, y1 = q
-        if x0 is None or y0 is None:
-            continue
-        mx, my = (x1 - x0) * 0.05, (y1 - y0) * 0.05
-        # quantiles differ in the last bits between engines: centimetres to 3 decimals
-        out[m] = (round(x0 - mx, 3), round(x1 + mx, 3), round(y0 - my, 3), round(y1 + my, 3))
-    return out
+# Every position is placed on the catalog minimap of its map; one off the image raises.
+def frame_table() -> FromClause:
+    names = ("xm", "ym", "xs", "ys")
+    cols = [column("map", String), *(column(c, Double) for c in names)]
+    data = [(k, m.x_mult, m.y_mult, m.x_add, m.y_add) for k, m in sorted(MINIMAPS.items())]
+    return values(*cols, name="frames").data(data)
 
 
-def box_table(conn: Connection) -> FromClause:
-    cols = [column("map", String), *(column(c, Double) for c in ("x0", "x1", "y0", "y1"))]
-    return values(*cols, name="boxes").data([(m, *b) for m, b in sorted(boxes(conn).items())])
+def _uv(x: ColumnElement[float], y: ColumnElement[float], f: FromClause) -> tuple:
+    return y * f.c.xm + f.c.xs, x * f.c.ym + f.c.ys
 
 
-def _index(v: ColumnElement[float], lo: ColumnElement, hi: ColumnElement) -> ColumnElement:
-    return func.least(func.floor((v - lo) / (hi - lo + 1) * GRID), GRID - 1)
+def _index(v: ColumnElement[float]) -> ColumnElement:
+    return func.least(func.floor(v * GRID), GRID - 1)
 
 
-# Rows run along y, as in the outline.
-def cell(x: ColumnElement[float], y: ColumnElement[float], b: FromClause) -> ColumnElement[int]:
-    return cast(_index(y, b.c.y0, b.c.y1) * GRID + _index(x, b.c.x0, b.c.x1), Integer)
+# Rows run down from the top of the image, as its cells are counted.
+def cell(x: ColumnElement[float], y: ColumnElement[float], f: FromClause) -> ColumnElement[int]:
+    u, v = _uv(x, y, f)
+    return cast(_index(v) * GRID + _index(u), Integer)
 
 
-def inside(x: ColumnElement[float], y: ColumnElement[float], b: FromClause) -> ColumnElement[bool]:
-    return and_(x.between(b.c.x0, b.c.x1), y.between(b.c.y0, b.c.y1))
+def inside(x: ColumnElement[float], y: ColumnElement[float], f: FromClause) -> ColumnElement[bool]:
+    u, v = _uv(x, y, f)
+    return and_(u.between(0, 1), v.between(0, 1))
 
 
-def cell_of(x: float, y: float, box: Box) -> int:
-    x0, x1, y0, y1 = box
-
-    def index(v: float, lo: float, hi: float) -> int:
-        return min(max(int((v - lo) / (hi - lo + 1) * GRID), 0), GRID - 1)
-
-    return index(y, y0, y1) * GRID + index(x, x0, x1)
+# A few positions are off the image (a fall from the map's edge, a bad sample) and are dropped; a
+# map with more than OFF_IMAGE_SHARE of them has the wrong transform and raises.
+# `query` is the position table joined to the frames.
+def require_inside(
+    conn: Connection, query: Select, x: ColumnElement[float], y: ColumnElement[float], f: FromClause
+) -> None:
+    off = func.sum(case((inside(x, y, f), 0), else_=1))
+    found = (
+        query.with_only_columns(f.c.map, func.count(), off).where(x.is_not(None)).group_by(f.c.map)
+    )
+    for name, total, n in conn.execute(found):
+        if n > total * OFF_IMAGE_SHARE:
+            msg = f"{name}: {n} of {total} positions are off the minimap"
+            raise ValueError(msg)
 
 
 # Spawn positions are inferred from buy-phase casts; landmarks also define a position's stance.
@@ -149,7 +154,7 @@ def landmarks(conn: Connection, map_name: str) -> tuple[dict[str, Point], list[P
     return {side: (x, y) for side, (x, y, _) in spawns.items()}, [(x, y) for x, y, _ in found]
 
 
-# Bin positions using the unrounded outline box.
+# Bin positions on a data-derived box: the fallback drawing; the layers use the catalog minimap.
 def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
     u, a, k = rows.units(conn), abilities.c, kills.c
     kept = select(u.c.game_id, u.c.map).distinct().subquery("kept_games")
@@ -195,6 +200,7 @@ def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
         cells=[tuple(r) for r in conn.execute(query)],
         labels=sorted(labels, key=lambda lb: (lb.label, lb.x, lb.y)),
         callout_grid=GRID,
+        frame=Frame(image=frame_image(map_name), grid=GRID),
         callouts=[CalloutEntry(name=n, cell=c) for n, c in callouts(map_name)],
     )
 
@@ -202,14 +208,18 @@ def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
 # Only cells meeting the privacy floor are included.
 @cache
 def cast_cells(conn: Connection) -> dict[tuple[str, str, str], list[tuple[int, str, str, int]]]:
-    k, c, b = rows.kept(conn), casts.c, box_table(conn)
-    at = cell(c.x, c.y, b).label("cell")
+    k, c, f = rows.kept(conn), casts.c, frame_table()
+    at = cell(c.x, c.y, f).label("cell")
     n = func.count().label("n")
-    query = (
-        select(k.c.team_id, k.c.window, k.c.map, at, c.side, c.ability, n)
+    joined = (
+        select(k.c.map)
         .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
-        .join(b, b.c.map == k.c.map)
-        .where(inside(c.x, c.y, b), c.side.in_(SIDES), c.ability.is_not(None))
+        .join(f, f.c.map == k.c.map)
+    )
+    require_inside(conn, joined, c.x, c.y, f)
+    query = (
+        joined.with_only_columns(k.c.team_id, k.c.window, k.c.map, at, c.side, c.ability, n)
+        .where(c.x.is_not(None), c.side.in_(SIDES), c.ability.is_not(None))
         .group_by(k.c.team_id, k.c.window, k.c.map, at, c.side, c.ability)
         .having(n >= MIN_CELL)
     )
@@ -220,7 +230,7 @@ def cast_cells(conn: Connection) -> dict[tuple[str, str, str], list[tuple[int, s
 
 
 # Side and extra-column values are indices into the layer's name tables.
-def layer(found: list[tuple], extra: str | None = None) -> MapLayer:
+def layer(map_name: str, found: list[tuple], extra: str | None = None) -> MapLayer:
     names = {"side": SIDES}
     if extra:
         names[extra] = sorted({r[2] for r in found})
@@ -229,8 +239,16 @@ def layer(found: list[tuple], extra: str | None = None) -> MapLayer:
         for r in found
     )
     columns = ["cell", "side", *([extra] if extra else []), "count"]
-    return MapLayer(grid=GRID, columns=columns, rows=shown, names=names)
+    return MapLayer(
+        grid=GRID,
+        frame=Frame(image=frame_image(map_name), grid=GRID),
+        columns=columns,
+        rows=shown,
+        names=names,
+        u=[round((r[0] % GRID + 0.5) / GRID, 4) for r in shown],
+        v=[round((r[0] // GRID + 0.5) / GRID, 4) for r in shown],
+    )
 
 
 def build(conn: Connection, team: str, window: str, map_name: str) -> MapLayer:
-    return layer(cast_cells(conn).get((team, window, map_name), []), "ability")
+    return layer(map_name, cast_cells(conn).get((team, window, map_name), []), "ability")

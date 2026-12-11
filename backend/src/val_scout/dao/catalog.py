@@ -9,12 +9,13 @@ from val_scout.core.callouts import callouts
 from val_scout.core.errors import NotFound
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import GRID
+from val_scout.core.minimaps import frame_image
 from val_scout.core.rules import EXPORT_VERSION
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.app_schema import answers, catalog_teams, catalog_windows
 from val_scout.dao.counters import CounterDao
 from val_scout.schemas.enums import ErrorCode, Feature, HealthStatus, Unit
-from val_scout.schemas.maps import CalloutEntry, LabelEntry, OutlineOut
+from val_scout.schemas.maps import CalloutEntry, Frame, LabelEntry, OutlineOut
 from val_scout.schemas.team import Filters, HealthOut, TeamEntry
 
 if TYPE_CHECKING:
@@ -132,6 +133,7 @@ class Catalog:
             cells=[(r["i"], r["j"], r["n"]) for r in cells],
             labels=[LabelEntry.model_validate(r) for r in self.counters.labels(map_name)],
             callout_grid=GRID,
+            frame=Frame(image=frame_image(map_name), grid=GRID),
             callouts=[CalloutEntry(name=n, cell=c) for n, c in callouts(map_name)],
         )
 

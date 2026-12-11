@@ -184,12 +184,17 @@ def test_reference_has_habit_codes(local: TestClient) -> None:
 def test_outline_names_its_places(local: TestClient) -> None:
     out = local.get("/api/maps/lotus/outline").json()
     assert out["callout_grid"] == 20
+    assert out["frame"] == {
+        "image": "val-catalog:2FE4ED3A-450A-948B-6D6B-E89A78E680A9",
+        "grid": 20,
+        "origin": "top-left",
+    }
     assert [c["name"] for c in out["callouts"]] == [
         "Attacker spawn",
         "Defender spawn",
-        "North site",
+        "West site",
         "Middle site",
-        "South site",
+        "East site",
     ]
 
 

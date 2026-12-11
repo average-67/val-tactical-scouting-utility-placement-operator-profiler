@@ -4,8 +4,9 @@
 from typing import TYPE_CHECKING
 
 from support import build_db, synthetic
+from val_scout.core.minimaps import cell_of
 from val_scout.schemas.enums import Side, SpotHabit
-from val_scout.services import maps, spots
+from val_scout.services import spots
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -32,12 +33,11 @@ def by_ability(spot_league: Connection) -> dict[str, list[Spot]]:
 
 def test_team_and_league_count_the_same_radius_around_a_real_cast(spot_league: Connection) -> None:
     (main, edge) = by_ability(spot_league)["nanoswarm"]
-    box = maps.boxes(spot_league)[synthetic.MAP]
-    assert main.cell == maps.cell_of(1000.0, 1000.0, box)  # a cast, not a median of x and y
+    assert main.cell == cell_of(synthetic.MAP, 1000.0, 1000.0)  # a cast, not a median of x and y
     assert (main.rounds.x, main.rounds.n) == (45, 50)  # 3.0 and 3.4 m count, 3.6 m does not
     # 3.49 m counts for the league too; its base is O1's Killjoy rounds, not O2's Sage rounds
     assert (main.league.x, main.league.n) == (8, 20)
-    assert (edge.cell, edge.rounds.x) == (maps.cell_of(1000.0, 1360.0, box), 5)
+    assert (edge.cell, edge.rounds.x) == (cell_of(synthetic.MAP, 1000.0, 1360.0), 5)
 
 
 def test_spots_hold_one_ability_and_its_agent(spot_league: Connection) -> None:
@@ -59,11 +59,10 @@ def test_only_a_setup_can_be_their_habit(spot_league: Connection) -> None:
 
 def test_each_spot_keeps_its_centre_in_centimetres_for_the_export(spot_league: Connection) -> None:
     p = spots.place(spot_league, "all", synthetic.MAP)
-    box = maps.boxes(spot_league)[synthetic.MAP]
     cls = {"nanoswarm": "placeable", "turret": "placeable", "toxic-screen": "smoke"}
-    found = spots.side_spots(p, "T", Side.defender, box, cls)
+    found = spots.side_spots(p, "T", Side.defender, synthetic.MAP, cls)
     assert ("nanoswarm", (1000.0, 1000.0)) in {(s.ability, c) for s, c in found}
-    assert all(s.cell == maps.cell_of(*c, box) for s, c in found)
+    assert all(s.cell == cell_of(synthetic.MAP, *c) for s, c in found)
 
 
 def test_the_ability_table_counts_the_team_rounds(spot_league: Connection) -> None:
@@ -88,7 +87,6 @@ def test_ability_round_counts_ignore_casts_without_a_decided_round(tmp_path: Pat
     engine = build_db.write(tmp_path / "build.duckdb", rows)
     spots.located.cache_clear()
     spots.map_places.cache_clear()
-    maps.boxes.cache_clear()
     try:
         with engine.connect() as conn:
             out = spots.build(conn, "T", "all", synthetic.MAP)
@@ -96,7 +94,6 @@ def test_ability_round_counts_ignore_casts_without_a_decided_round(tmp_path: Pat
         engine.dispose()
         spots.located.cache_clear()
         spots.map_places.cache_clear()
-        maps.boxes.cache_clear()
 
     assert out is not None
     turret_row = next(a for a in out.abilities if a.ability == "turret")
@@ -112,7 +109,9 @@ def test_each_team_has_its_own_spots(spot_league: Connection) -> None:
     assert o2 is not None
     # the orb spot is used in 3 rounds of one map: under the floor, left out
     assert (o2.spots, [a.uses.x for a in o2.abilities]) == ([], [5])
-    assert spots.build(spot_league, "T", "all", "lotus") is None  # no box: the map has no position
+    nothing = spots.build(spot_league, "T", "all", "lotus")  # a map the league never played
+    assert nothing is not None
+    assert nothing.spots == []
 
 
 # a player with under 2 kept maps is not on the players answer, so never named

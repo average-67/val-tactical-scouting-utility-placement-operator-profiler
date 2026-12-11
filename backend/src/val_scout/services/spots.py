@@ -13,15 +13,18 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from sqlalchemy import and_, func, select
 
+from val_scout.core import minimaps
 from val_scout.core.abilities import CLASSES, utility_class
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import GRID, MIN_GAMES
+from val_scout.core.minimaps import MINIMAPS
 from val_scout.core.order import ranked
 from val_scout.core.rules import SETUP_T, habit
 from val_scout.dao.build_schema import casts, loadouts, team_round
 from val_scout.schemas.enums import Side, SpotHabit, Unit
+from val_scout.schemas.maps import Frame
 from val_scout.schemas.spots import AbilityRow, Spot, SpotsOut
-from val_scout.services import maps, rows
+from val_scout.services import rows
 from val_scout.services.players import Pools, pools
 
 if TYPE_CHECKING:
@@ -274,7 +277,7 @@ def place(conn: Connection, window: str, map_name: str) -> Place:
 
 # The real cast centre, in centimetres, is used for export counters and never stored.
 def side_spots(
-    p: Place, team: str, side: Side, box: maps.Box, cls: dict[str, str]
+    p: Place, team: str, side: Side, map_name: str, cls: dict[str, str]
 ) -> list[tuple[Spot, tuple[float, float]]]:
     on_side = [c for c in p.casts if c.side == side]
     mine = [c for c in on_side if c.team_id == team]
@@ -312,7 +315,7 @@ def side_spots(
         # no league sample on the agent: nothing to be above, so never "theirs"
         kind = habit(games["x"], games["n"], gap, setup=2 * early["x"] > early["n"])
         spot = Spot(
-            cell=maps.cell_of(at[j][1], at[j][2], box),
+            cell=minimaps.cell_of(map_name, at[j][1], at[j][2]),
             side=side,
             ability=at[j][0],
             agent=agents[j],
@@ -373,8 +376,7 @@ def _abilities(mine: list[Cast], rounds: int) -> list[AbilityRow]:
 def located(
     conn: Connection, team: str, window: str, map_name: str
 ) -> tuple[list[AbilityRow], list[tuple[Spot, tuple[float, float]]]] | None:
-    box = maps.boxes(conn).get(map_name)
-    if box is None:
+    if map_name not in MINIMAPS:
         return None
     p = place(conn, window, map_name)
     # a handle is named only for a player on the players answer: the same `MIN_GAMES` maps floor
@@ -395,7 +397,7 @@ def located(
         if c.ability is not None:
             cls[c.ability] = max(cls.get(c.ability, c.cls), c.cls)
     sides = (Side.attacker, Side.defender)
-    return table, [found for side in sides for found in side_spots(p, team, side, box, cls)]
+    return table, [found for side in sides for found in side_spots(p, team, side, map_name, cls)]
 
 
 def build(conn: Connection, team: str, window: str, map_name: str) -> SpotsOut | None:
@@ -405,6 +407,7 @@ def build(conn: Connection, team: str, window: str, map_name: str) -> SpotsOut |
     table, spots = found
     return SpotsOut(
         grid=GRID,
+        frame=Frame(image=minimaps.frame_image(map_name), grid=GRID),
         spots=sorted(
             (spot for spot, _ in spots),
             key=lambda s: (-s.rounds.x, s.side, s.cell, s.ability, s.agent),
