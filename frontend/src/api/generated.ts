@@ -858,10 +858,14 @@ export interface VetoStep {
 export interface VetoPlanOut {
   /** As `team_verdict`, for the opponent. */
   opponent_verdict: VetoVerdict;
+  /** As `team_window`, for the opponent. */
+  opponent_window: string;
   /** Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the likely decider. Sides and the forced second bans are not scored. Empty when neither team has enough vetoes. */
   order: VetoStep[];
   /** Follows the first-ban step: habit (meta window) or history; too_few: no first ban reached 2 series; no_data: no stored veto, no step for that team. */
   team_verdict: VetoVerdict;
+  /** The window the team's veto was read in: its own meta window, else its latest season, or the `window` asked for. Every x/n of its steps is of that window. */
+  team_window: string;
 }
 
 export type FilterValuesParams = {
@@ -3989,7 +3993,7 @@ export const getVetoPlanUrl = (team: string,
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, x/n series): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step for it. Opponent required; the team banning first is `team`.
+ * Composed from the two teams' stored veto answers (history, x/n series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step for it. Opponent required; the team banning first is `team`.
  * @summary Suggest a veto order against one opponent
  */
 export const vetoPlan = async (team: string,
@@ -4049,7 +4053,7 @@ export type VetoPlanQueryError = ErrorOut
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, x/n series): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step for it. Opponent required; the team banning first is `team`.
+ * Composed from the two teams' stored veto answers (history, x/n series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step for it. Opponent required; the team banning first is `team`.
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -4066,7 +4070,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, x/n series): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step for it. Opponent required; the team banning first is `team`.
+ * Composed from the two teams' stored veto answers (history, x/n series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step for it. Opponent required; the team banning first is `team`.
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -4083,7 +4087,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, x/n series): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step for it. Opponent required; the team banning first is `team`.
+ * Composed from the two teams' stored veto answers (history, x/n series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step for it. Opponent required; the team banning first is `team`.
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
@@ -4094,7 +4098,7 @@ export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError
 /**
  * Decision: whom to ban and pick first, which map is left as the decider.
  *
- * Composed from the two teams' stored veto answers (history, x/n series): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step for it. Opponent required; the team banning first is `team`.
+ * Composed from the two teams' stored veto answers (history, x/n series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step for it. Opponent required; the team banning first is `team`.
  * @summary Suggest a veto order against one opponent
  */
 export function useVetoPlan<TData = Awaited<ReturnType<typeof vetoPlan>>, TError = ErrorOut>(
