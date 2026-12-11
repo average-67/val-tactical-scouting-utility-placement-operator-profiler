@@ -15,3 +15,13 @@ def patch_version(patch: str) -> tuple[int, ...]:
 
 def patch_key(first: str, last: str) -> str:
     return f"{PATCHES}{first}-{last}"
+
+
+# a window key in words for the sheet: "patch 16.2", "patches 16.2 to 16.10", "all games"
+def window_label(key: str) -> str:
+    if key == ALL:
+        return "all games"
+    if not key.startswith(PATCHES):
+        return key
+    first, _, last = key.removeprefix(PATCHES).partition("-")
+    return f"patch {first}" if first == last else f"patches {first} to {last}"
