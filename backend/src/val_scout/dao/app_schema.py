@@ -57,7 +57,6 @@ catalog_windows = Table(
     Column("team", String, primary_key=True),
     Column("window", String, primary_key=True),
     Column("games", BigInteger),
-    Column("kind", String),
 )
 manifest = Table(
     "manifest",

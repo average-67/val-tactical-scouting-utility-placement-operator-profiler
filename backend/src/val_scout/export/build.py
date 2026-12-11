@@ -401,11 +401,6 @@ def _encoded(payload: object) -> str:
 
 def _windows(conn: Connection) -> list[tuple]:
     played: dict[tuple[str, str], set[str]] = defaultdict(set)
-    kinds: dict[tuple[str, str], str] = {}
     for k in keep.windows(conn):
         played[k.team, k.window].add(k.game)
-        kinds[k.team, k.window] = k.kind
-    return [
-        (team, window, len(found), kinds[team, window])
-        for (team, window), found in sorted(played.items())
-    ]
+    return [(team, window, len(found)) for (team, window), found in sorted(played.items())]

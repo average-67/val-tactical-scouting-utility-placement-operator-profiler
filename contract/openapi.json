@@ -2773,7 +2773,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 60,
                   "type": "string"
                 },
                 {
@@ -2958,7 +2958,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 60,
                   "type": "string"
                 },
                 {
@@ -3164,7 +3164,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 60,
                   "type": "string"
                 },
                 {
@@ -3337,7 +3337,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 60,
                   "type": "string"
                 },
                 {
@@ -3522,7 +3522,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 60,
                   "type": "string"
                 },
                 {
@@ -3713,7 +3713,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 60,
                   "type": "string"
                 },
                 {
@@ -3878,7 +3878,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 60,
                   "type": "string"
                 },
                 {
@@ -4078,7 +4078,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 60,
                   "type": "string"
                 },
                 {
@@ -4266,7 +4266,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 60,
                   "type": "string"
                 },
                 {
@@ -4435,7 +4435,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 60,
                   "type": "string"
                 },
                 {
@@ -4626,7 +4626,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 60,
                   "type": "string"
                 },
                 {
@@ -4806,7 +4806,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 60,
                   "type": "string"
                 },
                 {
