@@ -24,6 +24,8 @@ FEATURE_URLS = [
     f"{T}/maps/utility?map=lotus",
     f"{T}/maps/utility?map=lotus&window=all",
     f"{T}/spots?map=lotus",
+    f"{T}/counters",
+    f"{T}/counters?window=cup",
     "/api/teams/beta/spots?map=lotus&window=cup",
     f"{T}/matchup?opponent=beta",
     "/api/teams/beta/matchup?opponent=alpha&window=all",

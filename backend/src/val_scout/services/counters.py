@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from val_scout.core.counters import (
@@ -12,15 +10,17 @@ from val_scout.core.counters import (
     SPOT_SHARE,
 )
 from val_scout.core.floor import MIN_GAMES
-from val_scout.schemas.counters import Suggestion
-from val_scout.schemas.enums import BuyKind, CounterRule, Side
+from val_scout.schemas.counters import Suggestion, SuggestionsOut
+from val_scout.schemas.enums import BuyKind, CounterRule, Feature, Side
+from val_scout.schemas.operator import OperatorOut
+from val_scout.schemas.overview import OverviewOut
+from val_scout.schemas.spots import SpotsOut
+from val_scout.schemas.veto import VetoOut
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
+
     from val_scout.core.evidence import Rate
-    from val_scout.schemas.operator import OperatorOut
-    from val_scout.schemas.overview import OverviewOut
-    from val_scout.schemas.spots import SpotsOut
-    from val_scout.schemas.veto import VetoOut
 
 
 def _qualifies(evidence: Rate, minimum: int, threshold: float) -> bool:
@@ -112,3 +112,23 @@ def compose(found: list[Suggestion]) -> list[Suggestion]:
         return -share, suggestion.rule, suggestion.map or "", suggestion.subject or ""
 
     return sorted(found, key=sort_key)
+
+
+type Read = Callable[[Feature, str | None], object]
+
+
+# Composed at request time from the stored answers of the window: nothing is counted anew. None
+# when the window has no stored overview.
+def from_answers(read: Read, maps: Iterable[str], window: str) -> SuggestionsOut | None:
+    overview = read(Feature.overview, None)
+    if overview is None:
+        return None
+    found = buy_rules(OverviewOut.model_validate(overview))
+    if (body := read(Feature.operator, None)) is not None:
+        found += operator_rules(OperatorOut.model_validate(body))
+    if (body := read(Feature.veto, None)) is not None:
+        found += veto_rules(VetoOut.model_validate(body))
+    for m in maps:
+        if (body := read(Feature.spots, m)) is not None:
+            found += spot_rules(m, SpotsOut.model_validate(body))
+    return SuggestionsOut(window=window, suggestions=compose(found))
