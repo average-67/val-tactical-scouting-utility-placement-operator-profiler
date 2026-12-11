@@ -110,18 +110,34 @@ def test_a_step_that_never_happened_is_not_scored() -> None:
 
 def test_the_summary_counts_hits_per_verdict_and_per_window() -> None:
     steps = _steps("ascent", "bind", "lotus", "split", "haven")
-    held = [_series(d, steps) for d in range(1, 7)]
-    note = summarise(_run(held), vetoed=6)
+    held = [_series(d, steps) for d in range(1, 8)]
+    note = summarise(_run(held), vetoed=7)
     bans = next(n for n in note.by_verdict if n.step == VetoAction.ban and n.verdict == "history")
     assert (bans.hits, bans.steps, bans.series) == (6, 6, 3)  # series 3 to 5, two bans each
     assert bans.league_hits == 6
-    # series 6 follows 5 maps of each team: its meta window is open and its bans are a habit
+    # series 6 and 7 follow 5 maps of each team: their meta window is open and their bans a habit
     habit = next(n for n in note.by_verdict if n.step == VetoAction.ban and n.verdict == "habit")
-    assert (habit.hits, habit.steps, habit.series) == (2, 2, 1)
-    assert note.vetoed_series == 6
-    assert note.scored_series == 5
-    too_few = next(n for n in note.by_verdict if n.verdict == "too_few" and n.step == "ban")
-    assert (too_few.hits, too_few.steps) == (0, 2)  # series 2: no forecast yet, its 2 bans
+    assert (habit.hits, habit.steps, habit.series) == (4, 4, 2)
+    assert note.vetoed_series == 7
+    assert note.scored_series == 6
+    # series 2 alone had no forecast: one series, not published
+    assert not [n for n in note.by_verdict if n.verdict == "too_few"]
+
+
+def test_a_series_starting_with_another_does_not_see_it() -> None:
+    steps = _steps("ascent", "bind", "lotus", "split", "haven")
+    twin = Held("s99", _at(3), "2025", ("a", "b"), steps)
+    held = [_series(1, steps), _series(2, steps), _series(3, steps), twin]
+    plays = _plays(held)
+    got = {t.sid for t in Holdout(held, plays).trials() if t.app is not None}
+    assert got == {"s03", "s99"}  # both read series 1 and 2 only; s03 is not history of s99
+
+
+def test_a_verdict_group_of_one_series_is_not_published() -> None:
+    steps = _steps("ascent", "bind", "lotus", "split", "haven")
+    note = summarise(_run([_series(d, steps) for d in range(1, 7)]), vetoed=6)
+    assert all(n.series >= 2 for n in note.by_verdict)
+    assert not [n for n in note.by_verdict if n.verdict == "habit" and n.step == VetoAction.ban]
 
 
 def test_no_interval_is_shown_under_ten_series() -> None:

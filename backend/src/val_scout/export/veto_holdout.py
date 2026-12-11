@@ -5,11 +5,13 @@
 # the export's widening rule (a privacy step with no effect on a forecast); one orientation per
 # series, the team with the lower ID is "the team" of the plan.
 
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
 from sqlalchemy import select
 
+from val_scout.core.floor import keep_group
 from val_scout.core.order import ranked
 from val_scout.core.windows import META_MAPS, patch_version
 from val_scout.dao.build_schema import game_team, series_team, vetoes
@@ -87,19 +89,18 @@ class Holdout:
     def __init__(self, held: Iterable[Held], plays: Mapping[str, Sequence[Played]]) -> None:
         self.held = sorted(held, key=lambda h: (h.at, h.sid))
         self.plays = plays
+        ats = [h.at for h in self.held]
+        # a series starting at the same time as another does not see it: strictly earlier only
+        self.seen = [bisect_left(ats, h.at) for h in self.held]
         self.played = {t: {p.sid for p in ps} for t, ps in plays.items()}
 
     def _earlier(self, team: str, index: int) -> list[Held]:
         mine = self.played.get(team, set())
-        return [h for h in reversed(self.held[:index]) if h.sid in mine]
+        return [h for h in reversed(self.held[: self.seen[index]]) if h.sid in mine]
 
     # the team's latest patches until META_MAPS earlier maps, as the meta window is cut
     def _meta(self, team: str, target: Held) -> set[str] | None:
-        games = [
-            p
-            for p in self.plays.get(team, ())
-            if p.patch and (p.at, p.sid) < (target.at, target.sid)
-        ]
+        games = [p for p in self.plays.get(team, ()) if p.patch and p.at < target.at]
         newest = sorted({p.patch for p in games if p.patch}, key=patch_version, reverse=True)
         for first in newest:
             span = {p for p in newest if patch_version(p) >= patch_version(first)}
@@ -129,7 +130,7 @@ class Holdout:
 
     def _league(self, index: int) -> dict[Slot, str | None]:
         counts: dict[VetoAction, Counter[str]] = {a: Counter() for a in ACTIONS}
-        for h in self.held[:index]:
+        for h in self.held[: self.seen[index]]:
             for (_, action), maps in _actual(h).items():
                 counts[action].update(maps)
         used: set[str] = set()
@@ -204,7 +205,7 @@ def summarise(trials: Sequence[Trial], vetoed: int) -> VetoHoldoutNote:
         of = [t for t in trials if t.step == action]
         for verdict in VetoVerdict:
             found = [t for t in of if t.verdict == verdict]
-            if found:
+            if keep_group(len({t.sid for t in found})):  # one series would be published as it was
                 items = _items(found, lambda t: t.app)
                 by_verdict.append(
                     VetoVerdictNote(
