@@ -19,7 +19,7 @@ from val_scout.export.remainder import (
     window_relations,
     window_tree,
 )
-from val_scout.schemas.enums import HabitKey, Side, Unit
+from val_scout.schemas.enums import Feature, HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.schemas.overview import MapRecord, OverviewOut
 from val_scout.schemas.veto import VetoOut
@@ -302,6 +302,19 @@ def test_the_window_tree_is_all_over_seasons_each_season_over_its_events_and_met
     ]
 
 
+def test_opponent_windows_are_grouped_under_their_base_window() -> None:
+    kinds = {
+        ("t", "all"): "all",
+        ("t", "2025"): "season",
+        ("t", "all>b"): "opponent",
+        ("t", "all>c"): "opponent",
+        ("t", "2025>b"): "opponent",
+    }
+    tree = window_tree("t", kinds, {})
+    assert ("all", ["all>b", "all>c"]) in tree
+    assert ("2025", ["2025>b"]) in tree
+
+
 def test_a_meta_window_against_the_window_around_it_leaves_one_win_when_x_differs_by_one() -> None:
     def overview(wins: int, played: int) -> dict[str, Any]:
         return {
@@ -466,6 +479,28 @@ def test_a_hidden_hold_side_is_settled_again_against_the_buys() -> None:
         r.name for b in bodies.values() for r in inside("operator_outlaw", b) if one_game_left(r)
     ]
     assert left == []
+
+
+@pytest.mark.parametrize(("window_n", "slice_n", "slice_hidden"), [(9, 8, True), (10, 8, False)])
+def test_opponent_slice_is_hidden_only_when_one_round_is_left(
+    window_n: int, slice_n: int, *, slice_hidden: bool
+) -> None:
+    def body(n: int) -> dict[str, Any]:
+        return {
+            "hold": {
+                "attacker": rate(n, unit="rounds"),
+                "defender": rate(0, unit="rounds"),
+            },
+            "by_buy": {},
+            "by_map": [],
+            "won_with": rate(0, unit="rounds"),
+            "won_without": rate(0, unit="rounds"),
+        }
+
+    bodies = {("all", ""): body(window_n), ("all>b", ""): body(slice_n)}
+    settle_cells(Feature.operator, [("all", ["all>b"])], bodies)
+    assert bodies[("all>b", "")]["hold"]["attacker"]["hidden"] is slice_hidden
+    assert not bodies[("all", "")]["hold"]["attacker"]["hidden"]
 
 
 KINDS = {

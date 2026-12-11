@@ -7,10 +7,11 @@ from fastapi import APIRouter, Response
 from val_scout.api.deps import (
     Answers,
     CatalogDep,
-    MapFilters,
     MatchupFilters,
     MetaFilters,
     MetaMapFilters,
+    OpponentMapFilters,
+    OpponentPlaceFilters,
     PlaceFilters,
     VetoPairFilters,
     WeaponQuery,
@@ -61,6 +62,19 @@ MAP_NOT_FOUND = problem(
 MAP_ERRORS = MAP_NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
 PLACE_ERRORS = MAP_NOT_FOUND | problem(
     422, "invalid input; no map", ErrorCode.invalid_request, ErrorCode.map_required
+)
+OPPONENT_MAP_ERRORS = MAP_NOT_FOUND | problem(
+    422,
+    "invalid input; the opponent is the team or has no game in the window",
+    ErrorCode.invalid_request,
+    ErrorCode.invalid_opponent,
+)
+OPPONENT_PLACE_ERRORS = MAP_NOT_FOUND | problem(
+    422,
+    "invalid input; no map; the opponent is the team or has no game in the window",
+    ErrorCode.invalid_request,
+    ErrorCode.map_required,
+    ErrorCode.invalid_opponent,
 )
 
 
@@ -211,13 +225,14 @@ def router() -> APIRouter:
         "against every other team's in the window. With a map: all of it on that map alone. "
         "`weapon` picks the Operator (default), Outlaw, Marshal or Odin, counted the same way "
         "from the loadout; Marshal and Odin are held in few rounds, so many of their numbers "
-        "are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator.",
-        responses=MAP_ERRORS,
+        "are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. "
+        "`opponent` counts only the maps against that team (see the parameter).",
+        responses=OPPONENT_MAP_ERRORS,
     )
     def operator(
-        f: MapFilters, answers: Answers, weapon: WeaponQuery = Weapon.operator
+        f: OpponentMapFilters, answers: Answers, weapon: WeaponQuery = Weapon.operator
     ) -> Response:
-        found = stored(answers, weapon_feature(Feature.operator, weapon), f, f.map)
+        found = stored(answers, weapon_feature(Feature.operator, weapon), f, f.map, f.opponent)
         return reply(OperatorOut.model_validate(found))
 
     @api.get(
@@ -230,13 +245,16 @@ def router() -> APIRouter:
         "stand in during the first 100 s (8+ positions per cell). History only: setups repeat "
         "weakly. Map required. `weapon` as in /operator: the heat layer is filled for the "
         "Operator and the Outlaw only (Marshal and Odin have too few positions per cell, the "
-        "layer is empty); for the Odin read the stances as set-up spots, not as an advance.",
-        responses=PLACE_ERRORS,
+        "layer is empty); for the Odin read the stances as set-up spots, not as an advance. "
+        "`opponent` as in /operator.",
+        responses=OPPONENT_PLACE_ERRORS,
     )
     def operator_timing(
-        f: PlaceFilters, answers: Answers, weapon: WeaponQuery = Weapon.operator
+        f: OpponentPlaceFilters, answers: Answers, weapon: WeaponQuery = Weapon.operator
     ) -> Response:
-        found = stored(answers, weapon_feature(Feature.operator_timing, weapon), f, f.map)
+        found = stored(
+            answers, weapon_feature(Feature.operator_timing, weapon), f, f.map, f.opponent
+        )
         return reply(OperatorTimingOut.model_validate(found))
 
     @api.get(
@@ -246,11 +264,12 @@ def router() -> APIRouter:
         description="Decision: which areas their utility covers.\n\n"
         'Cast positions (the caster\'s, not where the utility landed) as cells: columns "cell", '
         '"side" and "ability" (indexes into names), "count"; cells with 8+ casts only. Map '
-        "required.",
-        responses=PLACE_ERRORS,
+        "required. `opponent` as in /operator.",
+        responses=OPPONENT_PLACE_ERRORS,
     )
-    def maps_utility(f: PlaceFilters, answers: Answers) -> Response:
-        return reply(MapLayer.model_validate(stored(answers, Feature.maps_utility, f, f.map)))
+    def maps_utility(f: OpponentPlaceFilters, answers: Answers) -> Response:
+        found = stored(answers, Feature.maps_utility, f, f.map, f.opponent)
+        return reply(MapLayer.model_validate(found))
 
     @api.get(
         "/spots",

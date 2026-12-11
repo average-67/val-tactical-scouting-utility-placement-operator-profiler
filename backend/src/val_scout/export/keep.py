@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from sqlalchemy import and_, select
 
 from val_scout.core.floor import MIN_GAMES
-from val_scout.core.windows import ALL
+from val_scout.core.windows import ALL, OPPONENT
 from val_scout.dao.build_schema import game_team, games, loadouts, rosters, series_team
 from val_scout.services import rows
 
@@ -49,12 +49,23 @@ def _slugs(conn: Connection) -> dict[str, str]:
     return {gid: team for team, gid in rows.team_ids(conn).items()}
 
 
-# each kept team-game once per window it falls in
-@cache
-def windows(conn: Connection) -> list[Kept]:
+def _kept(conn: Connection) -> list[Kept]:
     k, slugs = rows.kept(conn), _slugs(conn)
     query = select(k.c.team_id, k.c.game_id, k.c.map, k.c.window, k.c.label, k.c.kind)
     return [Kept(slugs[t], g, m, w, lb, kind) for t, g, m, w, lb, kind in conn.execute(query)]
+
+
+# each kept team-game once per window it falls in; the windows of one opponent are
+# `opponent_windows`
+@cache
+def windows(conn: Connection) -> list[Kept]:
+    return [k for k in _kept(conn) if k.kind != OPPONENT]
+
+
+# each kept team-game once per opponent window ("<window>><opponent>")
+@cache
+def opponent_windows(conn: Connection) -> list[Kept]:
+    return [k for k in _kept(conn) if k.kind == OPPONENT]
 
 
 def window_membership(conn: Connection) -> list[tuple[str, str, str, str, str]]:

@@ -26,7 +26,7 @@ from sqlalchemy import (
 from val_scout.core.floor import MIN_GAMES
 from val_scout.core.last import LASTS, LastGame, LastRanges, last_key, plan_last
 from val_scout.core.ranges import RangeGame, TeamRanges, plan
-from val_scout.core.windows import ALL
+from val_scout.core.windows import ALL, OPP, OPPONENT, OPPONENT_BASES
 from val_scout.dao.build_schema import game_team, games, loadouts, rosters
 
 if TYPE_CHECKING:
@@ -280,7 +280,7 @@ def windows(conn: Connection) -> Subquery:
         (season, season, literal("season")),
         (_event_key(conn, gt.team_id, gt.event), gt.event, literal("event")),
     )
-    return union_all(
+    plain = union_all(
         *(
             select(
                 *cols,
@@ -293,7 +293,31 @@ def windows(conn: Connection) -> Subquery:
         ),
         *_range_level(conn, cols),
         *_last_level(conn, cols),
-    ).subquery("windows")
+    ).subquery("plain")
+    return union_all(select(plain), *_opponent_level(conn, plain)).subquery("windows")
+
+
+# each game of all, a season and the meta window again, in the window of its opponent
+def _opponent_level(conn: Connection, plain: Subquery) -> list[Select]:
+    slugs = {gid: key for key, gid in team_ids(conn).items()}
+    if not slugs:
+        return []
+    names = values(column("opp_id", String), column("slug", String), name="opponents").data(
+        sorted(slugs.items())
+    )
+    gt = game_team.c
+    p = plain.c
+    joined = plain.join(game_team, and_(p.game_id == gt.game_id, p.team_id == gt.team_id)).join(
+        names, names.c.opp_id == gt.opp_id
+    )
+    cols = [p[c] for c in (*UNIT, "started_at")]
+    query = select(
+        *cols,
+        func.concat(p.window, OPP, names.c.slug).label("window"),
+        p.label.label("label"),
+        literal(OPPONENT).label("kind"),
+    )
+    return [query.select_from(joined).where(p.kind.in_(sorted(OPPONENT_BASES)))]
 
 
 @cache
