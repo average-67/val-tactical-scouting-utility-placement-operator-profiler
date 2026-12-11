@@ -22,7 +22,7 @@ export type Line = { lead: string; rest: ReactNode }
  */
 export function Verdict({ question, lines, empty, image, compact }: { question: string; lines: Line[]; empty: string; image?: ReactNode; compact?: boolean }) {
   return (
-    <section {...useReveal()} data-attn="verdict" className={cn('relative mt-6 overflow-hidden rounded-lg border border-border bg-card', compact ? 'px-5 py-4' : 'p-6')}>
+    <section {...useReveal()} data-attn="verdict" className={cn('relative mt-4 overflow-hidden rounded-lg border border-border bg-card', compact ? 'px-5 py-4' : 'p-6')}>
       {image && !compact && (
         <div
           aria-hidden
@@ -49,9 +49,9 @@ export function Verdict({ question, lines, empty, image, compact }: { question: 
   )
 }
 
-export const KpiStrip = ({ children }: { children: ReactNode }) => <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>
+export const KpiStrip = ({ children }: { children: ReactNode }) => <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">{children}</div>
 
-export const Grid2 = ({ children }: { children: ReactNode }) => <div className="mt-6 grid items-start gap-6 xl:grid-cols-2">{children}</div>
+export const Grid2 = ({ children }: { children: ReactNode }) => <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">{children}</div>
 
 /** A visual panel: the question as title, one line of basis under it. */
 export function Block({ title, sub, children, className }: { title: string; sub?: string; children: ReactNode; className?: string }) {

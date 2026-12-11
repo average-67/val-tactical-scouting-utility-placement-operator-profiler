@@ -10,7 +10,7 @@ const HATCH = 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparen
 
 /** The first-screen row of tiles: 2 columns on phones, all in one row from 1024. */
 export function KpiStrip({ children }: { children: ReactNode }) {
-  return <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-flow-col lg:auto-cols-fr">{children}</div>
+  return <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-flow-col lg:auto-cols-fr">{children}</div>
 }
 
 /** Dashboard tile: label, the big value with its x/n, and an optional line against the league. */

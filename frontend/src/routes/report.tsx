@@ -46,7 +46,7 @@ function Report() {
   return (
     <>
       <PageHead games={ov?.maps_played} filters={['map', 'side']} />
-      <div className="mt-6 grid items-stretch gap-6 xl:grid-cols-2">
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
         <div data-attn="utility-answer" className="min-w-0 [&>section]:h-full">
           <UtilityAnswer team={team} window={window} map={heldMap} why={why} side={side} who={sentinelTeam} />
         </div>

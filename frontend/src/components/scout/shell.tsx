@@ -26,11 +26,11 @@ const NAV = [
     items: [
       { to: '/', label: 'Start' },
       { to: '/report', label: 'Summary' },
-      { to: '/overview', label: 'Maps and buys' },
+      { to: '/spots', label: 'Spots' },
       { to: '/players', label: 'Players' },
       { to: '/habits', label: 'Habits' },
+      { to: '/overview', label: 'Maps and buys' },
       { to: '/veto', label: 'Map veto' },
-      { to: '/spots', label: 'Spots' },
     ],
   },
   {

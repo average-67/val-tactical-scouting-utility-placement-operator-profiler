@@ -83,11 +83,11 @@ function Body({ o, team, window, map, side }: { o: OperatorOut; team: string; wi
           empty="No clear Operator pattern: little holding, or no clear gap in wins or opening duels."
           image={holderAgent ? <img src={`/val/portrait/${holderAgent.agent}.webp`} alt="" className="h-full max-h-40 object-contain" /> : <OperatorImage width={320} />}
         />
-      <div className="mt-6 grid items-stretch gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div data-attn="operator-map" className="min-w-0">
           <Timing team={team} window={window} map={shownMap} side={side} mode="map" />
         </div>
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-4">
           <Block title="Who holds it?" sub="Main holder over the window, from the buy phase of each round">
             <div className="flex items-center gap-4">
               <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-section font-semibold">{(o.main_holder ?? '?').slice(0, 2).toUpperCase()}</span>
@@ -125,7 +125,7 @@ function Body({ o, team, window, map, side }: { o: OperatorOut; team: string; wi
         <Kpi label="Maps where it changed hands" rate={o.changes_hands} />
         <Kpi label="Rounds with a mid-round pickup" rate={o.pickups} note={`${o.pickups_precise.x}/${o.pickups_precise.n} ${o.pickups_precise.unit} with a known pickup spot`} />
       </KpiStrip>
-      <div className="mt-6 grid items-stretch gap-6 xl:grid-cols-2">
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
         <Block title="Does the Operator pay off?" sub="Share of rounds won; the tick marks the comparison (rounds without it, or the league)">
           <BarList
             items={[

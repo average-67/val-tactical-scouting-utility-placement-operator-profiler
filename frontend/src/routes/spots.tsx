@@ -95,7 +95,7 @@ function Spots() {
               />
             ))}
           </KpiStrip>
-          <div className="mt-6 grid items-stretch gap-6 xl:grid-cols-2">
+          <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
             <div data-attn="spots-map" className="min-w-0 [&>section]:h-full"><Block title="Where are the repeated spots?" sub="Where the caster stood, within 3.5 m in 3 or more rounds. Numbers match the list; red attack, teal defence, ringed: their habit">
               <MapView
                 map={map}

@@ -78,7 +78,7 @@ function Body({ o }: { o: OverviewOut }) {
           {full && <p className="mt-4 text-label text-faint">Loadouts: {o.economy.map((b) => `${BUY[b.buy]} ${credits(b)}`).join(' · ')}</p>}
         </Block>
       </Grid2>
-      <section className="mt-6 overflow-x-auto rounded-lg border border-border bg-card p-5">
+      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card p-5">
         <h2 className="text-section font-semibold">Map pool in detail</h2>
         <table className="mt-3 w-full min-w-[480px] border-collapse">
           <thead>

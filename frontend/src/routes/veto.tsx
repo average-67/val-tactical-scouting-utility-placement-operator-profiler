@@ -107,7 +107,7 @@ function Body({ v, p, planPending, planFailed, opponent, team }: { v: VetoOut; p
           {p && <Plan p={p} opponent={opponent!} team={team} />}
         </Block>
       </Grid2>
-      <section className="mt-6 overflow-x-auto rounded-lg border border-border bg-card p-5">
+      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card p-5">
         <h2 className="text-section font-semibold">What do they pick when a map is gone?</h2>
         <p className="mt-0.5 text-label text-faint">Their next choice after a given map left the pool; thin counts are dimmed</p>
         {after.rows.length === 0 ? (

@@ -126,7 +126,7 @@ function Utility() {
             <Kpi label="Attack casts in marked cells" rate={casts(sum((c) => c.side === 'attacker'), total)} />
             <Kpi label="Defence casts in marked cells" rate={casts(sum((c) => c.side === 'defender'), total)} />
           </KpiStrip>
-          <div className="mt-6 grid items-stretch gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <div data-attn="utility-map" className="min-w-0 [&>section]:h-full">
               <Block title="Where do they cast from?" sub="Where the caster stood, not where the ability landed; cells with 8 or more casts. Size is the casts there, hover a row of the list to see only its casts">
                 <MapView

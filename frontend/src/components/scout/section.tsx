@@ -3,7 +3,7 @@ import { useReveal } from './reveal'
 
 export function Section({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
-    <section className="mt-12">
+    <section className="mt-8">
       <h2 className="flex items-center gap-2 text-section font-semibold">
         <span aria-hidden className="size-2 bg-brand" />
         {title}
@@ -31,5 +31,5 @@ export function Card({ title, sub, children, className, attn }: { title: string;
 
 /** Main visuals: 2 columns from 1280, 1 below. */
 export function Grid2({ children }: { children: ReactNode }) {
-  return <div className="mt-6 grid gap-4 xl:grid-cols-2">{children}</div>
+  return <div className="mt-4 grid grid-cols-1 items-start gap-4 xl:grid-cols-2">{children}</div>
 }
