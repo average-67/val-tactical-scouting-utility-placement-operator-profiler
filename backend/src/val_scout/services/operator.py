@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, and_, cast, func, or_, select
+from sqlalchemy import Integer, and_, cast, exists, func, or_, select
 
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import keep_group, one_game
@@ -106,6 +106,32 @@ def openings(conn: Connection) -> dict[Key, Counter[str]]:
     return out
 
 
+# A pickup round: a player with no Operator at the end of the buy phase killed with one. The kill
+# is the first sign of the pickup, so its time and spot are not the pickup's; `precise` means every
+# such kill carries the killer's position and a round clock.
+@cache
+def pickup_rounds(conn: Connection) -> dict[Key, Counter[str]]:
+    k, lo, kl = rows.kept(conn), loadouts.c, kills.c
+    same = and_(lo.game_id == kl.game_id, lo.round == kl.round, lo.player_id == kl.killer_id)
+    # a killer with no loadout row is an unknown state, not a player with no Operator
+    picks = exists().where(same) & ~exists().where(same, lo.sniper == WEAPON)
+    located = and_(kl.kx.is_not(None), kl.ky.is_not(None), kl.t >= 0)
+    keys = (k.c.team_id, k.c.window, kl.game_id, kl.round)
+    query = (
+        select(*keys, func.count(), _count(picks), _count(and_(picks, located)))
+        .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
+        .where(kl.weapon == WEAPON)
+        .group_by(*keys)
+    )
+    out: dict[Key, Counter[str]] = defaultdict(Counter)
+    for team, window, _, _, _, picked, placed in conn.execute(query):
+        c = out[team, window]
+        c["n"] += 1
+        c["x"] += bool(picked)
+        c["precise"] += bool(picked) and picked == placed
+    return out
+
+
 def _duels(c: Counter[str]) -> Rate:
     return Rate(x=c["x"], n=c["n"], unit=Unit.duels)
 
@@ -140,6 +166,7 @@ def build(conn: Connection, team: str, window: str) -> OperatorOut | None:
         for m, c in per_map.items()
         if keep_group(played[m])
     ]
+    picked = pickup_rounds(conn).get((team, window), Counter())
     return OperatorOut(
         hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),
         by_buy={b: _rate(buy[b]["held"], buy[b]["n"]) for b in BuyKind},
@@ -149,6 +176,8 @@ def build(conn: Connection, team: str, window: str) -> OperatorOut | None:
             if one_game(hands)
             else Rate(x=changed[True], n=hands, unit=Unit.maps)
         ),
+        pickups=_rate(picked["x"], picked["n"]),
+        pickups_precise=_rate(picked["precise"], picked["x"]),
         won_with=_rate(total["held_won"], total["held"]),
         won_without=_rate(total["won"] - total["held_won"], total["n"] - total["held"]),
         opening_duels=_duels(mine),

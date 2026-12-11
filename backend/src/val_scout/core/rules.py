@@ -15,10 +15,11 @@ from val_scout.schemas.enums import HabitKey, SpotHabit
 # 16: window eligibility, distinct-game nearby casts, hidden timing stances, unique event keys
 # 17: meta window (latest patches until 5 maps) in filters and every windowed answer
 # 18: habit notes computed by `val-scout evaluate`, one per habit and tested side
+# 23: Operator pickups seen through kills, with their precise flag
 # 22: veto follow rules ranked by a shrunk rate
 # 21: map layers and spots sit on the catalog minimap and carry their frame
 # 20: veto `decider` per map, hidden by the one-series remainder rule
-EXPORT_VERSION = 22
+EXPORT_VERSION = 23
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy
