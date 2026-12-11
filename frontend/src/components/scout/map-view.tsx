@@ -177,7 +177,7 @@ export function MapView({
             <span>size: {unit}, biggest {top}</span>
           </>
         )}
-        <span>{shown.length} marks · hover for numbers, click to pin</span>
+        <span>{shown.length} {shown.length === 1 ? 'mark' : 'marks'} · hover for numbers, click to pin</span>
         {hint}
       </div>
   )
