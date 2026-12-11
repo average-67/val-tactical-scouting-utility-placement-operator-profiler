@@ -75,4 +75,6 @@ Project root `backend/`, entrypoint `src.val_scout.api.vercel:app` in `[tool.ver
 
 `catalog.http`, `team.http`, `operator.http` and `errors.http`. Variables come from the folder's JetBrains HTTP Client environment file.
 
+Operator `by_agent`: the holder agents with x/n rounds (decisions.md section 15).
+
 Opponent slices: `operator`, `operator/timing` and `maps/utility` take `opponent` (a team slug; decisions.md section 14): the answer over the maps against that team in `all`, a season or the meta window. Stored with `answers.opponent` set; nothing stored (no map met 2+ times in one event, or another kind of window) is 404 `no_games_in_window`.

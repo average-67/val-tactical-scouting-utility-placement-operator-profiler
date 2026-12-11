@@ -74,6 +74,26 @@
         "title": "AbilityRow",
         "type": "object"
       },
+      "AgentHold": {
+        "description": "How much of the team's Operator rounds one agent's player held it.",
+        "properties": {
+          "agent": {
+            "description": "Agent name, lower case.",
+            "title": "Agent",
+            "type": "string"
+          },
+          "held": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds an Operator was held by a player on this agent; n = rounds the team held one. Agents held on 2+ maps only; the rest is not listed."
+          }
+        },
+        "required": [
+          "agent",
+          "held"
+        ],
+        "title": "AgentHold",
+        "type": "object"
+      },
       "AgentRate": {
         "description": "One agent of a player's pool in the window.",
         "properties": {
@@ -1026,6 +1046,15 @@
       "OperatorOut": {
         "description": "The team's Operator in the window: how often, on which buys, who holds it, and duels.",
         "properties": {
+          "by_agent": {
+            "default": [],
+            "description": "Who holds it, by agent: most rounds first (ties by agent). With a map: on that map alone.",
+            "items": {
+              "$ref": "#/components/schemas/AgentHold"
+            },
+            "title": "By Agent",
+            "type": "array"
+          },
           "by_buy": {
             "additionalProperties": {
               "$ref": "#/components/schemas/Rate"

@@ -82,10 +82,17 @@ def inside(feature: str, body: Json) -> list[Relation]:
             Relation("by_buy", rounds, list(body["by_buy"].values())),
             Relation("by_map", rounds, [m["hold"] for m in body["by_map"]]),
             Relation("won", rounds, [body["won_with"], body["won_without"]]),
+            *_by_agent(body),
         ]
     if feature == "veto":
         return _veto_relations(body)
     return []
+
+
+# the rounds held by agent over the rounds held, when the answer lists agents
+def _by_agent(body: Json) -> list[Relation]:
+    parts = [a["held"] for a in body.get("by_agent", [])]
+    return [Relation("by_agent", body["won_with"]["n"], parts, "x")] if parts else []
 
 
 # the veto fields that cannot sum over n: one first ban, one pick and one decider a series
@@ -130,7 +137,8 @@ def _settle(relation: Relation) -> bool:
             break
         # a part that adds 0 to the count left cannot fix it: take one that adds, if any
         adding = [p for p in shown if p[relation.field] > 0] or shown
-        hide(min(adding, key=lambda p: p["n"]))
+        # the smallest sample; for parts counted by x, of those the smallest x
+        hide(min(adding, key=lambda p: (p["n"], p[relation.field])))
         changed = True
     return changed
 
