@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HabitsRouteImport } from './routes/habits'
+import { Route as OperatorRouteImport } from './routes/operator'
 import { Route as OverviewRouteImport } from './routes/overview'
 import { Route as PlayersRouteImport } from './routes/players'
 import { Route as VetoRouteImport } from './routes/veto'
@@ -23,6 +24,11 @@ const IndexRoute = IndexRouteImport.update({
 const HabitsRoute = HabitsRouteImport.update({
   id: '/habits',
   path: '/habits',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OperatorRoute = OperatorRouteImport.update({
+  id: '/operator',
+  path: '/operator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OverviewRoute = OverviewRouteImport.update({
@@ -44,6 +50,7 @@ const VetoRoute = VetoRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/habits': typeof HabitsRoute
+  '/operator': typeof OperatorRoute
   '/overview': typeof OverviewRoute
   '/players': typeof PlayersRoute
   '/veto': typeof VetoRoute
@@ -51,6 +58,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/habits': typeof HabitsRoute
+  '/operator': typeof OperatorRoute
   '/overview': typeof OverviewRoute
   '/players': typeof PlayersRoute
   '/veto': typeof VetoRoute
@@ -59,21 +67,30 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/habits': typeof HabitsRoute
+  '/operator': typeof OperatorRoute
   '/overview': typeof OverviewRoute
   '/players': typeof PlayersRoute
   '/veto': typeof VetoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/habits' | '/overview' | '/players' | '/veto'
+  fullPaths: '/' | '/habits' | '/operator' | '/overview' | '/players' | '/veto'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/habits' | '/overview' | '/players' | '/veto'
-  id: '__root__' | '/' | '/habits' | '/overview' | '/players' | '/veto'
+  to: '/' | '/habits' | '/operator' | '/overview' | '/players' | '/veto'
+  id:
+    | '__root__'
+    | '/'
+    | '/habits'
+    | '/operator'
+    | '/overview'
+    | '/players'
+    | '/veto'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HabitsRoute: typeof HabitsRoute
+  OperatorRoute: typeof OperatorRoute
   OverviewRoute: typeof OverviewRoute
   PlayersRoute: typeof PlayersRoute
   VetoRoute: typeof VetoRoute
@@ -93,6 +110,13 @@ declare module '@tanstack/react-router' {
       path: '/habits'
       fullPath: '/habits'
       preLoaderRoute: typeof HabitsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/operator': {
+      id: '/operator'
+      path: '/operator'
+      fullPath: '/operator'
+      preLoaderRoute: typeof OperatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/overview': {
@@ -122,6 +146,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HabitsRoute: HabitsRoute,
+  OperatorRoute: OperatorRoute,
   OverviewRoute: OverviewRoute,
   PlayersRoute: PlayersRoute,
   VetoRoute: VetoRoute,

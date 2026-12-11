@@ -35,7 +35,7 @@ export function OpponentSelect() {
 }
 
 /** Map picker: writes the `map` search param; `required` drops the all-maps choice. */
-export function MapSelect({ required }: { required?: boolean }) {
+export function MapSelect({ required, fallback }: { required?: boolean; fallback?: string }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const maps = useMaps()
@@ -45,11 +45,11 @@ export function MapSelect({ required }: { required?: boolean }) {
       Map
       <select
         className="rounded-md border border-input bg-background px-2 py-1 text-foreground"
-        value={search.map ?? ''}
+        value={search.map ?? fallback ?? ''}
         onChange={(e) => navigate({ to: '.', search: { ...search, map: e.target.value || undefined } })}
       >
         {!required && <option value="">All maps</option>}
-        {required && !search.map && <option value="">Choose a map</option>}
+        {required && !search.map && !fallback && <option value="">Choose a map</option>}
         {list.map((m) => (
           <option key={m} value={m}>
             {mapTitle(m)}
