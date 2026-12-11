@@ -21,12 +21,37 @@ from val_scout.export.remainder import (
 )
 from val_scout.schemas.enums import Feature, HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
+from val_scout.schemas.operator import AgentHold, BySide, OperatorOut
 from val_scout.schemas.overview import MapRecord, OverviewOut
 from val_scout.schemas.veto import VetoOut
 
 
 def rate(n: int, *, x: int = 0, unit: str = "maps") -> dict[str, Any]:
     return {"x": x, "n": n, "unit": unit, "hidden": False}
+
+
+def operator_answer(agent_x: tuple[int, int]) -> OperatorOut:
+    rounds = Unit.rounds
+    return OperatorOut(
+        hold=BySide(
+            attacker=Rate(x=3, n=3, unit=rounds),
+            defender=Rate(x=3, n=3, unit=rounds),
+        ),
+        by_buy={},
+        main_holder=None,
+        changes_hands=Rate(x=0, n=0, unit=Unit.maps),
+        pickups=Rate(x=0, n=0, unit=rounds),
+        pickups_precise=Rate(x=0, n=0, unit=rounds),
+        won_with=Rate(x=0, n=6, unit=rounds),
+        won_without=Rate(x=0, n=0, unit=rounds),
+        opening_duels=Rate(x=0, n=0, unit=rounds),
+        league_opening_duels=Rate(x=0, n=0, unit=rounds),
+        by_map=[],
+        by_agent=[
+            AgentHold(agent=agent, held=Rate(x=x, n=6, unit=rounds))
+            for agent, x in zip(("jett", "omen"), agent_x, strict=True)
+        ],
+    )
 
 
 def overview(total: int, *parts: int) -> dict[str, Any]:
@@ -77,6 +102,56 @@ def test_an_operator_answer_against_its_buys() -> None:
         ("by_map", False),
         ("won", False),
     ]
+
+
+def test_an_operator_answer_against_its_agents() -> None:
+    side = {"attacker": rate(3, unit="rounds"), "defender": rate(3, unit="rounds")}
+    by_agent: list[dict[str, Any]] = [
+        {"agent": "jett", "held": rate(6, x=3, unit="rounds")},
+        {"agent": "omen", "held": rate(6, x=2, unit="rounds")},
+    ]
+    body: dict[str, Any] = {
+        "hold": side,
+        "by_buy": {},
+        "by_map": [],
+        "won_with": rate(6, unit="rounds"),
+        "won_without": rate(0, unit="rounds"),
+        "by_agent": by_agent,
+    }
+
+    relation = next((r for r in inside("operator", body) if r.name == "by_agent"), None)
+
+    assert relation == Relation(
+        "by_agent", body["won_with"]["n"], [a["held"] for a in by_agent], "x"
+    )
+
+
+@pytest.mark.parametrize(
+    ("agent_x", "hidden_agent"),
+    [((3, 2), "omen"), ((4, 2), None), ((3, 1), None)],
+)
+def test_published_operator_hides_an_agent_only_for_a_one_round_remainder(
+    agent_x: tuple[int, int], hidden_agent: str | None
+) -> None:
+    result = published(operator_answer(agent_x))
+    assert isinstance(result, dict)
+    parts = {part["agent"]: part["held"] for part in result["by_agent"]}
+
+    if hidden_agent is None:
+        assert all(not part["hidden"] for part in parts.values())
+        assert [(parts[a]["x"], parts[a]["n"]) for a in ("jett", "omen")] == [
+            (x, 6) for x in agent_x
+        ]
+    else:
+        assert (
+            parts[hidden_agent]["x"],
+            parts[hidden_agent]["n"],
+            parts[hidden_agent]["hidden"],
+        ) == (
+            0,
+            0,
+            True,
+        )
 
 
 def test_every_weapon_answer_has_the_operator_relations() -> None:
