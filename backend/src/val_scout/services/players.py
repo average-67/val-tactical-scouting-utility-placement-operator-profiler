@@ -27,8 +27,11 @@ class Pools:
         self.team_maps = 0
 
 
+type Slice = tuple[str, str, str]  # team, window, map ("" for all maps)
+
+
 @cache
-def pools(conn: Connection) -> dict[tuple[str, str], Pools]:
+def pools(conn: Connection) -> dict[Slice, Pools]:
     k, lo = rows.kept(conn), loadouts.c
     played = (
         select(lo.game_id, lo.team_id, lo.player_id, lo.agent, k.c.map, k.c.window)
@@ -48,26 +51,33 @@ def pools(conn: Connection) -> dict[tuple[str, str], Pools]:
         p.window == counted.c.window,
     )
     query = (
-        select(p.team_id, p.window, p.player_id, p.agent, p.game_id)
+        select(p.team_id, p.window, p.player_id, p.agent, p.game_id, p.map)
         .join(counted, on)
         .where(counted.c.maps >= MIN_GAMES)
     )
-    out: dict[tuple[str, str], Pools] = defaultdict(Pools)
+    out: dict[Slice, Pools] = defaultdict(Pools)
     seen: set[tuple[str, str, str, str]] = set()
-    for team, window, player, agent, game in conn.execute(query):
-        if (team, window, player, game) not in seen:
-            seen.add((team, window, player, game))
-            out[team, window].maps[player] += 1
-        if agent is not None:
-            out[team, window].agents[player][agent] += 1
-    query = select(k.c.team_id, k.c.window, func.count()).group_by(k.c.team_id, k.c.window)
-    for team, window, n in conn.execute(query):
-        out[team, window].team_maps = n
+    for team, window, player, agent, game, m in conn.execute(query):
+        first = (team, window, player, game) not in seen
+        seen.add((team, window, player, game))
+        for at in ("", m):
+            if first:
+                out[team, window, at].maps[player] += 1
+            if agent is not None:
+                out[team, window, at].agents[player][agent] += 1
+    query = select(k.c.team_id, k.c.window, k.c.map, func.count()).group_by(
+        k.c.team_id, k.c.window, k.c.map
+    )
+    for team, window, m, n in conn.execute(query):
+        out[team, window, m].team_maps = n
+        out[team, window, ""].team_maps += n
     return out
 
 
-def build(conn: Connection, team: str, window: str) -> PlayersOut | None:
-    p = pools(conn).get((team, window))
+def build(
+    conn: Connection, team: str, window: str, map_name: str | None = None
+) -> PlayersOut | None:
+    p = pools(conn).get((team, window, map_name or ""))
     if p is None:
         return None
     names = rows.handles(conn)

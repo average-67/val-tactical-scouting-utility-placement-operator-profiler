@@ -532,7 +532,7 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
         return None
     p = place(conn, window, map_name)
     # a handle is named only for a player on the players answer: the same `MIN_GAMES` maps floor
-    named = pools(conn).get((team, window), Pools()).maps
+    named = pools(conn).get((team, window, ""), Pools()).maps
     allowed = {h for pid, h in rows.handles(conn).items() if pid in named}
     # only the team's own casts name a player; the league's are counted by position alone
     mine = [

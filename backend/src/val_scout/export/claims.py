@@ -11,8 +11,7 @@ from val_scout.export.check import Finding, Kept
 from val_scout.export.remainder import (
     published,
     published_habits,
-    settle,
-    window_relations,
+    settle_cells,
     window_tree,
 )
 from val_scout.schemas.enums import Feature
@@ -64,22 +63,25 @@ def settled(conn: Connection, ids: dict[str, str]) -> Settled:
         played[k.team][k.window].add(k.map)
     out: Settled = {}
     for team, by_window in played.items():
-        group: dict[tuple[str, str], dict[str, dict]] = defaultdict(dict)
+        group: dict[str, dict[tuple[str, str], dict]] = defaultdict(dict)
         for window, maps in by_window.items():
-            for feature, model in (
-                (Feature.veto, veto.build(conn, ids[team], window)),
-                (Feature.operator, operator.build(conn, ids[team], window)),
-                (Feature.overview, overview.build(conn, ids[team], window)),
+            for feature, m, model in (
+                (Feature.veto, "", veto.build(conn, ids[team], window)),
+                (Feature.overview, "", overview.build(conn, ids[team], window)),
+                *(
+                    (Feature.operator, m, operator.build(conn, ids[team], window, m or None))
+                    for m in ("", *sorted(maps))
+                ),
             ):
                 if model is not None and isinstance(body := published(model), dict):
-                    group[feature, ""][window] = body
+                    group[feature][window, m] = body
             found = {m: habits.build(conn, ids[team], window, m or None) for m in ("", *maps)}
             for m, body in published_habits(found).items():
-                group[Feature.habits, m][window] = body
+                group[Feature.habits][window, m] = body
         tree = window_tree(team, kept.window_kinds, kept.season_events)
-        for (feature, m), bodies in group.items():
-            settle(window_relations(feature, tree, bodies))
-            out |= {(team, w, feature, m): body for w, body in bodies.items()}
+        for feature, bodies in group.items():
+            settle_cells(feature, tree, bodies)
+            out |= {(team, w, feature, m): body for (w, m), body in bodies.items()}
     return out
 
 

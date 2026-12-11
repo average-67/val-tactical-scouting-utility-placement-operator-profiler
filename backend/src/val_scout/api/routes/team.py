@@ -7,6 +7,7 @@ from fastapi import APIRouter, Response
 from val_scout.api.deps import (
     Answers,
     CatalogDep,
+    MapFilters,
     MatchupFilters,
     MetaFilters,
     MetaMapFilters,
@@ -134,11 +135,11 @@ def router() -> APIRouter:
         description="Decision: which players' comfort agents to expect on each map.\n\n"
         "Up to 7 players, most maps first, each with their maps for the team and the agents they "
         "played (x/n of their maps). A player counts only on a map of an event where they played "
-        "2+ maps.",
-        responses=ERRORS,
+        "2+ maps. With a map: the players and their agent pool on that map alone.",
+        responses=MAP_ERRORS,
     )
-    def players(f: MetaFilters, answers: Answers) -> Response:
-        return reply(PlayersOut.model_validate(stored(answers, Feature.players, f)))
+    def players(f: MetaMapFilters, answers: Answers) -> Response:
+        return reply(PlayersOut.model_validate(stored(answers, Feature.players, f, f.map)))
 
     @api.get(
         "/veto",
@@ -206,11 +207,11 @@ def router() -> APIRouter:
         "A round counts when a player holds the Operator at the end of the buy phase (the "
         "loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, "
         "the main holder, maps where it changed hands, and the first duels its holders take "
-        "against every other team's in the window.",
-        responses=ERRORS,
+        "against every other team's in the window. With a map: all of it on that map alone.",
+        responses=MAP_ERRORS,
     )
-    def operator(f: WindowFilters, answers: Answers) -> Response:
-        return reply(OperatorOut.model_validate(stored(answers, Feature.operator, f)))
+    def operator(f: MapFilters, answers: Answers) -> Response:
+        return reply(OperatorOut.model_validate(stored(answers, Feature.operator, f, f.map)))
 
     @api.get(
         "/operator/timing",

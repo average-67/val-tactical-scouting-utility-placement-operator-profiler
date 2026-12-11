@@ -111,3 +111,4 @@ The Air review of `feat/backend` (2026-12-09, [screenshot](img/2026-12-09-air-re
 | Hidden rates and errors are rendered as missing data | Fixed: `1b6638d` |
 | Nearby cast rate objects render as `[object Object]` | Fixed: `23e9442` |
 | Aggregated GRID measurements in tracked docs | Not a bug: aggregates are allowed by `AGENTS.md`; no change |
+| Map slices of the Operator answer: the league opening duels were not subtracted across maps (one duel could be left) | Fixed: `across_slices` includes the league cells; test in `tests/unit/export/test_remainder.py` |
