@@ -3,7 +3,7 @@ import { useFilterValues, useMaps, useOverview, useTeams } from '@/api/generated
 import { abilityTitle } from '@/lib/layer'
 import { mapTitle } from '@/lib/format'
 import { FilterBar } from './filter-bar'
-import type { FilterGroup, FilterOption } from './filter-bar'
+import type { FilterField, FilterOption } from './filter-bar'
 
 export type FilterKey = 'map' | 'opponent' | 'side' | 'player' | 'agent' | 'ability'
 
@@ -24,37 +24,40 @@ export function PageFilters({ keys, abilities }: { keys: FilterKey[]; abilities?
   const played = new Map(overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.n]) : [])
   const mapList = maps.data?.status === 200 ? maps.data.data : []
   const of = (kind: string): FilterOption[] => v.filter((x) => x.kind === kind).map((x) => ({ value: x.value, label: title(x.value), count: x.games }))
-  const all: Record<FilterKey, FilterGroup> = {
+  const all: Record<FilterKey, Omit<FilterField, 'onChange'> & { client?: boolean }> = {
     map: {
       key: 'map',
       label: 'Map',
       value: search.map,
-      all: 'All maps',
+      any: 'All maps',
       options: [...mapList].sort((a, b) => (played.get(b) ?? 0) - (played.get(a) ?? 0)).map((m) => ({ value: m, label: mapTitle(m), count: played.get(m) ?? 0 })),
     },
     opponent: {
       key: 'opponent',
       label: 'Against',
       value: search.opponent,
-      all: 'Any team',
+      any: 'Any team',
       options: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name, count: t.games })),
     },
-    side: { key: 'side', label: 'Side', value: search.side, client: true, options: [{ value: 'attacker', label: 'Attack' }, { value: 'defender', label: 'Defence' }] },
-    player: { key: 'player', label: 'Player', value: search.player, client: true, all: 'All players', options: of('player') },
-    agent: { key: 'agent', label: 'Agent', value: search.agent, client: true, all: 'All agents', options: of('agent') },
+    side: { key: 'side', label: 'Side', value: search.side, client: true, any: 'Both', segmented: true, options: [{ value: 'attacker', label: 'Attack' }, { value: 'defender', label: 'Defence' }] },
+    player: { key: 'player', label: 'Player', value: search.player, client: true, any: 'All players', options: of('player') },
+    agent: { key: 'agent', label: 'Agent', value: search.agent, client: true, any: 'All agents', options: of('agent') },
     ability: {
       key: 'ability',
       label: 'Ability',
       value: search.ability,
       client: true,
-      all: 'All abilities',
-      options: (abilities ?? []).map((o) => ({ ...o, label: o.label || abilityTitle(o.value) })),
+      any: 'All abilities',
+      options: (abilities ?? []).map((o) => ({ value: o.value, count: o.count, label: o.label || abilityTitle(o.value) })),
     },
   }
+  const groups = keys.map((k) => all[k])
+  const set = (key: string, value?: string) => navigate({ to: '.', search: { ...search, [key]: value } })
   return (
     <FilterBar
-      groups={keys.map((k) => all[k])}
-      onChange={(key, value) => navigate({ to: '.', search: { ...search, [key]: value } })}
+      fields={groups.map((g) => ({ ...g, onChange: (v) => set(g.key, v) }))}
+      note={groups.some((g) => g.client && g.value) ? 'Filtered on this page' : undefined}
+      onReset={() => navigate({ to: '.', search: { team: search.team, window: search.window } })}
     />
   )
 }

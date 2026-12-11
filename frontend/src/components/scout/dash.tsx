@@ -19,10 +19,10 @@ export type Line = { lead: string; rest: ReactNode }
  * The page's answer: the coach question, 1 to 3 verdicts in words with their numbers, and an optional image
  * on the right, at most a third of the width and dimmed so it never pulls the eye from the text.
  */
-export function Verdict({ question, lines, empty, image }: { question: string; lines: Line[]; empty: string; image?: ReactNode }) {
+export function Verdict({ question, lines, empty, image, compact }: { question: string; lines: Line[]; empty: string; image?: ReactNode; compact?: boolean }) {
   return (
-    <section data-attn="verdict" className="relative mt-6 overflow-hidden rounded-lg border border-border bg-card p-6">
-      {image && (
+    <section data-attn="verdict" className={cn('relative mt-6 overflow-hidden rounded-lg border border-border bg-card', compact ? 'px-5 py-4' : 'p-6')}>
+      {image && !compact && (
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/3 items-center justify-end opacity-35 sm:flex"
@@ -35,10 +35,10 @@ export function Verdict({ question, lines, empty, image }: { question: string; l
       {lines.length === 0 ? (
         <p className="relative mt-3 text-section text-muted-foreground">{empty}</p>
       ) : (
-        <ol className="relative mt-3 max-w-[62%] space-y-3 max-sm:max-w-none">
+        <ol className={cn('relative mt-3 space-y-3', compact ? cn('grid gap-x-8 space-y-0', lines.length > 2 ? 'md:grid-cols-3' : lines.length > 1 ? 'md:grid-cols-2' : '') : 'max-w-[62%] max-sm:max-w-none')}>
           {lines.slice(0, 3).map((l, i) => (
             <li key={l.lead}>
-              <div className={cn('font-semibold', i === 0 ? 'text-page' : 'text-section')}>{l.lead}</div>
+              <div className={cn('font-semibold', i === 0 && !compact ? 'text-page' : 'text-section')}>{l.lead}</div>
               <div className="mt-0.5 text-muted-foreground">{l.rest}</div>
             </li>
           ))}

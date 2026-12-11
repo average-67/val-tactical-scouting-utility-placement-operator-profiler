@@ -77,6 +77,7 @@ function Body({ o, team, window, map, side }: { o: OperatorOut; team: string; wi
   return (
     <>
               <Verdict
+          compact
           question="Who holds the Operator, and does it pay off?"
           lines={lines}
           empty="No clear Operator pattern: little holding, or no clear gap in wins or opening duels."
@@ -191,6 +192,7 @@ function Timing({ team, window, map, side, mode }: { team: string; window?: stri
         <MapView
           map={map}
           unit="positions"
+          grid={t.layer.grid}
           points={points}
           defaultMode="heat"
           side={side ?? 'both'}

@@ -83,6 +83,7 @@ export function MapView({
   onHover,
   selected,
   onSelect,
+  grid = 20,
   hint,
   bare,
   className,
@@ -99,6 +100,8 @@ export function MapView({
   onHover?: (id?: string) => void
   selected?: string
   onSelect?: (id?: string) => void
+  /** Cells per side of the layer, for the square heat cells. */
+  grid?: number
   hint?: ReactNode
   /** No side or view controls: for the small maps of the report. */
   bare?: boolean
@@ -133,20 +136,6 @@ export function MapView({
         ) : (
           <span className="absolute bottom-2 left-3 text-caption text-faint">No minimap image for {mapTitle(map)}</span>
         )}
-        {mode === 'heat' && (
-          <svg viewBox="0 0 1 1" className="pointer-events-none absolute inset-0 size-full" aria-hidden>
-            <defs>
-              <filter id={`heat-${map}`} x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="0.022" />
-              </filter>
-            </defs>
-            <g filter={`url(#heat-${map})`} style={{ mixBlendMode: 'normal' }}>
-              {shown.map((p) => (
-                <circle key={p.id} cx={p.u} cy={p.v} r={0.034} fill="var(--chart-1)" fillOpacity={0.18 + 0.62 * Math.sqrt(p.weight / top)} />
-              ))}
-            </g>
-          </svg>
-        )}
         {labels.map((l) => (
           <span
             key={l.name}
@@ -157,7 +146,7 @@ export function MapView({
           </span>
         ))}
         {shown.map((p) => {
-          const d = mode === 'heat' ? 10 : size(p)
+          const d = mode === 'heat' ? 100 / grid : size(p)
           const on = hovered === p.id || selected === p.id
           return (
             <button
@@ -176,7 +165,7 @@ export function MapView({
               onBlur={() => set(undefined)}
               className={cn(
                 'absolute grid -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-2 border-background text-[12px] font-semibold text-primary-foreground transition-[width,height] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                mode === 'heat' && 'border-transparent bg-transparent',
+                mode === 'heat' && 'rounded-none border-0 bg-transparent p-px',
                 mode === 'icons' && 'bg-card',
                 on && 'z-10 ring-2 ring-foreground',
                 p.ring && !on && 'ring-2 ring-foreground/60',
@@ -185,12 +174,18 @@ export function MapView({
               style={{
                 left: `${p.u * 100}%`,
                 top: `${p.v * 100}%`,
-                width: on ? d + 6 : d,
-                height: on ? d + 6 : d,
+                width: mode === 'heat' ? `${d}%` : on ? d + 6 : d,
+                height: mode === 'heat' ? `${d}%` : on ? d + 6 : d,
                 background: mode === 'dots' ? sideColour(p.side) : undefined,
                 opacity: mode === 'dots' ? 0.85 : undefined,
               }}
             >
+              {mode === 'heat' && (
+                <span
+                  className={cn('block size-full bg-chart-1', on && 'ring-2 ring-foreground')}
+                  style={{ opacity: on ? 1 : 0.12 + 0.78 * Math.sqrt(p.weight / top) }}
+                />
+              )}
               {mode === 'dots' && p.badge !== undefined && d >= 18 && <span>{p.badge}</span>}
               {mode === 'icons' && (p.ability ? <AbilityIcon ability={p.ability} size={d - 8} className="!bg-foreground" /> : p.agent ? <AgentIcon name={p.agent} size={d - 4} /> : null)}
               {mode === 'icons' && p.side && <span aria-hidden className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full border border-background" style={{ background: sideColour(p.side) }} />}
@@ -200,7 +195,7 @@ export function MapView({
         {active && (
           <div
             role="status"
-            className="pointer-events-none absolute z-20 w-max max-w-[220px] rounded-md border border-border bg-card px-3 py-2 text-label shadow-md"
+            className="pointer-events-none absolute z-20 w-max max-w-[220px] rounded-md border border-border bg-popover px-3 py-2 text-label text-popover-foreground shadow-md"
             style={{
               left: `${active.u * 100}%`,
               top: `${active.v * 100}%`,
@@ -231,9 +226,9 @@ export function MapView({
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-faint">
         {mode === 'heat' ? (
           <span className="flex items-center gap-2">
-            fewer {unit}
-            <span aria-hidden className="h-2 w-24 rounded-[2px]" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--chart-1) 12%, var(--raised)), var(--chart-1))' }} />
-            more, up to {top}
+            0
+            <span aria-hidden className="h-2 w-40 rounded-[2px]" style={{ background: 'linear-gradient(90deg, color-mix(in oklab, var(--chart-1) 12%, transparent), var(--chart-1))' }} />
+            {top} {unit} in one cell
           </span>
         ) : (
           <>

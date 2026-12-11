@@ -111,6 +111,7 @@ function Utility() {
       {layer && map && (
         <>
                       <Verdict
+          compact
               question={`Where does their utility go on ${mapTitle(map)}?`}
               lines={lines}
               empty="Too few casts in the marked cells to name a favourite ability."
@@ -130,6 +131,7 @@ function Utility() {
                   map={map}
                   points={points}
                   unit="casts"
+                  grid={layer.grid}
                   side={side ?? 'both'}
                   onSide={(s) => navigate({ to: '.', search: (x) => ({ ...x, side: s === 'both' ? undefined : s }) })}
                   hover={dot}
@@ -137,7 +139,7 @@ function Utility() {
                   selected={pin}
                   onSelect={setPin}
                   max={Math.max(1, ...all.map((c) => c.count))}
-                  defaultMode="icons"
+                  defaultMode="heat"
                   className="max-w-[720px]"
                 />
               </Block>

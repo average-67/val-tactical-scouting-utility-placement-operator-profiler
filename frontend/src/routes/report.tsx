@@ -142,7 +142,7 @@ function OperatorAnswer({ team, window, map, who, holder }: { team: string; wind
             0–20 s <RateText rate={w0.rate} />; 20–40 s <RateText rate={w1.rate} />.
           </p>
           <div className="mt-4 space-y-4">
-            <MapView className="max-w-[340px]" map={map} points={points} unit="positions" bare defaultMode="heat" hover={hover} onHover={setHover} />
+            <MapView className="max-w-[340px]" map={map} points={points} unit="positions" grid={t.layer.grid} bare defaultMode="heat" hover={hover} onHover={setHover} />
             <BarList
               refName="half"
               items={t.windows.map((w) => ({

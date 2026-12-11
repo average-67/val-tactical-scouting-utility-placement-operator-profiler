@@ -76,6 +76,7 @@ function Spots() {
       {d && map && (
         <>
                     <Verdict
+          compact
             question={`Which spots do they repeat on ${mapTitle(map)}?`}
             lines={lines}
             empty="No spot is a clear habit: none is a setup in 4 or more maps, well above the league."
@@ -97,6 +98,7 @@ function Spots() {
               <MapView
                 map={map}
                 unit="rounds"
+                grid={g}
                 points={points}
                 side={side}
                 onSide={(v) => navigate({ to: '.', search: (x) => ({ ...x, side: v === 'both' ? undefined : v }) })}
