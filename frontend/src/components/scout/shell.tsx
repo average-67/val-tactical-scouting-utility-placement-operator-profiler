@@ -8,11 +8,12 @@ import type { FilterKey } from './page-filters'
 import type { Choice } from './filter-panel'
 import { ApiDownBanner, ErrorNotice } from './error-screens'
 import { Intro } from './intro'
+import { LICENCE, riotNotice } from './report'
 import { PixelField, SNOW } from './pixel-field'
 import { TeamPicker } from './team-picker'
 import { PixelStar, ThemeToggle } from './theme-toggle'
 
-const APP = { name: 'Roundbook', logo: 'val', credit: 'Agent, ability, weapon, map and role images: VALORANT Public Content Catalog, Riot Games.' }
+const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT is a trademark of Riot Games, Inc. Agent, ability, weapon and map images: VALORANT Public Content Catalog, Riot Games.' }
 
 /** Side navigation, the same in both apps: the category's headline tools first, then report, compare and about. */
 const FEATURED = [
@@ -191,13 +192,13 @@ export function AppShell() {
           <Outlet />
         </main>
         <footer className="border-t border-border px-6 py-5 text-label text-muted-foreground lg:px-10 print:hidden">
-          <p>
-            {APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or
-            managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+          <p>{riotNotice(APP.name)}</p>
+          <p className="mt-1.5">
+            {APP.credit} {LICENCE}
           </p>
           <p className="mt-1.5 text-faint">
-            Match data: GRID. {APP.credit}
-            {cut && cut.status === 'ok' && ` Data up to ${cut.data_cut} · ${cut.maps} maps, ${cut.teams} teams.`}
+            Built by average-67 for the Cloud9 × JetBrains hackathon; not affiliated with or endorsed by Cloud9, JetBrains or GRID. Team names identify teams only.
+            {cut && cut.status === 'ok' && ` Data up to ${cut.data_cut.replace(' - ', ' ')} · ${cut.maps} maps, ${cut.teams} teams.`}
             {cut && cut.status !== 'ok' && ' No data loaded.'}
           </p>
         </footer>

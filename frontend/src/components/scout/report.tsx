@@ -39,24 +39,28 @@ export function ReportActions({ pdf }: { pdf: string }) {
   )
 }
 
-const NOTICE = 'Not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.'
+/** Riot's required notice, word for word, with the app's name; and the data licence line, on screen and on paper. */
+export const riotNotice = (app: string) =>
+  `${app} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`
+export const LICENCE =
+  "Match data provided by GRID, © GRID eSports GmbH and Riot Games, Inc.; hackathon data © 2026 Cloud9 Esports, Inc. Licensed for the Sky's The Limit 2026 hackathon only; this app shows aggregated results, never the raw data."
 
 /** Running header and footer of every printed page as @page margin boxes: the only place a repeating, dynamic text fits on paper. */
-const pageBoxes = (meta: Meta, credit: string) => `@media print { @page {
+const pageBoxes = (meta: Meta, credit: string, app: string) => `@media print { @page {
   @top-left { content: ${JSON.stringify(`${meta.team} vs ${meta.opponent}`)}; }
   @top-right { content: ${JSON.stringify(`${meta.window} · generated ${meta.date}`)}; }
-  @bottom-left { content: ${JSON.stringify(`${NOTICE} Match data: GRID, aggregated. ${credit}`)}; }
+  @bottom-left { content: ${JSON.stringify(`${riotNotice(app)} ${credit} ${LICENCE}`)}; }
 } }`
 
 /** The sheet: light on screen and on paper; the running header and footer repeat on every printed page. */
-export function Paper({ meta, credit, children }: { meta: Meta; credit: string; children: ReactNode }) {
+export function Paper({ meta, credit, app, children }: { meta: Meta; credit: string; app: string; children: ReactNode }) {
   return (
     <article className="paper" aria-label="Match report">
-      <style>{pageBoxes(meta, credit)}</style>
+      <style>{pageBoxes(meta, credit, app)}</style>
       {children}
       <div className="rp-foot">
-        <p>{NOTICE}</p>
-        <p>Match data: GRID, aggregated. {credit} Every figure is a share with x/n, the games or rounds behind it.</p>
+        <p>{riotNotice(app)}</p>
+        <p>{credit} {LICENCE} Every figure is a share with x/n, the games or rounds behind it.</p>
       </div>
     </article>
   )

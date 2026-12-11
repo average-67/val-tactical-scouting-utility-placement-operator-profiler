@@ -16,7 +16,7 @@ import { percent, solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/sheet')({ component: Brief })
 
-const CREDIT = 'Agent, ability, weapon and map images: VALORANT Public Content Catalog, Riot Games.'
+const CREDIT = 'VALORANT is a trademark of Riot Games, Inc. Agent, ability, weapon and map images: VALORANT Public Content Catalog, Riot Games.'
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 const GRID = 20 // cells per side of the spot layer, the same frame the other map pages read
 
@@ -222,7 +222,7 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
       poolLabel="agents"
       maps={maps.map((m) => ({ id: m.map, label: mapTitle(m.map), node: <MapImage map={m.map} kind="map" width={280} height={280} /> }))}
     >
-      <Paper meta={meta} credit={CREDIT}>
+      <Paper meta={meta} credit={CREDIT} app="Roundbook">
         <Cover
           kicker="Match report · VALORANT"
           team={meta.team}
