@@ -15,6 +15,7 @@ import { Route as MatchupRouteImport } from './routes/matchup'
 import { Route as OperatorRouteImport } from './routes/operator'
 import { Route as OverviewRouteImport } from './routes/overview'
 import { Route as PlayersRouteImport } from './routes/players'
+import { Route as SheetRouteImport } from './routes/sheet'
 import { Route as SpotsRouteImport } from './routes/spots'
 import { Route as VetoRouteImport } from './routes/veto'
 import { Route as MapsUtilityRouteImport } from './routes/maps.utility'
@@ -49,6 +50,11 @@ const PlayersRoute = PlayersRouteImport.update({
   path: '/players',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SheetRoute = SheetRouteImport.update({
+  id: '/sheet',
+  path: '/sheet',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SpotsRoute = SpotsRouteImport.update({
   id: '/spots',
   path: '/spots',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/operator': typeof OperatorRoute
   '/overview': typeof OverviewRoute
   '/players': typeof PlayersRoute
+  '/sheet': typeof SheetRoute
   '/spots': typeof SpotsRoute
   '/veto': typeof VetoRoute
   '/maps/utility': typeof MapsUtilityRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/operator': typeof OperatorRoute
   '/overview': typeof OverviewRoute
   '/players': typeof PlayersRoute
+  '/sheet': typeof SheetRoute
   '/spots': typeof SpotsRoute
   '/veto': typeof VetoRoute
   '/maps/utility': typeof MapsUtilityRoute
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/operator': typeof OperatorRoute
   '/overview': typeof OverviewRoute
   '/players': typeof PlayersRoute
+  '/sheet': typeof SheetRoute
   '/spots': typeof SpotsRoute
   '/veto': typeof VetoRoute
   '/maps/utility': typeof MapsUtilityRoute
@@ -108,6 +117,7 @@ export interface FileRouteTypes {
     | '/operator'
     | '/overview'
     | '/players'
+    | '/sheet'
     | '/spots'
     | '/veto'
     | '/maps/utility'
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
     | '/operator'
     | '/overview'
     | '/players'
+    | '/sheet'
     | '/spots'
     | '/veto'
     | '/maps/utility'
@@ -130,6 +141,7 @@ export interface FileRouteTypes {
     | '/operator'
     | '/overview'
     | '/players'
+    | '/sheet'
     | '/spots'
     | '/veto'
     | '/maps/utility'
@@ -142,6 +154,7 @@ export interface RootRouteChildren {
   OperatorRoute: typeof OperatorRoute
   OverviewRoute: typeof OverviewRoute
   PlayersRoute: typeof PlayersRoute
+  SheetRoute: typeof SheetRoute
   SpotsRoute: typeof SpotsRoute
   VetoRoute: typeof VetoRoute
   MapsUtilityRoute: typeof MapsUtilityRoute
@@ -191,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlayersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sheet': {
+      id: '/sheet'
+      path: '/sheet'
+      fullPath: '/sheet'
+      preLoaderRoute: typeof SheetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/spots': {
       id: '/spots'
       path: '/spots'
@@ -222,6 +242,7 @@ const rootRouteChildren: RootRouteChildren = {
   OperatorRoute: OperatorRoute,
   OverviewRoute: OverviewRoute,
   PlayersRoute: PlayersRoute,
+  SheetRoute: SheetRoute,
   SpotsRoute: SpotsRoute,
   VetoRoute: VetoRoute,
   MapsUtilityRoute: MapsUtilityRoute,
