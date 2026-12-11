@@ -85,6 +85,14 @@ After:
 - A Junie session failed on the first try because we passed the wrong flag. Rerunning without it worked.
 - Junie logged its own sessions as "pending developer review". We rewrote those Log rows with what was checked.
 - 4 review leads could not be confirmed without opening the licensed data, so they stay open rather than guessed.
+- An agent's worktree link to `frontend/node_modules` was not covered by the ignore rule; the same link was committed in the LoL repo, so we widened the rule here too (PR #19).
+
+### 9. A read-only review before every real export
+
+- **Tried:** every branch of the last round (Operator pickups, the economy table, the filter tests on every route, the final code-quality pass) got the same narrow read-only Junie Lite review before its one real export, with the vendored Python skills in `.agents/skills/` for the last pass.
+- **Helped:** it found two privacy holes that the branch's own tests missed: a killer with no loadout row counted as an Operator pickup, and the round wins left over after the shown buy kinds gave back a hidden one-round buy's result. Both became failing tests before the fix (the second is the `economy_won` relation in `export/remainder.py`), and the real export's leak scan was clean after them.
+- **Learned:** asking "can any published count give one round back by subtraction?" keeps finding holes in new aggregates, so the question goes into every review brief.
+- **Speed:** the profile of the full export showed half its time in one loop (each team re-scanning every league cast). A shared index per window and side took the export from about 1000 s to 491 s, with every table identical row by row (PR #20).
 
 ## Data rule
 
