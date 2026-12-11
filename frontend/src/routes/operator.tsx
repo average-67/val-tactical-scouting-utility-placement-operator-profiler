@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { useOperator, useOperatorTiming } from "@/api/generated";
 import type { OperatorOut, TimingWindow } from "@/api/generated";
 import {
@@ -14,7 +15,9 @@ import {
 } from "@/components/scout/dash";
 import type { Line } from "@/components/scout/dash";
 import { MapImage } from "@/components/scout/map-image";
-import { CellDots, Minimap } from "@/components/scout/minimap";
+import { MapView } from "@/components/scout/map-view";
+import type { MapSide } from "@/components/scout/map-view";
+import type { MapPoint } from "@/components/scout/map-view";
 import { MapSelect } from "@/components/scout/pickers";
 import { RateText } from "@/components/scout/rate";
 import { PageHead, Status } from "@/components/scout/shell";
@@ -215,6 +218,20 @@ function Timing({
     { query: { enabled: !!map } as never },
   );
   const t = q.data?.status === 200 ? q.data.data : undefined;
+  const [side, setSide] = useState<MapSide>("both");
+  const [hover, setHover] = useState<string>();
+  const [pin, setPin] = useState<string>();
+  const all = t ? cells(t.layer) : [];
+  const total = all.reduce((n, c) => n + c.count, 0);
+  const points: MapPoint[] = all.map((c) => ({
+    id: `${c.u},${c.v},${c.side}`,
+    u: c.u,
+    v: c.v,
+    weight: c.count,
+    of: total,
+    side: c.side,
+    label: "Operator holder",
+  }));
   return (
     <Block
       title="Where does the Operator stand?"
@@ -229,9 +246,7 @@ function Timing({
       )}
       {t && map && (
         <>
-          <Minimap map={map} size={460}>
-            <CellDots cells={cells(t.layer)} />
-          </Minimap>
+          <MapView map={map} unit="positions" points={points} side={side} onSide={setSide} hover={hover} onHover={setHover} selected={pin} onSelect={setPin} />
           <table className="mt-4 w-full border-collapse">
             <thead>
               <tr className="border-b border-border text-left text-label text-muted-foreground">

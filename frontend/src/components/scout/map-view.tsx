@@ -1,0 +1,249 @@
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { useOutline } from '@/api/generated'
+import type { Rate } from '@/api/generated'
+import { mapTitle } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import { MAPS } from '@/lib/val-assets'
+import { AbilityIcon, Seg } from './dash'
+import { AgentIcon } from './agent-icon'
+
+/** One mark on the map: a cell where something happened, in the 0..1 frame (u across, v down) of the API. */
+export type MapPoint = {
+  id: string
+  u: number
+  v: number
+  /** What the size and the density count: casts, rounds, positions. */
+  weight: number
+  side?: string
+  agent?: string
+  ability?: string
+  /** One line naming the mark. */
+  label: string
+  /** The number as the tooltip states it, with its sample size. */
+  rate?: Rate
+  /** Total the weight is a part of, when there is no Rate: shown as weight/of. */
+  of?: number
+  /** Extra tooltip lines. */
+  tip?: ReactNode
+  /** Number drawn on the dot, to match a list beside the map. */
+  badge?: number
+  ring?: boolean
+}
+
+export type MapMode = 'dots' | 'icons' | 'heat'
+export type MapSide = 'both' | 'attacker' | 'defender'
+
+const MODES = [['dots', 'Dots'], ['icons', 'Icons'], ['heat', 'Heat']] as const
+const SIDES = [['both', 'Both sides'], ['attacker', 'Attack'], ['defender', 'Defence']] as const
+
+/** Element width in px, so labels can be placed without overlap. */
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [w, setW] = useState(520)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setW(el.clientWidth || 520))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, w] as const
+}
+
+/** Callout labels in pixels; one too close to one already placed is skipped, so names never overlap. */
+function placeLabels(callouts: { name: string; cell: number }[], grid: number, w: number) {
+  const out: { name: string; x: number; y: number }[] = []
+  for (const c of callouts) {
+    const x = (((c.cell % grid) + 0.5) / grid) * w
+    const y = ((Math.floor(c.cell / grid) + 0.5) / grid) * w
+    const half = (c.name.length * 6.6 + 10) / 2
+    if (out.every((p) => Math.abs(p.x - x) > half + (p.name.length * 6.6 + 10) / 2 || Math.abs(p.y - y) > 18)) out.push({ name: c.name, x, y })
+  }
+  return out
+}
+
+const sideColour = (s?: string) => (s === 'attacker' ? 'var(--side-1)' : s === 'defender' ? 'var(--side-2)' : 'var(--chart-1)')
+const sideName = (s?: string) => (s === 'attacker' ? 'attack' : s === 'defender' ? 'defence' : '')
+
+/**
+ * The one minimap of the app. Calm: nothing moves on its own. Hover a mark for its numbers, click to pin it
+ * (the page filters its list on `selected`), hover a list row and pass its id as `hover` to light the mark.
+ * `max` is the weight that fills the biggest mark; pass the same value to maps shown side by side.
+ */
+export function MapView({
+  map,
+  points,
+  max,
+  unit,
+  mode: modeProp,
+  side,
+  onSide,
+  hover,
+  onHover,
+  selected,
+  onSelect,
+  hint,
+  className,
+}: {
+  map: string
+  points: MapPoint[]
+  max?: number
+  unit: string
+  mode?: MapMode
+  side?: MapSide
+  onSide?: (s: MapSide) => void
+  hover?: string
+  onHover?: (id?: string) => void
+  selected?: string
+  onSelect?: (id?: string) => void
+  hint?: ReactNode
+  className?: string
+}) {
+  const outline = useOutline(map, { query: { staleTime: Infinity } })
+  const o = outline.data?.status === 200 ? outline.data.data : undefined
+  const [ref, width] = useWidth()
+  const [modeState, setMode] = useState<MapMode>('dots')
+  const mode = modeProp ?? modeState
+  const [local, setLocal] = useState<string>()
+  const hovered = hover ?? local
+  const hasSides = points.some((p) => p.side)
+  const shown = points.filter((p) => !side || side === 'both' || !p.side || p.side === side)
+  const top = max ?? Math.max(1, ...shown.map((p) => p.weight))
+  const active = shown.find((p) => p.id === hovered) ?? shown.find((p) => p.id === selected)
+  const labels = o ? placeLabels(o.callouts, o.callout_grid, width) : []
+  const size = (p: MapPoint) => Math.round((mode === 'icons' ? 22 : 10) + (mode === 'icons' ? 8 : 18) * Math.sqrt(p.weight / top))
+  const set = (id?: string) => {
+    setLocal(id)
+    onHover?.(id)
+  }
+  return (
+    <div className={cn('w-full max-w-[640px]', className)}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        {onSide && hasSides ? <Seg label="Side" value={side ?? 'both'} options={SIDES} onChange={onSide} /> : <span />}
+        {!modeProp && <Seg label="Map view" value={mode} options={MODES} onChange={setMode} />}
+      </div>
+      <div ref={ref} className="relative aspect-square w-full overflow-hidden rounded-lg bg-raised" onClick={() => onSelect?.(undefined)}>
+        {MAPS.has(map) ? (
+          <img src={`/val/map-${map}.webp`} alt={`${mapTitle(map)} minimap`} className="absolute inset-0 size-full opacity-80" />
+        ) : (
+          <span className="absolute bottom-2 left-3 text-caption text-faint">No minimap image for {mapTitle(map)}</span>
+        )}
+        {mode === 'heat' && (
+          <svg viewBox="0 0 1 1" className="pointer-events-none absolute inset-0 size-full" aria-hidden>
+            <defs>
+              <filter id={`heat-${map}`} x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="0.022" />
+              </filter>
+            </defs>
+            <g filter={`url(#heat-${map})`} style={{ mixBlendMode: 'normal' }}>
+              {shown.map((p) => (
+                <circle key={p.id} cx={p.u} cy={p.v} r={0.034} fill="var(--chart-1)" fillOpacity={0.18 + 0.62 * Math.sqrt(p.weight / top)} />
+              ))}
+            </g>
+          </svg>
+        )}
+        {labels.map((l) => (
+          <span
+            key={l.name}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 text-[12px] leading-none whitespace-nowrap text-muted-foreground"
+            style={{ left: l.x, top: l.y, textShadow: '0 0 3px var(--background), 0 0 3px var(--background), 0 0 2px var(--background)' }}
+          >
+            {l.name}
+          </span>
+        ))}
+        {shown.map((p) => {
+          const d = mode === 'heat' ? 10 : size(p)
+          const on = hovered === p.id || selected === p.id
+          return (
+            <button
+              key={p.id}
+              type="button"
+              aria-label={`${p.label}${p.rate ? `, ${p.rate.x} of ${p.rate.n} ${p.rate.unit}` : ''}`}
+              aria-pressed={selected === p.id}
+              tabIndex={shown.length <= 60 ? 0 : -1}
+              onClick={(e) => {
+                e.stopPropagation()
+                onSelect?.(selected === p.id ? undefined : p.id)
+              }}
+              onMouseEnter={() => set(p.id)}
+              onMouseLeave={() => set(undefined)}
+              onFocus={() => set(p.id)}
+              onBlur={() => set(undefined)}
+              className={cn(
+                'absolute grid -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-2 border-background text-[12px] font-semibold text-primary-foreground transition-[width,height] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                mode === 'heat' && 'border-transparent bg-transparent',
+                mode === 'icons' && 'bg-card',
+                on && 'z-10 ring-2 ring-foreground',
+                p.ring && !on && 'ring-2 ring-foreground/60',
+                selected && !on && selected !== p.id && 'opacity-45',
+              )}
+              style={{
+                left: `${p.u * 100}%`,
+                top: `${p.v * 100}%`,
+                width: on ? d + 6 : d,
+                height: on ? d + 6 : d,
+                background: mode === 'dots' ? sideColour(p.side) : undefined,
+                opacity: mode === 'dots' ? 0.85 : undefined,
+              }}
+            >
+              {mode === 'dots' && p.badge !== undefined && d >= 18 && <span>{p.badge}</span>}
+              {mode === 'icons' && (p.ability ? <AbilityIcon ability={p.ability} size={d - 8} className="!bg-foreground" /> : p.agent ? <AgentIcon name={p.agent} size={d - 4} /> : null)}
+              {mode === 'icons' && p.side && <span aria-hidden className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full border border-background" style={{ background: sideColour(p.side) }} />}
+            </button>
+          )
+        })}
+        {active && (
+          <div
+            role="status"
+            className="pointer-events-none absolute z-20 w-max max-w-[220px] rounded-md border border-border bg-card px-3 py-2 text-label shadow-md"
+            style={{
+              left: `${active.u * 100}%`,
+              top: `${active.v * 100}%`,
+              transform: `translate(${active.u > 0.6 ? 'calc(-100% - 14px)' : '14px'}, ${active.v > 0.7 ? '-100%' : '-50%'})`,
+            }}
+          >
+            <div className="flex items-center gap-1.5 font-medium text-foreground">
+              {active.agent && <AgentIcon name={active.agent} size={18} />}
+              {active.ability && <AbilityIcon ability={active.ability} size={16} />}
+              <span>{active.label}</span>
+            </div>
+            <div className="mt-1 text-muted-foreground">
+              {active.rate ? (
+                <>
+                  <span className="font-medium text-foreground">{active.rate.hidden || !active.rate.n ? '–' : `${Math.round((100 * active.rate.x) / active.rate.n)}%`}</span> <span className="xn">{active.rate.x}/{active.rate.n} {active.rate.unit}</span>
+                  {active.rate.thin && ' · few games'}
+                </>
+              ) : (
+                <span className="xn">{active.weight}{active.of ? `/${active.of}` : ''} {unit}</span>
+              )}
+              {active.side && <span> · {sideName(active.side)}</span>}
+            </div>
+            {active.tip}
+            {onSelect && <div className="mt-1 text-caption text-faint">{selected === active.id ? 'Pinned: click to unpin' : 'Click to pin'}</div>}
+          </div>
+        )}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-faint">
+        {mode === 'heat' ? (
+          <span className="flex items-center gap-2">
+            fewer {unit}
+            <span aria-hidden className="h-2 w-24 rounded-[2px]" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--chart-1) 12%, var(--raised)), var(--chart-1))' }} />
+            more, up to {top}
+          </span>
+        ) : (
+          <>
+            {hasSides && (
+              <>
+                <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-side-1" />attack</span>
+                <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-side-2" />defence</span>
+              </>
+            )}
+            <span>size: {unit}, biggest {top}</span>
+          </>
+        )}
+        <span>{shown.length} marks · hover for numbers, click to pin</span>
+        {hint}
+      </div>
+    </div>
+  )
+}

@@ -5,7 +5,8 @@ import type { Spot } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { AbilityIcon, Block, Grid2, KpiStrip, Note, Seg, SideDot, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
-import { Minimap } from '@/components/scout/minimap'
+import { MapView } from '@/components/scout/map-view'
+import type { MapPoint } from '@/components/scout/map-view'
 import { MapSelect, useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { PageHead } from '@/components/scout/shell'
@@ -16,12 +17,8 @@ import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/spots')({ component: Spots })
 
-const SIDES = [
-  ['both', 'Both sides'],
-  ['attacker', 'Attack'],
-  ['defender', 'Defence'],
-] as const
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
+const id = (s: Spot) => `${s.cell}${s.ability}${s.side}`
 const share = (s: Spot) => (s.rounds.n ? s.rounds.x / s.rounds.n : 0)
 const sideName = (s: string) => (s === 'attacker' ? 'attack' : 'defence')
 
@@ -31,12 +28,31 @@ function Spots() {
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
   const [side, setSide] = useState<'both' | 'attacker' | 'defender'>('both')
   const [theirs, setTheirs] = useState(false)
-  const [hover, setHover] = useState<number>()
+  const [hover, setHover] = useState<string>()
+  const [pin, setPin] = useState<string>()
   const d = q.data?.status === 200 ? q.data.data : undefined
   const list = (d?.spots ?? [])
-    .filter((s) => (side === 'both' || s.side === side) && (!theirs || s.habit === 'theirs'))
+    .filter((s) => (side === 'both' || s.side === side) && (!theirs || s.habit === 'theirs') && (!pin || id(s) === pin))
     .sort((a, b) => Number(b.habit === 'theirs') - Number(a.habit === 'theirs') || share(b) - share(a))
   const shown = useTop(list, 10)
+  const g = d?.grid ?? 20
+  const rank = new Map(shown.rows.map((s, i) => [id(s), i + 1]))
+  const points: MapPoint[] = (d?.spots ?? [])
+    .filter((s) => (side === 'both' || s.side === side) && (!theirs || s.habit === 'theirs'))
+    .map((s) => ({
+      id: id(s),
+      u: ((s.cell % g) + 0.5) / g,
+      v: (Math.floor(s.cell / g) + 0.5) / g,
+      weight: s.rounds.x,
+      side: s.side,
+      agent: title(s.agent),
+      ability: s.ability,
+      label: `${abilityTitle(s.ability)}${s.habit === 'theirs' ? ', their habit' : ''}`,
+      rate: s.rounds,
+      badge: rank.get(id(s)),
+      ring: s.habit === 'theirs',
+      tip: <div className="text-muted-foreground">League <RateText rate={s.league} compact /> · {s.players.join(', ')}</div>,
+    }))
   const habits = (d?.spots ?? []).filter((s) => s.habit === 'theirs')
   const lines: Line[] = habits.slice(0, 3).map((s) => ({
     lead: `Expect ${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideName(s.side)}.`,
@@ -70,32 +86,21 @@ function Spots() {
           </KpiStrip>
           <Grid2>
             <Block title="Where are the repeated spots?" sub="Where the caster stood, within 3.5 m in 3 or more rounds. Numbers match the list; red attack, teal defence, ringed: their habit">
-              <Minimap map={map} size={560}>
-                {shown.rows.map((s, i) => {
-                  const g = d.grid
-                  const on = hover === i
-                  const [cx, cy] = [((s.cell % g) + 0.5) / g, (Math.floor(s.cell / g) + 0.5) / g]
-                  return (
-                    <g key={`${s.cell}${s.ability}${s.side}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(undefined)}>
-                      <circle
-                        cx={cx}
-                        cy={cy}
-                        r={on ? 0.03 : 0.024}
-                        fill={s.side === 'attacker' ? 'var(--side-1)' : 'var(--side-2)'}
-                        stroke={s.habit === 'theirs' ? 'var(--foreground)' : 'var(--background)'}
-                        strokeWidth={s.habit === 'theirs' ? 0.006 : 0.003}
-                      />
-                      <text x={cx} y={cy + 0.009} fontSize={0.026} textAnchor="middle" fill="var(--primary-foreground)" fontWeight={600}>
-                        {i + 1}
-                      </text>
-                    </g>
-                  )
-                })}
-              </Minimap>
+              <MapView
+                map={map}
+                unit="rounds"
+                points={points}
+                side={side}
+                onSide={setSide}
+                hover={hover}
+                onHover={setHover}
+                selected={pin}
+                onSelect={setPin}
+                max={Math.max(1, ...d.spots.map((x) => x.rounds.x))}
+              />
             </Block>
             <Block title="Which abilities, and are they habits?" sub="Share of their rounds with the cast at that spot, against the league">
               <div className="mb-4 flex flex-wrap items-center gap-2">
-                <Seg label="Side" value={side} options={SIDES} onChange={setSide} />
                 <Seg label="Habits" value={theirs ? 'y' : 'n'} options={[['n', 'All spots'], ['y', 'Their habits only']] as const} onChange={(v) => setTheirs(v === 'y')} />
               </div>
               {list.length === 0 ? (
@@ -113,7 +118,7 @@ function Spots() {
                     </thead>
                     <tbody>
                       {shown.rows.map((s, i) => (
-                        <tr key={`${s.cell}${s.ability}${s.side}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(undefined)} className={cn('h-10 border-b border-border', hover === i && 'bg-accent')}>
+                        <tr key={id(s)} onMouseEnter={() => setHover(id(s))} onMouseLeave={() => setHover(undefined)} onClick={() => setPin(pin === id(s) ? undefined : id(s))} className={cn('h-10 cursor-pointer border-b border-border', (hover === id(s) || pin === id(s)) && 'bg-accent')}>
                           <td className="xn">{i + 1}</td>
                           <td>
                             <span className="flex items-center gap-2">
