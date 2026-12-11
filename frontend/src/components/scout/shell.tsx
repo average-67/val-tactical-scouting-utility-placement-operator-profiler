@@ -21,7 +21,8 @@ const NAV = [
   {
     group: 'Report',
     items: [
-      { to: '/overview', label: 'Overview' },
+      { to: '/report', label: 'Summary' },
+      { to: '/overview', label: 'Maps and buys' },
       { to: '/players', label: 'Players' },
       { to: '/habits', label: 'Habits' },
       { to: '/veto', label: 'Veto' },
