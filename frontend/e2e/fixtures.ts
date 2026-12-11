@@ -9,7 +9,7 @@ export { expect } from '@playwright/test'
 const answers = new Map<string, { status: number; headers: Record<string, string>; body: Buffer }>()
 
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  page: async ({ page }, provide) => {
     await page.route(
       (u) => u.pathname.startsWith('/api/'),
       async (route) => {
@@ -29,7 +29,7 @@ export const test = base.extend({
         return route.fulfill(hit)
       },
     )
-    await use(page)
+    await provide(page)
     await page.unrouteAll({ behavior: 'ignoreErrors' })
   },
 })
