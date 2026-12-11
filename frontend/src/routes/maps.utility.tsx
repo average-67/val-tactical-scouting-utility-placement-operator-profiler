@@ -163,7 +163,7 @@ function Utility() {
                           <th className="py-1.5 text-right font-medium">Rounds with a cast</th>
                           <th className="py-1.5 text-right font-medium">In buy phase</th>
                           <th className="py-1.5 text-right font-medium">Median, live</th>
-                          <th className="py-1.5 pl-3 font-medium">Most by</th>
+                          <th className="py-1.5 pl-3 font-medium">By</th>
                         </tr>
                       </thead>
                       <tbody>
