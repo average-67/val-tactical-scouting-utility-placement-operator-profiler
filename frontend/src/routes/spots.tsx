@@ -119,7 +119,7 @@ function Spots() {
                 <Note>No spots for this filter.</Note>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[380px] border-collapse">
+                  <table className="w-full min-w-[520px] border-collapse">
                     <thead>
                       <tr className="border-b border-border text-left text-label text-muted-foreground">
                         <th className="w-7 py-1.5 font-medium">#</th>
@@ -138,12 +138,12 @@ function Spots() {
                               <AgentIcon name={title(s.agent)} size={22} />
                               <AbilityIcon ability={s.ability} size={20} />
                               <span className="truncate">{abilityTitle(s.ability)}</span>
-                              {s.habit === 'theirs' && <span className="rounded-chip bg-accent-tint px-1.5 text-caption text-accent-text">Their habit</span>}
-                              {s.early.x * 2 > s.early.n && <span className="text-caption text-faint">setup</span>}
+                              {s.habit === 'theirs' && <span className="shrink-0 whitespace-nowrap rounded-chip bg-accent-tint px-1.5 text-caption text-accent-text">Their habit</span>}
+                              {s.early.x * 2 > s.early.n && <span className="shrink-0 text-caption text-faint">setup</span>}
                             </span>
                           </td>
-                          <td className="text-right"><RateText rate={s.rounds} compact /><span className="xn"> {s.rounds.unit}</span></td>
-                          <td className="text-right"><RateText rate={s.league} compact /></td>
+                          <td className="whitespace-nowrap text-right"><RateText rate={s.rounds} compact /><span className="xn"> {s.rounds.unit}</span></td>
+                          <td className="whitespace-nowrap text-right"><RateText rate={s.league} compact /></td>
                         </tr>
                       ))}
                     </tbody>
