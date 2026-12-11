@@ -16,7 +16,7 @@ def r(x: int, n: int, unit: Unit = Unit.series) -> Rate:
 
 def test_the_pool_leaves_out_a_map_banned_in_most_series() -> None:
     maps = [MapRecord(map=m, maps=r(1, 2, Unit.maps), rounds=r(5, 9)) for m in ("a", "b", "c")]
-    overview = OverviewOut(record=None, maps=maps, rounds=27, maps_played=6)
+    overview = OverviewOut(record=None, economy=[], maps=maps, rounds=27, maps_played=6)
     veto = VetoOut(
         maps=[
             VetoMap(map="b", bans=r(3, 4), picks=r(0, 4), first_bans=r(2, 4), decider=r(0, 4)),

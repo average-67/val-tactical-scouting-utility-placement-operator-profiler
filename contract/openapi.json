@@ -128,6 +128,51 @@
         "title": "BuyLeague",
         "type": "object"
       },
+      "BuyRecord": {
+        "description": "The team's round win rate on one kind of buy, with how the buy was decided.",
+        "properties": {
+          "buy": {
+            "$ref": "#/components/schemas/BuyKind",
+            "description": "Buy kind."
+          },
+          "loadout_below": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Credits: and under this; null for the pistol rounds and the full buy (no upper bound).",
+            "title": "Loadout Below"
+          },
+          "loadout_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Credits: the team's loadout value at the end of the buy phase is at least this. Null for the pistol rounds, which are the first round of each half whatever the loadout.",
+            "title": "Loadout From"
+          },
+          "won": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds won; n = rounds played with this buy."
+          }
+        },
+        "required": [
+          "buy",
+          "won",
+          "loadout_from",
+          "loadout_below"
+        ],
+        "title": "BuyRecord",
+        "type": "object"
+      },
       "BySide": {
         "description": "One rate per side.",
         "properties": {
@@ -978,6 +1023,14 @@
             "$ref": "#/components/schemas/Rate",
             "description": "x = first kills of the round made by a holder; n = rounds whose first kill a holder made or took (any weapon)."
           },
+          "pickups": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds where a player who held no Operator at the end of the buy phase killed with one (picked up mid-round); n = rounds where the team killed with an Operator."
+          },
+          "pickups_precise": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = those pickup rounds where every such kill has the killer's position and a round clock; n = pickup rounds. The kill is the first sign of the pickup, so the time and spot are an upper bound and the kill's, not the pickup's."
+          },
           "won_with": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = rounds won; n = rounds with an Operator held."
@@ -992,6 +1045,8 @@
           "by_buy",
           "main_holder",
           "changes_hands",
+          "pickups",
+          "pickups_precise",
           "won_with",
           "won_without",
           "opening_duels",
@@ -1196,6 +1251,14 @@
       "OverviewOut": {
         "description": "The team's record and map pool in the window, with the sample behind them.",
         "properties": {
+          "economy": {
+            "description": "Round win rate per buy kind (pistol, eco, half, full), in that order; the n of the four add up to `rounds`.",
+            "items": {
+              "$ref": "#/components/schemas/BuyRecord"
+            },
+            "title": "Economy",
+            "type": "array"
+          },
           "maps": {
             "description": "One per map, most played first (ties by name).",
             "items": {
@@ -1229,6 +1292,7 @@
         "required": [
           "record",
           "maps",
+          "economy",
           "rounds",
           "maps_played"
         ],

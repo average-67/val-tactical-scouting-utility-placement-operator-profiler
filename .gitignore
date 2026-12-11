@@ -247,7 +247,7 @@ backend/http/http-client.private.env.json
 
 # frontend
 frontend/dist/
-node_modules/
+node_modules
 frontend/.tanstack/
 !frontend/src/lib/
 
