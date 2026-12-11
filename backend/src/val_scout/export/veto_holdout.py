@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from val_scout.core.floor import keep_group
 from val_scout.core.order import ranked
-from val_scout.core.windows import META_MAPS, patch_version
+from val_scout.core.windows import META_MAPS, PATCHES, patch_version
 from val_scout.dao.build_schema import game_team, series_team, vetoes
 from val_scout.export.bootstrap import Found, resampled, share_gain
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho, VetoWindow
@@ -121,10 +121,12 @@ class Holdout:
 
     def _plan(self, index: int, window: VetoWindow) -> dict[Slot, VetoStep]:
         a, b = self.held[index].teams
+        key = PATCHES if window == VetoWindow.meta else window.value
         plan = veto_plan.compose(
             self._veto(a, index, window),
             self._veto(b, index, window),
-            meta=window == VetoWindow.meta,
+            team_window=key,
+            opponent_window=key,
         )
         return {(s.who, s.action): s for s in plan.order}
 
