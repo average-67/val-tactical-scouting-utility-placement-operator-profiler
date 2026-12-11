@@ -76,6 +76,7 @@
 }
 
 :root {
+  --snow: var(--ink-12);
 
   --background: var(--ink-1);
   --foreground: var(--ink-12);
@@ -169,6 +170,86 @@
   --chart-3: #ba3a46;
 }
 
+/* Light theme: neutral to cool greys, the game colours darkened where they carry text. <html data-theme="light"> */
+[data-theme="light"] {
+  --snow: #9fb4c8;   /* icy blue-grey flakes */
+  --ring: #2f6fd6;
+  --positive: #1f8a55;
+  --negative: #c0392b;
+  color-scheme: light;
+}
+
+[data-game="lol"][data-theme="light"] {
+  --ink-1: #f3f6f9;
+  --ink-2: #ffffff;
+  --ink-3: #eaf0f4;
+  --ink-4: #e1f3f2;   /* hover: hextech tint */
+  --ink-5: #dfe5eb;
+  --ink-6: #d9e0e7;
+  --ink-7: #bfc9d3;
+  --ink-8: #8593a3;
+  --ink-9: #785a28;
+  --ink-10: #5c6878;
+  --ink-11: #3a4656;
+  --ink-12: #0a1428;
+  --primary: #c8aa6e;
+  --primary-foreground: #010a13;
+  --accent-text: #007c8a;
+  --accent-tint: rgb(3 151 171 / 0.1);
+  --brand: #8a6a2e;   /* gold dark enough for small text on white */
+  --brand-2: #007c8a;
+  --brand-3: #0ac8b9;
+  --side-1: #0397ab;
+  --side-2: #d13650;
+  --gold: #8a6a2e;
+  --chart-1: #0397ab;
+  --chart-2: #b08d4a;
+  --chart-3: #6fc7c9;
+}
+
+[data-game="val"][data-theme="light"] {
+  --ink-1: #f4f5f7;
+  --ink-2: #ffffff;
+  --ink-3: #eef0f3;
+  --ink-4: #fdecee;   /* hover: red tint */
+  --ink-5: #e3e6ea;
+  --ink-6: #dde1e6;
+  --ink-7: #c5cbd3;
+  --ink-8: #8a94a3;
+  --ink-9: #6b7685;
+  --ink-10: #5f6b7a;
+  --ink-11: #3d4856;
+  --ink-12: #0f1923;
+  --primary: #ff4655;
+  --primary-foreground: #0f1923;
+  --accent-text: #c8303f;
+  --accent-tint: rgb(255 70 85 / 0.1);
+  --brand: #d63a48;
+  --brand-2: #0f1923;
+  --brand-3: #ba3a46;
+  --side-1: #e03a49;
+  --side-2: #12a58c;
+  --chart-1: #ff4655;
+  --chart-2: #12a58c;
+  --chart-3: #f07a85;
+}
+
+/* Logo: white cloud on dark, ink cloud on light. */
+.logo-light { display: none; }
+[data-theme="light"] .logo-dark { display: none; }
+[data-theme="light"] .logo-light { display: inline; }
+
+/* Page background: faint topographic lines in the game colour, drawn through a mask so both themes work. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+  mask: url('/contours.svg') center / cover no-repeat;
+  pointer-events: none;
+}
+
 @layer base {
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground font-sans text-body antialiased; font-variant-numeric: tabular-nums; }
@@ -231,3 +312,4 @@
   .brief-map:first-of-type { break-before: auto; }
   section { box-shadow: none !important; }
 }
+@media print { body::before { display: none; } }
