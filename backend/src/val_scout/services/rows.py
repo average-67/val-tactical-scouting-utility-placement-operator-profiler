@@ -180,6 +180,13 @@ def _levels(
     return {frozenset(g) for g in (*seasons.values(), *events.values())}
 
 
+# the window a team's league figures are read in: a last-N window compares with the league of the
+# latest season its maps fall in (other teams' last N maps are not the same stretch of games)
+def league_window(conn: Connection, team: str, window: str) -> str:
+    found = last_plan(conn).get(team)
+    return found.seasons.get(window, window) if found else window
+
+
 def _last_level(conn: Connection, cols: Sequence[ColumnElement]) -> list[Select]:
     gt = game_team.c
     served = [

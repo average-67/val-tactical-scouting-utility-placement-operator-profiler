@@ -34,6 +34,7 @@ class LastGame(NamedTuple):
 class LastRanges(NamedTuple):
     served: dict[str, frozenset[str]]  # window key -> games
     unavailable: dict[str, int]  # window key -> N: a cut the floor or the remainder rule drops
+    seasons: dict[str, str]  # window key -> the season its newest map is in: its league baseline
 
 
 def kept_maps(info: dict[str, LastGame], games: Iterable[str]) -> int:
@@ -51,7 +52,7 @@ def plan_last(
     units = Counter(g.unit for g in ordered)
     in_all = {g.game for g in ordered if units[g.unit] >= MIN_GAMES}
     others = [*fixed, all_games]
-    out = LastRanges({}, {})
+    out = LastRanges({}, {}, {})
     for n in sorted(counts):
         if len(ordered) <= n:
             continue
@@ -63,6 +64,7 @@ def plan_last(
             continue
         others.append(got)
         out.served[key] = got
+        out.seasons[key] = ordered[-1].unit[2]
     return out
 
 

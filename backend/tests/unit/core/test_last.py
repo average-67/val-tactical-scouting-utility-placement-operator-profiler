@@ -46,3 +46,9 @@ def test_a_fixed_window_one_kept_map_apart_blocks_it() -> None:
     season_but_one = frozenset(g.game for g in games[1:])  # last-10 would sit one map inside it
     found = plan_last(games, [season_but_one], counts=(10,))
     assert "last-10" in found.unavailable
+
+
+def test_a_window_reads_its_league_in_the_season_of_its_newest_map() -> None:
+    games = [LastGame(f"g{i}", ("a", "Cup", "2024" if i < 8 else "2025")) for i in range(14)]
+    found = plan_last(games)
+    assert found.seasons["last-10"] == "2025"

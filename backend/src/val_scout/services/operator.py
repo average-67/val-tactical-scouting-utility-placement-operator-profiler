@@ -177,7 +177,9 @@ def build(
     leader = top[0][0][2] if top else None
     hands = changed[True] + changed[False]
     played = maps_played(conn)[team, window]
+    league_at = rows.league_window(conn, team, window)
     mine = openings(conn, weapon).get((team, window, at), Counter())
+    own_league = openings(conn, weapon).get((team, league_at, at), Counter())
     by_map = [
         MapHold(map=m, hold=_rate(c["held"], c["n"]))
         for m, c in per_map.items()
@@ -198,6 +200,8 @@ def build(
         won_with=_rate(total["held_won"], total["held"]),
         won_without=_rate(total["won"] - total["held_won"], total["n"] - total["held"]),
         opening_duels=_duels(mine),
-        league_opening_duels=_duels(openings(conn, weapon).get(("", window, at), Counter()) - mine),
+        league_opening_duels=_duels(
+            openings(conn, weapon).get(("", league_at, at), Counter()) - own_league
+        ),
         by_map=sorted(by_map, key=lambda h: (-h.hold.n, h.map)),
     )
