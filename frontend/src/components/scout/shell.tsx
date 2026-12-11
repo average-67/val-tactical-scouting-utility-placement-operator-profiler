@@ -67,7 +67,7 @@ export function AppShell() {
           <label className="flex items-center gap-2 text-muted-foreground">
             Scouting
             <select
-              className="rounded-md border border-input bg-background px-2 py-1 text-foreground"
+              className="max-w-44 truncate rounded-md border border-input bg-background px-2 py-1 text-foreground"
               value={search.team}
               onChange={(e) => navigate({ to: '.', search: { ...search, team: e.target.value, window: undefined } })}
             >
