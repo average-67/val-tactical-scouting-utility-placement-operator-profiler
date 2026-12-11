@@ -89,11 +89,16 @@ def holders(
 def holder_agents(
     conn: Connection, weapon: Weapon = Weapon.operator
 ) -> dict[Slice, dict[str, tuple[int, int]]]:
-    k, lo = rows.kept(conn), loadouts.c
+    k, lo, tr = rows.kept(conn), loadouts.c, team_round.c
     keys = (k.c.team_id, k.c.window, k.c.map, lo.agent)
     query = (
         select(*keys, func.count(), func.count(lo.game_id.distinct()))
         .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        # only rounds the team round table has, the same rounds `held_rounds` counts
+        .join(
+            team_round,
+            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
+        )
         .where(lo.sniper == weapon, lo.agent.is_not(None))
         .group_by(*keys)
     )
