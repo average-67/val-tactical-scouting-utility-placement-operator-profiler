@@ -4,6 +4,7 @@
 import contextlib
 import json
 import logging
+import os
 import time
 from typing import TYPE_CHECKING
 
@@ -25,6 +26,10 @@ if TYPE_CHECKING:
 log = logging.getLogger("val_scout")
 
 
+def worker_count(asked: int | None) -> int:
+    return asked or max(1, (os.cpu_count() or 2) - 2)
+
+
 def run_ingest(args: argparse.Namespace) -> int:
     if args.out.resolve().is_relative_to((BACKEND / "data").resolve()):
         log.error("ingest output must not be inside backend/data")
@@ -42,9 +47,10 @@ def run_export(args: argparse.Namespace) -> int:
         log.error("export output must not replace the build database")
         return 1
     start = time.perf_counter()
+    workers = worker_count(args.workers)
     build = connect(args.build, read_only=True)
     try:
-        manifest = run(build, args.out, cached_evaluation(args.build, build))
+        manifest = run(build, args.out, cached_evaluation(args.build, build, workers), workers)
     finally:
         build.dispose()
     log.info("rows: %s", json.dumps(manifest.rows, indent=2))
@@ -68,7 +74,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
     build = connect(args.build, read_only=True)
     try:
         with build.connect() as conn:
-            evaluation = evaluate(conn)
+            evaluation = evaluate(conn, worker_count(args.workers))
     finally:
         build.dispose()
     evaluation_path(args.build).write_text(evaluation.model_dump_json())
@@ -85,13 +91,13 @@ def evaluation_path(build_db: Path) -> Path:
 
 
 # The repeat tests take minutes on the real data: an export reuses a cache newer than the build.
-def cached_evaluation(build_db: Path, build: Engine) -> Evaluation:
+def cached_evaluation(build_db: Path, build: Engine, workers: int = 1) -> Evaluation:
     path = evaluation_path(build_db)
     if path.exists() and path.stat().st_mtime >= build_db.stat().st_mtime:
         with contextlib.suppress(ValidationError):  # a cache of an older shape is redone
             return Evaluation.model_validate_json(path.read_text())
     with build.connect() as conn:
-        evaluation = evaluate(conn)
+        evaluation = evaluate(conn, workers)
     try:
         path.write_text(evaluation.model_dump_json())
     except OSError as error:
