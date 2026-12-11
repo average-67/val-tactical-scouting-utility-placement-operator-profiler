@@ -19,7 +19,7 @@ React and TypeScript web app for VALORANT coaches: Vite, TanStack Router and Que
 
 ## Design
 
-- Original visuals only: our own map outlines from the API, no Riot agent icons, map images, art, logos or Riot-style UI. Show Riot's legal notice and the GRID notice in the app.
+- Images only from the VALORANT Public Content Catalog (agents, abilities, roles, the Operator, map list images and minimaps), kept in `public/val` with a `SOURCE.md`; one splash or key-art per screen at most, the rest at data size. No Riot, game, league or team logos, Riot fonts, client chrome or Riot-style UI. Colours only from tokens, never hex or rgb in components. Show Riot's legal notice and the GRID notice in the app.
 - Plain words for coaches: verdicts in words, never p, q or r values on the page.
 - Sentence case, one box level, no glass or decorative strips.
 

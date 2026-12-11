@@ -1,10 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useOverview } from '@/api/generated'
-import type { BuyRecord, MapRecord, OverviewOut } from '@/api/generated'
+import type { BuyRecord, OverviewOut } from '@/api/generated'
+import { BarList, Block, Grid2, KpiStrip, sumRate, useTop, Verdict } from '@/components/scout/dash'
+import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
-import { RateBar, RateText } from '@/components/scout/rate'
-import { Section } from '@/components/scout/section'
+import { RateText } from '@/components/scout/rate'
 import { PageHead, Status } from '@/components/scout/shell'
+import { Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
 
@@ -28,38 +31,56 @@ function Overview() {
 }
 
 function Body({ o }: { o: OverviewOut }) {
+  const [hl, setHl] = useState<string>()
   const maps = o.maps
   const best = maps.filter((m) => solid(m.rounds) && percent(m.rounds) >= 55).sort((a, b) => percent(b.rounds) - percent(a.rounds))[0]
   const worst = maps.filter((m) => solid(m.rounds) && percent(m.rounds) <= 45).sort((a, b) => percent(a.rounds) - percent(b.rounds))[0]
-  const eco = o.economy.find((b) => b.buy === 'eco')
-  const pistol = o.economy.find((b) => b.buy === 'pistol')
-  const verdicts: { lead: string; rest: React.ReactNode }[] = []
-  if (best) verdicts.push({ lead: `Strongest on ${mapTitle(best.map)}.`, rest: <>Rounds won: <RateText rate={best.rounds} />.</> })
-  if (worst) verdicts.push({ lead: `Weakest on ${mapTitle(worst.map)}.`, rest: <>Rounds won: <RateText rate={worst.rounds} />.</> })
-  if (solid(pistol?.won) && Math.abs(percent(pistol.won) - 50) >= 10)
-    verdicts.push({ lead: percent(pistol.won) > 50 ? 'Strong in pistol rounds.' : 'Weak in pistol rounds.', rest: <><RateText rate={pistol.won} /> won.</> })
-  if (solid(eco?.won) && percent(eco.won) >= 35) verdicts.push({ lead: 'Dangerous on eco rounds.', rest: <><RateText rate={eco.won} /> won.</> })
+  const buy = (k: string) => o.economy.find((b) => b.buy === k)
+  const [eco, pistol, full] = [buy('eco'), buy('pistol'), buy('full')]
+  const lines: Line[] = []
+  if (best) lines.push({ lead: `Strongest on ${mapTitle(best.map)}.`, rest: <>Rounds won: <RateText rate={best.rounds} />.</> })
+  if (worst) lines.push({ lead: `Weakest on ${mapTitle(worst.map)}.`, rest: <>Rounds won: <RateText rate={worst.rounds} />.</> })
+  if (pistol && solid(pistol.won) && Math.abs(percent(pistol.won) - 50) >= 10)
+    lines.push({ lead: percent(pistol.won) > 50 ? 'Strong in pistol rounds.' : 'Weak in pistol rounds.', rest: <><RateText rate={pistol.won} /> won.</> })
+  if (eco && solid(eco.won) && percent(eco.won) >= 35) lines.push({ lead: 'Dangerous on eco rounds.', rest: <><RateText rate={eco.won} /> won.</> })
+  const shown = useTop(maps, 10)
+  const mapsWon = sumRate(maps.map((m) => m.maps), 'maps')
+  const roundsWon = sumRate(maps.map((m) => m.rounds), 'rounds')
+  const focus = best ?? maps[0]
   return (
     <>
-      <p className="mt-5 border-y border-border py-3 text-muted-foreground">
-        Won {o.record ? <RateText rate={o.record} className="[&>span:first-child]:text-foreground" /> : 'no series'} · {o.maps_played} maps · {o.rounds} rounds analysed
-      </p>
-
-      {verdicts.length > 0 && (
-        <Section title="What stands out">
-          <ol className="border-t border-border">
-            {verdicts.map((v) => (
-              <li key={v.lead} className="border-b border-border py-2.5 text-muted-foreground">
-                <b className="mr-1.5 font-semibold text-foreground">{v.lead}</b>
-                {v.rest}
-              </li>
-            ))}
-          </ol>
-        </Section>
-      )}
-
-      <Section title="Map pool" sub="Most played first; rounds won is the steadier read when maps are few">
-        <table className="w-full border-collapse">
+      <Verdict
+        question="Which maps are they strong or weak on?"
+        lines={lines}
+        empty="No map stands out: every map is within 5 points of an even split, or has too few rounds."
+        image={focus && <MapImage map={focus.map} width={400} height={88} className="h-full w-full rounded-none bg-transparent" />}
+      />
+      <KpiStrip>
+        {o.record && <Kpi label="Series won" rate={o.record} />}
+        <Kpi label="Maps won" rate={mapsWon} />
+        <Kpi label="Rounds won" rate={roundsWon} />
+        {pistol && <Kpi label="Pistol rounds won" rate={pistol.won} />}
+      </KpiStrip>
+      <Grid2>
+        <Block title="Which maps win rounds?" sub="Share of rounds won per map, most played first; the tick marks an even split (50%)">
+          <BarList
+            hl={hl}
+            onHover={setHl}
+            refName="even split"
+            items={maps.map((m) => ({ key: m.map, label: mapTitle(m.map), icon: <MapImage map={m.map} width={44} height={20} />, rate: m.rounds, ref: 50 }))}
+          />
+        </Block>
+        <Block title="Which buys win rounds?" sub="Buy decided by loadout value at the end of the buy phase; the tick marks an even split (50%)">
+          <BarList
+            refName="even split"
+            items={o.economy.map((b) => ({ key: b.buy, label: BUY[b.buy] ?? b.buy, rate: b.won, ref: 50, hint: `${credits(b)} · ` }))}
+          />
+          {full && <p className="mt-4 text-label text-faint">Loadouts: {o.economy.map((b) => `${BUY[b.buy]} ${credits(b)}`).join(' · ')}</p>}
+        </Block>
+      </Grid2>
+      <section className="mt-6 overflow-x-auto rounded-lg border border-border bg-card p-5">
+        <h2 className="text-section font-semibold">Map pool in detail</h2>
+        <table className="mt-3 w-full min-w-[480px] border-collapse">
           <thead>
             <tr className="border-b border-border text-left text-label text-muted-foreground">
               <th className="py-1.5 font-medium">Map</th>
@@ -68,56 +89,22 @@ function Body({ o }: { o: OverviewOut }) {
             </tr>
           </thead>
           <tbody>
-            {maps.map((m) => (
-              <MapRow key={m.map} m={m} />
-            ))}
-          </tbody>
-        </table>
-      </Section>
-
-      <Section title="Round win rate by buy" sub="Buy decided by loadout value at the end of the buy phase">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr className="border-b border-border text-left text-label text-muted-foreground">
-              <th className="py-1.5 font-medium">Buy</th>
-              <th className="py-1.5 font-medium">Loadout</th>
-              <th className="py-1.5 text-right font-medium">Rounds won</th>
-            </tr>
-          </thead>
-          <tbody>
-            {o.economy.map((b) => (
-              <tr key={b.buy} className="h-9 border-b border-border row-live">
-                <td className="font-medium">{BUY[b.buy] ?? b.buy}</td>
-                <td className="text-muted-foreground">{credits(b)}</td>
-                <td className="text-right">
-                  <RateBar rate={b.won} />
-                  <RateText rate={b.won} />
+            {shown.rows.map((m) => (
+              <tr key={m.map} onMouseEnter={() => setHl(m.map)} onMouseLeave={() => setHl(undefined)} className="row-live h-9 border-b border-border">
+                <td>
+                  <span className="flex items-center gap-2.5">
+                    <MapImage map={m.map} />
+                    {mapTitle(m.map)}
+                  </span>
                 </td>
+                <td className="text-right"><RateText rate={m.maps} /></td>
+                <td className="text-right"><RateText rate={m.rounds} /></td>
               </tr>
             ))}
           </tbody>
         </table>
-      </Section>
+        {shown.toggle}
+      </section>
     </>
-  )
-}
-
-function MapRow({ m }: { m: MapRecord }) {
-  return (
-    <tr className="h-9 border-b border-border row-live">
-      <td>
-        <span className="flex items-center gap-2.5">
-          <MapImage map={m.map} />
-          {mapTitle(m.map)}
-        </span>
-      </td>
-      <td className="text-right">
-        <RateText rate={m.maps} />
-      </td>
-      <td className="text-right">
-        <RateBar rate={m.rounds} />
-        <RateText rate={m.rounds} />
-      </td>
-    </tr>
   )
 }

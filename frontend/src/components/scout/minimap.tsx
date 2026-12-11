@@ -2,9 +2,8 @@ import type { ReactNode } from 'react'
 import { useOutline } from '@/api/generated'
 import { mapTitle } from '@/lib/format'
 import type { Cell } from '@/lib/layer'
+import { MAPS } from '@/lib/val-assets'
 
-// shortcut: only ten catalog minimaps are extracted; abyss, corrode and summit get a plain tile with the same cell frame.
-const HAVE = new Set('ascent bind breeze fracture haven icebox lotus pearl split sunset'.split(' '))
 
 /** Square minimap; children draw in a 0..1 frame (u across, v down), which is the layer frame of the API. */
 export function Minimap({ map, children, size = 520 }: { map: string; children?: ReactNode; size?: number }) {
@@ -12,7 +11,7 @@ export function Minimap({ map, children, size = 520 }: { map: string; children?:
   const o = outline.data?.status === 200 ? outline.data.data : undefined
   return (
     <div className="relative shrink-0 overflow-hidden rounded-lg bg-secondary" style={{ width: size, height: size }}>
-      {HAVE.has(map) ? (
+      {MAPS.has(map) ? (
         <img src={`/val/map-${map}.webp`} alt={`${mapTitle(map)} minimap`} className="absolute inset-0 size-full opacity-80" />
       ) : (
         <span className="absolute bottom-2 left-3 text-caption text-faint">No minimap image for {mapTitle(map)}</span>
