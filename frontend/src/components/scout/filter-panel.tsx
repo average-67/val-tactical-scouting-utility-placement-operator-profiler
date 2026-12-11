@@ -56,7 +56,7 @@ function useNarrow() {
 
 const chip = (on: boolean, off?: boolean) =>
   cn(
-    'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-label transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+    'inline-flex min-h-6 min-w-6 items-center justify-center gap-1.5 rounded-md border px-2.5 py-1 text-label transition-colors focus-visible:outline-2 focus-visible:outline-ring',
     on ? 'border-brand bg-accent-tint font-medium text-foreground' : 'border-border text-muted-foreground hover:border-input hover:text-foreground',
     off && 'cursor-not-allowed opacity-45 hover:border-border hover:text-muted-foreground',
   )

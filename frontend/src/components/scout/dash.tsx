@@ -38,7 +38,7 @@ export function Verdict({ question, lines, empty, image, compact }: { question: 
         <ol className={cn('relative mt-3 space-y-3', compact ? cn('grid gap-x-8 space-y-0', lines.length > 2 ? 'md:grid-cols-3' : lines.length > 1 ? 'md:grid-cols-2' : '') : 'max-w-[62%] max-sm:max-w-none')}>
           {lines.slice(0, 3).map((l, i) => (
             <li key={l.lead}>
-              <div className={cn('font-semibold', i === 0 && !compact ? 'text-page' : 'text-section')}>{l.lead}</div>
+              <div className={cn('font-semibold', i === 0 ? (compact ? 'text-page' : 'text-[22px] leading-7 tracking-[-0.01em] sm:text-answer') : 'text-section')}>{l.lead}</div>
               <div className="mt-0.5 text-muted-foreground">{l.rest}</div>
             </li>
           ))}
