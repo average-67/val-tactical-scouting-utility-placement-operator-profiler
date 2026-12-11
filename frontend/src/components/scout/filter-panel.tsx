@@ -234,7 +234,13 @@ function Games({ p }: { p: PanelProps }) {
     values: cur.to ? [cur.to] : [],
     onChange: (v) => (v[0] ? go(cur.scope, cur.from, v[0]) : go(cur.scope)),
   }
-  const last = p.windows.filter((w) => w.kind === 'last')
+  const n = (v: string) => Number(v.slice(5))
+  const last: Choice[] = [
+    ...p.windows.filter((w) => w.kind === 'last').map((w) => ({ ...w, label: `Last ${n(w.value)}` })),
+    ...Object.entries(p.hidden ?? {})
+      .filter(([v]) => v.startsWith('last-'))
+      .map(([v, c]) => ({ value: v, label: `Last ${n(v)}`, count: c, off: why(v) })),
+  ].sort((a, b) => n(a.value) - n(b.value))
   const fields = [scopeField('season', 'Season'), scopeField('event', 'Event')].filter((f) => f.choices.length > 0)
   const isDefault = p.window === p.defaultWindow
   return (
