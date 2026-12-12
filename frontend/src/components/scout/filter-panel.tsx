@@ -324,7 +324,7 @@ export function FilterPanel(p: PanelProps) {
     </div>
   )
   return (
-    <section role="group" aria-label="Filters" className="no-print mt-4 rounded-lg border border-border bg-card shadow-2 px-3 py-3">
+    <section role="group" aria-label="Filters" className="no-print mt-[18px] rounded-lg border border-border bg-card px-3 py-3">
       {narrow ? (
         <>
           <button type="button" onClick={() => dialog?.showModal()} className="flex w-full items-center justify-between text-label font-medium">

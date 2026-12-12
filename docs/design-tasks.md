@@ -83,13 +83,14 @@ Source: Junie's approved plan `.junie/plans/design-tasks-scout-v4.md`. Junie did
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
 - Changed from the plan: the splash shows only on pages whose answer card has no image of its own (Start, Summary, Counters, Match report, Accuracy, About). The eight pages with an agent portrait, agent icon or map image in the answer pass `art={false}`, so each screen keeps one large image. The catalog zip is not on this machine, so `SOURCE.md` names the `Maps/` folder and the reference copy, not the exact catalog file name. Measured: the first panel starts 150 px below the header top at 375 px, 179 px at 768 px and 203 px at 1440 px. Title is mono 700, 35 px under 720 px and 56 px above.
 
-## [ ] 6. Cards
+## [x] 6. Cards
 
 - Agent: layout-designer
 - Files: `frontend/src/components/scout/dash.tsx` (`Block`, `Verdict`, `KpiStrip`)
 - Change: surface fill, 1 px line border, 12 px radius, the reference paddings, mono 16 px titles. No shadow at rest, no hover glow. `sub` stays in its tooltip. No JSDoc above `Block` or `Verdict`.
 - Done when: at 375, 768 and 1440 px cards have a border and no shadow, titles are mono 16 px; no added comments.
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
+- Changed from the plan: the rest shadow is removed at the token: Tailwind builds `shadow-1` from the `@theme` value, so a per-theme override cannot reach it, and `--shadow-1` is now none. That clears the 24 static blocks that use it. The filter panel also loses its static `shadow-2`; hover and overlay shadows stay. Card and grid gaps are 18 px. The answer card question stays in Inter at 13 px, since it is a sentence. `sub` is still a visible line under the title: moving it into a tooltip belongs to the frontend-quality task, and this task did not undo it.
 
 ## [ ] 7. Bars and chips
 

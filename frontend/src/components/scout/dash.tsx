@@ -15,13 +15,9 @@ export const sumRate = (parts: Rate[], unit: Unit): Rate => {
 
 export type Line = { lead: string; rest: ReactNode }
 
-/**
- * The page's answer: the coach question, 1 to 3 verdicts in words with their numbers, and an optional image
- * on the right, at most a third of the width and dimmed so it never pulls the eye from the text.
- */
 export function Verdict({ question, lines, empty, image, compact }: { question: string; lines: Line[]; empty: string; image?: ReactNode; compact?: boolean }) {
   return (
-    <section data-attn="verdict" className={cn('relative mt-4 overflow-hidden rounded-lg border border-border bg-card shadow-1', compact ? 'px-5 py-4' : 'p-6')}>
+    <section data-attn="verdict" className={cn('relative mt-[18px] overflow-hidden rounded-lg border border-border bg-card', compact ? 'px-5 py-4' : 'p-6')}>
       {image && !compact && (
         <div
           aria-hidden
@@ -31,7 +27,7 @@ export function Verdict({ question, lines, empty, image, compact }: { question: 
           {image}
         </div>
       )}
-      <p className="relative text-label font-medium text-brand">{question}</p>
+      <p className="relative text-[13px] font-medium text-brand">{question}</p>
       {lines.length === 0 ? (
         <p className="relative mt-3 text-section text-muted-foreground">{empty}</p>
       ) : (
@@ -48,17 +44,16 @@ export function Verdict({ question, lines, empty, image, compact }: { question: 
   )
 }
 
-export const KpiStrip = ({ children }: { children: ReactNode }) => <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">{children}</div>
+export const KpiStrip = ({ children }: { children: ReactNode }) => <div className="mt-[18px] grid grid-cols-2 gap-[18px] lg:grid-cols-4">{children}</div>
 
-export const Grid2 = ({ children }: { children: ReactNode }) => <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">{children}</div>
+export const Grid2 = ({ children }: { children: ReactNode }) => <div className="mt-[18px] grid items-start gap-[18px] xl:grid-cols-2">{children}</div>
 
-/** A visual panel: the question as title, one line of basis under it. */
 export function Block({ title, sub, children, className }: { title: string; sub?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={cn('min-w-0 rounded-lg border border-border bg-card shadow-1 p-5', className)}>
-      <h2 className="text-section font-semibold">{title}</h2>
+    <section className={cn('min-w-0 rounded-lg border border-border bg-card px-5 pt-[18px] pb-4', className)}>
+      <h2 className="text-base font-bold">{title}</h2>
       {sub && <p className="mt-0.5 text-label text-faint">{sub}</p>}
-      <div className="mt-4">{children}</div>
+      <div className="mt-3.5">{children}</div>
     </section>
   )
 }

@@ -8,10 +8,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Depth: layered shadows, each a stack of small ones tinted with the ink (light theme). Dark uses a lighter surface and a hairline instead.
-   1 card, 2 raised (filter panel, hovered tile), 3 floating (popovers, menus, dialogs). Utilities: shadow-1, shadow-2, shadow-3. */
 @theme {
-  --shadow-1: 0 1px 1px rgb(var(--shadow-ink) / 0.04), 0 2px 2px rgb(var(--shadow-ink) / 0.04), 0 4px 4px rgb(var(--shadow-ink) / 0.03);
+  --shadow-1: 0 0 #0000;
   --shadow-2: 0 1px 1px rgb(var(--shadow-ink) / 0.05), 0 2px 2px rgb(var(--shadow-ink) / 0.05), 0 4px 4px rgb(var(--shadow-ink) / 0.05), 0 8px 8px rgb(var(--shadow-ink) / 0.05);
   --shadow-3: 0 2px 2px rgb(var(--shadow-ink) / 0.05), 0 4px 4px rgb(var(--shadow-ink) / 0.05), 0 8px 8px rgb(var(--shadow-ink) / 0.05), 0 16px 16px rgb(var(--shadow-ink) / 0.05), 0 32px 32px rgb(var(--shadow-ink) / 0.05);
 }
