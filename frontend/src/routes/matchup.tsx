@@ -19,6 +19,7 @@ import { apart, LABEL, SHORT } from '@/lib/habits'
 import { abilityTitle } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { ok } from '@/lib/api'
+import { rate } from '@/lib/rates'
 
 export const Route = createFileRoute('/matchup')({ component: Matchup })
 
@@ -143,7 +144,7 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
               label: mapTitle(map),
               icon: <MapImage map={map} width={44} height={20} />,
               a: t.rounds,
-              b: o?.rounds ?? { x: 0, n: 0, unit: 'rounds', hidden: false, low: null, high: null, thin: true },
+              b: o?.rounds ?? rate(0, 0, 'rounds'),
             }))}
           />
           {m.team.operator?.main_holder && (

@@ -2,7 +2,7 @@ import { PlayerFlag } from '@/components/scout/player-flag'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Fragment, useState } from 'react'
 import { useMapsUtility, useSpots, useTeams } from '@/api/generated'
-import type { AbilityRow, Rate } from '@/api/generated'
+import type { AbilityRow } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { AbilityIcon, Block, KpiStrip, Note, Seg, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
@@ -18,6 +18,7 @@ import { abilityTitle, cells, drawnLine } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
+import { rate } from '@/lib/rates'
 
 export const Route = createFileRoute('/maps/utility')({ component: Utility })
 
@@ -35,7 +36,7 @@ const CLS_OPTIONS = [['all', 'All classes'], ...CLASSES.map(([k, l]) => [k, l] a
 const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
 
 /** Casts counted in the marked cells: a share of all casts in those cells. */
-const casts = (x: number, n: number): Rate => ({ x, n, unit: 'casts', hidden: false, low: null, high: null, thin: n < 8 })
+const casts = (x: number, n: number) => rate(x, n, 'casts')
 
 function Utility() {
   const { team, window, map: mapParam, side, against: opponent, agent: agentParam, player: playerParam, ability } = Route.useSearch()

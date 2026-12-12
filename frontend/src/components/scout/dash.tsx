@@ -8,11 +8,12 @@ import { cn } from '@/lib/utils'
 import { RateText } from './rate'
 import { Hint } from './hint'
 import { title } from '@/lib/format'
+import { rate } from '@/lib/rates'
 
 /** A rate built from sums of other rates; the privacy floor was applied to the parts. */
 export const sumRate = (parts: Rate[], unit: Unit): Rate => {
   const [x, n] = parts.filter((p) => !p.hidden).reduce(([a, b], p) => [a + p.x, b + p.n], [0, 0])
-  return { x, n, unit, hidden: false, low: null, high: null, thin: n < 8 }
+  return rate(x, n, unit)
 }
 
 export type Line = { lead: string; rest: ReactNode }
