@@ -143,14 +143,16 @@ test('operator: names the holder with a rate and x/n, and the agent they play mo
   await expect(main(page)).toContainText(/most played [A-Z][a-z]+/)
 })
 
+// all games: the default patch hides the thin counts these rows need
 test('operator: buy breakdown shows pistol, eco, half buy and full buy with x/n', async ({ page }) => {
-  await open(page, `/operator?${q}`)
+  await open(page, `/operator?${q}&window=all`)
   const section = main(page).locator('section').filter({ hasText: 'Who holds it?' })
   for (const k of ['Pistol rounds', 'Eco', 'Half buy', 'Full buy', 'Attack', 'Defence']) await has(section, new RegExp(`${k}\\s+\\d+% \\d+/\\d+`))
 })
 
+// all games: the default patch hides the thin counts these rows need
 test('operator: hand-offs, how often the Operator changes hands between players', async ({ page }) => {
-  await open(page, `/operator?${q}`)
+  await open(page, `/operator?${q}&window=all`)
   await has(main(page), /Maps where it changed hands\s+\d+%\s+\d+\/\d+ maps/)
   await has(main(page), /Rounds with a mid-round pickup\s+\d+%\s+\d+\/\d+ rounds/)
 })
