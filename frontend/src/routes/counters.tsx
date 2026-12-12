@@ -13,7 +13,7 @@ function Counters() {
   const rows = out?.suggestions ?? []
   return (
     <>
-      <PageHead scope={scopeOf(q.data)} />
+      <PageHead scope={scopeOf(q.data)} filters={[]} />
       <Status pending={q.isPending} res={q.data} />
       {out && (
         <>
@@ -36,7 +36,7 @@ function Counters() {
             </Block>
           )}
           <div className="mt-4">
-            <Note>Each rule fires only on a habit that clears the privacy floor and a stated share (for example, the same spot in 60% of an agent's rounds and 10 points above the league). The shares are first choices, not tested against match results.</Note>
+            <Note>A rule fires only on a habit that clears the privacy floor and a set share, for example the same spot in 60% of an agent's rounds and 10 points above the league. These shares are our first choice; we have not tested them against match results.</Note>
           </div>
         </>
       )}
