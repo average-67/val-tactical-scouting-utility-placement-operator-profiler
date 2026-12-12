@@ -1,4 +1,3 @@
-import re
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -35,7 +34,6 @@ from val_scout.schemas.veto import VetoOut, VetoPlanOut
 from val_scout.services import counters as counters_service
 from val_scout.services import matchup as matchup_service
 from val_scout.services import sheet as sheet_service
-from val_scout.services import sheet_brief, sheet_pdf
 from val_scout.services import veto_plan as veto_plan_service
 
 if TYPE_CHECKING:
@@ -347,35 +345,3 @@ def _pair_routes(api: APIRouter) -> None:
     )
     def sheet(f: MatchupFilters, answers: Answers) -> Response:
         return reply(_sheet(answers, f))
-
-    @api.get(
-        "/sheet.pdf",
-        response_class=Response,
-        responses={200: {"content": {"application/pdf": {}}, "description": "The sheet as A4 PDF"}}
-        | PAIR_ERRORS,
-        summary="Download the sheet as a PDF",
-        description="Decision: what to print or send to the coaches for the series.\n\n"
-        "The same values and parameters as /sheet, written as an A4 PDF, two pages for a usual "
-        "map pool: key points, then "
-        "the veto, habits, compositions, setups and counters as tables, every number with its "
-        "sample, privacy-hidden values shown as hidden. The one route that answers a file, not "
-        "values (docs/decisions.md, section 7).",
-    )
-    def sheet_pdf_file(f: MatchupFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        found = _sheet(answers, f)
-        names = {t.slug: t.name for t in catalog.teams()}
-        brief = sheet_brief.build(
-            names.get(f.team, f.team),
-            names.get(f.opponent, f.opponent),
-            f.window,
-            catalog.health().data_cut,
-            found,
-        )
-        name = re.sub(
-            r"[^a-z0-9._-]", "-", f"{f.team}-vs-{f.opponent}-{f.window}-brief.pdf".lower()
-        )
-        return Response(
-            sheet_pdf.render(brief),
-            media_type="application/pdf",
-            headers={"Content-Disposition": f'attachment; filename="{name}"'},
-        )
