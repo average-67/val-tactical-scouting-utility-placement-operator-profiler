@@ -5,11 +5,13 @@ const GAP = 1.1
 const LINE = 0.06
 const FPS = 30
 const DRIFT = 0.00022
-const BULGE = { amp: 0.7, reach: 110 }
-const RIPPLE = { amp: 0.9, speed: 0.2, width: 34, life: 1400, every: 36, max: 8 }
-const LIT = { reach: 220, alpha: 0.16 }
+const FILL = { reach: 90, alpha: 0.16, fade: 1200, step: 8 }
 
-type Ripple = { x: number; y: number; born: number }
+const rgb = (ctx: CanvasRenderingContext2D, colour: string) => {
+  ctx.fillStyle = colour
+  const hex = ctx.fillStyle.slice(1)
+  return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16))
+}
 
 export function PixelMap() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -24,14 +26,14 @@ export function PixelMap() {
     let img: ImageData
     let fixed = new Float32Array(0)
     let dist = new Float32Array(0)
-    let field = new Float32Array(0)
+    let heat = new Float32Array(0)
     let ink = [0, 0, 0]
+    let red = [0, 0, 0]
     let light = false
     let frame = 0
     let last = 0
     let t = 0
-    const pointer = { x: -1e4, y: -1e4, sx: -1e4, sy: -1e4, lx: -1e4, ly: -1e4 }
-    const ripples: Ripple[] = []
+    const pointer = { x: -1e4, y: -1e4, lx: -1e4, ly: -1e4, on: false }
 
     const layout = () => {
       w = cv.width = Math.ceil(innerWidth / CELL)
@@ -39,7 +41,7 @@ export function PixelMap() {
       img = ctx.createImageData(w, h)
       fixed = new Float32Array(w * h)
       dist = new Float32Array(w * h)
-      field = new Float32Array(w * h)
+      heat = new Float32Array(w * h)
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const px = x * CELL
@@ -48,60 +50,61 @@ export function PixelMap() {
           dist[y * w + x] = Math.hypot(px - 900, py - 300) * 0.012
         }
       }
-      ctx.fillStyle = getComputedStyle(cv).getPropertyValue('--foreground').trim()
-      const hex = ctx.fillStyle.slice(1)
-      ink = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16))
+      const css = getComputedStyle(cv)
+      ink = rgb(ctx, css.getPropertyValue('--foreground').trim())
+      red = rgb(ctx, css.getPropertyValue('--brand').trim())
       light = document.documentElement.dataset.theme === 'light'
     }
 
-    const paint = (now: number) => {
+    const stamp = (cx: number, cy: number) => {
+      const r = FILL.reach
+      const x0 = Math.max(0, Math.floor((cx - r) / CELL))
+      const x1 = Math.min(w - 1, Math.ceil((cx + r) / CELL))
+      const y0 = Math.max(0, Math.floor((cy - r) / CELL))
+      const y1 = Math.min(h - 1, Math.ceil((cy + r) / CELL))
+      for (let y = y0; y <= y1; y++) {
+        const dy = y * CELL - cy
+        for (let x = x0; x <= x1; x++) {
+          const dx = x * CELL - cx
+          const v = 1 - Math.sqrt(dx * dx + dy * dy) / r
+          const i = y * w + x
+          if (v > heat[i]) heat[i] = v
+        }
+      }
+    }
+
+    const trail = () => {
+      const steps = Math.max(1, Math.ceil(Math.hypot(pointer.x - pointer.lx, pointer.y - pointer.ly) / FILL.step))
+      const from = pointer.lx < -1e3 ? { x: pointer.x, y: pointer.y } : { x: pointer.lx, y: pointer.ly }
+      for (let k = 1; k <= steps; k++) stamp(from.x + ((pointer.x - from.x) * k) / steps, from.y + ((pointer.y - from.y) * k) / steps)
+      pointer.lx = pointer.x
+      pointer.ly = pointer.y
+    }
+
+    const paint = (dt: number) => {
       const cols = new Float32Array(w)
       const rows = new Float32Array(h)
       for (let x = 0; x < w; x++) cols[x] = Math.sin(x * CELL * 0.011 + t)
       for (let y = 0; y < h; y++) rows[y] = Math.sin(y * CELL * 0.014 - t * 0.7)
-      for (let y = 0, i = 0; y < h; y++) {
-        for (let x = 0; x < w; x++, i++) field[i] = cols[x] + rows[y] + fixed[i] + 0.8 * Math.sin(dist[i] - t * 0.5)
-      }
-      const bump = (cx: number, cy: number, reach: number, at: (d: number) => number) => {
-        const x0 = Math.max(0, Math.floor((cx - reach) / CELL))
-        const x1 = Math.min(w - 1, Math.ceil((cx + reach) / CELL))
-        const y0 = Math.max(0, Math.floor((cy - reach) / CELL))
-        const y1 = Math.min(h - 1, Math.ceil((cy + reach) / CELL))
-        for (let y = y0; y <= y1; y++) {
-          const dy = y * CELL - cy
-          for (let x = x0; x <= x1; x++) {
-            const dx = x * CELL - cx
-            field[y * w + x] += at(Math.sqrt(dx * dx + dy * dy))
-          }
-        }
-      }
-      if (pointer.sx > -1e3) bump(pointer.sx, pointer.sy, BULGE.reach * 2, (d) => BULGE.amp * Math.exp(-((d / BULGE.reach) ** 2)))
-      for (let k = ripples.length - 1; k >= 0; k--) {
-        const age = now - ripples[k].born
-        if (age > RIPPLE.life) {
-          ripples.splice(k, 1)
-          continue
-        }
-        const ring = age * RIPPLE.speed
-        const fade = RIPPLE.amp * (1 - age / RIPPLE.life) ** 2
-        bump(ripples[k].x, ripples[k].y, ring + RIPPLE.width * 2, (d) => fade * Math.exp(-(((d - ring) / RIPPLE.width) ** 2)))
-      }
+      const cool = dt / FILL.fade
+      const base = 255 * LINE * (light ? 1.3 : 1)
       const data = img.data
-      data.fill(0)
-      const base = LINE * (light ? 1.3 : 1)
       for (let y = 0, i = 0; y < h; y++) {
         for (let x = 0; x < w; x++, i++) {
-          const v = field[i] * GAP
-          if (v - Math.floor(v) >= LINE) continue
-          const dx = x * CELL - pointer.sx
-          const dy = y * CELL - pointer.sy
-          const d = Math.sqrt(dx * dx + dy * dy)
-          const near = d < LIT.reach ? (1 - d / LIT.reach) ** 2 : 0
           const o = i * 4
-          data[o] = ink[0]
-          data[o + 1] = ink[1]
-          data[o + 2] = ink[2]
-          data[o + 3] = 255 * Math.min(1, base + LIT.alpha * near)
+          const v = (cols[x] + rows[y] + fixed[i] + 0.8 * Math.sin(dist[i] - t * 0.5)) * GAP
+          if (v - Math.floor(v) < LINE) {
+            data[o] = ink[0]
+            data[o + 1] = ink[1]
+            data[o + 2] = ink[2]
+            data[o + 3] = base
+          } else if (heat[i] > 0) {
+            data[o] = red[0]
+            data[o + 1] = red[1]
+            data[o + 2] = red[2]
+            data[o + 3] = 255 * FILL.alpha
+          } else data[o + 3] = 0
+          if (heat[i] > 0) heat[i] = Math.max(0, heat[i] - cool)
         }
       }
       ctx.putImageData(img, 0, 0)
@@ -110,16 +113,16 @@ export function PixelMap() {
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick)
       if (document.hidden || now - last < 1000 / FPS) return
-      t += Math.min(now - last, 100) * DRIFT
+      const dt = Math.min(now - last, 100)
+      t += dt * DRIFT
       last = now
-      pointer.sx += (pointer.x - pointer.sx) * 0.2
-      pointer.sy += (pointer.y - pointer.sy) * 0.2
-      paint(now)
+      if (pointer.on) trail()
+      paint(dt)
     }
     const start = () => {
       cancelAnimationFrame(frame)
-      pointer.x = pointer.y = pointer.sx = pointer.sy = -1e4
-      ripples.length = 0
+      pointer.on = false
+      heat.fill(0)
       if (still.matches) paint(0)
       else {
         last = performance.now()
@@ -128,20 +131,13 @@ export function PixelMap() {
     }
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || still.matches) return
-      if (pointer.sx < -1e3) {
-        pointer.sx = e.clientX
-        pointer.sy = e.clientY
-      }
+      if (!pointer.on) pointer.lx = pointer.ly = -1e4
       pointer.x = e.clientX
       pointer.y = e.clientY
-      if (Math.hypot(e.clientX - pointer.lx, e.clientY - pointer.ly) < RIPPLE.every) return
-      pointer.lx = e.clientX
-      pointer.ly = e.clientY
-      ripples.push({ x: e.clientX, y: e.clientY, born: performance.now() })
-      if (ripples.length > RIPPLE.max) ripples.shift()
+      pointer.on = true
     }
     const leave = () => {
-      pointer.x = pointer.y = pointer.sx = pointer.sy = -1e4
+      pointer.on = false
     }
     const redraw = () => {
       layout()

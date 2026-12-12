@@ -75,7 +75,7 @@ Source: Junie's approved plan `.junie/plans/design-tasks-scout-v4.md`. Junie did
 - Done when: at 375, 768 and 1440 px the contour lines sit still behind the panels; `git diff --stat` shows no change to `pixel-field.tsx`; the intro still renders its field; no added comments.
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
 - Changed from the plan: `main.tsx` needed no change: it keeps rendering `PixelMap`, which now draws the contour. The stale backdrop note in `index.css` is removed. `pixel-field.tsx`, `--snow` and `/bg-map.png` stay for the intro. The canvas is drawn at a quarter of the window size and scaled up with `image-rendering: pixelated`.
-- After review: at the user's request the backdrop is live again, an exception to `rules.md` §5 and to this task. The contours drift slowly. Under a mouse pointer they bulge, brighten, and send out rings as the pointer moves. It runs at 30 fps, pauses in a hidden tab, ignores touch, and stays still under reduced motion.
+- After review: at the user's request the backdrop is live again, an exception to `rules.md` §5 and to this task. The contours drift slowly. The mouse does not bend the lines: it fills the area under it in `--brand` at 0.16, a flat fill with pixel edges, and the trail shrinks away over 1.2 s once the pointer moves on. It runs at 30 fps, pauses in a hidden tab, ignores touch, and stays still under reduced motion.
 
 ## [x] 5. Page header with map art and pixel horizon
 
