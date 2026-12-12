@@ -3,7 +3,6 @@ import type { Rate } from '@/api/generated'
 import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { RateText } from './rate'
-import { useReveal } from './reveal'
 
 // Heat fill tops out at 45% of the ink, so foreground text on it stays at 4.5:1 or better in both themes.
 const HATCH = 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparent 3px 6px)'
@@ -19,7 +18,7 @@ export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }
   const delta = lg !== undefined && solid(rate) ? percent(rate) - Math.round(lg) : undefined
   const empty = rate.hidden || rate.n === 0
   return (
-    <div {...useReveal()} className="rounded-lg border border-border bg-card shadow-1 p-4">
+    <div className="rounded-lg border border-border bg-card shadow-1 p-4">
       <div className="text-label text-muted-foreground">{label}</div>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         {empty ? (
@@ -58,7 +57,7 @@ export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }
 /** Tile for a number that is not a share (gold, minutes, per game); `n` is its sample. */
 export function KpiStat({ label, value, n, delta, note }: { label: string; value: ReactNode; n: ReactNode; delta?: ReactNode; note?: ReactNode }) {
   return (
-    <div {...useReveal()} className="rounded-lg border border-border bg-card shadow-1 p-4">
+    <div className="rounded-lg border border-border bg-card shadow-1 p-4">
       <div className="text-label text-muted-foreground">{label}</div>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         <span className="text-kpi leading-none font-semibold">{value}</span>
@@ -72,17 +71,17 @@ export function KpiStat({ label, value, n, delta, note }: { label: string; value
 /** The page's answer: 1-3 plain-word verdicts at 32px, an optional dimmed image on the right third. */
 export function VerdictBand({ kicker, items, empty, image, attn }: { attn?: string; kicker: string; items: { lead: string; rest?: ReactNode }[]; empty?: string; image?: ReactNode }) {
   return (
-    <div {...useReveal()} data-attn={attn} className="relative mt-4 overflow-hidden rounded-lg border border-border bg-card shadow-1">
+    <div data-attn={attn} className="relative mt-4 overflow-hidden rounded-lg border border-border bg-card shadow-1">
       {image}
       <div className="relative p-4 sm:p-6 md:max-w-[66%]">
         <div className="text-label font-medium text-brand">{kicker}</div>
         {items.length === 0 ? (
-          <p className="mt-3 text-[22px] leading-7 sm:text-answer font-semibold">{empty ?? 'No clear pattern in this window.'}</p>
+          <p className="mt-3 text-[22px] leading-7 sm:text-answer sm:leading-[38px] font-semibold">{empty ?? 'No clear pattern in this window.'}</p>
         ) : (
           <ol className="mt-2 space-y-3 sm:mt-3 sm:space-y-4">
             {items.map((v) => (
               <li key={v.lead}>
-                <div className="rv-head text-[22px] leading-7 sm:text-answer font-semibold tracking-[-0.01em]">{v.lead}</div>
+                <div className="text-[22px] leading-7 sm:text-answer sm:leading-[38px] font-semibold tracking-[-0.01em]">{v.lead}</div>
                 {v.rest && <div className="mt-1 text-muted-foreground">{v.rest}</div>}
               </li>
             ))}

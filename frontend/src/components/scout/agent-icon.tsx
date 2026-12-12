@@ -11,7 +11,7 @@ export function AgentIcon({ name, size = 24, className }: { name: string; size?:
       style={{ width: size, height: size }}
       title={name}
     >
-      {AGENTS.has(f) ? <img src={`/val/${f}.webp`} alt={name} className="icon-pop size-full" /> : name.slice(0, 1).toUpperCase()}
+      {AGENTS.has(f) ? <img src={`/val/${f}.webp`} alt={name} className="size-full" /> : name.slice(0, 1).toUpperCase()}
     </span>
   )
 }

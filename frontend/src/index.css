@@ -261,39 +261,12 @@
   .xn { font-family: var(--font-mono); font-size: var(--text-label); color: var(--muted-foreground); }  /* the x/n sample, always right after its value */
 }
 
-/* Motion: everything arrives in pixel steps, live things blink. One place, cut by reduced motion below. */
-@keyframes pixel-in { 0% { opacity: 0; transform: translateY(6px); clip-path: inset(0 0 100% 0); } 100% { opacity: 1; transform: none; clip-path: inset(0); } }
-@keyframes bar-grow { from { transform: scaleX(0); } }
-@keyframes blink { 50% { opacity: 0; } }
-@keyframes march { to { background-position: 16px 100%; } }
-@keyframes float { 50% { transform: translateY(-2px); } }
-@keyframes glow { 50% { filter: drop-shadow(0 0 6px var(--brand)); } }
-@keyframes glitch {
-  0%, 100% { text-shadow: none; transform: none; }
-  20% { text-shadow: -2px 0 var(--brand), 2px 0 var(--brand-2); transform: translateX(1px); }
-  40% { text-shadow: 2px 0 var(--brand), -2px 0 var(--brand-2); transform: translateX(-1px); }
-  60% { text-shadow: none; transform: none; }
-}
-@keyframes pop { 0% { transform: scale(0.4); filter: blur(2px); } 60% { transform: scale(1.08); } 100% { transform: none; filter: none; } }
-@keyframes sweep { from { background-position: 0 0; } to { background-position: 200% 0; } }
-
-
+/* Motion: only what answers an action (hover, a pick, a bar changing with a filter); nothing enters on load or on scroll. Cut by reduced motion below. */
 @layer components {
-
-  .reveal > * { animation: pixel-in 420ms steps(6) both; }
-  .reveal > *:nth-child(2) { animation-delay: 60ms; } .reveal > *:nth-child(3) { animation-delay: 120ms; }
-  .reveal > *:nth-child(4) { animation-delay: 180ms; } .reveal > *:nth-child(5) { animation-delay: 240ms; }
-  .reveal > *:nth-child(6) { animation-delay: 300ms; } .reveal > *:nth-child(n+7) { animation-delay: 360ms; }
   .bar-fill { transition: width 300ms ease-out; }
-  .cursor::after { content: ''; display: inline-block; width: 0.45em; height: 0.8em; margin-left: 0.15em; background: var(--brand); animation: blink 1s steps(1) infinite; }
-  .live-dot { display: inline-block; width: 6px; height: 6px; background: var(--brand-2); animation: blink 1.2s steps(1) infinite; }
-  .logo { animation: float 3s steps(3) infinite, glow 3s ease-in-out infinite; }
-  .glitch:hover { animation: glitch 300ms steps(2); }
-  .icon-pop { animation: pop 360ms steps(5) both; }
-  .row-live { transition: background-color 120ms, box-shadow 120ms; }
-  .row-live:hover { background: var(--accent-tint); box-shadow: inset 2px 0 0 var(--brand); }
+  .row-live { transition: background-color 120ms; }
+  .row-live:hover { background: var(--accent-tint); }
   .featured-active { border-color: var(--brand); background: var(--accent-tint); }
-  .game-stripe { height: 2px; background: linear-gradient(90deg, var(--brand), var(--brand-2), var(--brand-3), var(--brand)); background-size: 200% 100%; animation: sweep 6s linear infinite; }
   /* a clickable tile lifts: one shadow step on light, one surface step on dark; only where a real pointer hovers */
   .lift { transition: box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
   @media (hover: hover) and (pointer: fine) { .lift:hover { box-shadow: var(--shadow-2); border-color: var(--line-strong); background-color: var(--lift-bg); } }

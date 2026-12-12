@@ -6,7 +6,6 @@ import { ABILITIES, ROLE_NAME, roleOf } from '@/lib/val-assets'
 import { abilityTitle } from '@/lib/layer'
 import { cn } from '@/lib/utils'
 import { RateText } from './rate'
-import { useReveal } from './reveal'
 
 /** A rate built from sums of other rates; the privacy floor was applied to the parts. */
 export const sumRate = (parts: Rate[], unit: Unit): Rate => {
@@ -22,7 +21,7 @@ export type Line = { lead: string; rest: ReactNode }
  */
 export function Verdict({ question, lines, empty, image, compact }: { question: string; lines: Line[]; empty: string; image?: ReactNode; compact?: boolean }) {
   return (
-    <section {...useReveal()} data-attn="verdict" className={cn('relative mt-4 overflow-hidden rounded-lg border border-border bg-card shadow-1', compact ? 'px-5 py-4' : 'p-6')}>
+    <section data-attn="verdict" className={cn('relative mt-4 overflow-hidden rounded-lg border border-border bg-card shadow-1', compact ? 'px-5 py-4' : 'p-6')}>
       {image && !compact && (
         <div
           aria-hidden
@@ -39,7 +38,7 @@ export function Verdict({ question, lines, empty, image, compact }: { question: 
         <ol className={cn('relative mt-3 space-y-3', compact ? cn('grid gap-x-8 space-y-0', lines.length > 2 ? 'md:grid-cols-3' : lines.length > 1 ? 'md:grid-cols-2' : '') : 'max-w-[62%] max-sm:max-w-none')}>
           {lines.slice(0, 3).map((l, i) => (
             <li key={l.lead}>
-              <div className={cn('font-semibold', i === 0 && 'rv-head', i === 0 ? (compact ? 'text-page' : 'text-[22px] leading-7 tracking-[-0.01em] sm:text-answer') : 'text-section')}>{l.lead}</div>
+              <div className={cn('font-semibold', i === 0 ? (compact ? 'text-page' : 'text-[22px] leading-7 tracking-[-0.01em] sm:text-answer sm:leading-[38px]') : 'text-section')}>{l.lead}</div>
               <div className="mt-0.5 text-muted-foreground">{l.rest}</div>
             </li>
           ))}
@@ -56,7 +55,7 @@ export const Grid2 = ({ children }: { children: ReactNode }) => <div className="
 /** A visual panel: the question as title, one line of basis under it. */
 export function Block({ title, sub, children, className }: { title: string; sub?: string; children: ReactNode; className?: string }) {
   return (
-    <section {...useReveal()} className={cn('min-w-0 rounded-lg border border-border bg-card shadow-1 p-5', className)}>
+    <section className={cn('min-w-0 rounded-lg border border-border bg-card shadow-1 p-5', className)}>
       <h2 className="text-section font-semibold">{title}</h2>
       {sub && <p className="mt-0.5 text-label text-faint">{sub}</p>}
       <div className="mt-4">{children}</div>

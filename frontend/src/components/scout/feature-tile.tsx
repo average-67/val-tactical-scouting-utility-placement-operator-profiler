@@ -2,7 +2,6 @@ import { Link, useSearch } from '@tanstack/react-router'
 import { ArrowUpRight } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { useReveal } from './reveal'
 
 /** The start page's bento grid: one column on phones, two from 768, three from 1280. */
 export function TileGrid({ children }: { children: ReactNode }) {
@@ -16,7 +15,6 @@ export function FeatureTile({ to, name, line, wide, children }: { to: ComponentP
     <Link
       to={to}
       search={search as never}
-      {...useReveal()}
       className={cn('lift group flex min-w-0 flex-col rounded-lg border border-border bg-card p-5 shadow-1', wide && 'md:col-span-2')}
     >
       <div className="flex items-start justify-between gap-3">
