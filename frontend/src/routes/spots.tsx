@@ -7,7 +7,7 @@ import { AbilityIcon, Block, KpiStrip, Seg, SideDot, useTop, Verdict } from '@/c
 import type { Line } from '@/components/scout/dash'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
-import { useMapOrDefault } from '@/components/scout/pickers'
+import { usePageMap } from '@/components/scout/page-filters'
 import { RateText } from '@/components/scout/rate'
 import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/shell'
@@ -24,15 +24,20 @@ const share = (s: Spot) => (s.rounds.n ? s.rounds.x / s.rounds.n : 0)
 const sideName = (s: string) => (s === 'attacker' ? 'attack' : 'defence')
 
 function Spots() {
-  const { team, window, map: mapParam, side: sideParam, agent: agentParam, player: playerParam, ability } = Route.useSearch()
+  const { team, side: sideParam, agent: agentParam, player: playerParam, ability } = Route.useSearch()
   const [agent, player] = [csv(agentParam), csv(playerParam)]
   const navigate = useNavigate()
-  const map = useMapOrDefault(team, window, mapParam)
-  const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
+  const { window, map } = usePageMap()
+  const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map && !!window } as never })
   const side = sideParam ?? 'both'
   const [theirs, setTheirs] = useState(false)
   const [hover, setHover] = useState<string>()
-  const [pin, setPin] = useState<string>()
+  // a pin belongs to the filters it was made under: any filter change drops it, so the list never stays empty on a stale pin
+  const [pinned, setPinned] = useState<{ at: string; id: string }>()
+  const at = [window, map, sideParam, agentParam, playerParam, ability, theirs].join('|')
+  const pin = pinned?.at === at ? pinned.id : undefined
+  if (pinned && pinned.at !== at) setPinned(undefined)
+  const setPin = (v?: string) => setPinned(v ? { at, id: v } : undefined)
   const d = q.data?.status === 200 ? q.data.data : undefined
   const setAgent = (a: string) => navigate({ to: '.', search: (x) => ({ ...x, agent: agent.includes(a) ? undefined : a }) })
   const active = [
@@ -41,6 +46,7 @@ function Spots() {
     player.length > 0 && { label: `Remove Player: ${player.join(', ')}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, player: undefined }) }) },
     ability && { label: `Remove Ability: ${abilityTitle(ability)}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, ability: undefined }) }) },
     theirs && { label: 'Show all spots', run: () => setTheirs(false) },
+    pin && { label: 'Remove pin', run: () => setPin(undefined) },
   ].filter((x): x is { label: string; run: () => void } => !!x)
   const keep = (s: Spot) =>
     (side === 'both' || s.side === side) &&
@@ -55,7 +61,7 @@ function Spots() {
   const g = d?.grid ?? 20
   const rank = new Map(shown.rows.map((s, i) => [id(s), i + 1]))
   const points: MapPoint[] = (d?.spots ?? [])
-    .filter((s) => (side === 'both' || s.side === side) && (!agent.length || agent.some((a) => s.agent.toLowerCase().replace(/[^a-z]/g, '') === a.toLowerCase().replace(/[^a-z]/g, ''))) && (!player.length || player.some((p) => s.players.includes(p))) && (!ability || s.ability === ability) && (!theirs || s.habit === 'theirs'))
+    .filter(keep)
     .map((s) => ({
       id: id(s),
       u: ((s.cell % g) + 0.5) / g,
@@ -134,13 +140,13 @@ function Spots() {
                 <EmptyState what="No spot for these filters" why={`${d.spots.length} spots on ${mapTitle(map)}, none matches every filter above.`} remove={active} />
               ) : (
                 <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Spots table">
-                  <table className="w-full min-w-[520px] border-collapse">
+                  <table className="w-full min-w-[420px] table-fixed border-collapse">
                     <thead>
                       <tr className="border-b border-border text-left text-label text-muted-foreground">
                         <th className="w-7 py-1.5 font-medium">#</th>
                         <th className="py-1.5 font-medium">Ability</th>
-                        <th className="py-1.5 text-right font-medium">Their rounds</th>
-                        <th className="py-1.5 text-right font-medium">League</th>
+                        <th className="w-[8.5rem] py-1.5 text-right font-medium">Their rounds</th>
+                        <th className="w-[5.5rem] py-1.5 pl-2 text-right font-medium">League</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -148,7 +154,7 @@ function Spots() {
                         <tr key={id(s)} onMouseEnter={() => setHover(id(s))} onMouseLeave={() => setHover(undefined)} onClick={() => setPin(pin === id(s) ? undefined : id(s))} className={cn('h-10 cursor-pointer border-b border-border', (hover === id(s) || pin === id(s)) && 'bg-accent')}>
                           <td className="xn">{i + 1}</td>
                           <td>
-                            <span className="flex items-center gap-2">
+                            <span className="flex min-w-0 items-center gap-2">
                               <SideDot side={s.side} />
                               <button
                                 type="button"
@@ -163,14 +169,14 @@ function Spots() {
                                 <AgentIcon name={title(s.agent)} size={22} />
                               </button>
                               <AbilityIcon ability={s.ability} size={20} />
-                              <span className="truncate">{abilityTitle(s.ability)}</span>
+                              <span className="min-w-0 truncate" title={abilityTitle(s.ability)}>{abilityTitle(s.ability)}</span>
                               {s.habit === 'theirs' && <span className="shrink-0 whitespace-nowrap rounded-chip bg-accent-tint px-1.5 text-caption text-accent-text">Their habit</span>}
                               {s.habit === 'standard' && <span className="shrink-0 whitespace-nowrap text-caption text-faint">league standard</span>}
                               {s.early.x * 2 > s.early.n && <span className="shrink-0 text-caption text-faint">setup</span>}
                             </span>
                           </td>
                           <td className="whitespace-nowrap text-right"><RateText rate={s.rounds} compact /><span className="xn"> {s.rounds.unit}</span></td>
-                          <td className="whitespace-nowrap text-right"><RateText rate={s.league} compact /></td>
+                          <td className="whitespace-nowrap pl-2 text-right"><RateText rate={s.league} compact /></td>
                         </tr>
                       ))}
                     </tbody>

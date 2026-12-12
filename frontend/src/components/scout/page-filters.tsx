@@ -15,6 +15,32 @@ export type FilterKey = 'map' | 'opponent' | 'against' | 'side' | 'player' | 'ag
 
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
+/** The window a page reads when the URL names none: the team's meta window (Start reads all maps on its own). Sent to the API as is, so the chip and the request agree. */
+export function usePageWindow() {
+  const search = useSearch({ from: '__root__' })
+  const base = useFilterValues(search.team)
+  return search.window ?? (base.data?.status === 200 ? (base.data.data.meta?.value ?? 'all') : base.data ? 'all' : undefined)
+}
+
+/**
+ * The map a map page shows: the `map` param, else the most played map in the page's window (against `against`, the maps met on). Both the
+ * filter chip and the page's own requests read this one value, so the data, the chip and the request name the same map.
+ * `played` counts per map: null when the floor hides the count (the map is still played, so it stays choosable).
+ */
+export function usePageMap(against?: string, enabled = true) {
+  const search = useSearch({ from: '__root__' })
+  const window = usePageWindow()
+  const f = useFilterValues(search.team, { window }, { query: { enabled: enabled && !!window } })
+  const overview = useOverview(search.team, { window }, { query: { enabled: enabled && !!window && !against } })
+  const met = against && f.data?.status === 200 ? f.data.data.opponent_maps?.find((o) => o.team === against) : undefined
+  const played = new Map<string, number | null>(
+    met ? met.by_map.map((m) => [m.map, m.maps]) : !against && overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.hidden ? null : m.maps.n] as const) : [],
+  )
+  const ready = against ? f.data !== undefined : overview.data !== undefined
+  const top = [...played.entries()].sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0]
+  return { window, map: search.map ?? (ready ? top : undefined), played, met }
+}
+
 /**
  * The filter panel of a page. `map`, `opponent` and the window go to the API; `side`, `player`, `agent`, `ability` narrow the rows the page already has
  * (marked "this page"). `abilities` are the ability options of that page, with their counts; `required` keys have no "all" choice.
@@ -28,7 +54,7 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
   // the lists count the window the page shows; with a map, the opponents and windows are those met on that map
   const all = useFilterValues(search.team, { window: search.window ?? pageDefault }, { query: { placeholderData: keepPreviousData } })
   const onMap = useFilterValues(search.team, { window: search.window ?? pageDefault, map: search.map }, { query: { enabled: !!search.map, placeholderData: keepPreviousData } })
-  const overview = useOverview(search.team, { window: search.window ?? pageDefault }, { query: { enabled: wantsMap } })
+  const page = usePageMap(keys.includes('against') ? search.against : undefined, wantsMap)
   const f = all.data?.status === 200 ? all.data.data : undefined
   const g = search.map && onMap.data?.status === 200 ? onMap.data.data : f
   // opponents for the cut (the maps they met on, when a map is picked); the maps list below reads the window's own
@@ -37,14 +63,12 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
   const slices = all.data?.status === 200
   const rounds = useWeaponRounds(search.team, { window: search.window, map: search.map, opponent: search.against }, keys.includes('weapon'))
   const values = (search.map && onMap.data?.status === 200 ? onMap.data.data.values : f?.values) ?? []
-  const against = search.against ? inWindow.get(search.against) : undefined
+  const against = search.against && keys.includes('against') ? inWindow.get(search.against) : undefined
   const name = (slug?: string) => (slug ? (teams.data?.status === 200 ? teams.data.data.find((t) => t.slug === slug)?.name : undefined) ?? slug : undefined)
-  // maps played: against an opponent, the maps listed for it (null: a count the floor hides); else the window's own table
-  const played = new Map<string, number | null>(
-    against ? against.by_map.map((m) => [m.map, m.maps]) : overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.n] as const) : [],
-  )
+  // maps played in the window (against an opponent, the maps met on); the default map is the page's own, the one its requests read
+  const played = page.played
   const mapList = maps.data?.status === 200 ? maps.data.data : []
-  const map = search.map ?? (required.includes('map') ? [...played.entries()].sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0] : undefined)
+  const map = search.map ?? (required.includes('map') ? page.map : undefined)
   const defaultWindow = pageDefault ?? f?.meta?.value ?? 'all'
   const current = search.window ?? defaultWindow
   const used = scope?.window ?? current
@@ -76,7 +100,7 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
           value: m,
           label: mapTitle(m),
           note: played.get(m) ? `${played.get(m)} maps` : undefined,
-          off: played.has(m) && played.get(m) !== 0 ? undefined : against ? `No maps against ${name(search.against)} on ${mapTitle(m)} in ${windowLabel(used)}` : (overview.data?.status === 200 || search.against) ? `No maps on ${mapTitle(m)} in ${windowLabel(used)}` : undefined,
+          off: played.has(m) && played.get(m) !== 0 ? undefined : against ? `No maps against ${name(search.against)} on ${mapTitle(m)} in ${windowLabel(used)}` : played.size > 0 ? `No maps on ${mapTitle(m)} in ${windowLabel(used)}` : undefined,
         })),
       onChange: (v) => set({ map: v[0] }),
     },
