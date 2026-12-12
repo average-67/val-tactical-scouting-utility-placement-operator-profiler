@@ -11,7 +11,6 @@ import type { Choice } from './filter-panel'
 import { ApiDownBanner, ErrorNotice } from './error-screens'
 import { Intro } from './intro'
 import { LICENCE, riotNotice } from './report'
-import { PixelField, SNOW } from './pixel-field'
 import { TeamDialogProvider, useTeamDialog } from './team-picker'
 import { TeamTag } from './team-tag'
 import type { TeamOption } from './team-picker'
@@ -203,11 +202,6 @@ export function AppShell() {
     <div className="flex min-h-svh">
       <Intro name={APP.name} logo={APP.logo} onDone={() => setIntroDone(true)} />
       <FirstChoice ready={introDone} />
-      {SNOW && (
-        <div className="pointer-events-none fixed inset-0 -z-10 print:hidden">
-          <PixelField density={0.006} fade={false} />
-        </div>
-      )}
       <aside className="sticky top-0 hidden h-svh w-[248px] shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card px-4 py-5 lg:flex print:hidden">
         <Brand />
         <TeamCard />
