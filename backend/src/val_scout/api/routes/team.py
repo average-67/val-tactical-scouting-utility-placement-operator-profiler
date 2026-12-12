@@ -69,13 +69,13 @@ PLACE_ERRORS = MAP_NOT_FOUND | problem(
 )
 OPPONENT_MAP_ERRORS = MAP_NOT_FOUND | problem(
     422,
-    "invalid input; the opponent is the team or has no game in the window",
+    "invalid input; the opponent is the team, has no game in the window, or the window is Last N",
     ErrorCode.invalid_request,
     ErrorCode.invalid_opponent,
 )
 OPPONENT_PLACE_ERRORS = MAP_NOT_FOUND | problem(
     422,
-    "invalid input; no map; the opponent is the team or has no game in the window",
+    "invalid input; no map; opponent is the team, has no game in window, or window is Last N",
     ErrorCode.invalid_request,
     ErrorCode.map_required,
     ErrorCode.invalid_opponent,
@@ -84,7 +84,7 @@ OPPONENT_PLACE_ERRORS = MAP_NOT_FOUND | problem(
 
 PAIR_ERRORS = NOT_FOUND | problem(
     422,
-    "invalid input; no opponent; the opponent is the team or has no game in the window",
+    "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N",
     ErrorCode.invalid_request,
     ErrorCode.invalid_opponent,
 )

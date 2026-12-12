@@ -16,6 +16,11 @@ class ErrorCode(StrEnum):
     unauthorized = "unauthorized"
 
 
+# why a 422 `invalid_opponent` names a `reason` param
+class OpponentReason(StrEnum):
+    last_window = "last_window"
+
+
 class Unit(StrEnum):
     rounds = "rounds"
     maps = "maps"

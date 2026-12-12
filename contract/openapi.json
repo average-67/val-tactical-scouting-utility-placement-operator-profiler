@@ -3838,7 +3838,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "last_window",
+                        "team": "team-slug",
+                        "window": "last-10"
                       }
                     }
                   },
@@ -3863,7 +3865,7 @@
                 }
               }
             },
-            "description": "invalid input; no map; the opponent is the team or has no game in the window"
+            "description": "invalid input; no map; opponent is the team, has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -4033,7 +4035,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "last_window",
+                        "team": "team-slug",
+                        "window": "last-10"
                       }
                     }
                   },
@@ -4052,7 +4056,7 @@
                 }
               }
             },
-            "description": "invalid input; no opponent; the opponent is the team or has no game in the window"
+            "description": "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -4260,7 +4264,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "last_window",
+                        "team": "team-slug",
+                        "window": "last-10"
                       }
                     }
                   },
@@ -4279,7 +4285,7 @@
                 }
               }
             },
-            "description": "invalid input; the opponent is the team or has no game in the window"
+            "description": "invalid input; the opponent is the team, has no game in the window, or the window is Last N"
           },
           "429": {
             "content": {
@@ -4487,7 +4493,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "last_window",
+                        "team": "team-slug",
+                        "window": "last-10"
                       }
                     }
                   },
@@ -4512,7 +4520,7 @@
                 }
               }
             },
-            "description": "invalid input; no map; the opponent is the team or has no game in the window"
+            "description": "invalid input; no map; opponent is the team, has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -5034,7 +5042,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "last_window",
+                        "team": "team-slug",
+                        "window": "last-10"
                       }
                     }
                   },
@@ -5053,7 +5063,7 @@
                 }
               }
             },
-            "description": "invalid input; no opponent; the opponent is the team or has no game in the window"
+            "description": "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -5250,7 +5260,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "last_window",
+                        "team": "team-slug",
+                        "window": "last-10"
                       }
                     }
                   },
@@ -5275,7 +5287,7 @@
                 }
               }
             },
-            "description": "invalid input; no map; the opponent is the team or has no game in the window"
+            "description": "invalid input; no map; opponent is the team, has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -5611,7 +5623,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "last_window",
+                        "team": "team-slug",
+                        "window": "last-10"
                       }
                     }
                   },
@@ -5630,7 +5644,7 @@
                 }
               }
             },
-            "description": "invalid input; no opponent; the opponent is the team or has no game in the window"
+            "description": "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N"
           },
           "429": {
             "content": {
