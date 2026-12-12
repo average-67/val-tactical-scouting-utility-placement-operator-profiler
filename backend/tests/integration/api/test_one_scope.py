@@ -220,3 +220,35 @@ def test_a_404_names_the_cut_that_emptied_it(
     window = params["window"]
     assert got.status_code == 404
     assert got.json() == {"code": code, "params": {"team": "alpha", "window": window} | named}
+
+
+# Head to head: every team with maps in the window is listed with them, and only those pass the
+# opponent check
+@pytest.mark.parametrize("window", ["all", "2025", "cup", None])
+def test_filters_list_every_team_with_maps_in_the_window(
+    client: TestClient, window: str | None
+) -> None:
+    asked = {"window": window} if window else {}
+    body = client.get(f"{T}/filters", params=asked).json()
+    chosen = window or client.get(f"{T}/overview").json()["scope"]["window"]
+    listed = {e["team"]: e["maps"] for e in body["teams_with_maps"]}
+    assert "alpha" not in listed
+    for team in {t["slug"] for t in client.get("/api/teams").json()} - {"alpha"}:
+        theirs = client.get(f"/api/teams/{team}/filters").json()["windows"]
+        maps = next((w["games"] for w in theirs if w["value"] == chosen), 0)
+        assert listed.get(team, 0) == maps, team
+        got = client.get(f"{T}/matchup", params={"window": chosen, "opponent": team})
+        assert (got.status_code == 422) == (team not in listed), team
+    assert listed  # the fixture's teams share every window
+
+
+# the Match report without an opponent: the same pages without the counters aimed at one
+def test_the_sheet_without_an_opponent_drops_only_the_counters(client: TestClient) -> None:
+    alone = client.get(f"{T}/sheet", params={"window": "all"})
+    assert alone.status_code == 200
+    paired = client.get(f"{T}/sheet", params={"window": "all", "opponent": "beta"}).json()
+    body = alone.json()
+    assert all(m["counters"] == [] for m in body["maps"])
+    without = [m | {"counters": []} for m in paired["maps"]]
+    assert body == paired | {"maps": without}
+    assert body["scope"]["opponent"] is None

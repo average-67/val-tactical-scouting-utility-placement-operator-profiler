@@ -38,11 +38,14 @@ class SheetMap(Out):
     defaults: list[Spot] = Field(
         description="Up to 3 setups: spots with most casts before 20 s, most rounds first."
     )
-    counters: list[Counter] = Field(description="Up to 3 defense spots with our casts near them.")
+    counters: list[Counter] = Field(
+        description="Up to 3 defense spots with the opponent's casts near them; empty without "
+        "`opponent`."
+    )
 
 
 class SheetOut(Scoped):
-    """The one-page sheet on a team against one opponent, put together from stored answers."""
+    """The one-page sheet on a team, against one opponent when given, from stored answers."""
 
     maps: list[SheetMap] = Field(
         description="The predicted pool: the team's maps in the window, most played first, "

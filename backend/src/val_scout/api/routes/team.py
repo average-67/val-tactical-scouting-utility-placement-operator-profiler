@@ -10,13 +10,14 @@ from val_scout.api.deps import (
     MatchupFilters,
     OpponentMapFilters,
     OpponentPlaceFilters,
+    SheetFilters,
     VetoPairFilters,
     WeaponQuery,
     WindowFilters,
     problem,
     reply,
 )
-from val_scout.api.policy import Filters
+from val_scout.api.policy import Filters, Matchup
 from val_scout.core.errors import NotFound
 from val_scout.schemas.common import Scoped, ScopeOut
 from val_scout.schemas.counters import SuggestionsOut
@@ -39,7 +40,7 @@ from val_scout.services import sheet as sheet_service
 from val_scout.services import veto_plan as veto_plan_service
 
 if TYPE_CHECKING:
-    from val_scout.api.policy import Matchup, VetoPair
+    from val_scout.api.policy import VetoPair
     from val_scout.dao.answers import AnswerDao
     from val_scout.dao.catalog import Catalog
 
@@ -85,6 +86,14 @@ OPPONENT_PLACE_ERRORS = MAP_NOT_FOUND | problem(
 PAIR_ERRORS = NOT_FOUND | problem(
     422,
     "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N",
+    ErrorCode.invalid_request,
+    ErrorCode.invalid_opponent,
+)
+
+
+SHEET_ERRORS = NOT_FOUND | problem(
+    422,
+    "invalid input; opponent is the team, has no game in the window, or the window is Last N",
     ErrorCode.invalid_request,
     ErrorCode.invalid_opponent,
 )
@@ -136,7 +145,9 @@ def scoped(model: type[Scoped], body: object, catalog: Catalog, f: Filters | Mat
 
 
 # a stored answer that may be missing (no veto under 2 vetoed series)
-def optional(answers: AnswerDao, f: Matchup, feature: Feature, map_name: str | None) -> object:
+def optional(
+    answers: AnswerDao, f: Filters | Matchup, feature: Feature, map_name: str | None
+) -> object:
     return answers.get(feature, team=f.team, window=f.window, map=map_name)
 
 
@@ -175,10 +186,11 @@ def _veto_plan(answers: AnswerDao, f: VetoPair) -> VetoPlanOut:
     )
 
 
-def _sheet(answers: AnswerDao, f: Matchup) -> SheetOut:
-    matchup_answer = _matchup(answers, f)
+# without an opponent the sheet leaves out the counters, the one part aimed at it
+def _sheet(answers: AnswerDao, f: Filters | Matchup) -> SheetOut:
+    counters = _matchup(answers, f).counters if isinstance(f, Matchup) else []
     overview = OverviewOut.model_validate(stored(answers, Feature.overview, f))
-    return sheet_service.from_answers(partial(optional, answers, f), overview, matchup_answer)
+    return sheet_service.from_answers(partial(optional, answers, f), overview, counters)
 
 
 def router() -> APIRouter:
@@ -390,14 +402,15 @@ def _pair_routes(api: APIRouter) -> None:
     @api.get(
         "/sheet",
         response_model=SheetOut,
-        summary="Print the one-page sheet on a team against one opponent",
+        summary="Print the one-page sheet on a team",
         description="Decision: what to keep on the desk for each map of the series.\n\n"
         "Per map of the predicted pool (the team's maps in the window, most played first, "
         "without one it bans in most vetoed series): its veto shares, pistol and post-plant "
         "rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before "
         "20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, "
-        "spots and matchup answers on one page, nothing counted anew.",
-        responses=PAIR_ERRORS,
+        "spots and matchup answers on one page, nothing counted anew. Without `opponent` the "
+        "counters are left out (empty lists), the rest is the same.",
+        responses=SHEET_ERRORS,
     )
-    def sheet(f: MatchupFilters, answers: Answers, catalog: CatalogDep) -> Response:
+    def sheet(f: SheetFilters, answers: Answers, catalog: CatalogDep) -> Response:
         return scoped(SheetOut, _sheet(answers, f), catalog, f)

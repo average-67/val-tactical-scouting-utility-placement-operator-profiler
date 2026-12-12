@@ -56,6 +56,7 @@ def test_the_share_gain_is_the_team_hit_share_minus_the_baseline() -> None:
     assert found.value == pytest.approx(0.25)
     assert found.baseline == pytest.approx(0.25)
     assert found.teams == {"1", "2"}
+    assert found.counts == (10, 20, 5, 20)  # the x/n behind the gain and the baseline
 
 
 def test_the_interval_does_not_depend_on_the_order_teams_come_in() -> None:
