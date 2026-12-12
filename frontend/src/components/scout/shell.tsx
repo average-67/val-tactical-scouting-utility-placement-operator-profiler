@@ -284,20 +284,43 @@ export function PageHead({ games, children, filters, abilities, required, labels
   const { search, f, team, window } = useScouting()
   const path = useLocation({ select: (l) => l.pathname })
   const tab = TABS.find((t) => t.to === path)
+  const name = team?.name ?? search.team
+  const kpis = team ? [...(team.series.hidden || team.series.n === 0 ? [] : [{ label: 'Series won', x: team.series.x, n: team.series.n }]), { label: 'Maps won', x: team.wins, n: team.games }] : []
   return (
     <>
     <div className="relative overflow-hidden rounded-lg border border-border bg-card px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:pb-18">
       {art && <div aria-hidden className="pointer-events-none absolute inset-0 bg-cover opacity-28 print:hidden" style={{ backgroundImage: ART, backgroundPosition: 'center 22%', maskImage: FADE, WebkitMaskImage: FADE }} />}
       <Horizon />
-      <div className="relative flex flex-wrap items-end justify-between gap-4">
+      <div className="relative flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div className="min-w-0">
+          <p className="mb-2.5 font-label text-[13px] font-medium text-muted-foreground">
+            <span className="text-brand">{'{'}</span> {name}
+            {team?.league && `, ${team.league}`} <span className="text-brand">{'}'}</span>
+          </p>
           <h1 className="text-[35px] leading-[0.95] font-bold break-words lg:text-[56px]">{title ?? tab?.label}</h1>
           <p className="mt-2.5 text-muted-foreground">
-            {team?.name ?? search.team} · {windowLabel(window, f)}
+            {name} · {windowLabel(window, f)}
             {games !== undefined && ` · ${games} games`}
           </p>
         </div>
-        {children && <div className="no-print flex flex-wrap items-center gap-2">{children}</div>}
+        {(kpis.length > 0 || children) && (
+          <div className="flex flex-col items-start gap-3 lg:items-end">
+            {kpis.length > 0 && (
+              <dl className="flex rounded-md bg-raised py-3.5">
+                {kpis.map((k) => (
+                  <div key={k.label} className="flex flex-col-reverse border-l border-border px-3 first:border-0 md:px-[22px]">
+                    <dt className="mt-1.5 font-label text-[11px] font-medium text-faint">{k.label}</dt>
+                    <dd className="font-label text-[34px] leading-none font-bold tracking-[-0.02em]">
+                      {k.x}
+                      <span className="text-base font-medium text-faint">/{k.n}</span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {children && <div className="no-print flex flex-wrap items-center gap-2">{children}</div>}
+          </div>
+        )}
       </div>
     </div>
     {filters && <PageFilters keys={filters} abilities={abilities} required={required} labels={labels} games={games} />}
