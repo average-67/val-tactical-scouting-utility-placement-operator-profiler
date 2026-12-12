@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.floor import GRID_CM, MIN_CELL, MIN_GAMES
 from val_scout.core.rules import EXPORT_VERSION
-from val_scout.core.windows import OPP, split_opponent
+from val_scout.core.windows import OPP, opponent_key, split_opponent
 from val_scout.dao import app_schema
 from val_scout.dao.app_schema import ANSWER_KEY
 from val_scout.dao.build_store import write
@@ -77,7 +77,6 @@ CACHED = (
     operator_timing.stances,
     maps.counted_landmarks,
     maps.cast_cells,
-    maps.cast_totals,
     spots.map_places,
     spots.located,
 )
@@ -224,6 +223,7 @@ def _features(
 ) -> list[dict[str, object]]:
     out = _windows_of_teams(conn, groups[0], suppressed, groups[1])
     out += _assemble(conn, jobs.results())
+    _settle_spots(conn, out)
     out.append(answers.row(Feature.reference, _dump(reference.build(conn, evaluation))))
     return out
 
@@ -309,6 +309,18 @@ def _settle_windows(conn: Connection, out: list[dict[str, object]]) -> None:
         settle_cells(str(feature), tree, bodies)
         for cell, r in group.items():
             r["payload"] = _json(bodies[cell])
+
+
+# The spots' ability tables across windows and the opponents under them, settled like the
+# Operator: each slice is read in its own window "<window>><opponent>" while it is settled.
+def _settle_spots(conn: Connection, out: list[dict[str, object]]) -> None:
+    found = [r for r in out if r["feature"] == Feature.spots]
+    for r in found:
+        if r.get("opponent"):
+            r["window"] = opponent_key(str(r["window"]), str(r["opponent"]))
+    _settle_windows(conn, found)
+    for r in found:
+        r["window"] = split_opponent(str(r["window"]))[0]
 
 
 @dataclass(slots=True)

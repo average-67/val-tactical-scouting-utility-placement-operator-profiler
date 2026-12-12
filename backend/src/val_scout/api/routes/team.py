@@ -22,7 +22,7 @@ from val_scout.schemas.common import Scoped, ScopeOut
 from val_scout.schemas.counters import SuggestionsOut
 from val_scout.schemas.enums import ErrorCode, Feature, Weapon, weapon_feature
 from val_scout.schemas.habits import HabitsOut
-from val_scout.schemas.maps import UtilityLayer
+from val_scout.schemas.maps import MapLayer, UtilityLayer
 from val_scout.schemas.matchup import MatchupOut
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.operator_timing import OperatorTimingOut
@@ -32,6 +32,7 @@ from val_scout.schemas.sheet import SheetOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut, VetoPlanOut
 from val_scout.services import counters as counters_service
+from val_scout.services import maps as maps_service
 from val_scout.services import matchup as matchup_service
 from val_scout.services import operator as operator_service
 from val_scout.services import sheet as sheet_service
@@ -315,8 +316,14 @@ def router() -> APIRouter:
         responses=OPPONENT_PLACE_ERRORS,
     )
     def maps_utility(f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        found = stored(answers, Feature.maps_utility, f)
-        return scoped(UtilityLayer, found, catalog, f)
+        layer = MapLayer.model_validate(stored(answers, Feature.maps_utility, f))
+        found = answers.get(
+            Feature.spots, team=f.team, window=f.window, map=f.map, opponent=f.opponent
+        )
+        spots = SpotsOut.model_validate(found) if found else None
+        abilities = maps_service.ability_casts(layer, spots)
+        body = UtilityLayer(**dict(layer), abilities=abilities)
+        return scoped(UtilityLayer, body, catalog, f)
 
     @api.get(
         "/spots",

@@ -144,12 +144,20 @@ def _settle(relation: Relation) -> bool:
 
 
 # The same cell in a window and in the windows under it (all over seasons, a season over its
-# events): a cell is a rate found by its names in the answer, and a window that leaves it out
-# counts 0. Counts that need not add up are left out: the league's, and spots (their cell and
-# agent change with the window). `x` is subtracted too except for habits, whose rate is of the
+# events, a window over its opponents): a cell is a rate found by its names in the answer, and a
+# window that leaves it out counts 0. Counts that need not add up are left out: the league's, and
+# the spots themselves (their cell and agent change with the window); the spots answer's ability
+# table does add up. `x` is subtracted too except for habits, whose rate is of the
 # window's own top comp.
 # the features whose answer counts the same cells in every window
-WINDOWED = {Feature.players, Feature.veto, Feature.overview, Feature.habits, *OPERATOR_FEATURES}
+WINDOWED = {
+    Feature.players,
+    Feature.veto,
+    Feature.overview,
+    Feature.habits,
+    Feature.spots,
+    *OPERATOR_FEATURES,
+}
 ID_FIELDS = ("name", "agent", "map", "buy", "key", "side", "ability", "gone", "then", "action")
 
 
@@ -180,7 +188,7 @@ def across_windows(
     out = []
     for parent, kids in tree:
         for path, rate in found.get(parent, {}).items():
-            if rate["hidden"] or rate["n"] == 0:
+            if rate.get("hidden") or rate["n"] == 0:
                 continue
             parts = [found[k][path] for k in kids if path in found.get(k, {})]
             if not any(p["n"] > 0 for p in parts):

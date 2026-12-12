@@ -15,9 +15,16 @@
             "type": "integer"
           },
           "casts_total": {
-            "description": "The team's casts of it in the window on the map (against the opponent when set), as /spots counts them in `abilities[].uses`.",
-            "title": "Casts Total",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The team's casts of it in the window on the map (against the opponent when set): /spots `abilities[].uses` under the same key. Null when /spots hides it (too few to publish) or has no row for it.",
+            "title": "Casts Total"
           }
         },
         "required": [
@@ -2237,7 +2244,7 @@
         "properties": {
           "abilities": {
             "default": [],
-            "description": "Per ability cast (drawn or not), most casts first (ties by ability).",
+            "description": "Per ability cast (drawn or not), most casts first (ties by ability); composed per request from this layer and the /spots answer of the same key.",
             "items": {
               "$ref": "#/components/schemas/AbilityCasts"
             },

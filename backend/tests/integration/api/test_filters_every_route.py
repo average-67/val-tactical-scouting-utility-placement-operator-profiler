@@ -79,8 +79,9 @@ def test_a_filter_picks_the_stored_answer_of_its_value(client: TestClient, app_d
             got = request(client, path, names, window=window)
             key = {"team": "alpha", "window": window} | ({"map": "lotus"} if "map" in names else {})
             assert got.status_code == 200, (path, window)
-            # what every 200 adds to the stored answer: its scope, and the Operator's weapons
-            added = {k: got.json()[k] for k in ("scope", "weapons") if k in got.json()}
+            # what every 200 adds to the stored answer: its scope, the Operator's weapons and
+            # the utility layer's abilities
+            added = {k: got.json()[k] for k in ("scope", "weapons", "abilities") if k in got.json()}
             stored = answers.get(feature, **key)
             assert isinstance(stored, dict), (path, window)
             assert got.json() == stored | added, (path, window)

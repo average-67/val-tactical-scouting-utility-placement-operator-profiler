@@ -9,9 +9,6 @@ import duckdb
 import pytest
 
 from support.client import client_of
-from val_scout.dao.answers import AnswerDao
-from val_scout.dao.engine import connect
-from val_scout.schemas.enums import Feature
 from val_scout.schemas.maps import UtilityLayer
 
 if TYPE_CHECKING:
@@ -151,22 +148,25 @@ def test_the_spots_and_the_utility_map_share_the_opponent(client: TestClient) ->
         assert spots["scope"] == layer["scope"]
 
 
-def test_the_layer_draws_at_most_the_casts_there_are(app_db: Path) -> None:
-    engine = connect(app_db, read_only=True)
-    found = AnswerDao(engine).snapshot([Feature.maps_utility]).found.values()
-    engine.dispose()
-    assert found
-    for payload in found:
-        layer = UtilityLayer.model_validate(payload)
-        ability = layer.columns.index("ability")
-        drawn: dict[str, int] = {}
-        for r in layer.rows:
-            name = layer.names["ability"][r[ability]]
-            drawn[name] = drawn.get(name, 0) + r[-1]
-        assert {a.ability for a in layer.abilities} >= set(drawn)
-        for a in layer.abilities:
-            assert 0 <= a.casts_drawn <= a.casts_total
-            assert a.casts_drawn == drawn.get(a.ability, 0)
+@pytest.mark.parametrize("window", ["all", "2025"])
+@pytest.mark.parametrize("opponent", [None, "beta"])
+def test_the_layer_draws_at_most_the_casts_there_are(
+    client: TestClient, window: str, opponent: str | None
+) -> None:
+    params = {"window": window} | MAPPED | ({"opponent": opponent} if opponent else {})
+    got = client.get(f"{T}/maps/utility", params=params)
+    assert got.status_code == 200
+    layer = UtilityLayer.model_validate(got.json())
+    ability = layer.columns.index("ability")
+    drawn: dict[str, int] = {}
+    for r in layer.rows:
+        name = layer.names["ability"][r[ability]]
+        drawn[name] = drawn.get(name, 0) + r[-1]
+    assert layer.abilities
+    assert {a.ability for a in layer.abilities} >= set(drawn)
+    for a in layer.abilities:
+        assert a.casts_drawn == drawn.get(a.ability, 0)
+        assert a.casts_total is None or a.casts_drawn <= a.casts_total
 
 
 # a copy with the Odin on Lotus left out and the spots against beta floored

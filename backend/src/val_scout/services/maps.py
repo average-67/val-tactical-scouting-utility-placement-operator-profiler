@@ -30,12 +30,13 @@ from val_scout.schemas.maps import (
     LabelEntry,
     MapLayer,
     OutlineOut,
-    UtilityLayer,
 )
 from val_scout.services import rows
 
 if TYPE_CHECKING:
     from sqlalchemy import ColumnElement, Connection, FromClause, Select
+
+    from val_scout.schemas.spots import SpotsOut
 
 
 SIDES = ["attacker", "defender"]
@@ -258,31 +259,23 @@ def layer(map_name: str, found: list[tuple], extra: str | None = None) -> MapLay
     )
 
 
-# every cast of each ability, drawn or not: the same count as the spots table's `uses`
-@cache
-def cast_totals(conn: Connection) -> dict[tuple[str, str, str], Counter[str]]:
-    k, c = rows.kept(conn), casts.c
-    query = (
-        select(k.c.team_id, k.c.window, k.c.map, c.ability, func.count())
-        .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
-        .where(c.ability.is_not(None))
-        .group_by(k.c.team_id, k.c.window, k.c.map, c.ability)
-    )
-    out: dict[tuple[str, str, str], Counter[str]] = defaultdict(Counter)
-    for team, window, m, ability, n in conn.execute(query):
-        out[team, window, m][ability] = n
-    return out
+def build(conn: Connection, team: str, window: str, map_name: str) -> MapLayer:
+    return layer(map_name, cast_cells(conn).get((team, window, map_name), []), "ability")
 
 
-def build(conn: Connection, team: str, window: str, map_name: str) -> UtilityLayer:
-    found = cast_cells(conn).get((team, window, map_name), [])
+# Per ability, the casts the layer draws beside every cast of it: the spots answer's `uses` under
+# the same key, composed at request time so no new count is stored. A hidden `uses` hides the total.
+def ability_casts(found: MapLayer, spots: SpotsOut | None) -> list[AbilityCasts]:
     drawn: Counter[str] = Counter()
-    for _, _, ability, n in found:
-        drawn[ability] += n
-    totals = cast_totals(conn).get((team, window, map_name), Counter())
-    abilities_cast = [
-        AbilityCasts(ability=a, casts_total=n, casts_drawn=drawn[a])
-        for a, n in sorted(totals.items(), key=lambda kv: (-kv[1], kv[0]))
+    at = found.columns.index("ability")
+    for r in found.rows:
+        drawn[found.names["ability"][r[at]]] += r[-1]
+    total: dict[str, int | None] = {}
+    for a in spots.abilities if spots else []:
+        before = total.get(a.ability, 0)
+        total[a.ability] = None if before is None or a.uses.hidden else before + a.uses.x
+    out = [
+        AbilityCasts(ability=a, casts_total=total.get(a), casts_drawn=drawn[a])
+        for a in {*total, *drawn}
     ]
-    base = layer(map_name, found, "ability")
-    return UtilityLayer(**dict(base), abilities=abilities_cast)
+    return sorted(out, key=lambda a: (-(a.casts_total or a.casts_drawn), a.ability))
