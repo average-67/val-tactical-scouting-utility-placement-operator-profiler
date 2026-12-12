@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react'
 
 const CELL = 4
-const GAP = 1.1
-const LINE = 0.06
+const GAP = 0.7
+const THICK = 0.038
+const INK = 0.06
 const FPS = 30
 const DRIFT = 0.00022
-const LIT = { star: 17, reach: 289, line: 0.45, fill: 0.25, fade: 600, step: 16 }
+const LIT = { reach: 130, wobble: [0.18, 0.1], line: 0.45, fill: 0.25, fade: 600, step: 12 }
 
 const rgb = (ctx: CanvasRenderingContext2D, colour: string) => {
   ctx.fillStyle = colour
@@ -67,15 +68,21 @@ export function PixelMap() {
     const level = (x: number, y: number, i: number) => (cols[x] + rows[y] + fixed[i] + 0.8 * Math.sin(dist[i] - t * 0.5)) * GAP
 
     const stamp = (cx: number, cy: number) => {
-      const r = LIT.reach
+      const r = LIT.reach * (1 + LIT.wobble[0] + LIT.wobble[1])
+      const phase = performance.now() / 900
       const x0 = Math.max(0, Math.floor((cx - r) / CELL))
       const x1 = Math.min(w - 1, Math.ceil((cx + r) / CELL))
       const y0 = Math.max(0, Math.floor((cy - r) / CELL))
       const y1 = Math.min(h - 1, Math.ceil((cy + r) / CELL))
       for (let y = y0; y <= y1; y++) {
-        const dy = Math.sqrt(Math.abs(y * CELL - cy))
+        const dy = y * CELL - cy
         for (let x = x0; x <= x1; x++) {
-          const v = 1 - (Math.sqrt(Math.abs(x * CELL - cx)) + dy) / LIT.star
+          const dx = x * CELL - cx
+          const d = Math.sqrt(dx * dx + dy * dy)
+          if (d >= r) continue
+          const a = Math.atan2(dy, dx)
+          const edge = LIT.reach * (1 + LIT.wobble[0] * Math.sin(3 * a + phase) + LIT.wobble[1] * Math.sin(5 * a - phase * 1.3))
+          const v = 1 - d / edge
           const i = y * w + x
           if (v > heat[i]) heat[i] = v
         }
@@ -105,7 +112,7 @@ export function PixelMap() {
           const o = i * 4
           const v = level(x, y, i)
           const near = heat[i]
-          if (v - Math.floor(v) < LINE) put(o, near > 0.05 ? red : ink, LINE + near * LIT.line)
+          if (v - Math.floor(v) < THICK) put(o, near > 0.05 ? red : ink, INK + near * LIT.line)
           else if (near > 0 && Math.floor(v) % 2 === 0 && (x + y) % 2 === 0) put(o, red, near * LIT.fill)
           else data[o + 3] = 0
           if (near > 0) heat[i] = Math.max(0, near - cool)
