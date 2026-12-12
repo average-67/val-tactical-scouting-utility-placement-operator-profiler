@@ -133,3 +133,23 @@ def test_filters_list_the_opponents_with_a_slice_in_the_window(app_db: Path) -> 
     assert client.get("/api/teams/alpha/filters").json()["opponents"] == ["beta"]
     refused = client.get("/api/teams/alpha/filters", params={"window": "nope"})
     assert (refused.status_code, refused.json()["code"]) == (404, "window_not_found")
+
+
+def test_every_alias_answers_as_its_window_and_no_unavailable_key_does(app_db: Path) -> None:
+    client = client_of(app_db)
+    for team in ("alpha", "beta"):
+        body = client.get(f"/api/teams/{team}/filters").json()
+        listed = {w["value"] for w in body["windows"]}
+        for w in body["windows"]:
+            for alias in w["also"]:
+                got = client.get(f"/api/teams/{team}/overview", params={"window": alias})
+                want = client.get(f"/api/teams/{team}/overview", params={"window": w["value"]})
+                assert got.status_code == want.status_code, alias
+                # the same maps; a cell the remainder rule hides can differ between equal windows
+                keys = ("maps_played", "rounds")
+                assert [got.json().get(k) for k in keys] == [want.json().get(k) for k in keys]
+        for u in body["unavailable"]:
+            assert u["value"] not in listed
+            assert u["value"] not in {a for w in body["windows"] for a in w["also"]}
+            refused = client.get(f"/api/teams/{team}/overview", params={"window": u["value"]})
+            assert refused.status_code == 404
