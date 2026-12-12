@@ -2,10 +2,10 @@ import type { Rgb, Scene, SceneContext } from '../scene'
 
 const CELL = 8
 const GAP = 0.55
-const INK = 0.05
+export const INK = 0.05
 const DRIFT = 0.0006
 const RISE = { area: 350000, size: [120, 260], height: [3, 5], life: [7000, 9000] }
-const LIT = { reach: 180, wobble: [0.04, 0.02], line: 0.45, fill: 0.16, back: 0.002, fade: 200, step: 12, round: 4, min: 0.2, grow: 1500, oval: [0.6, 1], coast: 0.25, home: 0.15, slip: 0.5, settle: 30, glide: 300, lead: 0.06, slow: 0.5, fast: 700, shrink: 800 }
+export const LIT = { reach: 180, wobble: [0.04, 0.02], line: 0.45, fill: 0.16, back: 0.002, fade: 200, step: 12, round: 4, min: 0.2, grow: 1500, oval: [0.6, 1], coast: 0.25, home: 0.15, slip: 0.5, settle: 30, glide: 300, lead: 0.06, slow: 0.5, fast: 700, shrink: 800 }
 
 type Rise = { x0: number; y0: number; kw: number; kh: number; k: Float32Array; born: number; life: number; height: number }
 
