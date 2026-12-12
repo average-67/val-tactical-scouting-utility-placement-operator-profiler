@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronsUpDown } from 'lucide-react'
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { useFilterValues, useHealth } from '@/api/generated'
 import type { ScopeOut } from '@/api/generated'
 import { mapTitle } from '@/lib/format'
@@ -21,6 +21,7 @@ import { ok } from '@/lib/api'
 import { useTeamList } from './use-teams'
 import { FEATURED, NAV, TABS, UNSCOUTED } from '@/lib/nav'
 import { saveTeam } from '@/lib/saved-team'
+import { Horizon } from './horizon'
 
 const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT and its images (Public Content Catalog) belong to Riot Games.' }
 
@@ -190,39 +191,6 @@ export function AppShell() {
     </div>
     </TeamDialogProvider>
   )
-}
-
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-
-function Horizon() {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const cv = ref.current
-    const ctx = cv?.getContext('2d')
-    if (!cv || !ctx) return
-    const draw = () => {
-      const w = (cv.width = Math.ceil(cv.clientWidth / 3))
-      const h = (cv.height = Math.round(cv.clientHeight / 3))
-      ctx.fillStyle = getComputedStyle(cv).getPropertyValue('--brand').trim()
-      for (let y = 0; y < h; y++) {
-        const r = y / h
-        ctx.globalAlpha = 0.18 + 0.5 * r
-        for (let x = 0; x < w; x++) {
-          const k = r ** 1.3 * (0.62 + 0.38 * Math.sin(1.33 - x * 0.045 + r * 2)) * (0.8 + 0.2 * Math.sin(0.87 + x * 0.011))
-          if (BAYER[(y % 4) * 4 + (x % 4)] / 16 < k) ctx.fillRect(x, y, 1, 1)
-        }
-      }
-    }
-    const size = new ResizeObserver(draw)
-    size.observe(cv)
-    const theme = new MutationObserver(draw)
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => {
-      size.disconnect()
-      theme.disconnect()
-    }
-  }, [])
-  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full [image-rendering:pixelated] lg:h-18" />
 }
 
 const ART = 'url(/val/splash-ascent.webp)'
