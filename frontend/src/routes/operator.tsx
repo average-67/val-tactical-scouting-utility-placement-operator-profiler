@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useOperator, useOperatorTiming, usePlayers } from '@/api/generated'
+import { useOperator, useOperatorTiming } from '@/api/generated'
 import type { OperatorOut, Weapon } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { BarList, Block, KpiStrip, Note, SideDot, useTop, Verdict, WeaponImage } from '@/components/scout/dash'
@@ -82,15 +82,14 @@ function NoWeapon({ o, team, window, map, weapon, opponent }: { o: OperatorOut; 
 function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut; team: string; window?: string; map?: string; side?: 'attacker' | 'defender'; weapon: Weapon; opponent?: string }) {
   const gun = title(weapon)
   const navigate = useNavigate()
-  const players = usePlayers(team, { window, map })
-  const holder = players.data?.status === 200 ? players.data.data.players.find((p) => p.name === o.main_holder) : undefined
-  const holderAgent = holder?.agents[0]
+  // the agent the weapon was held on most: from the same answer and cut as the rest of the page
+  const holderAgent = (o.by_agent ?? []).filter((a) => !a.held.hidden && a.held.n > 0).sort((a, b) => b.held.x - a.held.x)[0]
   const byMap = [...o.by_map].sort((a, b) => b.hold.x - a.hold.x)
   const shownMap = map ?? byMap[0]?.map
   const lines: Line[] = []
   if (o.main_holder && o.hold.attacker.x + o.hold.defender.x > 0)
     lines.push({
-      lead: `${o.main_holder} holds the ${gun}.`,
+      lead: `${o.main_holder} is their main ${gun} holder.`,
       rest: (
         <>
           On defence <RateText rate={o.hold.defender} />, on attack <RateText rate={o.hold.attacker} />.
@@ -120,6 +119,13 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
   const maps = useTop(byMap, 10)
   const buys = (Object.keys(BUY) as (keyof typeof BUY)[]).flatMap((b) => (o.by_buy[b] ? [{ key: b, label: BUY[b], rate: o.by_buy[b]! }] : []))
   const hl = side === 'attacker' ? 'a' : side === 'defender' ? 'd' : undefined
+  // tiles the floor hides fold into one quiet line instead of a tile that says nothing
+  const kpis = [
+    { label: `Rounds won with the ${gun}`, rate: o.won_with, league: o.won_without, against: 'rounds without' },
+    { label: 'Opening duels won by the holder', rate: o.opening_duels, league: o.league_opening_duels },
+    { label: 'Maps where it changed hands', rate: o.changes_hands },
+    { label: 'Rounds with a mid-round pickup', rate: o.pickups, note: o.pickups_precise.hidden ? undefined : `${o.pickups_precise.x}/${o.pickups_precise.n} ${o.pickups_precise.unit} with a known pickup spot` },
+  ]
   return (
     <>
               <Verdict
@@ -139,9 +145,8 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
               <div className="min-w-0">
                 <div className="text-section font-semibold">{o.main_holder ?? 'Nobody'}</div>
                 {holderAgent && (
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <AgentIcon name={title(holderAgent.agent)} size={20} /> most played {title(holderAgent.agent)}, all maps <RateText rate={holderAgent.maps} compact />
-                    <span className="xn">maps</span>
+                  <div className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
+                    <AgentIcon name={title(holderAgent.agent)} size={20} /> {gun} rounds on {title(holderAgent.agent)}: <RateText rate={holderAgent.held} />
                   </div>
                 )}
               </div>
@@ -172,11 +177,13 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
         </div>
       </div>
       <KpiStrip>
-        <Kpi label={`Rounds won with the ${gun}`} rate={o.won_with} league={o.won_without} against="rounds without" />
-        <Kpi label="Opening duels won by the holder" rate={o.opening_duels} league={o.league_opening_duels} />
-        <Kpi label="Maps where it changed hands" rate={o.changes_hands} />
-        <Kpi label="Rounds with a mid-round pickup" rate={o.pickups} note={`${o.pickups_precise.x}/${o.pickups_precise.n} ${o.pickups_precise.unit} with a known pickup spot`} />
+        {kpis.filter((k) => !k.rate.hidden).map((k) => <Kpi key={k.label} {...k} />)}
       </KpiStrip>
+      {kpis.some((k) => k.rate.hidden) && (
+        <p className="mt-2 text-label text-faint">
+          Too few rounds to publish: {kpis.filter((k) => k.rate.hidden).map((k) => k.label.toLowerCase()).join(', ')}.
+        </p>
+      )}
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
         <Block title={`Does the ${gun} pay off?`} sub="Share of rounds won; the tick marks the comparison (rounds without it, or the league)">
           <BarList
@@ -184,7 +191,7 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
               { key: 'with', label: 'Won with it', rate: o.won_with, ref: o.won_without },
               { key: 'without', label: 'Won without it', rate: o.won_without },
               { key: 'duel', label: 'Opening duels won', rate: o.opening_duels, ref: o.league_opening_duels },
-              { key: 'pick', label: 'Pickups with a known spot', rate: o.pickups_precise },
+              { key: 'pick', label: 'Known pickup spot', rate: o.pickups_precise },
             ]}
             refName="comparison"
           />

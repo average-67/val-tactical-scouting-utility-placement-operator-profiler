@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils'
 /** compact: for dense grids where the unit is in the header; the empty states shrink to a dash with a tooltip. */
 export function RateText({ rate, className, compact }: { rate: Rate; className?: string; compact?: boolean }) {
   if (rate.hidden || rate.n === 0) {
-    const text = rate.hidden ? 'hidden: too few games to publish' : 'none in this window'
+    // the unit of the count itself (rounds, maps, casts), so the reason matches the number it stands in for
+    const text = rate.hidden ? `too few ${rate.unit} to publish` : 'none in this window'
     return (
       <span className={cn('text-label text-faint', className)} title={text}>
         {compact ? '—' : text}
