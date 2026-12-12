@@ -13,7 +13,7 @@ export function KpiStrip({ children }: { children: ReactNode }) {
 }
 
 /** Dashboard tile: label, the big value with its x/n, and an optional line against the league. */
-export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }: { label: string; rate: Rate; league?: Rate; leaguePct?: number; note?: ReactNode; against?: string }) {
+export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }: { label: ReactNode; rate: Rate; league?: Rate; leaguePct?: number; note?: ReactNode; against?: string }) {
   const lg = leaguePct ?? (league && solid(league) ? percent(league) : undefined)
   const delta = lg !== undefined && solid(rate) ? percent(rate) - Math.round(lg) : undefined
   const empty = rate.hidden || rate.n === 0

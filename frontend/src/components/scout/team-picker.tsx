@@ -67,7 +67,7 @@ export function TeamGrid({ teams, current, onPick, autoFocus }: { teams: TeamOpt
           )
         })}
       </div>
-      {shown.length === 0 && <p className="mt-3 text-muted-foreground">No team matches “{q}”.</p>}
+      {shown.length === 0 && teams.length > 0 && <p className="mt-3 text-muted-foreground">No team matches “{q}”.</p>}
       {pages > 1 && (
         <nav aria-label="Team pages" className="mt-3 flex items-center justify-end gap-2 text-label text-muted-foreground">
           <span aria-live="polite">
