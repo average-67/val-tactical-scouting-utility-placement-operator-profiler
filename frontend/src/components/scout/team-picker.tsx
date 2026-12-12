@@ -330,11 +330,10 @@ export function NeedOpponent({ what, title = YOURS, off, missing }: { what: stri
       </div>
       {missing && (
         <p className="mt-4 text-muted-foreground">
-          Not in the list?{' '}
+          {missing}{' '}
           <button type="button" onClick={() => rememberMyTeam(NOT_IN_DATA)} className="font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
             My team is not in the data
-          </button>{' '}
-          {missing}
+          </button>
         </p>
       )}
     </section>

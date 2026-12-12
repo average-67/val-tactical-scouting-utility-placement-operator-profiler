@@ -28,7 +28,7 @@ function Brief() {
   const filters = useFilterValues(team)
   const fd = filters.data?.status === 200 ? filters.data.data : undefined
   // shortcut: /sheet needs an opponent; with the coach's team not in the data a team they met stands in and the casts aimed at it are left out. Upgrade: an optional opponent on /sheet.
-  const stand = missing ? fd?.opponent_maps?.[0]?.team : undefined
+  const stand = missing && !window?.startsWith('last-') ? fd?.opponent_maps?.[0]?.team : undefined
   const against = opponent ?? stand
   const q = useSheet(team, { opponent: against ?? '', window }, { query: { enabled: !!against } as never })
   const s = q.data?.status === 200 ? q.data.data : undefined
@@ -42,8 +42,9 @@ function Brief() {
         <OpponentSelect />
         {against && <ReportActions ready={!!s} />}
       </PageHead>
+      {missing && window?.startsWith('last-') && <p className="mt-3 text-muted-foreground">Without your team the report needs a season, event or patch range: Last N maps cannot be read alone here.</p>}
       {missing && <NotInData what="this report leaves out where your casts meet theirs." />}
-      {!against && !missing && <NeedOpponent off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} missing="We then leave out where your casts meet theirs." what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print." />}
+      {!against && !missing && <NeedOpponent off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} missing="If your team is not in the list, the report still works and leaves out where your casts meet theirs." what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print." />}
       {against && <Status pending={q.isPending} res={q.data} />}
       {s && s.maps.length === 0 && <p className="mt-10 text-muted-foreground">No map in the predicted pool.</p>}
       {s && s.maps.length > 0 && against && <Sheet maps={opponent ? s.maps : s.maps.map((m) => ({ ...m, counters: [] }))} meta={opponent ? meta : { ...meta, opponent: 'your team' }} team={team} opponent={opponent ?? NOT_IN_DATA} window={window} />}

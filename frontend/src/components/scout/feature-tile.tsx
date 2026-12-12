@@ -35,7 +35,7 @@ export function FeatureTile({ to, name, line, lead, empty, children }: { to: Com
     empty
       ? {
           title: name,
-          reason: wide ? 'Too few games for this team to show anything yet.' : 'Nothing to show in this window.',
+          reason: wide ? 'No answer for this team here yet: too few games, or the page could not load.' : 'No answer in this window: too few games, or the page could not load.',
           fix: wide ? undefined : { label: 'Try all games', run: () => navigate({ to: '.', search: { ...search, window: undefined } as never }) },
         }
       : undefined,

@@ -95,7 +95,7 @@ export function useChooseTeam() {
   const { search } = useScouting()
   const navigate = useNavigate()
   const { ask } = useTeamDialog()
-  return () => ask({ title: 'Who are you preparing for?', hint: 'Every page then scouts this team.', current: search.team, onPick: (team) => navigate({ to: '.', search: { ...search, team, window: undefined } }) })
+  return () => ask({ title: 'Who are you preparing for?', hint: 'Every page then scouts this team.', current: search.team, onPick: (team) => navigate({ to: '.', search: { ...search, team, window: undefined, opponent: search.opponent === team ? undefined : search.opponent } }) })
 }
 
 const SEEN = 'team-dialog-seen'

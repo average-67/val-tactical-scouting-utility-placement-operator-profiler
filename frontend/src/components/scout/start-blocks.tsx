@@ -1,5 +1,5 @@
 import { Link, useSearch } from '@tanstack/react-router'
-import { type ComponentProps, createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react'
+import { type ComponentProps, createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { Rate } from '@/api/generated'
 import { RateText } from './rate'
 
@@ -13,7 +13,12 @@ export type Sure = { key: string; visual: ReactNode; sentence: ReactNode; rate: 
 /** "What we're sure of": up to three cards, never padded; none at all when nothing qualifies. */
 export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean }) {
   const search = useSearch({ from: '__root__' })
-  if (pending) return <div aria-label="Loading" className="mt-6 h-36 animate-pulse rounded-lg bg-accent-tint" />
+  if (pending)
+    return (
+      <div role="status" aria-label="Loading" className="mt-6 h-36 animate-pulse rounded-lg bg-accent-tint">
+        <span className="sr-only">Loading what we're sure of</span>
+      </div>
+    )
   if (cards.length === 0) return null
   return (
     <section aria-labelledby="sure-h" className="mt-6">
@@ -57,7 +62,7 @@ export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) 
       <ul className="mt-3 grid gap-x-8 gap-y-2 md:grid-cols-2">
         {items.map((i) => (
           <li key={i.key} className="flex flex-wrap items-baseline gap-x-2">
-            <span className="min-w-0 flex-1">{i.label}</span>
+            <span className="w-full min-w-0 sm:w-auto sm:flex-1">{i.label}</span>
             {i.ours}
             {i.league && <span className="text-label text-muted-foreground">league {i.league}</span>}
           </li>
@@ -75,8 +80,11 @@ const Gaps = createContext<(key: string, gap?: Gap) => void>(() => {})
 export function useGap(key: string, gap?: Gap) {
   const report = useContext(Gaps)
   const reason = gap ? `${gap.title}|${gap.reason}|${gap.fix?.label ?? ''}` : ''
+  // the fix runs the latest callback, so a click never brings back filters changed since the gap was listed
+  const latest = useRef(gap)
+  latest.current = gap
   useEffect(() => {
-    report(key, gap)
+    report(key, gap && { ...gap, fix: gap.fix && { label: gap.fix.label, run: () => latest.current?.fix?.run() } })
     return () => report(key)
   }, [key, reason]) // eslint-disable-line react-hooks/exhaustive-deps
 }

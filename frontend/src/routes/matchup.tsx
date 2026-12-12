@@ -35,7 +35,7 @@ function Matchup() {
       </PageHead>
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       {missing && <NotInData what="there is nothing to set side by side here. The match report still works without it." />}
-      {!opponent && !missing && <NeedOpponent off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} missing="Head to head then has nothing to compare; the match report still works." what="Head to head puts their repeated spots next to your team's on one map, so you see where you meet." />}
+      {!opponent && !missing && <NeedOpponent off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} missing="If your team is not in the list, head to head has nothing to compare, but the match report still works." what="Head to head puts their repeated spots next to your team's on one map, so you see where you meet." />}
       {opponent && <Status pending={q.isPending} res={q.data} />}
       {m && <Body m={m} team={team} opponent={opponent!} />}
     </>
