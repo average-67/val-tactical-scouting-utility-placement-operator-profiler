@@ -1,11 +1,13 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useHabits } from '@/api/generated'
 import type { Habit, HabitKey, HabitsOut } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { BarList, Block, Grid2, KpiStrip, Note, RoleIcon, SideDot, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
+import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/shell'
+import { mapTitle } from '@/lib/format'
 import { Kpi } from '@/components/scout/viz'
 import { LABEL, SHORT } from '@/lib/habits'
 import { solid } from '@/lib/rate'
@@ -43,11 +45,20 @@ function Habits() {
   const { team, window, map } = Route.useSearch()
   const q = useHabits(team, { window, map })
   const h = q.data?.status === 200 ? q.data.data : undefined
+  const navigate = useNavigate()
+  const empty = h && h.habits.every((x) => x.rate.n === 0 || x.rate.hidden)
   return (
     <>
       <PageHead scope={scopeOf(q.data)} filters={['map']} />
       <Status pending={q.isPending} res={q.data} />
-      {h && <Body h={h} />}
+      {empty && (
+        <EmptyState
+          what={`No habit to show${map ? ` on ${mapTitle(map)}` : ''}`}
+          why="Every habit here has no rounds, or too few to publish."
+          remove={map ? [{ label: `Remove Map: ${mapTitle(map)}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, map: undefined }) }) }] : undefined}
+        />
+      )}
+      {h && !empty && <Body h={h} />}
     </>
   )
 }

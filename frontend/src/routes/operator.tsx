@@ -151,12 +151,13 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
               <BarList
                 hl={hl}
                 refName="none"
+                onPick={(k) => navigate({ to: '.', search: (x) => ({ ...x, side: x.side === (k === 'a' ? 'attacker' : 'defender') ? undefined : k === 'a' ? 'attacker' : 'defender' }) })}
                 items={[
                   { key: 'a', label: 'Attack', icon: <SideDot side="attacker" />, rate: o.hold.attacker },
                   { key: 'd', label: 'Defence', icon: <SideDot side="defender" />, rate: o.hold.defender },
-                  ...buys,
                 ]}
               />
+              {buys.length > 0 && <BarList refName="none" items={buys} />}
             </div>
             {!!o.by_agent?.length && (
               <div className="mt-5 border-t border-border pt-4">

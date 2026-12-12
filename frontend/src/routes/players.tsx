@@ -1,5 +1,5 @@
 import { PlayerFlag } from '@/components/scout/player-flag'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { usePlayers } from '@/api/generated'
 import type { Rate, PlayersOut } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
@@ -16,6 +16,14 @@ import type { Role } from '@/lib/val-assets'
 export const Route = createFileRoute('/players')({ component: Players })
 
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
+const pick = 'cursor-pointer rounded-sm text-left hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-ring'
+
+/** Adds a value to a comma list in the URL, or takes it out when it is there. */
+const toggle = (list: string | undefined, v: string) => {
+  const now = csv(list)
+  const next = now.includes(v) ? now.filter((x) => x !== v) : [...now, v]
+  return next.join(',') || undefined
+}
 
 function Players() {
   const { team, window, map, player: playerParam, agent: agentParam } = Route.useSearch()
@@ -35,6 +43,8 @@ function Players() {
 }
 
 function Body({ p }: { p: PlayersOut }) {
+  const navigate = useNavigate()
+  const by = (key: 'player' | 'agent', v: string) => navigate({ to: '.', search: (x) => ({ ...x, [key]: toggle(x[key], v) }) })
   const leans = p.players
     .flatMap((pl) => {
       const top = pl.agents[0]
@@ -129,15 +139,22 @@ function Body({ p }: { p: PlayersOut }) {
           <tbody>
             {rows.rows.map((pl) => (
               <tr key={pl.name} className="row-live border-b border-border align-top">
-                <td className="py-2 font-medium"><PlayerFlag handle={pl.name} />{pl.name}</td>
+                <td className="py-2 font-medium">
+                  <button type="button" aria-label={`Filter by ${pl.name}`} onClick={() => by('player', pl.name)} className={pick}>
+                    <PlayerFlag handle={pl.name} />
+                    {pl.name}
+                  </button>
+                </td>
                 <td className="py-2 text-right"><RateText rate={pl.maps} compact /><span className="xn"> maps</span></td>
                 <td className="py-2 pl-6">
                   <ul className="space-y-1.5">
                     {pl.agents.map((a) => (
                       <li key={a.agent} className="flex items-center gap-2.5">
-                        <AgentIcon name={title(a.agent)} size={22} />
-                        <RoleIcon agent={a.agent} size={14} />
-                        <span className="w-24 truncate">{title(a.agent)}</span>
+                        <button type="button" aria-label={`Filter by ${title(a.agent)}`} onClick={() => by('agent', a.agent)} className={`flex items-center gap-2.5 ${pick}`}>
+                          <AgentIcon name={title(a.agent)} size={22} />
+                          <RoleIcon agent={a.agent} size={14} />
+                          <span className="w-24 truncate">{title(a.agent)}</span>
+                        </button>
                         <RateText rate={a.maps} />
                       </li>
                     ))}
