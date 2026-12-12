@@ -112,7 +112,7 @@ function FirstChoice({ ready }: { ready: boolean }) {
       return
     }
     choose()
-  }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, path]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
 

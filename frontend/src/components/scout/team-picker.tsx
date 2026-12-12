@@ -178,7 +178,15 @@ export function NeedOpponent({ what, title = 'Who do you play next?' }: { what: 
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const { teams, ask } = useTeamDialog()
-  const set = (opponent: string) => navigate({ to: '.', search: { ...search, opponent } })
+  const set = (opponent: string) => {
+    navigate({ to: '.', search: { ...search, opponent } })
+    // this panel disappears with the pick; keep keyboard focus on the page instead of dropping it
+    const main = document.querySelector<HTMLElement>('main')
+    if (main) {
+      main.tabIndex = -1
+      main.focus({ preventScroll: true })
+    }
+  }
   const mine = teams.find((t) => t.slug === search.team)
   const near = teams.filter((t) => t.slug !== search.team && mine && t.group === mine.group).slice(0, 4)
   return (
