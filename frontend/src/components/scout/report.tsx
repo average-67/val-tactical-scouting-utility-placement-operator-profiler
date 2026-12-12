@@ -29,10 +29,10 @@ export function useReportMeta(team: string, opponent: string | undefined, window
 export type Meta = ReturnType<typeof useReportMeta>
 
 /** Screen-only controls: print or save as PDF from the browser; the page printed is the page on screen. */
-export function ReportActions() {
+export function ReportActions({ ready = true }: { ready?: boolean }) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
-      <button type="button" onClick={() => globalThis.print()} className="rounded-md bg-primary px-3 py-1 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring">
+      <button type="button" disabled={!ready} onClick={() => globalThis.print()} className="rounded-md disabled:opacity-50 bg-primary px-3 py-1 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring">
         Print / Save as PDF
       </button>
       <SheetThemePicker />
@@ -141,7 +141,7 @@ export function Tile({ k, icon, label, name, sub, rate }: { k: string; icon: Rea
       {sub && <span className="rp-note">{sub}</span>}
       {rate && (
         <span className="rp-val">
-          <RateText rate={rate} compact={rate.hidden || rate.n === 0} />
+          <RateText rate={rate} />
         </span>
       )}
     </Kept>

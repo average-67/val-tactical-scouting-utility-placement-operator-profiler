@@ -30,7 +30,7 @@ function Brief() {
     <>
       <PageHead>
         <OpponentSelect label="Our team" />
-        {opponent && <ReportActions />}
+        {opponent && <ReportActions ready={!!s} />}
       </PageHead>
       {!opponent && <p className="mt-10 text-muted-foreground">Choose our team to build the match report for each map of the series.</p>}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? (q.data.data as { code: string }).code : undefined} />}
@@ -202,7 +202,7 @@ function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: strin
         </ul>
       </div>
       <div className="rp-op">
-        <div className="rp-mini">
+        <div className="rp-mini" role="img" aria-label={`${mapTitle(m.map)} minimap: ${m.defaults.length} setup spots${spot ? ", Operator spot ringed" : ""}`}>
           <MapImage map={m.map} kind="map" width={98} height={98} />
           {m.defaults.map((d) => (
             <span key={`${d.cell}${d.ability}${d.side}`} className="rp-dot" style={{ left: `${(((d.cell % GRID) + 0.5) / GRID) * 100}%`, top: `${((Math.floor(d.cell / GRID) + 0.5) / GRID) * 100}%`, background: d.side === 'attacker' ? 'var(--side-1)' : 'var(--side-2)' }} />
