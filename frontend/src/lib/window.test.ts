@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { windowLabel } from './window'
+import { rangeKey, splitWindow, windowLabel } from './window'
 
 describe('windowLabel', () => {
   it('keeps existing labels', () => {
@@ -17,5 +17,22 @@ describe('windowLabel', () => {
 
   it('labels recent-map windows', () => {
     expect(windowLabel('last-10')).toBe('Last 10 maps')
+  })
+})
+
+describe('splitWindow', () => {
+  it('splits a scope and its patch range', () => {
+    expect(splitWindow('2026~patches-16.2-16.4')).toEqual({ scope: '2026', from: '16.2', to: '16.4' })
+    expect(splitWindow('patches-16.17-16.17')).toEqual({ scope: 'all', from: '16.17', to: '16.17' })
+    expect(splitWindow('2026')).toEqual({ scope: '2026', from: undefined, to: undefined })
+  })
+
+  it('round-trips through rangeKey', () => {
+    expect(rangeKey('all', '10.05', '11.00')).toBe('patches-10.05-11.00')
+    expect(rangeKey('vct-americas-stage-2-2025', '11.00', '11.00')).toBe('vct-americas-stage-2-2025~patches-11.00-11.00')
+    for (const key of ['2026~patches-16.2-16.4', 'patches-16.17-16.17']) {
+      const { scope, from, to } = splitWindow(key)
+      expect(rangeKey(scope, from!, to!)).toBe(key)
+    }
   })
 })

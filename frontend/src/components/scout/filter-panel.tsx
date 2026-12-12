@@ -3,6 +3,7 @@ import { Popover } from 'radix-ui'
 import { createContext, type KeyboardEvent, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useMedia } from '@/lib/use-media'
+import { rangeKey, splitWindow } from '@/lib/window'
 
 /** One option. `off` is the reason it cannot be picked now; it is shown, never hidden. */
 export type Choice = { value: string; label: string; count?: number; /** A sample with its unit, e.g. "8 games": shown instead of a bare count. */ note?: string; icon?: ReactNode; off?: string }
@@ -204,14 +205,6 @@ function Control({ f }: { f: Field }) {
     </div>
   )
 }
-
-/** A window key split into its scope (a season, an event or all games) and its patch range: `2026~patches-16.2-16.4`, `patches-16.17-16.17`, `2026`. */
-export function splitWindow(value: string): { scope: string; from?: string; to?: string } {
-  const [head, tail] = value.includes('~') ? value.split('~') : value.startsWith('patches-') ? ['all', value] : [value, undefined]
-  const m = tail?.match(/^patches-(.+)-(.+)$/)
-  return { scope: head, from: m?.[1], to: m?.[2] }
-}
-const rangeKey = (scope: string, from: string, to: string) => `${scope === 'all' ? '' : `${scope}~`}patches-${from}-${to}`
 
 /**
  * The window as exact fields: Season or Event (the scope), then a patch range From and To inside it. Each field can be combined with the others;

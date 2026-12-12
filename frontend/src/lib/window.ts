@@ -21,3 +21,11 @@ export function windowLabel(value: string, _filters?: Filters) {
   if (patches) return patches[1] === patches[2] ? `Patch ${patches[1]}` : `Patches ${patches[1]}–${patches[2]}`
   return eventLabel(value)
 }
+
+/** A window key split into its scope (a season, an event or all games) and its patch range: `2026~patches-16.2-16.4`, `patches-16.17-16.17`, `2026`. */
+export function splitWindow(value: string): { scope: string; from?: string; to?: string } {
+  const [head, tail] = value.includes('~') ? value.split('~') : value.startsWith('patches-') ? ['all', value] : [value, undefined]
+  const m = tail?.match(/^patches-(.+)-(.+)$/)
+  return { scope: head, from: m?.[1], to: m?.[2] }
+}
+export const rangeKey = (scope: string, from: string, to: string) => `${scope === 'all' ? '' : `${scope}~`}patches-${from}-${to}`
