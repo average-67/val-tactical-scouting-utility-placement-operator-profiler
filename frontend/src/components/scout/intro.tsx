@@ -44,7 +44,7 @@ function field(W: number, H: number, img: HTMLImageElement): Px[] {
   return out
 }
 
-export function Intro({ name, logo }: { name: string; logo: string }) {
+export function Intro({ name, logo, onDone }: { name: string; logo: string; onDone?: () => void }) {
   const [phase, setPhase] = useState<'in' | 'out' | 'done'>(play ? 'in' : 'done')
   const [minDone, setMinDone] = useState(false)
   const fetching = useIsFetching()
@@ -67,6 +67,10 @@ export function Intro({ name, logo }: { name: string; logo: string }) {
   useEffect(() => {
     if (phase === 'in' && minDone && fetching === 0) setPhase('out')
   }, [phase, minDone, fetching])
+
+  useEffect(() => {
+    if (phase === 'done') onDone?.()
+  }, [phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (phase !== 'out') return

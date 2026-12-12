@@ -7,6 +7,7 @@ import { MapImage } from '@/components/scout/map-image'
 import { OpponentSelect } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { type Meta, Cover, Paper, ReportActions, Tendencies, type Tendency, Tile, Tiles, Topic, useReportMeta } from '@/components/scout/report'
+import { NeedOpponent } from '@/components/scout/team-picker'
 import { type BoardDef, Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
 import { PageHead, Status, useTeamOption } from '@/components/scout/shell'
 import { mapTitle } from '@/lib/format'
@@ -32,7 +33,7 @@ function Brief() {
         <OpponentSelect label="Our team" />
         {opponent && <ReportActions ready={!!s} />}
       </PageHead>
-      {!opponent && <p className="mt-10 text-muted-foreground">Choose our team to build the match report for each map of the series.</p>}
+      {!opponent && <NeedOpponent title="Which team is yours?" what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print." />}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? (q.data.data as { code: string }).code : undefined} />}
       {s && s.maps.length === 0 && <p className="mt-10 text-muted-foreground">No map in the predicted pool.</p>}
       {s && s.maps.length > 0 && opponent && <Sheet maps={s.maps} meta={meta} team={team} opponent={opponent} window={window} />}

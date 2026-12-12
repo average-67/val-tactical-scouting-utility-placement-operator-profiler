@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronsUpDown, Crosshair, MapPinned } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useFilterValues, useHealth, useTeams } from '@/api/generated'
 import { teamTag } from '@/lib/team-tag'
 import { windowLabel } from '@/lib/window'
@@ -12,7 +12,7 @@ import { ApiDownBanner, ErrorNotice } from './error-screens'
 import { Intro } from './intro'
 import { LICENCE, riotNotice } from './report'
 import { PixelField, SNOW } from './pixel-field'
-import { TeamPicker } from './team-picker'
+import { TeamDialogProvider, useTeamDialog } from './team-picker'
 import { TeamTag } from './team-tag'
 import type { TeamOption } from './team-picker'
 import { ThemeToggle } from './theme-toggle'
@@ -88,32 +88,48 @@ export function useTeamOption(slug?: string): TeamOption | undefined {
   return useTeamOptions().find((t) => t.slug === slug)
 }
 
-/** Scouted team card: who, how many games, and the window; opens the team picker. */
+/** Opens the one team dialog for the scouted team; a pick keeps the page and resets the window. */
+export function useChooseTeam() {
+  const { search } = useScouting()
+  const navigate = useNavigate()
+  const { ask } = useTeamDialog()
+  return () => ask({ title: 'Who are you scouting?', hint: 'Every page then shows this team.', current: search.team, onPick: (team) => navigate({ to: '.', search: { ...search, team, window: undefined } }) })
+}
+
+const SEEN = 'team-dialog-seen'
+
+/** The first visit of a browser session opens the dialog on Start once the intro is over; later visits and reduced-motion users skip it. */
+function FirstChoice({ ready }: { ready: boolean }) {
+  const choose = useChooseTeam()
+  const path = useLocation({ select: (l) => l.pathname })
+  useEffect(() => {
+    if (!ready || path !== '/') return
+    try {
+      if (sessionStorage.getItem(SEEN)) return
+      sessionStorage.setItem(SEEN, '1')
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    } catch {
+      return
+    }
+    choose()
+  }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+
+/** Scouted team card: who and how many games; opens the team dialog. */
 function TeamCard() {
   const { search, team } = useScouting()
-  const navigate = useNavigate()
-  const [open, setOpen] = useState(false)
+  const choose = useChooseTeam()
   const options = useTeamOptions()
   const current = options.find((t) => t.slug === search.team)
   return (
     <div className="rounded-lg border border-border bg-background/60 p-3">
       <div className="text-label text-faint">Scouting</div>
-      <button type="button" onClick={() => setOpen(true)} className="mt-1 flex w-full items-center justify-between gap-2 text-left hover:text-brand-2">
+      <button type="button" onClick={choose} className="mt-1 flex w-full items-center justify-between gap-2 text-left hover:text-brand-2">
         <TeamTag tag={current?.tag ?? search.team} name={current?.name ?? search.team} current className="text-section font-semibold" />
         <ChevronsUpDown className="size-4 shrink-0 text-faint" />
       </button>
       {team && <div className="text-label text-muted-foreground">{team.league}: {team.wins}/{team.games} maps won</div>}
-      <TeamPicker
-        open={open}
-        title="Choose a team to scout"
-        teams={options}
-        current={search.team}
-        onClose={() => setOpen(false)}
-        onPick={(slug) => {
-          setOpen(false)
-          navigate({ to: '.', search: { ...search, team: slug, window: undefined } })
-        }}
-      />
     </div>
   )
 }
@@ -140,8 +156,8 @@ function NavLinks({ row }: { row?: boolean }) {
             key={t.to}
             to={t.to}
             search={search}
-            className={row ? 'flex items-center gap-1.5 rounded-md px-2 py-1.5 font-medium text-foreground' : 'flex items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-accent-tint'}
-            activeProps={{ className: 'bg-accent-tint' }}
+            className={row ? 'lift flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1.5 font-medium text-foreground shadow-1' : 'lift flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 shadow-1'}
+            activeProps={{ className: 'border-brand bg-accent-tint' }}
           >
             <t.icon className="size-4 shrink-0 text-brand" />
             <span className="min-w-0">
@@ -178,11 +194,15 @@ function NavLinks({ row }: { row?: boolean }) {
 }
 
 export function AppShell() {
+  const teams = useTeamOptions()
+  const [introDone, setIntroDone] = useState(false)
   const health = useHealth({ query: { staleTime: Infinity } })
   const cut = health.data?.status === 200 ? health.data.data : undefined
   return (
+    <TeamDialogProvider teams={teams}>
     <div className="flex min-h-svh">
-      <Intro name={APP.name} logo={APP.logo} />
+      <Intro name={APP.name} logo={APP.logo} onDone={() => setIntroDone(true)} />
+      <FirstChoice ready={introDone} />
       {SNOW && (
         <div className="pointer-events-none fixed inset-0 -z-10 print:hidden">
           <PixelField density={0.006} fade={false} />
@@ -226,6 +246,7 @@ export function AppShell() {
         </footer>
       </div>
     </div>
+    </TeamDialogProvider>
   )
 }
 
