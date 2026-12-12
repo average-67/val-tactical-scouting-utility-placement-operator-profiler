@@ -6,7 +6,7 @@ const THICK = 0.038
 const INK = 0.06
 const FPS = 30
 const DRIFT = 0.0006
-const LIT = { reach: 130, wobble: [0.07, 0.04], line: 0.45, fill: 0.16, fade: 600, step: 12 }
+const LIT = { reach: 130, wobble: [0.07, 0.04], line: 0.45, fill: 0.16, back: 0.08, fade: 600, step: 12 }
 
 const rgb = (ctx: CanvasRenderingContext2D, colour: string) => {
   ctx.fillStyle = colour
@@ -114,6 +114,7 @@ export function PixelMap() {
           const near = heat[i]
           if (v - Math.floor(v) < THICK) put(o, near > 0.05 ? red : ink, INK + near * LIT.line)
           else if (near > 0 && Math.floor(v) % 2 === 0) put(o, red, LIT.fill)
+          else if (near > 0) put(o, ink, LIT.back)
           else data[o + 3] = 0
           if (near > 0) heat[i] = Math.max(0, near - cool)
         }
