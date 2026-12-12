@@ -6,7 +6,7 @@ import { BarList, Block, Grid2, KpiStrip, Note, RoleIcon, SideDot, useTop, Verdi
 import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
 import { EmptyState } from '@/components/scout/section'
-import { PageHead, scopeOf, Status } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { mapTitle, title } from '@/lib/format'
 import { Kpi } from '@/components/scout/viz'
 import { LABEL, SHORT } from '@/lib/habits'

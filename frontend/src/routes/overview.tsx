@@ -6,7 +6,7 @@ import { BarList, Block, Grid2, KpiStrip, sumRate, useTop, Verdict } from '@/com
 import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
 import { RateText } from '@/components/scout/rate'
-import { PageHead, scopeOf, Status } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'

@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useCounters } from '@/api/generated'
 import { Block, Note, Verdict } from '@/components/scout/dash'
 import { icon, words } from '@/components/scout/counter-lines'
-import { PageHead, scopeOf, Status } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/counters')({ component: Counters })
