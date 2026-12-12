@@ -4,10 +4,11 @@ import { useFilterValues, useOperatorTiming, useSheet } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { AbilityIcon, SideDot, sumRate } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
-import { OpponentSelect } from '@/components/scout/pickers'
+import { MIN_HELD } from '@/components/scout/pickers'
+import { useYourTeamOff } from '@/components/scout/page-filters'
 import { RateText } from '@/components/scout/rate'
 import { type Meta, Cover, Paper, ReportActions, Tendencies, type Tendency, Tile, Tiles, Topic, useReportMeta } from '@/components/scout/report'
-import { NeedOpponent, NOT_IN_DATA, NotInData, useVersus } from '@/components/scout/team-picker'
+import { NeedOpponent, NOT_IN_DATA, NotInData, OpponentField, useVersus } from '@/components/scout/team-picker'
 import { type BoardDef, DragChip, Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
 import { PageHead, scopeOf, Status, useChooseTeam, useTeamOption } from '@/components/scout/shell'
 import { mapTitle } from '@/lib/format'
@@ -22,15 +23,15 @@ const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 const GRID = 20 // cells per side of the spot layer, the same frame the other map pages read
 
 function Brief() {
-  const { team, window, opponent } = Route.useSearch()
+  const { team, opponent } = Route.useSearch()
   const { missing, title: head } = useVersus()
   const choose = useChooseTeam()
+  const { off, ready, window } = useYourTeamOff()
   const filters = useFilterValues(team)
   const fd = filters.data?.status === 200 ? filters.data.data : undefined
-  // shortcut: /sheet needs an opponent; with the coach's team not in the data a team they met stands in and the casts aimed at it are left out. Upgrade: an optional opponent on /sheet.
-  const stand = missing && !window?.startsWith('last-') ? fd?.opponent_maps?.[0]?.team : undefined
-  const against = opponent ?? stand
-  const q = useSheet(team, { opponent: against ?? '', window }, { query: { enabled: !!against } as never })
+  // without your team the sheet is read for the scouted team alone (no opponent: no counters)
+  const asked = !!opponent || missing
+  const q = useSheet(team, { opponent, window }, { query: { enabled: asked && !!window } as never })
   const s = q.data?.status === 200 ? q.data.data : undefined
   const meta = useReportMeta(team, opponent, window, fd)
   return (
@@ -39,15 +40,14 @@ function Brief() {
         <button type="button" onClick={choose} className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
           Change their team
         </button>
-        <OpponentSelect />
-        {against && <ReportActions ready={!!s} />}
+        <OpponentField off={off} />
+        {asked && <ReportActions ready={!!s} />}
       </PageHead>
-      {missing && window?.startsWith('last-') && <p className="mt-3 text-muted-foreground">Without your team the report needs a season, event or patch range: Last N maps cannot be read alone here.</p>}
       {missing && <NotInData what="this report leaves out where your casts meet theirs." />}
-      {!against && !missing && <NeedOpponent off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} missing="If your team is not in the list, the report still works and leaves out where your casts meet theirs." what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print." />}
-      {against && <Status pending={q.isPending} res={q.data} />}
+      {!asked && ready && <NeedOpponent off={off} missing="If your team is not in the list, the report still works and leaves out where your casts meet theirs." what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print." />}
+      {asked && <Status pending={q.isPending} res={q.data} />}
       {s && s.maps.length === 0 && <p className="mt-10 text-muted-foreground">No map in the predicted pool.</p>}
-      {s && s.maps.length > 0 && against && <Sheet maps={opponent ? s.maps : s.maps.map((m) => ({ ...m, counters: [] }))} meta={opponent ? meta : { ...meta, opponent: 'your team' }} team={team} opponent={opponent ?? NOT_IN_DATA} window={window} />}
+      {s && s.maps.length > 0 && <Sheet maps={s.maps} meta={opponent ? meta : { ...meta, opponent: 'your team' }} team={team} opponent={opponent ?? NOT_IN_DATA} window={window} />}
     </>
   )
 }
@@ -68,7 +68,7 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
     .sort((a, b) => Number(b.habit === 'theirs') - Number(a.habit === 'theirs') || b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
   const top = setups[0]
   const operators = maps
-    .filter((m) => m.operator.hold && solid(m.operator.hold) && m.operator.hold.x > 0)
+    .filter((m) => m.operator.hold && solid(m.operator.hold) && m.operator.hold.x >= MIN_HELD)
     .sort((a, b) => b.operator.hold!.x / b.operator.hold!.n - a.operator.hold!.x / a.operator.hold!.n)
   const hit = maps.flatMap((m) => m.counters.map((c) => ({ ...c, map: m.map }))).filter((c) => c.near.length > 0 && solid(c.hit))[0]
 
@@ -224,7 +224,8 @@ function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: strin
         <div>
           <img src="/val/operator.webp" alt="Operator" className="rp-opimg h-4 w-auto" />
           <strong>{m.operator.main_holder ?? 'Nobody'}</strong>
-          {hold && <RateText rate={hold} />}
+          {/* the Operator page's rule: under 8 held rounds, no share */}
+          {hold && (hold.hidden || hold.x >= MIN_HELD ? <RateText rate={hold} /> : <span className="text-label text-faint">too few rounds for a share</span>)}
         </div>
       </div>
     </Kept>
