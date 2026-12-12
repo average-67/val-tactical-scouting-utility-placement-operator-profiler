@@ -12,6 +12,7 @@ import { csv } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
 import { ROLE_NAME, roleOf } from '@/lib/val-assets'
 import type { Role } from '@/lib/val-assets'
+import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/players')({ component: Players })
 
@@ -29,7 +30,7 @@ function Players() {
   const { team, window, map, player: playerParam, agent: agentParam } = Route.useSearch()
   const [player, agent] = [csv(playerParam), csv(agentParam)]
   const q = usePlayers(team, { window, map })
-  const raw = q.data?.status === 200 ? q.data.data : undefined
+  const raw = ok(q.data)
   // Player and agent filters narrow the rows already loaded; the API has no parameter for them.
   const norm = (a: string) => a.toLowerCase().replace(/[^a-z]/g, '')
   const p = raw && { ...raw, players: raw.players.filter((pl) => !player.length || player.includes(pl.name)).map((pl) => ({ ...pl, agents: pl.agents.filter((a) => !agent.length || agent.some((x) => norm(a.agent) === norm(x))) })) }

@@ -62,7 +62,7 @@ Rules for every task:
 
 ## 2. Shared helpers
 
-- [ ] 2.1 `lib/api.ts`: move `ok()` from `routes/index.tsx`. Replace every `x.data?.status === 200 ? x.data.data : undefined` in files of this app (about 40 places).
+- [x] 2.1 `lib/api.ts`: move `ok()` from `routes/index.tsx`. Replace every `x.data?.status === 200 ? x.data.data : undefined` in files of this app (about 40 places).
 - [ ] 2.2 `lib/format.ts`: add `title()` (first letter upper case) and `norm()` (lower case letters only).
   - [ ] Replace the local `title` copies (`index`, `operator`, `players`, `report`, `spots`, `maps.utility`, `page-filters`, `counter-lines`, `answers`; `sheet` has none after the merge) and the inline ones in `habits`, `matchup`, `dash`.
   - [ ] Replace `norm` in `maps.utility`, `players`, `agent-icon`, `val-assets` and the two inline copies in `spots`.

@@ -8,6 +8,7 @@ import { AbilityIcon, Seg } from './dash'
 import { AgentIcon } from './agent-icon'
 import { HeatLayer, HeatLegend, nearestPoint } from './heat-layer'
 import { KEEP_SIZE, type MapArea, MapTip, useMapZoom, ZoomFrame, type ZoomView } from './map-zoom'
+import { ok } from '@/lib/api'
 
 /** One mark on the map: a cell where something happened, in the 0..1 frame (u across, v down) of the API. */
 export type MapPoint = {
@@ -133,7 +134,7 @@ export function MapView({
   className?: string
 }) {
   const outline = useOutline(map, { query: { staleTime: Infinity } })
-  const o = outline.data?.status === 200 ? outline.data.data : undefined
+  const o = ok(outline.data)
   // the callouts (sites and spawns) are the places to zoom to, sites first
   const areas = useMemo<MapArea[]>(
     () => (o ? [...o.callouts].sort((a, b) => Number(/spawn/i.test(a.name)) - Number(/spawn/i.test(b.name))).map((c) => ({ name: c.name, u: ((c.cell % o.callout_grid) + 0.5) / o.callout_grid, v: (Math.floor(c.cell / o.callout_grid) + 0.5) / o.callout_grid })) : []),

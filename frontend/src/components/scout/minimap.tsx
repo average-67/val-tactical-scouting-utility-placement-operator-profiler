@@ -3,6 +3,7 @@ import { useOutline } from '@/api/generated'
 import { mapTitle } from '@/lib/format'
 import type { Cell } from '@/lib/layer'
 import { MAPS } from '@/lib/val-assets'
+import { ok } from '@/lib/api'
 
 
 type Outline = { callouts: { name: string; cell: number }[]; callout_grid: number }
@@ -21,7 +22,7 @@ function placed(o: Outline | undefined) {
 /** Square minimap; children draw in a 0..1 frame (u across, v down), which is the layer frame of the API. */
 export function Minimap({ map, children, size = 520 }: { map: string; children?: ReactNode; size?: number }) {
   const outline = useOutline(map, { query: { staleTime: Infinity } })
-  const o = outline.data?.status === 200 ? outline.data.data : undefined
+  const o = ok(outline.data)
   return (
     <div className="relative shrink-0 overflow-hidden rounded-lg bg-raised" style={{ width: size, maxWidth: '100%', aspectRatio: '1' }}>
       {MAPS.has(map) ? (

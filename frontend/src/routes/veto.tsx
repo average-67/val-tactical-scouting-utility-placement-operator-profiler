@@ -13,6 +13,7 @@ import { mapTitle } from '@/lib/format'
 import { windowLabel } from '@/lib/window'
 import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
+import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/veto')({ component: Veto })
 
@@ -20,8 +21,8 @@ function Veto() {
   const { team, window, opponent } = Route.useSearch()
   const veto = useVeto(team, { window })
   const plan = useVetoPlan(team, { opponent: opponent ?? '' , window }, { query: { enabled: !!opponent } as never })
-  const v = veto.data?.status === 200 ? veto.data.data : undefined
-  const p = plan.data?.status === 200 ? plan.data.data : undefined
+  const v = ok(veto.data)
+  const p = ok(plan.data)
   return (
     <>
       <PageHead art={false} scope={scopeOf(veto.data)} filters={['opponent']} />

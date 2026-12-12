@@ -18,13 +18,14 @@ import { mapTitle } from '@/lib/format'
 import { apart, LABEL, SHORT } from '@/lib/habits'
 import { abilityTitle } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
+import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/matchup')({ component: Matchup })
 
 function Matchup() {
   const { team, window, opponent } = Route.useSearch()
   const q = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } as never })
-  const m = q.data?.status === 200 ? q.data.data : undefined
+  const m = ok(q.data)
   return (
     <>
       <PageHead art={false} scope={scopeOf(q.data)} filters={['opponent']} required={['opponent']} labels={{ opponent: 'Our team' }} />
@@ -41,8 +42,8 @@ function SideBySide({ team, opponent, map, names }: { team: string; opponent: st
   const { window } = Route.useSearch()
   const a = useSpots(team, { map, window })
   const b = useSpots(opponent, { map, window })
-  const sa = a.data?.status === 200 ? a.data.data : undefined
-  const sb = b.data?.status === 200 ? b.data.data : undefined
+  const sa = ok(a.data)
+  const sb = ok(b.data)
   const max = Math.max(1, ...(sa?.spots ?? []).map((s) => s.rounds.x), ...(sb?.spots ?? []).map((s) => s.rounds.x))
   const pts = (d?: typeof sa): MapPoint[] =>
     [...(d?.spots ?? [])]

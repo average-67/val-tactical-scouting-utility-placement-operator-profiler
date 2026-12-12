@@ -3,13 +3,14 @@ import { useCounters } from '@/api/generated'
 import { Block, Note, Verdict } from '@/components/scout/dash'
 import { icon, words } from '@/components/scout/counter-lines'
 import { PageHead, scopeOf, Status } from '@/components/scout/shell'
+import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/counters')({ component: Counters })
 
 function Counters() {
   const { team, window } = Route.useSearch()
   const q = useCounters(team, { window })
-  const out = q.data?.status === 200 ? q.data.data : undefined
+  const out = ok(q.data)
   const rows = out?.suggestions ?? []
   return (
     <>

@@ -10,6 +10,7 @@ import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
+import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/overview')({ component: Overview })
 
@@ -20,7 +21,7 @@ const credits = (b: BuyRecord) =>
 function Overview() {
   const { team, window } = Route.useSearch()
   const q = useOverview(team, { window })
-  const o = q.data?.status === 200 ? q.data.data : undefined
+  const o = ok(q.data)
   return (
     <>
       <PageHead art={false} scope={scopeOf(q.data)} />

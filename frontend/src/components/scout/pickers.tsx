@@ -1,10 +1,11 @@
 import { useOperator, useOverview, useTeams } from '@/api/generated'
 import type { Weapon } from '@/api/generated'
 import { OpponentField } from './team-picker'
+import { ok } from '@/lib/api'
 
 export function useTeamNames() {
   const teams = useTeams()
-  const list = teams.data?.status === 200 ? teams.data.data : []
+  const list = ok(teams.data) ?? []
   return { list, name: (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug }
 }
 
@@ -14,7 +15,7 @@ export const OpponentSelect = ({ label = 'Against' }: { label?: string }) => <Op
 /** The `map` search param, else the team's most played map in the window. */
 export function useMapOrDefault(team: string, window: string | undefined, map: string | undefined) {
   const overview = useOverview(team, { window })
-  return map ?? (overview.data?.status === 200 ? overview.data.data.maps[0]?.map : undefined)
+  return map ?? ok(overview.data)?.maps[0]?.map
 }
 
 export const WEAPONS: Weapon[] = ['operator', 'outlaw', 'odin', 'judge', 'marshal']
@@ -26,7 +27,7 @@ export type WeaponRounds = { held: number; of: number; hidden: boolean }
 /** Per weapon, the rounds the team held it in (and out of how many) under the page's filters, from the one `weapons` list of the Operator answer; `undefined` until it is in. */
 export function useWeaponRounds(team: string, p: { window?: string; map?: string; opponent?: string }, enabled = true) {
   const q = useOperator(team, { ...p, weapon: 'operator' }, { query: { enabled } as never })
-  const list = q.data?.status === 200 ? q.data.data.weapons : undefined
+  const list = ok(q.data)?.weapons
   return Object.fromEntries(
     WEAPONS.map((w) => {
       const h = list?.find((x) => x.weapon === w)?.held

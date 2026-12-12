@@ -9,6 +9,7 @@ import { AbilityIcon, WeaponImage } from './dash'
 import { AgentIcon } from './agent-icon'
 import { MIN_HELD, useWeaponRounds, WEAPONS } from './pickers'
 import { type Choice, type Field, FilterPanel, type WindowChoice } from './filter-panel'
+import { ok } from '@/lib/api'
 
 export type FilterKey = 'map' | 'opponent' | 'against' | 'side' | 'player' | 'agent' | 'ability' | 'weapon'
 
@@ -28,21 +29,21 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
   const all = useFilterValues(search.team, { window: search.window }, { query: { placeholderData: keepPreviousData } })
   const onMap = useFilterValues(search.team, { window: search.window, map: search.map }, { query: { enabled: !!search.map, placeholderData: keepPreviousData } })
   const overview = useOverview(search.team, { window: search.window }, { query: { enabled: wantsMap } })
-  const f = all.data?.status === 200 ? all.data.data : undefined
-  const g = search.map && onMap.data?.status === 200 ? onMap.data.data : f
+  const f = ok(all.data)
+  const g = (search.map ? ok(onMap.data) : undefined) ?? f
   // opponents for the cut (the maps they met on, when a map is picked); the maps list below reads the window's own
   const listed = new Map(g?.opponent_maps?.map((o) => [o.team, o]))
   const inWindow = new Map(f?.opponent_maps?.map((o) => [o.team, o]))
   const slices = all.data?.status === 200
   const rounds = useWeaponRounds(search.team, { window: search.window, map: search.map, opponent: search.against }, keys.includes('weapon'))
-  const values = (search.map && onMap.data?.status === 200 ? onMap.data.data.values : f?.values) ?? []
+  const values = ((search.map ? ok(onMap.data) : undefined)?.values ?? f?.values) ?? []
   const against = search.against ? inWindow.get(search.against) : undefined
-  const name = (slug?: string) => (slug ? (teams.data?.status === 200 ? teams.data.data.find((t) => t.slug === slug)?.name : undefined) ?? slug : undefined)
+  const name = (slug?: string) => (slug ? ok(teams.data)?.find((t) => t.slug === slug)?.name ?? slug : undefined)
   // maps played: against an opponent, the maps listed for it (null: a count the floor hides); else the window's own table
   const played = new Map<string, number | null>(
-    against ? against.by_map.map((m) => [m.map, m.maps]) : overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.n] as const) : [],
+    against ? against.by_map.map((m) => [m.map, m.maps]) : ok(overview.data)?.maps.map((m) => [m.map, m.maps.n] as const) ?? [],
   )
-  const mapList = maps.data?.status === 200 ? maps.data.data : []
+  const mapList = ok(maps.data) ?? []
   const map = search.map ?? (required.includes('map') ? [...played.entries()].sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0] : undefined)
   const defaultWindow = f?.meta?.value ?? 'all'
   const current = search.window ?? defaultWindow
@@ -86,7 +87,7 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       required: required.includes('opponent'),
       values: search.opponent ? [search.opponent] : [],
       // shortcut: only Last N greys here; /filters lists the teams met (opponent_maps), not every team the matchup answers for
-      choices: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name, note: inWindow.get(t.slug)?.maps ? `met in ${inWindow.get(t.slug)?.maps} maps` : undefined, off: isLast ? 'Not with Last N maps: pick a season, event or patch range first' : undefined })),
+      choices: (ok(teams.data) ?? []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name, note: inWindow.get(t.slug)?.maps ? `met in ${inWindow.get(t.slug)?.maps} maps` : undefined, off: isLast ? 'Not with Last N maps: pick a season, event or patch range first' : undefined })),
       onChange: (v) => set({ opponent: v[0] }),
     },
     // the Operator and Utility pages' own opponent: separate from Head to head's, so a matchup picked there does not quietly cut these pages
@@ -95,7 +96,7 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       label: 'Against',
       any: 'Any team',
       values: search.against ? [search.against] : [],
-      choices: (teams.data?.status === 200 ? teams.data.data : [])
+      choices: (ok(teams.data) ?? [])
         .filter((t) => t.slug !== search.team)
         .map((t) => ({
           value: t.slug,

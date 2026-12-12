@@ -14,6 +14,7 @@ import { mapTitle } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { roleOf } from '@/lib/val-assets'
+import { ok } from '@/lib/api'
 
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
@@ -33,9 +34,9 @@ export function Answers() {
   const { team, window, map: mapParam, side } = useSearch({ from: '__root__' })
   const { name } = useTeamNames()
   const overview = useOverview(team, { window })
-  const ov = overview.data?.status === 200 ? overview.data.data : undefined
+  const ov = ok(overview.data)
   const op = useOperator(team, { window })
-  const o = op.data?.status === 200 ? op.data.data : undefined
+  const o = ok(op.data)
   const playedMap = useMapOrDefault(team, window, mapParam)
   // One map for both answers: the one where they hold the Operator most, unless a map is chosen.
   const heldMap = mapParam ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map ?? playedMap
@@ -67,8 +68,8 @@ export function Answers() {
 function UtilityAnswer({ team, window, map, why, side, who }: { team: string; window?: string; map?: string; why: string; side?: Spot['side']; who: string }) {
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
   const outline = useOutline(map ?? '', { query: { enabled: !!map, staleTime: Infinity } as never })
-  const o = outline.data?.status === 200 ? outline.data.data : undefined
-  const d = q.data?.status === 200 ? q.data.data : undefined
+  const o = ok(outline.data)
+  const d = ok(q.data)
   const [hover, setHover] = useState<string>()
   const id = (s: Spot) => `${s.cell}${s.ability}${s.side}`
   const rows = (d?.spots ?? []).filter((s) => !side || s.side === side)
@@ -123,7 +124,7 @@ function UtilityAnswer({ team, window, map, why, side, who }: { team: string; wi
 
 function OperatorAnswer({ team, window, map, why, side, who, holder }: { team: string; window?: string; map?: string; why: string; side?: 'attacker' | 'defender'; who: string; holder?: string }) {
   const q = useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
-  const t = q.data?.status === 200 ? q.data.data : undefined
+  const t = ok(q.data)
   const [hover, setHover] = useState<string>()
   const all = t ? cells(t.layer).filter((c) => !side || c.side === side) : []
   const total = all.reduce((n, c) => n + c.count, 0)

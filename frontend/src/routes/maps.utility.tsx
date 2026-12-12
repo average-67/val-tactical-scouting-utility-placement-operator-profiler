@@ -17,6 +17,7 @@ import { csv, mapTitle } from '@/lib/format'
 import { abilityTitle, cells, drawnLine } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
+import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/maps/utility')({ component: Utility })
 
@@ -46,8 +47,8 @@ function Utility() {
   const enabled = { query: { enabled: !!map } as never }
   const q = useMapsUtility(team, { map: map ?? '', window, opponent }, enabled)
   const sp = useSpots(team, { map: map ?? '', window, opponent }, enabled)
-  const layer = q.data?.status === 200 ? q.data.data : undefined
-  const rowsAll = sp.data?.status === 200 ? sp.data.data.abilities : []
+  const layer = ok(q.data)
+  const rowsAll = ok(sp.data)?.abilities ?? []
   const [cls, setCls] = useState<string>('all')
   const [hover, setHover] = useState<string>()
   const [pin, setPin] = useState<string>()
@@ -106,7 +107,7 @@ function Utility() {
   const heading = (c: string) => CLASSES.find(([k]) => k === c)
   const teams = useTeams()
   const scope = scopeOf(q.data)
-  const against = opponent && (teams.data?.status === 200 ? teams.data.data.find((t) => t.slug === opponent)?.name : undefined) || opponent
+  const against = opponent && ok(teams.data)?.find((t) => t.slug === opponent)?.name || opponent
   const setAbility = (a?: string) => navigate({ to: '.', search: (x) => ({ ...x, ability: x.ability === a ? undefined : a }) })
   const drawn = drawnLine(layer?.abilities ?? [], ability)
   return (

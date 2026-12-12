@@ -18,10 +18,10 @@ import { PageHead, scopeOf, useChooseTeam, useTeamOptions } from '@/components/s
 import { mapTitle } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
+import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/')({ component: Start })
 
-const ok = <T extends { status: number; data: unknown }>(r?: T) => (r?.status === 200 ? (r.data as Extract<T, { status: 200 }>['data']) : undefined)
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 const Note = ({ children }: { children: React.ReactNode }) => <p className="text-label text-muted-foreground">{children}</p>
 

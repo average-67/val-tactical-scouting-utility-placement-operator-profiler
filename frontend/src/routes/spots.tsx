@@ -15,6 +15,7 @@ import { Kpi } from '@/components/scout/viz'
 import { abilityTitle } from '@/lib/layer'
 import { csv, mapTitle } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/spots')({ component: Spots })
 
@@ -33,7 +34,7 @@ function Spots() {
   const [theirs, setTheirs] = useState(false)
   const [hover, setHover] = useState<string>()
   const [pin, setPin] = useState<string>()
-  const d = q.data?.status === 200 ? q.data.data : undefined
+  const d = ok(q.data)
   const setAgent = (a: string) => navigate({ to: '.', search: (x) => ({ ...x, agent: agent.includes(a) ? undefined : a }) })
   const active = [
     sideParam && { label: `Remove Side: ${sideParam === 'attacker' ? 'Attack' : 'Defence'}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, side: undefined }) }) },

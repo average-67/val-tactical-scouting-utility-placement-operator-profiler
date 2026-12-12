@@ -18,6 +18,7 @@ import { TeamDialogProvider, useTeamDialog } from './team-picker'
 import { TeamTag } from './team-tag'
 import type { TeamOption } from './team-picker'
 import { ThemeToggle } from './theme-toggle'
+import { ok } from '@/lib/api'
 
 const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT and its images (Public Content Catalog) belong to Riot Games.' }
 
@@ -72,9 +73,9 @@ function Brand() {
 function useScouting() {
   const search = useSearch({ from: '__root__' })
   const teams = useTeams()
-  const list = teams.data?.status === 200 ? teams.data.data : []
+  const list = ok(teams.data) ?? []
   const filters = useFilterValues(search.team, undefined, { query: { enabled: !!search.team } })
-  const f = filters.data?.status === 200 ? filters.data.data : undefined
+  const f = ok(filters.data)
   const team = list.find((t) => t.slug === search.team)
   const window = search.window ?? f?.meta?.value ?? 'all'
   return { search, list, f, team, window }
@@ -180,7 +181,7 @@ export const TEAM_KEY = 'team'
 export function AppShell() {
   const teams = useTeamOptions()
   const health = useHealth({ query: { staleTime: Infinity } })
-  const cut = health.data?.status === 200 ? health.data.data : undefined
+  const cut = ok(health.data)
   const search = useSearch({ from: '__root__' })
   const chosen = !!search.team
   useEffect(() => {

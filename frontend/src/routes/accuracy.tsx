@@ -6,6 +6,7 @@ import type { Line } from '@/components/scout/dash'
 import { PageHead, Status } from '@/components/scout/shell'
 import { LABEL } from '@/lib/habits'
 import { cn } from '@/lib/utils'
+import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/accuracy')({ component: Method })
 
@@ -21,7 +22,7 @@ const sample = (n: HabitNote) => `${n.maps.toLocaleString('en')} maps, ${n.teams
 
 function Method() {
   const q = useReference()
-  const r = q.data?.status === 200 ? q.data.data : undefined
+  const r = ok(q.data)
   return (
     <>
       <PageHead />

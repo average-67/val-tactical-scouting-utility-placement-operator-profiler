@@ -15,6 +15,7 @@ import { Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
 import { apart } from '@/lib/habits'
 import { cells } from '@/lib/layer'
+import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/operator')({ component: Operator })
 
@@ -27,7 +28,7 @@ const LAYERED: Weapon[] = ['operator', 'outlaw', 'judge']
 function Operator() {
   const { team, window, map, side, against: opponent, weapon = 'operator' } = Route.useSearch()
   const q = useOperator(team, { window, map, weapon, opponent })
-  const o = q.data?.status === 200 ? q.data.data : undefined
+  const o = ok(q.data)
   return (
     <>
       <PageHead art={false} scope={scopeOf(q.data)} filters={['weapon', 'against', 'map', 'side']} />
@@ -83,7 +84,7 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
   const gun = title(weapon)
   const navigate = useNavigate()
   const players = usePlayers(team, { window, map })
-  const holder = players.data?.status === 200 ? players.data.data.players.find((p) => p.name === o.main_holder) : undefined
+  const holder = ok(players.data)?.players.find((p) => p.name === o.main_holder)
   const holderAgent = holder?.agents[0]
   const byMap = [...o.by_map].sort((a, b) => b.hold.x - a.hold.x)
   const shownMap = map ?? byMap[0]?.map
@@ -209,7 +210,7 @@ function Timing({ team, window, map, side, weapon, opponent, mode }: { team: str
   const gun = title(weapon)
   // The Odin is set up on a spot rather than pushed forward, so its stance reads as set-up spots.
   const fwd = weapon === 'odin' ? 'set-up spot' : 'forward'
-  const t = q.data?.status === 200 ? q.data.data : undefined
+  const t = ok(q.data)
   const navigate = useNavigate()
   const [hover, setHover] = useState<string>()
   const [pin, setPin] = useState<string>()

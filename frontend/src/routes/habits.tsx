@@ -11,6 +11,7 @@ import { mapTitle } from '@/lib/format'
 import { Kpi } from '@/components/scout/viz'
 import { LABEL, SHORT } from '@/lib/habits'
 import { solid } from '@/lib/rate'
+import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/habits')({ component: Habits })
 
@@ -44,7 +45,7 @@ function gap(h: Habit): 1 | 0 | -1 {
 function Habits() {
   const { team, window, map } = Route.useSearch()
   const q = useHabits(team, { window, map })
-  const h = q.data?.status === 200 ? q.data.data : undefined
+  const h = ok(q.data)
   const navigate = useNavigate()
   const empty = h && h.habits.every((x) => x.rate.n === 0 || x.rate.hidden)
   return (

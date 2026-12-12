@@ -14,6 +14,7 @@ import { mapTitle } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { AGENTS, MAPS } from '@/lib/val-assets'
+import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/report')({ component: Brief })
 
@@ -24,9 +25,9 @@ const GRID = 20 // cells per side of the spot layer, the same frame the other ma
 function Brief() {
   const { team, window, opponent } = Route.useSearch()
   const q = useSheet(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } as never })
-  const s = q.data?.status === 200 ? q.data.data : undefined
+  const s = ok(q.data)
   const filters = useFilterValues(team)
-  const meta = useReportMeta(team, opponent, window, filters.data?.status === 200 ? filters.data.data : undefined)
+  const meta = useReportMeta(team, opponent, window, ok(filters.data))
   return (
     <>
       <PageHead scope={scopeOf(q.data)}>
@@ -169,7 +170,7 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
 /** One map: a mini map with our setup dots and the Operator ring, the top comp, the setups and the holder. */
 function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: string }) {
   const timing = useOperatorTiming(team, { map: m.map, window }, { query: { enabled: true } as never })
-  const layer = timing.data?.status === 200 ? timing.data.data.layer : undefined
+  const layer = ok(timing.data)?.layer
   // the cell where the Operator holder stood most seconds
   const spot = (() => {
     if (!layer) return undefined
