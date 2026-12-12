@@ -178,7 +178,10 @@ test('keyboard drag: Space picks a name up, arrows move it between slots and row
   await page.keyboard.press('Space')
   await expect(page.getByRole('list', { name: second, exact: true }).locator('.ed-token')).toHaveText([board.names[0]])
   await expect(said(page)).toHaveText(`${board.names[0]}: ${second}, 1 of 1.`)
-  // dragged off the board, it leaves its row
+  // let go on the board but not on a row, it goes back; dragged off the board, it leaves its row
+  await drag(page, page.getByRole('list', { name: second, exact: true }).locator('.ed-token'), page.locator('.ed-board .ed-help').first())
+  await expect(said(page)).toContainText('Cannot move there')
+  await expect(page.getByRole('list', { name: second, exact: true }).locator('.ed-token')).toHaveCount(1)
   await drag(page, page.getByRole('list', { name: second, exact: true }).locator('.ed-token'), panel(page).getByRole('heading', { name: 'Edit report' }))
   await expect(page.getByRole('list', { name: second, exact: true }).locator('.ed-token')).toHaveCount(0)
   await expect(said(page)).toHaveText(`${board.names[0]} removed from ${second}.`)
@@ -204,6 +207,11 @@ test('data tiles: copied onto a board row with their x/n, a duplicate refused, r
   const names = () => list.locator('.ed-grab').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
   const before = await names()
   await drag(page, list.locator('.ed-grab').nth(1), list.locator('.rp-tile').first())
+  await expect.poll(names).toEqual([before[1], before[0], ...before.slice(2)])
+  // without dragging: a click on a grip moves the tile one place earlier, and back
+  await list.locator('.ed-grab').nth(1).click()
+  await expect.poll(names).toEqual(before)
+  await list.locator('.ed-grab').nth(1).click()
   await expect.poll(names).toEqual([before[1], before[0], ...before.slice(2)])
   await page.reload()
   await page.getByRole('button', { name: 'Edit report' }).click()
@@ -296,7 +304,13 @@ test('map block: an icon dropped on the minimap sits where it lands, arrows nudg
   await expect.poll(left).toBeGreaterThan(26)
   await page.keyboard.press('Delete')
   await expect(pin).toHaveCount(0)
-  expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true)
+  await expect.poll(() => page.evaluate(() => document.activeElement !== document.body)).toBe(true)
+  // without dragging: tap an icon in the tray, then tap the map
+  await item.click()
+  await expect(item).toHaveAttribute('aria-pressed', 'true')
+  await mini.click({ position: { x: 20, y: 20 } })
+  await expect(mini.getByRole('button', { name: `${name} on the map` })).toHaveCount(1)
+  await expect(item).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('button', { name: 'Reset all' }).click()
 })
 

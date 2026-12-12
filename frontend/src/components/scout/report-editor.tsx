@@ -29,6 +29,9 @@ type Api = {
   pool: Entity[]
   maps?: MapChoice[]
   board?: BoardDef
+  /** A tray icon chosen by a tap, to place on a map with a second tap: the one-pointer way, without dragging. */
+  picked: string
+  pick: (name: string) => void
 }
 
 const EditorCtx = createContext<Api | null>(null)
@@ -218,6 +221,7 @@ const rateBadge = (r?: { x: number; n: number; hidden?: boolean; unit?: string }
 /** A data tile: kept or not like `Kept`; while editing, its grip reorders it in its list or copies its champion, agent or map (`drag`) onto a board row with its x/n. */
 export function KeptTile({ k, label, drag, rate, className, children }: { k: string; label: string; drag?: { name: string; kind?: Kind }; rate?: { x: number; n: number; hidden?: boolean; unit?: string }; className?: string; children: ReactNode }) {
   const { editing, off } = useKept()
+  const ed = useContext(EditorCtx)
   const list = useContext(ListCtx)
   const section = useContext(SectionCtx)
   const s = useSortable({ id: `tile:${list?.id}:${k}`, data: { type: 'copy', label, name: drag?.name, kind: drag && (drag.kind ?? 'entity'), badge: rateBadge(rate), list: list?.id, keys: list?.keys, section, key: k } satisfies Spot, disabled: !editing || !list })
@@ -226,13 +230,36 @@ export function KeptTile({ k, label, drag, rate, className, children }: { k: str
   if (!editing) return <li className={className}>{children}</li>
   return (
     <li ref={s.setNodeRef} style={{ transform: Css.Translate.toString(s.transform), transition: s.transition }} className={cn(className, 'ed-item ed-corner', isOff && 'ed-off', s.isDragging && 'ed-dragging')}>
-      <button type="button" ref={s.setActivatorNodeRef} className="ed-grab no-print" aria-label={`Drag ${label}`} data-name={drag?.name} data-kind={drag && (drag.kind ?? 'entity')} {...s.attributes} {...s.listeners}>
+      <button
+        type="button"
+        ref={s.setActivatorNodeRef}
+        className="ed-grab no-print"
+        aria-label={`Drag ${label}`}
+        title="Drag to move or copy it; a click moves it one place earlier"
+        data-name={drag?.name}
+        data-kind={drag && (drag.kind ?? 'entity')}
+        {...s.attributes}
+        {...s.listeners}
+        onClick={() => ed && list && earlier(ed, section, list.keys, k, label)}
+      >
         <GripVertical className="size-3.5" aria-hidden />
       </button>
       <PickBox k={k} />
       {children}
     </li>
   )
+}
+
+/** A click on a tile's grip: one place earlier, the first goes last. For a pointer that cannot drag. */
+function earlier(ed: Api, section: string, keys: string[], k: string, label: string) {
+  const now = ordered(keys, ed.draft.order?.[section])
+  const i = now.indexOf(k)
+  if (now.length < 2) return
+  const target = now[i === 0 ? now.length - 1 : i - 1]
+  const stored = reorderIn(ed.draft.order?.[section], keys, k, target)
+  ed.update((d) => ({ ...d, order: { ...d.order, [section]: stored } }))
+  const next = ordered(keys, stored)
+  ed.say(`${label}: place ${next.indexOf(k) + 1} of ${next.length}.`)
 }
 
 /** The tiles of one list in the coach's order (`draft.order[section]`), data order when nothing was moved. */
@@ -395,9 +422,22 @@ function Checklist({ b, patch, editing }: { b: OwnBlock; patch: (p: Partial<OwnB
 
 /** A map block's image: champions or agents dropped on it stay where they land, as x and y from 0 to 1. */
 function MapDrop({ block, pins, setPins, editing, children }: { block: string; pins: Pin[]; setPins: (p: Pin[]) => void; editing: boolean; children: ReactNode }) {
+  const ed = useContext(EditorCtx)!
   const { setNodeRef, isOver } = useDroppable({ id: `mini:${block}`, data: { type: 'mini', block, label: 'the map' } satisfies Spot, disabled: !editing })
+  const tap = editing && ed.picked
   return (
-    <div ref={setNodeRef} className={cn('ed-mini mt-2', isOver && 'ed-target')}>
+    <div
+      ref={setNodeRef}
+      className={cn('ed-mini mt-2', (isOver || tap) && 'ed-target')}
+      // a tap on the map places the icon picked in the tray; dragging does the same
+      onClick={(e) => {
+        if (!tap || (e.target as Element).closest('.ed-pin')) return
+        const r = e.currentTarget.getBoundingClientRect()
+        setPins(placePin(pins, ed.picked, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height))
+        ed.say(`${ed.picked} placed on the map.`)
+        ed.pick('')
+      }}
+    >
       {children}
       {pins.map((p, i) => (
         <PinIcon key={`${p.name}${i}`} block={block} pin={p} index={i} pins={pins} setPins={setPins} editing={editing} />
@@ -486,7 +526,7 @@ function Board({ id, rows, setRows, editing }: { id: string; rows: BoardRow[]; s
   }
   const patchRow = (rid: string, p: Partial<BoardRow>) => setRows(rows.map((r) => (r.id === rid ? { ...r, ...p } : r)))
   return (
-    <div className="ed-board">
+    <div className="ed-board" data-board={id}>
       {editing && <p className="ed-help no-print">Drag a {def?.noun ?? 'name'} to reorder it, move it to another row, or off the board to remove it. Keyboard: focus it, then left and right reorder, up and down change row, Delete removes; or Space picks it up, the arrows move it, Space drops it.</p>}
       {rows.map((r, ri) => (
         <div key={r.id} className="ed-brow">
@@ -629,6 +669,7 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
   const [draft, setDraft] = useState(() => loadDraft(storeKey))
   const [said, say] = useState('')
   const [moving, setMoving] = useState<Spot | null>(null)
+  const [picked, pick] = useState('')
   const latest = useRef(draft)
   const layout = useRef<HTMLDivElement>(null)
   const pages = usePageOverflow(layout, editing)
@@ -660,6 +701,10 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
     if (a.type === 'token') {
       const rows = rowsOf(a.block)
       if (!o) {
+        // only a drop away from its board removes it; let go over a row that cannot take it, it goes back
+        const start = getEventCoordinates(activatorEvent)
+        const under = start ? document.elementsFromPoint(start.x + delta.x, start.y + delta.y) : []
+        if (!start || under.some((el) => el.closest(`[data-board="${CSS.escape(a.block)}"]`))) return say('Cannot move there: the row is full, holds it already or takes another kind.')
         patchOwn(a.block, { rows: removeToken(rows, a.row, a.index) })
         return say(`${a.name} removed from ${a.label}.`)
       }
@@ -720,6 +765,8 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
     pool,
     maps,
     board,
+    picked,
+    pick,
     setText: (id, value, orig) =>
       update((d) => {
         const text = { ...d.text }
@@ -847,7 +894,7 @@ function Tray({ label, hasMaps }: { label: string; hasMaps: boolean }) {
     <section aria-label={`${Label} to drag`}>
       <h3 className="ed-h">{Label} to drag</h3>
       <p className="ed-help">
-        Their pool first; search for any other. Drag one onto a board row{hasMaps ? ' or a map' : ''}. Keyboard: Space picks it up, the arrows move it, Space drops it.
+        Their pool first; search for any other. Drag one onto a board row{hasMaps ? ' or a map, or tap it and then tap a map' : ''}. Keyboard: Space picks it up, the arrows move it, Space drops it.
       </p>
       <input type="search" className="ed-field mb-1.5 w-full" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${label}`} aria-label={`Search ${label}`} />
       <ul className="ed-tray">
@@ -865,10 +912,25 @@ function Tray({ label, hasMaps }: { label: string; hasMaps: boolean }) {
 }
 
 function TrayItem({ e }: { e: Entity }) {
+  const ed = useContext(EditorCtx)!
   const d = useDraggable({ id: `tray:${e.name}`, data: { type: 'copy', label: e.name, name: e.name, kind: 'entity' } satisfies Spot })
+  const on = ed.picked === e.name
   return (
     <li>
-      <button type="button" ref={d.setNodeRef} className={cn('ed-tray-item', d.isDragging && 'ed-dragging')} aria-label={e.name} title={e.name} {...d.attributes} {...d.listeners}>
+      <button
+        type="button"
+        ref={d.setNodeRef}
+        className={cn('ed-tray-item', d.isDragging && 'ed-dragging')}
+        aria-label={e.name}
+        title={e.name}
+        {...d.attributes}
+        aria-pressed={on}
+        {...d.listeners}
+        onClick={() => {
+          ed.pick(on ? '' : e.name)
+          ed.say(on ? `${e.name} put back.` : `${e.name} picked: tap a map to place it.`)
+        }}
+      >
         {e.icon}
       </button>
     </li>
