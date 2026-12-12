@@ -74,7 +74,7 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
   else if (bestPistol) items.push({ icon: <MapImage map={bestPistol.map} {...BIG_MAP} />, label: 'Best pistol rounds', name: mapTitle(bestPistol.map), rate: bestPistol.pistol })
 
   const sections: SectionDef[] = [
-    { id: 'tendencies', title: 'Key calls', group: 'cover', render: () => <Tendencies items={items} /> },
+    { id: 'tendencies', title: 'Main calls', group: 'cover', render: () => <Tendencies items={items} /> },
     {
       id: 'veto',
       title: 'Veto',

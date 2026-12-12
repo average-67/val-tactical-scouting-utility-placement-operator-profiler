@@ -17,7 +17,7 @@ const CODES: Record<string, { text: string; fix: Fix }> = {
   window_not_found: { text: "This window doesn't exist for this team. Try Season or All.", fix: 'wider' },
   team_not_found: { text: "This team isn't in the data. Choose another team from the sidebar.", fix: 'start' },
   invalid_opponent: { text: 'No comparison: this team has no games in this window, or it is the same team. Pick another opponent or a wider window.', fix: 'wider' },
-  champion_not_found: { text: "That champion isn't in the data. Pick another from the list.", fix: 'none' },
+  champion_not_found: { text: "That one isn't in the data. Pick another from the list.", fix: 'none' },
   map_not_found: { text: "That map isn't in the data. Pick another map.", fix: 'reset' },
   map_required: { text: 'Pick a map first.', fix: 'none' },
   invalid_request: { text: "That filter combination isn't valid. Reset the filters.", fix: 'reset' },
@@ -72,7 +72,7 @@ export function NotFound({ tools }: { tools: readonly { to: string; label: strin
   const search = useSearch({ from: '__root__' })
   return (
     <Panel title="Page not found">
-      <p className="mt-2 text-muted-foreground">There is no page at this address. Start from the overview or open a headline tool.</p>
+      <p className="mt-2 text-muted-foreground">There is no page at this address. Go to Start or open one of the tools.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Link to="/" search={search as never} className={primary}>Start</Link>
         {tools.map((t) => (

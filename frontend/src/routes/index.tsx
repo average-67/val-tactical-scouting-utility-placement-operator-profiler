@@ -78,7 +78,7 @@ function Start() {
       <ScoutedTeam onChange={choose} />
       <PageFilters keys={['map', 'side']} games={ov?.maps_played} />
       <Verdict question="What to plan for" lines={lines} empty={a.pending ? 'Reading their rounds…' : 'No utility spot or Operator position repeats in this window.'} />
-      <h2 className="mt-8 text-section font-semibold">Key tools</h2>
+      <h2 className="mt-8 text-section font-semibold">Main tools</h2>
       <Showcase>
         <OperatorTile />
         <UtilityTile />

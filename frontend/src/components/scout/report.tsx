@@ -164,7 +164,7 @@ export function Tendencies({ items }: { items: Tendency[] }) {
   const shown = items.slice(0, 5)
   return (
     <div className="rp-block">
-      <Ed k="title" text="Key calls" as="h2" className="rp-h2" />
+      <Ed k="title" text="Main calls" as="h2" className="rp-h2" />
       {items.length === 0 ? (
         <Ed k="none" text="No habit stands out in this window." as="p" className="mt-3 text-muted-foreground" />
       ) : (

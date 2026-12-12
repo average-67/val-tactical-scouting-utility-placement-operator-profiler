@@ -73,7 +73,7 @@ function Body({ h }: { h: HabitsOut }) {
       <Verdict
         question="How do they play differently from the league?"
         lines={lines}
-        empty="Nothing stands out from the league in this window: no habit is clearly apart, seen in 3 or more maps and carried to later games."
+        empty="No habit stands out from the league in this window: none is seen in 3 or more maps and carried to later games."
         image={lead && <AgentIcon name={lead} size={150} className="rounded-none bg-transparent" />}
       />
       <KpiStrip>
