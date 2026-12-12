@@ -2,11 +2,10 @@ import { useEffect, useRef } from 'react'
 
 const CELL = 4
 const GAP = 0.6
-const THICK = 0.038
-const INK = 0.06
-const FPS = 60
+const INK = 0.12
+const FPS = 120
 const DRIFT = 0.0006
-const RISE = { area: 350000, size: [120, 260], height: [2.5, 4.5], life: [7000, 13000] }
+const RISE = { area: 350000, size: [120, 260], height: [3, 5], life: [5000, 9000] }
 const LIT = { reach: 160, wobble: [0.07, 0.04], line: 0.45, fill: 0.16, back: 0.007, fade: 600, step: 12 }
 
 type Rise = { x0: number; y0: number; kw: number; kh: number; k: Float32Array; born: number; life: number; height: number }
@@ -30,6 +29,7 @@ export function PixelMap() {
     let w = 0
     let h = 0
     let img: ImageData
+    let dpr = 1
     let fixed = new Float32Array(0)
     let field = new Float32Array(0)
     let heat = new Float32Array(0)
@@ -45,12 +45,15 @@ export function PixelMap() {
     const pointer = { x: -1e4, y: -1e4, lx: -1e4, ly: -1e4, on: false }
 
     const layout = () => {
-      w = cv.width = Math.ceil(innerWidth / CELL)
-      h = cv.height = Math.ceil(innerHeight / CELL)
-      img = ctx.createImageData(w, h)
+      dpr = devicePixelRatio || 1
+      cv.width = Math.round(innerWidth * dpr)
+      cv.height = Math.round(innerHeight * dpr)
+      w = Math.ceil(innerWidth / CELL) + 1
+      h = Math.ceil(innerHeight / CELL) + 1
+      img = ctx.createImageData(cv.width, cv.height)
       fixed = new Float32Array(w * h)
       field = new Float32Array(w * h)
-      heat = new Float32Array(w * h)
+      heat = new Float32Array(w * h).fill(-1)
       cols = new Float32Array(w)
       rows = new Float32Array(h)
       for (let x = 0; x < w; x++) cols[x] = Math.sin(x * CELL * 0.011)
@@ -71,9 +74,9 @@ export function PixelMap() {
     }
 
     const wave = (now: number) => {
-      const a = 0.55 + 0.45 * Math.cos(t * 0.35)
-      const b = 0.55 + 0.45 * Math.cos(t * 0.26 + 1.1)
-      const c = 0.6 + 0.4 * Math.cos(t * 0.18 + 2)
+      const a = 0.55 + 0.45 * Math.cos(t * 0.5)
+      const b = 0.55 + 0.45 * Math.cos(t * 0.37 + 1.1)
+      const c = 0.6 + 0.4 * Math.cos(t * 0.26 + 2)
       for (let y = 0, i = 0; y < h; y++) {
         for (let x = 0; x < w; x++, i++) field[i] = a * cols[x] + b * rows[y] + c * fixed[i]
       }
@@ -136,29 +139,124 @@ export function PixelMap() {
       pointer.ly = pointer.y
     }
 
-    const paint = (dt: number) => {
-      const cool = dt / LIT.fade
-      const boost = light ? 1.3 : 1
-      const data = img.data
-      const put = (o: number, c: number[], a: number) => {
-        data[o] = c[0]
-        data[o + 1] = c[1]
-        data[o + 2] = c[2]
-        data[o + 3] = 255 * Math.min(1, a * boost)
-      }
+    const fill = (boost: number) => {
+      let x0 = w
+      let x1 = -1
+      let y0 = h
+      let y1 = -1
       for (let y = 0, i = 0; y < h; y++) {
         for (let x = 0; x < w; x++, i++) {
-          const o = i * 4
-          const v = field[i] * GAP
-          const near = heat[i]
-          if (v - Math.floor(v) < THICK) put(o, near > 0.05 ? red : ink, INK + near * LIT.line)
-          else if (near > 0 && Math.floor(v) % 2 === 0) put(o, red, LIT.fill)
-          else if (near > 0) put(o, ink, LIT.back)
-          else data[o + 3] = 0
-          if (near > 0) heat[i] = Math.max(0, near - cool)
+          if (heat[i] <= 0) continue
+          if (x < x0) x0 = x
+          if (x > x1) x1 = x
+          if (y < y0) y0 = y
+          if (y > y1) y1 = y
         }
       }
-      ctx.putImageData(img, 0, 0)
+      if (x1 < 0) return
+      x0 = Math.max(0, x0 - 1)
+      y0 = Math.max(0, y0 - 1)
+      x1 = Math.min(w - 2, x1)
+      y1 = Math.min(h - 2, y1)
+      const W = cv.width
+      const H = cv.height
+      const X0 = Math.floor(x0 * CELL * dpr)
+      const X1 = Math.min(W, Math.ceil((x1 + 1) * CELL * dpr))
+      const Y0 = Math.floor(y0 * CELL * dpr)
+      const Y1 = Math.min(H, Math.ceil((y1 + 1) * CELL * dpr))
+      if (X1 <= X0 || Y1 <= Y0) return
+      const data = img.data
+      for (let py = Y0; py < Y1; py++) data.fill(0, (py * W + X0) * 4, (py * W + X1) * 4)
+      const front = [red[0], red[1], red[2], 255 * Math.min(1, LIT.fill * boost)]
+      const back = [ink[0], ink[1], ink[2], 255 * Math.min(1, LIT.back * boost)]
+      const step = CELL * dpr
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const i = y * w + x
+          const h00 = heat[i]
+          const h10 = heat[i + 1]
+          const h01 = heat[i + w]
+          const h11 = heat[i + w + 1]
+          if (h00 <= 0 && h10 <= 0 && h01 <= 0 && h11 <= 0) continue
+          const f00 = field[i] * GAP
+          const f10 = field[i + 1] * GAP
+          const f01 = field[i + w] * GAP
+          const f11 = field[i + w + 1] * GAP
+          const pyEnd = Math.min(Y1, Math.ceil((y + 1) * step))
+          const pxEnd = Math.min(X1, Math.ceil((x + 1) * step))
+          for (let py = Math.ceil(y * step); py < pyEnd; py++) {
+            const fy = py / step - y
+            for (let px = Math.ceil(x * step); px < pxEnd; px++) {
+              const fx = px / step - x
+              const near = (h00 * (1 - fx) + h10 * fx) * (1 - fy) + (h01 * (1 - fx) + h11 * fx) * fy
+              if (near <= 0) continue
+              const v = (f00 * (1 - fx) + f10 * fx) * (1 - fy) + (f01 * (1 - fx) + f11 * fx) * fy
+              const c = Math.floor(v) % 2 === 0 ? front : back
+              const o = (py * W + px) * 4
+              data[o] = c[0]
+              data[o + 1] = c[1]
+              data[o + 2] = c[2]
+              data[o + 3] = c[3]
+            }
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0, X0, Y0, X1 - X0, Y1 - Y0)
+    }
+
+    const lines = (boost: number) => {
+      const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()]
+      const pts: number[] = []
+      for (let y = 0; y < h - 1; y++) {
+        for (let x = 0; x < w - 1; x++) {
+          const i = y * w + x
+          const tl = field[i] * GAP
+          const tr = field[i + 1] * GAP
+          const bl = field[i + w] * GAP
+          const br = field[i + w + 1] * GAP
+          const lo = Math.min(tl, tr, bl, br)
+          const hi = Math.max(tl, tr, bl, br)
+          if (Math.floor(lo) === Math.floor(hi)) continue
+          const near = Math.max(0, (heat[i] + heat[i + 1] + heat[i + w] + heat[i + w + 1]) / 4)
+          const path = paths[near > 0.05 ? 1 + Math.min(3, Math.floor(near * 4)) : 0]
+          const X = x * CELL
+          const Y = y * CELL
+          for (let k = Math.floor(lo) + 1; k <= hi; k++) {
+            pts.length = 0
+            if (tl < k !== tr < k) pts.push(X + ((k - tl) / (tr - tl)) * CELL, Y)
+            if (tr < k !== br < k) pts.push(X + CELL, Y + ((k - tr) / (br - tr)) * CELL)
+            if (bl < k !== br < k) pts.push(X + ((k - bl) / (br - bl)) * CELL, Y + CELL)
+            if (tl < k !== bl < k) pts.push(X, Y + ((k - tl) / (bl - tl)) * CELL)
+            if (pts.length === 4) {
+              path.moveTo(pts[0], pts[1])
+              path.lineTo(pts[2], pts[3])
+            } else if (pts.length === 8) {
+              const cut = (tl + tr + bl + br) / 4 < k === tl < k
+              path.moveTo(pts[0], pts[1])
+              path.lineTo(cut ? pts[2] : pts[6], cut ? pts[3] : pts[7])
+              path.moveTo(pts[4], pts[5])
+              path.lineTo(cut ? pts[6] : pts[2], cut ? pts[7] : pts[3])
+            }
+          }
+        }
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.lineWidth = 1
+      paths.forEach((path, n) => {
+        const [c, a] = n === 0 ? [ink, INK] : [red, INK + ((n - 0.5) / 4) * LIT.line]
+        ctx.strokeStyle = `rgb(${c[0]} ${c[1]} ${c[2]} / ${Math.min(1, a * boost)})`
+        ctx.stroke(path)
+      })
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+    }
+
+    const paint = (dt: number) => {
+      const boost = light ? 1.3 : 1
+      ctx.clearRect(0, 0, cv.width, cv.height)
+      fill(boost)
+      lines(boost)
+      const cool = dt / LIT.fade
+      for (let i = 0; i < heat.length; i++) if (heat[i] > -1) heat[i] = Math.max(-1, heat[i] - cool)
     }
 
     const tick = (now: number) => {
@@ -174,7 +272,7 @@ export function PixelMap() {
     const start = () => {
       cancelAnimationFrame(frame)
       pointer.on = false
-      heat.fill(0)
+      heat.fill(-1)
       wave(performance.now())
       if (still.matches) paint(0)
       else {
@@ -216,5 +314,5 @@ export function PixelMap() {
     }
   }, [])
 
-  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 -z-10 size-full [image-rendering:pixelated] print:hidden" />
+  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 -z-10 size-full print:hidden" />
 }
