@@ -18,20 +18,23 @@ Rules for every task:
 
 `origin/feat/design-system` has 25 commits that this branch lacks, and this branch has 29 of its own. The 25 rewrite `report-editor.tsx` (drag with dnd-kit), `filter-panel.tsx`, `report.tsx`, `sheet.tsx`, `maps.utility.tsx` and most routes.
 
-- [ ] 0.1 Inventory the whole worktree with `git status --short`, not a fixed list. Sort every entry into one of three lists:
+- [x] 0.1 Inventory the whole worktree with `git status --short`, not a fixed list. Sort every entry into one of three lists:
   - Intended work in progress: the modified `shell.tsx`, `pixel-map.tsx`, `main.tsx`, `index.css`, `motion.css`, `__root.tsx`, `routes/index.tsx`, `e2e/start.spec.ts`, `package-lock.json`, `AGENTS.md`, and the untracked `routes/teams.tsx`, `components/scout/team-badge.tsx` and this file.
   - Generated: `src/routeTree.gen.ts`. Never merge it by hand.
   - Unrelated: the design kit copied by `sync-kit.sh` (`rules.md`, `docs/design-agents.md`, `.claude/`, `.junie/`). Leave them out of this branch's commits.
-- [ ] 0.2 Commit the intended work in progress, untracked files included, as its own commit(s) before the merge. If a part is not ready, stash it with `git stash push --include-untracked -- <paths>`, never a plain `git stash`.
-  - [ ] Regenerate `routeTree.gen.ts` first and commit it with `routes/teams.tsx`, in the same commit. The router generator runs only inside Vite (there is no `tsr` CLI here), so regenerate with `npx vite build`, not `npm run build`: that one runs `tsc -b` first and fails on the missing `/teams` route.
-  - [ ] Before merging, `git status --short` shows nothing for `routeTree.gen.ts` (and nothing else tracked). Stop the dev server first, or it rewrites the file again.
-- [ ] 0.3 Merge `origin/feat/design-system`.
-  - [ ] If `routeTree.gen.ts` conflicts, take either side (`git checkout --theirs`), run `npx vite build` to regenerate it, then `git add` it. Never edit the conflict by hand.
-  - [ ] Only after that, run `npm run build` (type-check and bundle).
-- [ ] 0.4 Run lint, build and unit tests. Re-check every task below against the merged code; strike out tasks that no longer apply, with the reason.
+- [x] 0.2 Commit the intended work in progress, untracked files included, as its own commit(s) before the merge. If a part is not ready, stash it with `git stash push --include-untracked -- <paths>`, never a plain `git stash`.
+  - [x] Regenerate `routeTree.gen.ts` first and commit it with `routes/teams.tsx`, in the same commit. The router generator runs only inside Vite (there is no `tsr` CLI here), so regenerate with `npx vite build`, not `npm run build`: that one runs `tsc -b` first and fails on the missing `/teams` route.
+  - [x] Before merging, `git status --short` shows nothing for `routeTree.gen.ts` (and nothing else tracked). Stop the dev server first, or it rewrites the file again.
+- [x] 0.3 Merge `origin/feat/design-system`.
+  - [x] If `routeTree.gen.ts` conflicts, take either side (`git checkout --theirs`), run `npx vite build` to regenerate it, then `git add` it. Never edit the conflict by hand.
+  - [x] Only after that, run `npm run build` (type-check and bundle).
+- [x] 0.4 Run lint, build and unit tests. Re-check every task below against the merged code; strike out tasks that no longer apply, with the reason.
+  - The merge brought `components/scout/answers.tsx`: it has a local `title`, reads `useTeamNames` and `sumRate`, and is in scope for 2.1, 2.2 and 2.4.
+  - `/sheet` and `/method` now redirect to `/report` and `/accuracy`; the baseline captures `/report` and `/accuracy` once instead.
+  - The merged API answers carry `scope` (export version 33): the e2e runs need an API built from the merged backend.
 - [ ] 0.5 Baseline, after the merge and before any refactor commit:
   - [ ] e2e setup: the API on port 8200 (`uv run val-scout serve`), the app on port 5174 or `E2E_BASE_URL`, and on Windows `CHROME` set to the local Chrome (`playwright.config.ts` defaults to `/usr/bin/google-chrome-stable`).
-  - [ ] Fixed routes and search params: `/`, `/report`, `/spots`, `/players`, `/habits`, `/overview`, `/veto`, `/counters`, `/matchup`, `/sheet`, `/operator`, `/maps/utility`, `/method`, `/about`, `/teams`, each with one fixed `team` and `window`.
+  - [ ] Fixed routes and search params: `/`, `/report`, `/spots`, `/players`, `/habits`, `/overview`, `/veto`, `/counters`, `/matchup`, `/operator`, `/maps/utility`, `/accuracy`, `/about`, `/teams` (`/sheet` and `/method` redirect to `/report` and `/accuracy`), each with one fixed `team` and `window`.
   - [ ] Data: there is no synthetic dataset. `e2e/fixtures.ts` caches the live API's aggregated answers once per run; take the baseline and every comparison from the same API build, or the numbers differ for reasons outside the refactor.
   - [ ] `e2e/baseline.spec.ts`: one `toHaveScreenshot` per route, width (375, 768, 1440) and theme (dark, light), full page, `animations: 'disabled'`, reduced motion on.
   - [ ] The right state before each screenshot: `toHaveScreenshot` waits for a still image, not for the data, so a loading screen could become the reference. Before each screenshot, assert one route-specific result that is only there once the answer has rendered: a populated row, a verdict line, or the route's expected empty-state message. Also assert that no `aria-label="Loading"` element and no `role="alert"` (error notice, "API not reachable") is on the page, unless that exact notice is the route's expected result for its fixed params. A missing result then fails the capture instead of becoming the reference.
@@ -53,14 +56,14 @@ Rules for every task:
 - [ ] 1.1 Before each removal, grep `src` and `e2e` (`.ts` and `.tsx`) again for the name.
 - [ ] 1.2 `components/scout/viz.tsx`: remove `Segmented`, `BarRows`, `VerdictBand`, `Limited`, `TableWrap`, `CompareBars`, `KpiStat` and its `KpiStrip` (routes import the one in `dash.tsx`).
 - [ ] 1.3 `components/scout/dash.tsx`: remove `RefLegend` and `OperatorImage`.
-- [ ] 1.4 `components/scout/pickers.tsx`: remove `MapSelect`.
+- [x] ~~1.4 `components/scout/pickers.tsx`: remove `MapSelect`.~~ Already removed by the merge.
 - [ ] 1.5 Two components are named `HeatLegend` (`viz.tsx`, `heat-layer.tsx`). Rename the one in `viz.tsx` to `HeatCellLegend` and update `players.tsx` and `veto.tsx`.
 
 ## 2. Shared helpers
 
 - [ ] 2.1 `lib/api.ts`: move `ok()` from `routes/index.tsx`. Replace every `x.data?.status === 200 ? x.data.data : undefined` in files of this app (about 40 places).
 - [ ] 2.2 `lib/format.ts`: add `title()` (first letter upper case) and `norm()` (lower case letters only).
-  - [ ] Replace the local `title` copies (`index`, `operator`, `players`, `report`, `sheet`, `spots`, `maps.utility`, `page-filters`, `counter-lines`) and the inline ones in `habits`, `matchup`, `dash`.
+  - [ ] Replace the local `title` copies (`index`, `operator`, `players`, `report`, `spots`, `maps.utility`, `page-filters`, `counter-lines`, `answers`; `sheet` has none after the merge) and the inline ones in `habits`, `matchup`, `dash`.
   - [ ] Replace `norm` in `maps.utility`, `players`, `agent-icon`, `val-assets` and the two inline copies in `spots`.
 - [ ] 2.3 `lib/rates.ts` (not the shared `lib/rate.ts`): `rate(x, n, unit)` builds a `Rate` with `thin: n < 8`. Use it in `sumRate`, `casts` in `maps.utility.tsx` and the empty rate in `matchup.tsx`. Add a test.
 - [ ] 2.4 `components/scout/use-teams.ts`: one team lookup hook. Replace `useScouting`/`useTeamOptions` in `shell.tsx` and `useTeamNames` in `pickers.tsx`. `useReportMeta` in the shared `report.tsx` keeps its own lookup for now.
