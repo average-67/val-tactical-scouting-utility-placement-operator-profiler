@@ -6,7 +6,7 @@
   .chip-in { animation: chip-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
 }
 @keyframes chip-in { from { transform: scale(0.94); } }
-.nav-ind { position: absolute; inset: 0; border-radius: 6px; background: var(--accent-tint); }
+.nav-ind { position: absolute; inset: 0; border-radius: var(--radius-md); background: var(--accent-tint); }
 
 .intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--background); transition: transform 500ms cubic-bezier(0.7, 0, 0.2, 1), opacity 500ms; }
 .intro[data-phase="out"] { transform: translateY(-100%); opacity: 0.2; pointer-events: none; }

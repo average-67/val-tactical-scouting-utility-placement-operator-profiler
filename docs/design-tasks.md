@@ -1,0 +1,120 @@
+# Design tasks: scout-design-v4 look in the frontend
+
+Written by Junie from a review of `scout-design-v4/val.html` against `frontend/`.
+
+How to run this file (Claude Code):
+
+1. Take the first unticked task. Call the advisor before starting it.
+1. Give the task to the subagent it names, with the task text and the files it lists. Subagents run on Sonnet.
+1. Run the task's checks. Call the advisor before marking it done.
+1. Tick the box, and note under the task anything you changed from the plan.
+1. After the last task, run `design-reviewer` and then `visual-qa` over the whole change, and add one row to the Log in `docs/jetbrains.md`. No commits.
+
+Commits: on 2026-12-12 the user asked for one commit per task on `feat/design-system`. That replaces "No commits" above.
+
+Source: Junie's approved plan `.junie/plans/design-tasks-scout-v4.md`. Junie did not write this file, so Claude Code wrote it from that plan.
+
+## Rules for every task
+
+- Tokens only in components. No hex or rgb outside `src/index.css`.
+- **Add no comments.** No `//`, `/* */` or `/** */` text that explains, recommends or restates code or product rules. This includes JSDoc on components and props, and token notes in `index.css` such as `/* hover: red tint */`. Two banned examples, word for word:
+  - `/** \`page\` fields only narrow rows the page already has; the others change the API call. \`values\` is empty for "any". \*/\`
+  - `// plain text in the URL (?window=2026, not ?window=%222026%22); every page reads its search values as text`
+- Allowed: tool directives (`oxlint-disable…`, `eslint-disable…`, `@ts-expect-error`, `@ts-ignore`, `/// <reference …>`) and lines that start with `shortcut:`.
+- Comments inside a block you edit are removed, not reworded.
+- Each task's **Done when** includes: `git diff -U0 -- frontend/src` shows no added line that starts with `//`, `/*`, `*` or `/**`, except tool directives.
+- Hints stay in tooltips. No visible "how to read" lines.
+- Sentence case and the Roundbook name.
+
+## Reference values (`tone=game`, `depth=black`, `corner=soft`, `hfont=mono`, `lfont=code`, `bars=solid`, `density=comfy`)
+
+- Dark: bg `#000000`, surface `#0b0b0d`, raised `#151518`, line `#1f1f23`; ink `#eef0f3`, ink2 `#b4bac2`, ink3 `#868e99`; accent `#ff5a64`, accent-2 `#2ee6c5`, on-accent `#05080c`; win `#5bd68a`, loss `#ff5a64`, warn `#f5c451`, tint `rgb(255 90 100 / 0.12)`.
+- Light: bg `#eef0f3`, surface `#ffffff`, raised `#e5e8ec`, line `#dce0e5`; ink `#0f1923`, ink2 `#3b4450`, ink3 `#5d6670`; accent `#d93445`, accent-2 `#0e8c77`, on-accent `#ffffff`; win `#1e8a46`, warn `#9a6a00`, tint `rgb(217 52 69 / 0.08)`.
+- Radii: 12 px panels, 8 px small parts, 999 px chips and badges.
+- Type: headings JetBrains Mono 700, tracking -0.04em, page title 56 px (about 35 px under 720 px), card title 16 px. Labels JetBrains Mono 500, kicker 13 px. Body Inter 14 px / 1.45.
+- Spacing: gap 18 px. Card title padding 18 px 20 px 0. Verdict margin 12 px 18 px at 14.5 px. Body padding 14 px 18 px 16 px. Rows at least 46 px.
+- Sidebar: 232 px, padding 20 px 16 px, gap 14 px, right border in line colour, surface background. Items 9 px 10 px, 8 px radius, active item on the tint.
+- Header: splash at opacity 0.28, `center 22%`. Pixel horizon: 4×4 Bayer dither in 3 px pixels, alpha 0.18 + 0.5·r, accent colour.
+- Bars: 8 px, pill track in raised, accent fill, league tick 2 px in ink. Chips: mono 500 12 px, 4 px 8 px, 1 px line border; on state with accent border and tint. Badges: 600 11 px, 2 px 7 px. Thin rates dimmed to 0.5.
+- Backdrop (`contour`, `wide`, K = 1.1): 4 px cells; a line pixel where frac(f·K) < 0.06, alpha 0.06 (× 1.3 on light), in ink. Drawn once: no time term, no pointer light, no scroll offset.
+
+## [x] 1. Colour, radius and shadow tokens
+
+- Agent: layout-designer
+- Files: `frontend/src/index.css`, `frontend/src/motion.css`
+- Change: map the reference values onto `--ink-1..12`, `--primary`, `--brand`, `--accent-text`, sides, charts, `--positive`, a new `--warn`, `--ring` (the accent) and `--accent-tint`, in `[data-game="val"]` dark and light. shadcn's `--accent` stays the hover surface. Radii: `--radius-lg` and `--radius-xl` 12 px, `--radius-md` and `--radius-sm` 8 px, `--radius-chip` 999 px. Where the reference has no value (`ink-4`, 5, 7, 8, 9) keep the app's value and keep control borders at 3:1. No trailing notes on token lines.
+- Done when: at 375, 768 and 1440 px the pages use the black surfaces and the new red; text pairs reach 4.5:1; no added comments.
+- Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
+- Changed from the plan: no `--warn` token, nothing in the app uses one yet. Light keeps darker text colours where the reference misses 4.5:1: `--accent-text` `#c8303f` (`#d93445` is 4.1:1 on `#eef0f3`), `--side-2` `#0b7a67` (`#0e8c77` is 4.2:1 on white) and `--positive` `#187a47` (`#1e8a46` is 4.4:1). `.nav-ind` in `motion.css` takes `--radius-md`. This file was built from the plan in the same commit.
+
+## [ ] 2. Fonts and type scale
+
+- Agent: layout-designer
+- Files: `frontend/src/index.css`
+- Change: `--font-heading` becomes JetBrains Mono, with a heading tracking token, applied to `h1`, `h2`, `h3`. Body becomes 14 px. Add a label font token. Monospace stays out of sentences.
+- Done when: at 375, 768 and 1440 px headings are mono and body text is Inter 14 px; no added comments.
+- Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
+
+## [ ] 3. Sidebar and phone header
+
+- Agent: layout-designer
+- Files: `frontend/src/components/scout/shell.tsx`
+- Change: desktop sidebar from `lg`: 232 px, 20 px 16 px padding, 14 px gap, surface background, line border. Mono labels, no uppercase. `TeamCard` and the featured links take the new surfaces, no rest shadow. Phone header at 375 px: brand, theme toggle, team card and a scrolling nav row with tap targets of at least 44 px. No JSDoc on `Brand`, `TeamCard` or `NavLinks`.
+- Done when: at 375 px the nav row scrolls sideways without page scroll and each tab is 44 px tall; at 768 px the same; at 1440 px the sidebar is 232 px; no added comments.
+- Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
+
+## [ ] 4. Page backdrop
+
+- Agent: motion-designer
+- Files: `frontend/src/components/scout/pixel-map.tsx`, `frontend/src/main.tsx`
+- Change: replace the map pixels, drift, pointer glow and snow with the static contour. Remove only the `SNOW` import from `pixel-map.tsx`; leave `pixel-field.tsx` alone, the intro uses it. Redraw only on resize and theme change. Hidden in print. No header comment, no notes on constants.
+- Done when: at 375, 768 and 1440 px the contour lines sit still behind the panels; `git diff --stat` shows no change to `pixel-field.tsx`; the intro still renders its field; no added comments.
+- Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
+
+## [ ] 5. Page header with map art and pixel horizon
+
+- Agent: layout-designer
+- Files: `frontend/src/components/scout/shell.tsx` (`PageHead`), `frontend/public/val/splash-ascent.webp`, `frontend/public/val/SOURCE.md`
+- Change: the splash sits on the right of `PageHead` with a fade mask (as in `Verdict`), opacity 0.28, `center 22%`. The horizon is a canvas drawn once. Bottom pad about 48 px on phones and 72 px from `lg` up. Top and side padding 30 px 32 px on desktop, 20 px 16 px on phones. Text unchanged. At 375 px the title is about 35 px. One key-art image per screen. Hidden in print. Add the splash line to `SOURCE.md`.
+- Done when: at 375 px the first panel starts no more than about 180 px below the top of the header; at 1440 px no more than about 220 px; 768 px in between; no added comments.
+- Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
+
+## [ ] 6. Cards
+
+- Agent: layout-designer
+- Files: `frontend/src/components/scout/dash.tsx` (`Block`, `Verdict`, `KpiStrip`)
+- Change: surface fill, 1 px line border, 12 px radius, the reference paddings, mono 16 px titles. No shadow at rest, no hover glow. `sub` stays in its tooltip. No JSDoc above `Block` or `Verdict`.
+- Done when: at 375, 768 and 1440 px cards have a border and no shadow, titles are mono 16 px; no added comments.
+- Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
+
+## [ ] 7. Bars and chips
+
+- Agent: dataviz-designer
+- Files: `frontend/src/components/scout/dash.tsx` (`BarList`, `PairBars`, `RefLegend`, `Seg`), `frontend/src/components/scout/rate.tsx`, chip and badge classes
+- Change: bar fill in the accent, pill track, 8 px tall. Pressed `Seg` and chips take the reference chip style. The hatch for thin rates stays, so the legend text does not change.
+- Done when: at 375, 768 and 1440 px bars are 8 px pills in the accent, the hatch still marks thin rates; no added comments.
+- Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
+
+## [ ] 8. Light theme and print check
+
+- Agent: layout-designer
+- Files: `frontend/src/index.css` (light blocks, `@media print`), `frontend/src/report-editor.css`
+- Change: check every token pair at 4.5:1 for text. The print sheet stays white with no canvas and no shadow. Check `/sheet` in the print preview. Final comment sweep over every file the design tasks touched.
+- Done when: light theme passes contrast at 375, 768 and 1440 px; print preview of `/sheet` is white with no canvas; no added comments.
+- Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`, `npm --prefix frontend run e2e`
+
+## Left out
+
+- Hover glow and the pointer star: `rules.md` §2 and item 29.
+- Top bar glow, blur and pull to the pointer: glass, and motion that is not a response to an action.
+- Film grain: decorative noise.
+- Load-in rise, card reveal on scroll, count-up and split-flap numbers, letter rise: §5.
+- Backdrop and horizon motion, splash drift and parallax: §5.
+- The soft shadow under every card at rest: item 5. The border carries the edge.
+- The 3 px accent strip under the header: no decorative strips.
+- The 104 px header bottom pad: the header is on every page.
+- Uppercase tab labels: sentence case.
+- The "how to read" line: hints stay in tooltips.
+- The reference's prose comments in `looks.css` and `ui.js`.
+- The "Scout" name, the logo tiles, the Design panel, presets and Ctrl K.
+- The circle theme transition: decorative.
