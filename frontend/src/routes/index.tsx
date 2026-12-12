@@ -14,7 +14,8 @@ import { useMapOrDefault } from '@/components/scout/pickers'
 import { PageFilters } from '@/components/scout/page-filters'
 import { RateText } from '@/components/scout/rate'
 import { ScoutedTeam } from '@/components/scout/team-picker'
-import { PageHead, scopeOf, useChooseTeam, useTeamOptions } from '@/components/scout/shell'
+import { PageHead, scopeOf, useChooseTeam } from '@/components/scout/shell'
+import { useTeamList } from '@/components/scout/use-teams'
 import { mapTitle, title } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
@@ -70,7 +71,7 @@ function Start() {
       rest: <>Series won <RateText rate={ov.record} />{a.o && <>; rounds won with the Operator <RateText rate={a.o.won_with} /></>}.<More to="/overview">Maps and buys</More></>,
     })
   const choose = useChooseTeam()
-  const name = useTeamOptions().find((t) => t.slug === team)?.name ?? team
+  const name = useTeamList().name(team)
   return (
     <>
       <PageHead title={`Prepare against ${name}`} scope={scopeOf(ovq.data)} />

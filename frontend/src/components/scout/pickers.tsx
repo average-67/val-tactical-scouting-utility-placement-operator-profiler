@@ -1,13 +1,7 @@
-import { useOperator, useOverview, useTeams } from '@/api/generated'
+import { useOperator, useOverview } from '@/api/generated'
 import type { Weapon } from '@/api/generated'
 import { OpponentField } from './team-picker'
 import { ok } from '@/lib/api'
-
-export function useTeamNames() {
-  const teams = useTeams()
-  const list = ok(teams.data) ?? []
-  return { list, name: (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug }
-}
 
 /** "Against" picker: writes the `opponent` search param through the same team dialog as the sidebar. */
 export const OpponentSelect = ({ label = 'Against' }: { label?: string }) => <OpponentField label={label} title={label === 'Against' ? 'Who do you play next?' : 'Which team is yours?'} />

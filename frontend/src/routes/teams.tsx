@@ -2,7 +2,8 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { PageHead, useTeamOptions } from '@/components/scout/shell'
+import { PageHead } from '@/components/scout/shell'
+import { useTeamList } from '@/components/scout/use-teams'
 import { TeamBadge } from '@/components/scout/team-badge'
 import { cn } from '@/lib/utils'
 
@@ -21,7 +22,7 @@ const regionOf = (league: string) => {
 
 function Teams() {
   const navigate = useNavigate()
-  const all = useTeamOptions()
+  const all = useTeamList().options
   const [query, setQuery] = useState('')
   const [region, setRegion] = useState<string>()
   const [shown, setShown] = useState(STEP)

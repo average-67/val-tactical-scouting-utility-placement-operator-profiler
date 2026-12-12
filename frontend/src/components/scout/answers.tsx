@@ -8,7 +8,7 @@ import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { useTeamNames } from '@/components/scout/pickers'
+import { useTeamList } from '@/components/scout/use-teams'
 import { Kpi } from '@/components/scout/viz'
 import { mapTitle, title } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
@@ -31,7 +31,7 @@ const STANCE = { forward: 'forward', held_back: 'held back', none: 'no position'
 /** The two answers with their maps and league comparison, and the record: what the old Summary page showed, now under Start's key calls. */
 export function Answers() {
   const { team, window, map: mapParam, side } = useSearch({ from: '__root__' })
-  const { name } = useTeamNames()
+  const { name } = useTeamList()
   const overview = useOverview(team, { window })
   const ov = ok(overview.data)
   const op = useOperator(team, { window })

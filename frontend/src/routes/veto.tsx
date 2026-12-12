@@ -5,7 +5,7 @@ import { Block, Grid2, KpiStrip, Note, useTop, Verdict } from '@/components/scou
 import { Hint } from '@/components/scout/hint'
 import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
-import { useTeamNames } from '@/components/scout/pickers'
+import { useTeamList } from '@/components/scout/use-teams'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { HeatCell, HeatCellLegend, Kpi } from '@/components/scout/viz'
@@ -140,7 +140,7 @@ function Body({ v, p, planPending, planFailed, opponent, team }: { v: VetoOut; p
 }
 
 function Plan({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent: string }) {
-  const { name } = useTeamNames()
+  const { name } = useTeamList()
   const windows = (
     <p data-testid="veto-windows" className="mb-3 text-label text-muted-foreground">
       Read in each team's own window: {name(team)}, {windowLabel(p.team_window)}; {name(opponent)}, {windowLabel(p.opponent_window)}.

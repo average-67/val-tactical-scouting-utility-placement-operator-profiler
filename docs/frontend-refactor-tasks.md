@@ -67,7 +67,7 @@ Rules for every task:
   - [x] Replace the local `title` copies (`index`, `operator`, `players`, `report`, `spots`, `maps.utility`, `page-filters`, `counter-lines`, `answers`; `sheet` has none after the merge) and the inline ones in `habits`, `matchup`, `dash`.
   - [x] Replace `norm` in `maps.utility`, `players`, `agent-icon`, `val-assets` and the two inline copies in `spots`.
 - [x] 2.3 `lib/rates.ts` (not the shared `lib/rate.ts`): `rate(x, n, unit)` builds a `Rate` with `thin: n < 8`. Use it in `sumRate`, `casts` in `maps.utility.tsx` and the empty rate in `matchup.tsx`. Add a test.
-- [ ] 2.4 `components/scout/use-teams.ts`: one team lookup hook. Replace `useScouting`/`useTeamOptions` in `shell.tsx` and `useTeamNames` in `pickers.tsx`. `useReportMeta` in the shared `report.tsx` keeps its own lookup for now.
+- [x] 2.4 `components/scout/use-teams.ts`: one team lookup hook. Replace `useScouting`/`useTeamOptions` in `shell.tsx` and `useTeamNames` in `pickers.tsx`. `useReportMeta` in the shared `report.tsx` keeps its own lookup for now.
 
 ## 3. Split `shell.tsx`
 

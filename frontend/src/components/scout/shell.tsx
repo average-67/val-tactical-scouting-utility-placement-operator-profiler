@@ -2,10 +2,9 @@ import { motion } from 'motion/react'
 import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronsUpDown, Crosshair, MapPinned } from 'lucide-react'
 import { type ReactNode, useEffect, useRef } from 'react'
-import { useFilterValues, useHealth, useTeams } from '@/api/generated'
+import { useFilterValues, useHealth } from '@/api/generated'
 import type { ScopeOut } from '@/api/generated'
 import { mapTitle } from '@/lib/format'
-import { teamTag } from '@/lib/team-tag'
 import { windowLabel } from '@/lib/window'
 import { PageFilters } from './page-filters'
 import type { FilterKey } from './page-filters'
@@ -19,6 +18,7 @@ import { TeamTag } from './team-tag'
 import type { TeamOption } from './team-picker'
 import { ThemeToggle } from './theme-toggle'
 import { ok } from '@/lib/api'
+import { useTeamList } from './use-teams'
 
 const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT and its images (Public Content Catalog) belong to Riot Games.' }
 
@@ -72,8 +72,7 @@ function Brand() {
 
 function useScouting() {
   const search = useSearch({ from: '__root__' })
-  const teams = useTeams()
-  const list = ok(teams.data) ?? []
+  const { list } = useTeamList()
   const filters = useFilterValues(search.team, undefined, { query: { enabled: !!search.team } })
   const f = ok(filters.data)
   const team = list.find((t) => t.slug === search.team)
@@ -81,14 +80,9 @@ function useScouting() {
   return { search, list, f, team, window }
 }
 
-export function useTeamOptions(): TeamOption[] {
-  const { list } = useScouting()
-  return list.map((t) => ({ slug: t.slug, name: t.name, tag: t.tag || teamTag(t.name), sub: `${t.wins}/${t.games} maps won`, group: t.league, tags: t.series.hidden || t.series.n === 0 ? [t.league] : [t.league, `${t.series.x}/${t.series.n} series won`] }))
-}
-
 /** One team's chooser option (tag, name, sample) by slug. */
 export function useTeamOption(slug?: string): TeamOption | undefined {
-  return useTeamOptions().find((t) => t.slug === slug)
+  return useTeamList().options.find((t) => t.slug === slug)
 }
 
 export function useChooseTeam() {
@@ -101,7 +95,7 @@ export function useChooseTeam() {
 function TeamCard() {
   const { search, team } = useScouting()
   const choose = useChooseTeam()
-  const options = useTeamOptions()
+  const { options } = useTeamList()
   const current = options.find((t) => t.slug === search.team)
   return (
     <div className="rounded-lg border border-border bg-raised p-3">
@@ -179,7 +173,7 @@ function NavLinks({ row }: { row?: boolean }) {
 export const TEAM_KEY = 'team'
 
 export function AppShell() {
-  const teams = useTeamOptions()
+  const teams = useTeamList().options
   const health = useHealth({ query: { staleTime: Infinity } })
   const cut = ok(health.data)
   const search = useSearch({ from: '__root__' })
@@ -229,8 +223,8 @@ export function AppShell() {
           <p>
             {APP.credit} {LICENCE}
           </p>
-          <p className="text-faint">By average-67. Not affiliated with Cloud9, JetBrains or GRID. Player countries from Liquipedia, CC BY-SA 3.0.</p>
-          {cut && cut.status === 'ok' && <p className="text-faint">{`Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.maps.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams.`}</p>}
+          <p className="text-faint">By average-67. Not affiliated with Cloud9, JetBrains or GRID. Player countries from Liquipedia, CC BY-SA 3.0.</p>
+          {cut && cut.status === 'ok' && <p className="text-faint">{`Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.maps.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams.`}</p>}
           {cut && cut.status !== 'ok' && <p className="text-faint">No data loaded.</p>}
         </div>
         </footer>
@@ -240,42 +234,42 @@ export function AppShell() {
   )
 }
 
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-
-function Horizon() {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const cv = ref.current
-    const ctx = cv?.getContext('2d')
-    if (!cv || !ctx) return
-    const draw = () => {
-      const w = (cv.width = Math.ceil(cv.clientWidth / 3))
-      const h = (cv.height = Math.round(cv.clientHeight / 3))
-      ctx.fillStyle = getComputedStyle(cv).getPropertyValue('--brand').trim()
-      for (let y = 0; y < h; y++) {
-        const r = y / h
-        ctx.globalAlpha = 0.18 + 0.5 * r
-        for (let x = 0; x < w; x++) {
-          const k = r ** 1.3 * (0.62 + 0.38 * Math.sin(1.33 - x * 0.045 + r * 2)) * (0.8 + 0.2 * Math.sin(0.87 + x * 0.011))
-          if (BAYER[(y % 4) * 4 + (x % 4)] / 16 < k) ctx.fillRect(x, y, 1, 1)
-        }
-      }
-    }
-    const size = new ResizeObserver(draw)
-    size.observe(cv)
-    const theme = new MutationObserver(draw)
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => {
-      size.disconnect()
-      theme.disconnect()
-    }
-  }, [])
-  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full [image-rendering:pixelated] lg:h-18" />
-}
-
-const ART = 'url(/val/splash-ascent.webp)'
-const FADE = 'linear-gradient(90deg, transparent 10%, black 70%)'
-
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+
+function Horizon() {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const cv = ref.current
+    const ctx = cv?.getContext('2d')
+    if (!cv || !ctx) return
+    const draw = () => {
+      const w = (cv.width = Math.ceil(cv.clientWidth / 3))
+      const h = (cv.height = Math.round(cv.clientHeight / 3))
+      ctx.fillStyle = getComputedStyle(cv).getPropertyValue('--brand').trim()
+      for (let y = 0; y < h; y++) {
+        const r = y / h
+        ctx.globalAlpha = 0.18 + 0.5 * r
+        for (let x = 0; x < w; x++) {
+          const k = r ** 1.3 * (0.62 + 0.38 * Math.sin(1.33 - x * 0.045 + r * 2)) * (0.8 + 0.2 * Math.sin(0.87 + x * 0.011))
+          if (BAYER[(y % 4) * 4 + (x % 4)] / 16 < k) ctx.fillRect(x, y, 1, 1)
+        }
+      }
+    }
+    const size = new ResizeObserver(draw)
+    size.observe(cv)
+    const theme = new MutationObserver(draw)
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => {
+      size.disconnect()
+      theme.disconnect()
+    }
+  }, [])
+  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full [image-rendering:pixelated] lg:h-18" />
+}
+
+const ART = 'url(/val/splash-ascent.webp)'
+const FADE = 'linear-gradient(90deg, transparent 10%, black 70%)'
+
 export function PageHead({ games, scope, children, filters, abilities, required, labels, title, art = true }: { games?: number; scope?: ScopeOut; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string; art?: boolean }) {
   const { search, f, team, window } = useScouting()
   const { teams } = useTeamDialog()

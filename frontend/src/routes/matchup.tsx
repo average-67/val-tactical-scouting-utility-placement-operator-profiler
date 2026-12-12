@@ -8,7 +8,7 @@ import { Hint } from '@/components/scout/hint'
 import { MapImage } from '@/components/scout/map-image'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
-import { useTeamNames } from '@/components/scout/pickers'
+import { useTeamList } from '@/components/scout/use-teams'
 import { RateText } from '@/components/scout/rate'
 import { NeedOpponent } from '@/components/scout/team-picker'
 import { PageHead, scopeOf, Status, useTeamOption } from '@/components/scout/shell'
@@ -80,7 +80,7 @@ function SideBySide({ team, opponent, map, names }: { team: string; opponent: st
 }
 
 function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: string }) {
-  const { name } = useTeamNames()
+  const { name } = useTeamList()
   const [them, us] = [name(team), name(opponent)]
   const label = (h: MatchupOut['habits'][number]) => `${SHORT[h.key]}${h.side ? `, ${h.side === 'attacker' ? 'attack' : 'defence'}` : ''}`
   const diffs = m.habits.filter((h) => apart(h.team, h.opponent) !== 0 && h.repeats)
