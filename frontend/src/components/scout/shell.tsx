@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, Outlet, useLocation, useSearch } from '@tanstack/react-router'
 import { ChevronsUpDown } from 'lucide-react'
 import { useEffect } from 'react'
 import { useHealth } from '@/api/generated'
@@ -10,11 +10,10 @@ import { ApiDownBanner } from './error-screens'
 import { Hint } from './hint'
 import { Intro } from './intro'
 import { LICENCE, riotNotice } from './report'
-import { TeamDialogProvider, useTeamDialog } from './team-picker'
-import type { TeamOption } from './team-picker'
+import { TeamDialogProvider } from './team-picker'
 import { TeamTag } from './team-tag'
 import { ThemeToggle } from './theme-toggle'
-import { useScouting, useTeamList } from './use-teams'
+import { useChooseTeam, useScouting, useTeamList } from './use-teams'
 
 const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT and its images (Public Content Catalog) belong to Riot Games.' }
 
@@ -27,18 +26,6 @@ function Brand() {
       <span>{APP.name}</span>
     </Link>
   )
-}
-
-/** One team's chooser option (tag, name, sample) by slug. */
-export function useTeamOption(slug?: string): TeamOption | undefined {
-  return useTeamList().options.find((t) => t.slug === slug)
-}
-
-export function useChooseTeam() {
-  const { search } = useScouting()
-  const navigate = useNavigate()
-  const { ask } = useTeamDialog()
-  return () => ask({ title: 'Who are you scouting?', hint: 'Every page then shows this team.', current: search.team, onPick: (team) => navigate({ to: '.', search: { ...search, team, window: undefined } }) })
 }
 
 function TeamCard() {

@@ -1,7 +1,8 @@
-import { useSearch } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useFilterValues, useTeams } from '@/api/generated'
 import { ok } from '@/lib/api'
 import { teamTag } from '@/lib/team-tag'
+import { useTeamDialog } from './team-picker'
 import type { TeamOption } from './team-picker'
 
 export function useTeamList() {
@@ -18,4 +19,16 @@ export function useScouting() {
   const team = list.find((t) => t.slug === search.team)
   const window = search.window ?? f?.meta?.value ?? 'all'
   return { search, list, f, team, window }
+}
+
+/** One team's chooser option (tag, name, sample) by slug. */
+export function useTeamOption(slug?: string): TeamOption | undefined {
+  return useTeamList().options.find((t) => t.slug === slug)
+}
+
+export function useChooseTeam() {
+  const { search } = useScouting()
+  const navigate = useNavigate()
+  const { ask } = useTeamDialog()
+  return () => ask({ title: 'Who are you scouting?', hint: 'Every page then shows this team.', current: search.team, onPick: (team) => navigate({ to: '.', search: { ...search, team, window: undefined } }) })
 }
