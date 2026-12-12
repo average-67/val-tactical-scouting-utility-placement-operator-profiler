@@ -106,13 +106,13 @@ Rules for every task:
 - [x] 7.2 `backdrop/scene.ts`: the scene contract.
   - [x] `SceneContext`: `ctx`, `canvas`, CSS width and height, `dpr`, `colours` (`ink` from `--foreground`, `brand` from `--brand`, as RGB), `light`, and `pointer` (`x`, `y`, `on`, mouse only).
   - [x] `Scene`: `layout(c)` on start, resize and theme change; `frame(c, now, dt)` per tick; `dispose()` optional.
-- [ ] 7.3 `backdrop/engine.ts`: everything that is not drawing, moved out of the effect unchanged.
-  - [ ] Canvas size and `devicePixelRatio`; colour reads with the `rgb` helper.
-  - [ ] Frame loop: `requestAnimationFrame`, 30 FPS cap, skip while `document.hidden`, `dt` capped at 100 ms.
-  - [ ] Reduced motion: one still frame, no loop, no pointer; restarts when the setting changes.
-  - [ ] Listeners: resize, mouse `pointermove`, `pointerleave`, theme change (the `useTheme` store of 4.1).
-  - [ ] `setScene(scene)`: disposes the old scene, runs `layout` on the new one, then draws one frame at once. With motion on, the loop goes on; with reduced motion, that one frame is the still image, and no loop starts.
-  - [ ] Cleanup removes every listener and stops the loop.
+- [x] 7.3 `backdrop/engine.ts`: everything that is not drawing, moved out of the effect unchanged.
+  - [x] Canvas size and `devicePixelRatio`; colour reads with the `rgb` helper.
+  - [x] Frame loop: `requestAnimationFrame`, 30 FPS cap, skip while `document.hidden`, `dt` capped at 100 ms.
+  - [x] Reduced motion: one still frame, no loop, no pointer; restarts when the setting changes.
+  - [x] Listeners: resize, mouse `pointermove`, `pointerleave`, theme change (the `useTheme` store of 4.1).
+  - [x] `setScene(scene)`: disposes the old scene, runs `layout` on the new one, then draws one frame at once. With motion on, the loop goes on; with reduced motion, that one frame is the still image, and no loop starts.
+  - [x] Cleanup removes every listener and stops the loop.
 - [ ] 7.4 `backdrop/scenes/contour.ts`: the current waves as a `Scene`: `CELL`, `GAP`, `RISE`, `LIT`, `wave`, `rise`, `stamp`, `trail`, `fill`, `lines`, `glide` and the heat fade. The cursor glide stays here because it belongs to this look.
 - [ ] 7.5 `backdrop/engine.test.ts` with a fake canvas and fake `requestAnimationFrame`:
   - [ ] With reduced motion on, `setScene(b)` then `setScene(a)` calls `b.frame` and `a.frame` once each, without a resize, and never calls `requestAnimationFrame`.
