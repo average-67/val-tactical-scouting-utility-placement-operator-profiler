@@ -9,7 +9,8 @@ export type Search = { team: string; window?: string; opponent?: string; against
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   validateSearch: (search: Record<string, unknown>): Search => ({
     team: typeof search.team === 'string' ? search.team : 'cloud9',
-    window: typeof search.window === 'string' || typeof search.window === 'number' ? String(search.window) : undefined,
+    // an empty `?window=` means no window, not a window named ''
+    window: (typeof search.window === 'string' || typeof search.window === 'number') && String(search.window) ? String(search.window) : undefined,
     opponent: typeof search.opponent === 'string' ? search.opponent : undefined,
     against: typeof search.against === 'string' ? search.against : undefined,
     map: typeof search.map === 'string' ? search.map : undefined,
@@ -17,7 +18,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     player: typeof search.player === 'string' ? search.player : undefined,
     agent: typeof search.agent === 'string' ? search.agent : undefined,
     ability: typeof search.ability === 'string' ? search.ability : undefined,
-    weapon: typeof search.weapon === 'string' && search.weapon in Weapon && search.weapon !== 'operator' ? (search.weapon as Weapon) : undefined,
+    weapon: typeof search.weapon === 'string' && Object.hasOwn(Weapon, search.weapon) && search.weapon !== 'operator' ? (search.weapon as Weapon) : undefined,
   }),
   component: AppShell,
 })

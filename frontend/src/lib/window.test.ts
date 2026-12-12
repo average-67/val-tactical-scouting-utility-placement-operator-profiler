@@ -18,4 +18,9 @@ describe('windowLabel', () => {
   it('labels recent-map windows', () => {
     expect(windowLabel('last-10')).toBe('Last 10 maps')
   })
+
+  it('does not throw on empty or doubled slug parts', () => {
+    expect(windowLabel('')).toBe('')
+    expect(windowLabel('a--b')).toBe('A  B')
+  })
 })
