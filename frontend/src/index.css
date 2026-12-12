@@ -125,7 +125,7 @@
   color-scheme: dark;
 }
 
-/* Each game brings its exact palette: LoL the client's Runeterra navy, hextech teal and gold; VALORANT its ink, red and bone. */
+/* Each game brings its own accent on the same cool ink base: LoL navy and teal; VALORANT ink, red and bone. */
 [data-game="lol"] {
   --ink-1: #0a1428;   /* page: Runeterra night */
   --ink-2: #111c2e;   /* panel: Nexus slate */
@@ -136,14 +136,14 @@
   --ink-7: #3c4a60;
   --ink-8: #5b6a80;   /* control border */
   --ink-9: #785a28;
-  --ink-10: #a09b8c;  /* faint: client grey */
-  --ink-11: #cdbe91;  /* muted: light gold */
+  --ink-10: #96a0b0;  /* faint: cool grey */
+  --ink-11: #c3cbd7;  /* muted: cool light grey */
   --ink-12: #f0e6d2;  /* text: client cream */
-  --primary: #c8aa6e;               /* gold fills: buttons, brand */
+  --primary: #0ac8b9;               /* hextech teal: buttons, brand; gold only for the one highlight */
   --primary-foreground: #010a13;
   --accent-text: #0ac8b9;           /* hextech teal: links, selection, live */
   --accent-tint: rgb(10 200 185 / 0.12);
-  --brand: #c8aa6e;
+  --brand: #0ac8b9;
   --brand-2: #0ac8b9;
   --brand-3: #0397ab;
   --side-1: #0ac8b9;                /* blue side reads as hextech */
@@ -205,11 +205,11 @@
   --ink-10: #5c6878;
   --ink-11: #3a4656;
   --ink-12: #0a1428;
-  --primary: #c8aa6e;
-  --primary-foreground: #010a13;
+  --primary: #007c8a;  /* teal dark enough for white text */
+  --primary-foreground: #ffffff;
   --accent-text: #007c8a;
   --accent-tint: rgb(3 151 171 / 0.1);
-  --brand: #8a6a2e;   /* gold dark enough for small text on white */
+  --brand: #007c8a;
   --brand-2: #007c8a;
   --brand-3: #0ac8b9;
   --side-1: #0397ab;
