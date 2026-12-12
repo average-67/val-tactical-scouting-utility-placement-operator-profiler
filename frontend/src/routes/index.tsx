@@ -11,6 +11,7 @@ import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
+import { ScoutedTeam } from '@/components/scout/team-picker'
 import { PageHead, useChooseTeam, useTeamOptions } from '@/components/scout/shell'
 import { mapTitle } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
@@ -61,11 +62,8 @@ function Start() {
   const name = useTeamOptions().find((t) => t.slug === team)?.name ?? team
   return (
     <>
-      <PageHead title={`Prepare against ${name}`} games={ov?.maps_played}>
-        <button type="button" onClick={choose} className="rounded-md border border-input px-3 py-1.5 text-label font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
-          Change team
-        </button>
-      </PageHead>
+      <PageHead title={`Prepare against ${name}`} games={ov?.maps_played} />
+      <ScoutedTeam onChange={choose} />
       <Verdict question="Where does their utility go, and where and when does their Operator player hold?" lines={lines} empty={a.pending ? 'Reading their rounds…' : 'No utility spot or Operator position repeats in this window.'} />
       <h2 className="mt-8 text-section font-semibold">Key tools</h2>
       <Showcase three>
