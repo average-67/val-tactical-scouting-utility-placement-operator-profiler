@@ -260,7 +260,7 @@ function QuickWindows({ p }: { p: PanelProps }) {
   if (!all && last.length === 0) return null
   return (
     <li className="shrink-0">
-      <div role="group" aria-label="Recent games" className="flex items-center gap-1">
+      <div role="group" aria-label="Recent games" className="relative flex items-center gap-1">
         {all && <Pick c={{ value: all.value, label: 'All games' }} on={p.window === all.value || !!all.also?.includes(p.window)} onPick={() => p.onWindow(all.value)} />}
         {last.map((w) => (
           <Pick key={w.value} c={w} on={p.window === w.value} describedBy="flt-quick-why" onPick={() => p.onWindow(w.value)} />
