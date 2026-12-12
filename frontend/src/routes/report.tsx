@@ -1,3 +1,4 @@
+import { PlayerFlag } from '@/components/scout/player-flag'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useOperator, useOperatorTiming, useOutline, useOverview, useSpots } from '@/api/generated'
@@ -139,7 +140,7 @@ function OperatorAnswer({ team, window, map, why, side, who, holder }: { team: s
       ) : (
         <>
           <p className="text-section leading-snug font-semibold">
-            {holder ? `${holder}, ` : ''}{who}'s Operator player, holds forward in {pct(w0.rate)} of rounds between 0 and 20 s, and in {pct(w1.rate)} between 20 and 40 s, on {mapTitle(map)}.
+            {holder && <><PlayerFlag handle={holder} />{holder}, </>}{who}'s Operator player, holds forward in {pct(w0.rate)} of rounds between 0 and 20 s, and in {pct(w1.rate)} between 20 and 40 s, on {mapTitle(map)}.
           </p>
           <p className="mt-1 text-muted-foreground">
             0–20 s <RateText rate={w0.rate} />; 20–40 s <RateText rate={w1.rate} />.

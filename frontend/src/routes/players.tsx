@@ -1,3 +1,4 @@
+import { PlayerFlag } from '@/components/scout/player-flag'
 import { createFileRoute } from '@tanstack/react-router'
 import { usePlayers } from '@/api/generated'
 import type { Rate, PlayersOut } from '@/api/generated'
@@ -100,7 +101,7 @@ function Body({ p }: { p: PlayersOut }) {
               <tbody>
                 {p.players.map((pl) => (
                   <tr key={pl.name}>
-                    <td className="pr-2 font-medium">{pl.name}</td>
+                    <td className="pr-2 font-medium"><PlayerFlag handle={pl.name} />{pl.name}</td>
                     {cols.map((a) => {
                       const r = rate(pl, a)
                       return r ? <HeatCell key={a} rate={r} /> : <td key={a} className="p-0.5"><div className="h-10" /></td>
@@ -129,7 +130,7 @@ function Body({ p }: { p: PlayersOut }) {
           <tbody>
             {rows.rows.map((pl) => (
               <tr key={pl.name} className="row-live border-b border-border align-top">
-                <td className="py-2 font-medium">{pl.name}</td>
+                <td className="py-2 font-medium"><PlayerFlag handle={pl.name} />{pl.name}</td>
                 <td className="py-2 text-right"><RateText rate={pl.maps} compact /><span className="xn"> maps</span></td>
                 <td className="py-2 pl-6">
                   <ul className="space-y-1.5">

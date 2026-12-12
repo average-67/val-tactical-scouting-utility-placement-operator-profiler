@@ -1,3 +1,4 @@
+import { PlayerFlag } from '@/components/scout/player-flag'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Fragment, useState } from 'react'
 import { useMapsUtility, useSpots } from '@/api/generated'
@@ -200,7 +201,7 @@ function Utility() {
                               <td className="text-right"><RateText rate={r.rounds} compact /></td>
                               <td className="text-right"><RateText rate={r.buy_phase} compact /></td>
                               <td className="text-right">{r.median_t === null ? <span className="text-faint" title="Under 2 maps">—</span> : <span className="xn">{Math.round(r.median_t)} s</span>}{r.median_t !== null && <span className="xn"> {r.timed.x}/{r.timed.n}</span>}</td>
-                              <td className="pl-3 text-muted-foreground">{r.top_player}</td>
+                              <td className="pl-3 text-muted-foreground"><PlayerFlag handle={r.top_player} />{r.top_player}</td>
                             </tr>
                           </Fragment>
                         ))}

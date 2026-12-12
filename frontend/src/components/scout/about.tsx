@@ -35,6 +35,7 @@ export function AboutTeam({ app, sibling }: { app: string; sibling: string }) {
           We built {app} and its sibling, {sibling}, for the Cloud9 × JetBrains “Sky’s the Limit” Hackathon 2026, with JetBrains IDEs, Junie and Air. Every
           number in the app comes with the games behind it, so a coach can tell a habit from a coincidence.
         </p>
+        <p className="mt-3 max-w-[62ch] text-label text-faint">Player countries from Liquipedia, CC BY-SA 3.0.</p>
       </div>
       <Section title="Links">
         <div className="space-y-4">

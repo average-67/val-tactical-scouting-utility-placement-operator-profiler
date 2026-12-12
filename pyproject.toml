@@ -33,6 +33,8 @@ runtime-evaluated-base-classes = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+# one-off stdlib script
+"backend/scripts/**" = ["ALL"]
 # uvicorn is imported in serve(): it lives in the optional `local` extra, absent on Vercel
 "backend/src/val_scout/cli.py" = ["PLC0415"]
 "**/__init__.py" = ["D104"]
