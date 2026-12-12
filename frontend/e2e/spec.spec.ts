@@ -117,11 +117,11 @@ test('utility filter: map changes the page to that map', async ({ page }) => {
   await expect(page).toHaveURL(/map=/)
 })
 
-test('operator: names the holder with a rate and x/n, and the agent they play most', async ({ page }) => {
+test('operator: names the holder with a rate and x/n, and the agent the Operator was held on most', async ({ page }) => {
   await open(page, `/operator?${q}`)
-  await expect(main(page)).toContainText(/holds the Operator\./)
-  await expect(main(page)).toContainText(/On defence (\d+% \d+\/\d+ rounds|hidden: too few games to publish), on attack (\d+% \d+\/\d+ rounds|hidden: too few games to publish)/)
-  await expect(main(page)).toContainText(/most played [A-Z][a-z]+/)
+  await expect(main(page)).toContainText(/is their main Operator holder\./)
+  await expect(main(page)).toContainText(/On defence (\d+% \d+\/\d+ rounds|too few rounds to publish), on attack (\d+% \d+\/\d+ rounds|too few rounds to publish)/)
+  await expect(main(page)).toContainText(/Operator rounds on [A-Z][a-z]+: \d+% \d+\/\d+ rounds/)
 })
 
 // all games: the default patch hides the thin counts these rows need
