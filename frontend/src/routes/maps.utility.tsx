@@ -52,7 +52,7 @@ function Utility() {
   const [hover, setHover] = useState<string>()
   // a pinned cell belongs to the filters it was made under; a filter change drops it
   const [pinState, setPinState] = useState<{ at: string; id: string }>()
-  const at = [window, map, opponent, agentParam, playerParam, cls].join('|')
+  const at = [team, window, map, opponent, side, agentParam, playerParam, ability, cls].join('|')
   const pin = pinState?.at === at ? pinState.id : undefined
   if (pinState && pinState.at !== at) setPinState(undefined)
   const setPin = (v?: string) => setPinState(v ? { at, id: v } : undefined)

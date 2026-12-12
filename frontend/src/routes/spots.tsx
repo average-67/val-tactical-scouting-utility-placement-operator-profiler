@@ -35,7 +35,7 @@ function Spots() {
   const [hover, setHover] = useState<string>()
   // a pin belongs to the filters it was made under: any filter change drops it, so the list never stays empty on a stale pin
   const [pinned, setPinned] = useState<{ at: string; id: string }>()
-  const at = [window, map, sideParam, agentParam, playerParam, ability, theirs].join('|')
+  const at = [team, window, map, sideParam, agentParam, playerParam, ability, theirs].join('|')
   const pin = pinned?.at === at ? pinned.id : undefined
   if (pinned && pinned.at !== at) setPinned(undefined)
   const setPin = (v?: string) => setPinned(v ? { at, id: v } : undefined)

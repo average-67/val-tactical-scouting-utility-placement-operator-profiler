@@ -102,7 +102,7 @@ function Body({ r }: { r: ReferenceOut }) {
             <tbody>
               {r.evaluation.map((e) => (
                 <tr key={e.kind} className="row-live h-9 border-b border-border">
-                  <td>{EVAL[e.kind] ?? e.kind}</td>
+                  <th scope="row" className="text-left font-normal">{EVAL[e.kind] ?? e.kind}</th>
                   <td className="text-right"><RateText rate={e.hit} /></td>
                   <td className="text-right"><RateText rate={e.league} /></td>
                   <td className={cn('pl-6', e.beats_league ? 'font-medium text-positive' : 'text-faint')}>{e.beats_league ? 'Beats the league' : 'No clear gain'}</td>
