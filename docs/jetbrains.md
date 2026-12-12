@@ -123,3 +123,5 @@ The Air review of `feat/backend` (2026-12-09, [screenshot](img/2026-12-09-air-re
 | Nearby cast rate objects render as `[object Object]` | Fixed: `23e9442` |
 | Aggregated GRID measurements in tracked docs | Not a bug: aggregates are allowed by `AGENTS.md`; no change |
 | Map slices of the Operator answer: the league opening duels were not subtracted across maps (one duel could be left) | Fixed: `across_slices` includes the league cells; test in `tests/unit/export/test_remainder.py` |
+| One scope (Junie Lite, 2026-12-12): `/filters` `opponent_maps` counts were published without settling against the window's maps, so a window minus its listed opponents could leave one map | Fixed: `6a84990` (`settle_counts`, leak scan `one_game_remainder`, `tests/unit/export/test_opponent_counts.py`) |
+| One scope (Junie Lite): the utility layer's `casts_total`/`casts_drawn` are bare counts, not `x/n` | Accepted: the pair is one sample (drawn of total casts), named as the brief asked; the page prints "73 of 110 casts drawn" |
