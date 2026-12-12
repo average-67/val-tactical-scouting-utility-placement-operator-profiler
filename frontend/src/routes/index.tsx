@@ -93,7 +93,7 @@ function OperatorTile() {
   const total = all.reduce((n, c) => n + c.count, 0)
   const points = useMemo<MapPoint[]>(() => all.map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, of: total, side: c.side, label: 'Operator holder' })), [a.t]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <FeatureTile to="/operator" name="Power weapons" line="Who holds the Operator, Outlaw, Odin and other power weapons, where and when." lead>
+    <FeatureTile to="/operator" name="Power weapons" line="Who holds the Operator, Outlaw, Odin, Judge and Marshal, where and when." lead>
       <Peek pending={a.pending} data={a.t && a.map ? { t: a.t, map: a.map } : undefined}>
         {({ t, map }) => (
           <div className="grid gap-3">

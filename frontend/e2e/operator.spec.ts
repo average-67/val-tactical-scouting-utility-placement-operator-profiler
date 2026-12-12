@@ -8,7 +8,7 @@ test('Operator weapon switch: weapons with images, thin weapons greyed with a re
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/operator?${q}`)
   const group = page.getByRole('group', { name: 'Weapon' })
-  for (const w of ['Operator', 'Outlaw', 'Marshal', 'Odin']) await expect(group.getByRole('button', { name: w })).toBeVisible()
+  for (const w of ['Operator', 'Outlaw', 'Marshal', 'Odin', 'Judge']) await expect(group.getByRole('button', { name: w })).toBeVisible()
   await expect(group.getByRole('img', { name: 'Odin' })).toBeHidden()
   const odin = group.getByRole('button', { name: 'Odin' })
   await expect(odin).toHaveAttribute('aria-disabled', 'true')

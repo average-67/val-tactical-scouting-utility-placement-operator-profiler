@@ -45,13 +45,13 @@ export function useMapOrDefault(team: string, window: string | undefined, map: s
   return map ?? (overview.data?.status === 200 ? overview.data.data.maps[0]?.map : undefined)
 }
 
-export const WEAPONS: Weapon[] = ['operator', 'outlaw', 'marshal', 'odin']
+export const WEAPONS: Weapon[] = ['operator', 'outlaw', 'odin', 'judge', 'marshal']
 /** Fewest rounds a weapon must have been held in for its page to say anything; below it the switch greys the weapon. */
 export const MIN_HELD = 8
 
 /** Per weapon, the rounds the team held it in (and out of how many) under the page's filters; `undefined` until the answer is in. Same calls as the Operator page, so they are shared. */
 export function useWeaponRounds(team: string, p: { window?: string; map?: string; opponent?: string }, enabled = true) {
-  const q = { operator: useOperator(team, { ...p, weapon: 'operator' }, { query: { enabled } as never }), outlaw: useOperator(team, { ...p, weapon: 'outlaw' }, { query: { enabled } as never }), marshal: useOperator(team, { ...p, weapon: 'marshal' }, { query: { enabled } as never }), odin: useOperator(team, { ...p, weapon: 'odin' }, { query: { enabled } as never }) }
+  const q = { operator: useOperator(team, { ...p, weapon: 'operator' }, { query: { enabled } as never }), outlaw: useOperator(team, { ...p, weapon: 'outlaw' }, { query: { enabled } as never }), marshal: useOperator(team, { ...p, weapon: 'marshal' }, { query: { enabled } as never }), odin: useOperator(team, { ...p, weapon: 'odin' }, { query: { enabled } as never }), judge: useOperator(team, { ...p, weapon: 'judge' }, { query: { enabled } as never }) }
   return Object.fromEntries(
     WEAPONS.map((w) => {
       const r = q[w].data

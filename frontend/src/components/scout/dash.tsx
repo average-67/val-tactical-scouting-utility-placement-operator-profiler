@@ -140,7 +140,7 @@ export const RoleGlyph = ({ role, size = 18 }: { role: keyof typeof ROLE_NAME; s
 )
 
 /** Height per 512 px of width of each weapon image in public/val. */
-const WEAPON_H = { operator: 104, outlaw: 109, marshal: 89, odin: 139 } as const
+const WEAPON_H = { operator: 104, outlaw: 109, marshal: 89, odin: 139, judge: 150 } as const
 
 export const WeaponImage = ({ weapon = 'operator', width = 260, className }: { weapon?: keyof typeof WEAPON_H; width?: number; className?: string }) => (
   <Glyph src={`/val/${weapon}.webp`} w={width} h={Math.round((width * WEAPON_H[weapon]) / 512)} label={weapon.replace(/^./, (c) => c.toUpperCase())} className={cn('bg-foreground', className)} />

@@ -20,7 +20,7 @@ const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT and its images (
 
 /** Side navigation, the same in both apps: the category's headline tools first, then report, compare and about. */
 const FEATURED = [
-  { to: '/operator', label: 'Power weapons', sub: 'Operator, Outlaw, Odin', icon: Crosshair },
+  { to: '/operator', label: 'Power weapons', sub: 'Who holds which gun', icon: Crosshair },
   { to: '/maps/utility', label: 'Utility', sub: 'Placement and abilities', icon: MapPinned },
 ] as const
 const NAV = [

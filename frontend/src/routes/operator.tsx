@@ -22,7 +22,7 @@ const BUY = { pistol: 'Pistol rounds', eco: 'Eco', half: 'Half buy', full: 'Full
 const STANCE = { forward: 'Holder forward', held_back: 'Holder held back', none: 'No position' } as const
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 /** The backend draws a position layer only for these; Marshal and Odin are too thin to place on the map. */
-const LAYERED: Weapon[] = ['operator', 'outlaw']
+const LAYERED: Weapon[] = ['operator', 'outlaw', 'judge']
 
 function Operator() {
   const { team, window, map, side, against: opponent, weapon = 'operator' } = Route.useSearch()
