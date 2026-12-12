@@ -20,7 +20,7 @@ export const APP = {
   // Any report page, for the checks that need one.
   anyPage: '/report',
   mapPage: '/spots',
-  report: { path: '/sheet' },
+  report: { path: '/sheet', board: { button: 'Veto and comps', rows: ['Map bans', 'Map picks'], names: ['Bind', 'Haven'], type: 'ha' } },
   // Filters that change the API call: one per kind, on a page that has them.
   filters: [
     { name: 'window', path: '/spots', param: 'window', act: (p: Page) => p.getByRole('button', { name: /^All games/ }).click() },
