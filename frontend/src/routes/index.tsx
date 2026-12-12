@@ -10,7 +10,8 @@ import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { PageHead } from '@/components/scout/shell'
+import { PageHead, useTeamOptions } from '@/components/scout/shell'
+import { TeamGrid } from '@/components/scout/team-picker'
 import { mapTitle } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
@@ -41,6 +42,22 @@ function useAnswers() {
 
 const pct = (r?: { x: number; n: number }) => (r && r.n ? `${Math.round((100 * r.x) / r.n)}%` : '–')
 
+/** The opening question: a searchable grid of teams, the scouted one first and marked; a pick reloads this page for that team. */
+function TeamChooser() {
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const teams = useTeamOptions()
+  const name = teams.find((t) => t.slug === search.team)?.name ?? search.team
+  return (
+    <>
+      <section aria-label="Teams" className="mt-5">
+        <TeamGrid teams={teams} current={search.team} limit={10} onPick={(team) => navigate({ to: '/', search: { ...search, team, window: undefined } })} />
+      </section>
+      <h2 className="mt-10 text-section font-semibold">What to prepare against {name}</h2>
+    </>
+  )
+}
+
 function Start() {
   const { team, window } = Route.useSearch()
   const a = useAnswers()
@@ -58,7 +75,8 @@ function Start() {
     })
   return (
     <>
-      <PageHead games={ov?.maps_played} />
+      <PageHead title="Who are you scouting?" games={ov?.maps_played} />
+      <TeamChooser />
       <Verdict question="Where does their utility go, and where and when does their Operator player hold?" lines={lines} empty={a.pending ? 'Reading their rounds…' : 'No utility spot or Operator position repeats in this window.'} />
       <TileGrid>
         <OperatorTile />
