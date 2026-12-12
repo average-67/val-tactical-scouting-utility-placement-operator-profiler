@@ -96,3 +96,12 @@ def test_a_test_without_counts_has_no_row() -> None:
     bare = found.spots_own.model_copy(update={"hit": None, "league": None})
     rows = held_out(found.model_copy(update={"spots_own": bare}))
     assert EvalKind.spots_own not in {r.kind for r in rows}
+
+
+# a test over one unit would publish that unit's result through its gain: no row
+def test_a_test_under_the_floor_has_no_row() -> None:
+    found = evaluation()
+    one = Rate(x=1, n=1, unit=Unit.maps)
+    thin = found.spots_own.model_copy(update={"hit": one, "league": one})
+    rows = held_out(found.model_copy(update={"spots_own": thin}))
+    assert EvalKind.spots_own not in {r.kind for r in rows}

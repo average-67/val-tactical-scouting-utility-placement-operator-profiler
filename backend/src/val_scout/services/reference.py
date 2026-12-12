@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Integer, and_, cast, exists, func, select
 
 from val_scout.core.evidence import Rate
+from val_scout.core.floor import keep_group
 from val_scout.core.windows import ALL
 from val_scout.dao.build_schema import loadouts, team_round
 from val_scout.schemas.enums import (
@@ -85,7 +86,7 @@ VETO_KINDS = {
 
 
 def _row(kind: EvalKind, note: RepeatNote) -> EvalRow | None:
-    if note.hit is None or note.league is None or not note.hit.n:
+    if note.hit is None or note.league is None or not keep_group(note.hit.n):
         return None
     return EvalRow(
         kind=kind,
@@ -98,7 +99,8 @@ def _row(kind: EvalKind, note: RepeatNote) -> EvalRow | None:
     )
 
 
-# The tests with counts: the veto plan as shown (meta window), then the share gains.
+# The tests with counts: the veto plan as shown (meta window), then the share gains; a test over
+# fewer units than the privacy floor is left out, its gain with it.
 def held_out(evaluation: Evaluation) -> list[EvalRow]:
     out = [
         EvalRow(
@@ -111,7 +113,7 @@ def held_out(evaluation: Evaluation) -> list[EvalRow]:
             beats_league=n.gain_low is not None and n.gain_low > 0,
         )
         for n in evaluation.veto_holdout.by_window
-        if n.window == VetoWindow.meta and n.steps
+        if n.window == VetoWindow.meta and keep_group(n.steps)
     ]
     comp = next((n for n in evaluation.habit_notes if n.key == HabitKey.comp), None)
     shares = [
