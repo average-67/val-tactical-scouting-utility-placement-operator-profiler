@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "api": "orval",
     "test": "vitest run --passWithNoTests",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:visual": "playwright test -c playwright.baseline.config.ts"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.189",

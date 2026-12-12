@@ -4,6 +4,7 @@ import { defineConfig } from '@playwright/test'
 // Uses the system Chrome so no browser is downloaded.
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: 'baseline.spec.ts',
   workers: 1,
   retries: 0,
   timeout: 60_000,
