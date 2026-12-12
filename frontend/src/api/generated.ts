@@ -296,6 +296,8 @@ export const WindowKind = {
  * maps in it.
  */
 export interface WindowEntry {
+  /** the other `window` keys that name exactly the same maps (e.g. a season or event with a patch range whose maps equal a bare range, the meta window or a season); every team route accepts them and answers as this window. Show one entry, not each key. */
+  also?: string[];
   /** the team's maps in the window (on the map, when given): 2 or more */
   games: number;
   /** what the window is; `meta` is the default patch range */
@@ -308,10 +310,14 @@ export interface WindowEntry {
  * One patch the team played, with its maps.
  */
 export interface PatchEntry {
+  /** the same for the event window keys (the tournaments) */
+  events?: string[];
   /** the team's maps on this patch (on the map, when given): 2+ */
   games: number;
   /** the patch, e.g. 11.04: a start or end of a patch range */
   patch: string;
+  /** the season window keys the team has maps on this patch in (on the map, when given); show a patch only under the season picked */
+  seasons?: string[];
 }
 
 /**
@@ -322,6 +328,8 @@ export interface Filters {
   events?: WindowEntry[];
   /** the meta window, e.g. "patches-12.07-12.09": the team's latest patches until 5 maps, every team's maps on those patches; the default window of players, veto, habits, matchup and sheet; none under 5 maps */
   meta?: WindowEntry | null;
+  /** slugs of the opponents that have a stored slice of the Operator, its timing and the utility map in the window asked (`window`, else the default one); grey out the others. No counts: the slice's own answer has them. */
+  opponents?: string[];
   /** the patches the team played with 2+ maps, oldest first */
   patches?: PatchEntry[];
   /** the season windows with their maps */
@@ -1001,6 +1009,8 @@ export type CountersParams = {
 export type FilterValuesParams = {
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  window?: string | null;
 };
 
 export type HabitsParams = {
@@ -2159,6 +2169,8 @@ export const getFilterValuesUrl = (team: string,
  * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
+ *
+ * `window` (default: the latest season) only picks the window `opponents` is listed for.
  * @summary List the filter values a team has
  */
 export const filterValues = async (team: string,
@@ -2219,6 +2231,8 @@ export type FilterValuesQueryError = ErrorOut
  * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
+ *
+ * `window` (default: the latest season) only picks the window `opponents` is listed for.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -2236,6 +2250,8 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
+ *
+ * `window` (default: the latest season) only picks the window `opponents` is listed for.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -2253,6 +2269,8 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
+ *
+ * `window` (default: the latest season) only picks the window `opponents` is listed for.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -2264,6 +2282,8 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
+ *
+ * `window` (default: the latest season) only picks the window `opponents` is listed for.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(

@@ -25,7 +25,8 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
   const all = useFilterValues(search.team)
   const onMap = useFilterValues(search.team, { map: search.map })
   const f = all.data?.status === 200 ? all.data.data : undefined
-  const listed = (f as { opponents?: string[] } | undefined)?.opponents
+  const inWindow = useFilterValues(search.team, { window: search.window }, { query: { enabled: keys.includes('against') } })
+  const listed = inWindow.data?.status === 200 ? inWindow.data.data.opponents : undefined
   const sliced = listed ? new Set(listed) : undefined
   const values = onMap.data?.status === 200 ? onMap.data.data.values : []
   const played = new Map(overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.n]) : [])
@@ -40,8 +41,9 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
     count: search.map ? (onThisMap.get(w.value) ?? 0) : w.games,
     off: search.map && !onThisMap.get(w.value) ? `No games for this team on ${mapTitle(search.map)} in ${windowLabel(w.value)}` : undefined,
     kind: w.kind,
+    also: 'also' in w ? w.also : undefined,
   }))
-  const patches = (f?.patches ?? []).map((x) => ({ value: x.patch, label: x.patch, count: x.games }))
+  const patches = (f?.patches ?? []).map((x) => ({ value: x.patch, label: x.patch, count: x.games, scopes: [...(x.seasons ?? []), ...(x.events ?? [])] }))
   const hidden = Object.fromEntries((f?.unavailable ?? []).map((w) => [w.value, w.games]))
   const of = (kind: string): Choice[] => values.filter((x) => x.kind === kind).map((x) => ({ value: x.value, label: title(x.value), count: x.games, icon: kind === 'agent' ? <AgentIcon name={x.value} size={18} /> : undefined }))
   const set = (patch: Record<string, string | undefined>) => navigate({ to: '.', search: { ...search, ...patch } })
@@ -102,12 +104,13 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
     },
   }
   const fields = keys.map((k) => out[k])
-  const winCount = windows.find((w) => w.value === current)?.count
+  const winCount = windows.find((w) => w.value === current || w.also?.includes(current))?.count
   return (
     <FilterPanel
       windows={windows}
       patches={patches}
       hidden={hidden}
+      labelOf={(v) => windowLabel(v)}
       window={current}
       defaultWindow={defaultWindow}
       onWindow={(w) => set({ window: w === defaultWindow ? undefined : w })}
