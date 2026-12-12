@@ -8,7 +8,7 @@ import { MapImage } from '@/components/scout/map-image'
 import { useTeamNames } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, scopeOf, Status } from '@/components/scout/shell'
-import { HeatCell, HeatLegend, Kpi } from '@/components/scout/viz'
+import { HeatCell, HeatCellLegend, Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
 import { windowLabel } from '@/lib/window'
 import { percent, solid } from '@/lib/rate'
@@ -96,7 +96,7 @@ function Body({ v, p, planPending, planFailed, opponent, team }: { v: VetoOut; p
               </tbody>
             </table>
           </div>
-          <HeatLegend />
+          <HeatCellLegend />
         </Block>
         <Block title="What order does the veto take?" sub={opponent ? 'Best of three, our team bans first; built from what each team did before, not a forecast' : 'Pick the opponent above to build the order'}>
           {!opponent && <Note>Choose an opponent to see the order.</Note>}

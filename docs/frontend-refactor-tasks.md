@@ -58,7 +58,7 @@ Rules for every task:
 - [x] 1.2 `components/scout/viz.tsx`: remove `Segmented`, `BarRows`, `VerdictBand`, `Limited`, `TableWrap`, `CompareBars`, `KpiStat` and its `KpiStrip` (routes import the one in `dash.tsx`).
 - [x] 1.3 `components/scout/dash.tsx`: remove `RefLegend` and `OperatorImage`.
 - [x] ~~1.4 `components/scout/pickers.tsx`: remove `MapSelect`.~~ Already removed by the merge.
-- [ ] 1.5 Two components are named `HeatLegend` (`viz.tsx`, `heat-layer.tsx`). Rename the one in `viz.tsx` to `HeatCellLegend` and update `players.tsx` and `veto.tsx`.
+- [x] 1.5 Two components are named `HeatLegend` (`viz.tsx`, `heat-layer.tsx`). Rename the one in `viz.tsx` to `HeatCellLegend` and update `players.tsx` and `veto.tsx`.
 
 ## 2. Shared helpers
 

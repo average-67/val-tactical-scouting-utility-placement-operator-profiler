@@ -7,7 +7,7 @@ import { BarList, Block, Grid2, KpiStrip, RoleGlyph, RoleIcon, sumRate, useTop, 
 import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, scopeOf, Status } from '@/components/scout/shell'
-import { HeatCell, HeatLegend, Kpi } from '@/components/scout/viz'
+import { HeatCell, HeatCellLegend, Kpi } from '@/components/scout/viz'
 import { csv } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
 import { ROLE_NAME, roleOf } from '@/lib/val-assets'
@@ -120,7 +120,7 @@ function Body({ p }: { p: PlayersOut }) {
               </tbody>
             </table>
           </div>
-          <HeatLegend />
+          <HeatCellLegend />
         </Block>
         <Block title="Which roles do they play?" sub="Player-maps on agents of each role, out of all player-maps in the window">
           <BarList items={roles.map(({ role, rate }) => ({ key: role, label: ROLE_NAME[role], icon: <RoleGlyph role={role} size={20} />, rate }))} />

@@ -80,7 +80,7 @@ export function HeatCell({ rate }: { rate: Rate }) {
   )
 }
 
-export function HeatLegend() {
+export function HeatCellLegend() {
   return (
     <div className="mt-2 flex items-center gap-3 text-caption text-faint">
       <span>0%</span>
