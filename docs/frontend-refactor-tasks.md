@@ -103,9 +103,9 @@ Rules for every task:
 `components/scout/pixel-map.tsx` no longer draws pixels: it draws the contour waves behind the app. One 350-line effect mixes the canvas setup, the frame loop, input, theme colours and the wave drawing. Split it so the canvas part can run any scene. A later scene will show "67" numbers floating left to right. This group changes nothing on screen.
 
 - [x] 7.1 Rename: `components/scout/pixel-map.tsx` becomes `components/scout/backdrop/backdrop.tsx`, and `PixelMap` becomes `Backdrop`. Update `main.tsx`.
-- [ ] 7.2 `backdrop/scene.ts`: the scene contract.
-  - [ ] `SceneContext`: `ctx`, `canvas`, CSS width and height, `dpr`, `colours` (`ink` from `--foreground`, `brand` from `--brand`, as RGB), `light`, and `pointer` (`x`, `y`, `on`, mouse only).
-  - [ ] `Scene`: `layout(c)` on start, resize and theme change; `frame(c, now, dt)` per tick; `dispose()` optional.
+- [x] 7.2 `backdrop/scene.ts`: the scene contract.
+  - [x] `SceneContext`: `ctx`, `canvas`, CSS width and height, `dpr`, `colours` (`ink` from `--foreground`, `brand` from `--brand`, as RGB), `light`, and `pointer` (`x`, `y`, `on`, mouse only).
+  - [x] `Scene`: `layout(c)` on start, resize and theme change; `frame(c, now, dt)` per tick; `dispose()` optional.
 - [ ] 7.3 `backdrop/engine.ts`: everything that is not drawing, moved out of the effect unchanged.
   - [ ] Canvas size and `devicePixelRatio`; colour reads with the `rgb` helper.
   - [ ] Frame loop: `requestAnimationFrame`, 30 FPS cap, skip while `document.hidden`, `dt` capped at 100 ms.
