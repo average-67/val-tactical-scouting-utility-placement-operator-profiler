@@ -5,7 +5,7 @@ const GAP = 1.1
 const LINE = 0.06
 const FPS = 30
 const DRIFT = 0.00022
-const FILL = { reach: 90, alpha: 0.16, fade: 1200, step: 8 }
+const FILL = { reach: 140, alpha: 0.16, fade: 600, step: 8 }
 
 const rgb = (ctx: CanvasRenderingContext2D, colour: string) => {
   ctx.fillStyle = colour
@@ -27,6 +27,9 @@ export function PixelMap() {
     let fixed = new Float32Array(0)
     let dist = new Float32Array(0)
     let heat = new Float32Array(0)
+    let band = new Int32Array(0)
+    let cols = new Float32Array(0)
+    let rows = new Float32Array(0)
     let ink = [0, 0, 0]
     let red = [0, 0, 0]
     let light = false
@@ -42,6 +45,9 @@ export function PixelMap() {
       fixed = new Float32Array(w * h)
       dist = new Float32Array(w * h)
       heat = new Float32Array(w * h)
+      band = new Int32Array(w * h)
+      cols = new Float32Array(w)
+      rows = new Float32Array(h)
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const px = x * CELL
@@ -56,8 +62,17 @@ export function PixelMap() {
       light = document.documentElement.dataset.theme === 'light'
     }
 
+    const wave = () => {
+      for (let x = 0; x < w; x++) cols[x] = Math.sin(x * CELL * 0.011 + t)
+      for (let y = 0; y < h; y++) rows[y] = Math.sin(y * CELL * 0.014 - t * 0.7)
+    }
+    const level = (x: number, y: number, i: number) => (cols[x] + rows[y] + fixed[i] + 0.8 * Math.sin(dist[i] - t * 0.5)) * GAP
+
     const stamp = (cx: number, cy: number) => {
       const r = FILL.reach
+      const px = Math.min(w - 1, Math.max(0, Math.floor(cx / CELL)))
+      const py = Math.min(h - 1, Math.max(0, Math.floor(cy / CELL)))
+      const b = Math.floor(level(px, py, py * w + px))
       const x0 = Math.max(0, Math.floor((cx - r) / CELL))
       const x1 = Math.min(w - 1, Math.ceil((cx + r) / CELL))
       const y0 = Math.max(0, Math.floor((cy - r) / CELL))
@@ -68,7 +83,9 @@ export function PixelMap() {
           const dx = x * CELL - cx
           const v = 1 - Math.sqrt(dx * dx + dy * dy) / r
           const i = y * w + x
-          if (v > heat[i]) heat[i] = v
+          if (v <= heat[i] || Math.floor(level(x, y, i)) !== b) continue
+          heat[i] = v
+          band[i] = b
         }
       }
     }
@@ -82,23 +99,19 @@ export function PixelMap() {
     }
 
     const paint = (dt: number) => {
-      const cols = new Float32Array(w)
-      const rows = new Float32Array(h)
-      for (let x = 0; x < w; x++) cols[x] = Math.sin(x * CELL * 0.011 + t)
-      for (let y = 0; y < h; y++) rows[y] = Math.sin(y * CELL * 0.014 - t * 0.7)
       const cool = dt / FILL.fade
       const base = 255 * LINE * (light ? 1.3 : 1)
       const data = img.data
       for (let y = 0, i = 0; y < h; y++) {
         for (let x = 0; x < w; x++, i++) {
           const o = i * 4
-          const v = (cols[x] + rows[y] + fixed[i] + 0.8 * Math.sin(dist[i] - t * 0.5)) * GAP
+          const v = level(x, y, i)
           if (v - Math.floor(v) < LINE) {
             data[o] = ink[0]
             data[o + 1] = ink[1]
             data[o + 2] = ink[2]
             data[o + 3] = base
-          } else if (heat[i] > 0) {
+          } else if (heat[i] > 0 && Math.floor(v) === band[i]) {
             data[o] = red[0]
             data[o + 1] = red[1]
             data[o + 2] = red[2]
@@ -116,13 +129,15 @@ export function PixelMap() {
       const dt = Math.min(now - last, 100)
       t += dt * DRIFT
       last = now
-      if (pointer.on) trail()
+      wave()
+      if (pointer.on && (pointer.x !== pointer.lx || pointer.y !== pointer.ly)) trail()
       paint(dt)
     }
     const start = () => {
       cancelAnimationFrame(frame)
       pointer.on = false
       heat.fill(0)
+      wave()
       if (still.matches) paint(0)
       else {
         last = performance.now()
@@ -141,6 +156,7 @@ export function PixelMap() {
     }
     const redraw = () => {
       layout()
+      wave()
       if (still.matches) paint(0)
     }
 
