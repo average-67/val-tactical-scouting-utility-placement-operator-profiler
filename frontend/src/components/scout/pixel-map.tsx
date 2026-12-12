@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react'
 
-const CELL = 2
+const CELL = 8
 const GAP = 0.55
-const INK = 0.12
-const FPS = 120
+const INK = 0.05
+const FPS = 30
 const DRIFT = 0.0006
-const RISE = { area: 350000, size: [120, 260], height: [3, 5], life: [5000, 9000] }
-const LIT = { reach: 160, wobble: [0.07, 0.04], line: 0.45, fill: 0.16, back: 0.007, fade: 600, step: 12, round: 4 }
+const RISE = { area: 350000, size: [120, 260], height: [3, 5], life: [7000, 9000] }
+const LIT = { reach: 180, wobble: [0.04, 0.02], line: 0.45, fill: 0.16, back: 0.002, fade: 200, step: 12, round: 4, min: 0.2, grow: 1500, oval: [0.6, 1], coast: 0.25, home: 0.15, slip: 0.5, settle: 30, glide: 300, lead: 0.06, slow: 0.5, fast: 700, shrink: 800 }
 
 type Rise = { x0: number; y0: number; kw: number; kh: number; k: Float32Array; born: number; life: number; height: number }
 
@@ -42,7 +42,7 @@ export function PixelMap() {
     let frame = 0
     let last = 0
     let t = 0
-    const pointer = { x: -1e4, y: -1e4, lx: -1e4, ly: -1e4, on: false }
+    const pointer = { x: -1e4, y: -1e4, lx: -1e4, ly: -1e4, on: false, size: LIT.min, bx: 0, by: 0, px: 0, py: 0, cx: 0, cy: 0, vx: 0, vy: 0, ox: 0, oy: 0, cos: 1, sin: 0, oval: 1 }
 
     const layout = () => {
       dpr = devicePixelRatio || 1
@@ -104,13 +104,14 @@ export function PixelMap() {
       const kw = Math.ceil((4 * size) / CELL)
       const k = new Float32Array(kw * kw)
       for (let ky = 0; ky < kw; ky++) {
-        for (let kx = 0; kx < kw; kx++) k[ky * kw + kx] = Math.exp(-(((Math.hypot(kx - kw / 2, ky - kw / 2) * CELL) / size) ** 2))
+        for (let kx = 0; kx < kw; kx++) k[ky * kw + kx] = Math.max(0, 1 - ((Math.hypot(kx - kw / 2, ky - kw / 2) * CELL) / (2 * size)) ** 2) ** 3
       }
       return { x0, y0, kw, kh: kw, k, born: now - into * life, life, height: between(RISE.height) * (Math.random() < 0.5 ? -1 : 1) }
     }
 
     const stamp = (cx: number, cy: number) => {
-      const r = LIT.reach * (1 + LIT.wobble[0] + LIT.wobble[1])
+      const reach = LIT.reach * pointer.size
+      const r = reach * (1 + LIT.wobble[0] + LIT.wobble[1])
       const phase = performance.now() / 900
       const x0 = Math.max(0, Math.floor((cx - r) / CELL))
       const x1 = Math.min(w - 1, Math.ceil((cx + r) / CELL))
@@ -120,10 +121,12 @@ export function PixelMap() {
         const dy = y * CELL - cy
         for (let x = x0; x <= x1; x++) {
           const dx = x * CELL - cx
-          const d = Math.sqrt(dx * dx + dy * dy)
+          const along = dx * pointer.cos + dy * pointer.sin
+          const across = (dy * pointer.cos - dx * pointer.sin) / pointer.oval
+          const d = Math.sqrt(along * along + across * across)
           if (d >= r) continue
-          const a = Math.atan2(dy, dx)
-          const edge = LIT.reach * (1 + LIT.wobble[0] * Math.sin(3 * a + phase) + LIT.wobble[1] * Math.sin(5 * a - phase * 1.3))
+          const a = Math.atan2(across, along)
+          const edge = reach * (1 + LIT.wobble[0] * Math.sin(3 * a + phase) + LIT.wobble[1] * Math.sin(5 * a - phase * 1.3))
           const v = 1 - (d / edge) ** LIT.round
           const i = y * w + x
           if (v > heat[i]) heat[i] = v
@@ -132,11 +135,11 @@ export function PixelMap() {
     }
 
     const trail = () => {
-      const steps = Math.max(1, Math.ceil(Math.hypot(pointer.x - pointer.lx, pointer.y - pointer.ly) / LIT.step))
-      const from = pointer.lx < -1e3 ? { x: pointer.x, y: pointer.y } : { x: pointer.lx, y: pointer.ly }
-      for (let k = 1; k <= steps; k++) stamp(from.x + ((pointer.x - from.x) * k) / steps, from.y + ((pointer.y - from.y) * k) / steps)
-      pointer.lx = pointer.x
-      pointer.ly = pointer.y
+      const steps = Math.max(1, Math.ceil(Math.hypot(pointer.bx - pointer.lx, pointer.by - pointer.ly) / LIT.step))
+      const from = pointer.lx < -1e3 ? { x: pointer.bx, y: pointer.by } : { x: pointer.lx, y: pointer.ly }
+      for (let k = 1; k <= steps; k++) stamp(from.x + ((pointer.bx - from.x) * k) / steps, from.y + ((pointer.by - from.y) * k) / steps)
+      pointer.lx = pointer.bx
+      pointer.ly = pointer.by
     }
 
     const fill = (boost: number) => {
@@ -241,7 +244,7 @@ export function PixelMap() {
         }
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.lineWidth = 1
+      ctx.lineWidth = 2
       paths.forEach((path, n) => {
         const [c, a] = n === 0 ? [ink, INK] : [red, INK + ((n - 0.5) / 4) * LIT.line]
         ctx.strokeStyle = `rgb(${c[0]} ${c[1]} ${c[2]} / ${Math.min(1, a * boost)})`
@@ -266,8 +269,46 @@ export function PixelMap() {
       t += dt * DRIFT
       last = now
       wave(now)
-      if (pointer.on && (pointer.x !== pointer.lx || pointer.y !== pointer.ly)) trail()
+      if (pointer.on) glide(dt / 1000)
       paint(dt)
+    }
+    const glide = (s: number) => {
+      const p = pointer
+      p.cx += ((p.x - p.px) / s - p.cx) * 0.5
+      p.cy += ((p.y - p.py) / s - p.cy) * 0.5
+      p.px = p.x
+      p.py = p.y
+      if (Math.hypot(p.cx, p.cy) >= Math.hypot(p.vx, p.vy)) {
+        p.vx = p.cx
+        p.vy = p.cy
+      } else {
+        const keep = Math.exp(-s / ((LIT.coast * (p.size - LIT.min)) / (1 - LIT.min)))
+        p.vx = p.cx + (p.vx - p.cx) * keep
+        p.vy = p.cy + (p.vy - p.cy) * keep
+      }
+      const home = Math.exp(-s / LIT.home)
+      p.ox = (p.ox + (p.vx - p.cx) * s) * home
+      p.oy = (p.oy + (p.vy - p.cy) * s) * home
+      const room = LIT.reach * p.size * LIT.slip
+      const off = Math.hypot(p.ox, p.oy)
+      if (off > room) {
+        p.ox *= room / off
+        p.oy *= room / off
+      }
+      const ahead = Math.min(LIT.lead, room / Math.max(1, Math.hypot(p.cx, p.cy)))
+      p.bx = p.x + p.ox + p.cx * ahead
+      p.by = p.y + p.oy + p.cy * ahead
+      if (Math.hypot(p.cx, p.cy) > LIT.settle || Math.hypot(p.vx - p.cx, p.vy - p.cy) > LIT.glide) {
+        const target = LIT.slow + (1 - LIT.slow) * Math.min(1, Math.hypot(p.vx, p.vy) / LIT.fast)
+        p.size += Math.max((-s * 1000) / LIT.shrink, Math.min((s * 1000) / LIT.grow, target - p.size))
+        trail()
+        return
+      }
+      const tilt = Math.random() * Math.PI
+      p.size = LIT.min
+      p.cos = Math.cos(tilt)
+      p.sin = Math.sin(tilt)
+      p.oval = between(LIT.oval)
     }
     const start = () => {
       cancelAnimationFrame(frame)
@@ -282,10 +323,9 @@ export function PixelMap() {
     }
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || still.matches) return
-      if (!pointer.on) pointer.lx = pointer.ly = -1e4
       pointer.x = e.clientX
       pointer.y = e.clientY
-      pointer.on = true
+      if (!pointer.on) Object.assign(pointer, { bx: pointer.x, by: pointer.y, px: pointer.x, py: pointer.y, cx: 0, cy: 0, vx: 0, vy: 0, ox: 0, oy: 0, lx: -1e4, ly: -1e4, on: true })
     }
     const leave = () => {
       pointer.on = false

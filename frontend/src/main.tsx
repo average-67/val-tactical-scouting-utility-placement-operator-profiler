@@ -10,19 +10,32 @@ import { NotFound, RouteError, setApiDown } from './components/scout/error-scree
 import { PixelMap } from './components/scout/pixel-map'
 import { routeTree } from './routeTree.gen'
 
-// Keep the last answer on screen while a new filter loads, and don't refetch what was just read.
-// A thrown fetch means the data server did not answer; the banner in the shell shows it until an answer arrives.
 const queryClient = new QueryClient({
   queryCache: new QueryCache({ onError: () => setApiDown(true), onSuccess: () => setApiDown(false) }),
   mutationCache: new MutationCache({ onError: () => setApiDown(true), onSuccess: () => setApiDown(false) }),
   defaultOptions: { queries: { placeholderData: keepPreviousData, staleTime: 5 * 60_000, refetchOnWindowFocus: false, retry: 1, retryDelay: 400 } },
 })
+
+if (matchMedia('(prefers-reduced-motion: no-preference)').matches && 'IntersectionObserver' in window) {
+  document.documentElement.classList.add('rv')
+  const io = new IntersectionObserver((entries) => {
+    let batch = 0
+    for (const e of entries) {
+      if (!e.isIntersecting) continue
+      const card = e.target as HTMLElement
+      card.style.setProperty('--i', String(Math.min(batch++, 5)))
+      card.classList.add('in')
+      io.unobserve(card)
+    }
+  }, { rootMargin: '0px 0px -8% 0px' })
+  new MutationObserver(() => document.querySelectorAll('.bg-card.rounded-lg:not(.chip-in):not(.in)').forEach((c) => io.observe(c))).observe(document.body, { childList: true, subtree: true })
+}
+
 const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultNotFoundComponent: () => <NotFound tools={[{ to: '/operator', label: 'Operator' }, { to: '/maps/utility', label: 'Utility' }]} />,
   defaultErrorComponent: RouteError,
-  // plain text in the URL (?window=2026, not ?window=%222026%22); every page reads its search values as text
   stringifySearch: stringifySearchWith((v) => (typeof v === 'string' ? v : JSON.stringify(v))),
   parseSearch: parseSearchWith((v) => v),
 })

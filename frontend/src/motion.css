@@ -1,9 +1,11 @@
-/* Motion, one file, the same in both apps. Nothing enters on load, on scroll or on a page change; only motion that answers an action stays:
-   the nav marker glides to the picked item and a picked chip fills from its centre. The intro covers the first load of a session while the data loads. */
+/* Motion, one file, the same in both apps. Each card fades and rises in once, the first time it scrolls into view; cards entering together go one after another.
+   The nav marker glides to the picked item and a picked chip fills from its centre. The intro covers the first load of a session while the data loads. */
 
 @media screen and (prefers-reduced-motion: no-preference) {
   .nav-item { transition: color 150ms; }
   .chip-in { animation: chip-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+  html.rv .bg-card.rounded-lg:not(.chip-in) { transition: opacity var(--reveal-fade, 600ms) cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms)), translate var(--reveal-rise, 700ms) cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms)), box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
+  html.rv .bg-card.rounded-lg:not(.chip-in):not(.in) { opacity: 0; translate: 0 28px; }
 }
 @keyframes chip-in { from { transform: scale(0.94); } }
 .nav-ind { position: absolute; inset: 0; border-radius: var(--radius-md); background: var(--accent-tint); }
