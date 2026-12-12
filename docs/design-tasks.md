@@ -65,6 +65,7 @@ Source: Junie's approved plan `.junie/plans/design-tasks-scout-v4.md`. Junie did
 - Done when: at 375 px the nav row scrolls sideways without page scroll and each tab is 44 px tall; at 768 px the same; at 1440 px the sidebar is 232 px; no added comments.
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
 - Changed from the plan: nav item labels are mono 500 too, as the reference tabs are mono (sentence case kept). The featured links and the team card sit on `--raised` with no shadow; the active featured link now shows the tint (before, `bg-card` hid it), through `inactiveProps`. The old JSDoc on `TeamCard` is removed. Not yet checked in a browser: see the final `visual-qa` pass.
+- After review: the user asked for a sidebar 120 px wider, so it is 352 px. The team dialog offset in `team-picker.tsx` moved from 248 px (the old width, missed in this task) to 352 px.
 
 ## [x] 4. Page backdrop
 

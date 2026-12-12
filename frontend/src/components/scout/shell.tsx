@@ -202,7 +202,7 @@ export function AppShell() {
     <div className="flex min-h-svh">
       <Intro name={APP.name} logo={APP.logo} onDone={() => setIntroDone(true)} />
       <FirstChoice ready={introDone} />
-      <aside className="sticky top-0 hidden h-svh w-[232px] shrink-0 flex-col gap-[14px] overflow-y-auto border-r border-border bg-card px-4 py-5 lg:flex print:hidden">
+      <aside className="sticky top-0 hidden h-svh w-[352px] shrink-0 flex-col gap-[14px] overflow-y-auto border-r border-border bg-card px-4 py-5 lg:flex print:hidden">
         <Brand />
         <TeamCard />
         <NavLinks />
