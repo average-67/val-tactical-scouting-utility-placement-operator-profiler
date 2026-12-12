@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { type BoardRow, addToken, insertAfter, moveAcross, moveBy, moveOnto, moveToken, reconcile, removeToken } from './report-store'
+import { type BoardRow, addToken, dropSection, insertAfter, moveAcross, moveBy, moveOnto, moveToken, ordered, placePin, reconcile, removeToken, reorderIn } from './report-store'
 
 test('reconcile keeps stored order, drops gone sections, appends new ones, keeps own blocks', () => {
   expect(reconcile(['b', 'x', 'own1', 'a'], ['a', 'b', 'c'], { own1: {} })).toEqual(['b', 'own1', 'a', 'c'])
@@ -58,4 +58,43 @@ test('moveAcross: own blocks cross between the cover and later pages; the ends s
   expect(moveAcross({ cover: ['a', 'o'], later: ['b'] }, 'a', 1)).toEqual({ cover: ['o', 'a'], later: ['b'] })
   const ends = { cover: ['o'], later: ['b'] }
   expect(moveAcross(ends, 'o', -1)).toBe(ends)
+})
+
+test('addToken copies a tile at a place with its x/n badge; the badge moves with the name and goes when it is removed', () => {
+  const r = addToken(rows(), 'picks', 'Orianna', 0, '7/12')
+  expect(r[1].items).toEqual(['Orianna', 'Rell'])
+  expect(r[1].badges).toEqual({ Orianna: '7/12' })
+  // a full row or a duplicate refuses the copy
+  expect(addToken(r, 'picks', 'Azir', 0, '1/2')).toBe(r)
+  const moved = moveToken(r, { row: 'picks', index: 0 }, { row: 'bans', index: 0 })
+  expect(moved[0].badges).toEqual({ Orianna: '7/12' })
+  expect(moved[1].badges).toEqual({})
+  expect(removeToken(moved, 'bans', 0)[0].badges).toEqual({})
+  // a name added by search carries no badge
+  expect(addToken(rows(), 'bans', 'Orianna')[0].badges).toBeUndefined()
+})
+
+test('ordered and reorderIn: stored order first, absent means data order, other lists keep theirs', () => {
+  expect(ordered(['a', 'b', 'c'])).toEqual(['a', 'b', 'c'])
+  expect(ordered(['a', 'b', 'c'], ['c', 'gone', 'a'])).toEqual(['c', 'a', 'b'])
+  const stored = reorderIn(undefined, ['a', 'b', 'c'], 'c', 'a')
+  expect(stored).toEqual(['c', 'a', 'b'])
+  const both = reorderIn([...stored, 'x', 'y'], ['x', 'y'], 'y', 'x')
+  expect(ordered(['a', 'b', 'c'], both)).toEqual(['c', 'a', 'b'])
+  expect(ordered(['x', 'y'], both)).toEqual(['y', 'x'])
+})
+
+test('dropSection: data sections stay in their group; own blocks cross to the near end of the other', () => {
+  const lists = { cover: ['a', 'o'], later: ['b', 'c'] }
+  expect(dropSection(lists, 'c', 'b', false)).toEqual({ cover: ['a', 'o'], later: ['c', 'b'] })
+  expect(dropSection(lists, 'a', 'b', false)).toBe(lists)
+  expect(dropSection(lists, 'o', 'b', true)).toEqual({ cover: ['a'], later: ['o', 'b', 'c'] })
+  expect(dropSection({ cover: ['a'], later: ['o', 'b'] }, 'o', 'a', true)).toEqual({ cover: ['a', 'o'], later: ['b'] })
+})
+
+test('placePin keeps pins inside the image and moves one by index', () => {
+  const pins = placePin(undefined, 'Sova', 1.4, -0.2)
+  expect(pins).toEqual([{ name: 'Sova', x: 1, y: 0 }])
+  expect(placePin(pins, 'Sova', 0.25, 0.5, 0)).toEqual([{ name: 'Sova', x: 0.25, y: 0.5 }])
+  expect(placePin(pins, 'Jett', Number.NaN, 0.3)).toHaveLength(2)
 })
