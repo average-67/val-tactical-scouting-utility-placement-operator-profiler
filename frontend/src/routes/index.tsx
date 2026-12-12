@@ -79,10 +79,11 @@ function Start() {
       <PageFilters keys={['map', 'side']} games={ov?.maps_played} />
       <Verdict question="What to plan for" lines={lines} empty={a.pending ? 'Reading their rounds…' : 'No utility spot or Operator position repeats in this window.'} />
       <h2 className="mt-8 text-section font-semibold">Key tools</h2>
-      <Showcase three>
+      <Showcase>
         <OperatorTile />
         <UtilityTile />
         <CounterTile />
+        <BriefTile />
       </Showcase>
       <details className="mt-6 rounded-lg border border-border bg-card p-4">
         <summary className="cursor-pointer text-section font-semibold">More on their utility and Operator: league comparison, timing, record</summary>
@@ -96,7 +97,6 @@ function Start() {
         <VetoTile />
         <SpotsTile />
         <MatchupTile />
-        <BriefTile />
         <MethodTile />
       </TileGrid>
     </>
@@ -290,12 +290,12 @@ function MatchupTile() {
 function BriefTile() {
   const a = useAnswers()
   return (
-    <FeatureTile to="/report" name="Match report" line="The one-page match report for the desk: edit it and print it.">
+    <FeatureTile to="/report" name="Match report" line="One to three printable pages for the desk, light or dark." lead>
       <Peek pending={a.pending} data={a.lead ?? a.o}>
         {() => (
-          <ul className="space-y-1">
-            {a.lead && <li>{title(a.lead.agent)}'s {abilityTitle(a.lead.ability).toLowerCase()} <RateText rate={a.lead.rounds} compact /></li>}
-            {a.o?.main_holder && <li>{a.o.main_holder} holds the Operator <RateText rate={a.o.hold.defender} compact /></li>}
+          <ul className="space-y-2">
+            {a.lead && <li className="flex items-center gap-3"><AgentIcon name={title(a.lead.agent)} size={36} /><span className="min-w-0 flex-1">{title(a.lead.agent)}'s {abilityTitle(a.lead.ability).toLowerCase()}</span><RateText rate={a.lead.rounds} compact /></li>}
+            {a.o?.main_holder && <li className="flex items-center gap-3"><span className="min-w-0 flex-1">{a.o.main_holder} holds the Operator</span><RateText rate={a.o.hold.defender} compact /></li>}
           </ul>
         )}
       </Peek>
