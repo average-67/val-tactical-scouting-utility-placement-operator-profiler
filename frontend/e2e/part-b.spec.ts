@@ -101,7 +101,7 @@ test('spots and habits: an empty answer shows one card, never a verdict', async 
 
 test('head to head: Last N greys every team in the grid with its reason', async ({ page }) => {
   await open(page, `/matchup?team=${APP.team}&window=last-10`)
-  const grid = page.getByRole('region', { name: 'Pick the opponent' })
+  const grid = page.getByRole('region', { name: 'Pick your team' })
   const first = grid.locator('button[aria-disabled=true]').first()
   await expect(first).toContainText('Not with Last N maps')
 })

@@ -9,6 +9,7 @@ import { AbilityIcon, WeaponImage } from './dash'
 import { AgentIcon } from './agent-icon'
 import { MIN_HELD, useWeaponRounds, WEAPONS } from './pickers'
 import { type Choice, type Field, FilterPanel, type WindowChoice } from './filter-panel'
+import { rememberMyTeam } from './team-picker'
 
 export type FilterKey = 'map' | 'opponent' | 'against' | 'side' | 'player' | 'agent' | 'ability' | 'weapon'
 
@@ -18,16 +19,16 @@ const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
  * The filter panel of a page. `map`, `opponent` and the window go to the API; `side`, `player`, `agent`, `ability` narrow the rows the page already has
  * (marked "this page"). `abilities` are the ability options of that page, with their counts; `required` keys have no "all" choice.
  */
-export function PageFilters({ keys, abilities, required = [], labels = {}, games, scope }: { keys: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; games?: number; scope?: ScopeOut }) {
+export function PageFilters({ keys, abilities, required = [], labels = {}, games, scope, defaultWindow: pageDefault, quick }: { keys: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; games?: number; scope?: ScopeOut; defaultWindow?: string; quick?: boolean }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const maps = useMaps()
   const wantsMap = keys.includes('map')
   const teams = useTeams()
   // the lists count the window the page shows; with a map, the opponents and windows are those met on that map
-  const all = useFilterValues(search.team, { window: search.window }, { query: { placeholderData: keepPreviousData } })
-  const onMap = useFilterValues(search.team, { window: search.window, map: search.map }, { query: { enabled: !!search.map, placeholderData: keepPreviousData } })
-  const overview = useOverview(search.team, { window: search.window }, { query: { enabled: wantsMap } })
+  const all = useFilterValues(search.team, { window: search.window ?? pageDefault }, { query: { placeholderData: keepPreviousData } })
+  const onMap = useFilterValues(search.team, { window: search.window ?? pageDefault, map: search.map }, { query: { enabled: !!search.map, placeholderData: keepPreviousData } })
+  const overview = useOverview(search.team, { window: search.window ?? pageDefault }, { query: { enabled: wantsMap } })
   const f = all.data?.status === 200 ? all.data.data : undefined
   const g = search.map && onMap.data?.status === 200 ? onMap.data.data : f
   // opponents for the cut (the maps they met on, when a map is picked); the maps list below reads the window's own
@@ -44,7 +45,7 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
   )
   const mapList = maps.data?.status === 200 ? maps.data.data : []
   const map = search.map ?? (required.includes('map') ? [...played.entries()].sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0] : undefined)
-  const defaultWindow = f?.meta?.value ?? 'all'
+  const defaultWindow = pageDefault ?? f?.meta?.value ?? 'all'
   const current = search.window ?? defaultWindow
   const used = scope?.window ?? current
   const isLast = current.startsWith('last-')
@@ -87,7 +88,10 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       values: search.opponent ? [search.opponent] : [],
       // shortcut: only Last N greys here; /filters lists the teams met (opponent_maps), not every team the matchup answers for
       choices: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name, note: inWindow.get(t.slug)?.maps ? `met in ${inWindow.get(t.slug)?.maps} maps` : undefined, off: isLast ? 'Not with Last N maps: pick a season, event or patch range first' : undefined })),
-      onChange: (v) => set({ opponent: v[0] }),
+      onChange: (v) => {
+        if (v[0]) rememberMyTeam(v[0])
+        set({ opponent: v[0] })
+      },
     },
     // the Operator and Utility pages' own opponent: separate from Head to head's, so a matchup picked there does not quietly cut these pages
     against: {
@@ -144,6 +148,7 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       patches={patches}
       hidden={hidden}
       labelOf={(v) => windowLabel(v)}
+      quick={quick}
       lastOff={(search.opponent && keys.includes('opponent')) || (search.against && keys.includes('against')) ? 'Not with an opponent: clear the opponent first' : undefined}
       window={current}
       answer={scope && winCount !== undefined ? { value: scope.window, games: winCount } : f && winCount !== undefined ? { value: used, games: winCount } : undefined}

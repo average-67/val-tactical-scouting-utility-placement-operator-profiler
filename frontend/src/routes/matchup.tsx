@@ -9,8 +9,8 @@ import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useTeamNames } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { NeedOpponent } from '@/components/scout/team-picker'
-import { PageHead, scopeOf, Status, useTeamOption } from '@/components/scout/shell'
+import { NeedOpponent, NotInData, useVersus } from '@/components/scout/team-picker'
+import { PageHead, scopeOf, Status, useChooseTeam, useTeamOption } from '@/components/scout/shell'
 import { TeamPair } from '@/components/scout/team-tag'
 import { Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
@@ -24,11 +24,18 @@ function Matchup() {
   const { team, window, opponent } = Route.useSearch()
   const q = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } as never })
   const m = q.data?.status === 200 ? q.data.data : undefined
+  const { missing, title } = useVersus()
+  const choose = useChooseTeam()
   return (
     <>
-      <PageHead scope={scopeOf(q.data)} filters={['opponent']} required={['opponent']} labels={{ opponent: 'Our team' }} />
+      <PageHead title={title} scope={scopeOf(q.data)} filters={['opponent']} required={['opponent']} labels={{ opponent: 'Your team' }}>
+        <button type="button" onClick={choose} className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+          Change their team
+        </button>
+      </PageHead>
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
-      {!opponent && <NeedOpponent off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} title="Which team is yours?" what="Head to head puts their repeated spots next to your team's on one map, so you see where you meet." />}
+      {missing && <NotInData what="there is nothing to set side by side here. The match report still works without it." />}
+      {!opponent && !missing && <NeedOpponent off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} missing="Head to head then has nothing to compare; the match report still works." what="Head to head puts their repeated spots next to your team's on one map, so you see where you meet." />}
       {opponent && <Status pending={q.isPending} res={q.data} />}
       {m && <Body m={m} team={team} opponent={opponent!} />}
     </>

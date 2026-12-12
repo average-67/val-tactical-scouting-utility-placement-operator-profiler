@@ -14,11 +14,12 @@ import { mapTitle } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { roleOf } from '@/lib/val-assets'
+import { useGap } from './start-blocks'
 
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
 /** The nearest named callout to a cell, for "at A Main". */
-function callout(o: OutlineOut | undefined, cell: number, grid: number) {
+export function callout(o: OutlineOut | undefined, cell: number, grid: number) {
   if (!o) return undefined
   const at = (c: number, g: number) => [(c % g) / g, Math.floor(c / g) / g]
   const [x, y] = at(cell, grid)
@@ -29,8 +30,9 @@ function callout(o: OutlineOut | undefined, cell: number, grid: number) {
 const STANCE = { forward: 'forward', held_back: 'held back', none: 'no position' } as const
 
 /** The two answers with their maps and league comparison, and the record: what the old Summary page showed, now under Start's key calls. */
-export function Answers() {
-  const { team, window, map: mapParam, side } = useSearch({ from: '__root__' })
+export function Answers({ window: shown }: { window?: string } = {}) {
+  const { team, window: asked, map: mapParam, side } = useSearch({ from: '__root__' })
+  const window = asked ?? shown
   const { name } = useTeamNames()
   const overview = useOverview(team, { window })
   const ov = overview.data?.status === 200 ? overview.data.data : undefined
@@ -78,7 +80,9 @@ function UtilityAnswer({ team, window, map, why, side, who }: { team: string; wi
   const lead = pool((s) => s.habit === 'theirs' && roleOf(s.agent) === 'sentinel')[0] ?? pool((s) => s.habit === 'theirs')[0] ?? pool(() => true)[0]
   const g = d?.grid ?? 20
   const top = [...rows].sort((a, b) => b.rounds.x / (b.rounds.n || 1) - a.rounds.x / (a.rounds.n || 1)).slice(0, 10)
-  const points: MapPoint[] = (lead && !top.includes(lead) ? [lead, ...top] : top).map((s) => ({
+  // one mark per spot: the API can list a spot twice (once per caster), and the map keys marks by spot
+  const marks = [...new Map((lead && !top.includes(lead) ? [lead, ...top] : top).map((s) => [id(s), s])).values()]
+  const points: MapPoint[] = marks.map((s) => ({
     id: id(s),
     u: ((s.cell % g) + 0.5) / g,
     v: (Math.floor(s.cell / g) + 0.5) / g,
@@ -91,6 +95,9 @@ function UtilityAnswer({ team, window, map, why, side, who }: { team: string; wi
     ring: lead && id(s) === id(lead),
   }))
   const where = lead && callout(o, lead.cell, g)
+  const empty = !q.isPending && (!lead || !map)
+  useGap('utility-answer', empty ? { title: 'Where their utility goes', reason: `No spot repeats on ${map ? mapTitle(map) : 'any map'}${side ? ` on ${side === 'attacker' ? 'attack' : 'defence'}` : ''} in this window.` } : undefined)
+  if (empty) return null
   return (
     <Block title="Where does their utility go?" sub={map ? `On ${mapTitle(map)}${why}${side ? `, ${side === 'attacker' ? 'attack' : 'defence'} only` : ''}: spots where the caster stood within 3.5 m in 3 or more rounds` : ''}>
       {!lead || !map ? (
@@ -130,6 +137,9 @@ function OperatorAnswer({ team, window, map, why, side, who, holder }: { team: s
   const points: MapPoint[] = all.map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, of: total, side: c.side, label: 'Operator holder' }))
   const [w0, w1] = [t?.windows.find((w) => w.start_s === 0), t?.windows.find((w) => w.start_s === 20)]
   const pct = (r?: { x: number; n: number }) => (r && r.n ? `${Math.round((100 * r.x) / r.n)}%` : '–')
+  const empty = !q.isPending && (!t || !map || !w0 || !w1)
+  useGap('operator-answer', empty ? { title: 'How the Operator player holds', reason: `No Operator positions ${map ? `on ${mapTitle(map)} ` : ''}in this window.` } : undefined)
+  if (empty) return null
   return (
     <Block title="How does the Operator player hold?" sub={map ? `On ${mapTitle(map)}${why}: holder positions in the first 100 s of the round${side ? `. The map shows ${side === 'attacker' ? 'attack' : 'defence'} only; the timing bars count both sides` : ''}` : ''}>
       {!t || !map || !w0 || !w1 ? (

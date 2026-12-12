@@ -7,9 +7,9 @@ import { MapImage } from '@/components/scout/map-image'
 import { OpponentSelect } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { type Meta, Cover, Paper, ReportActions, Tendencies, type Tendency, Tile, Tiles, Topic, useReportMeta } from '@/components/scout/report'
-import { NeedOpponent } from '@/components/scout/team-picker'
+import { NeedOpponent, NOT_IN_DATA, NotInData, useVersus } from '@/components/scout/team-picker'
 import { type BoardDef, DragChip, Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
-import { PageHead, scopeOf, Status, useTeamOption } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status, useChooseTeam, useTeamOption } from '@/components/scout/shell'
 import { mapTitle } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
@@ -23,20 +23,30 @@ const GRID = 20 // cells per side of the spot layer, the same frame the other ma
 
 function Brief() {
   const { team, window, opponent } = Route.useSearch()
-  const q = useSheet(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } as never })
-  const s = q.data?.status === 200 ? q.data.data : undefined
+  const { missing, title: head } = useVersus()
+  const choose = useChooseTeam()
   const filters = useFilterValues(team)
-  const meta = useReportMeta(team, opponent, window, filters.data?.status === 200 ? filters.data.data : undefined)
+  const fd = filters.data?.status === 200 ? filters.data.data : undefined
+  // shortcut: /sheet needs an opponent; with the coach's team not in the data a team they met stands in and the casts aimed at it are left out. Upgrade: an optional opponent on /sheet.
+  const stand = missing ? fd?.opponent_maps?.[0]?.team : undefined
+  const against = opponent ?? stand
+  const q = useSheet(team, { opponent: against ?? '', window }, { query: { enabled: !!against } as never })
+  const s = q.data?.status === 200 ? q.data.data : undefined
+  const meta = useReportMeta(team, opponent, window, fd)
   return (
     <>
-      <PageHead scope={scopeOf(q.data)}>
-        <OpponentSelect label="Our team" />
-        {opponent && <ReportActions ready={!!s} />}
+      <PageHead title={head} scope={scopeOf(q.data)}>
+        <button type="button" onClick={choose} className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+          Change their team
+        </button>
+        <OpponentSelect />
+        {against && <ReportActions ready={!!s} />}
       </PageHead>
-      {!opponent && <NeedOpponent off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} title="Which team is yours?" what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print." />}
-      {opponent && <Status pending={q.isPending} res={q.data} />}
+      {missing && <NotInData what="this report leaves out where your casts meet theirs." />}
+      {!against && !missing && <NeedOpponent off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} missing="We then leave out where your casts meet theirs." what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print." />}
+      {against && <Status pending={q.isPending} res={q.data} />}
       {s && s.maps.length === 0 && <p className="mt-10 text-muted-foreground">No map in the predicted pool.</p>}
-      {s && s.maps.length > 0 && opponent && <Sheet maps={s.maps} meta={meta} team={team} opponent={opponent} window={window} />}
+      {s && s.maps.length > 0 && against && <Sheet maps={opponent ? s.maps : s.maps.map((m) => ({ ...m, counters: [] }))} meta={opponent ? meta : { ...meta, opponent: 'your team' }} team={team} opponent={opponent ?? NOT_IN_DATA} window={window} />}
     </>
   )
 }

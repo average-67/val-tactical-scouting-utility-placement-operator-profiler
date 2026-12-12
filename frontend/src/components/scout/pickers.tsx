@@ -8,8 +8,8 @@ export function useTeamNames() {
   return { list, name: (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug }
 }
 
-/** "Against" picker: writes the `opponent` search param through the same team dialog as the sidebar. */
-export const OpponentSelect = ({ label = 'Against' }: { label?: string }) => <OpponentField label={label} title={label === 'Against' ? 'Who do you play next?' : 'Which team is yours?'} />
+/** "Your team" picker: writes the `opponent` search param through the same team dialog as the sidebar. */
+export const OpponentSelect = () => <OpponentField />
 
 /** The `map` search param, else the team's most played map in the window. */
 export function useMapOrDefault(team: string, window: string | undefined, map: string | undefined) {

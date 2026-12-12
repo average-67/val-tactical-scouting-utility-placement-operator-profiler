@@ -73,7 +73,9 @@ function useScouting() {
   const filters = useFilterValues(search.team)
   const f = filters.data?.status === 200 ? filters.data.data : undefined
   const team = list.find((t) => t.slug === search.team)
-  const window = search.window ?? f?.meta?.value ?? 'all'
+  // Start opens on all maps; every other page on the team's default window
+  const start = useLocation({ select: (l) => l.pathname === '/' })
+  const window = search.window ?? (start ? 'all' : (f?.meta?.value ?? 'all'))
   return { search, list, f, team, window }
 }
 
@@ -93,7 +95,7 @@ export function useChooseTeam() {
   const { search } = useScouting()
   const navigate = useNavigate()
   const { ask } = useTeamDialog()
-  return () => ask({ title: 'Who are you scouting?', hint: 'Every page then shows this team.', current: search.team, onPick: (team) => navigate({ to: '.', search: { ...search, team, window: undefined } }) })
+  return () => ask({ title: 'Who are you preparing for?', hint: 'Every page then scouts this team.', current: search.team, onPick: (team) => navigate({ to: '.', search: { ...search, team, window: undefined } }) })
 }
 
 const SEEN = 'team-dialog-seen'
