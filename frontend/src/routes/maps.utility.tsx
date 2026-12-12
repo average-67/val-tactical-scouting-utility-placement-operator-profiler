@@ -179,19 +179,13 @@ function Utility() {
                   <Note>No ability for this filter.</Note>
                 ) : (
                   <div className="max-h-[640px] overflow-auto">
-                    <table className="w-full min-w-[400px] table-fixed border-collapse">
-                      <colgroup>
-                        <col />
-                        <col className="w-[7rem]" />
-                        <col className="w-[7rem]" />
-                        <col className="w-[4.5rem]" />
-                      </colgroup>
+                    <table className="w-full border-collapse sm:table-fixed">
                       <thead>
                         <tr className="border-b border-border text-left text-label text-muted-foreground">
                           <th className="py-1.5 font-medium">Ability, by</th>
-                          <th className="py-1.5 pl-3 text-right font-medium">Rounds with a cast</th>
-                          <th className="py-1.5 pl-3 text-right font-medium">In buy phase</th>
-                          <th className="py-1.5 pl-3 text-right font-medium">Median, live</th>
+                          <th className="w-[7rem] py-1.5 pl-3 text-right font-medium">Rounds with a cast</th>
+                          <th className="w-[7rem] py-1.5 pl-3 text-right font-medium max-sm:hidden">In buy phase</th>
+                          <th className="w-[4.5rem] py-1.5 pl-3 text-right font-medium max-sm:hidden">Median, live</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -230,8 +224,8 @@ function Utility() {
                                 </span>
                               </td>
                               <td className="pl-3 text-right"><RateText rate={r.rounds} compact /></td>
-                              <td className="pl-3 text-right"><RateText rate={r.buy_phase} compact /></td>
-                              <td className="pl-3 text-right">{r.median_t === null ? <span className="text-faint" title="Under 2 maps">none</span> : <><span className="xn">{Math.round(r.median_t)} s</span><span className="block xn">{r.timed.x}/{r.timed.n}</span></>}</td>
+                              <td className="pl-3 text-right max-sm:hidden"><RateText rate={r.buy_phase} compact /></td>
+                              <td className="pl-3 text-right max-sm:hidden">{r.median_t === null ? <span className="text-faint" title="Under 2 maps">none</span> : <><span className="xn">{Math.round(r.median_t)} s</span><span className="block xn">{r.timed.x}/{r.timed.n}</span></>}</td>
                             </tr>
                           </Fragment>
                         ))}
