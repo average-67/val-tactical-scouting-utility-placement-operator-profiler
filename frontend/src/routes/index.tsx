@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link, useSearch } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { useCounters, useHabits, useMapsUtility, useOperator, useOperatorTiming, useOverview, usePlayers, useReference, useSpots, useVeto } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
@@ -10,6 +10,7 @@ import { MapImage } from '@/components/scout/map-image'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useMapOrDefault } from '@/components/scout/pickers'
+import { PageFilters } from '@/components/scout/page-filters'
 import { RateText } from '@/components/scout/rate'
 import { ScoutedTeam } from '@/components/scout/team-picker'
 import { PageHead, useChooseTeam, useTeamOptions } from '@/components/scout/shell'
@@ -43,6 +44,11 @@ function useAnswers() {
 
 const pct = (r?: { x: number; n: number }) => (r && r.n ? `${Math.round((100 * r.x) / r.n)}%` : '–')
 
+const More = ({ to, children }: { to: React.ComponentProps<typeof Link>['to']; children: React.ReactNode }) => {
+  const search = useSearch({ from: '__root__' })
+  return <Link to={to} search={search as never} className="ml-2 whitespace-nowrap text-label text-accent-text hover:underline">{children}</Link>
+}
+
 function Start() {
   const { team, window } = Route.useSearch()
   const a = useAnswers()
@@ -51,12 +57,17 @@ function Start() {
   if (a.lead && a.map)
     lines.push({
       lead: `${title(a.lead.agent)}'s ${abilityTitle(a.lead.ability).toLowerCase()} goes down in ${percent(a.lead.rounds)}% of rounds on ${mapTitle(a.map)}.`,
-      rest: <>Their utility: <RateText rate={a.lead.rounds} />{a.lead.median_t !== null && <>, usually {Math.round(a.lead.median_t)} s into the live round</>}.</>,
+      rest: <>Their utility: <RateText rate={a.lead.rounds} />{a.lead.median_t !== null && <>, usually {Math.round(a.lead.median_t)} s into the live round</>}.<More to="/maps/utility">Utility</More></>,
     })
   if (a.w0 && a.w1 && a.map)
     lines.push({
       lead: `${a.o?.main_holder ? `${a.o.main_holder} holds` : 'The Operator player holds'} forward in ${pct(a.w0.rate)} of rounds at 0 to 20 s, ${pct(a.w1.rate)} at 20 to 40 s.`,
-      rest: <>0–20 s <RateText rate={a.w0.rate} />; 20–40 s <RateText rate={a.w1.rate} />.</>,
+      rest: <>0–20 s <RateText rate={a.w0.rate} />; 20–40 s <RateText rate={a.w1.rate} />.<More to="/operator">Operator</More></>,
+    })
+  if (ov?.record && solid(ov.record))
+    lines.push({
+      lead: `They won ${percent(ov.record)}% of their series.`,
+      rest: <>Series won <RateText rate={ov.record} />{a.o && <>; rounds won with the Operator <RateText rate={a.o.won_with} /></>}.<More to="/overview">Maps and buys</More></>,
     })
   const choose = useChooseTeam()
   const name = useTeamOptions().find((t) => t.slug === team)?.name ?? team
@@ -64,7 +75,8 @@ function Start() {
     <>
       <PageHead title={`Prepare against ${name}`} games={ov?.maps_played} />
       <ScoutedTeam onChange={choose} />
-      <Verdict question="Where does their utility go, and where and when does their Operator player hold?" lines={lines} empty={a.pending ? 'Reading their rounds…' : 'No utility spot or Operator position repeats in this window.'} />
+      <PageFilters keys={['map']} games={ov?.maps_played} />
+      <Verdict question="What to plan for" lines={lines} empty={a.pending ? 'Reading their rounds…' : 'No utility spot or Operator position repeats in this window.'} />
       <h2 className="mt-8 text-section font-semibold">Key tools</h2>
       <Showcase three>
         <OperatorTile />
@@ -73,7 +85,6 @@ function Start() {
       </Showcase>
       <h2 className="mt-8 text-section font-semibold">More to scout</h2>
       <TileGrid>
-        <SummaryTile />
         <MapsTile />
         <PlayersTile />
         <HabitsTile />
@@ -93,7 +104,7 @@ function OperatorTile() {
   const total = all.reduce((n, c) => n + c.count, 0)
   const points = useMemo<MapPoint[]>(() => all.map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, of: total, side: c.side, label: 'Operator holder' })), [a.t]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <FeatureTile to="/operator" name="Power weapons" line="Who holds the Operator, Outlaw, Odin, Judge and Marshal, where and when." lead>
+    <FeatureTile to="/operator" name="Operator" line="Who holds the Operator and the other big guns, where they stand and when." lead>
       <Peek pending={a.pending} data={a.t && a.map ? { t: a.t, map: a.map } : undefined}>
         {({ t, map }) => (
           <div className="grid gap-3">
@@ -159,23 +170,6 @@ function CounterTile() {
               )
             })}
           </ul>
-        )}
-      </Peek>
-    </FeatureTile>
-  )
-}
-
-function SummaryTile() {
-  const a = useAnswers()
-  const ov = ok(useOverview(a.team, { window: a.window }).data)
-  return (
-    <FeatureTile to="/report" name="Summary" line="Both answers and the record on one page.">
-      <Peek pending={a.pending} data={ov}>
-        {(d) => (
-          <>
-            {d.record && <div className="flex flex-wrap items-baseline gap-2"><span className="text-label text-muted-foreground">Series won</span><RateText rate={d.record} /></div>}
-            {a.o && <div className="flex flex-wrap items-baseline gap-2"><span className="text-label text-muted-foreground">Rounds won with the Operator</span><RateText rate={a.o.won_with} /></div>}
-          </>
         )}
       </Peek>
     </FeatureTile>
@@ -291,7 +285,7 @@ function MatchupTile() {
 function BriefTile() {
   const a = useAnswers()
   return (
-    <FeatureTile to="/sheet" name="Match report" line="The one-page match report for the desk: edit it and print it.">
+    <FeatureTile to="/report" name="Match report" line="The one-page match report for the desk: edit it and print it.">
       <Peek pending={a.pending} data={a.lead ?? a.o}>
         {() => (
           <ul className="space-y-1">
@@ -308,7 +302,7 @@ function BriefTile() {
 function MethodTile() {
   const q = useReference()
   return (
-    <FeatureTile to="/method" name="Accuracy" line="How far a coach can trust these lists.">
+    <FeatureTile to="/accuracy" name="Accuracy" line="How far a coach can trust these lists.">
       <Peek pending={q.isPending} data={ok(q.data)}>
         {(r) => (
           <div className="flex flex-wrap items-baseline gap-2">

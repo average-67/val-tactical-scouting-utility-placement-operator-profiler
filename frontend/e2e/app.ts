@@ -11,7 +11,9 @@ export const APP = {
   team: 'cloud9',
   opponent: 'sentinels',
   // Every page in the side navigation.
-  routes: ['/', '/operator', '/maps/utility', '/report', '/overview', '/players', '/habits', '/veto', '/spots', '/counters', '/matchup', '/sheet', '/method', '/about'],
+  routes: ['/', '/operator', '/maps/utility', '/overview', '/players', '/habits', '/veto', '/spots', '/counters', '/matchup', '/report', '/accuracy', '/about'],
+  // Old addresses and where they lead.
+  redirects: [['/summary', '/'], ['/sheet', '/report'], ['/method', '/accuracy']],
   tools: ['Operator', 'Utility'],
   // Percentages with no x/n beside them, and why. Empty: none are allowed.
   percentAllowlist: [] as string[],
@@ -19,9 +21,9 @@ export const APP = {
   unusedEndpoints: {
   } as Record<string, string>,
   // Any report page, for the checks that need one.
-  anyPage: '/report',
+  anyPage: '/players',
   mapPage: '/spots',
-  report: { path: '/sheet', board: { button: 'Veto and comps', rows: ['Map bans', 'Map picks'], names: ['Bind', 'Haven'], type: 'ha' } },
+  report: { path: '/report', board: { button: 'Veto and comps', rows: ['Map bans', 'Map picks'], names: ['Bind', 'Haven'], type: 'ha' } },
   // Filters that change the API call: one per kind, on a page that has them.
   filters: [
     { name: 'window', path: '/spots', param: 'window', act: (p: Page) => p.getByRole('button', { name: /^All games/ }).click() },

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AccuracyRouteImport } from './routes/accuracy'
 import { Route as CountersRouteImport } from './routes/counters'
 import { Route as HabitsRouteImport } from './routes/habits'
 import { Route as MatchupRouteImport } from './routes/matchup'
@@ -21,6 +22,7 @@ import { Route as PlayersRouteImport } from './routes/players'
 import { Route as ReportRouteImport } from './routes/report'
 import { Route as SheetRouteImport } from './routes/sheet'
 import { Route as SpotsRouteImport } from './routes/spots'
+import { Route as SummaryRouteImport } from './routes/summary'
 import { Route as VetoRouteImport } from './routes/veto'
 import { Route as MapsUtilityRouteImport } from './routes/maps.utility'
 
@@ -32,6 +34,11 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccuracyRoute = AccuracyRouteImport.update({
+  id: '/accuracy',
+  path: '/accuracy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CountersRoute = CountersRouteImport.update({
@@ -84,6 +91,11 @@ const SpotsRoute = SpotsRouteImport.update({
   path: '/spots',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SummaryRoute = SummaryRouteImport.update({
+  id: '/summary',
+  path: '/summary',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VetoRoute = VetoRouteImport.update({
   id: '/veto',
   path: '/veto',
@@ -98,6 +110,7 @@ const MapsUtilityRoute = MapsUtilityRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/accuracy': typeof AccuracyRoute
   '/counters': typeof CountersRoute
   '/habits': typeof HabitsRoute
   '/matchup': typeof MatchupRoute
@@ -108,12 +121,14 @@ export interface FileRoutesByFullPath {
   '/report': typeof ReportRoute
   '/sheet': typeof SheetRoute
   '/spots': typeof SpotsRoute
+  '/summary': typeof SummaryRoute
   '/veto': typeof VetoRoute
   '/maps/utility': typeof MapsUtilityRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/accuracy': typeof AccuracyRoute
   '/counters': typeof CountersRoute
   '/habits': typeof HabitsRoute
   '/matchup': typeof MatchupRoute
@@ -124,6 +139,7 @@ export interface FileRoutesByTo {
   '/report': typeof ReportRoute
   '/sheet': typeof SheetRoute
   '/spots': typeof SpotsRoute
+  '/summary': typeof SummaryRoute
   '/veto': typeof VetoRoute
   '/maps/utility': typeof MapsUtilityRoute
 }
@@ -131,6 +147,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/accuracy': typeof AccuracyRoute
   '/counters': typeof CountersRoute
   '/habits': typeof HabitsRoute
   '/matchup': typeof MatchupRoute
@@ -141,6 +158,7 @@ export interface FileRoutesById {
   '/report': typeof ReportRoute
   '/sheet': typeof SheetRoute
   '/spots': typeof SpotsRoute
+  '/summary': typeof SummaryRoute
   '/veto': typeof VetoRoute
   '/maps/utility': typeof MapsUtilityRoute
 }
@@ -149,6 +167,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/accuracy'
     | '/counters'
     | '/habits'
     | '/matchup'
@@ -159,12 +178,14 @@ export interface FileRouteTypes {
     | '/report'
     | '/sheet'
     | '/spots'
+    | '/summary'
     | '/veto'
     | '/maps/utility'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
+    | '/accuracy'
     | '/counters'
     | '/habits'
     | '/matchup'
@@ -175,12 +196,14 @@ export interface FileRouteTypes {
     | '/report'
     | '/sheet'
     | '/spots'
+    | '/summary'
     | '/veto'
     | '/maps/utility'
   id:
     | '__root__'
     | '/'
     | '/about'
+    | '/accuracy'
     | '/counters'
     | '/habits'
     | '/matchup'
@@ -191,6 +214,7 @@ export interface FileRouteTypes {
     | '/report'
     | '/sheet'
     | '/spots'
+    | '/summary'
     | '/veto'
     | '/maps/utility'
   fileRoutesById: FileRoutesById
@@ -198,6 +222,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  AccuracyRoute: typeof AccuracyRoute
   CountersRoute: typeof CountersRoute
   HabitsRoute: typeof HabitsRoute
   MatchupRoute: typeof MatchupRoute
@@ -208,6 +233,7 @@ export interface RootRouteChildren {
   ReportRoute: typeof ReportRoute
   SheetRoute: typeof SheetRoute
   SpotsRoute: typeof SpotsRoute
+  SummaryRoute: typeof SummaryRoute
   VetoRoute: typeof VetoRoute
   MapsUtilityRoute: typeof MapsUtilityRoute
 }
@@ -226,6 +252,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accuracy': {
+      id: '/accuracy'
+      path: '/accuracy'
+      fullPath: '/accuracy'
+      preLoaderRoute: typeof AccuracyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/counters': {
@@ -298,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpotsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/summary': {
+      id: '/summary'
+      path: '/summary'
+      fullPath: '/summary'
+      preLoaderRoute: typeof SummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/veto': {
       id: '/veto'
       path: '/veto'
@@ -318,6 +358,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  AccuracyRoute: AccuracyRoute,
   CountersRoute: CountersRoute,
   HabitsRoute: HabitsRoute,
   MatchupRoute: MatchupRoute,
@@ -328,6 +369,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReportRoute: ReportRoute,
   SheetRoute: SheetRoute,
   SpotsRoute: SpotsRoute,
+  SummaryRoute: SummaryRoute,
   VetoRoute: VetoRoute,
   MapsUtilityRoute: MapsUtilityRoute,
 }

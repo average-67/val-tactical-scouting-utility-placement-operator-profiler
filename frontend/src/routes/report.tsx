@@ -1,166 +1,221 @@
-import { PlayerFlag } from '@/components/scout/player-flag'
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { useState } from 'react'
-import { useOperator, useOperatorTiming, useOutline, useOverview, useSpots } from '@/api/generated'
-import type { OutlineOut, Spot } from '@/api/generated'
-import { BarList, Block, KpiStrip, sumRate } from '@/components/scout/dash'
-import { MapView } from '@/components/scout/map-view'
-import type { MapPoint } from '@/components/scout/map-view'
-import { useMapOrDefault } from '@/components/scout/pickers'
+import { createFileRoute } from '@tanstack/react-router'
+import type { SheetMap } from '@/api/generated'
+import { useFilterValues, useOperatorTiming, useSheet } from '@/api/generated'
+import { AgentIcon } from '@/components/scout/agent-icon'
+import { AbilityIcon, SideDot, sumRate } from '@/components/scout/dash'
+import { MapImage } from '@/components/scout/map-image'
+import { OpponentSelect } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { PageHead } from '@/components/scout/shell'
-import { useTeamNames } from '@/components/scout/pickers'
-import { Kpi } from '@/components/scout/viz'
+import { type Meta, Cover, Paper, ReportActions, Tendencies, type Tendency, Tile, Tiles, Topic, useReportMeta } from '@/components/scout/report'
+import { NeedOpponent } from '@/components/scout/team-picker'
+import { type BoardDef, Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
+import { PageHead, Status, useTeamOption } from '@/components/scout/shell'
 import { mapTitle } from '@/lib/format'
-import { abilityTitle, cells } from '@/lib/layer'
+import { abilityTitle } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
-import { roleOf } from '@/lib/val-assets'
+import { AGENTS, MAPS } from '@/lib/val-assets'
 
-export const Route = createFileRoute('/report')({ component: Report })
+export const Route = createFileRoute('/report')({ component: Brief })
 
+const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
+const GRID = 20 // cells per side of the spot layer, the same frame the other map pages read
 
-/** The nearest named callout to a cell, for "at A Main". */
-function callout(o: OutlineOut | undefined, cell: number, grid: number) {
-  if (!o) return undefined
-  const at = (c: number, g: number) => [(c % g) / g, Math.floor(c / g) / g]
-  const [x, y] = at(cell, grid)
-  const best = o.callouts.map((c) => ({ name: c.name, d: Math.hypot(at(c.cell, o.callout_grid)[0] - x, at(c.cell, o.callout_grid)[1] - y) })).sort((a, b) => a.d - b.d)[0]
-  return best && best.d < 0.2 ? best.name : undefined
-}
-
-const STANCE = { forward: 'forward', held_back: 'held back', none: 'no position' } as const
-
-function Report() {
-  const { team, window, map: mapParam, side } = Route.useSearch()
-  const { name } = useTeamNames()
-  const overview = useOverview(team, { window })
-  const ov = overview.data?.status === 200 ? overview.data.data : undefined
-  const op = useOperator(team, { window })
-  const o = op.data?.status === 200 ? op.data.data : undefined
-  const playedMap = useMapOrDefault(team, window, mapParam)
-  // One map for both answers: the one where they hold the Operator most, unless a map is chosen.
-  const heldMap = mapParam ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map ?? playedMap
-  // With "All maps" the cards say which map they show and why.
-  const why = mapParam ? '' : ', their most played Operator map'
-  const sentinelTeam = name(team)
+function Brief() {
+  const { team, window, opponent } = Route.useSearch()
+  const q = useSheet(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } as never })
+  const s = q.data?.status === 200 ? q.data.data : undefined
+  const filters = useFilterValues(team)
+  const meta = useReportMeta(team, opponent, window, filters.data?.status === 200 ? filters.data.data : undefined)
   return (
     <>
-      <PageHead games={ov?.maps_played} filters={['map', 'side']} />
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
-        <div data-attn="utility-answer" className="min-w-0 [&>section]:h-full">
-          <UtilityAnswer team={team} window={window} map={heldMap} why={why} side={side} who={sentinelTeam} />
-        </div>
-        <div data-attn="operator-answer" className="min-w-0 [&>section]:h-full">
-          <OperatorAnswer team={team} window={window} map={heldMap} why={why} side={side} who={sentinelTeam} holder={o?.main_holder ?? undefined} />
-        </div>
-      </div>
-      {ov && (
-        <KpiStrip>
-          {ov.record && <Kpi label="Series won" rate={ov.record} />}
-          <Kpi label="Maps won" rate={sumRate(ov.maps.map((m) => m.maps), 'maps')} />
-          <Kpi label="Rounds won" rate={sumRate(ov.maps.map((m) => m.rounds), 'rounds')} />
-          {o && <Kpi label="Rounds won with the Operator" rate={o.won_with} league={o.won_without} against="rounds without" />}
-        </KpiStrip>
-      )}
+      <PageHead>
+        <OpponentSelect label="Our team" />
+        {opponent && <ReportActions ready={!!s} />}
+      </PageHead>
+      {!opponent && <NeedOpponent title="Which team is yours?" what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print." />}
+      {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? (q.data.data as { code: string }).code : undefined} />}
+      {s && s.maps.length === 0 && <p className="mt-10 text-muted-foreground">No map in the predicted pool.</p>}
+      {s && s.maps.length > 0 && opponent && <Sheet maps={s.maps} meta={meta} team={team} opponent={opponent} window={window} />}
     </>
   )
 }
 
-function UtilityAnswer({ team, window, map, why, side, who }: { team: string; window?: string; map?: string; why: string; side?: Spot['side']; who: string }) {
-  const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
-  const outline = useOutline(map ?? '', { query: { enabled: !!map, staleTime: Infinity } as never })
-  const o = outline.data?.status === 200 ? outline.data.data : undefined
-  const d = q.data?.status === 200 ? q.data.data : undefined
-  const [hover, setHover] = useState<string>()
-  const id = (s: Spot) => `${s.cell}${s.ability}${s.side}`
-  const rows = (d?.spots ?? []).filter((s) => !side || s.side === side)
-  const solids = rows.filter((s) => solid(s.rounds))
-  const pool = (f: (s: Spot) => boolean) => solids.filter(f).sort((a, b) => b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
-  // The lead: a Sentinel's habit first, then any habit, then the most repeated spot.
-  const lead = pool((s) => s.habit === 'theirs' && roleOf(s.agent) === 'sentinel')[0] ?? pool((s) => s.habit === 'theirs')[0] ?? pool(() => true)[0]
-  const g = d?.grid ?? 20
-  const top = [...rows].sort((a, b) => b.rounds.x / (b.rounds.n || 1) - a.rounds.x / (a.rounds.n || 1)).slice(0, 10)
-  const points: MapPoint[] = (lead && !top.includes(lead) ? [lead, ...top] : top).map((s) => ({
-    id: id(s),
-    u: ((s.cell % g) + 0.5) / g,
-    v: (Math.floor(s.cell / g) + 0.5) / g,
-    weight: s.rounds.x,
-    side: s.side,
-    agent: title(s.agent),
-    ability: s.ability,
-    label: abilityTitle(s.ability),
-    rate: s.rounds,
-    ring: lead && id(s) === id(lead),
-  }))
-  const where = lead && callout(o, lead.cell, g)
+function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta: Meta; team: string; opponent: string; window?: string }) {
+  const tag = useTeamOption(team)?.tag
+  const forTag = useTeamOption(opponent)?.tag
+  const rounds = sumRate(
+    maps.flatMap((m) => (m.operator.hold ? [m.operator.hold] : [])),
+    'rounds',
+  )
+  const likelyBan = [...maps].filter((m) => m.veto && solid(m.veto.bans) && m.veto.bans.x >= 2).sort((a, b) => b.veto!.bans.x - a.veto!.bans.x)[0]
+  const bestPlant = [...maps].filter((m) => solid(m.post_plant)).sort((a, b) => percent(b.post_plant) - percent(a.post_plant))[0]
+  const bestPistol = [...maps].filter((m) => solid(m.pistol)).sort((a, b) => percent(b.pistol) - percent(a.pistol))[0]
+  const setups = maps
+    .flatMap((m) => m.defaults.map((d) => ({ map: m.map, ...d })))
+    .filter((d) => solid(d.rounds))
+    .sort((a, b) => Number(b.habit === 'theirs') - Number(a.habit === 'theirs') || b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
+  const top = setups[0]
+  const operators = maps
+    .filter((m) => m.operator.hold && solid(m.operator.hold) && m.operator.hold.x > 0)
+    .sort((a, b) => b.operator.hold!.x / b.operator.hold!.n - a.operator.hold!.x / a.operator.hold!.n)
+  const hit = maps.flatMap((m) => m.counters.map((c) => ({ ...c, map: m.map }))).filter((c) => c.near.length > 0 && solid(c.hit))[0]
+
+  const BIG_MAP = { width: 72, height: 44 }
+  const items: Tendency[] = []
+  if (likelyBan) items.push({ icon: <MapImage map={likelyBan.map} {...BIG_MAP} />, label: 'Likeliest ban', name: mapTitle(likelyBan.map), rate: likelyBan.veto!.bans })
+  if (top) items.push({ icon: <AbilityIcon ability={top.ability} size={44} />, label: `${title(top.agent)}, before 20 s`, name: abilityTitle(top.ability), sub: `${mapTitle(top.map)}, ${top.side === 'attacker' ? 'attack' : 'defence'}`, rate: top.rounds })
+  if (operators[0]) {
+    const m = operators[0]
+    items.push({ icon: <img src="/val/operator.webp" alt="Operator" className="rp-opimg h-11 w-auto" />, label: 'Operator holder', name: m.operator.main_holder ?? 'A player', sub: mapTitle(m.map), rate: m.operator.hold! })
+  }
+  if (bestPlant) items.push({ icon: <MapImage map={bestPlant.map} {...BIG_MAP} />, label: 'Best post-plant', name: mapTitle(bestPlant.map), rate: bestPlant.post_plant })
+  if (hit) items.push({ icon: <AbilityIcon ability={hit.ability} size={44} />, label: 'Our casts reach', name: abilityTitle(hit.ability), sub: mapTitle(hit.map), rate: hit.hit })
+  else if (bestPistol) items.push({ icon: <MapImage map={bestPistol.map} {...BIG_MAP} />, label: 'Best pistol rounds', name: mapTitle(bestPistol.map), rate: bestPistol.pistol })
+
+  const sections: SectionDef[] = [
+    { id: 'tendencies', title: 'Key calls', group: 'cover', render: () => <Tendencies items={items} /> },
+    {
+      id: 'veto',
+      title: 'Veto',
+      group: 'cover',
+      render: () => (
+        <div className="rp-block">
+          <Ed k="title" text="Their veto: share of series a map is banned" as="h2" className="rp-h2" />
+          <Tiles>
+            {maps.filter((m) => m.veto && !m.veto.bans.hidden && m.veto.bans.n > 0).map((m) => (
+              <Tile key={m.map} k={`veto:${m.map}`} icon={<MapImage map={m.map} {...BIG_MAP} />} name={mapTitle(m.map)} sub={m.veto && !m.veto.picks.hidden && m.veto.picks.n > 0 ? <>picked <RateText rate={m.veto.picks} compact /></> : undefined} rate={m.veto?.bans} />
+            ))}
+          </Tiles>
+        </div>
+      ),
+    },
+    {
+      id: 'maps',
+      title: 'Maps',
+      group: 'later',
+      render: () => (
+        <Topic page title="Maps: their comp, our setups, the Operator">
+          <p className="rp-legend">
+            <span className="flex items-center gap-1.5">
+              <SideDot side="attacker" />
+              attack setup
+            </span>
+            <span className="flex items-center gap-1.5">
+              <SideDot side="defender" />
+              defence setup
+            </span>
+            <span>ring: where the Operator is held</span>
+          </p>
+          <ul>
+            {maps.map((m) => (
+              <MapRow key={m.map} m={m} team={team} window={window} />
+            ))}
+          </ul>
+        </Topic>
+      ),
+    },
+  ]
+  // The veto and a comp row for every map of their pool; the coach searches the whole map and agent catalog.
+  const board: BoardDef = {
+    title: 'Veto and comps',
+    noun: 'agent',
+    rows: [
+      { id: 'bans', label: 'Map bans', kind: 'map', max: 4, items: [] },
+      { id: 'picks', label: 'Map picks', kind: 'map', max: 2, items: [] },
+      { id: 'decider', label: 'Decider', kind: 'map', max: 1, items: [] },
+      ...maps.map((m) => ({ id: `comp-${m.map}`, label: `${mapTitle(m.map)} comp`, kind: 'entity' as const, max: 5, items: [] })),
+    ],
+    entity: [...AGENTS].map((a) => ({ name: title(a), icon: <AgentIcon name={a} size={44} /> })),
+    map: [...MAPS].map((m) => ({ name: mapTitle(m), icon: <MapImage map={m} {...BIG_MAP} /> })),
+  }
+  const agents = [...new Set([...maps.flatMap((m) => m.comp), ...maps.flatMap((m) => m.defaults.map((d) => d.agent))])].map(title).sort()
+
   return (
-    <Block title="Where does their utility go?" sub={map ? `On ${mapTitle(map)}${why}${side ? `, ${side === 'attacker' ? 'attack' : 'defence'} only` : ''}: spots where the caster stood within 3.5 m in 3 or more rounds` : ''}>
-      {!lead || !map ? (
-        <p className="text-section text-muted-foreground">No spot repeats on {map ? mapTitle(map) : 'this map'}{side ? ` on ${side === 'attacker' ? 'attack' : 'defence'}` : ''} in this window.</p>
-      ) : (
-        <>
-          <p className="text-section leading-snug font-semibold">
-            {who} put {title(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()} {where ? `at ${where}` : 'on the same spot'} in {percent(lead.rounds)}% of their rounds on {mapTitle(map)}, on {lead.side === 'attacker' ? 'attack' : 'defence'}.
-          </p>
-          <p className="mt-1 text-muted-foreground">
-            <RateText rate={lead.rounds} />; league <RateText rate={lead.league} />.
-          </p>
-          <div className="mt-4 space-y-4">
-            <MapView className="max-w-[340px]" map={map} points={points} unit="rounds" bare defaultMode="icons" hover={hover} onHover={setHover} max={Math.max(1, ...rows.map((s) => s.rounds.x))} />
-            <BarList
-              items={[
-                { key: 'r', label: 'Rounds with it', rate: lead.rounds, ref: lead.league },
-                { key: 'e', label: 'Cast before 20 s', rate: lead.early },
-                { key: 't', label: 'Cast after 20 s', rate: { ...lead.early, x: lead.early.n - lead.early.x } },
-              ]}
-              refName="league"
-            />
-          </div>
-          <Link to="/maps/utility" search={{ team, window, map }} className="mt-3 inline-block text-label text-accent-text hover:underline">Open utility</Link>
-        </>
-      )}
-    </Block>
+    <ReportEditor
+      game="val"
+      team={team}
+      opponent={opponent}
+      window={window}
+      sections={sections}
+      pool={agents.map((name) => ({ name, icon: <AgentIcon name={name} size={32} /> }))}
+      poolLabel="agents"
+      board={board}
+      maps={maps.map((m) => ({ id: m.map, label: mapTitle(m.map), node: <MapImage map={m.map} kind="map" width={280} height={280} /> }))}
+    >
+      <Paper meta={meta} credit={CREDIT} app="Roundbook">
+        <Cover
+          kicker="Match report · VALORANT"
+          team={meta.team}
+          forTeam={meta.opponent}
+          tag={tag}
+          forTag={forTag}
+          hero={top ? <img src={`/val/portrait/${top.agent}.webp`} alt="" /> : undefined}
+          facts={[
+            { label: 'Window', value: meta.window },
+            { label: 'Maps in the pool', value: `${maps.length} maps` },
+            { label: 'Rounds analysed', value: `${rounds.n} rounds` },
+          ]}
+        >
+          <Sections group="cover" />
+        </Cover>
+        <Sections group="later" />
+      </Paper>
+    </ReportEditor>
   )
 }
 
-function OperatorAnswer({ team, window, map, why, side, who, holder }: { team: string; window?: string; map?: string; why: string; side?: 'attacker' | 'defender'; who: string; holder?: string }) {
-  const q = useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
-  const t = q.data?.status === 200 ? q.data.data : undefined
-  const [hover, setHover] = useState<string>()
-  const all = t ? cells(t.layer).filter((c) => !side || c.side === side) : []
-  const total = all.reduce((n, c) => n + c.count, 0)
-  const points: MapPoint[] = all.map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, of: total, side: c.side, label: 'Operator holder' }))
-  const [w0, w1] = [t?.windows.find((w) => w.start_s === 0), t?.windows.find((w) => w.start_s === 20)]
-  const pct = (r?: { x: number; n: number }) => (r && r.n ? `${Math.round((100 * r.x) / r.n)}%` : '–')
+
+/** One map: a mini map with our setup dots and the Operator ring, the top comp, the setups and the holder. */
+function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: string }) {
+  const timing = useOperatorTiming(team, { map: m.map, window }, { query: { enabled: true } as never })
+  const layer = timing.data?.status === 200 ? timing.data.data.layer : undefined
+  // the cell where the Operator holder stood most seconds
+  const spot = (() => {
+    if (!layer) return undefined
+    const at = layer.columns.indexOf('cell')
+    const c = layer.columns.indexOf('count')
+    const sum = new Map<number, number>()
+    for (const r of layer.rows) sum.set(r[at], (sum.get(r[at]) ?? 0) + r[c])
+    const best = [...sum].sort((a, b) => b[1] - a[1])[0]
+    return best && { u: ((best[0] % layer.grid) + 0.5) / layer.grid, v: (Math.floor(best[0] / layer.grid) + 0.5) / layer.grid }
+  })()
+  const hold = m.operator.hold
   return (
-    <Block title="How does the Operator player hold?" sub={map ? `On ${mapTitle(map)}${why}: holder positions in the first 100 s of the round${side ? `. The map shows ${side === 'attacker' ? 'attack' : 'defence'} only; the timing bars count both sides` : ''}` : ''}>
-      {!t || !map || !w0 || !w1 ? (
-        <p className="text-section text-muted-foreground">No Operator positions {map ? `on ${mapTitle(map)} ` : ''}in this window.</p>
-      ) : (
-        <>
-          <p className="text-section leading-snug font-semibold">
-            {holder && <><PlayerFlag handle={holder} />{holder}, </>}{who}'s Operator player, holds forward in {pct(w0.rate)} of rounds between 0 and 20 s, and in {pct(w1.rate)} between 20 and 40 s, on {mapTitle(map)}.
-          </p>
-          <p className="mt-1 text-muted-foreground">
-            0–20 s <RateText rate={w0.rate} />; 20–40 s <RateText rate={w1.rate} />.
-          </p>
-          <div className="mt-4 space-y-4">
-            <MapView className="max-w-[340px]" map={map} points={points} unit="positions" grid={t.layer.grid} bare defaultMode="heat" hover={hover} onHover={setHover} />
-            <BarList
-              refName="half"
-              items={t.windows.map((w) => ({
-                key: String(w.start_s),
-                label: w.rate.thin ? 'few rounds' : STANCE[w.stance],
-                icon: <span className="w-[4.5rem] shrink-0 text-muted-foreground">{w.start_s}–{w.end_s} s</span>,
-                rate: w.rate,
-                ref: 50,
-              }))}
-            />
-          </div>
-          <Link to="/operator" search={{ team, window, map }} className="mt-3 inline-block text-label text-accent-text hover:underline">Open Operator profile</Link>
-        </>
-      )}
-    </Block>
+    <Kept corner k={`map:${m.map}`} className="rp-maprow">
+      <div className="rp-mapname">
+        <MapImage map={m.map} width={100} height={60} />
+        <span>{mapTitle(m.map)}</span>
+      </div>
+      <div>
+        <ul className="rp-agents">
+          {m.comp.length === 0 ? <li className="text-faint">no comp yet</li> : m.comp.map((a) => <li key={a}><AgentIcon name={title(a)} size={44} /></li>)}
+        </ul>
+        <ul className="rp-setups">
+          {m.defaults.slice(0, 2).map((d) => (
+            <li key={`${d.cell}${d.ability}${d.side}`}>
+              <SideDot side={d.side} />
+              <AbilityIcon ability={d.ability} size={24} />
+              <span>{abilityTitle(d.ability)}</span>
+              <RateText rate={d.rounds} />
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="rp-op">
+        <div className="rp-mini" role="img" aria-label={`${mapTitle(m.map)} minimap: ${m.defaults.length} setup spots${spot ? ", Operator spot ringed" : ""}`}>
+          <MapImage map={m.map} kind="map" width={98} height={98} />
+          {m.defaults.map((d) => (
+            <span key={`${d.cell}${d.ability}${d.side}`} className="rp-dot" style={{ left: `${(((d.cell % GRID) + 0.5) / GRID) * 100}%`, top: `${((Math.floor(d.cell / GRID) + 0.5) / GRID) * 100}%`, background: d.side === 'attacker' ? 'var(--side-1)' : 'var(--side-2)' }} />
+          ))}
+          {spot && <span className="rp-ring" style={{ left: `${spot.u * 100}%`, top: `${spot.v * 100}%` }} />}
+        </div>
+        <div>
+          <img src="/val/operator.webp" alt="Operator" className="rp-opimg h-4 w-auto" />
+          <strong>{m.operator.main_holder ?? 'Nobody'}</strong>
+          {hold && <RateText rate={hold} />}
+        </div>
+      </div>
+    </Kept>
   )
 }

@@ -20,7 +20,7 @@ const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT and its images (
 
 /** Side navigation, the same in both apps: the category's headline tools first, then report, compare and about. */
 const FEATURED = [
-  { to: '/operator', label: 'Power weapons', sub: 'Who holds which gun', icon: Crosshair },
+  { to: '/operator', label: 'Operator', sub: 'Operator, Outlaw, Marshal, Odin, Judge', icon: Crosshair },
   { to: '/maps/utility', label: 'Utility', sub: 'Placement and abilities', icon: MapPinned },
 ] as const
 const NAV = [
@@ -28,7 +28,6 @@ const NAV = [
     group: 'Scout',
     items: [
       { to: '/', label: 'Start' },
-      { to: '/report', label: 'Summary' },
       { to: '/spots', label: 'Spots' },
       { to: '/players', label: 'Players' },
       { to: '/habits', label: 'Habits' },
@@ -41,13 +40,13 @@ const NAV = [
     items: [
       { to: '/counters', label: 'Counters' },
       { to: '/matchup', label: 'Head to head' },
-      { to: '/sheet', label: 'Match report' },
+      { to: '/report', label: 'Match report' },
     ],
   },
   {
     group: 'Help',
     items: [
-      { to: '/method', label: 'Accuracy' },
+      { to: '/accuracy', label: 'Accuracy' },
       { to: '/about', label: 'About' },
     ],
   },

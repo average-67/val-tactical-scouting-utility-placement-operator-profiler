@@ -19,26 +19,21 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
 })
 
-test('judge sentence 1: Report names a utility spot with a percentage, x/n rounds, a map and a minimap dot', async ({ page }) => {
-  await open(page, `/report?${q}`)
-  const section = main(page).locator('section').filter({ hasText: 'Where does their utility go?' })
-  await expect(section).toContainText(/put .+ in \d+% of their rounds on [A-Z][a-z]+, on (attack|defence)\./)
-  await expect(section).toContainText(/\d+% \d+\/\d+ rounds; league \d+% \d+\/\d+ rounds/)
-  await expect(section).toContainText(/On [A-Z][a-z]+, their most played Operator map/)
-  const map = section.locator('[role=group][aria-label*="Zoom"]')
-  await expect(map).toBeVisible()
-  await expect(section.getByText(/\d+ marks · hover for numbers/)).toBeVisible()
-  expect(await map.locator('button, [role=button]').count()).toBeGreaterThan(1)
+test('judge sentence 1: Start names a utility spot with a percentage, x/n rounds and a map', async ({ page }) => {
+  await open(page, `/?${q}`)
+  const section = main(page).locator('section[data-attn=verdict]')
+  await expect(section).toContainText(/\w+'s [\w ]+ goes down in \d+% of rounds on [A-Z][a-z]+\./)
+  await expect(section).toContainText(/Their utility: \d+% \d+\/\d+ rounds/)
+  await expect(section.getByRole('link', { name: 'Utility' })).toBeVisible()
 })
 
-test('judge sentence 2: Report states the Operator holder, 0-20 s and 20-40 s forward shares with x/n, beside a map of positions', async ({ page }) => {
-  await open(page, `/report?${q}`)
-  const section = main(page).locator('section').filter({ hasText: 'How does the Operator player hold?' })
-  await expect(section).toContainText(/Cloud9's Operator player, holds forward in \d+% of rounds between 0 and 20 s, and in \d+% between 20 and 40 s/)
+test('judge sentence 2: Start states the Operator holder, 0-20 s and 20-40 s forward shares with x/n, beside the Operator tile map', async ({ page }) => {
+  await open(page, `/?${q}`)
+  const section = main(page).locator('section[data-attn=verdict]')
+  await expect(section).toContainText(/holds forward in \d+% of rounds at 0 to 20 s, \d+% at 20 to 40 s\./)
   await expect(section).toContainText(/0–20 s \d+% \d+\/\d+ rounds; 20–40 s \d+% \d+\/\d+ rounds/)
-  await expect(section.locator('[role=group][aria-label*="Zoom"]')).toBeVisible()
-  await expect(section.getByText(/\d+ marks · hover for numbers/)).toBeVisible()
-  await expect(section.getByRole('link', { name: 'Open Operator profile' })).toBeVisible()
+  await expect(section.getByRole('link', { name: 'Operator' })).toBeVisible()
+  await expect(main(page).locator('[role=group][aria-label*="Zoom"]').first()).toBeVisible()
 })
 
 test('placeable utility: the Utility page lists abilities in the brief order, placed, recon, smokes, stalls, flashes', async ({ page }) => {
@@ -183,8 +178,8 @@ test('opponent filter: Head to head compares two teams with x/n', async ({ page 
   await expect(page).toHaveURL(new RegExp(`opponent=${APP.opponent}`))
 })
 
-test('evidence: every tendency on Report carries rounds analysed', async ({ page }) => {
-  await open(page, `/report?${q}`)
+test('evidence: every tendency on Start carries rounds analysed', async ({ page }) => {
+  await open(page, `/?${q}`)
   expect((await main(page).innerText()).match(XN_ROUNDS)?.length ?? 0).toBeGreaterThanOrEqual(5)
 })
 
