@@ -140,7 +140,7 @@ function Start() {
         {r && r.habit_notes.length > 0 && (
           <HeldStrip
             items={[{ key: 'habits', label: 'Habits that held up in later maps', ours: <span className="xn">{held.length}/{r.habit_notes.length} habits</span> }]}
-            note={`Each habit was read on every team's earlier maps, then checked on its later ones. Held: ${held.map((n) => `${LABEL[n.key].toLowerCase()}${n.side ? ` on ${SIDE[n.side]}` : ''}`).join(', ')}.`}
+            note={`Each habit was read on every team's earlier maps, then checked on its later ones. ${held.length ? `Held: ${held.map((n) => `${LABEL[n.key].toLowerCase()}${n.side ? ` on ${SIDE[n.side]}` : ''}`).join(', ')}.` : 'None held.'}`}
           />
         )}
       </GapList>
@@ -169,7 +169,8 @@ function OperatorTile() {
   const { team, window } = useStart()
   const q = useOperator(team, { window })
   const o = ok(q.data)
-  const side = o && (['defender', 'attacker'] as const).find((s) => solid(o.hold[s]))
+  // the side the card names too: the higher published rate
+  const side = o && (['defender', 'attacker'] as const).filter((s) => solid(o.hold[s])).sort((a, b) => percent(o.hold[b]) - percent(o.hold[a]))[0]
   return (
     <FeatureTile to="/operator" name="Operator" line="Who holds the Operator and the other big guns, where they stand and when." lead empty={!q.isPending && !side}>
       <Peek pending={q.isPending} data={o && side ? { o, side } : undefined}>
