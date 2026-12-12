@@ -11,7 +11,7 @@ type Rise = { x0: number; y0: number; kw: number; kh: number; k: Float32Array; b
 
 const between = ([a, b]: number[]) => a + Math.random() * (b - a)
 
-export function contour(): Scene {
+export function contour({ lit = true } = {}): Scene & { heatIn: (x0: number, y0: number, x1: number, y1: number) => number } {
   let width = 0
   let height = 0
   let w = 0
@@ -178,7 +178,7 @@ export function contour(): Scene {
         const hi = Math.max(tl, tr, bl, br)
         if (Math.floor(lo) === Math.floor(hi)) continue
         const near = Math.max(0, (heat[i] + heat[i + 1] + heat[i + w] + heat[i + w + 1]) / 4)
-        const path = paths[near > 0.05 ? 1 + Math.min(3, Math.floor(near * 4)) : 0]
+        const path = paths[lit && near > 0.05 ? 1 + Math.min(3, Math.floor(near * 4)) : 0]
         const X = x * CELL
         const Y = y * CELL
         for (let k = Math.floor(lo) + 1; k <= hi; k++) {
@@ -252,13 +252,20 @@ export function contour(): Scene {
   const paint = (c: SceneContext, dt: number) => {
     const boost = c.light ? 1.3 : 1
     c.ctx.clearRect(0, 0, c.canvas.width, c.canvas.height)
-    fill(c, boost)
+    if (lit) fill(c, boost)
     lines(c, boost)
     const cool = dt / LIT.fade
     for (let i = 0; i < heat.length; i++) if (heat[i] > -1) heat[i] = Math.max(-1, heat[i] - cool)
   }
 
   return {
+    heatIn(x0, y0, x1, y1) {
+      let most = 0
+      for (let y = Math.max(0, Math.floor(y0 / CELL)); y <= Math.min(h - 1, Math.ceil(y1 / CELL)); y++) {
+        for (let x = Math.max(0, Math.floor(x0 / CELL)); x <= Math.min(w - 1, Math.ceil(x1 / CELL)); x++) most = Math.max(most, heat[y * w + x])
+      }
+      return most
+    },
     layout(c) {
       dpr = c.dpr
       width = c.width
