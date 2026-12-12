@@ -171,7 +171,7 @@ def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str,
             "labels": labels,
             "catalog_windows": catalog_windows,
         }
-        found = answers.filters(conn, groups) + _features(
+        found = answers.filters(conn, groups, opponents) + _features(
             conn, (groups, opponents), suppressed, evaluation, jobs
         )
     # keys the floor left out, without counts: the API tells "too few" from "none"

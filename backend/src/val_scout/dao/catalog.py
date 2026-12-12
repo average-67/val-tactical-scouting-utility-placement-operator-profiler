@@ -92,6 +92,25 @@ class Catalog:
                 out[team].append(WindowRow(window, games))
         return out
 
+    # team -> alias key -> the window it names: the `also` keys of each filters entry that are not
+    # windows of their own
+    @cached_property
+    def _aliases(self) -> dict[str, dict[str, str]]:
+        out: dict[str, dict[str, str]] = {}
+        for team, window, _, body in self.answers.of(Feature.filters):
+            if window or not isinstance(body, dict):
+                continue
+            keys = {w.key for w in self.windows(team)}
+            for entry in body.get("windows", []):
+                for alias in entry.get("also", []):
+                    if alias not in keys and entry["value"] in keys:
+                        out.setdefault(team, {})[alias] = entry["value"]
+        return out
+
+    # the window a key names for the team: itself, or the window of the same maps
+    def canonical(self, team: str, key: str) -> str:
+        return self._aliases.get(team, {}).get(key, key)
+
     @cached_property
     def slugs(self) -> frozenset[str]:
         return frozenset(t.slug for t in self._teams)
@@ -149,6 +168,11 @@ class Catalog:
             frame=Frame(image=frame_image(map_name), grid=GRID),
             callouts=[CalloutEntry(name=n, cell=c) for n, c in callouts(map_name)],
         )
+
+    # the opponents with a stored slice in the window (on the map, when given)
+    def opponents(self, team: str, window: str, map_name: str | None) -> list[str]:
+        found = self.answers.get(Feature.filters, team=team, window=window, map=map_name)
+        return list(found.get("opponents", [])) if isinstance(found, dict) else []
 
     def filter_values(self, team: str, map_name: str | None) -> Filters:
         if team not in self.slugs:

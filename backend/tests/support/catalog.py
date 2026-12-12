@@ -19,11 +19,16 @@ GAMES = {
 }
 
 
-def catalog_of(path: Path, games: dict[str, dict[str, int]] = GAMES) -> Catalog:
+def catalog_of(
+    path: Path,
+    games: dict[str, dict[str, int]] = GAMES,
+    also: dict[str, dict[str, list[str]]] | None = None,
+) -> Catalog:
     teams = [(t, t.upper(), t[:3].upper(), "", n["all"], 0, 0, 0, False) for t, n in games.items()]
     answers = []
     for team, by_window in games.items():
-        windows = [{"value": w, "games": n} for w, n in by_window.items()]
+        shown = (also or {}).get(team, {})
+        windows = [{"value": w, "games": n, "also": shown.get(w, [])} for w, n in by_window.items()]
         key = dict.fromkeys(ANSWER_KEY, "") | {"feature": "filters", "team": team}
         answers.append((*key.values(), json.dumps({"values": [], "windows": windows})))
     windows = [(t, w, n) for t, by_window in games.items() for w, n in by_window.items()]

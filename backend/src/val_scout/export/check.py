@@ -370,7 +370,8 @@ def _answers(found: list[RowMapping], known: Known) -> Iterator[Finding]:
         at = "answers" if leaks else "/".join(r[k] for k in ANSWER_KEY)
         yield from payload("answers", at, r["payload"], known)
         if r["feature"] == Feature.filters:
-            filters.setdefault(r["team"], {})[r["map"]] = r["payload"]
+            if "values" in r["payload"]:  # the opponents rows hold no menu
+                filters.setdefault(r["team"], {})[r["map"]] = r["payload"]
             continue
         if r["feature"] == Feature.reference:  # league-wide, no team or window
             continue

@@ -120,14 +120,21 @@ def range_plan(conn: Connection) -> dict[str, TeamRanges]:
     for team, found in sorted(by_team.items()):
         if team in unpatched:
             continue
-        fixed = {frozenset(g.game for g in found)}
-        fixed |= {
+        # the windows that exist besides the ranges, with the games of each: a range with the same
+        # games is their alias (the first of all, a season, an event names the set)
+        names: dict[frozenset[str], str] = {frozenset(g.game for g in found): ALL}
+        for s in sorted({g.season for g in found}):
+            names.setdefault(frozenset(g.game for g in found if g.season == s), s)
+        for e in sorted({g.event for g in found}):
+            names.setdefault(frozenset(g.game for g in found if g.event == e), e)
+        fixed = {
             frozenset(g.game for g in found if g.season == s) for s in {g.season for g in found}
         }
         fixed |= {
             frozenset(g.game for g in found if g.event == e) for e in {g.event for g in found}
         }
-        out[team] = plan(found, fixed)
+        fixed.add(frozenset(g.game for g in found))
+        out[team] = plan(found, fixed, names)
     return out
 
 

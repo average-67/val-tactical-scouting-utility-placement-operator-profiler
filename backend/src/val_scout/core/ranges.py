@@ -14,7 +14,7 @@ from val_scout.core.floor import MIN_GAMES
 from val_scout.core.windows import META_MAPS, patch_key, patch_version
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable
+    from collections.abc import Collection, Iterable, Mapping
 
 # longest served range in blocks (a season or event base counts its own blocks); None: no cap
 MAX_SPAN: int | None = None
@@ -46,6 +46,9 @@ class TeamRanges:
     patches: list[str]  # played, in version order
     served: dict[str, Served] = field(default_factory=dict)
     unavailable: dict[str, tuple[str, int]] = field(default_factory=dict)  # key -> kind, maps (2+)
+    # key -> the window of the same maps it is not served as: a range with the maps of all, a
+    # season, an event or an earlier range
+    aliases: dict[str, str] = field(default_factory=dict)
 
 
 def _cuts(g: RangeGame) -> list[tuple]:
@@ -88,7 +91,11 @@ def kept_maps(games: Collection[RangeGame]) -> int:
     return sum(n for n in units.values() if n >= MIN_GAMES)
 
 
-def plan(games: Collection[RangeGame], fixed: Collection[frozenset[str]]) -> TeamRanges:
+def plan(
+    games: Collection[RangeGame],
+    fixed: Collection[frozenset[str]],
+    names: Mapping[frozenset[str], str] | None = None,
+) -> TeamRanges:
     patches = sorted({g.patch for g in games}, key=patch_version)
     out = TeamRanges(patches)
     blocks = patch_blocks(games)
@@ -96,6 +103,7 @@ def plan(games: Collection[RangeGame], fixed: Collection[frozenset[str]]) -> Tea
         return out
     index = {p: i for i, p in enumerate(patches)}
     seen = {*fixed}
+    named = dict(names or {})  # the games of a window -> its key, the first one wins
     bases = [
         ("range", "", list(games)),
         *(
@@ -120,9 +128,12 @@ def plan(games: Collection[RangeGame], fixed: Collection[frozenset[str]]) -> Tea
                 key = patch_key(first, last, base)
                 is_meta = kind == "range" and (i, j) == meta
                 capped = MAX_SPAN is not None and j - i + 1 > MAX_SPAN
+                if got in seen and not is_meta and named.get(got, key) != key:
+                    out.aliases[key] = named[got]
                 if (got in seen or capped or kept_maps(inside) < MIN_GAMES) and not is_meta:
                     continue
                 seen.add(got)
+                named.setdefault(got, key)
                 lo, hi = index[blocks[i][0]], index[blocks[j][-1]]
                 out.served[key] = Served(
                     "meta" if is_meta else kind, base, first, last, lo, hi, got, kept_maps(inside)

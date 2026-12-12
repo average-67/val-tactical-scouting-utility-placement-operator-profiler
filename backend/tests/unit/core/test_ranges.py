@@ -110,3 +110,26 @@ def test_a_season_and_a_range_make_a_combined_window() -> None:
     got = plan(found, [frozenset(g.game for g in found)])
     assert got.served["2025~patches-1.1-1.2"].kind == "season_range"
     assert sorted(got.patches, key=patch_version) == got.patches
+
+
+def test_a_range_with_the_maps_of_another_window_is_its_alias() -> None:
+    found = league([("1.0", 2), ("1.1", 2)])
+    everything = frozenset(g.game for g in found)
+    out = plan(found, {everything}, {everything: "all"})
+    assert set(out.served) == {"patches-1.0-1.0", "patches-1.1-1.1"}
+    # the whole stretch is the window "all", whatever its base
+    assert {k: v for k, v in out.aliases.items() if k.endswith("1.0-1.1")} == {
+        "patches-1.0-1.1": "all",
+        "2025~patches-1.0-1.1": "all",
+        "cup~patches-1.0-1.1": "all",
+    }
+
+
+def test_a_range_equal_to_an_earlier_served_range_is_its_alias() -> None:
+    # the second season is the whole of patch 1.1: its range is the bare range of that patch
+    found = league([("1.0", 2)]) + league([("1.1", 2)], season="2026")
+    found = [g._replace(game=f"x{i}") for i, g in enumerate(found)]
+    everything = frozenset(g.game for g in found)
+    out = plan(found, {everything}, {everything: "all"})
+    assert out.aliases.get("2026~patches-1.1-1.1") == "patches-1.1-1.1"
+    assert "patches-1.1-1.1" in out.served
