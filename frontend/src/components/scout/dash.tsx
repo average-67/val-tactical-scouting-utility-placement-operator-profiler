@@ -142,8 +142,6 @@ export const WeaponImage = ({ weapon = 'operator', width = 260, className }: { w
   <Glyph src={`/val/${weapon}.webp`} w={width} h={Math.round((width * WEAPON_H[weapon]) / 512)} label={weapon.replace(/^./, (c) => c.toUpperCase())} className={cn('bg-foreground', className)} />
 )
 
-export const OperatorImage = (p: { width?: number; className?: string }) => <WeaponImage {...p} />
-
 export type BarItem = { key: string; label: ReactNode; icon?: ReactNode; rate: Rate; ref?: Rate | number; refLabel?: string; hint?: string }
 
 export function BarList({ items, hl, onHover, onPick, refName = 'league' }: { items: BarItem[]; hl?: string; onHover?: (k?: string) => void; onPick?: (k: string) => void; refName?: string }) {
@@ -195,13 +193,6 @@ export function BarList({ items, hl, onHover, onPick, refName = 'league' }: { it
     </ul>
   )
 }
-
-export const RefLegend = ({ name = 'the league' }: { name?: string }) => (
-  <p className="mt-3 flex items-center gap-2 text-caption text-faint">
-    <span aria-hidden className="inline-block h-3 w-0.5 bg-foreground" /> tick: {name}
-    <span aria-hidden className="ml-3 inline-block h-2 w-4 rounded-full opacity-50" style={{ background: 'repeating-linear-gradient(45deg, var(--primary) 0 3px, transparent 3px 6px)' }} /> hatched: fewer than 8
-  </p>
-)
 
 export type PairItem = { key: string; label: ReactNode; icon?: ReactNode; a: Rate; b: Rate }
 
