@@ -1,8 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, redirect } from '@tanstack/react-router'
 import { Weapon } from '@/api/generated'
-import { AppShell, TEAM_KEY } from '@/components/scout/shell'
+import { AppShell } from '@/components/scout/shell'
 import { OPEN_PATHS } from '@/lib/nav'
+import { getSavedTeam } from '@/lib/saved-team'
 
 /** Every page reads the scouted team, the window and (for matchup pages) our own team from the URL. */
 export type Search = { team: string; window?: string; opponent?: string; against?: string; map?: string; side?: 'attacker' | 'defender'; player?: string; agent?: string; ability?: string; weapon?: Weapon }
@@ -22,12 +23,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   }),
   beforeLoad: ({ location, search }) => {
     if (search.team || OPEN_PATHS.includes(location.pathname)) return
-    let saved: string | null = null
-    try {
-      saved = localStorage.getItem(TEAM_KEY)
-    } catch {
-      saved = null
-    }
+    const saved = getSavedTeam()
     throw redirect(saved ? { to: location.pathname as never, search: { ...search, team: saved } as never } : { to: '/teams', search: {} as never })
   },
   component: AppShell,

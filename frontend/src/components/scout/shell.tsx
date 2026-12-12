@@ -20,6 +20,7 @@ import { ThemeToggle } from './theme-toggle'
 import { ok } from '@/lib/api'
 import { useTeamList } from './use-teams'
 import { FEATURED, NAV, TABS, UNSCOUTED } from '@/lib/nav'
+import { saveTeam } from '@/lib/saved-team'
 
 const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT and its images (Public Content Catalog) belong to Riot Games.' }
 
@@ -134,8 +135,6 @@ function NavLinks({ row }: { row?: boolean }) {
   )
 }
 
-export const TEAM_KEY = 'team'
-
 export function AppShell() {
   const teams = useTeamList().options
   const health = useHealth({ query: { staleTime: Infinity } })
@@ -143,12 +142,7 @@ export function AppShell() {
   const search = useSearch({ from: '__root__' })
   const chosen = !!search.team
   useEffect(() => {
-    if (!chosen) return
-    try {
-      localStorage.setItem(TEAM_KEY, search.team)
-    } catch {
-      return
-    }
+    if (chosen) saveTeam(search.team)
   }, [chosen, search.team])
   return (
     <TeamDialogProvider teams={teams}>
