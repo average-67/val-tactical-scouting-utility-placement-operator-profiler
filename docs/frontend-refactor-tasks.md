@@ -96,7 +96,7 @@ Rules for every task:
 
 - [x] 6.1 `page-filters.tsx`: move field building to a `useFilterFields(keys, …)` hook; the component only renders `FilterPanel`.
 - [x] 6.2 `filter-panel.tsx`: move `Games` (the window fields) to `window-fields.tsx`.
-- [ ] 6.3 `pickers.tsx`: `useWeaponRounds` uses `useQueries` over `WEAPONS` instead of five hand-written `useOperator` calls.
+- [x] ~~6.3 `pickers.tsx`: `useWeaponRounds` uses `useQueries` over `WEAPONS` instead of five hand-written `useOperator` calls.~~ Already one call since the merge: it reads the `weapons` list of a single Operator answer.
 
 ## 7. Backdrop: universal engine with swappable scenes
 
