@@ -256,7 +256,6 @@
 [data-theme="light"] .logo-dark { display: none; }
 [data-theme="light"] .logo-light { display: inline; }
 
-/* Page background: the game map in pixels, drawn by PixelMap (components/scout/pixel-map.tsx). */
 
 @layer base {
   * { @apply border-border outline-ring/50; }

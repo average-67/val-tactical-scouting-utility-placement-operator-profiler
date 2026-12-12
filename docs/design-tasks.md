@@ -65,13 +65,14 @@ Source: Junie's approved plan `.junie/plans/design-tasks-scout-v4.md`. Junie did
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
 - Changed from the plan: nav item labels are mono 500 too, as the reference tabs are mono (sentence case kept). The featured links and the team card sit on `--raised` with no shadow; the active featured link now shows the tint (before, `bg-card` hid it), through `inactiveProps`. The old JSDoc on `TeamCard` is removed. Not yet checked in a browser: see the final `visual-qa` pass.
 
-## [ ] 4. Page backdrop
+## [x] 4. Page backdrop
 
 - Agent: motion-designer
 - Files: `frontend/src/components/scout/pixel-map.tsx`, `frontend/src/main.tsx`
 - Change: replace the map pixels, drift, pointer glow and snow with the static contour. Remove only the `SNOW` import from `pixel-map.tsx`; leave `pixel-field.tsx` alone, the intro uses it. Redraw only on resize and theme change. Hidden in print. No header comment, no notes on constants.
 - Done when: at 375, 768 and 1440 px the contour lines sit still behind the panels; `git diff --stat` shows no change to `pixel-field.tsx`; the intro still renders its field; no added comments.
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
+- Changed from the plan: `main.tsx` needed no change: it keeps rendering `PixelMap`, which now draws the contour. The stale backdrop note in `index.css` is removed. `pixel-field.tsx`, `--snow` and `/bg-map.png` stay for the intro. The canvas is drawn at a quarter of the window size and scaled up with `image-rendering: pixelated`.
 
 ## [ ] 5. Page header with map art and pixel horizon
 
