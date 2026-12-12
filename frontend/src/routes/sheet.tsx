@@ -9,7 +9,7 @@ import { OpponentSelect } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { type Meta, Cover, Paper, Plan, ReportActions, Tendencies, type Tendency, Topic, useReportMeta } from '@/components/scout/report'
 import { type BoardDef, Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
-import { PageHead, Status } from '@/components/scout/shell'
+import { PageHead, Status, useTeamOption } from '@/components/scout/shell'
 import { mapTitle } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
@@ -56,6 +56,8 @@ const point = (s: Spot, i: number): MapPoint => ({
 })
 
 function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta: Meta; team: string; opponent: string; window?: string }) {
+  const tag = useTeamOption(team)?.tag
+  const forTag = useTeamOption(opponent)?.tag
   const rounds = sumRate(
     maps.flatMap((m) => (m.operator.hold ? [m.operator.hold] : [])),
     'rounds',
@@ -242,6 +244,8 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
           kicker="Match report · VALORANT"
           team={meta.team}
           forTeam={meta.opponent}
+          tag={tag}
+          forTag={forTag}
           hero={top ? <img src={`/val/portrait/${top.agent}.webp`} alt="" /> : undefined}
           facts={[
             { label: 'Window', value: meta.window },

@@ -76,7 +76,7 @@ function Body({ r }: { r: ReferenceOut }) {
           />
         </Block>
       </Grid2>
-      <details className="mt-6 rounded-lg border border-border bg-card p-5">
+      <details className="mt-6 rounded-lg border border-border bg-card shadow-1 p-5">
         <summary className="cursor-pointer text-section font-semibold">Show all tests</summary>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[640px] border-collapse">
@@ -112,7 +112,7 @@ function Body({ r }: { r: ReferenceOut }) {
           </table>
         </div>
       </details>
-      <details className="mt-3 rounded-lg border border-border bg-card p-5">
+      <details className="mt-3 rounded-lg border border-border bg-card shadow-1 p-5">
         <summary className="cursor-pointer text-section font-semibold">Accuracy notes</summary>
         <ul className="mt-3 space-y-2 text-muted-foreground">
           <li>A habit holds when a team's earlier maps predict its later ones across all teams. Otherwise it is history only.</li>

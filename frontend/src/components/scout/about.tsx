@@ -23,7 +23,7 @@ const LINKS = [
 export function AboutTeam({ app, sibling }: { app: string; sibling: string }) {
   return (
     <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
-      <div className="rounded-lg border border-border bg-card p-6">
+      <div className="rounded-lg border border-border bg-card shadow-1 p-6">
         <div className="flex items-center gap-4">
           <img src="/favicon.png" alt="average-67 logo" className="size-16 rounded-lg" />
           <div>
@@ -41,8 +41,8 @@ export function AboutTeam({ app, sibling }: { app: string; sibling: string }) {
         <div className="space-y-4">
           {LINKS.map((g) => (
             <div key={g.group}>
-              <div className="mb-1.5 text-caption font-medium tracking-wide text-faint uppercase">{g.group}</div>
-              <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+              <div className="mb-1.5 text-label text-faint">{g.group}</div>
+              <ul className="divide-y divide-border rounded-lg border border-border bg-card shadow-1">
                 {g.items.map((l) => (
                   <li key={l.href}>
                     <a

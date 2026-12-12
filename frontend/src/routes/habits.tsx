@@ -122,7 +122,7 @@ function Body({ h }: { h: HabitsOut }) {
           </Block>
         </div>
       </Grid2>
-      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card p-5">
+      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
         <h2 className="text-section font-semibold">Every habit against the league</h2>
         <table className="mt-3 w-full min-w-[640px] border-collapse">
           <thead>

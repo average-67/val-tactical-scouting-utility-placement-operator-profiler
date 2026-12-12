@@ -1,41 +1,23 @@
-/* Motion, one file, the same in both apps. Content arrives once (never on refetch); the intro covers the first load of a session.
-   Everything hidden here is shown again for reduced motion and for print. */
+/* Motion, one file, the same in both apps. Nothing enters on load, on scroll or on a page change; only motion that answers an action stays:
+   the nav marker glides to the picked item and a picked chip fills from its centre. The intro covers the first load of a session while the data loads. */
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  [data-rv]:not([data-in]) { opacity: 0; transform: translateY(14px); }
-  [data-rv][data-in] { animation: rv-in 560ms cubic-bezier(0.22, 1, 0.36, 1) var(--rv-d, 0ms) backwards; }
-
-  /* the verdict headline settles as it scrolls in, lightly; where scroll-linked animation exists */
-  @supports (animation-timeline: view()) {
-    .rv-head { animation: rv-head linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
-  }
-}
-/* Menu feel: a page slides in from the side it was picked from, the nav marker glides to the new item, a picked chip fills from its centre. */
-@media screen and (prefers-reduced-motion: no-preference) {
-  .page-in { animation: page-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-  .nav-item { transition: color 150ms, transform 180ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .nav-item:hover { transform: translateX(3px); }
+  .nav-item { transition: color 150ms; }
   .chip-in { animation: chip-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
 }
-@keyframes page-in { from { opacity: 0; transform: translateX(12px); } }
 @keyframes chip-in { from { transform: scale(0.94); } }
-.nav-ind { position: absolute; inset: 0; border-radius: 6px; background: var(--accent-tint); box-shadow: inset 2px 0 0 var(--brand); }
-
-@keyframes rv-in { from { opacity: 0; transform: translateY(14px); } }
-@keyframes rv-head { from { opacity: 0.55; transform: translateY(6px); } }
+.nav-ind { position: absolute; inset: 0; border-radius: 6px; background: var(--accent-tint); }
 
 .intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--background); transition: transform 500ms cubic-bezier(0.7, 0, 0.2, 1), opacity 500ms; }
 .intro[data-phase="out"] { transform: translateY(-100%); opacity: 0.2; pointer-events: none; }
 .intro-map { position: absolute; inset: 0; width: 100%; height: 100%; }
 .intro-mark { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 28px 40px; border-radius: 50%; background: var(--background); box-shadow: 0 0 48px 36px var(--background); animation: intro-mark 420ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards; }
-.intro-logo { animation: intro-float 1800ms ease-in-out infinite; }
 .intro-name { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
 /* the game stripe as a loading bar: a segment runs along the track until the data is in, then the bar fills */
 .intro-bar { position: relative; height: 2px; width: 180px; overflow: hidden; background: var(--track); }
 .intro-bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--brand), var(--brand-2), var(--brand-3)); transform: translateX(-100%) scaleX(0.4); animation: intro-run 1100ms cubic-bezier(0.65, 0, 0.35, 1) infinite; }
 .intro-bar[data-done]::after { animation: none; transform: none; transition: transform 260ms; }
 @keyframes intro-mark { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
-@keyframes intro-float { 50% { transform: translateY(-6px) rotate(-1.5deg); } }
 @keyframes intro-run { from { transform: translateX(-100%) scaleX(0.4); } to { transform: translateX(100%) scaleX(0.4); } }
 
 @media print { .intro { display: none; } }

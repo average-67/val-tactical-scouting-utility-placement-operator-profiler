@@ -1,9 +1,8 @@
 import { useIsFetching } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { holdReveals } from './reveal'
 
 // One brand moment per browser session, on the first load only: a full-screen pixel field with the game map assembling in the middle,
-// the logo floating and the stripe running while the first data loads; then the cover lifts. Any click or key skips.
+// the stripe running while the first data loads; then the cover lifts. Any click or key skips.
 const KEY = 'intro-seen'
 const MIN = 900 // ms on screen at least, so the moment reads
 const MAX = 2600 // never hold the data back longer than this
@@ -18,7 +17,6 @@ const play = (() => {
     return false
   }
 })()
-if (play) holdReveals(performance.now() + MAX + OUT)
 
 type Px = { x: number; y: number; map: boolean; d: number; tw: number }
 
@@ -72,7 +70,6 @@ export function Intro({ name, logo }: { name: string; logo: string }) {
 
   useEffect(() => {
     if (phase !== 'out') return
-    holdReveals(0)
     const end = setTimeout(() => setPhase('done'), OUT)
     return () => clearTimeout(end)
   }, [phase])

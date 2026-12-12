@@ -9,7 +9,8 @@ import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useTeamNames } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { PageHead, Status } from '@/components/scout/shell'
+import { PageHead, Status, useTeamOption } from '@/components/scout/shell'
+import { TeamPair } from '@/components/scout/team-tag'
 import { Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
 import { apart, LABEL, SHORT } from '@/lib/habits'
@@ -25,6 +26,7 @@ function Matchup() {
   return (
     <>
       <PageHead filters={['opponent']} required={['opponent']} labels={{ opponent: 'Our team' }} />
+      <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       {!opponent && <p className="mt-10 text-muted-foreground">Choose the team that plays against them, usually our own, to compare.</p>}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? (q.data.data as { code: string }).code : undefined} />}
       {m && <Body m={m} team={team} opponent={opponent!} />}
@@ -56,7 +58,7 @@ function SideBySide({ team, opponent, map, names }: { team: string; opponent: st
       rate: s.rounds,
     }))
   return (
-    <section className="mt-4 rounded-lg border border-border bg-card p-5">
+    <section className="mt-4 rounded-lg border border-border bg-card shadow-1 p-5">
       <h2 className="text-section font-semibold">{`Where do both teams put utility on ${mapTitle(map)}?`}</h2>
       <p className="mt-0.5 text-label text-faint">The 25 most repeated spots in the chosen window, same size scale (biggest mark: {max} rounds)</p>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -149,7 +151,7 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
         </Block>
       </Grid2>
       {shownMap && <SideBySide team={team} opponent={opponent} map={shownMap} names={[them, us]} />}
-      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card p-5">
+      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
         <h2 className="text-section font-semibold">{`Where ${us} already plays into ${them}`}</h2>
         <p className="mt-0.5 text-label text-faint">{`${them}'s most used defence spots, and what ${us} casts within 8 m of each on attack`}</p>
         {hitMaps.length > 1 && (

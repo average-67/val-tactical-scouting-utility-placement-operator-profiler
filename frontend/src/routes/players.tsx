@@ -117,7 +117,7 @@ function Body({ p }: { p: PlayersOut }) {
           <BarList items={roles.map(({ role, rate }) => ({ key: role, label: ROLE_NAME[role], icon: <RoleGlyph role={role} size={20} />, rate }))} />
         </Block>
       </Grid2>
-      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card p-5">
+      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
         <h2 className="text-section font-semibold">Players and agent pools</h2>
         <table className="mt-3 w-full min-w-[520px] border-collapse">
           <thead>

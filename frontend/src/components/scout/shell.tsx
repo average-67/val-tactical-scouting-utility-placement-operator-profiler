@@ -1,8 +1,9 @@
 import { motion } from 'motion/react'
 import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
-import { ChevronsUpDown, Crosshair, Sparkles } from 'lucide-react'
+import { ChevronsUpDown, Crosshair, MapPinned } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useFilterValues, useHealth, useTeams } from '@/api/generated'
+import { teamTag } from '@/lib/team-tag'
 import { windowLabel } from '@/lib/window'
 import { PageFilters } from './page-filters'
 import type { FilterKey } from './page-filters'
@@ -12,14 +13,16 @@ import { Intro } from './intro'
 import { LICENCE, riotNotice } from './report'
 import { PixelField, SNOW } from './pixel-field'
 import { TeamPicker } from './team-picker'
-import { PixelStar, ThemeToggle } from './theme-toggle'
+import { TeamTag } from './team-tag'
+import type { TeamOption } from './team-picker'
+import { ThemeToggle } from './theme-toggle'
 
 const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT and its images (Public Content Catalog) belong to Riot Games.' }
 
 /** Side navigation, the same in both apps: the category's headline tools first, then report, compare and about. */
 const FEATURED = [
   { to: '/operator', label: 'Operator', sub: 'Sniper profiler', icon: Crosshair },
-  { to: '/maps/utility', label: 'Utility', sub: 'Placement and abilities', icon: Sparkles },
+  { to: '/maps/utility', label: 'Utility', sub: 'Placement and abilities', icon: MapPinned },
 ] as const
 const NAV = [
   {
@@ -56,10 +59,9 @@ function Brand() {
   const search = useSearch({ from: '__root__' })
   return (
     <Link to="/" search={search} className="flex items-center gap-2.5 text-[15px] font-semibold">
-      <img src={`/logo-${APP.logo}.png`} alt="" className="logo logo-dark h-[30px]" />
-      <img src={`/logo-${APP.logo}-light.png`} alt="" className="logo logo-light h-[30px]" />
+      <img src={`/logo-${APP.logo}.png`} alt="" className="logo-dark h-[30px]" />
+      <img src={`/logo-${APP.logo}-light.png`} alt="" className="logo-light h-[30px]" />
       <span>{APP.name}</span>
-      {SNOW && <PixelStar />}
     </Link>
   )
 }
@@ -75,20 +77,32 @@ function useScouting() {
   return { search, list, f, team, window }
 }
 
+/** The team chooser's cards: tag, name, sample and plain text facts; no logos. */
+export function useTeamOptions(): TeamOption[] {
+  const { list } = useScouting()
+  return list.map((t) => ({ slug: t.slug, name: t.name, tag: t.tag || teamTag(t.name), sub: `${t.wins}/${t.games} maps won`, group: t.league, tags: t.series.hidden || t.series.n === 0 ? [t.league] : [t.league, `${t.series.x}/${t.series.n} series won`] }))
+}
+
+/** One team's chooser option (tag, name, sample) by slug. */
+export function useTeamOption(slug?: string): TeamOption | undefined {
+  return useTeamOptions().find((t) => t.slug === slug)
+}
+
 /** Scouted team card: who, how many games, and the window; opens the team picker. */
 function TeamCard() {
-  const { search, list, team } = useScouting()
+  const { search, team } = useScouting()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const options = list.map((t) => ({ slug: t.slug, name: t.name, sub: `${t.tag} · ${t.wins}/${t.games} maps won`, group: t.league }))
+  const options = useTeamOptions()
+  const current = options.find((t) => t.slug === search.team)
   return (
     <div className="rounded-lg border border-border bg-background/60 p-3">
-      <div className="text-caption font-medium tracking-wide text-faint uppercase">Scouting</div>
+      <div className="text-label text-faint">Scouting</div>
       <button type="button" onClick={() => setOpen(true)} className="mt-1 flex w-full items-center justify-between gap-2 text-left hover:text-brand-2">
-        <span className="truncate text-section font-semibold">{team?.name ?? search.team}</span>
+        <TeamTag tag={current?.tag ?? search.team} name={current?.name ?? search.team} current className="text-section font-semibold" />
         <ChevronsUpDown className="size-4 shrink-0 text-faint" />
       </button>
-      {team && <div className="text-label text-muted-foreground">{team.league} · {team.wins}/{team.games} maps won</div>}
+      {team && <div className="text-label text-muted-foreground">{team.league}: {team.wins}/{team.games} maps won</div>}
       <TeamPicker
         open={open}
         title="Choose a team to scout"
@@ -118,7 +132,6 @@ function Page() {
 
 function NavLinks({ row }: { row?: boolean }) {
   const search = useSearch({ from: '__root__' })
-  let n = 0
   return (
     <nav className={row ? 'flex gap-1 overflow-x-auto whitespace-nowrap' : 'space-y-4'}>
       <div className={row ? 'contents' : 'space-y-1.5'}>
@@ -127,8 +140,8 @@ function NavLinks({ row }: { row?: boolean }) {
             key={t.to}
             to={t.to}
             search={search}
-            className={row ? 'flex items-center gap-1.5 rounded-md px-2 py-1.5 font-medium text-foreground' : 'featured flex items-center gap-3 rounded-lg border border-border px-3 py-2.5 transition-colors hover:border-brand'}
-            activeProps={{ className: 'featured-active' }}
+            className={row ? 'flex items-center gap-1.5 rounded-md px-2 py-1.5 font-medium text-foreground' : 'flex items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-accent-tint'}
+            activeProps={{ className: 'bg-accent-tint' }}
           >
             <t.icon className="size-4 shrink-0 text-brand" />
             <span className="min-w-0">
@@ -140,29 +153,24 @@ function NavLinks({ row }: { row?: boolean }) {
       </div>
       {NAV.map((g) => (
         <div key={g.group} className={row ? 'contents' : ''}>
-          {!row && <div className="mb-1 px-2 text-caption font-medium tracking-wide text-faint uppercase">{g.group}</div>}
-          {g.items.map((t) => {
-            n += 1
-            const no = n
-            return (
-              <Link
-                key={t.to}
-                to={t.to}
-                search={search}
-                className="nav-item relative flex items-center gap-2.5 rounded-md px-2 py-1.5 text-muted-foreground hover:text-foreground"
-                activeProps={{ className: 'text-foreground' }}
-                activeOptions={{ exact: true, includeSearch: false }}
-              >
-                {({ isActive }) => (
-                  <>
-                    {isActive && <motion.span layoutId={row ? 'nav-ind-row' : 'nav-ind'} className="nav-ind" transition={GLIDE} />}
-                    {!row && <span className="relative font-mono text-caption text-faint">{String(no).padStart(2, '0')}</span>}
-                    <span className="relative">{t.label}</span>
-                  </>
-                )}
-              </Link>
-            )
-          })}
+          {!row && <div className="mb-1 px-2 text-label text-faint">{g.group}</div>}
+          {g.items.map((t) => (
+            <Link
+              key={t.to}
+              to={t.to}
+              search={search}
+              className="nav-item relative flex items-center gap-2.5 rounded-md px-2 py-1.5 text-muted-foreground hover:text-foreground"
+              activeProps={{ className: 'text-foreground' }}
+              activeOptions={{ exact: true, includeSearch: false }}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && <motion.span layoutId={row ? 'nav-ind-row' : 'nav-ind'} className="nav-ind" transition={GLIDE} />}
+                  <span className="relative">{t.label}</span>
+                </>
+              )}
+            </Link>
+          ))}
         </div>
       ))}
     </nav>
@@ -181,21 +189,15 @@ export function AppShell() {
         </div>
       )}
       <aside className="sticky top-0 hidden h-svh w-[248px] shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card px-4 py-5 lg:flex print:hidden">
-        <div className="game-stripe -mx-4 -mt-5 mb-1" />
         <Brand />
         <TeamCard />
         <NavLinks />
-        <div className="mt-auto flex items-center justify-between text-caption text-faint">
-          <span className="flex items-center gap-1.5 font-mono" title="Reading the live API">
-            <span className="live-dot" />
-            LIVE
-          </span>
+        <div className="mt-auto flex justify-end">
           <ThemeToggle />
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
-          <div className="game-stripe" />
           <div className="flex items-center justify-between gap-3 px-4 py-2">
             <Brand />
             <ThemeToggle />
@@ -228,7 +230,7 @@ export function AppShell() {
 }
 
 /** Page head on one line: what this page is, for whom and over which games; page controls on the right. */
-export function PageHead({ games, children, filters, abilities, required, labels }: { games?: number; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>> }) {
+export function PageHead({ games, children, filters, abilities, required, labels, title }: { games?: number; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string }) {
   const { search, f, team, window } = useScouting()
   const path = useLocation({ select: (l) => l.pathname })
   const tab = TABS.find((t) => t.to === path)
@@ -236,7 +238,7 @@ export function PageHead({ games, children, filters, abilities, required, labels
     <>
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
       <div>
-        <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{tab?.label}</h1>
+        <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{title ?? tab?.label}</h1>
         <p className="mt-0.5 text-muted-foreground">
           {team?.name ?? search.team} · {windowLabel(window, f)}
           {games !== undefined && ` · ${games} games`}

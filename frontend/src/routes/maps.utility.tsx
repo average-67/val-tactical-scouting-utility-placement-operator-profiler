@@ -176,7 +176,7 @@ function Utility() {
                           <Fragment key={r.ability}>
                             {(i === 0 || visible[i - 1].cls !== r.cls) && (
                               <tr key={`h-${r.cls}`}>
-                                <td colSpan={5} className="pt-3 pb-1 text-caption font-medium tracking-wide text-faint uppercase">
+                                <td colSpan={5} className="pt-3 pb-1 text-label font-medium text-faint">
                                   {heading(r.cls)?.[1]} {heading(r.cls)?.[2] && <span className="font-normal normal-case">· {heading(r.cls)?.[2]}</span>}
                                 </td>
                               </tr>
