@@ -24,12 +24,12 @@ const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 const LAYERED: Weapon[] = ['operator', 'outlaw']
 
 function Operator() {
-  const { team, window, map, side, opponent, weapon = 'operator' } = Route.useSearch()
+  const { team, window, map, side, against: opponent, weapon = 'operator' } = Route.useSearch()
   const q = useOperator(team, { window, map, weapon, opponent })
   const o = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead filters={['weapon', 'opponent', 'map', 'side']} />
+      <PageHead filters={['weapon', 'against', 'map', 'side']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
       {o && <Body o={o} team={team} window={window} map={map} side={side} weapon={weapon} opponent={opponent} />}
     </>

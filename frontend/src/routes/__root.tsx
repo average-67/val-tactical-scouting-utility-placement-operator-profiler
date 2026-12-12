@@ -4,13 +4,14 @@ import { Weapon } from '@/api/generated'
 import { AppShell } from '@/components/scout/shell'
 
 /** Every page reads the scouted team, the window and (for matchup pages) our own team from the URL. */
-export type Search = { team: string; window?: string; opponent?: string; map?: string; side?: 'attacker' | 'defender'; player?: string; agent?: string; ability?: string; weapon?: Weapon }
+export type Search = { team: string; window?: string; opponent?: string; against?: string; map?: string; side?: 'attacker' | 'defender'; player?: string; agent?: string; ability?: string; weapon?: Weapon }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   validateSearch: (search: Record<string, unknown>): Search => ({
     team: typeof search.team === 'string' ? search.team : 'cloud9',
     window: typeof search.window === 'string' || typeof search.window === 'number' ? String(search.window) : undefined,
     opponent: typeof search.opponent === 'string' ? search.opponent : undefined,
+    against: typeof search.against === 'string' ? search.against : undefined,
     map: typeof search.map === 'string' ? search.map : undefined,
     side: search.side === 'attacker' || search.side === 'defender' ? search.side : undefined,
     player: typeof search.player === 'string' ? search.player : undefined,

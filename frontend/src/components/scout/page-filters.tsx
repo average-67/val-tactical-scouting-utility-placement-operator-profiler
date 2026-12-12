@@ -7,7 +7,7 @@ import { AbilityIcon } from './dash'
 import { AgentIcon } from './agent-icon'
 import { type Choice, type Field, FilterPanel, type WindowChoice } from './filter-panel'
 
-export type FilterKey = 'map' | 'opponent' | 'side' | 'player' | 'agent' | 'ability' | 'weapon'
+export type FilterKey = 'map' | 'opponent' | 'against' | 'side' | 'player' | 'agent' | 'ability' | 'weapon'
 
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
@@ -25,6 +25,8 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
   const all = useFilterValues(search.team)
   const onMap = useFilterValues(search.team, { map: search.map })
   const f = all.data?.status === 200 ? all.data.data : undefined
+  const listed = (f as { opponents?: string[] } | undefined)?.opponents
+  const sliced = listed ? new Set(listed) : undefined
   const values = onMap.data?.status === 200 ? onMap.data.data.values : []
   const played = new Map(overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.n]) : [])
   const mapList = maps.data?.status === 200 ? maps.data.data : []
@@ -64,6 +66,18 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       values: search.opponent ? [search.opponent] : [],
       choices: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name })),
       onChange: (v) => set({ opponent: v[0] }),
+    },
+    // the Operator and Utility pages' own opponent: separate from Head to head's, so a matchup picked there does not quietly cut these pages
+    against: {
+      key: 'against',
+      label: 'Against',
+      any: 'Any team',
+      values: search.against ? [search.against] : [],
+      choices: (teams.data?.status === 200 ? teams.data.data : [])
+        .filter((t) => t.slug !== search.team)
+        .map((t) => ({ value: t.slug, label: t.name, off: sliced && !sliced.has(t.slug) ? `Too few maps against ${t.name} in this window` : undefined }))
+        .sort((a, b) => Number(!!a.off) - Number(!!b.off)),
+      onChange: (v) => set({ against: v[0] }),
     },
     weapon: {
       key: 'weapon',

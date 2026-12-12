@@ -37,7 +37,7 @@ const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
 const casts = (x: number, n: number): Rate => ({ x, n, unit: 'casts', hidden: false, low: null, high: null, thin: n < 8 })
 
 function Utility() {
-  const { team, window, map: mapParam, side, opponent, agent: agentParam, player: playerParam, ability } = Route.useSearch()
+  const { team, window, map: mapParam, side, against: opponent, agent: agentParam, player: playerParam, ability } = Route.useSearch()
   const [agent, player] = [csv(agentParam), csv(playerParam)]
   const navigate = useNavigate()
   const map = useMapOrDefault(team, window, mapParam)
@@ -105,7 +105,7 @@ function Utility() {
   return (
     <>
       <PageHead
-        filters={['opponent', 'map', 'side', 'agent', 'player', 'ability']}
+        filters={['against', 'map', 'side', 'agent', 'player', 'ability']}
         required={['map']}
         abilities={rowsAll.map((r) => ({ value: r.ability, label: abilityTitle(r.ability), count: r.rounds.x })).sort((a, b) => a.label.localeCompare(b.label))}
       />
