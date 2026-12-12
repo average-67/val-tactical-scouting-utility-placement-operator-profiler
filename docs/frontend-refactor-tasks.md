@@ -120,7 +120,7 @@ Rules for every task:
 
 ## 8. Behavior changes, one commit each
 
-- [ ] 8.1 Team picker follows resizes: `pageSize()` in `team-picker.tsx` reads `useMedia('(min-width: 480px)')` from 4.3, so the page size changes from 4 to 9 cards when the window crosses 480 px. Clamp the current page. e2e test: open the dialog at 470 px, widen to 490 px, expect 9 cards and a valid page; narrow back, expect 4. `team-picker.tsx` is not shared, so this stays in this app.
+- [x] 8.1 Team picker follows resizes: `pageSize()` in `team-picker.tsx` reads `useMedia('(min-width: 480px)')` from 4.3, so the page size changes from 4 to 9 cards when the window crosses 480 px. Clamp the current page. e2e test: open the dialog at 470 px, widen to 490 px, expect 9 cards and a valid page; narrow back, expect 4. `team-picker.tsx` is not shared, so this stays in this app.
 - [ ] 8.2 Numbers scene and Konami code: one task, built only when the floating "67" drawing is designed. Until then, nothing of it ships.
   - [ ] `backdrop/scenes/numbers.ts`: the "67" scene, drawn with the same reduced-motion rule (one still frame).
   - [ ] `backdrop/store.ts`: zustand `useBackdrop` with `scene: 'contour' | 'numbers'` and `toggle()`; `Backdrop` calls `engine.setScene` on change. Not saved between visits.
