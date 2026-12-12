@@ -34,6 +34,8 @@ export type PanelProps = {
   hidden?: Record<string, number>
   /** A window key in words, for keys that are not in `windows` themselves (aliases). */
   labelOf?: (value: string) => string
+  /** Why Last N cannot be picked now (another filter rules it out); unset when it can. */
+  lastOff?: string
   fields: Field[]
   /** Games (or maps) behind the page; the unit is "games" or "maps". */
   total?: number
@@ -239,10 +241,10 @@ function Games({ p }: { p: PanelProps }) {
   }
   const n = (v: string) => Number(v.slice(5))
   const last: Choice[] = [
-    ...p.windows.filter((w) => w.kind === 'last').map((w) => ({ ...w, label: `Last ${n(w.value)}` })),
+    ...p.windows.filter((w) => w.kind === 'last').map((w) => ({ ...w, label: `Last ${n(w.value)}`, off: p.lastOff })),
     ...Object.entries(p.hidden ?? {})
       .filter(([v]) => v.startsWith('last-'))
-      .map(([v, c]) => ({ value: v, label: `Last ${n(v)}`, count: c, off: why(v) })),
+      .map(([v, c]) => ({ value: v, label: `Last ${n(v)}`, count: c, off: p.lastOff ?? why(v) })),
   ].sort((a, b) => n(a.value) - n(b.value))
   const fields = [scopeField('season', 'Season'), scopeField('event', 'Event')].filter((f) => f.choices.length > 0)
   const isDefault = p.window === p.defaultWindow

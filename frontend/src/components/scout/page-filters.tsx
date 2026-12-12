@@ -21,7 +21,10 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
   const navigate = useNavigate()
   const maps = useMaps()
   const wantsMap = keys.includes('map')
-  const overview = useOverview(search.team, { window: search.window }, { query: { enabled: wantsMap } })
+  const filtersAll = useFilterValues(search.team)
+  const meta = filtersAll.data?.status === 200 ? filtersAll.data.data.meta?.value : undefined
+  // the map list counts the window the page shows, not the endpoint's own default
+  const overview = useOverview(search.team, { window: search.window ?? meta }, { query: { enabled: wantsMap && (!!search.window || !!meta) } })
   const teams = useTeams()
   const all = useFilterValues(search.team)
   const onMap = useFilterValues(search.team, { map: search.map })
@@ -36,6 +39,7 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
   const map = search.map ?? (required.includes('map') ? [...played.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] : undefined)
   const defaultWindow = f?.meta?.value ?? 'all'
   const current = search.window ?? defaultWindow
+  const isLast = current.startsWith('last-')
   const onThisMap = new Map((search.map && onMap.data?.status === 200 ? onMap.data.data.windows : f?.windows ?? []).map((w) => [w.value, w.games]))
   const windows: WindowChoice[] = (f?.windows ?? []).map((w) => ({
     value: w.value,
@@ -68,7 +72,7 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       any: required.includes('opponent') ? 'Choose a team' : 'Any team',
       required: required.includes('opponent'),
       values: search.opponent ? [search.opponent] : [],
-      choices: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name })),
+      choices: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name, off: isLast ? 'Not with Last N maps: pick a season, event or patch range first' : undefined })),
       onChange: (v) => set({ opponent: v[0] }),
     },
     // the Operator and Utility pages' own opponent: separate from Head to head's, so a matchup picked there does not quietly cut these pages
@@ -79,7 +83,7 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       values: search.against ? [search.against] : [],
       choices: (teams.data?.status === 200 ? teams.data.data : [])
         .filter((t) => t.slug !== search.team)
-        .map((t) => ({ value: t.slug, label: t.name, off: sliced && !sliced.has(t.slug) ? `Too few maps against ${t.name} in this window` : undefined }))
+        .map((t) => ({ value: t.slug, label: t.name, off: isLast ? 'Not with Last N maps: pick a season, event or patch range first' : sliced && !sliced.has(t.slug) ? `Too few maps against ${t.name} in this window` : undefined }))
         .sort((a, b) => Number(!!a.off) - Number(!!b.off)),
       onChange: (v) => set({ against: v[0] }),
     },
@@ -119,6 +123,7 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       patches={patches}
       hidden={hidden}
       labelOf={(v) => windowLabel(v)}
+      lastOff={(search.opponent && keys.includes('opponent')) || (search.against && keys.includes('against')) ? 'Not with an opponent: clear the opponent first' : undefined}
       window={current}
       defaultWindow={defaultWindow}
       onWindow={(w) => set({ window: w === defaultWindow ? undefined : w })}
