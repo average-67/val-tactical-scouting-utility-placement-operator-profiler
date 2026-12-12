@@ -2,6 +2,7 @@ import { Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { createContext, type KeyboardEvent, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
+import { useMedia } from '@/lib/use-media'
 
 /** One option. `off` is the reason it cannot be picked now; it is shown, never hidden. */
 export type Choice = { value: string; label: string; count?: number; /** A sample with its unit, e.g. "8 games": shown instead of a bare count. */ note?: string; icon?: ReactNode; off?: string }
@@ -47,17 +48,6 @@ export type PanelProps = {
 
 const Portal = createContext<HTMLElement | undefined>(undefined)
 const count = (c: Choice) => (c.note ? <span className="xn">{c.note}</span> : c.count === undefined ? null : <span className="xn">{c.count}</span>)
-
-function useNarrow() {
-  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 639px)').matches)
-  useEffect(() => {
-    const m = window.matchMedia('(max-width: 639px)')
-    const on = () => setNarrow(m.matches)
-    m.addEventListener('change', on)
-    return () => m.removeEventListener('change', on)
-  }, [])
-  return narrow
-}
 
 const chip = (on: boolean, off?: boolean) =>
   cn(
@@ -364,7 +354,7 @@ function FieldBody({ f, done }: { f: Field; done: () => void }) {
  * filter, its cross removes it), then "Filters" for the full panel and "Clear all". Narrow screens put "Filters" first, the chips scroll sideways, and the panel is a bottom sheet.
  */
 export function FilterPanel(p: PanelProps) {
-  const narrow = useNarrow()
+  const narrow = useMedia('(max-width: 639px)')
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
   const list = useRef<HTMLUListElement>(null)
   const focusAt = useRef<number | null>(null)

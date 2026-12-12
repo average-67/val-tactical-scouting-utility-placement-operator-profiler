@@ -82,8 +82,8 @@ Rules for every task:
 
 - [x] 4.1 `lib/theme.ts`: a `useTheme` store that sets `data-theme`. The shared `ThemeToggle` stays as it is; `Horizon` and the backdrop read the theme from the store's subscription to `data-theme`, replacing their two `MutationObserver`s.
 - [x] 4.2 Team dialog: move the ask/open state of `TeamDialogProvider` into a store. Remove the context, `useCallback`, `useMemo` and the `teams` prop passed from `AppShell`. `TeamPicker` mounts once in `AppShell`.
-- [ ] 4.3 `lib/use-media.ts`: `useMedia(query)` on `useSyncExternalStore`. Replace `useNarrow` in `filter-panel.tsx` only. `pageSize()` in `team-picker.tsx` moves in 8.1, because using it there changes behavior.
-- [ ] 4.4 Keep team, window and filters in the URL search params. Do not copy them into a store.
+- [x] 4.3 `lib/use-media.ts`: `useMedia(query)` on `useSyncExternalStore`. Replace `useNarrow` in `filter-panel.tsx` only. `pageSize()` in `team-picker.tsx` moves in 8.1, because using it there changes behavior.
+- [x] 4.4 Keep team, window and filters in the URL search params. Do not copy them into a store.
 
 ## 5. Pure logic out of components, with tests
 
