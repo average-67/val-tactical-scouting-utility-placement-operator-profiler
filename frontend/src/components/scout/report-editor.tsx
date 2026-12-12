@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp, GripVertical, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { type ElementType, type ReactNode, createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
-import { type Draft, type Group, type OwnBlock, type Template, draftKey as makeDraftKey, emptyDraft, insertAfter, loadDraft, loadTemplates, moveBy, moveOnto, reconcile, saveDraft, saveTemplates, useEditMode } from '@/lib/report-store'
+import { type BoardRow, type Draft, type Group, type OwnBlock, type Place, type Template, addToken, draftKey as makeDraftKey, emptyDraft, insertAfter, loadDraft, loadTemplates, moveAcross, moveBy, moveOnto, moveToken, reconcile, removeToken, saveDraft, saveTemplates, useEditMode } from '@/lib/report-store'
 import { cn } from '@/lib/utils'
 
 export { draftKey } from '@/lib/report-store'
@@ -10,6 +10,8 @@ export { draftKey } from '@/lib/report-store'
 export type SectionDef = { id: string; title: string; group: Group; render: () => ReactNode }
 export type Entity = { name: string; icon: ReactNode }
 export type MapChoice = { id: string; label: string; node: ReactNode }
+/** The game's planning board: its starting rows and what the coach can search, champions or agents (`entity`) and maps. */
+export type BoardDef = { title: string; rows: BoardRow[]; entity: Entity[]; map?: Entity[]; noun: string }
 
 type Api = {
   editing: boolean
@@ -19,6 +21,7 @@ type Api = {
   toggleItem: (section: string, key: string) => void
   pool: Entity[]
   maps?: MapChoice[]
+  board?: BoardDef
 }
 
 const EditorCtx = createContext<Api | null>(null)
@@ -180,6 +183,8 @@ function OwnView({ id, b }: { id: string; b: OwnBlock }) {
           )}
         </>
       )}
+      {b.kind === 'check' && <Checklist b={b} patch={patch} editing={editing} />}
+      {b.kind === 'board' && <Board id={id} rows={b.rows ?? []} setRows={(rows) => patch({ rows })} editing={editing} />}
       {b.kind === 'map' && (
         <>
           {map ? <div className="mt-2">{map.node}</div> : !editing && null}
@@ -199,7 +204,210 @@ function OwnView({ id, b }: { id: string; b: OwnBlock }) {
   )
 }
 
-type Props = { game: string; team: string; opponent: string; window?: string; sections: SectionDef[]; pool?: Entity[]; poolLabel?: string; maps?: MapChoice[]; children: ReactNode }
+/** Items to tick at the desk; the boxes print empty or ticked as left on screen. */
+function Checklist({ b, patch, editing }: { b: OwnBlock; patch: (p: Partial<OwnBlock>) => void; editing: boolean }) {
+  const [next, setNext] = useState('')
+  const checked = b.checked ?? []
+  const add = () => {
+    const t = next.trim()
+    if (t && !b.items.includes(t)) patch({ items: [...b.items, t] })
+    setNext('')
+  }
+  return (
+    <>
+      <ul className="ed-check">
+        {b.items.map((t, i) => (
+          <li key={t}>
+            <input type="checkbox" checked={checked.includes(t)} aria-label={`Done: ${t}`} onChange={() => patch({ checked: checked.includes(t) ? checked.filter((x) => x !== t) : [...checked, t] })} />
+            {editing ? (
+              <Editable
+                value={t}
+                label="Checklist item"
+                onCommit={(v) => {
+                  if (v && !b.items.includes(v)) patch({ items: b.items.map((x, j) => (j === i ? v : x)), checked: checked.map((x) => (x === t ? v : x)) })
+                }}
+              />
+            ) : (
+              <span>{t}</span>
+            )}
+            {editing && (
+              <button type="button" className="ed-icon no-print" aria-label={`Remove ${t}`} onClick={() => patch({ items: b.items.filter((x) => x !== t), checked: checked.filter((x) => x !== t) })}>
+                <X className="size-3.5" aria-hidden />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {editing && (
+        <form
+          className="ed-line no-print mt-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            add()
+          }}
+        >
+          <input className="ed-field min-w-0 flex-1" value={next} onChange={(e) => setNext(e.target.value)} placeholder="Add an item, e.g. confirm side choice" aria-label="New checklist item" />
+          <button type="submit" className="ed-btn">
+            Add
+          </button>
+        </form>
+      )}
+    </>
+  )
+}
+
+const reorderRows = (rows: BoardRow[], id: string, by: number) => moveBy(rows.map((r) => r.id), id, by).map((x) => rows.find((r) => r.id === x)!)
+
+/** The planning board: rows of champions, agents or maps the coach fills, orders and moves between rows. */
+function Board({ id, rows, setRows, editing }: { id: string; rows: BoardRow[]; setRows: (rows: BoardRow[]) => void; editing: boolean }) {
+  const ed = useContext(EditorCtx)!
+  const def = ed.board
+  const [drag, setDrag] = useState<Place | null>(null)
+  const [said, say] = useState('')
+  const choices = (r: BoardRow) => (r.kind === 'map' ? (def?.map ?? []) : (def?.entity ?? ed.pool))
+  const icon = (r: BoardRow, name: string) => choices(r).find((e) => e.name === name)?.icon
+  const focus = (row: string, name: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-token="${CSS.escape(`${id}:${row}:${name}`)}"]`)?.focus())
+  const move = (from: Place, to: Place, focusAfter = false) => {
+    const next = moveToken(rows, from, to)
+    if (next === rows) return say('Cannot move there: the row is full, holds it already or takes another kind.')
+    const name = rows.find((r) => r.id === from.row)!.items[from.index]
+    const target = next.find((r) => r.id === to.row)!
+    setRows(next)
+    say(`${name}: ${target.label}, ${target.items.indexOf(name) + 1} of ${target.items.length}.`)
+    if (focusAfter) focus(to.row, name)
+  }
+  const near = (ri: number, by: number) => {
+    for (let j = ri + by; j >= 0 && j < rows.length; j += by) if (rows[j].kind === rows[ri].kind) return rows[j]
+    return undefined
+  }
+  const onKey = (e: React.KeyboardEvent, ri: number, i: number) => {
+    const r = rows[ri]
+    const from = { row: r.id, index: i }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const to = i + (e.key === 'ArrowLeft' ? -1 : 1)
+      if (to >= 0 && to < r.items.length) move(from, { row: r.id, index: to }, true)
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      const t = near(ri, e.key === 'ArrowUp' ? -1 : 1)
+      if (t) move(from, { row: t.id, index: Math.min(i, t.items.length) }, true)
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      setRows(removeToken(rows, r.id, i))
+      say(`${r.items[i]} removed from ${r.label}.`)
+    } else return
+    e.preventDefault()
+  }
+  const drop = (e: React.DragEvent, to: Place) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (drag) move(drag, to)
+    setDrag(null)
+  }
+  const patchRow = (rid: string, p: Partial<BoardRow>) => setRows(rows.map((r) => (r.id === rid ? { ...r, ...p } : r)))
+  return (
+    <div className="ed-board">
+      {editing && <p className="ed-help no-print">Drag a {def?.noun ?? 'name'} to reorder it or move it to another row. Keyboard: focus it, left and right reorder, up and down change row, Delete removes.</p>}
+      {rows.map((r, ri) => (
+        <div key={r.id} className="ed-brow" onDragOver={(e) => drag && e.preventDefault()} onDrop={(e) => drop(e, { row: r.id, index: r.items.length })}>
+          <div className="ed-blabel">
+            {editing ? <Editable value={r.label} label="Row name" onCommit={(v) => v && patchRow(r.id, { label: v })} /> : <span>{r.label}</span>}
+            {editing && (
+              <span className="ed-rowbtns no-print">
+                <button type="button" className="ed-icon" aria-label={`Move row ${r.label} up`} disabled={ri === 0} onClick={() => setRows(reorderRows(rows, r.id, -1))}>
+                  <ChevronUp className="size-3.5" aria-hidden />
+                </button>
+                <button type="button" className="ed-icon" aria-label={`Move row ${r.label} down`} disabled={ri === rows.length - 1} onClick={() => setRows(reorderRows(rows, r.id, 1))}>
+                  <ChevronDown className="size-3.5" aria-hidden />
+                </button>
+                <button type="button" className="ed-icon" aria-label={`Remove row ${r.label}`} onClick={() => setRows(rows.filter((x) => x.id !== r.id))}>
+                  <Trash2 className="size-3.5" aria-hidden />
+                </button>
+              </span>
+            )}
+          </div>
+          <ol className="ed-tokens" aria-label={r.label}>
+            {r.items.map((name, i) => (
+              <li
+                key={name}
+                className={cn('ed-token', r.kind === 'map' && 'ed-token-map', drag?.row === r.id && drag.index === i && 'ed-dragging')}
+                data-token={`${id}:${r.id}:${name}`}
+                draggable={editing}
+                tabIndex={editing ? 0 : undefined}
+                aria-label={editing ? `${name}, ${r.label} ${i + 1} of ${r.items.length}` : undefined}
+                onKeyDown={editing ? (e) => onKey(e, ri, i) : undefined}
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = 'move'
+                  setDrag({ row: r.id, index: i })
+                }}
+                onDragOver={(e) => drag && e.preventDefault()}
+                onDrop={(e) => drop(e, { row: r.id, index: i })}
+                onDragEnd={() => setDrag(null)}
+              >
+                {icon(r, name)}
+                <span className="ed-tname">{name}</span>
+                {editing && (
+                  <button type="button" tabIndex={-1} className="ed-icon ed-tx no-print" aria-label={`Remove ${name}`} onClick={() => setRows(removeToken(rows, r.id, i))}>
+                    <X className="size-3" aria-hidden />
+                  </button>
+                )}
+              </li>
+            ))}
+            {Array.from({ length: Math.max(0, r.max - r.items.length) }, (_, i) => (
+              <li key={`slot${i}`} className={cn('ed-slot', r.kind === 'map' && 'ed-token-map')} aria-hidden />
+            ))}
+          </ol>
+          {editing && r.items.length < r.max && <AddToken listId={`dl-${id}-${r.id}`} label={r.label} options={choices(r).filter((e) => !r.items.includes(e.name))} onAdd={(n) => setRows(addToken(rows, r.id, n))} />}
+        </div>
+      ))}
+      {editing && (
+        <button type="button" className="ed-btn no-print" onClick={() => setRows([...rows, { id: `row-${crypto.randomUUID().slice(0, 6)}`, label: 'New row', kind: 'entity', max: 5, items: [] }])}>
+          <Plus className="size-3.5" aria-hidden /> Row of {def?.noun ?? 'name'}s
+        </button>
+      )}
+      <p className="sr-only" aria-live="polite">
+        {said}
+      </p>
+    </div>
+  )
+}
+
+/** Search box over the game's list: a full name adds it, Enter takes the first name that starts with the text. */
+function AddToken({ listId, label, options, onAdd }: { listId: string; label: string; options: Entity[]; onAdd: (name: string) => void }) {
+  const [q, setQ] = useState('')
+  // first: Enter, takes the first name starting with the text; false: a choice from the list, exact name only; null: typing
+  const pick = (v: string, first: boolean | null) => {
+    const t = v.trim().toLowerCase()
+    const hit = first === null ? undefined : (options.find((e) => e.name.toLowerCase() === t) ?? (first && t ? options.find((e) => e.name.toLowerCase().startsWith(t)) : undefined))
+    if (hit) {
+      onAdd(hit.name)
+      setQ('')
+    } else setQ(v)
+  }
+  return (
+    <span className="ed-add no-print">
+      <input
+        className="ed-field"
+        list={listId}
+        value={q}
+        placeholder="Add…"
+        aria-label={`Add to ${label}`}
+        // typing never adds ("Vi" is on the way to "Viego"); choosing from the list does
+        onChange={(e) => pick(e.target.value, ((e.nativeEvent as InputEvent).inputType ?? 'insertReplacementText') === 'insertReplacementText' ? false : null)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            pick(q, true)
+          }
+        }}
+      />
+      <datalist id={listId}>
+        {options.map((e) => (
+          <option key={e.name} value={e.name} />
+        ))}
+      </datalist>
+    </span>
+  )
+}
+
+type Props = { game: string; team: string; opponent: string; window?: string; sections: SectionDef[]; pool?: Entity[]; poolLabel?: string; maps?: MapChoice[]; board?: BoardDef; children: ReactNode }
 
 /** Wraps the Paper: the draft store, the outline panel while editing, and the section list the routes render with `Sections`. */
 export function ReportEditor(props: Props) {
@@ -207,7 +415,7 @@ export function ReportEditor(props: Props) {
   return <Inner key={key} storeKey={key} {...props} />
 }
 
-function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps, children }: Props & { storeKey: string }) {
+function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps, board, children }: Props & { storeKey: string }) {
   const editing = useEditMode((s) => s.editing)
   const [draft, setDraft] = useState(() => loadDraft(storeKey))
   const latest = useRef(draft)
@@ -232,6 +440,7 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
     update,
     pool,
     maps,
+    board,
     setText: (id, value, orig) =>
       update((d) => {
         const text = { ...d.text }
@@ -249,7 +458,7 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
     <EditorCtx.Provider value={api}>
       <OrderCtx.Provider value={{ order, defs }}>
         <div className="ed-layout" data-editing={editing || undefined}>
-          {editing && <Panel game={game} sections={sections} poolLabel={poolLabel} hasMaps={!!maps?.length} />}
+          {editing && <Panel game={game} sections={sections} poolLabel={poolLabel} hasMaps={!!maps?.length} board={board} />}
           {children}
         </div>
       </OrderCtx.Provider>
@@ -257,9 +466,9 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
   )
 }
 
-const KIND: Record<OwnBlock['kind'], string> = { note: 'Note', list: 'List', map: 'Map' }
+const KIND: Record<OwnBlock['kind'], string> = { note: 'Note', list: 'List', map: 'Map', check: 'Checklist', board: 'Board' }
 
-function Panel({ game, sections, poolLabel, hasMaps }: { game: string; sections: SectionDef[]; poolLabel: string; hasMaps: boolean }) {
+function Panel({ game, sections, poolLabel, hasMaps, board }: { game: string; sections: SectionDef[]; poolLabel: string; hasMaps: boolean; board?: BoardDef }) {
   const ed = useContext(EditorCtx)!
   const { order } = useContext(OrderCtx)
   const { draft, update } = ed
@@ -281,7 +490,9 @@ function Panel({ game, sections, poolLabel, hasMaps }: { game: string; sections:
   const add = (kind: OwnBlock['kind']) => {
     const id = `own-${crypto.randomUUID().slice(0, 8)}`
     const group: Group = after && order('cover').includes(after) ? 'cover' : 'later'
-    update((d) => ({ ...d, [group]: insertAfter(order(group), after || undefined, id), own: { ...d.own, [id]: { kind, title: kind === 'note' ? 'Notes' : kind === 'list' ? `Our ${poolLabel}` : 'Map', text: '', items: [], map: '' } } }))
+    const title = { note: 'Notes', list: `Our ${poolLabel}`, map: 'Map', check: 'Checklist', board: board?.title ?? 'Plan' }[kind]
+    const rows = kind === 'board' ? board?.rows.map((r) => ({ ...r, items: [...r.items] })) : undefined
+    update((d) => ({ ...d, [group]: insertAfter(order(group), after || undefined, id), own: { ...d.own, [id]: { kind, title, text: '', items: [], map: '', ...(rows && { rows }) } } }))
     setAfter(id)
   }
   const remove = (id: string) =>
@@ -307,6 +518,10 @@ function Panel({ game, sections, poolLabel, hasMaps }: { game: string; sections:
       <ul>
         {order(g).map((id, i, list) => {
           const own = draft.own[id]
+          // own blocks may cross between the cover and the later pages; data sections stay in their group
+          const atStart = i === 0 && !(own && g === 'later')
+          const atEnd = i === list.length - 1 && !(own && g === 'cover')
+          const step = (by: number) => update((d) => (own ? { ...d, ...moveAcross({ cover: order('cover'), later: order('later') }, id, by) } : { ...d, [g]: moveBy(order(g), id, by) }))
           const hidden = draft.hidden.includes(id)
           const t = titleOf(id)
           return (
@@ -341,10 +556,10 @@ function Panel({ game, sections, poolLabel, hasMaps }: { game: string; sections:
                 <span className={cn(hidden && 'text-faint line-through')}>{t}</span>
                 {own && <span className="text-faint">{KIND[own.kind].toLowerCase()}</span>}
               </label>
-              <button type="button" className="ed-icon" aria-label={`Move ${t} up`} disabled={i === 0} onClick={() => update((d) => ({ ...d, [g]: moveBy(order(g), id, -1) }))}>
+              <button type="button" className="ed-icon" aria-label={`Move ${t} up`} disabled={atStart} onClick={() => step(-1)}>
                 <ChevronUp className="size-3.5" aria-hidden />
               </button>
-              <button type="button" className="ed-icon" aria-label={`Move ${t} down`} disabled={i === list.length - 1} onClick={() => update((d) => ({ ...d, [g]: moveBy(order(g), id, 1) }))}>
+              <button type="button" className="ed-icon" aria-label={`Move ${t} down`} disabled={atEnd} onClick={() => step(1)}>
                 <ChevronDown className="size-3.5" aria-hidden />
               </button>
               {own ? (
@@ -389,9 +604,17 @@ function Panel({ game, sections, poolLabel, hasMaps }: { game: string; sections:
           <button type="button" className="ed-btn" onClick={() => add('list')}>
             <Plus className="size-3.5" aria-hidden /> List of {poolLabel}
           </button>
+          <button type="button" className="ed-btn" onClick={() => add('check')}>
+            <Plus className="size-3.5" aria-hidden /> Checklist
+          </button>
           {hasMaps && (
             <button type="button" className="ed-btn" onClick={() => add('map')}>
               <Plus className="size-3.5" aria-hidden /> Map
+            </button>
+          )}
+          {board && (
+            <button type="button" className="ed-btn" onClick={() => add('board')}>
+              <Plus className="size-3.5" aria-hidden /> {board.title}
             </button>
           )}
         </div>
