@@ -27,7 +27,7 @@ function Players() {
   const p = raw && { players: raw.players.filter((pl) => !player.length || player.includes(pl.name)).map((pl) => ({ ...pl, agents: pl.agents.filter((a) => !agent.length || agent.some((x) => norm(a.agent) === norm(x))) })) }
   return (
     <>
-      <PageHead games={raw?.players[0]?.maps.n} filters={['map', 'player', 'agent']} />
+      <PageHead art={false} games={raw?.players[0]?.maps.n} filters={['map', 'player', 'agent']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
       {p && <Body p={p} />}
     </>

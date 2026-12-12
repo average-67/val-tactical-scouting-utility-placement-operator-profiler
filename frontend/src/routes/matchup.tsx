@@ -26,7 +26,7 @@ function Matchup() {
   const m = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead filters={['opponent']} required={['opponent']} labels={{ opponent: 'Our team' }} />
+      <PageHead art={false} filters={['opponent']} required={['opponent']} labels={{ opponent: 'Our team' }} />
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       {!opponent && <NeedOpponent title="Which team is yours?" what="Head to head puts their repeated spots next to your team's on one map, so you see where you meet." />}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? (q.data.data as { code: string }).code : undefined} />}

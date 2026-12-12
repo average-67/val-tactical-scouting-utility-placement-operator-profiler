@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronsUpDown, Crosshair, MapPinned } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useFilterValues, useHealth, useTeams } from '@/api/generated'
 import { teamTag } from '@/lib/team-tag'
 import { windowLabel } from '@/lib/window'
@@ -244,22 +244,61 @@ export function AppShell() {
   )
 }
 
-/** Page head on one line: what this page is, for whom and over which games; page controls on the right. */
-export function PageHead({ games, children, filters, abilities, required, labels, title }: { games?: number; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string }) {
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+
+function Horizon() {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const cv = ref.current
+    const ctx = cv?.getContext('2d')
+    if (!cv || !ctx) return
+    const draw = () => {
+      const w = (cv.width = Math.ceil(cv.clientWidth / 3))
+      const h = (cv.height = Math.round(cv.clientHeight / 3))
+      ctx.fillStyle = getComputedStyle(cv).getPropertyValue('--brand').trim()
+      for (let y = 0; y < h; y++) {
+        const r = y / h
+        ctx.globalAlpha = 0.18 + 0.5 * r
+        for (let x = 0; x < w; x++) {
+          const k = r ** 1.3 * (0.62 + 0.38 * Math.sin(1.33 - x * 0.045 + r * 2)) * (0.8 + 0.2 * Math.sin(0.87 + x * 0.011))
+          if (BAYER[(y % 4) * 4 + (x % 4)] / 16 < k) ctx.fillRect(x, y, 1, 1)
+        }
+      }
+    }
+    const size = new ResizeObserver(draw)
+    size.observe(cv)
+    const theme = new MutationObserver(draw)
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => {
+      size.disconnect()
+      theme.disconnect()
+    }
+  }, [])
+  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full [image-rendering:pixelated] lg:h-18" />
+}
+
+const ART = 'url(/val/splash-ascent.webp)'
+const FADE = 'linear-gradient(90deg, transparent 10%, black 70%)'
+
+export function PageHead({ games, children, filters, abilities, required, labels, title, art = true }: { games?: number; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string; art?: boolean }) {
   const { search, f, team, window } = useScouting()
   const path = useLocation({ select: (l) => l.pathname })
   const tab = TABS.find((t) => t.to === path)
   return (
     <>
-    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
-      <div>
-        <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{title ?? tab?.label}</h1>
-        <p className="mt-0.5 text-muted-foreground">
-          {team?.name ?? search.team} · {windowLabel(window, f)}
-          {games !== undefined && ` · ${games} games`}
-        </p>
+    <div className="relative overflow-hidden rounded-lg border border-border bg-card px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:pb-18">
+      {art && <div aria-hidden className="pointer-events-none absolute inset-0 bg-cover opacity-28 print:hidden" style={{ backgroundImage: ART, backgroundPosition: 'center 22%', maskImage: FADE, WebkitMaskImage: FADE }} />}
+      <Horizon />
+      <div className="relative flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[35px] leading-[0.95] font-bold break-words min-[720px]:text-[56px]">{title ?? tab?.label}</h1>
+          <p className="mt-2.5 text-muted-foreground">
+            {team?.name ?? search.team} · {windowLabel(window, f)}
+            {games !== undefined && ` · ${games} games`}
+          </p>
+        </div>
+        {children && <div className="no-print flex flex-wrap items-center gap-2">{children}</div>}
       </div>
-      {children && <div className="no-print flex flex-wrap items-center gap-2">{children}</div>}
     </div>
     {filters && <PageFilters keys={filters} abilities={abilities} required={required} labels={labels} games={games} />}
     </>

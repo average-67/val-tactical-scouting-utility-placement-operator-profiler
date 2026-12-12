@@ -45,7 +45,7 @@ function Habits() {
   const h = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead filters={['map']} />
+      <PageHead art={false} filters={['map']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
       {h && <Body h={h} />}
     </>

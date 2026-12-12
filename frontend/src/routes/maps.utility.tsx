@@ -106,6 +106,7 @@ function Utility() {
   return (
     <>
       <PageHead
+        art={false}
         filters={['against', 'map', 'side', 'agent', 'player', 'ability']}
         required={['map']}
         abilities={rowsAll.map((r) => ({ value: r.ability, label: abilityTitle(r.ability), count: r.rounds.x })).sort((a, b) => a.label.localeCompare(b.label))}

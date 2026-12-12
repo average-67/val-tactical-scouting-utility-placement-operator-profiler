@@ -30,7 +30,7 @@ function Operator() {
   const o = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead filters={['weapon', 'against', 'map', 'side']} />
+      <PageHead art={false} filters={['weapon', 'against', 'map', 'side']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
       {o && o.hold.attacker.x + o.hold.defender.x < MIN_HELD && <NoWeapon o={o} team={team} window={window} map={map} weapon={weapon} opponent={opponent} />}
       {o && o.hold.attacker.x + o.hold.defender.x >= MIN_HELD && <Body o={o} team={team} window={window} map={map} side={side} weapon={weapon} opponent={opponent} />}

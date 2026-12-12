@@ -70,6 +70,7 @@ function Spots() {
   return (
     <>
       <PageHead
+        art={false}
         filters={['map', 'side', 'agent', 'player', 'ability']}
         required={['map']}
         abilities={[...new Set((d?.spots ?? []).map((s) => s.ability))].sort().map((a) => ({ value: a, label: abilityTitle(a) }))}

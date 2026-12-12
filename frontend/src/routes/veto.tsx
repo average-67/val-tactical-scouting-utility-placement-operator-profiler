@@ -25,7 +25,7 @@ function Veto() {
   const p = plan.data?.status === 200 ? plan.data.data : undefined
   return (
     <>
-      <PageHead filters={['opponent']} />
+      <PageHead art={false} filters={['opponent']} />
       <Status pending={veto.isPending} status={veto.data?.status} code={err(veto)} />
       {v && <Body v={v} p={p} planPending={!!opponent && plan.isPending} planFailed={!!opponent && !!plan.data && plan.data.status !== 200} opponent={opponent} team={team} />}
     </>

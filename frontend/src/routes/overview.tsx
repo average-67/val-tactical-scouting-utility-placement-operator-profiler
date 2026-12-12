@@ -23,7 +23,7 @@ function Overview() {
   const o = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead games={o?.maps_played} />
+      <PageHead art={false} games={o?.maps_played} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
       {o && <Body o={o} />}
     </>

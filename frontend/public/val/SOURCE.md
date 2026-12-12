@@ -8,6 +8,7 @@ All images come from Riot Games' VALORANT Public Content Catalog, which Riot pub
 - `operator.webp`: `Weapons/A03B24D3-4319-996D-0F8C-94BBFBA1DFC7.png`
 - `outlaw.webp`: `Weapons/5F0AAF7A-4289-3998-D5FF-EB9A5CF7EF5C.png`; `marshal.webp`: `Weapons/C4883E50-4494-202C-3EC3-6B8A9284F00B.png`; `odin.webp`: `Weapons/63E6C2B6-4A8E-869C-3D4C-E38355226584.png`; `judge.webp`: `Weapons/EC845BF4-4F79-DDDA-A3DA-0DB3774B2794.png` (trimmed, 512 px wide)
 - `list-<map>.webp`, `map-<map>.webp`: `Maps/<id>_listview.png` and `Maps/<id>.png`
+- `splash-ascent.webp`: Ascent's splash from the catalog's `Maps/` folder, 1600 by 900 px, copied from the design reference (`scout-design-v4/assets/val/`); the one key-art image, in the page header. Pages whose answer already shows an agent portrait leave it out.
 
 Release 13.11 added agents Tejo, Vyse and Waylay (icon, portrait, abilities) and maps Abyss, Corrode and Summit (`map-`, `list-`). Their minimaps were checked against the API frame: with the catalog's `xMultiplier`/`xScalarToAdd`/`yMultiplier`/`yScalarToAdd` (u from the game y, v from the game x), 99% (Abyss), 98% (Corrode) and 95% (Summit) of the API outline cells fall on the minimap image, against 99-100% for the older maps.
 

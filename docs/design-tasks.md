@@ -74,13 +74,14 @@ Source: Junie's approved plan `.junie/plans/design-tasks-scout-v4.md`. Junie did
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
 - Changed from the plan: `main.tsx` needed no change: it keeps rendering `PixelMap`, which now draws the contour. The stale backdrop note in `index.css` is removed. `pixel-field.tsx`, `--snow` and `/bg-map.png` stay for the intro. The canvas is drawn at a quarter of the window size and scaled up with `image-rendering: pixelated`.
 
-## [ ] 5. Page header with map art and pixel horizon
+## [x] 5. Page header with map art and pixel horizon
 
 - Agent: layout-designer
 - Files: `frontend/src/components/scout/shell.tsx` (`PageHead`), `frontend/public/val/splash-ascent.webp`, `frontend/public/val/SOURCE.md`
 - Change: the splash sits on the right of `PageHead` with a fade mask (as in `Verdict`), opacity 0.28, `center 22%`. The horizon is a canvas drawn once. Bottom pad about 48 px on phones and 72 px from `lg` up. Top and side padding 30 px 32 px on desktop, 20 px 16 px on phones. Text unchanged. At 375 px the title is about 35 px. One key-art image per screen. Hidden in print. Add the splash line to `SOURCE.md`.
 - Done when: at 375 px the first panel starts no more than about 180 px below the top of the header; at 1440 px no more than about 220 px; 768 px in between; no added comments.
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
+- Changed from the plan: the splash shows only on pages whose answer card has no image of its own (Start, Summary, Counters, Match report, Accuracy, About). The eight pages with an agent portrait, agent icon or map image in the answer pass `art={false}`, so each screen keeps one large image. The catalog zip is not on this machine, so `SOURCE.md` names the `Maps/` folder and the reference copy, not the exact catalog file name. Measured: the first panel starts 150 px below the header top at 375 px, 179 px at 768 px and 203 px at 1440 px. Title is mono 700, 35 px under 720 px and 56 px above.
 
 ## [ ] 6. Cards
 
