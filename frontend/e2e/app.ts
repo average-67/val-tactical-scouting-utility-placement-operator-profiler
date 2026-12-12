@@ -11,7 +11,7 @@ export const APP = {
   team: 'cloud9',
   opponent: 'sentinels',
   // Every page in the side navigation.
-  routes: ['/', '/operator', '/maps/utility', '/report', '/overview', '/players', '/habits', '/veto', '/spots', '/matchup', '/sheet', '/method', '/about'],
+  routes: ['/', '/operator', '/maps/utility', '/report', '/overview', '/players', '/habits', '/veto', '/spots', '/counters', '/matchup', '/sheet', '/method', '/about'],
   tools: ['Operator', 'Utility'],
   // Percentages with no x/n beside them, and why. Empty: none are allowed.
   percentAllowlist: [] as string[],
