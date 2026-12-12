@@ -47,13 +47,14 @@ Source: Junie's approved plan `.junie/plans/design-tasks-scout-v4.md`. Junie did
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
 - Changed from the plan: no `--warn` token, nothing in the app uses one yet. Light keeps darker text colours where the reference misses 4.5:1: `--accent-text` `#c8303f` (`#d93445` is 4.1:1 on `#eef0f3`), `--side-2` `#0b7a67` (`#0e8c77` is 4.2:1 on white) and `--positive` `#187a47` (`#1e8a46` is 4.4:1). `.nav-ind` in `motion.css` takes `--radius-md`. This file was built from the plan in the same commit.
 
-## [ ] 2. Fonts and type scale
+## [x] 2. Fonts and type scale
 
 - Agent: layout-designer
 - Files: `frontend/src/index.css`
 - Change: `--font-heading` becomes JetBrains Mono, with a heading tracking token, applied to `h1`, `h2`, `h3`. Body becomes 14 px. Add a label font token. Monospace stays out of sentences.
 - Done when: at 375, 768 and 1440 px headings are mono and body text is Inter 14 px; no added comments.
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
+- Changed from the plan: the heading font and tracking reach `h1`, `h2` and `h3` through one base rule, since no component used `font-heading`. Utilities on a heading (weight, tracking) still win; tasks 5 and 6 set those. The stale type scale note in `index.css` is removed.
 
 ## [ ] 3. Sidebar and phone header
 

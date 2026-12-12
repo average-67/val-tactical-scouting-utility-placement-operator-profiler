@@ -19,8 +19,10 @@
 
 @theme inline {
   --font-sans: "Inter Variable", system-ui, sans-serif;
-  --font-heading: var(--font-sans);
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-heading: var(--font-mono);
+  --font-label: var(--font-mono);
+  --tracking-heading: -0.04em;
 
   /* shadcn semantic colours */
   --color-background: var(--background);
@@ -68,13 +70,12 @@
   --radius-lg: 12px;
   --radius-xl: 12px;
 
-  /* Type scale: 11 caption, 12 label, 13 body, 15 section, 24 KPI, 28 page */
   --text-caption: 12px;
   --text-caption--line-height: 16px;
   --text-label: 12px;
   --text-label--line-height: 16px;
-  --text-body: 13px;
-  --text-body--line-height: 20px;
+  --text-body: 14px;
+  --text-body--line-height: 1.45;
   --text-section: 15px;
   --text-section--line-height: 22px;
   --text-kpi: 20px;
@@ -260,6 +261,7 @@
 @layer base {
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground font-sans text-body antialiased; font-variant-numeric: tabular-nums; }
+  h1, h2, h3 { font-family: var(--font-heading); letter-spacing: var(--tracking-heading); }
   .xn { font-size: var(--text-label); color: var(--muted-foreground); }  /* the x/n sample, always right after its value */
 }
 
