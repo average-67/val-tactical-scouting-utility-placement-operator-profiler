@@ -114,7 +114,7 @@ function UtilityAnswer({ team, window, map, why, side, who }: { team: string; wi
               refName="league"
             />
           </div>
-          <Link to="/maps/utility" search={{ team, window, map }} className="mt-3 inline-block text-label text-accent-text hover:underline">Open utility</Link>
+          <Link to="/maps/utility" search={{ team, window, map, side }} className="mt-3 inline-block text-label text-accent-text hover:underline">Open utility</Link>
         </>
       )}
     </Block>
@@ -155,7 +155,7 @@ function OperatorAnswer({ team, window, map, why, side, who, holder }: { team: s
               }))}
             />
           </div>
-          <Link to="/operator" search={{ team, window, map }} className="mt-3 inline-block text-label text-accent-text hover:underline">Open Operator profile</Link>
+          <Link to="/operator" search={{ team, window, map, side }} className="mt-3 inline-block text-label text-accent-text hover:underline">Open Operator profile</Link>
         </>
       )}
     </Block>
