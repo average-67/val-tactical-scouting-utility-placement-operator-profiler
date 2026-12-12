@@ -120,7 +120,7 @@ export function TeamPicker({ open, title, hint, teams, current, onPick, onClose 
       aria-label={title}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-auto max-h-[calc(100svh-2rem)] w-[min(960px,94vw)] overscroll-contain rounded-xl border border-border bg-popover p-0 text-foreground shadow-3 backdrop:bg-black/50"
+      className="m-auto max-h-[calc(100svh-2rem)] w-[min(960px,94vw)] lg:left-[248px] lg:w-[min(960px,calc(100vw-248px-3rem))] overscroll-contain rounded-xl border border-border bg-popover p-0 text-foreground shadow-3 backdrop:bg-black/50"
     >
       <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
         <div className="min-w-0">
