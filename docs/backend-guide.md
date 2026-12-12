@@ -78,3 +78,5 @@ Project root `backend/`, entrypoint `src.val_scout.api.vercel:app` in `[tool.ver
 Operator `by_agent`: the holder agents with x/n rounds (decisions.md section 15).
 
 Opponent slices: `operator`, `operator/timing` and `maps/utility` take `opponent` (a team slug; decisions.md section 14): the answer over the maps against that team in `all`, a season or the meta window. Stored with `answers.opponent` set; nothing stored (no map met 2+ times in one event, or another kind of window) is 404 `no_games_in_window`.
+
+Filters: `windows[].also` lists the other keys with exactly the same maps and every team route answers them as that window; `patches[]` has `seasons` and `events`; `/filters?window=` (default: the default window) adds `opponents`, the slugs with an Operator slice there (decisions.md section 17).

@@ -22,10 +22,11 @@ from val_scout.schemas.enums import HabitKey, SpotHabit
 # 20: veto `decider` per map, hidden by the one-series remainder rule
 # 26: patch-range windows (season or event with a patch range), window kinds, filters with patches
 # 27: Operator answers per weapon (Outlaw, Marshal, Odin), league weapon table in the reference
+# 31: filters: `also` aliases, patch seasons and events, opponents rows
 # 30: Operator `by_agent` (rounds held by the holder's agent)
 # 29: the Operator, timing and utility map against one opponent (`opponent` in the key)
 # 28: last-N maps windows (`last-5`, `last-10`, `last-20`), kind `last`
-EXPORT_VERSION = 30
+EXPORT_VERSION = 31
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy

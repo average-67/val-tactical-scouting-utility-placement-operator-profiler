@@ -7,7 +7,9 @@ from val_scout.api.deps import (
     Answers,
     CatalogDep,
     MapQuery,
+    Policy,
     Team,
+    WindowKey,
     check_map,
     problem,
     reply,
@@ -113,15 +115,34 @@ def scoped() -> APIRouter:
         "the map, when given), each with the number of maps behind it, and the valid `window` "
         "values with the team's maps in each; only values and windows with 2+ maps, and a map "
         "without published data gives empty lists.\n\n"
-        "Show the maps next to each value so a coach does not pick a window of 1 map.",
+        "Show the maps next to each value so a coach does not pick a window of 1 map.\n\n"
+        "`window` (default: the latest season) only picks the window `opponents` is listed for.",
         responses=problem(
-            404, "unknown team or map", ErrorCode.team_not_found, ErrorCode.map_not_found
+            404,
+            "unknown team or map",
+            ErrorCode.team_not_found,
+            ErrorCode.map_not_found,
+            ErrorCode.window_not_found,
         ),
     )
     def filter_values(
-        request: Request, team: Team, catalog: CatalogDep, map_name: MapQuery = None
+        request: Request,
+        team: Team,
+        policy: Policy,
+        map_name: MapQuery = None,
+        window: WindowKey = None,
     ) -> Response:
         check_map(request, map_name)
-        return reply(catalog.filter_values(team, map_name or None))
+        catalog = policy.catalog
+        found = catalog.filter_values(team, map_name or None)
+        # the window the opponents are listed for: the one asked, else the default one
+        try:
+            chosen = policy.filters(team, window, None).window
+        except NotFound:
+            if window:
+                raise
+            chosen = ""
+        slugs = catalog.opponents(team, chosen, map_name or None) if chosen else []
+        return reply(found.model_copy(update={"opponents": slugs}))
 
     return api

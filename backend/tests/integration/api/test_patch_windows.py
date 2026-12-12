@@ -57,7 +57,7 @@ def test_filters_list_windows_patches_and_unavailable_ranges(app_db: Path) -> No
     body = client_of(app_db).get("/api/teams/alpha/filters").json()
     assert {"values", "windows", "meta", "seasons", "events", "patches", "unavailable"} <= set(body)
     assert all({"value", "games", "kind"} <= set(w) for w in body["windows"])
-    assert all(set(p) == {"patch", "games"} for p in body["patches"])
+    assert all({"patch", "games", "seasons", "events"} <= set(p) for p in body["patches"])
     served = {w["value"] for w in body["windows"]}
     assert not served & {u["value"] for u in body["unavailable"]}
     on_map = client_of(app_db).get("/api/teams/alpha/filters", params={"map": "lotus"}).json()
@@ -106,3 +106,30 @@ def test_a_served_last_window_is_a_window_and_an_unserved_one_is_not(
     assert last_policy.filters("alpha", "last-5", None).window == "last-5"
     with pytest.raises(NotFound):
         last_policy.filters("alpha", "last-100", None)
+
+
+def test_an_alias_key_is_served_as_its_window(tmp_path: Path) -> None:
+    also = {"alpha": {"2026": ["cup-2026", "patches-1.0-1.1"], "all": ["2026~patches-1.0-1.1"]}}
+    policy = RequestPolicy(catalog_of(tmp_path / "app.duckdb", GAMES, also))
+    assert policy.filters("alpha", "patches-1.0-1.1", None).window == "2026"
+    assert policy.filters("alpha", "2026~patches-1.0-1.1", None).window == "all"
+    assert policy.filters("alpha", "cup-2026", None).window == "cup-2026"  # a window of its own
+    assert policy.filters("alpha", "2026", "beta").window == "2026"
+    with pytest.raises(NotFound):
+        policy.filters("alpha", "patches-9.9-9.9", None)
+    with pytest.raises(NotFound):  # an alias of one team is not an alias of another
+        policy.filters("beta", "patches-1.0-1.1", None)
+
+
+def test_filters_list_the_opponents_with_a_slice_in_the_window(app_db: Path) -> None:
+    client = client_of(app_db)
+    got = client.get("/api/teams/alpha/filters", params={"window": "all"}).json()
+    assert got["opponents"] == ["beta"]
+    on_map = client.get("/api/teams/alpha/filters", params={"window": "all", "map": "lotus"})
+    assert on_map.json()["opponents"] == ["beta"]
+    assert (
+        client.get("/api/teams/alpha/filters", params={"window": "cup"}).json()["opponents"] == []
+    )
+    assert client.get("/api/teams/alpha/filters").json()["opponents"] == ["beta"]
+    refused = client.get("/api/teams/alpha/filters", params={"window": "nope"})
+    assert (refused.status_code, refused.json()["code"]) == (404, "window_not_found")

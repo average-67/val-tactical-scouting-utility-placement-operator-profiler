@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 
 from val_scout.core.floor import MIN_GAMES
-from val_scout.core.windows import ALL, patch_version
+from val_scout.core.windows import ALL, patch_version, split_opponent
 from val_scout.dao.build_schema import game_team
 from val_scout.export import keep
 from val_scout.schemas.enums import Feature
@@ -15,7 +15,7 @@ from val_scout.services import rows
 KINDS = ("agent", "player")  # the filter kinds a request can use
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
 
     from sqlalchemy import Connection
 
@@ -30,12 +30,24 @@ def _shown(counts: Counter[str]) -> list[tuple[str, int]]:
     )
 
 
-def _windows(found: Iterable[keep.Kept]) -> dict[str, object]:
+def _windows(found: Iterable[keep.Kept], dropped: Mapping[str, str]) -> dict[str, object]:
     kept = list(found)
     counts = Counter(k.window for k in kept)
     kinds = {k.window: k.kind for k in kept}
+    games: dict[str, set[str]] = defaultdict(set)
+    for k in kept:
+        games[k.window].add(k.game)
     shown = [(w, n) for w, n in _shown(counts)]
-    entries = [{"value": w, "games": n, "kind": kinds[w]} for w, n in shown]
+    # windows with the same kept maps name each other, and so do the keys that were not served
+    # because their maps equal one of them (`dropped`: key -> its window)
+    same: dict[frozenset[str], list[str]] = defaultdict(list)
+    for w, _ in shown:
+        same[frozenset(games[w])].append(w)
+    entries = []
+    for w, n in shown:
+        mine = same[frozenset(games[w])]
+        keys = [o for o in mine if o != w] + [a for a, c in dropped.items() if c in mine]
+        entries.append({"value": w, "games": n, "kind": kinds[w], "also": sorted(keys)})
     return {
         "windows": entries,
         "meta": next((e for e in entries if e["kind"] == "meta"), None),
@@ -64,7 +76,11 @@ def _patches(found: Iterable[keep.Kept], patch_of: dict[str, str]) -> list[dict[
 
 
 # `groups` lists (window, maps) per team with kept games.
-def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) -> list[dict]:
+def filters(
+    conn: Connection,
+    groups: dict[str, list[tuple[str, list[str]]]],
+    opponents: dict[str, list[tuple[str, list[str]]]] | None = None,
+) -> list[dict]:
     by_team: dict[str, list[keep.Kept]] = defaultdict(list)
     for k in keep.windows(conn):
         by_team[k.team].append(k)
@@ -80,6 +96,8 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
     ids, plan, last = rows.team_ids(conn), rows.range_plan(conn), rows.last_plan(conn)
     out: list[dict] = []
     for team, by_window in groups.items():
+        tr, lp = plan.get(ids[team]), last.get(ids[team])
+        dropped = tr.aliases if tr else {}
         # the all-maps values are the sum of the published per-map ones, so no difference shows
         # one game
         total: Counter[tuple[str, str]] = Counter()
@@ -92,16 +110,19 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
             total.update({(k, v): n for k, v, n in shown})
             values = [{"kind": k, "value": v, "games": n} for k, v, n in shown]
             here = [k for k in by_team[team] if k.map == m]
-            body = {"values": values, **_windows(here), "patches": _patches(here, patch_of)}
+            body = {
+                "values": values,
+                **_windows(here, dropped),
+                "patches": _patches(here, patch_of),
+            }
             out.append(row(Feature.filters, body | {"unavailable": []}, team=team, map=m))
         values = [
             {"kind": k, "value": v, "games": n}
             for (k, v), n in sorted(total.items(), key=lambda kv: (kv[0][0], -kv[1], kv[0][1]))
         ]
-        body = {"values": values, **_windows(by_team[team])}
+        body = {"values": values, **_windows(by_team[team], dropped)}
         body |= {"patches": _patches(by_team[team], patch_of)}
         # ranges with 2+ maps that are not served, with their maps: the floor drops the rest
-        tr, lp = plan.get(ids[team]), last.get(ids[team])
         body["unavailable"] = (
             [
                 {"value": k, "games": n, "kind": kind}
@@ -115,4 +136,18 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
             else []
         )
         out.append(row(Feature.filters, body, team=team))
-    return out
+    return out + _opponent_rows(opponents or {})
+
+
+# per team, window and map ("" for all maps): the opponents that have a slice there, as slugs
+def _opponent_rows(opponents: dict[str, list[tuple[str, list[str]]]]) -> list[dict]:
+    found: dict[tuple[str, str, str], set[str]] = defaultdict(set)
+    for team, by_window in opponents.items():
+        for window, maps in by_window:
+            base, opponent = split_opponent(window)
+            for m in ("", *maps):
+                found[team, base, m].add(opponent)
+    return [
+        row(Feature.filters, {"opponents": sorted(slugs)}, team=team, window=window, map=m)
+        for (team, window, m), slugs in sorted(found.items())
+    ]

@@ -57,7 +57,9 @@ class RequestPolicy:
                 raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
             self.team(opponent)
         keys = [w.key for w in self.catalog.windows(team)]
-        chosen = window or self._default(team, keys, opponent, meta=meta)
+        chosen = self.catalog.canonical(
+            team, window or self._default(team, keys, opponent, meta=meta)
+        )
         if opponent is not None and last_count(chosen) is not None:
             raise NotFound(ErrorCode.window_not_found, window=chosen)
         if chosen not in keys:

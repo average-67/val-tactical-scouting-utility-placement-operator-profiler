@@ -94,3 +94,36 @@ def test_every_pair_of_nested_windows_differs_by_nothing_or_two_maps(tmp_path: P
     assert pairs
     for parent, kid in pairs:
         assert len(kept.members["t", parent]) - len(kept.members["t", kid]) != 1
+
+
+def test_filters_name_the_keys_that_mean_the_same_maps(tmp_path: Path) -> None:
+    engine = _league(tmp_path)
+    try:
+        with engine.connect() as c:
+            groups = defaultdict(lambda: defaultdict(list))
+            for k in keep.windows(c):
+                groups[k.team][k.window].append(k.map)
+            groups = {
+                t: sorted((w, sorted(set(m))) for w, m in ws.items()) for t, ws in groups.items()
+            }
+            found = answers.filters(c, groups)
+    finally:
+        engine.dispose()
+        _clear()
+    body = next(r["payload"] for r in found if not r.get("map"))
+    also = {w["value"]: w["also"] for w in body["windows"]}
+    assert "patches-1.0-1.3" in also["all"]  # every patch: the maps of all
+    assert "2025" in also["all"]
+    assert "all" in also["2025"]
+    assert {"patches-1.0-1.1", "2025~patches-1.0-1.1", "cup-a~patches-1.0-1.1"} <= set(
+        also["cup-a"]
+    )
+    assert "patches-1.2-1.3" in also["cup-b"]  # the meta window holds the maps of Cup B
+    assert "cup-b" in also["patches-1.2-1.3"]
+    assert not set(also) & {a for keys in also.values() for a in keys if a not in also}
+    assert [(p["patch"], p["seasons"], p["events"]) for p in body["patches"]] == [
+        ("1.0", ["2025"], ["cup-a"]),
+        ("1.1", ["2025"], ["cup-a"]),
+        ("1.2", ["2025"], ["cup-b"]),
+        ("1.3", ["2025"], ["cup-b"]),
+    ]

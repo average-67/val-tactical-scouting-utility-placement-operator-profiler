@@ -428,6 +428,15 @@
             ],
             "description": "the meta window, e.g. \"patches-12.07-12.09\": the team's latest patches until 5 maps, every team's maps on those patches; the default window of players, veto, habits, matchup and sheet; none under 5 maps"
           },
+          "opponents": {
+            "default": [],
+            "description": "slugs of the opponents that have a stored slice of the Operator, its timing and the utility map in the window asked (`window`, else the default one); grey out the others. No counts: the slice's own answer has them.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Opponents",
+            "type": "array"
+          },
           "patches": {
             "default": [],
             "description": "the patches the team played with 2+ maps, oldest first",
@@ -1392,6 +1401,15 @@
       "PatchEntry": {
         "description": "One patch the team played, with its maps.",
         "properties": {
+          "events": {
+            "default": [],
+            "description": "the same for the event window keys (the tournaments)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Events",
+            "type": "array"
+          },
           "games": {
             "description": "the team's maps on this patch (on the map, when given): 2+",
             "title": "Games",
@@ -1401,6 +1419,15 @@
             "description": "the patch, e.g. 11.04: a start or end of a patch range",
             "title": "Patch",
             "type": "string"
+          },
+          "seasons": {
+            "default": [],
+            "description": "the season window keys the team has maps on this patch in (on the map, when given); show a patch only under the season picked",
+            "items": {
+              "type": "string"
+            },
+            "title": "Seasons",
+            "type": "array"
           }
         },
         "required": [
@@ -2310,6 +2337,15 @@
       "WindowEntry": {
         "description": "One window value (`all`, a season year, an event slug or a patch range), with the team's\nmaps in it.",
         "properties": {
+          "also": {
+            "default": [],
+            "description": "the other `window` keys that name exactly the same maps (e.g. a season or event with a patch range whose maps equal a bare range, the meta window or a season); every team route accepts them and answers as this window. Show one entry, not each key.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Also",
+            "type": "array"
+          },
           "games": {
             "description": "the team's maps in the window (on the map, when given): 2 or more",
             "title": "Games",
@@ -2967,7 +3003,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.",
+        "description": "Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` (default: the latest season) only picks the window `opponents` is listed for.",
         "operationId": "filter_values",
         "parameters": [
           {
@@ -3005,6 +3041,28 @@
                 "lotus"
               ],
               "title": "Map"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
             }
           }
         ],
@@ -3054,6 +3112,14 @@
                       "code": "team_not_found",
                       "params": {
                         "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
                       }
                     }
                   }
