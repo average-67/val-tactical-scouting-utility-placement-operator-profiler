@@ -454,7 +454,7 @@
           },
           "league": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = the same units the league's plain pick named right (the most common map, comp or first ban; spots: other teams with the agent); n = the same units."
+            "description": "x = units the league's plain pick named right (the most common map, comp or first ban, on the team's own later units, so n equals hit's n; spots: other teams' maps with the agent on the map and side, so n differs); n = those units."
           }
         },
         "required": [
@@ -819,7 +819,7 @@
                 "type": "null"
               }
             ],
-            "description": "share_gain only: x = the same units where the baseline's favourite returned; n = the same units; null for the other tests."
+            "description": "share_gain only: x = baseline units where the baseline's favourite returned; n = baseline units (the team's later units, except spots: other teams' maps with the agent on the map and side); null for the other tests."
           },
           "low": {
             "anyOf": [
@@ -1830,7 +1830,7 @@
           },
           "evaluation": {
             "default": [],
-            "description": "The held-out tests with counts (docs/evaluation.md), team x/n beside the league's on the same units; a kind without counts is left out.",
+            "description": "The held-out tests with counts (docs/evaluation.md), team x/n beside the league's (on the same units except the spot tests); a kind without counts is left out.",
             "items": {
               "$ref": "#/components/schemas/EvalRow"
             },

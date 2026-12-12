@@ -44,8 +44,9 @@ class RepeatNote(Out):
     )
     league: Rate | None = Field(
         default=None,
-        description="share_gain only: x = the same units where the baseline's favourite "
-        "returned; n = the same units; null for the other tests.",
+        description="share_gain only: x = baseline units where the baseline's favourite "
+        "returned; n = baseline units (the team's later units, except spots: other teams' maps "
+        "with the agent on the map and side); null for the other tests.",
     )
 
 
@@ -128,8 +129,9 @@ class EvalRow(Out):
         description="x = later units the team's earlier habit named right; n = units."
     )
     league: Rate = Field(
-        description="x = the same units the league's plain pick named right (the most common map, "
-        "comp or first ban; spots: other teams with the agent); n = the same units."
+        description="x = units the league's plain pick named right (the most common map, comp or "
+        "first ban, on the team's own later units, so n equals hit's n; spots: other teams' maps "
+        "with the agent on the map and side, so n differs); n = those units."
     )
     gain: float | None = Field(description="hit x/n minus league x/n; null: nothing to test.")
     gain_low: float | None = Field(description="95% interval of the gain, low end (bootstrap).")
@@ -163,7 +165,7 @@ class ReferenceOut(Out):
     evaluation: list[EvalRow] = Field(
         default=[],
         description="The held-out tests with counts (docs/evaluation.md), team x/n beside the "
-        "league's on the same units; a kind without counts is left out.",
+        "league's (on the same units except the spot tests); a kind without counts is left out.",
     )
     buy_league: BuyLeague = Field(description="The league figure behind the Operator answers.")
     weapon_league: list[WeaponLeague] = Field(

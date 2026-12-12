@@ -205,11 +205,13 @@ def test_reference_has_habit_codes(local: TestClient) -> None:
     assert out["outline_labels"] == ["attacker_spawn", "defender_spawn", "plant_site"]
     held = out["buy_league"]["held"]
     assert (held["x"], held["n"]) == (out["buy_league"]["won_with"]["n"], 4)
-    # each held-out test: the team's x/n and the league's on the same units, and the verdict
+    # each held-out test: team and league x/n (same units but for the spots), the verdict
     rows = {r["kind"]: r for r in out["evaluation"]}
     assert "comp" in rows
     for r in rows.values():
-        assert (r["hit"]["n"], r["hit"]["unit"]) == (r["league"]["n"], r["league"]["unit"])
+        assert r["hit"]["unit"] == r["league"]["unit"]
+        if not r["kind"].startswith("spots_"):
+            assert r["hit"]["n"] == r["league"]["n"]
         assert r["beats_league"] == (r["gain_low"] is not None and r["gain_low"] > 0)
     comp = next(n for n in out["habit_notes"] if n["key"] == "comp")
     assert (comp["hit"], comp["league"]) == (rows["comp"]["hit"], rows["comp"]["league"])
