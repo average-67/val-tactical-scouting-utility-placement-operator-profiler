@@ -187,7 +187,7 @@ export function HeatCell({ rate }: { rate: Rate }) {
         className="grid h-10 place-items-center rounded-sm text-label text-foreground"
         style={
           rate.thin
-            ? { background: 'repeating-linear-gradient(45deg, var(--track) 0 3px, transparent 3px 6px)' }
+            ? { background: 'repeating-linear-gradient(45deg, var(--input) 0 3px, transparent 3px 6px)' }
             : { background: `color-mix(in srgb, var(--chart-1) ${Math.max(8, Math.round(p * 0.45))}%, var(--card))` }
         }
         title={`${p}% · ${rate.x}/${rate.n} ${rate.unit}${rate.thin ? ' · few games' : ''}`}
@@ -207,7 +207,7 @@ export function HeatLegend() {
       <span>0%</span>
       <span className="h-2 w-28 rounded-[2px]" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--chart-1) 8%, var(--card)), color-mix(in srgb, var(--chart-1) 45%, var(--card)))' }} />
       <span>100%</span>
-      <span className="ml-3 h-2 w-4 rounded-[2px]" style={{ background: 'repeating-linear-gradient(45deg, var(--track) 0 3px, transparent 3px 6px)' }} />
+      <span className="ml-3 h-2 w-4 rounded-[2px]" style={{ background: 'repeating-linear-gradient(45deg, var(--input) 0 3px, transparent 3px 6px)' }} />
       <span>fewer than 8 games</span>
       <span className="ml-3">— none or hidden</span>
     </div>

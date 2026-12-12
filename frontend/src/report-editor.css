@@ -12,7 +12,7 @@
   font-size: 10pt; line-height: 1.4;
 }
 [data-game="lol"] .paper { --brand: #8a6a2e; --brand-2: #007c8a; --chart-1: #0397ab; --chart-2: #b08d4a; --chart-3: #8d98a5; --side-1: #0397ab; --side-2: #d13650; --primary: #8a6a2e; }
-[data-game="val"] .paper { --brand: #c32f3e; --brand-2: #0f1923; --chart-1: #d93445; --chart-2: #0e8c77; --chart-3: #8d98a5; --side-1: #c32f3e; --side-2: #0b7664; --primary: #d93445; }
+[data-game="val"] .paper { --brand: #c32f3e; --brand-2: #0f1923; --chart-1: #d93445; --chart-2: #0e8c77; --chart-3: #8d98a5; --side-1: #c32f3e; --side-2: #0b7664; --primary: #c32f3e; }
 .paper * { animation: none !important; }
 .paper strong { font-weight: 600; }
 

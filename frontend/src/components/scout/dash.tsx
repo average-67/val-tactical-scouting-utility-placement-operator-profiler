@@ -70,7 +70,7 @@ export function Seg<T extends string>({ label, value, options, onChange }: { lab
           aria-pressed={value === v}
           onClick={() => onChange(v)}
           className={cn(
-            'rounded-chip border border-input px-2 py-1 font-label text-label font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+            'rounded-chip border border-input px-2 py-1 font-label text-label font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
             value === v && 'border-primary bg-accent-tint text-foreground',
           )}
         >
