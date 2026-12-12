@@ -115,15 +115,14 @@ function FirstChoice({ ready }: { ready: boolean }) {
   return null
 }
 
-/** Scouted team card: who and how many games; opens the team dialog. */
 function TeamCard() {
   const { search, team } = useScouting()
   const choose = useChooseTeam()
   const options = useTeamOptions()
   const current = options.find((t) => t.slug === search.team)
   return (
-    <div className="rounded-lg border border-border bg-background/60 p-3">
-      <div className="text-label text-faint">Scouting</div>
+    <div className="rounded-lg border border-border bg-raised p-3">
+      <div className="font-label text-label font-medium text-faint">Scouting</div>
       <button type="button" onClick={choose} className="mt-1 flex w-full items-center justify-between gap-2 text-left hover:text-brand-2">
         <TeamTag tag={current?.tag ?? search.team} name={current?.name ?? search.team} current className="text-section font-semibold" />
         <ChevronsUpDown className="size-4 shrink-0 text-faint" />
@@ -148,15 +147,16 @@ function Page() {
 function NavLinks({ row }: { row?: boolean }) {
   const search = useSearch({ from: '__root__' })
   return (
-    <nav className={row ? 'flex gap-1 overflow-x-auto whitespace-nowrap' : 'space-y-4'}>
-      <div className={row ? 'contents' : 'space-y-1.5'}>
+    <nav className={row ? 'flex gap-1 overflow-x-auto whitespace-nowrap' : 'space-y-[14px]'}>
+      <div className={row ? 'contents' : 'space-y-2'}>
         {FEATURED.map((t) => (
           <Link
             key={t.to}
             to={t.to}
             search={search}
-            className={row ? 'lift flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1.5 font-medium text-foreground shadow-1' : 'lift flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 shadow-1'}
+            className={row ? 'lift flex min-h-11 items-center gap-1.5 rounded-md border border-border px-2.5 font-medium text-foreground' : 'lift flex items-center gap-3 rounded-lg border border-border px-3 py-2.5'}
             activeProps={{ className: 'border-brand bg-accent-tint' }}
+            inactiveProps={{ className: 'bg-raised' }}
           >
             <t.icon className="size-4 shrink-0 text-brand" />
             <span className="min-w-0">
@@ -168,13 +168,13 @@ function NavLinks({ row }: { row?: boolean }) {
       </div>
       {NAV.map((g) => (
         <div key={g.group} className={row ? 'contents' : ''}>
-          {!row && <div className="mb-1 px-2 text-label text-faint">{g.group}</div>}
+          {!row && <div className="mb-1 px-2.5 font-label text-label font-medium text-faint">{g.group}</div>}
           {g.items.map((t) => (
             <Link
               key={t.to}
               to={t.to}
               search={search}
-              className="nav-item relative flex items-center gap-2.5 rounded-md px-2 py-1.5 text-muted-foreground hover:text-foreground"
+              className={`nav-item relative flex items-center rounded-md px-2.5 font-label font-medium text-muted-foreground hover:text-foreground ${row ? 'min-h-11' : 'py-[9px]'}`}
               activeProps={{ className: 'text-foreground' }}
               activeOptions={{ exact: true, includeSearch: false }}
             >
@@ -202,7 +202,7 @@ export function AppShell() {
     <div className="flex min-h-svh">
       <Intro name={APP.name} logo={APP.logo} onDone={() => setIntroDone(true)} />
       <FirstChoice ready={introDone} />
-      <aside className="sticky top-0 hidden h-svh w-[248px] shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card px-4 py-5 lg:flex print:hidden">
+      <aside className="sticky top-0 hidden h-svh w-[232px] shrink-0 flex-col gap-[14px] overflow-y-auto border-r border-border bg-card px-4 py-5 lg:flex print:hidden">
         <Brand />
         <TeamCard />
         <NavLinks />

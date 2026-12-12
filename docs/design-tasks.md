@@ -56,13 +56,14 @@ Source: Junie's approved plan `.junie/plans/design-tasks-scout-v4.md`. Junie did
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
 - Changed from the plan: the heading font and tracking reach `h1`, `h2` and `h3` through one base rule, since no component used `font-heading`. Utilities on a heading (weight, tracking) still win; tasks 5 and 6 set those. The stale type scale note in `index.css` is removed.
 
-## [ ] 3. Sidebar and phone header
+## [x] 3. Sidebar and phone header
 
 - Agent: layout-designer
 - Files: `frontend/src/components/scout/shell.tsx`
 - Change: desktop sidebar from `lg`: 232 px, 20 px 16 px padding, 14 px gap, surface background, line border. Mono labels, no uppercase. `TeamCard` and the featured links take the new surfaces, no rest shadow. Phone header at 375 px: brand, theme toggle, team card and a scrolling nav row with tap targets of at least 44 px. No JSDoc on `Brand`, `TeamCard` or `NavLinks`.
 - Done when: at 375 px the nav row scrolls sideways without page scroll and each tab is 44 px tall; at 768 px the same; at 1440 px the sidebar is 232 px; no added comments.
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
+- Changed from the plan: nav item labels are mono 500 too, as the reference tabs are mono (sentence case kept). The featured links and the team card sit on `--raised` with no shadow; the active featured link now shows the tint (before, `bg-card` hid it), through `inactiveProps`. The old JSDoc on `TeamCard` is removed. Not yet checked in a browser: see the final `visual-qa` pass.
 
 ## [ ] 4. Page backdrop
 
