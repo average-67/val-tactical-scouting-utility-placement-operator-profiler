@@ -149,8 +149,8 @@ def _sheet(
     if paired is None:
         return []
     stored_overview = OverviewOut.model_validate(get(Feature.overview, team, None))
-    stored = sheet.from_answers(read, stored_overview, paired)
-    expected = sheet.compose(fresh.maps, fresh.veto, fresh.operator, paired)
+    stored = sheet.from_answers(read, stored_overview, paired.counters)
+    expected = sheet.compose(fresh.maps, fresh.veto, fresh.operator, paired.counters)
     here = f"{team}/{window}/{opponent}"
     out = [
         Finding("sheet", f"{here}/{a.map}", RULE)

@@ -131,6 +131,16 @@ class OpponentEntry(Out):
     )
 
 
+class TeamMapsEntry(Out):
+    """Another team with maps in the window: one the head to head accepts as `opponent`."""
+
+    team: str = Field(description="The team's slug: send it back as `opponent`.")
+    maps: int | None = Field(
+        description="Its maps in the window (2 or more, as its own /filters lists them); null "
+        "when hidden."
+    )
+
+
 class Filters(Out):
     """The values the team's filters can take, with the games behind each."""
 
@@ -181,6 +191,13 @@ class Filters(Out):
         description="The opponents of `opponents` with the team's maps against each, in the window "
         "asked (else the default one) and on `map` when given: every one listed answers 200 on "
         "/operator with that `opponent`, an opponent not listed answers 404 or 422.",
+    )
+    teams_with_maps: list[TeamMapsEntry] = Field(
+        default=[],
+        description="Head to head: every other team with maps in the window asked (else the "
+        "default one), most maps first; /matchup, /sheet and /veto/plan accept these as "
+        "`opponent` there and refuse the others (422). Grey out a team not listed. Empty in a "
+        "Last N window.",
     )
     meta: WindowEntry | None = Field(
         default=None,

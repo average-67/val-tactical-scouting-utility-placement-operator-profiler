@@ -147,7 +147,12 @@ def scoped() -> APIRouter:
         listed = catalog.opponent_maps(team, chosen, map_name or None) if chosen else []
         # only the opponents the request check accepts in this window
         listed = [o for o in listed if catalog.shares_window(team, o.team, chosen)]
-        update = {"opponents": [o.team for o in listed], "opponent_maps": listed}
+        met = catalog.teams_with_maps(team, chosen) if chosen else []
+        update = {
+            "opponents": [o.team for o in listed],
+            "opponent_maps": listed,
+            "teams_with_maps": met,
+        }
         return reply(found.model_copy(update=update))
 
     return api

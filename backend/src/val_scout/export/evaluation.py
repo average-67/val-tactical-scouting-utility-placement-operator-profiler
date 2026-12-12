@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, select
 
+from val_scout.core.evidence import Rate
 from val_scout.core.order import ranked
 from val_scout.core.rules import HABIT_GAMES, HABIT_SHARE, HISTORY_ONLY, SETUP_T, STANDARD_SHARE
 from val_scout.core.windows import ALL
@@ -14,7 +15,7 @@ from val_scout.dao.build_schema import comps, series_team, vetoes
 from val_scout.export.bootstrap import DRAWS, SEED, Found, resampled, share_gain
 from val_scout.export.pool import per_map
 from val_scout.export.veto_holdout import holdout
-from val_scout.schemas.enums import HabitKey, HabitTest, Side, VetoAction, VetoWindow
+from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit, VetoAction, VetoWindow
 from val_scout.schemas.reference import (
     Evaluation,
     HabitNote,
@@ -31,7 +32,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection
 
-EVALUATION_VERSION = 2  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 3  # part of the cache file name in jobs.py
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 PRIOR = 30  # rounds: a team's earlier rate is shrunk towards the league's before it forecasts
 
@@ -246,8 +247,13 @@ def _spots_of_map(conn: Connection, m: str, later: set[tuple[str, str]]) -> tupl
     return dict(own), dict(standard)
 
 
-def _note(found: Found, test: HabitTest, games: dict[str, set[str]]) -> RepeatNote:
+def _note(
+    found: Found, test: HabitTest, games: dict[str, set[str]], unit: Unit = Unit.maps
+) -> RepeatNote:
+    x, n, bx, bn = found.counts or (0, 0, 0, 0)
     return RepeatNote(
+        hit=Rate(x=x, n=n, unit=unit) if n else None,
+        league=Rate(x=bx, n=bn, unit=unit) if bn else None,
         test=test,
         maps=len(set().union(*(games.get(t, set()) for t in found.teams))),
         teams=len(found.teams),
@@ -301,7 +307,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
         habit_notes=notes,
         spots_own=_note(share_gain(own), HabitTest.share_gain, games),
         spots_standard=_note(share_gain(standard), HabitTest.share_gain, games),
-        first_ban=_note(share_gain(bans), HabitTest.share_gain, series_games),
+        first_ban=_note(share_gain(bans), HabitTest.share_gain, series_games, Unit.series),
         veto_holdout=holdout(conn),
     )
 

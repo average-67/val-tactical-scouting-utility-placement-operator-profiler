@@ -18,6 +18,7 @@ class Found(NamedTuple):
     high: float | None
     teams: frozenset
     baseline: float | None = None
+    counts: tuple[int, int, int, int] | None = None  # share_gain: team x, n; baseline x, n
 
 
 def _round(value: float | None) -> float | None:
@@ -47,5 +48,5 @@ def share_gain[K: str](teams: Mapping[K, Sequence[int]]) -> Found:
         x, n, baseline_x, baseline_n = (sum(s[i] for s in shares) for i in range(4))
         return x / n - baseline_x / baseline_n
 
-    bx, bn = sum(s[2] for s in found.values()), sum(s[3] for s in found.values())
-    return resampled(found, gain, bx / bn if bn else None)
+    x, n, bx, bn = (sum(s[i] for s in found.values()) for i in range(4))
+    return resampled(found, gain, bx / bn if bn else None)._replace(counts=(x, n, bx, bn))

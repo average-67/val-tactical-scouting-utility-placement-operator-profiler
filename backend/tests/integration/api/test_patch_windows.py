@@ -101,6 +101,16 @@ def test_veto_pair_rejects_last_window(last_policy: RequestPolicy, key: str) -> 
     assert (e.value.code, e.value.params) == (ErrorCode.invalid_opponent, LAST | {"window": key})
 
 
+# head to head: the other teams with maps in the window, none in a Last N window
+def test_teams_with_maps_list_the_teams_an_opponent_check_accepts(
+    last_policy: RequestPolicy,
+) -> None:
+    found = last_policy.catalog.teams_with_maps("alpha", "all")
+    assert [(e.team, e.maps) for e in found] == [("beta", 5), ("gamma", 3)]
+    assert [e.team for e in last_policy.catalog.teams_with_maps("alpha", "2026")] == ["beta"]
+    assert last_policy.catalog.teams_with_maps("alpha", "last-5") == []
+
+
 def test_a_served_last_window_is_a_window_and_an_unserved_one_is_not(
     last_policy: RequestPolicy,
 ) -> None:
