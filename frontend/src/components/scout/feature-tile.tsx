@@ -3,14 +3,23 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Hint } from './hint'
 
-/** The start page's key tools: a short row of tiles that stretch to one height, one column on phones. `three` puts three side by side from 1280. */
+/** The start page's key tools: one column on phones, a row as tall as its tallest tile. `three` puts three side by side from 1280; a last tile alone in its row spans it. */
 export function Showcase({ children, three }: { children: ReactNode; three?: boolean }) {
-  return <div className={cn('mt-3 grid gap-4 md:grid-cols-2', three && 'xl:grid-cols-3 [&>:last-child:nth-child(odd)]:md:max-xl:col-span-2')}>{children}</div>
+  return (
+    <div
+      className={cn(
+        'mt-3 grid gap-4 md:grid-cols-2',
+        three ? 'md:max-xl:[&>:last-child:nth-child(odd)]:col-span-2 xl:grid-cols-3 xl:[&>:last-child:nth-child(3n+1)]:col-span-3 xl:[&>:last-child:nth-child(3n+2)]:col-span-2' : 'md:[&>:last-child:nth-child(odd)]:col-span-2',
+      )}
+    >
+      {children}
+    </div>
+  )
 }
 
-/** The other pages as uniform tiles: one column on phones, three from 768; a row stretches to its tallest tile, so no gaps. */
+/** The other pages as tiles: one column on phones, three from 768; a last row with one or two tiles fills its width. */
 export function TileGrid({ children }: { children: ReactNode }) {
-  return <div className="mt-3 grid gap-4 md:grid-cols-3">{children}</div>
+  return <div className="mt-3 grid gap-4 md:grid-cols-3 md:[&>:last-child:nth-child(3n+1)]:col-span-3 md:[&>:last-child:nth-child(3n+2)]:col-span-2">{children}</div>
 }
 
 export function FeatureTile({ to, name, line, lead, children }: { to: ComponentProps<typeof Link>['to']; name: string; line: string; lead?: boolean; children: ReactNode }) {
@@ -23,7 +32,7 @@ export function FeatureTile({ to, name, line, lead, children }: { to: ComponentP
         className={cn('lift flex min-w-0 flex-1 flex-col rounded-lg border bg-card p-5 shadow-1', lead ? 'border-brand/50' : 'border-border')}
       >
         <h3 className={cn('pr-8', lead ? 'text-kpi font-semibold' : 'text-section font-semibold')}>{name}</h3>
-        <div className="mt-4 flex min-w-0 flex-1 flex-col gap-3">{children}</div>
+        <div className="mt-4 flex min-w-0 flex-col gap-3">{children}</div>
       </Link>
       <Hint label={name} className="absolute top-4 right-4">{line}</Hint>
     </div>

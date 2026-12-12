@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.floor import GRID_CM, MIN_CELL, MIN_GAMES
 from val_scout.core.rules import EXPORT_VERSION
-from val_scout.core.windows import OPP, split_opponent
+from val_scout.core.windows import OPP, opponent_key, split_opponent
 from val_scout.dao import app_schema
 from val_scout.dao.app_schema import ANSWER_KEY
 from val_scout.dao.build_store import write
@@ -171,9 +171,8 @@ def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str,
             "labels": labels,
             "catalog_windows": catalog_windows,
         }
-        found = answers.filters(conn, groups, opponents) + _features(
-            conn, (groups, opponents), suppressed, evaluation, jobs
-        )
+        features = _features(conn, (groups, opponents), suppressed, evaluation, jobs)
+        found = answers.filters(conn, groups) + answers.opponent_rows(conn, features) + features
     # keys the floor left out, without counts: the API tells "too few" from "none"
     tables["suppressed"] = [tuple(r.get(k, "") for k in ANSWER_KEY) for r in suppressed]
     tables["answers"] = [
@@ -224,6 +223,7 @@ def _features(
 ) -> list[dict[str, object]]:
     out = _windows_of_teams(conn, groups[0], suppressed, groups[1])
     out += _assemble(conn, jobs.results())
+    _settle_spots(conn, out)
     out.append(answers.row(Feature.reference, _dump(reference.build(conn, evaluation))))
     return out
 
@@ -311,6 +311,18 @@ def _settle_windows(conn: Connection, out: list[dict[str, object]]) -> None:
             r["payload"] = _json(bodies[cell])
 
 
+# The spots' ability tables across windows and the opponents under them, settled like the
+# Operator: each slice is read in its own window "<window>><opponent>" while it is settled.
+def _settle_spots(conn: Connection, out: list[dict[str, object]]) -> None:
+    found = [r for r in out if r["feature"] == Feature.spots]
+    for r in found:
+        if r.get("opponent"):
+            r["window"] = opponent_key(str(r["window"]), str(r["opponent"]))
+    _settle_windows(conn, found)
+    for r in found:
+        r["window"] = split_opponent(str(r["window"]))[0]
+
+
 @dataclass(slots=True)
 class MapRows:
     out: list[dict[str, object]] = field(default_factory=list)
@@ -350,13 +362,16 @@ def map_rows(
     result = MapRows()
     for window, here in groupby(found_here, key=itemgetter(0)):
         targets = {}
-        if OPP in window:  # an opponent's slice has the timing and the utility map only
+        if OPP in window:  # an opponent's slice has the timing, the utility map and spots only
             base, opponent = split_opponent(window)
             for _, team in here:
                 result.out += [
                     answers.row(feature, _dump(model), team=team, window=base, opponent=opponent)
                     | {"map": m}
-                    for feature, model in _map_models(conn, ids[team], window, m)
+                    for feature, model in (
+                        *_map_models(conn, ids[team], window, m),
+                        (Feature.spots, spots.build(conn, ids[team], window, m)),
+                    )
                 ]
             continue
         for _, team in here:

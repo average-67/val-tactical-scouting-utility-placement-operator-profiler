@@ -3,6 +3,8 @@ import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/rea
 import { ChevronsUpDown, Crosshair, MapPinned } from 'lucide-react'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { useFilterValues, useHealth, useTeams } from '@/api/generated'
+import type { ScopeOut } from '@/api/generated'
+import { mapTitle } from '@/lib/format'
 import { teamTag } from '@/lib/team-tag'
 import { windowLabel } from '@/lib/window'
 import { PageFilters } from './page-filters'
@@ -20,7 +22,7 @@ import { ThemeToggle } from './theme-toggle'
 const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT and its images (Public Content Catalog) belong to Riot Games.' }
 
 const FEATURED = [
-  { to: '/operator', label: 'Power weapons', sub: 'Who holds which gun', icon: Crosshair },
+  { to: '/operator', label: 'Operator', sub: 'Operator, Outlaw, Marshal, Odin, Judge', icon: Crosshair },
   { to: '/maps/utility', label: 'Utility', sub: 'Placement and abilities', icon: MapPinned },
 ] as const
 const NAV = [
@@ -28,7 +30,6 @@ const NAV = [
     group: 'Scout',
     items: [
       { to: '/', label: 'Start' },
-      { to: '/report', label: 'Summary' },
       { to: '/spots', label: 'Spots' },
       { to: '/players', label: 'Players' },
       { to: '/habits', label: 'Habits' },
@@ -41,13 +42,13 @@ const NAV = [
     items: [
       { to: '/counters', label: 'Counters' },
       { to: '/matchup', label: 'Head to head' },
-      { to: '/sheet', label: 'Match report' },
+      { to: '/report', label: 'Match report' },
     ],
   },
   {
     group: 'Help',
     items: [
-      { to: '/method', label: 'Accuracy' },
+      { to: '/accuracy', label: 'Accuracy' },
       { to: '/about', label: 'About' },
     ],
   },
@@ -222,16 +223,14 @@ export function AppShell() {
           <Page />
         </main>
         <footer className="border-t border-border px-6 py-5 text-label text-muted-foreground lg:px-10 print:hidden">
-        <div className='max-w-[1300px] mx-auto'>
+        <div className="mx-auto max-w-[1300px] space-y-1.5 [&_p]:max-w-[65ch]">
           <p>{riotNotice(APP.name)}</p>
-          <p className="mt-1.5">
+          <p>
             {APP.credit} {LICENCE}
           </p>
-          <p className="mt-1.5 text-faint">
-            By average-67 · not affiliated with Cloud9, JetBrains or GRID · player countries from Liquipedia, CC BY-SA 3.0
-            {cut && cut.status === 'ok' && ` · data up to ${cut.data_cut.replace(' - ', ' ')} · ${cut.maps.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams`}
-            {cut && cut.status !== 'ok' && ' · no data loaded'}
-          </p>
+          <p className="text-faint">By average-67. Not affiliated with Cloud9, JetBrains or GRID. Player countries from Liquipedia, CC BY-SA 3.0.</p>
+          {cut && cut.status === 'ok' && <p className="text-faint">{`Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.maps.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams.`}</p>}
+          {cut && cut.status !== 'ok' && <p className="text-faint">No data loaded.</p>}
         </div>
         </footer>
       </div>
@@ -240,48 +239,52 @@ export function AppShell() {
   )
 }
 
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-
-function Horizon() {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const cv = ref.current
-    const ctx = cv?.getContext('2d')
-    if (!cv || !ctx) return
-    const draw = () => {
-      const w = (cv.width = Math.ceil(cv.clientWidth / 3))
-      const h = (cv.height = Math.round(cv.clientHeight / 3))
-      ctx.fillStyle = getComputedStyle(cv).getPropertyValue('--brand').trim()
-      for (let y = 0; y < h; y++) {
-        const r = y / h
-        ctx.globalAlpha = 0.18 + 0.5 * r
-        for (let x = 0; x < w; x++) {
-          const k = r ** 1.3 * (0.62 + 0.38 * Math.sin(1.33 - x * 0.045 + r * 2)) * (0.8 + 0.2 * Math.sin(0.87 + x * 0.011))
-          if (BAYER[(y % 4) * 4 + (x % 4)] / 16 < k) ctx.fillRect(x, y, 1, 1)
-        }
-      }
-    }
-    const size = new ResizeObserver(draw)
-    size.observe(cv)
-    const theme = new MutationObserver(draw)
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => {
-      size.disconnect()
-      theme.disconnect()
-    }
-  }, [])
-  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full [image-rendering:pixelated] lg:h-18" />
-}
-
-const ART = 'url(/val/splash-ascent.webp)'
-const FADE = 'linear-gradient(90deg, transparent 10%, black 70%)'
-
-export function PageHead({ games, children, filters, abilities, required, labels, title, art = true }: { games?: number; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string; art?: boolean }) {
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+
+function Horizon() {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const cv = ref.current
+    const ctx = cv?.getContext('2d')
+    if (!cv || !ctx) return
+    const draw = () => {
+      const w = (cv.width = Math.ceil(cv.clientWidth / 3))
+      const h = (cv.height = Math.round(cv.clientHeight / 3))
+      ctx.fillStyle = getComputedStyle(cv).getPropertyValue('--brand').trim()
+      for (let y = 0; y < h; y++) {
+        const r = y / h
+        ctx.globalAlpha = 0.18 + 0.5 * r
+        for (let x = 0; x < w; x++) {
+          const k = r ** 1.3 * (0.62 + 0.38 * Math.sin(1.33 - x * 0.045 + r * 2)) * (0.8 + 0.2 * Math.sin(0.87 + x * 0.011))
+          if (BAYER[(y % 4) * 4 + (x % 4)] / 16 < k) ctx.fillRect(x, y, 1, 1)
+        }
+      }
+    }
+    const size = new ResizeObserver(draw)
+    size.observe(cv)
+    const theme = new MutationObserver(draw)
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => {
+      size.disconnect()
+      theme.disconnect()
+    }
+  }, [])
+  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full [image-rendering:pixelated] lg:h-18" />
+}
+
+const ART = 'url(/val/splash-ascent.webp)'
+const FADE = 'linear-gradient(90deg, transparent 10%, black 70%)'
+
+export function PageHead({ games, scope, children, filters, abilities, required, labels, title, art = true }: { games?: number; scope?: ScopeOut; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string; art?: boolean }) {
   const { search, f, team, window } = useScouting()
+  const { teams } = useTeamDialog()
   const path = useLocation({ select: (l) => l.pathname })
   const tab = TABS.find((t) => t.to === path)
   const scouted = !!search.team
   const name = team?.name ?? search.team
+  const used = scope?.window ?? window
+  const count = games ?? scope?.maps
+  const against = scope?.opponent ? (teams.find((t) => t.slug === scope.opponent)?.name ?? scope.opponent) : undefined
   const kpis = team ? [...(team.series.hidden || team.series.n === 0 ? [] : [{ label: 'Series won', x: team.series.x, n: team.series.n }]), { label: 'Maps won', x: team.wins, n: team.games }] : []
   return (
     <>
@@ -299,8 +302,7 @@ export function PageHead({ games, children, filters, abilities, required, labels
           <h1 className="text-[35px] leading-[0.95] font-bold break-words lg:text-[56px]">{title ?? tab?.label}</h1>
           {scouted && (
             <p className="mt-2.5 text-muted-foreground">
-              {name} · {windowLabel(window, f)}
-              {games !== undefined && ` · ${games} games`}
+              {[title ? undefined : name, windowLabel(used, f), count === undefined ? undefined : `${count} maps`, against ? `against ${against}` : undefined, scope?.map ? mapTitle(scope.map) : undefined].filter(Boolean).join(', ')}
             </p>
           )}
         </div>
@@ -324,13 +326,20 @@ export function PageHead({ games, children, filters, abilities, required, labels
         )}
       </div>
     </div>
-    {filters && <PageFilters keys={filters} abilities={abilities} required={required} labels={labels} games={games} />}
+    {filters && <PageFilters keys={filters} abilities={abilities} required={required} labels={labels} games={games} scope={scope} />}
     </>
   )
 }
 
-export function Status({ pending, status, code }: { pending: boolean; status?: number; code?: string }) {
+/** The `scope` echo of a successful team answer, for the page head and the filter bar. */
+export const scopeOf = (res?: { status: number; data: unknown }) => (res?.status === 200 ? (res.data as { scope?: ScopeOut }).scope : undefined)
+
+/** Loading and error in one place, from the API's ErrorOut codes and params; `res` is the query's data (status and body). */
+export function Status({ pending, res }: { pending: boolean; res?: { status: number; data: unknown } }) {
   if (pending) return <div className="mt-10 h-24 animate-pulse rounded-lg bg-accent-tint" aria-label="Loading" />
-  if (status && status !== 200) return <ErrorNotice code={code} />
+  if (res && res.status !== 200) {
+    const e = res.data as { code?: string; params?: Record<string, string | number> }
+    return <ErrorNotice code={e.code} params={e.params} />
+  }
   return null
 }

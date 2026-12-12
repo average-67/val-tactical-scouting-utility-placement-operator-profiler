@@ -24,6 +24,7 @@ from val_scout.dao.app import AppDao
 from val_scout.dao.app_schema import ANSWER_KEY
 from val_scout.dao.build_store import grid_ids
 from val_scout.export import keep
+from val_scout.export.answers import map_relations, one_map_left
 from val_scout.export.remainder import (
     SLICED,
     WINDOWED,
@@ -370,8 +371,7 @@ def _answers(found: list[RowMapping], known: Known) -> Iterator[Finding]:
         at = "answers" if leaks else "/".join(r[k] for k in ANSWER_KEY)
         yield from payload("answers", at, r["payload"], known)
         if r["feature"] == Feature.filters:
-            if "values" in r["payload"]:  # the opponents rows hold no menu
-                filters.setdefault(r["team"], {})[r["map"]] = r["payload"]
+            yield from _filters_row(r, at, known, filters)
             continue
         if r["feature"] == Feature.reference:  # league-wide, no team or window
             continue
@@ -393,6 +393,29 @@ def _answers(found: list[RowMapping], known: Known) -> Iterator[Finding]:
             yield Finding("answers", "filters", "difference")
     yield from _across_windows(windowed, known)
     yield from _across_maps(by_map)
+
+
+# a menu row is summed later; an opponents row holds no menu, only its map counts
+def _filters_row(
+    r: dict, at: str, known: Known, filters: dict[str, dict[str, object]]
+) -> Iterator[Finding]:
+    if "values" in r["payload"]:
+        filters.setdefault(r["team"], {})[r["map"]] = r["payload"]
+    elif known.kept and _opponent_maps_left(r, known.kept):
+        yield Finding("answers", at, "one_game_remainder")
+
+
+# the opponents' maps in a window must not leave one map of it, nor of each opponent's maps
+def _opponent_maps_left(r: dict, kept: Kept) -> bool:
+    def total(m: str) -> int:
+        return sum(
+            n
+            for (t, mm, w), n in kept.games.items()
+            if (t, w) == (r["team"], r["window"]) and (not m or mm == m)
+        )
+
+    entries = r["payload"].get("opponents", [])
+    return any(one_map_left(rel) for rel in map_relations(entries, total))
 
 
 # the all-maps answer against the answers on each map

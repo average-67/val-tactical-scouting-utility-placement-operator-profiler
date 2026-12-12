@@ -16,7 +16,7 @@ export const sumRate = (parts: Rate[], unit: Unit): Rate => {
 
 export type Line = { lead: string; rest: ReactNode }
 
-export function Verdict({ question, lines, empty, image, compact }: { question: string; lines: Line[]; empty: string; image?: ReactNode; compact?: boolean }) {
+export function Verdict({ lines, empty, image, compact }: { lines: Line[]; empty: string; image?: ReactNode; compact?: boolean }) {
   return (
     <section data-attn="verdict" className={cn('relative mt-[18px] overflow-hidden rounded-lg border border-border bg-card', compact ? 'px-5 py-4' : 'p-6')}>
       {image && !compact && (
@@ -28,14 +28,13 @@ export function Verdict({ question, lines, empty, image, compact }: { question: 
           {image}
         </div>
       )}
-      <p className="relative text-[13px] font-medium text-brand">{question}</p>
       {lines.length === 0 ? (
-        <p className="relative mt-3 text-section text-muted-foreground">{empty}</p>
+        <p className="relative max-w-[65ch] text-section text-muted-foreground">{empty}</p>
       ) : (
-        <ol className={cn('relative mt-3 space-y-3', compact ? cn('grid gap-x-8 space-y-0', lines.length > 2 ? 'md:grid-cols-3' : lines.length > 1 ? 'md:grid-cols-2' : '') : 'max-w-[62%] max-sm:max-w-none')}>
+        <ol className={cn('relative space-y-3', !compact && 'max-w-[62%] max-sm:max-w-none')}>
           {lines.slice(0, 3).map((l, i) => (
-            <li key={l.lead}>
-              <div className={cn('font-semibold', i === 0 ? (compact ? 'text-page' : 'text-[22px] leading-7 tracking-[-0.01em] sm:text-answer sm:leading-[38px]') : 'text-section')}>{l.lead}</div>
+            <li key={l.lead} className="max-w-[65ch]">
+              <div className={cn('font-semibold', i === 0 && (compact ? 'text-page' : 'text-[22px] leading-7 tracking-[-0.01em] sm:text-answer sm:leading-[38px]'))}>{l.lead}</div>
               <div className="mt-0.5 text-muted-foreground">{l.rest}</div>
             </li>
           ))}
@@ -155,21 +154,14 @@ export function BarList({ items, hl, onHover, onPick, refName = 'league' }: { it
         const live = !r.hidden && r.n > 0
         const w = live ? (100 * r.x) / r.n : 0
         const tick = typeof it.ref === 'number' ? it.ref : it.ref && !it.ref.hidden && it.ref.n > 0 ? (100 * it.ref.x) / it.ref.n : undefined
-        const tip = `${it.hint ?? ''}${live ? `${percent(r)}% · ${r.x}/${r.n} ${r.unit}${r.thin ? ' · few games' : ''}` : 'not enough games to show'}${
-          tick !== undefined ? ` · ${refName} ${Math.round(tick)}%` : ''
+        const tip = `${it.hint ?? ''}${live ? `${percent(r)}%, ${r.x}/${r.n} ${r.unit}${r.thin ? ', few games' : ''}` : 'not enough games to show'}${
+          tick !== undefined ? `, ${refName} ${Math.round(tick)}%` : ''
         }`
-        return (
-          <li
-            key={it.key}
-            onMouseEnter={() => onHover?.(it.key)}
-            onMouseLeave={() => onHover?.(undefined)}
-            onClick={onPick && (() => onPick(it.key))}
-            onKeyDown={onPick && ((e) => (e.key === 'Enter' || e.key === ' ') && onPick(it.key))}
-            tabIndex={onPick ? 0 : undefined}
-            className={cn(onPick && 'cursor-pointer focus-visible:outline-2 focus-visible:outline-ring', 'grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]', hl === it.key && 'bg-accent-tint')}
-            title={tip}
-          >
+        const row = cn('grid w-full grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]', hl === it.key && 'bg-accent-tint')
+        const inner = (
+          <>
             <span className="flex min-w-0 items-center gap-2">
+              {onPick && <span className="sr-only">Filter by </span>}
               {it.icon}
               <span className="truncate">{it.label}</span>
             </span>
@@ -186,6 +178,17 @@ export function BarList({ items, hl, onHover, onPick, refName = 'league' }: { it
               {tick !== undefined && <span aria-hidden className="absolute -inset-y-1 w-0.5 bg-foreground" style={{ left: `${tick}%` }} />}
             </span>
             <RateText rate={r} compact className="text-right" />
+          </>
+        )
+        return (
+          <li key={it.key} onMouseEnter={() => onHover?.(it.key)} onMouseLeave={() => onHover?.(undefined)} title={tip} className={onPick ? undefined : row}>
+            {onPick ? (
+              <button type="button" aria-pressed={hl === it.key} onClick={() => onPick(it.key)} className={cn(row, 'cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring')}>
+                {inner}
+              </button>
+            ) : (
+              inner
+            )}
           </li>
         )
       })}

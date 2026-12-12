@@ -16,6 +16,11 @@ class ErrorCode(StrEnum):
     unauthorized = "unauthorized"
 
 
+# why a 422 `invalid_opponent` names a `reason` param
+class OpponentReason(StrEnum):
+    last_window = "last_window"
+
+
 class Unit(StrEnum):
     rounds = "rounds"
     maps = "maps"
@@ -99,7 +104,7 @@ def weapon_feature(base: Feature, weapon: Weapon) -> Feature:
 OPERATOR_FEATURES = frozenset(weapon_feature(Feature.operator, w) for w in Weapon)
 TIMING_FEATURES = frozenset(weapon_feature(Feature.operator_timing, w) for w in Weapon)
 # the answers that take an `opponent` as a slice of their window (the others are pair answers)
-OPPONENT_FEATURES = OPERATOR_FEATURES | TIMING_FEATURES | {Feature.maps_utility}
+OPPONENT_FEATURES = OPERATOR_FEATURES | TIMING_FEATURES | {Feature.maps_utility, Feature.spots}
 
 
 class HabitKey(StrEnum):

@@ -1,7 +1,8 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from 'lucide-react'
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
+import { Select } from './filter-panel'
 import { TeamTag } from './team-tag'
 
 /** One team to choose: `tag` its short name, `sub` its sample (games or maps, record), `tags` plain text facts (league, latest event); `off` is the reason it cannot be chosen now (shown, never hidden). */
@@ -31,16 +32,10 @@ export function TeamGrid({ teams, current, onPick, autoFocus }: { teams: TeamOpt
           <input autoFocus={autoFocus} value={q} onChange={(e) => (setQ(e.target.value), setPage(0))} placeholder="Search teams" aria-label="Search teams" className="w-full min-w-0 bg-transparent outline-none" />
         </label>
         {groups.length > 2 && (
-          <label className="flex shrink-0 items-center gap-2 text-label text-muted-foreground max-sm:w-full">
+          <div className="flex shrink-0 items-center gap-2 text-label text-muted-foreground max-sm:w-full">
             League
-            <select value={group} onChange={(e) => (setGroup(e.target.value), setPage(0))} className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1.5 text-body text-foreground">
-              {groups.map((g) => (
-                <option key={g} value={g}>
-                  {g === 'All' ? 'All leagues' : g}
-                </option>
-              ))}
-            </select>
-          </label>
+            <Select label="League" value={group === 'All' ? '' : group} any="All leagues" options={groups.filter((g) => g !== 'All').map((g) => ({ value: g, label: g }))} onChange={(v) => (setGroup(v || 'All'), setPage(0))} />
+          </div>
         )}
       </div>
       <div className="mt-4 grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 md:grid-cols-3">
@@ -72,7 +67,7 @@ export function TeamGrid({ teams, current, onPick, autoFocus }: { teams: TeamOpt
           )
         })}
       </div>
-      {shown.length === 0 && <p className="mt-3 text-muted-foreground">No team matches “{q}”.</p>}
+      {shown.length === 0 && teams.length > 0 && <p className="mt-3 text-muted-foreground">No team matches “{q}”.</p>}
       {pages > 1 && (
         <nav aria-label="Team pages" className="mt-3 flex items-center justify-end gap-2 text-label text-muted-foreground">
           <span aria-live="polite">
@@ -171,8 +166,37 @@ export function TeamDialogProvider({ teams, children }: { teams: TeamOption[]; c
   )
 }
 
+/** One team of a pair, chosen in the team dialog: a labelled button; `reason` is the visible text of why it cannot change now. */
+export function TeamField({ label, value, onPick, exclude, disabled, reason }: { label: string; value: string; onPick: (slug: string) => void; exclude?: string; disabled?: boolean; reason?: string }) {
+  const { teams, ask } = useTeamDialog()
+  const now = teams.find((t) => t.slug === value)
+  const id = useId()
+  return (
+    <div className="flex items-center gap-2 text-label text-muted-foreground">
+      <span id={`${id}-l`}>{label}</span>
+      <button
+        id={`${id}-b`}
+        type="button"
+        aria-disabled={disabled}
+        aria-describedby={disabled ? reason : undefined}
+        aria-labelledby={`${id}-l ${id}-b`}
+        onClick={() => !disabled && ask({ title: `Choose ${label.toLowerCase()}`, current: value, exclude, onPick })}
+        className={cn('flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 text-foreground focus-visible:outline-2 focus-visible:outline-ring', disabled && 'cursor-not-allowed opacity-60')}
+      >
+        {/* tag and name stay in the accessible name, so it holds the visible text */}
+        <TeamTag tag={now?.tag ?? value} />
+        <span>{now?.name ?? value}</span>
+        <ChevronsUpDown aria-hidden className="size-3.5 text-faint" />
+      </button>
+    </div>
+  )
+}
+
+/** A reason a team cannot be the opponent now (no games in the window), or undefined: greys it in the dialog and the grid, with the reason shown. */
+export type OffReason = (slug: string) => string | undefined
+
 /** The "against" team of pages that compare two teams, in the URL as `opponent`: a button that opens the team dialog. */
-export function OpponentField({ label = 'Against', title = 'Who do you play next?', required }: { label?: string; title?: string; required?: boolean }) {
+export function OpponentField({ label = 'Against', title = 'Who do you play next?', required, off }: { label?: string; title?: string; required?: boolean; off?: OffReason }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const { teams, ask } = useTeamDialog()
@@ -183,7 +207,7 @@ export function OpponentField({ label = 'Against', title = 'Who do you play next
       <span>{label}</span>
       <button
         type="button"
-        onClick={() => ask({ title, current: search.opponent, exclude: search.team, onPick: set })}
+        onClick={() => ask({ title, current: search.opponent, exclude: search.team, off, onPick: set })}
         className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 text-foreground"
       >
         {now ? <TeamTag tag={now.tag} name={now.name} /> : <span className="text-muted-foreground">Pick a team</span>}
@@ -198,8 +222,8 @@ export function OpponentField({ label = 'Against', title = 'Who do you play next
   )
 }
 
-/** A page that needs an opponent and has none: what it is, one button that opens the team dialog, and teams from the scouted team's league to start from. */
-export function NeedOpponent({ what, title = 'Who do you play next?' }: { what: string; title?: string }) {
+/** A page that needs an opponent and has none: what it is, the teams as a wide grid to pick from (greyed with `off`), and the same choice in the team dialog. */
+export function NeedOpponent({ what, title = 'Who do you play next?', off }: { what: string; title?: string; off?: OffReason }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const { teams, ask } = useTeamDialog()
@@ -213,30 +237,26 @@ export function NeedOpponent({ what, title = 'Who do you play next?' }: { what: 
     }
   }
   const mine = teams.find((t) => t.slug === search.team)
-  const near = teams.filter((t) => t.slug !== search.team && mine && t.group === mine.group).slice(0, 4)
+  // the scouted team's league first: the likeliest opponents
+  const shown = teams.filter((t) => t.slug !== search.team).map((t) => ({ ...t, off: off?.(t.slug) })).sort((a, b) => Number(b.group === mine?.group) - Number(a.group === mine?.group))
   return (
-    <section aria-label="Pick the opponent" className="mt-10 max-w-xl rounded-lg border border-border bg-card p-5 shadow-1">
-      <h2 className="text-section font-semibold">No opponent picked yet</h2>
-      <p className="mt-1 text-muted-foreground">{what}</p>
-      <button
-        type="button"
-        onClick={() => ask({ title, current: search.opponent, exclude: search.team, onPick: set })}
-        className="mt-4 rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        {title}
-      </button>
-      {near.length > 0 && (
-        <div className="mt-4">
-          <div className="text-label text-faint">Teams in {mine?.group}</div>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {near.map((t) => (
-              <button key={t.slug} type="button" onClick={() => set(t.slug)} className="rounded-md border border-border px-2.5 py-1 text-label hover:border-input">
-                {t.name}
-              </button>
-            ))}
-          </div>
+    <section aria-label="Pick the opponent" className="mt-8 rounded-lg border border-border bg-card p-5 shadow-1">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="max-w-[65ch]">
+          <h2 className="text-section font-semibold">No opponent picked yet</h2>
+          <p className="mt-1 text-muted-foreground">{what}</p>
         </div>
-      )}
+        <button
+          type="button"
+          onClick={() => ask({ title, current: search.opponent, exclude: search.team, off, onPick: set })}
+          className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {title}
+        </button>
+      </div>
+      <div className="mt-5">
+        <TeamGrid teams={shown} onPick={set} />
+      </div>
     </section>
   )
 }

@@ -76,17 +76,22 @@ test('map: hover shows a tooltip with a sample inside the map, click pins it', a
   await expect(tip.filter({ hasText: SAMPLE })).toBeVisible()
 })
 
-test('map: zoom in and reset change the zoom readout', async ({ page }) => {
+test('map: area buttons zoom to a named area and "Whole map" resets', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `${APP.mapPage}?${base}`)
-  const bar = page.getByRole('toolbar', { name: 'Map zoom' }).first()
+  const bar = page.getByRole('group', { name: 'Show an area' }).first()
   await bar.scrollIntoViewIfNeeded()
-  const readout = bar.locator('button').nth(1)
-  const before = await readout.textContent()
-  await bar.getByRole('button', { name: 'Zoom in' }).click()
-  await expect(readout).not.toHaveText(before!)
-  await bar.getByRole('button', { name: 'Reset zoom' }).click()
-  await expect(readout).toHaveText(before!)
+  const whole = bar.getByRole('button', { name: 'Whole map' })
+  await expect(whole).toHaveAttribute('aria-pressed', 'true')
+  expect(await bar.getByRole('button').count()).toBeGreaterThan(2)
+  const layer = page.locator('[role=group][aria-label*="Zoom with the buttons"]').first().locator('> div').first()
+  const area = bar.getByRole('button').nth(1)
+  await area.click()
+  await expect(area).toHaveAttribute('aria-pressed', 'true')
+  await expect(layer).toHaveAttribute('style', /--s: 2;/)
+  await whole.click()
+  await expect(whole).toHaveAttribute('aria-pressed', 'true')
+  await expect(layer).toHaveAttribute('style', /--s: 1;/)
 })
 
 test('report editor: hide a section and edit a sentence, the draft survives a reload, print has no editor', async ({ page }) => {
@@ -148,9 +153,9 @@ test('the footer carries Riot notice, the licence line and the data cut', async 
   const footer = page.locator('footer')
   await expect(footer).toContainText(`${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`)
   await expect(footer).toContainText('licensed for this hackathon only; aggregated results only')
-  await expect(footer).toContainText('By average-67 · not affiliated with Cloud9, JetBrains or GRID')
-  await expect(footer).toContainText(/data up to .+ · [\d,]+ (games|maps), [\d,]+ teams/)
-  await expect(footer).not.toContainText(/data up to [^·]* - /)
+  await expect(footer).toContainText('By average-67. Not affiliated with Cloud9, JetBrains or GRID.')
+  await expect(footer).toContainText(/Data up to .+: [\d,]+ (games|maps), [\d,]+ teams/)
+  await expect(footer).not.toContainText(/Data up to [^:]* - /)
 })
 
 test('an unknown address shows the 404 page with links to Start and the headline tools', async ({ page }) => {

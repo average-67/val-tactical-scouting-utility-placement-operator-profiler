@@ -26,6 +26,7 @@ def test_veto_counts_the_vetoed_series_with_a_kept_map(league: Connection) -> No
         "after",
         "usual",
         "thin",
+        "scope",
     }  # no single series' veto order
     assert out.after == []  # no map was out in 4 series
     # bind was the first ban in both series: one entry; no pick repeats, so no pick entry

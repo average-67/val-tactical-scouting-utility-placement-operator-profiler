@@ -3,12 +3,14 @@ import { create } from 'zustand'
 /** Same file in both apps: what a coach changed in the match report, kept in this browser. Nothing here touches the data. */
 
 export type Group = 'cover' | 'later'
-/** A row of a planning board: champions or agents (`entity`), or maps, up to `max`. */
-export type BoardRow = { id: string; label: string; kind: 'entity' | 'map'; max: number; items: string[] }
-/** A coach's own block: a note, a list, a map, a checklist (`items` with `checked`) or a planning board (`rows`). */
-export type OwnBlock = { kind: 'note' | 'list' | 'map' | 'check' | 'board'; title: string; text: string; items: string[]; map: string; checked?: string[]; rows?: BoardRow[] }
-/** The shape of a report: saved in templates. */
-export type Layout = { cover: string[]; later: string[]; hidden: string[]; off: Record<string, string[]>; own: Record<string, OwnBlock> }
+/** A row of a planning board: champions or agents (`entity`), or maps, up to `max`; `badges` keeps the x/n of a name copied from a data tile. */
+export type BoardRow = { id: string; label: string; kind: 'entity' | 'map'; max: number; items: string[]; badges?: Record<string, string> }
+/** An icon placed on a map block, at `x` and `y` from 0 to 1 across the image. */
+export type Pin = { name: string; x: number; y: number }
+/** A coach's own block: a note, a list, a map (with `pins`), a checklist (`items` with `checked`) or a planning board (`rows`). */
+export type OwnBlock = { kind: 'note' | 'list' | 'map' | 'check' | 'board'; title: string; text: string; items: string[]; map: string; checked?: string[]; rows?: BoardRow[]; pins?: Pin[] }
+/** The shape of a report: saved in templates. `order` holds the coach's tile order per section; absent means the data order. */
+export type Layout = { cover: string[]; later: string[]; hidden: string[]; off: Record<string, string[]>; own: Record<string, OwnBlock>; order?: Record<string, string[]> }
 /** A layout plus the edited sentences, which belong to one report only. */
 export type Draft = Layout & { text: Record<string, string> }
 export type Template = { name: string; layout: Layout }
@@ -87,6 +89,43 @@ export function moveAcross(lists: { cover: string[]; later: string[] }, id: stri
   return next === lists[g] ? lists : { ...lists, [g]: next }
 }
 
+/** Drag a section onto another's place. Data sections stay in their group; own blocks may cross, landing at the near end of the other group. */
+export function dropSection(lists: { cover: string[]; later: string[] }, id: string, target: string, own: boolean) {
+  const from: Group = lists.cover.includes(id) ? 'cover' : 'later'
+  const to: Group = lists.cover.includes(target) ? 'cover' : 'later'
+  if (from === to) {
+    const next = moveOnto(lists[from], id, target)
+    return next === lists[from] ? lists : { ...lists, [from]: next }
+  }
+  if (!own || !lists[to].includes(target)) return lists
+  const dest = lists[to].filter((x) => x !== id)
+  dest.splice(dest.indexOf(target) + (to === 'cover' ? 1 : 0), 0, id)
+  return { ...lists, [from]: lists[from].filter((x) => x !== id), [to]: dest } as { cover: string[]; later: string[] }
+}
+
+/** The keys of one list in the coach's order: stored keys first, new ones after in data order. */
+export const ordered = (keys: string[], stored: string[] = []) => reconcile(stored, keys, {})
+
+/** Move `id` onto `target` inside one list; the section's stored order keeps the keys of its other lists. */
+export function reorderIn(stored: string[] = [], keys: string[], id: string, target: string) {
+  return [...stored.filter((k) => !keys.includes(k)), ...moveOnto(ordered(keys, stored), id, target)]
+}
+
+export const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0.5))
+
+/** Place a new pin, or move pin `index`, kept inside the image. */
+export function placePin(pins: Pin[] = [], name: string, x: number, y: number, index?: number) {
+  const pin = { name, x: clamp01(x), y: clamp01(y) }
+  return index === undefined ? [...pins, pin] : pins.map((p, i) => (i === index ? pin : p))
+}
+
+const badge = (badges: Record<string, string> | undefined, name: string, value?: string) => {
+  const next = { ...badges }
+  if (value) next[name] = value
+  else delete next[name]
+  return next
+}
+
 export type Place = { row: string; index: number }
 
 /** Move a token: within its row, or to a row of the same kind that is not full and does not hold it yet. */
@@ -101,13 +140,19 @@ export function moveToken(rows: BoardRow[], from: Place, to: Place) {
     if (r.id === b.id) next = [...next.slice(0, to.index), name, ...next.slice(to.index)]
     return next
   }
-  return rows.map((r) => (r === a || r === b ? { ...r, items: items(r) } : r))
+  // the x/n badge travels with the name
+  const carry = (r: BoardRow) => (a === b || !a.badges?.[name] ? {} : { badges: badge(r.badges, name, r === b ? a.badges[name] : undefined) })
+  return rows.map((r) => (r === a || r === b ? { ...r, items: items(r), ...carry(r) } : r))
 }
 
-export function addToken(rows: BoardRow[], row: string, name: string) {
+/** Add a name at `index` (the end by default), with the x/n `badge` of the tile it was copied from. */
+export function addToken(rows: BoardRow[], row: string, name: string, index?: number, value?: string) {
   const r = rows.find((x) => x.id === row)
   if (!r || r.items.includes(name) || r.items.length >= r.max) return rows
-  return rows.map((x) => (x === r ? { ...x, items: [...x.items, name] } : x))
+  const items = [...r.items]
+  items.splice(index ?? items.length, 0, name)
+  return rows.map((x) => (x === r ? { ...x, items, ...((value || x.badges?.[name]) && { badges: badge(x.badges, name, value) }) } : x))
 }
 
-export const removeToken = (rows: BoardRow[], row: string, index: number) => rows.map((r) => (r.id === row ? { ...r, items: r.items.filter((_, i) => i !== index) } : r))
+export const removeToken = (rows: BoardRow[], row: string, index: number) =>
+  rows.map((r) => (r.id === row ? { ...r, items: r.items.filter((_, i) => i !== index), ...(r.badges?.[r.items[index]] && { badges: badge(r.badges, r.items[index]) }) } : r))

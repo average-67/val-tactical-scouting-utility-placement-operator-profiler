@@ -1,12 +1,12 @@
 import { PlayerFlag } from '@/components/scout/player-flag'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { usePlayers } from '@/api/generated'
 import type { Rate, PlayersOut } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { BarList, Block, Grid2, KpiStrip, RoleGlyph, RoleIcon, sumRate, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
-import { PageHead, Status } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { HeatCell, HeatLegend, Kpi } from '@/components/scout/viz'
 import { csv } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
@@ -16,6 +16,14 @@ import type { Role } from '@/lib/val-assets'
 export const Route = createFileRoute('/players')({ component: Players })
 
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
+const pick = 'cursor-pointer rounded-sm text-left hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-ring'
+
+/** Adds a value to a comma list in the URL, or takes it out when it is there. */
+const toggle = (list: string | undefined, v: string) => {
+  const now = csv(list)
+  const next = now.includes(v) ? now.filter((x) => x !== v) : [...now, v]
+  return next.join(',') || undefined
+}
 
 function Players() {
   const { team, window, map, player: playerParam, agent: agentParam } = Route.useSearch()
@@ -24,17 +32,19 @@ function Players() {
   const raw = q.data?.status === 200 ? q.data.data : undefined
   // Player and agent filters narrow the rows already loaded; the API has no parameter for them.
   const norm = (a: string) => a.toLowerCase().replace(/[^a-z]/g, '')
-  const p = raw && { players: raw.players.filter((pl) => !player.length || player.includes(pl.name)).map((pl) => ({ ...pl, agents: pl.agents.filter((a) => !agent.length || agent.some((x) => norm(a.agent) === norm(x))) })) }
+  const p = raw && { ...raw, players: raw.players.filter((pl) => !player.length || player.includes(pl.name)).map((pl) => ({ ...pl, agents: pl.agents.filter((a) => !agent.length || agent.some((x) => norm(a.agent) === norm(x))) })) }
   return (
     <>
-      <PageHead art={false} games={raw?.players[0]?.maps.n} filters={['map', 'player', 'agent']} />
-      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
+      <PageHead art={false} scope={scopeOf(q.data)} filters={['map', 'player', 'agent']} />
+      <Status pending={q.isPending} res={q.data} />
       {p && <Body p={p} />}
     </>
   )
 }
 
 function Body({ p }: { p: PlayersOut }) {
+  const navigate = useNavigate()
+  const by = (key: 'player' | 'agent', v: string) => navigate({ to: '.', search: (x) => ({ ...x, [key]: toggle(x[key], v) }) })
   const leans = p.players
     .flatMap((pl) => {
       const top = pl.agents[0]
@@ -71,7 +81,6 @@ function Body({ p }: { p: PlayersOut }) {
   return (
     <>
       <Verdict
-        question="Who plays which agent, and what can we plan around?"
         lines={lines}
         empty="No player takes one agent in half of their maps: the pools are spread out."
         image={lead && <AgentIcon name={lead} size={150} className="rounded-none bg-transparent" />}
@@ -130,15 +139,22 @@ function Body({ p }: { p: PlayersOut }) {
           <tbody>
             {rows.rows.map((pl) => (
               <tr key={pl.name} className="row-live border-b border-border align-top">
-                <td className="py-2 font-medium"><PlayerFlag handle={pl.name} />{pl.name}</td>
+                <td className="py-2 font-medium">
+                  <button type="button" aria-label={`Filter by ${pl.name}`} onClick={() => by('player', pl.name)} className={pick}>
+                    <PlayerFlag handle={pl.name} />
+                    {pl.name}
+                  </button>
+                </td>
                 <td className="py-2 text-right"><RateText rate={pl.maps} compact /><span className="xn"> maps</span></td>
                 <td className="py-2 pl-6">
                   <ul className="space-y-1.5">
                     {pl.agents.map((a) => (
                       <li key={a.agent} className="flex items-center gap-2.5">
-                        <AgentIcon name={title(a.agent)} size={22} />
-                        <RoleIcon agent={a.agent} size={14} />
-                        <span className="w-24 truncate">{title(a.agent)}</span>
+                        <button type="button" aria-label={`Filter by ${title(a.agent)}`} onClick={() => by('agent', a.agent)} className={`flex items-center gap-2.5 ${pick}`}>
+                          <AgentIcon name={title(a.agent)} size={22} />
+                          <RoleIcon agent={a.agent} size={14} />
+                          <span className="w-24 truncate">{title(a.agent)}</span>
+                        </button>
                         <RateText rate={a.maps} />
                       </li>
                     ))}

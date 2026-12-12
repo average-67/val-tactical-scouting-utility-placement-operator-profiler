@@ -179,7 +179,8 @@ def test_sheet_uses_only_answers(local: TestClient) -> None:
         OverviewOut.model_validate(local.get(f"{T}/overview", params={"window": "cup"}).json()),
         MatchupOut.model_validate(local.get(f"{T}/matchup", params=params).json()),
     )
-    assert sheet == composed.model_dump(mode="json")
+    scope = local.get(f"{T}/overview", params={"window": "cup"}).json()["scope"]
+    assert sheet == composed.model_dump(mode="json") | {"scope": scope}
     assert [m["map"] for m in sheet["maps"]] == ["lotus"]
 
 

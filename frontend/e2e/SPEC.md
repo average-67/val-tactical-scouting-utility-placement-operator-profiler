@@ -27,5 +27,5 @@ Hackathon brief, Category 1, one row per point. A point is "done" only when a te
 | Evidence: sample size, rounds, frequency | every page | done | evidence ...; plus pages.spec "puts a sample beside every percentage" |
 | Anti-strat suggestions for Cloud9 | no page | missing | fixme: Anti-strat suggestions |
 | Self-scouting: the same analysis on Cloud9's own matches | team picker, Cloud9 is the default team | done | self-scouting: the same pages open for Cloud9 itself |
-| Judge insight 1: opponent's Sentinel utility at a point on a map | Summary: "Where does their utility go?" | done | judge sentence 1 |
-| Judge insight 2: Operator holder forward 0-20 s vs 20-40 s | Summary: "How does the Operator player hold?" | done | judge sentence 2 |
+| Judge insight 1: opponent's Sentinel utility at a point on a map | Start: key call "goes down in" | done | judge sentence 1 |
+| Judge insight 2: Operator holder forward 0-20 s vs 20-40 s | Start: key call "holds forward" | done | judge sentence 2 |

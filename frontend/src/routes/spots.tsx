@@ -3,13 +3,14 @@ import { useState } from 'react'
 import { useSpots } from '@/api/generated'
 import type { Spot } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
-import { AbilityIcon, Block, KpiStrip, Note, Seg, SideDot, useTop, Verdict } from '@/components/scout/dash'
+import { AbilityIcon, Block, KpiStrip, Seg, SideDot, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { PageHead } from '@/components/scout/shell'
+import { EmptyState } from '@/components/scout/section'
+import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
 import { abilityTitle } from '@/lib/layer'
 import { csv, mapTitle } from '@/lib/format'
@@ -33,6 +34,14 @@ function Spots() {
   const [hover, setHover] = useState<string>()
   const [pin, setPin] = useState<string>()
   const d = q.data?.status === 200 ? q.data.data : undefined
+  const setAgent = (a: string) => navigate({ to: '.', search: (x) => ({ ...x, agent: agent.includes(a) ? undefined : a }) })
+  const active = [
+    sideParam && { label: `Remove Side: ${sideParam === 'attacker' ? 'Attack' : 'Defence'}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, side: undefined }) }) },
+    agent.length > 0 && { label: `Remove Agent: ${agent.map(title).join(', ')}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, agent: undefined }) }) },
+    player.length > 0 && { label: `Remove Player: ${player.join(', ')}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, player: undefined }) }) },
+    ability && { label: `Remove Ability: ${abilityTitle(ability)}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, ability: undefined }) }) },
+    theirs && { label: 'Show all spots', run: () => setTheirs(false) },
+  ].filter((x): x is { label: string; run: () => void } => !!x)
   const keep = (s: Spot) =>
     (side === 'both' || s.side === side) &&
     (!agent.length || agent.some((a) => s.agent.toLowerCase().replace(/[^a-z]/g, '') === a.toLowerCase().replace(/[^a-z]/g, ''))) &&
@@ -59,7 +68,7 @@ function Spots() {
       rate: s.rounds,
       badge: rank.get(id(s)),
       ring: s.habit === 'theirs',
-      tip: <div className="text-muted-foreground">League <RateText rate={s.league} compact /> · {s.players.join(', ')}</div>,
+      tip: <div className="text-muted-foreground">League <RateText rate={s.league} compact />, {s.players.join(', ')}</div>,
     }))
   const habits = (d?.spots ?? []).filter((s) => s.habit === 'theirs')
   const lines: Line[] = habits.slice(0, 3).map((s) => ({
@@ -71,16 +80,22 @@ function Spots() {
     <>
       <PageHead
         art={false}
+        scope={scopeOf(q.data)}
         filters={['map', 'side', 'agent', 'player', 'ability']}
         required={['map']}
-        abilities={[...new Set((d?.spots ?? []).map((s) => s.ability))].sort().map((a) => ({ value: a, label: abilityTitle(a) }))}
+        abilities={(d?.abilities ?? []).map((a) => ({ value: a.ability, label: abilityTitle(a.ability), note: `${a.rounds.x}/${a.rounds.n} rounds` })).sort((a, b) => a.label.localeCompare(b.label))}
       />
-      {q.data && q.data.status !== 200 && <p className="mt-10 text-muted-foreground">No repeated spots on this map in this window.</p>}
-      {d && map && (
+      <Status pending={false} res={q.data} />
+      {d && map && d.spots.length === 0 && (
+        <EmptyState
+          what={`No repeated spot on ${mapTitle(map)}`}
+          why="A spot needs the same cast within 3.5 m in 3 or more rounds, and none has that here. A wider window or another map may have enough."
+        />
+      )}
+      {d && map && d.spots.length > 0 && (
         <>
                     <Verdict
           compact
-            question={`Which spots do they repeat on ${mapTitle(map)}?`}
             lines={lines}
             empty="No spot is a clear habit: none is a setup in 4 or more maps, well above the league."
             image={habits[0] && <img src={`/val/portrait/${habits[0].agent.replace(/[^a-z]/g, '')}.webp`} alt="" className="h-full max-h-40 object-contain" />}
@@ -92,7 +107,7 @@ function Spots() {
                 label={`${title(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideName(s.side)}`}
                 rate={s.rounds}
                 league={s.league}
-                note={`rounds with this cast, ${s.habit === 'theirs' ? 'their habit' : 'repeated spot'}`}
+                note={`rounds with this cast, ${s.habit === 'theirs' ? 'their habit' : s.habit === 'standard' ? 'league standard' : 'repeated spot'}`}
               />
             ))}
           </KpiStrip>
@@ -117,7 +132,7 @@ function Spots() {
                 <Seg label="Habits" value={theirs ? 'y' : 'n'} options={[['n', 'All spots'], ['y', 'Their habits only']] as const} onChange={(v) => setTheirs(v === 'y')} />
               </div>
               {list.length === 0 ? (
-                <Note>No spots for this filter.</Note>
+                <EmptyState what="No spot for these filters" why={`${d.spots.length} spots on ${mapTitle(map)}, none matches every filter above.`} remove={active} />
               ) : (
                 <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Spots table">
                   <table className="w-full min-w-[520px] border-collapse">
@@ -136,10 +151,22 @@ function Spots() {
                           <td>
                             <span className="flex items-center gap-2">
                               <SideDot side={s.side} />
-                              <AgentIcon name={title(s.agent)} size={22} />
+                              <button
+                                type="button"
+                                aria-label={`Filter by ${title(s.agent)}`}
+                                aria-pressed={agent.includes(s.agent)}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setAgent(s.agent)
+                                }}
+                                className="grid min-h-6 min-w-6 shrink-0 cursor-pointer place-items-center rounded-md outline-offset-1 hover:ring-2 hover:ring-brand focus-visible:outline-2 focus-visible:outline-ring"
+                              >
+                                <AgentIcon name={title(s.agent)} size={22} />
+                              </button>
                               <AbilityIcon ability={s.ability} size={20} />
                               <span className="truncate">{abilityTitle(s.ability)}</span>
                               {s.habit === 'theirs' && <span className="shrink-0 whitespace-nowrap rounded-chip bg-accent-tint px-[7px] py-0.5 text-[11px] font-semibold text-accent-text">Their habit</span>}
+                              {s.habit === 'standard' && <span className="shrink-0 whitespace-nowrap text-caption text-faint">league standard</span>}
                               {s.early.x * 2 > s.early.n && <span className="shrink-0 text-caption text-faint">setup</span>}
                             </span>
                           </td>

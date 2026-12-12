@@ -1,11 +1,13 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useHabits } from '@/api/generated'
 import type { Habit, HabitKey, HabitsOut } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { BarList, Block, Grid2, KpiStrip, Note, RoleIcon, SideDot, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
-import { PageHead, Status } from '@/components/scout/shell'
+import { EmptyState } from '@/components/scout/section'
+import { PageHead, scopeOf, Status } from '@/components/scout/shell'
+import { mapTitle } from '@/lib/format'
 import { Kpi } from '@/components/scout/viz'
 import { LABEL, SHORT } from '@/lib/habits'
 import { solid } from '@/lib/rate'
@@ -43,11 +45,20 @@ function Habits() {
   const { team, window, map } = Route.useSearch()
   const q = useHabits(team, { window, map })
   const h = q.data?.status === 200 ? q.data.data : undefined
+  const navigate = useNavigate()
+  const empty = h && h.habits.every((x) => x.rate.n === 0 || x.rate.hidden)
   return (
     <>
-      <PageHead art={false} filters={['map']} />
-      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
-      {h && <Body h={h} />}
+      <PageHead art={false} scope={scopeOf(q.data)} filters={['map']} />
+      <Status pending={q.isPending} res={q.data} />
+      {empty && (
+        <EmptyState
+          what={`No habit to show${map ? ` on ${mapTitle(map)}` : ''}`}
+          why="Every habit here has no rounds, or too few to publish."
+          remove={map ? [{ label: `Remove Map: ${mapTitle(map)}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, map: undefined }) }) }] : undefined}
+        />
+      )}
+      {h && !empty && <Body h={h} />}
     </>
   )
 }
@@ -71,9 +82,8 @@ function Body({ h }: { h: HabitsOut }) {
   return (
     <>
       <Verdict
-        question="How do they play differently from the league?"
         lines={lines}
-        empty="Nothing stands out from the league in this window: no habit is clearly apart, seen in 3 or more maps and carried to later games."
+        empty="No habit stands out from the league in this window: none is seen in 3 or more maps and carried to later games."
         image={lead && <AgentIcon name={lead} size={150} className="rounded-none bg-transparent" />}
       />
       <KpiStrip>
@@ -84,7 +94,7 @@ function Body({ h }: { h: HabitsOut }) {
       <Grid2>
         <Block title="Where do they differ from the league?" sub="Each habit as a share of its rounds; the tick marks the league (every other team, same window and map)">
           <BarList
-            items={rows.map((x) => ({ key: `${x.key}${x.side}`, label: SHORT[x.key], icon: x.side ? <SideDot side={x.side} /> : undefined, rate: x.rate, ref: x.league, hint: `${HELP[x.key]} · ` }))}
+            items={rows.map((x) => ({ key: `${x.key}${x.side}`, label: SHORT[x.key], icon: x.side ? <SideDot side={x.side} /> : undefined, rate: x.rate, ref: x.league, hint: `${HELP[x.key]}. ` }))}
           />
         </Block>
         <div className="space-y-6">

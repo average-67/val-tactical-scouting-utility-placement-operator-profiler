@@ -2,6 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
+from val_scout.schemas.common import Scoped
 
 
 class AgentRate(Out):
@@ -19,7 +20,7 @@ class Player(Out):
     agents: list[AgentRate] = Field(description="Most maps first (ties by name).")
 
 
-class PlayersOut(Out):
+class PlayersOut(Scoped):
     """The team's players in the window: those with 2+ maps on one map of one event."""
 
     players: list[Player] = Field(description="Up to 7, most maps first (ties by name).")

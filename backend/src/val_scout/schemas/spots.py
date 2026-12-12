@@ -2,6 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
+from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import Side, SpotHabit
 from val_scout.schemas.maps import Frame
 
@@ -70,7 +71,7 @@ class AbilityRow(Out):
     top_player: str | None = Field(description="Handle who cast it most (ties by handle).")
 
 
-class SpotsOut(Out):
+class SpotsOut(Scoped):
     """The team's repeated utility spots and its ability table on one map in the window."""
 
     grid: int = Field(description="Cells per side of the frame `Spot.cell` points into.")

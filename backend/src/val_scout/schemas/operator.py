@@ -2,7 +2,8 @@ from pydantic import Field
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
-from val_scout.schemas.enums import BuyKind
+from val_scout.schemas.common import Scoped
+from val_scout.schemas.enums import BuyKind, Weapon
 
 
 class BySide(Out):
@@ -29,7 +30,17 @@ class AgentHold(Out):
     )
 
 
-class OperatorOut(Out):
+class WeaponHeld(Out):
+    """How often the team held one weapon, both sides together, under the same filters."""
+
+    weapon: Weapon = Field(description="The weapon, as `weapon` takes it.")
+    held: Rate = Field(
+        description="x = rounds a player held it at the end of the buy phase; n = the team's "
+        "rounds. Hidden when either side is hidden: never a count over one side alone."
+    )
+
+
+class OperatorOut(Scoped):
     """The team's Operator in the window: how often, on which buys, who holds it, and duels."""
 
     hold: BySide = Field(
@@ -69,4 +80,9 @@ class OperatorOut(Out):
         default=[],
         description="Who holds it, by agent: most rounds first (ties by agent). With a map: on "
         "that map alone.",
+    )
+    weapons: list[WeaponHeld] = Field(
+        default=[],
+        description="Every weapon's held rounds under the same window, map and opponent, in "
+        "`Weapon` order: grey a weapon switch from one answer.",
     )

@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.core.last import last_count
-from val_scout.schemas.enums import ErrorCode
+from val_scout.schemas.enums import ErrorCode, OpponentReason
 
 if TYPE_CHECKING:
     from val_scout.dao.catalog import Catalog
@@ -60,12 +60,17 @@ class RequestPolicy:
         chosen = self.catalog.canonical(
             team, window or self._default(team, keys, opponent, meta=meta)
         )
-        if opponent is not None and last_count(chosen) is not None:
-            raise NotFound(ErrorCode.window_not_found, window=chosen)
         if chosen not in keys:
             raise NotFound(ErrorCode.window_not_found, window=chosen)
         if self.catalog.games(team, chosen) == 0:
             raise NotFound(ErrorCode.no_games_in_window, team=team, window=chosen)
+        if opponent and last_count(chosen) is not None:
+            raise InvalidInput(
+                ErrorCode.invalid_opponent,
+                team=opponent,
+                window=chosen,
+                reason=OpponentReason.last_window,
+            )
         if opponent and not self.catalog.shares_window(team, opponent, chosen):
             raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
         return Filters(team, chosen, opponent, map_name)

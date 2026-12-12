@@ -11,7 +11,7 @@ import type { MapPoint } from '@/components/scout/map-view'
 import { useTeamNames } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { NeedOpponent } from '@/components/scout/team-picker'
-import { PageHead, Status, useTeamOption } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status, useTeamOption } from '@/components/scout/shell'
 import { TeamPair } from '@/components/scout/team-tag'
 import { Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
@@ -27,10 +27,10 @@ function Matchup() {
   const m = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead art={false} filters={['opponent']} required={['opponent']} labels={{ opponent: 'Our team' }} />
+      <PageHead art={false} scope={scopeOf(q.data)} filters={['opponent']} required={['opponent']} labels={{ opponent: 'Our team' }} />
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
-      {!opponent && <NeedOpponent title="Which team is yours?" what="Head to head puts their repeated spots next to your team's on one map, so you see where you meet." />}
-      {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? (q.data.data as { code: string }).code : undefined} />}
+      {!opponent && <NeedOpponent off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} title="Which team is yours?" what="Head to head puts their repeated spots next to your team's on one map, so you see where you meet." />}
+      {opponent && <Status pending={q.isPending} res={q.data} />}
       {m && <Body m={m} team={team} opponent={opponent!} />}
     </>
   )
@@ -121,7 +121,6 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
   return (
     <>
       <Verdict
-        question={`Where does ${them} differ from ${us}?`}
         lines={lines}
         empty="No clear difference in habits that also carries to later games."
         image={edge && <MapImage map={edge.map} width={400} height={88} className="h-full w-full rounded-none bg-transparent" />}
@@ -149,7 +148,9 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
           {m.team.operator?.main_holder && (
             <p className="mt-4 border-t border-border pt-3 text-muted-foreground">
               Operator: {them} {m.team.operator.main_holder}
-              {m.opponent.operator?.main_holder && `, ${us} ${m.opponent.operator.main_holder}`}.
+              {m.team.operator.hold && <>, held in <RateText rate={m.team.operator.hold} /></>}
+              {m.opponent.operator?.main_holder && <>; {us} {m.opponent.operator.main_holder}</>}
+              {m.opponent.operator?.main_holder && m.opponent.operator.hold && <>, held in <RateText rate={m.opponent.operator.hold} /></>}.
             </p>
           )}
         </Block>
@@ -191,7 +192,7 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
                     </span>
                   </td>
                   <td>
-                    <span className="flex items-center gap-2"><AbilityIcon ability={c.ability} />{abilityTitle(c.ability)} · <RateText rate={c.hit} /></span>
+                    <span className="flex items-center gap-2"><AbilityIcon ability={c.ability} />{abilityTitle(c.ability)}: <RateText rate={c.hit} /></span>
                   </td>
                   <td className="py-1.5">
                     <ul className="space-y-1">

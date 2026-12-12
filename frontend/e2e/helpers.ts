@@ -27,6 +27,14 @@ export function watch(page: Page) {
   return errors
 }
 
+/** Opens the full filter panel (a popover from the "Filters" button) and returns it. */
+export async function openFilters(page: Page) {
+  const panel = page.getByRole('dialog', { name: 'All filters' })
+  if (!(await panel.isVisible())) await page.getByRole('button', { name: /^Filters \(/ }).click()
+  await panel.waitFor()
+  return panel
+}
+
 export async function setTheme(page: Page, theme: string) {
   await page.addInitScript((t) => localStorage.setItem('theme', t), theme)
 }

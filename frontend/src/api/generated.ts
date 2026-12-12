@@ -39,6 +39,18 @@ import type {
   UseQueryResult
 } from '@tanstack/react-query';
 
+/**
+ * How many of one ability's casts the utility map draws.
+ */
+export interface AbilityCasts {
+  /** Ability name, as in `names.ability`. */
+  ability: string;
+  /** Of those, the casts in the layer's cells: a cell needs 8+ casts to show, so casts_total - casts_drawn are not drawn. */
+  casts_drawn: number;
+  /** The team's casts of it in the window on the map (against the opponent when set): /spots `abilities[].uses` under the same key. Null when /spots hides it (too few to publish) or has no row for it. */
+  casts_total: number | null;
+}
+
 export type Unit = typeof Unit[keyof typeof Unit];
 
 
@@ -307,6 +319,28 @@ export interface WindowEntry {
 }
 
 /**
+ * One map the team played against an opponent in the window.
+ */
+export interface OpponentMapEntry {
+  /** Map name: send it back as `map` with `opponent`. */
+  map: string;
+  /** The team's maps on it against the opponent: 2 or more; null when hidden (the window's other maps there would be one map). */
+  maps: number | null;
+}
+
+/**
+ * An opponent with a stored slice in the window, and the maps the team played against it.
+ */
+export interface OpponentEntry {
+  /** The maps against it, by name: /operator, /operator/timing, /maps/utility and /spots answer 200 on each with this `opponent`. */
+  by_map: OpponentMapEntry[];
+  /** The team's maps against it in the window (on `map`, when given): 2 or more; null when hidden (the maps left in the window would be one map). */
+  maps: number | null;
+  /** The opponent's slug: send it back as `opponent`. */
+  team: string;
+}
+
+/**
  * One patch the team played, with its maps.
  */
 export interface PatchEntry {
@@ -326,9 +360,11 @@ export interface PatchEntry {
 export interface Filters {
   /** the event windows with their maps */
   events?: WindowEntry[];
-  /** the meta window, e.g. "patches-12.07-12.09": the team's latest patches until 5 maps, every team's maps on those patches; the default window of players, veto, habits, matchup and sheet; none under 5 maps */
+  /** the meta window, e.g. "patches-12.07-12.09": the team's latest patches until 5 maps, every team's maps on those patches; the default window of every team route; none under 5 maps */
   meta?: WindowEntry | null;
-  /** slugs of the opponents that have a stored slice of the Operator, its timing and the utility map in the window asked (`window`, else the default one); grey out the others. No counts: the slice's own answer has them. */
+  /** The opponents of `opponents` with the team's maps against each, in the window asked (else the default one) and on `map` when given: every one listed answers 200 on /operator with that `opponent`, an opponent not listed answers 404 or 422. */
+  opponent_maps?: OpponentEntry[];
+  /** slugs of the opponents that have a stored slice of the Operator, its timing and the utility map in the window asked (`window`, else the default one); grey out the others. The same opponents as `opponent_maps`, as slugs. */
   opponents?: string[];
   /** the patches the team played with 2+ maps, oldest first */
   patches?: PatchEntry[];
@@ -434,11 +470,27 @@ export interface HabitNote {
 }
 
 /**
+ * What a team answer counted: its window, the team's maps in the cut and the cut itself.
+ */
+export interface ScopeOut {
+  /** The map the answer is cut to; null: all. */
+  map?: string | null;
+  /** The team's maps behind the answer: in the window, on `map` and against `opponent` when set. Print it as the header count; 0 when the cut stores no count. */
+  maps: number;
+  /** The opponent the answer is cut to; null: every opponent. */
+  opponent?: string | null;
+  /** The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season). */
+  window: string;
+}
+
+/**
  * The team's habits on one map, or on all maps, in the window.
  */
 export interface HabitsOut {
   /** pace, trade and operator on attack, then on defense; post_plant and spacing (attack); pistol; comp with a map. */
   habits: Habit[];
+  /** What this answer counted; the header and summary print it. */
+  scope: ScopeOut;
 }
 
 export type HealthStatus = typeof HealthStatus[keyof typeof HealthStatus];
@@ -579,8 +631,31 @@ export interface MatchupOut {
   habits: HabitDiff[];
   /** The opponent (usually our own team). */
   opponent: MatchupSide;
+  /** What this answer counted; the header and summary print it. */
+  scope: ScopeOut;
   /** The team scouted. */
   team: MatchupSide;
+}
+
+export type Weapon = typeof Weapon[keyof typeof Weapon];
+
+
+export const Weapon = {
+  operator: 'operator',
+  outlaw: 'outlaw',
+  marshal: 'marshal',
+  odin: 'odin',
+  judge: 'judge',
+} as const;
+
+/**
+ * How often the team held one weapon, both sides together, under the same filters.
+ */
+export interface WeaponHeld {
+  /** x = rounds a player held it at the end of the buy phase; n = the team's rounds. Hidden when either side is hidden: never a count over one side alone. */
+  held: Rate;
+  /** The weapon, as `weapon` takes it. */
+  weapon: Weapon;
 }
 
 /**
@@ -607,6 +682,10 @@ export interface OperatorOut {
   pickups: Rate;
   /** x = those pickup rounds where every such kill has the killer's position and a round clock; n = pickup rounds. The kill is the first sign of the pickup, so the time and spot are an upper bound and the kill's, not the pickup's. */
   pickups_precise: Rate;
+  /** What this answer counted; the header and summary print it. */
+  scope: ScopeOut;
+  /** Every weapon's held rounds under the same window, map and opponent, in `Weapon` order: grey a weapon switch from one answer. */
+  weapons?: WeaponHeld[];
   /** x = rounds won; n = rounds with an Operator held. */
   won_with: Rate;
   /** x = rounds won; n = rounds without one. */
@@ -642,6 +721,8 @@ export interface TimingWindow {
 export interface OperatorTimingOut {
   /** Holder positions (one a second per holder, first 100 s): columns "cell", "side" (index into names.side), "count"; cells with 8+ positions only. */
   layer: MapLayer;
+  /** What this answer counted; the header and summary print it. */
+  scope: ScopeOut;
   /** 0-20, 20-40, 40-60 and 60-100 s, in order. */
   windows: TimingWindow[];
 }
@@ -692,6 +773,8 @@ export interface OverviewOut {
   record: Rate | null;
   /** Rounds analysed in the window. */
   rounds: number;
+  /** What this answer counted; the header and summary print it. */
+  scope: ScopeOut;
 }
 
 /**
@@ -712,6 +795,8 @@ export interface Player {
 export interface PlayersOut {
   /** Up to 7, most maps first (ties by name). */
   players: Player[];
+  /** What this answer counted; the header and summary print it. */
+  scope: ScopeOut;
 }
 
 /**
@@ -827,6 +912,8 @@ export interface SheetMap {
 export interface SheetOut {
   /** The predicted pool: the team's maps in the window, most played first, without a map it bans in most of its vetoed series. */
   maps: SheetMap[];
+  /** What this answer counted; the header and summary print it. */
+  scope: ScopeOut;
 }
 
 /**
@@ -839,6 +926,8 @@ export interface SpotsOut {
   frame: Frame;
   /** Cells per side of the frame `Spot.cell` points into. */
   grid: number;
+  /** What this answer counted; the header and summary print it. */
+  scope: ScopeOut;
   /** Per side, the 8 most-used spots of each utility class; most rounds first (ties by cell and ability). Only spots used in 2+ maps. */
   spots: Spot[];
 }
@@ -865,6 +954,8 @@ export interface Suggestion {
  * Counter suggestions for a team in a window, composed from its stored answers.
  */
 export interface SuggestionsOut {
+  /** What this answer counted; the header and summary print it. */
+  scope: ScopeOut;
   /** Strongest share first (ties by rule, map, subject); empty when no habit clears its threshold and the floor. */
   suggestions: Suggestion[];
   /** The window the answers were read in. */
@@ -889,6 +980,35 @@ export interface TeamEntry {
   tag: string;
   /** maps won, of `games` */
   wins: number;
+}
+
+/**
+ * For each index column, the string table its integers point into.
+ */
+export type UtilityLayerNames = {[key: string]: string[]};
+
+/**
+ * The team's utility casts on one map as cells, with the casts each ability has.
+ */
+export interface UtilityLayer {
+  /** Per ability cast (drawn or not), most casts first (ties by ability); composed per request from this layer and the /spots answer of the same key. */
+  abilities?: AbilityCasts[];
+  /** Column names; the first is "cell", the last is "count". */
+  columns: string[];
+  /** How to place cells on the minimap image. */
+  frame: Frame;
+  /** Cells per side; cell = row * grid + col, row from the top, column from the left of the minimap image. */
+  grid: number;
+  /** For each index column, the string table its integers point into. */
+  names: UtilityLayerNames;
+  /** One row per spot group, one integer per column. */
+  rows: number[][];
+  /** What this answer counted; the header and summary print it. */
+  scope: ScopeOut;
+  /** Per row of `rows`, the cell centre across the image, 0..1 from the left: (col + 0.5) / grid. */
+  u?: number[];
+  /** Per row of `rows`, the cell centre down the image, 0..1 from the top: (row + 0.5) / grid. */
+  v?: number[];
 }
 
 export type VetoAction = typeof VetoAction[keyof typeof VetoAction];
@@ -932,6 +1052,8 @@ export interface VetoOut {
   after: VetoFollow[];
   /** Maps the team banned, picked or saw left as the decider, most banned first, then most picked, most often the decider, by name. */
   maps: VetoMap[];
+  /** What this answer counted; the header and summary print it. */
+  scope: ScopeOut;
   /** True: no first ban or pick reached 2 series, so `usual` is empty. */
   thin: boolean;
   /** From the shares above only: the first ban it made most often, then the pick it made most often other than that map; most series first, ties by map name. History: only the return of a first ban within an event was tested, the pick not. */
@@ -991,41 +1113,30 @@ export interface VetoPlanOut {
   team_window: string;
 }
 
-export type Weapon = typeof Weapon[keyof typeof Weapon];
-
-
-export const Weapon = {
-  operator: 'operator',
-  outlaw: 'outlaw',
-  marshal: 'marshal',
-  odin: 'odin',
-  judge: 'judge',
-} as const;
-
 export type CountersParams = {
-  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
 };
 
 export type FilterValuesParams = {
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
-  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
 };
 
 export type HabitsParams = {
-  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
 };
 
 export type MapsUtilityParams = {
-  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season or the meta window, on a map where they met 2+ times in one event. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window`. */
-  opponent?: string | null;
-  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
+  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
+  opponent?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
 };
@@ -1036,17 +1147,17 @@ export type MatchupParams = {
    * @maxLength 40
    */
   opponent: string;
-  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
 };
 
 export type OperatorParams = {
   /** The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) are often hidden. */
   weapon?: Weapon;
-  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season or the meta window, on a map where they met 2+ times in one event. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window`. */
-  opponent?: string | null;
-  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
+  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
+  opponent?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
 };
@@ -1054,21 +1165,21 @@ export type OperatorParams = {
 export type OperatorTimingParams = {
   /** The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) are often hidden. */
   weapon?: Weapon;
-  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season or the meta window, on a map where they met 2+ times in one event. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window`. */
-  opponent?: string | null;
-  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
+  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
+  opponent?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
 };
 
 export type OverviewParams = {
-  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
 };
 
 export type PlayersParams = {
-  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -1080,19 +1191,21 @@ export type SheetParams = {
    * @maxLength 40
    */
   opponent: string;
-  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
 };
 
 export type SpotsParams = {
-  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
+  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
+  opponent?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
 };
 
 export type VetoParams = {
-  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
 };
 
@@ -1102,7 +1215,7 @@ export type VetoPlanParams = {
    * @maxLength 40
    */
   opponent: string;
-  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the patch-driven answers (players, veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the LoL app. */
+  /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
 };
 
@@ -2161,7 +2274,7 @@ export const getFilterValuesUrl = (team: string,
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the latest season) only picks the window `opponents` is listed for.
+ * `window` (default: the meta window, else the latest season, as every team route) only picks the window `opponents` and `opponent_maps` are listed for; with `map`, the opponents the team met on that map, with their maps there.
  * @summary List the filter values a team has
  */
 export const filterValues = async (team: string,
@@ -2223,7 +2336,7 @@ export type FilterValuesQueryError = ErrorOut
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the latest season) only picks the window `opponents` is listed for.
+ * `window` (default: the meta window, else the latest season, as every team route) only picks the window `opponents` and `opponent_maps` are listed for; with `map`, the opponents the team met on that map, with their maps there.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -2242,7 +2355,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the latest season) only picks the window `opponents` is listed for.
+ * `window` (default: the meta window, else the latest season, as every team route) only picks the window `opponents` and `opponent_maps` are listed for; with `map`, the opponents the team met on that map, with their maps there.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -2261,7 +2374,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the latest season) only picks the window `opponents` is listed for.
+ * `window` (default: the meta window, else the latest season, as every team route) only picks the window `opponents` and `opponent_maps` are listed for; with `map`, the opponents the team met on that map, with their maps there.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -2274,7 +2387,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
- * `window` (default: the latest season) only picks the window `opponents` is listed for.
+ * `window` (default: the meta window, else the latest season, as every team route) only picks the window `opponents` and `opponent_maps` are listed for; with `map`, the opponents the team met on that map, with their maps there.
  * @summary List the filter values a team has
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -2477,7 +2590,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
 
 
 export type mapsUtilityResponse200 = {
-  data: MapLayer
+  data: UtilityLayer
   status: 200
 }
 
@@ -2529,7 +2642,7 @@ export const getMapsUtilityUrl = (team: string,
 /**
  * Decision: which areas their utility covers.
  *
- * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only. Map required. `opponent` as in /operator.
+ * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only, so `abilities` says per ability how many casts there are and how many the cells draw. Map required. `opponent` as in /operator.
  * @summary Show where a team casts its utility on a map
  */
 export const mapsUtility = async (team: string,
@@ -2589,7 +2702,7 @@ export type MapsUtilityQueryError = ErrorOut
 /**
  * Decision: which areas their utility covers.
  *
- * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only. Map required. `opponent` as in /operator.
+ * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only, so `abilities` says per ability how many casts there are and how many the cells draw. Map required. `opponent` as in /operator.
  * @summary Show where a team casts its utility on a map
  */
 export function useMapsUtility<TData = Awaited<ReturnType<typeof mapsUtility>>, TError = ErrorOut>(
@@ -2606,7 +2719,7 @@ export function useMapsUtility<TData = Awaited<ReturnType<typeof mapsUtility>>, 
 /**
  * Decision: which areas their utility covers.
  *
- * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only. Map required. `opponent` as in /operator.
+ * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only, so `abilities` says per ability how many casts there are and how many the cells draw. Map required. `opponent` as in /operator.
  * @summary Show where a team casts its utility on a map
  */
 export function useMapsUtility<TData = Awaited<ReturnType<typeof mapsUtility>>, TError = ErrorOut>(
@@ -2623,7 +2736,7 @@ export function useMapsUtility<TData = Awaited<ReturnType<typeof mapsUtility>>, 
 /**
  * Decision: which areas their utility covers.
  *
- * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only. Map required. `opponent` as in /operator.
+ * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only, so `abilities` says per ability how many casts there are and how many the cells draw. Map required. `opponent` as in /operator.
  * @summary Show where a team casts its utility on a map
  */
 export function useMapsUtility<TData = Awaited<ReturnType<typeof mapsUtility>>, TError = ErrorOut>(
@@ -2634,7 +2747,7 @@ export function useMapsUtility<TData = Awaited<ReturnType<typeof mapsUtility>>, 
 /**
  * Decision: which areas their utility covers.
  *
- * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only. Map required. `opponent` as in /operator.
+ * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only, so `abilities` says per ability how many casts there are and how many the cells draw. Map required. `opponent` as in /operator.
  * @summary Show where a team casts its utility on a map
  */
 export function useMapsUtility<TData = Awaited<ReturnType<typeof mapsUtility>>, TError = ErrorOut>(
@@ -3789,7 +3902,7 @@ export const getSpotsUrl = (team: string,
 /**
  * Decision: what to clear and when.
  *
- * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required.
+ * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
  * @summary Show the places a team casts the same ability again and again
  */
 export const spots = async (team: string,
@@ -3849,7 +3962,7 @@ export type SpotsQueryError = ErrorOut
 /**
  * Decision: what to clear and when.
  *
- * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required.
+ * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
  * @summary Show the places a team casts the same ability again and again
  */
 export function useSpots<TData = Awaited<ReturnType<typeof spots>>, TError = ErrorOut>(
@@ -3866,7 +3979,7 @@ export function useSpots<TData = Awaited<ReturnType<typeof spots>>, TError = Err
 /**
  * Decision: what to clear and when.
  *
- * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required.
+ * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
  * @summary Show the places a team casts the same ability again and again
  */
 export function useSpots<TData = Awaited<ReturnType<typeof spots>>, TError = ErrorOut>(
@@ -3883,7 +3996,7 @@ export function useSpots<TData = Awaited<ReturnType<typeof spots>>, TError = Err
 /**
  * Decision: what to clear and when.
  *
- * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required.
+ * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
  * @summary Show the places a team casts the same ability again and again
  */
 export function useSpots<TData = Awaited<ReturnType<typeof spots>>, TError = ErrorOut>(
@@ -3894,7 +4007,7 @@ export function useSpots<TData = Awaited<ReturnType<typeof spots>>, TError = Err
 /**
  * Decision: what to clear and when.
  *
- * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required.
+ * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
  * @summary Show the places a team casts the same ability again and again
  */
 export function useSpots<TData = Awaited<ReturnType<typeof spots>>, TError = ErrorOut>(

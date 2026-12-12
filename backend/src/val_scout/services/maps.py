@@ -23,11 +23,20 @@ from val_scout.core.floor import GRID, MIN_CELL
 from val_scout.core.minimaps import MINIMAPS, frame_image
 from val_scout.dao.build_schema import abilities, casts, kills, plants
 from val_scout.schemas.enums import ErrorCode, OutlineLabel
-from val_scout.schemas.maps import CalloutEntry, Frame, LabelEntry, MapLayer, OutlineOut
+from val_scout.schemas.maps import (
+    AbilityCasts,
+    CalloutEntry,
+    Frame,
+    LabelEntry,
+    MapLayer,
+    OutlineOut,
+)
 from val_scout.services import rows
 
 if TYPE_CHECKING:
     from sqlalchemy import ColumnElement, Connection, FromClause, Select
+
+    from val_scout.schemas.spots import SpotsOut
 
 
 SIDES = ["attacker", "defender"]
@@ -252,3 +261,21 @@ def layer(map_name: str, found: list[tuple], extra: str | None = None) -> MapLay
 
 def build(conn: Connection, team: str, window: str, map_name: str) -> MapLayer:
     return layer(map_name, cast_cells(conn).get((team, window, map_name), []), "ability")
+
+
+# Per ability, the casts the layer draws beside every cast of it: the spots answer's `uses` under
+# the same key, composed at request time so no new count is stored. A hidden `uses` hides the total.
+def ability_casts(found: MapLayer, spots: SpotsOut | None) -> list[AbilityCasts]:
+    drawn: Counter[str] = Counter()
+    at = found.columns.index("ability")
+    for r in found.rows:
+        drawn[found.names["ability"][r[at]]] += r[-1]
+    total: dict[str, int | None] = {}
+    for a in spots.abilities if spots else []:
+        before = total.get(a.ability, 0)
+        total[a.ability] = None if before is None or a.uses.hidden else before + a.uses.x
+    out = [
+        AbilityCasts(ability=a, casts_total=total.get(a), casts_drawn=drawn[a])
+        for a in {*total, *drawn}
+    ]
+    return sorted(out, key=lambda a: (-(a.casts_total or a.casts_drawn), a.ability))

@@ -2,6 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
+from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import Stance
 from val_scout.schemas.maps import MapLayer
 
@@ -22,7 +23,7 @@ class TimingWindow(Out):
     )
 
 
-class OperatorTimingOut(Out):
+class OperatorTimingOut(Scoped):
     """The team's Operator holders on one map in the window: stance by time and where they stand."""
 
     windows: list[TimingWindow] = Field(description="0-20, 20-40, 40-60 and 60-100 s, in order.")

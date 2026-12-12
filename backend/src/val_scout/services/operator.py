@@ -11,12 +11,14 @@ from val_scout.core.evidence import Rate
 from val_scout.core.floor import keep_group, one_game
 from val_scout.core.order import ranked
 from val_scout.dao.build_schema import kills, loadouts, team_round
-from val_scout.schemas.enums import BuyKind, Unit, Weapon
-from val_scout.schemas.operator import AgentHold, BySide, MapHold, OperatorOut
+from val_scout.schemas.enums import BuyKind, Feature, Unit, Weapon, weapon_feature
+from val_scout.schemas.operator import AgentHold, BySide, MapHold, OperatorOut, WeaponHeld
 from val_scout.services import rows
 from val_scout.services.players import Pools, pools
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from sqlalchemy import ColumnElement, Connection
 
 type Key = tuple[str, str]  # (team, window)
@@ -241,3 +243,21 @@ def build(
         by_map=sorted(by_map, key=lambda h: (-h.hold.n, h.map)),
         by_agent=sorted(agents, key=lambda a: (-a.held.x, a.agent)),
     )
+
+
+# both sides of a hold: a hidden side hides the total, never a count over the other side alone
+def held_both(hold: BySide) -> Rate:
+    a, d = hold.attacker, hold.defender
+    if a.hidden or d.hidden:
+        return Rate(x=0, n=0, unit=Unit.rounds, hidden=True)
+    return Rate(x=a.x + d.x, n=a.n + d.n, unit=Unit.rounds)
+
+
+# every weapon's held rounds from its stored answer under the same key, composed at request time
+def weapons_held(read: Callable[[Feature], object]) -> list[WeaponHeld]:
+    out = []
+    for w in Weapon:
+        if body := read(weapon_feature(Feature.operator, w)):
+            held = held_both(OperatorOut.model_validate(body).hold)
+            out.append(WeaponHeld(weapon=w, held=held))
+    return out
