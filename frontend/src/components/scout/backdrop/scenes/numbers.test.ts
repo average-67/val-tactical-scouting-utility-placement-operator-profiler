@@ -1,13 +1,14 @@
 import { expect, it } from 'vitest'
-import { lit, type Mark, under } from './numbers'
+import { lit, type Mark, nearness } from './numbers'
 
-it('finds the pointer inside the 7 x 5 pixel box of a mark only', () => {
+it('lights a mark fully under the pointer and fades it to nothing at the reach', () => {
   const m: Mark = { x: 100, y: 50, pixel: 4, speed: 10 }
-  expect(under(m, 100, 50)).toBe(true)
-  expect(under(m, 127.9, 69.9)).toBe(true)
-  expect(under(m, 128, 60)).toBe(false)
-  expect(under(m, 110, 70)).toBe(false)
-  expect(under(m, 99, 60)).toBe(false)
+  expect(nearness(m, 110, 60)).toBe(1)
+  expect(nearness(m, 128, 70)).toBe(1)
+  expect(nearness(m, 128 + 70, 60)).toBeGreaterThan(0)
+  expect(nearness(m, 128 + 70, 60)).toBeLessThan(1)
+  expect(nearness(m, 128 + 140, 60)).toBe(0)
+  expect(nearness(m, 110, 70 + 200)).toBe(0)
 })
 
 it('spells 67 in a 7 x 5 box with an empty middle column', () => {

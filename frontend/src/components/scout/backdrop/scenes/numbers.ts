@@ -5,6 +5,7 @@ const GLYPHS = ['111100111101111', '111001001010010']
 const AREA = 90000
 const PIXEL = [3, 6]
 const SPEED = [10, 28]
+const REACH = 140
 
 export type Mark = { x: number; y: number; pixel: number; speed: number }
 
@@ -15,7 +16,10 @@ const place = (height: number, x: number): Mark => {
   return { x, y: Math.random() * (height - 5 * pixel), pixel, speed: between(SPEED) }
 }
 
-export const under = (m: Mark, x: number, y: number) => x >= m.x && x < m.x + 7 * m.pixel && y >= m.y && y < m.y + 5 * m.pixel
+export const nearness = (m: Mark, x: number, y: number) => {
+  const d = Math.hypot(Math.max(m.x - x, 0, x - m.x - 7 * m.pixel), Math.max(m.y - y, 0, y - m.y - 5 * m.pixel))
+  return d >= REACH ? 0 : 1 - (d / REACH) ** LIT.round
+}
 
 export const lit = (col: number, row: number) => col !== 3 && GLYPHS[col < 3 ? 0 : 1][row * 3 + (col % 4)] === '1'
 
@@ -28,9 +32,10 @@ const layer = (c: SceneContext, [r, g, b]: Rgb, alpha: number, m: Mark, on: bool
 }
 
 const draw = (c: SceneContext, m: Mark) => {
-  if (!(c.pointer.on && under(m, c.pointer.x, c.pointer.y))) return layer(c, c.colours.ink, INK, m, true)
-  layer(c, c.colours.ink, LIT.back, m, false)
-  layer(c, c.colours.brand, LIT.fill, m, true)
+  const near = c.pointer.on ? nearness(m, c.pointer.x, c.pointer.y) : 0
+  if (near <= 0) return layer(c, c.colours.ink, INK, m, true)
+  layer(c, c.colours.ink, LIT.back * near, m, false)
+  layer(c, c.colours.brand, INK + LIT.line * near, m, true)
 }
 
 export function numbers(): Scene {
