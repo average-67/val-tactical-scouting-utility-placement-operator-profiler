@@ -2,6 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
+from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import HabitKey, Side
 from val_scout.schemas.overview import MapRecord
 
@@ -73,7 +74,7 @@ class CountersOut(Out):
     counters: list[Counter] = Field(description="Per map, most rounds first.")
 
 
-class MatchupOut(Out):
+class MatchupOut(Scoped):
     """One team against the next opponent in the window: maps, habits, Operator, counters."""
 
     team: MatchupSide = Field(description="The team scouted.")

@@ -77,6 +77,7 @@ CACHED = (
     operator_timing.stances,
     maps.counted_landmarks,
     maps.cast_cells,
+    maps.cast_totals,
     spots.map_places,
     spots.located,
 )
@@ -171,9 +172,8 @@ def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str,
             "labels": labels,
             "catalog_windows": catalog_windows,
         }
-        found = answers.filters(conn, groups, opponents) + _features(
-            conn, (groups, opponents), suppressed, evaluation, jobs
-        )
+        features = _features(conn, (groups, opponents), suppressed, evaluation, jobs)
+        found = answers.filters(conn, groups) + answers.opponent_rows(conn, features) + features
     # keys the floor left out, without counts: the API tells "too few" from "none"
     tables["suppressed"] = [tuple(r.get(k, "") for k in ANSWER_KEY) for r in suppressed]
     tables["answers"] = [
@@ -350,13 +350,16 @@ def map_rows(
     result = MapRows()
     for window, here in groupby(found_here, key=itemgetter(0)):
         targets = {}
-        if OPP in window:  # an opponent's slice has the timing and the utility map only
+        if OPP in window:  # an opponent's slice has the timing, the utility map and spots only
             base, opponent = split_opponent(window)
             for _, team in here:
                 result.out += [
                     answers.row(feature, _dump(model), team=team, window=base, opponent=opponent)
                     | {"map": m}
-                    for feature, model in _map_models(conn, ids[team], window, m)
+                    for feature, model in (
+                        *_map_models(conn, ids[team], window, m),
+                        (Feature.spots, spots.build(conn, ids[team], window, m)),
+                    )
                 ]
             continue
         for _, team in here:

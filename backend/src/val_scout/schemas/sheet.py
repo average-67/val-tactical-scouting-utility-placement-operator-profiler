@@ -2,6 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
+from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import HabitKey
 from val_scout.schemas.matchup import Counter, OperatorSummary
 from val_scout.schemas.spots import Spot
@@ -40,7 +41,7 @@ class SheetMap(Out):
     counters: list[Counter] = Field(description="Up to 3 defense spots with our casts near them.")
 
 
-class SheetOut(Out):
+class SheetOut(Scoped):
     """The one-page sheet on a team against one opponent, put together from stored answers."""
 
     maps: list[SheetMap] = Field(

@@ -76,11 +76,7 @@ def _patches(found: Iterable[keep.Kept], patch_of: dict[str, str]) -> list[dict[
 
 
 # `groups` lists (window, maps) per team with kept games.
-def filters(
-    conn: Connection,
-    groups: dict[str, list[tuple[str, list[str]]]],
-    opponents: dict[str, list[tuple[str, list[str]]]] | None = None,
-) -> list[dict]:
+def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) -> list[dict]:
     by_team: dict[str, list[keep.Kept]] = defaultdict(list)
     for k in keep.windows(conn):
         by_team[k.team].append(k)
@@ -136,18 +132,38 @@ def filters(
             else []
         )
         out.append(row(Feature.filters, body, team=team))
-    return out + _opponent_rows(opponents or {})
+    return out
 
 
-# per team, window and map ("" for all maps): the opponents that have a slice there, as slugs
-def _opponent_rows(opponents: dict[str, list[tuple[str, list[str]]]]) -> list[dict]:
-    found: dict[tuple[str, str, str], set[str]] = defaultdict(set)
-    for team, by_window in opponents.items():
-        for window, maps in by_window:
-            base, opponent = split_opponent(window)
-            for m in ("", *maps):
-                found[team, base, m].add(opponent)
+# the answers a listed opponent (and each listed map against it) must have stored: then every
+# choice /filters lists answers 200
+SLICE_FEATURES = (Feature.operator, Feature.operator_timing, Feature.maps_utility, Feature.spots)
+
+
+# per team and window: each opponent whose slice of the Operator is stored, with its maps and the
+# maps against it on which every sliced answer is stored
+def opponent_rows(conn: Connection, found: Iterable[dict]) -> list[dict]:
+    stored = {
+        (r["feature"], r["team"], r["window"], r.get("map", ""), r["opponent"])
+        for r in found
+        if r.get("opponent") and r["payload"] not in ([], {}, None)
+    }
+    games: dict[tuple[str, str, str], dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    for k in keep.opponent_windows(conn):
+        base, opponent = split_opponent(k.window)
+        games[k.team, base, opponent][k.map].add(k.game)
+    by_window: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for (team, window, opponent), maps in sorted(games.items()):
+        if (Feature.operator, team, window, "", opponent) not in stored:
+            continue
+        on = [
+            {"map": m, "maps": len(g)}
+            for m, g in sorted(maps.items())
+            if all((f, team, window, m, opponent) in stored for f in SLICE_FEATURES)
+        ]
+        total = sum(len(g) for g in maps.values())
+        by_window[team, window].append({"team": opponent, "maps": total, "by_map": on})
     return [
-        row(Feature.filters, {"opponents": sorted(slugs)}, team=team, window=window, map=m)
-        for (team, window, m), slugs in sorted(found.items())
+        row(Feature.filters, {"opponents": entries}, team=team, window=window)
+        for (team, window), entries in sorted(by_window.items())
     ]

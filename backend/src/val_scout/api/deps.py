@@ -27,10 +27,10 @@ WindowKey = Annotated[
         max_length=60,
         description="One window: all, a season year (2025), an event slug or a patch range "
         "(`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), "
-        "exactly as listed in `windows` of /api/teams/{team}/filters. Unset: for the "
-        "patch-driven answers (players, "
-        "veto, habits, matchup, sheet) the `meta` window when the team (and the opponent) has "
-        "it, else the team's latest season. Unknown: 404. The same parameter as the LoL app.",
+        "exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window "
+        "of /filters when the team (and the opponent) has it, else the team's latest season; "
+        "`scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL "
+        "app.",
         examples=["2025"],
     ),
 ]
@@ -68,8 +68,9 @@ SliceOpponent = Annotated[
         max_length=40,
         description="The other team's slug from /api/teams: the answer counts only the maps the "
         "team played against it, in `all`, a season or the meta window, on a map where they met "
-        "2+ times in one event. Unset: every opponent. Unknown: 404; the team itself or a team "
-        "without the window: 422; no such slice stored: 404 `no_games_in_window`.",
+        "2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: "
+        "every opponent. Unknown: 404; the team itself or a team without the window: 422; no "
+        "such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
         examples=["cloud9"],
     ),
 ]
@@ -97,26 +98,12 @@ CatalogDep = Annotated[Catalog, Depends(get_catalog)]
 Answers = Annotated[AnswerDao, Depends(get_answers)]
 
 
+# every team route has one default window: the meta window, as /filters names it
 def window_filters(team: Team, policy: Policy, window: WindowKey = None) -> Scope:
-    return policy.filters(team, window, None)
-
-
-def meta_filters(team: Team, policy: Policy, window: WindowKey = None) -> Scope:
     return policy.filters(team, window, None, meta=True)
 
 
 def map_filters(
-    request: Request,
-    team: Team,
-    policy: Policy,
-    window: WindowKey = None,
-    map_name: MapQuery = None,
-) -> Scope:
-    check_map(request, map_name)
-    return policy.filters(team, window, None, map_name or None)
-
-
-def meta_map_filters(
     request: Request,
     team: Team,
     policy: Policy,
@@ -140,9 +127,16 @@ def veto_pair_filters(
 
 
 def opponent_map_filters(
-    scope: Annotated[Scope, Depends(map_filters)], policy: Policy, opponent: SliceOpponent = None
+    scope: Annotated[Scope, Depends(map_filters)],
+    policy: Policy,
+    window: WindowKey = None,
+    opponent: SliceOpponent = None,
 ) -> Scope:
-    return policy.filters(scope.team, scope.window, opponent, scope.map) if opponent else scope
+    if not opponent:
+        return scope
+    # the default window is resolved again with the opponent: it falls back to the season when the
+    # opponent lacks the meta window
+    return policy.filters(scope.team, window, opponent, scope.map, meta=True)
 
 
 def opponent_place_filters(scope: Annotated[Scope, Depends(opponent_map_filters)]) -> Scope:
@@ -159,8 +153,6 @@ MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 VetoPairFilters = Annotated[VetoPair, Depends(veto_pair_filters)]
 WindowFilters = Annotated[Scope, Depends(window_filters)]
 MapFilters = Annotated[Scope, Depends(map_filters)]
-MetaFilters = Annotated[Scope, Depends(meta_filters)]
-MetaMapFilters = Annotated[Scope, Depends(meta_map_filters)]
 PlaceFilters = Annotated[Scope, Depends(place_filters)]
 OpponentMapFilters = Annotated[Scope, Depends(opponent_map_filters)]
 OpponentPlaceFilters = Annotated[Scope, Depends(opponent_place_filters)]
@@ -170,7 +162,7 @@ OpponentPlaceFilters = Annotated[Scope, Depends(opponent_place_filters)]
 EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
     ErrorCode.team_not_found: {"team": "team-slug"},
     ErrorCode.window_not_found: {"window": "2025"},
-    ErrorCode.no_games_in_window: {"team": "team-slug", "window": "2025"},
+    ErrorCode.no_games_in_window: {"team": "team-slug", "window": "2025", "map": "lotus"},
     ErrorCode.below_privacy_floor: {"team": "team-slug", "window": "2025", "feature": "players"},
     ErrorCode.map_not_found: {"map": "ascent"},
     ErrorCode.invalid_opponent: {"team": "team-slug"},

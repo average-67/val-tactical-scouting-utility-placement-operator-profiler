@@ -3,6 +3,7 @@ from typing import Literal, Self
 from pydantic import ConfigDict, Field, model_validator
 
 from val_scout.schemas.base import Out
+from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import OutlineLabel
 
 
@@ -121,3 +122,26 @@ class MapLayer(Out):
                 msg = f"cell {row[cell]} is outside the {self.grid} grid"
                 raise ValueError(msg)
         return self
+
+
+class AbilityCasts(Out):
+    """How many of one ability's casts the utility map draws."""
+
+    ability: str = Field(description="Ability name, as in `names.ability`.")
+    casts_total: int = Field(
+        description="The team's casts of it in the window on the map (against the opponent when "
+        "set), as /spots counts them in `abilities[].uses`."
+    )
+    casts_drawn: int = Field(
+        description="Of those, the casts in the layer's cells: a cell needs 8+ casts to show, so "
+        "casts_total - casts_drawn are not drawn."
+    )
+
+
+class UtilityLayer(MapLayer, Scoped):
+    """The team's utility casts on one map as cells, with the casts each ability has."""
+
+    abilities: list[AbilityCasts] = Field(
+        default=[],
+        description="Per ability cast (drawn or not), most casts first (ties by ability).",
+    )

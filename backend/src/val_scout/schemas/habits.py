@@ -2,6 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
+from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import HabitKey, Side
 
 
@@ -31,7 +32,7 @@ class Habit(Out):
     )
 
 
-class HabitsOut(Out):
+class HabitsOut(Scoped):
     """The team's habits on one map, or on all maps, in the window."""
 
     habits: list[Habit] = Field(

@@ -99,7 +99,7 @@ def weapon_feature(base: Feature, weapon: Weapon) -> Feature:
 OPERATOR_FEATURES = frozenset(weapon_feature(Feature.operator, w) for w in Weapon)
 TIMING_FEATURES = frozenset(weapon_feature(Feature.operator_timing, w) for w in Weapon)
 # the answers that take an `opponent` as a slice of their window (the others are pair answers)
-OPPONENT_FEATURES = OPERATOR_FEATURES | TIMING_FEATURES | {Feature.maps_utility}
+OPPONENT_FEATURES = OPERATOR_FEATURES | TIMING_FEATURES | {Feature.maps_utility, Feature.spots}
 
 
 class HabitKey(StrEnum):

@@ -2,6 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
+from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho
 
 
@@ -43,7 +44,7 @@ class VetoUsual(Out):
     )
 
 
-class VetoOut(Out):
+class VetoOut(Scoped):
     """The team's map bans and picks in the window, from the recorded veto steps."""
 
     maps: list[VetoMap] = Field(

@@ -22,6 +22,7 @@ from val_scout.core.floor import GRID, MIN_GAMES
 from val_scout.core.minimaps import MINIMAPS
 from val_scout.core.order import ranked
 from val_scout.core.rules import SETUP_T, habit
+from val_scout.core.windows import split_opponent
 from val_scout.dao.build_schema import casts, loadouts, team_round
 from val_scout.schemas.enums import Side, SpotHabit, Unit
 from val_scout.schemas.maps import Frame
@@ -534,7 +535,9 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     if map_name not in MINIMAPS:
         return None
     p = place(conn, window, map_name)
-    league_place = place(conn, rows.league_window(conn, team, window), map_name)
+    # against one opponent the league is still every other team in the base window
+    base = split_opponent(window)[0]
+    league_place = place(conn, rows.league_window(conn, team, base), map_name)
     # a handle is named only for a player on the players answer: the same `MIN_GAMES` maps floor
     named = pools(conn).get((team, window, ""), Pools()).maps
     allowed = {h for pid, h in rows.handles(conn).items() if pid in named}

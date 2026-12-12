@@ -284,8 +284,12 @@ def settle(relations: list[Relation]) -> bool:
         any_change = True
 
 
+# what a request adds to a stored answer (`scope`, the Operator's `weapons`) is never stored
+REQUEST_FIELDS = {"scope", "weapons"}
+
+
 def published(model: BaseModel) -> object:
-    body = no_single_games(model.model_dump(mode="json"))
+    body = no_single_games(model.model_dump(mode="json", exclude=REQUEST_FIELDS))
     feature = {OverviewOut: "overview", OperatorOut: "operator", VetoOut: "veto"}.get(
         type(model), ""
     )
@@ -296,7 +300,10 @@ def published(model: BaseModel) -> object:
 
 # the habits of one team in one window as published: `by_map` is keyed by map name, "" for all maps
 def published_habits(models: dict[str, HabitsOut]) -> dict[str, Json]:
-    dumped = {m: no_single_games(h.model_dump(mode="json")) for m, h in models.items()}
+    dumped = {
+        m: no_single_games(h.model_dump(mode="json", exclude=REQUEST_FIELDS))
+        for m, h in models.items()
+    }
     bodies: dict[str, Json] = {m: d for m, d in dumped.items() if isinstance(d, dict)}
     if "" in bodies:
         settle(across_maps(bodies[""], [b for m, b in sorted(bodies.items()) if m]))

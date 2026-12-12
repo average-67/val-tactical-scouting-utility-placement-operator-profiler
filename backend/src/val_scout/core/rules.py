@@ -27,7 +27,9 @@ from val_scout.schemas.enums import HabitKey, SpotHabit
 # 29: the Operator, timing and utility map against one opponent (`opponent` in the key)
 # 28: last-N maps windows (`last-5`, `last-10`, `last-20`), kind `last`
 # 32: the Judge as a fifth Operator-page weapon (answers, timing stances and layer)
-EXPORT_VERSION = 32
+# 33: spots against one opponent, utility layer `abilities` (casts total and drawn), filters
+# opponents with their maps per window
+EXPORT_VERSION = 33
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy

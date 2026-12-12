@@ -17,7 +17,7 @@ from val_scout.dao.app_schema import answers, catalog_teams, catalog_windows
 from val_scout.dao.counters import CounterDao
 from val_scout.schemas.enums import ErrorCode, Feature, HealthStatus, Unit
 from val_scout.schemas.maps import CalloutEntry, Frame, LabelEntry, OutlineOut
-from val_scout.schemas.team import Filters, HealthOut, TeamEntry
+from val_scout.schemas.team import Filters, HealthOut, OpponentEntry, TeamEntry
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
@@ -169,10 +169,36 @@ class Catalog:
             callouts=[CalloutEntry(name=n, cell=c) for n, c in callouts(map_name)],
         )
 
-    # the opponents with a stored slice in the window (on the map, when given)
+    # the opponents with a stored slice in the window, with their maps (on the map, when given)
+    def opponent_maps(
+        self, team: str, window: str, map_name: str | None = None
+    ) -> list[OpponentEntry]:
+        found = self.answers.get(Feature.filters, team=team, window=window)
+        listed = found.get("opponents", []) if isinstance(found, dict) else []
+        entries = [OpponentEntry.model_validate(o) for o in listed]
+        if not map_name:
+            return entries
+        return [
+            e.model_copy(update={"maps": m.maps})
+            for e in entries
+            for m in e.by_map
+            if m.map == map_name
+        ]
+
     def opponents(self, team: str, window: str, map_name: str | None) -> list[str]:
-        found = self.answers.get(Feature.filters, team=team, window=window, map=map_name)
-        return list(found.get("opponents", [])) if isinstance(found, dict) else []
+        return [e.team for e in self.opponent_maps(team, window, map_name)]
+
+    # the team's maps behind an answer: in the window, on the map and against the opponent when set
+    def maps_in(
+        self, team: str, window: str, map_name: str | None = None, opponent: str | None = None
+    ) -> int:
+        if opponent:
+            found = self.opponent_maps(team, window, map_name)
+            return next((e.maps for e in found if e.team == opponent), 0)
+        if not map_name:
+            return self.games(team, window)
+        on_map = self.filter_values(team, map_name).windows
+        return next((w.games for w in on_map if w.value == window), 0)
 
     def filter_values(self, team: str, map_name: str | None) -> Filters:
         if team not in self.slugs:

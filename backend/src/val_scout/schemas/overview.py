@@ -2,6 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
+from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import BuyKind
 
 
@@ -29,7 +30,7 @@ class BuyRecord(Out):
     )
 
 
-class OverviewOut(Out):
+class OverviewOut(Scoped):
     """The team's record and map pool in the window, with the sample behind them."""
 
     record: Rate | None = Field(

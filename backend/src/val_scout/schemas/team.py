@@ -107,6 +107,26 @@ class PatchEntry(Out):
     )
 
 
+class OpponentMapEntry(Out):
+    """One map the team played against an opponent in the window."""
+
+    map: str = Field(description="Map name: send it back as `map` with `opponent`.")
+    maps: int = Field(description="The team's maps on it against the opponent: 2 or more.")
+
+
+class OpponentEntry(Out):
+    """An opponent with a stored slice in the window, and the maps the team played against it."""
+
+    team: str = Field(description="The opponent's slug: send it back as `opponent`.")
+    maps: int = Field(
+        description="The team's maps against it in the window (on `map`, when given): 2 or more."
+    )
+    by_map: list[OpponentMapEntry] = Field(
+        description="The maps against it, by name: /operator, /operator/timing, /maps/utility "
+        "and /spots answer 200 on each with this `opponent`."
+    )
+
+
 class Filters(Out):
     """The values the team's filters can take, with the games behind each."""
 
@@ -150,11 +170,17 @@ class Filters(Out):
         default=[],
         description="slugs of the opponents that have a stored slice of the Operator, its timing "
         "and the utility map in the window asked (`window`, else the default one); grey out the "
-        "others. No counts: the slice's own answer has them.",
+        "others. The same opponents as `opponent_maps`, as slugs.",
+    )
+    opponent_maps: list[OpponentEntry] = Field(
+        default=[],
+        description="The opponents of `opponents` with the team's maps against each, in the window "
+        "asked (else the default one) and on `map` when given: every one listed answers 200 on "
+        "/operator with that `opponent`, an opponent not listed answers 404 or 422.",
     )
     meta: WindowEntry | None = Field(
         default=None,
         description='the meta window, e.g. "patches-12.07-12.09": the team\'s latest patches '
-        "until 5 maps, every team's maps on those patches; the default window of players, veto, "
-        "habits, matchup and sheet; none under 5 maps",
+        "until 5 maps, every team's maps on those patches; the default window of every team "
+        "route; none under 5 maps",
     )
