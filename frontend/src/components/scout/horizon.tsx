@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useTheme } from '@/lib/theme'
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
@@ -23,11 +24,10 @@ export function Horizon() {
     }
     const size = new ResizeObserver(draw)
     size.observe(cv)
-    const theme = new MutationObserver(draw)
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    const unsubscribe = useTheme.subscribe(draw)
     return () => {
       size.disconnect()
-      theme.disconnect()
+      unsubscribe()
     }
   }, [])
   return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full [image-rendering:pixelated] lg:h-18" />

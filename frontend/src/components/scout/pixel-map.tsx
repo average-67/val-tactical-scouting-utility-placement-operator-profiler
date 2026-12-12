@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useTheme } from '@/lib/theme'
 
 const CELL = 8
 const GAP = 0.55
@@ -70,7 +71,7 @@ export function PixelMap() {
       const css = getComputedStyle(cv)
       ink = rgb(ctx, css.getPropertyValue('--foreground').trim())
       red = rgb(ctx, css.getPropertyValue('--brand').trim())
-      light = document.documentElement.dataset.theme === 'light'
+      light = useTheme.getState().theme === 'light'
     }
 
     const wave = (now: number) => {
@@ -338,15 +339,14 @@ export function PixelMap() {
 
     layout()
     start()
-    const theme = new MutationObserver(redraw)
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    const unsubscribe = useTheme.subscribe(redraw)
     addEventListener('resize', redraw)
     addEventListener('pointermove', move, { passive: true })
     document.addEventListener('pointerleave', leave)
     still.addEventListener('change', start)
     return () => {
       cancelAnimationFrame(frame)
-      theme.disconnect()
+      unsubscribe()
       removeEventListener('resize', redraw)
       removeEventListener('pointermove', move)
       document.removeEventListener('pointerleave', leave)
