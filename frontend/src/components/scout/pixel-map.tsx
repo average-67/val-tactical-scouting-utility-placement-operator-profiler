@@ -1,12 +1,17 @@
 import { useEffect, useRef } from 'react'
 
 const CELL = 4
-const GAP = 0.7
+const GAP = 0.6
 const THICK = 0.038
 const INK = 0.06
-const FPS = 30
+const FPS = 60
 const DRIFT = 0.0006
-const LIT = { reach: 130, wobble: [0.07, 0.04], line: 0.45, fill: 0.16, back: 0.005, fade: 600, step: 12 }
+const RISE = { area: 350000, size: [120, 260], height: [2.5, 4.5], life: [7000, 13000] }
+const LIT = { reach: 160, wobble: [0.07, 0.04], line: 0.45, fill: 0.16, back: 0.007, fade: 600, step: 12 }
+
+type Rise = { x0: number; y0: number; kw: number; kh: number; k: Float32Array; born: number; life: number; height: number }
+
+const between = ([a, b]: number[]) => a + Math.random() * (b - a)
 
 const rgb = (ctx: CanvasRenderingContext2D, colour: string) => {
   ctx.fillStyle = colour
@@ -26,10 +31,11 @@ export function PixelMap() {
     let h = 0
     let img: ImageData
     let fixed = new Float32Array(0)
-    let dist = new Float32Array(0)
+    let field = new Float32Array(0)
     let heat = new Float32Array(0)
     let cols = new Float32Array(0)
     let rows = new Float32Array(0)
+    let rises: Rise[] = []
     let ink = [0, 0, 0]
     let red = [0, 0, 0]
     let light = false
@@ -43,29 +49,62 @@ export function PixelMap() {
       h = cv.height = Math.ceil(innerHeight / CELL)
       img = ctx.createImageData(w, h)
       fixed = new Float32Array(w * h)
-      dist = new Float32Array(w * h)
+      field = new Float32Array(w * h)
       heat = new Float32Array(w * h)
       cols = new Float32Array(w)
       rows = new Float32Array(h)
+      for (let x = 0; x < w; x++) cols[x] = Math.sin(x * CELL * 0.011)
+      for (let y = 0; y < h; y++) rows[y] = Math.sin(y * CELL * 0.014)
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const px = x * CELL
           const py = y * CELL
-          fixed[y * w + x] = Math.sin((px + py) * 0.007 + 1.3)
-          dist[y * w + x] = Math.hypot(px - 900, py - 300) * 0.012
+          fixed[y * w + x] = Math.sin((px + py) * 0.007 + 1.3) + 0.8 * Math.sin(Math.hypot(px - 900, py - 300) * 0.012)
         }
       }
+      const now = performance.now()
+      rises = Array.from({ length: Math.max(2, Math.round((innerWidth * innerHeight) / RISE.area)) }, () => rise(now, Math.random()))
       const css = getComputedStyle(cv)
       ink = rgb(ctx, css.getPropertyValue('--foreground').trim())
       red = rgb(ctx, css.getPropertyValue('--brand').trim())
       light = document.documentElement.dataset.theme === 'light'
     }
 
-    const wave = () => {
-      for (let x = 0; x < w; x++) cols[x] = Math.sin(x * CELL * 0.011 + t)
-      for (let y = 0; y < h; y++) rows[y] = Math.sin(y * CELL * 0.014 - t * 0.7)
+    const wave = (now: number) => {
+      const a = 0.55 + 0.45 * Math.cos(t * 0.35)
+      const b = 0.55 + 0.45 * Math.cos(t * 0.26 + 1.1)
+      const c = 0.6 + 0.4 * Math.cos(t * 0.18 + 2)
+      for (let y = 0, i = 0; y < h; y++) {
+        for (let x = 0; x < w; x++, i++) field[i] = a * cols[x] + b * rows[y] + c * fixed[i]
+      }
+      for (let n = 0; n < rises.length; n++) {
+        let r = rises[n]
+        const age = now - r.born
+        if (age >= r.life) r = rises[n] = rise(now, 0)
+        const lift = r.height * Math.sin((Math.PI * Math.max(0, now - r.born)) / r.life)
+        const ky0 = Math.max(0, -r.y0)
+        const ky1 = Math.min(r.kh, h - r.y0)
+        const kx0 = Math.max(0, -r.x0)
+        const kx1 = Math.min(r.kw, w - r.x0)
+        for (let ky = ky0; ky < ky1; ky++) {
+          const row = (r.y0 + ky) * w + r.x0
+          for (let kx = kx0; kx < kx1; kx++) field[row + kx] += lift * r.k[ky * r.kw + kx]
+        }
+      }
     }
-    const level = (x: number, y: number, i: number) => (cols[x] + rows[y] + fixed[i] + 0.8 * Math.sin(dist[i] - t * 0.5)) * GAP
+
+    function rise(now: number, into: number): Rise {
+      const size = between(RISE.size)
+      const life = between(RISE.life)
+      const x0 = Math.floor((Math.random() * innerWidth - 2 * size) / CELL)
+      const y0 = Math.floor((Math.random() * innerHeight - 2 * size) / CELL)
+      const kw = Math.ceil((4 * size) / CELL)
+      const k = new Float32Array(kw * kw)
+      for (let ky = 0; ky < kw; ky++) {
+        for (let kx = 0; kx < kw; kx++) k[ky * kw + kx] = Math.exp(-(((Math.hypot(kx - kw / 2, ky - kw / 2) * CELL) / size) ** 2))
+      }
+      return { x0, y0, kw, kh: kw, k, born: now - into * life, life, height: between(RISE.height) * (Math.random() < 0.5 ? -1 : 1) }
+    }
 
     const stamp = (cx: number, cy: number) => {
       const r = LIT.reach * (1 + LIT.wobble[0] + LIT.wobble[1])
@@ -110,7 +149,7 @@ export function PixelMap() {
       for (let y = 0, i = 0; y < h; y++) {
         for (let x = 0; x < w; x++, i++) {
           const o = i * 4
-          const v = level(x, y, i)
+          const v = field[i] * GAP
           const near = heat[i]
           if (v - Math.floor(v) < THICK) put(o, near > 0.05 ? red : ink, INK + near * LIT.line)
           else if (near > 0 && Math.floor(v) % 2 === 0) put(o, red, LIT.fill)
@@ -128,7 +167,7 @@ export function PixelMap() {
       const dt = Math.min(now - last, 100)
       t += dt * DRIFT
       last = now
-      wave()
+      wave(now)
       if (pointer.on && (pointer.x !== pointer.lx || pointer.y !== pointer.ly)) trail()
       paint(dt)
     }
@@ -136,7 +175,7 @@ export function PixelMap() {
       cancelAnimationFrame(frame)
       pointer.on = false
       heat.fill(0)
-      wave()
+      wave(performance.now())
       if (still.matches) paint(0)
       else {
         last = performance.now()
@@ -155,7 +194,7 @@ export function PixelMap() {
     }
     const redraw = () => {
       layout()
-      wave()
+      wave(performance.now())
       if (still.matches) paint(0)
     }
 
