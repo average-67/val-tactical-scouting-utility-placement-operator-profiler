@@ -223,7 +223,7 @@ export function AppShell() {
             <NavLinks row />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 pt-7 pb-16 lg:px-10">
+        <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 pt-7 pb-16 lg:px-[30px]">
           <ApiDownBanner />
           <Page />
         </main>
