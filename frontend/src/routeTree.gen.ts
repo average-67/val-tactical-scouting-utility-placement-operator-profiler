@@ -21,6 +21,7 @@ import { Route as PlayersRouteImport } from './routes/players'
 import { Route as ReportRouteImport } from './routes/report'
 import { Route as SheetRouteImport } from './routes/sheet'
 import { Route as SpotsRouteImport } from './routes/spots'
+import { Route as TeamsRouteImport } from './routes/teams'
 import { Route as VetoRouteImport } from './routes/veto'
 import { Route as MapsUtilityRouteImport } from './routes/maps.utility'
 
@@ -84,6 +85,11 @@ const SpotsRoute = SpotsRouteImport.update({
   path: '/spots',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TeamsRoute = TeamsRouteImport.update({
+  id: '/teams',
+  path: '/teams',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VetoRoute = VetoRouteImport.update({
   id: '/veto',
   path: '/veto',
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/report': typeof ReportRoute
   '/sheet': typeof SheetRoute
   '/spots': typeof SpotsRoute
+  '/teams': typeof TeamsRoute
   '/veto': typeof VetoRoute
   '/maps/utility': typeof MapsUtilityRoute
 }
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/report': typeof ReportRoute
   '/sheet': typeof SheetRoute
   '/spots': typeof SpotsRoute
+  '/teams': typeof TeamsRoute
   '/veto': typeof VetoRoute
   '/maps/utility': typeof MapsUtilityRoute
 }
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/report': typeof ReportRoute
   '/sheet': typeof SheetRoute
   '/spots': typeof SpotsRoute
+  '/teams': typeof TeamsRoute
   '/veto': typeof VetoRoute
   '/maps/utility': typeof MapsUtilityRoute
 }
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/report'
     | '/sheet'
     | '/spots'
+    | '/teams'
     | '/veto'
     | '/maps/utility'
   fileRoutesByTo: FileRoutesByTo
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/report'
     | '/sheet'
     | '/spots'
+    | '/teams'
     | '/veto'
     | '/maps/utility'
   id:
@@ -191,6 +202,7 @@ export interface FileRouteTypes {
     | '/report'
     | '/sheet'
     | '/spots'
+    | '/teams'
     | '/veto'
     | '/maps/utility'
   fileRoutesById: FileRoutesById
@@ -208,6 +220,7 @@ export interface RootRouteChildren {
   ReportRoute: typeof ReportRoute
   SheetRoute: typeof SheetRoute
   SpotsRoute: typeof SpotsRoute
+  TeamsRoute: typeof TeamsRoute
   VetoRoute: typeof VetoRoute
   MapsUtilityRoute: typeof MapsUtilityRoute
 }
@@ -298,6 +311,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpotsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/teams': {
+      id: '/teams'
+      path: '/teams'
+      fullPath: '/teams'
+      preLoaderRoute: typeof TeamsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/veto': {
       id: '/veto'
       path: '/veto'
@@ -328,6 +348,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReportRoute: ReportRoute,
   SheetRoute: SheetRoute,
   SpotsRoute: SpotsRoute,
+  TeamsRoute: TeamsRoute,
   VetoRoute: VetoRoute,
   MapsUtilityRoute: MapsUtilityRoute,
 }

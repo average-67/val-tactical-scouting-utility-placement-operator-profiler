@@ -23,7 +23,6 @@ const ok = <T extends { status: number; data: unknown }>(r?: T) => (r?.status ==
 const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 const Note = ({ children }: { children: React.ReactNode }) => <p className="text-label text-muted-foreground">{children}</p>
 
-/** The two answers the start page leads with, from the same hooks the Operator and Utility pages use (react-query shares the calls). */
 function useAnswers() {
   const { team, window, map: mapParam } = Route.useSearch()
   const op = useOperator(team, { window })

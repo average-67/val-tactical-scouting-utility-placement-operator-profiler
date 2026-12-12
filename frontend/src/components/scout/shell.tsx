@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronsUpDown, Crosshair, MapPinned } from 'lucide-react'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { useFilterValues, useHealth, useTeams } from '@/api/generated'
 import { teamTag } from '@/lib/team-tag'
 import { windowLabel } from '@/lib/window'
@@ -19,7 +19,6 @@ import { ThemeToggle } from './theme-toggle'
 
 const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT and its images (Public Content Catalog) belong to Riot Games.' }
 
-/** Side navigation, the same in both apps: the category's headline tools first, then report, compare and about. */
 const FEATURED = [
   { to: '/operator', label: 'Power weapons', sub: 'Who holds which gun', icon: Crosshair },
   { to: '/maps/utility', label: 'Utility', sub: 'Placement and abilities', icon: MapPinned },
@@ -54,6 +53,9 @@ const NAV = [
   },
 ] as const
 const TABS: readonly { to: string; label: string }[] = [...FEATURED, ...NAV.flatMap((g) => [...g.items])]
+const UNSCOUTED = [{ group: 'Help', items: [{ to: '/teams', label: 'Choose team' }, ...NAV[2].items] }] as const
+
+export const OPEN_PATHS: readonly string[] = UNSCOUTED[0].items.map((t) => t.to)
 
 function Brand() {
   const search = useSearch({ from: '__root__' })
@@ -70,14 +72,13 @@ function useScouting() {
   const search = useSearch({ from: '__root__' })
   const teams = useTeams()
   const list = teams.data?.status === 200 ? teams.data.data : []
-  const filters = useFilterValues(search.team)
+  const filters = useFilterValues(search.team, undefined, { query: { enabled: !!search.team } })
   const f = filters.data?.status === 200 ? filters.data.data : undefined
   const team = list.find((t) => t.slug === search.team)
   const window = search.window ?? f?.meta?.value ?? 'all'
   return { search, list, f, team, window }
 }
 
-/** The team chooser's cards: tag, name, sample and plain text facts; no logos. */
 export function useTeamOptions(): TeamOption[] {
   const { list } = useScouting()
   return list.map((t) => ({ slug: t.slug, name: t.name, tag: t.tag || teamTag(t.name), sub: `${t.wins}/${t.games} maps won`, group: t.league, tags: t.series.hidden || t.series.n === 0 ? [t.league] : [t.league, `${t.series.x}/${t.series.n} series won`] }))
@@ -88,32 +89,11 @@ export function useTeamOption(slug?: string): TeamOption | undefined {
   return useTeamOptions().find((t) => t.slug === slug)
 }
 
-/** Opens the one team dialog for the scouted team; a pick keeps the page and resets the window. */
 export function useChooseTeam() {
   const { search } = useScouting()
   const navigate = useNavigate()
   const { ask } = useTeamDialog()
   return () => ask({ title: 'Who are you scouting?', hint: 'Every page then shows this team.', current: search.team, onPick: (team) => navigate({ to: '.', search: { ...search, team, window: undefined } }) })
-}
-
-const SEEN = 'team-dialog-seen'
-
-/** The first visit of a browser session opens the dialog on Start once the intro is over; later visits and reduced-motion users skip it. */
-function FirstChoice({ ready }: { ready: boolean }) {
-  const choose = useChooseTeam()
-  const path = useLocation({ select: (l) => l.pathname })
-  useEffect(() => {
-    if (!ready || path !== '/') return
-    try {
-      if (sessionStorage.getItem(SEEN)) return
-      sessionStorage.setItem(SEEN, '1')
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    } catch {
-      return
-    }
-    choose()
-  }, [ready, path]) // eslint-disable-line react-hooks/exhaustive-deps
-  return null
 }
 
 function TeamCard() {
@@ -135,7 +115,6 @@ function TeamCard() {
 
 const GLIDE = { type: 'spring', stiffness: 520, damping: 42 } as const
 
-/** Each route enters with a short slide; filter changes keep the same path, so they do not replay it. */
 function Page() {
   const path = useLocation({ select: (l) => l.pathname })
   return (
@@ -147,8 +126,10 @@ function Page() {
 
 function NavLinks({ row }: { row?: boolean }) {
   const search = useSearch({ from: '__root__' })
+  const groups = search.team ? NAV : UNSCOUTED
   return (
     <nav className={row ? 'flex gap-1 overflow-x-auto whitespace-nowrap' : 'space-y-[14px]'}>
+      {search.team && (
       <div className={row ? 'contents' : 'space-y-2'}>
         {FEATURED.map((t) => (
           <div key={t.to} className={row ? 'contents' : 'relative'}>
@@ -166,7 +147,8 @@ function NavLinks({ row }: { row?: boolean }) {
           </div>
         ))}
       </div>
-      {NAV.map((g) => (
+      )}
+      {groups.map((g) => (
         <div key={g.group} className={row ? 'contents' : ''}>
           {!row && <div className="mb-1 px-2.5 font-label text-label font-medium text-faint">{g.group}</div>}
           {g.items.map((t) => (
@@ -192,19 +174,29 @@ function NavLinks({ row }: { row?: boolean }) {
   )
 }
 
+export const TEAM_KEY = 'team'
+
 export function AppShell() {
   const teams = useTeamOptions()
-  const [introDone, setIntroDone] = useState(false)
   const health = useHealth({ query: { staleTime: Infinity } })
   const cut = health.data?.status === 200 ? health.data.data : undefined
+  const search = useSearch({ from: '__root__' })
+  const chosen = !!search.team
+  useEffect(() => {
+    if (!chosen) return
+    try {
+      localStorage.setItem(TEAM_KEY, search.team)
+    } catch {
+      return
+    }
+  }, [chosen, search.team])
   return (
     <TeamDialogProvider teams={teams}>
     <div className="flex min-h-svh">
-      <Intro name={APP.name} logo={APP.logo} onDone={() => setIntroDone(true)} />
-      <FirstChoice ready={introDone} />
+      <Intro name={APP.name} logo={APP.logo} />
       <aside className="sticky top-0 hidden h-svh w-[252px] shrink-0 flex-col gap-[14px] overflow-y-auto border-r border-border bg-card px-4 py-5 lg:flex print:hidden">
         <Brand />
-        <TeamCard />
+        {chosen && <TeamCard />}
         <NavLinks />
         <div className="mt-auto flex justify-end">
           <ThemeToggle />
@@ -216,9 +208,11 @@ export function AppShell() {
             <Brand />
             <ThemeToggle />
           </div>
-          <div className="px-4 pb-2">
-            <TeamCard />
-          </div>
+          {chosen && (
+            <div className="px-4 pb-2">
+              <TeamCard />
+            </div>
+          )}
           <div className="px-2 pb-2">
             <NavLinks row />
           </div>
@@ -228,6 +222,7 @@ export function AppShell() {
           <Page />
         </main>
         <footer className="border-t border-border px-6 py-5 text-label text-muted-foreground lg:px-10 print:hidden">
+        <div className='max-w-[1300px] mx-auto'>
           <p>{riotNotice(APP.name)}</p>
           <p className="mt-1.5">
             {APP.credit} {LICENCE}
@@ -237,6 +232,7 @@ export function AppShell() {
             {cut && cut.status === 'ok' && ` · data up to ${cut.data_cut.replace(' - ', ' ')} · ${cut.maps.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams`}
             {cut && cut.status !== 'ok' && ' · no data loaded'}
           </p>
+        </div>
         </footer>
       </div>
     </div>
@@ -284,6 +280,7 @@ export function PageHead({ games, children, filters, abilities, required, labels
   const { search, f, team, window } = useScouting()
   const path = useLocation({ select: (l) => l.pathname })
   const tab = TABS.find((t) => t.to === path)
+  const scouted = !!search.team
   const name = team?.name ?? search.team
   const kpis = team ? [...(team.series.hidden || team.series.n === 0 ? [] : [{ label: 'Series won', x: team.series.x, n: team.series.n }]), { label: 'Maps won', x: team.wins, n: team.games }] : []
   return (
@@ -293,19 +290,23 @@ export function PageHead({ games, children, filters, abilities, required, labels
       <Horizon />
       <div className="relative flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div className="min-w-0">
-          <p className="mb-2.5 font-label text-[13px] font-medium text-muted-foreground">
-            <span className="text-brand">{'{'}</span> {name}
-            {team?.league && `, ${team.league}`} <span className="text-brand">{'}'}</span>
-          </p>
+          {scouted && (
+            <p className="mb-2.5 font-label text-[13px] font-medium text-muted-foreground">
+              <span className="text-brand">{'{'}</span> {name}
+              {team?.league && `, ${team.league}`} <span className="text-brand">{'}'}</span>
+            </p>
+          )}
           <h1 className="text-[35px] leading-[0.95] font-bold break-words lg:text-[56px]">{title ?? tab?.label}</h1>
-          <p className="mt-2.5 text-muted-foreground">
-            {name} · {windowLabel(window, f)}
-            {games !== undefined && ` · ${games} games`}
-          </p>
+          {scouted && (
+            <p className="mt-2.5 text-muted-foreground">
+              {name} · {windowLabel(window, f)}
+              {games !== undefined && ` · ${games} games`}
+            </p>
+          )}
         </div>
-        {(kpis.length > 0 || children) && (
+        {((scouted && kpis.length > 0) || children) && (
           <div className="flex flex-col items-start gap-3 lg:items-end">
-            {kpis.length > 0 && (
+            {scouted && kpis.length > 0 && (
               <dl className="flex rounded-md bg-raised py-3.5">
                 {kpis.map((k) => (
                   <div key={k.label} className="flex flex-col-reverse border-l border-border px-3 first:border-0 md:px-[22px]">
@@ -328,7 +329,6 @@ export function PageHead({ games, children, filters, abilities, required, labels
   )
 }
 
-/** Loading, error and empty in one place, from the API's ErrorOut codes. */
 export function Status({ pending, status, code }: { pending: boolean; status?: number; code?: string }) {
   if (pending) return <div className="mt-10 h-24 animate-pulse rounded-lg bg-accent-tint" aria-label="Loading" />
   if (status && status !== 200) return <ErrorNotice code={code} />

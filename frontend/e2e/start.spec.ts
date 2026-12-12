@@ -38,17 +38,16 @@ test('the dialog has no serious accessibility issue', async ({ page }) => {
   expect(await seriousAxe(page)).toEqual([])
 })
 
-test.describe('first visit', () => {
-  test.use({ reducedMotion: 'no-preference' })
-  test('the dialog opens by itself once after the intro, not after a reload', async ({ page }) => {
-    await page.goto(`/?${q}`)
-    await expect(page.getByRole('dialog', { name: 'Who are you scouting?' })).toBeVisible({ timeout: 12_000 })
-    await page.keyboard.press('Escape')
-    await page.reload()
-    await page.locator('h1').first().waitFor()
-    await page.waitForTimeout(1500)
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-  })
+test('Start without a team opens the team page; a pick opens Start for that team', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, '/')
+  await expect(page).toHaveURL((u) => u.pathname === '/teams')
+  await expect(page.getByRole('heading', { name: 'Choose your team' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('searchbox', { name: 'Search teams' }).fill('a')
+  const pick = page.getByRole('main').getByRole('listitem').getByRole('button').first()
+  await pick.click()
+  await expect(page).toHaveURL((u) => u.pathname === '/' && !!u.searchParams.get('team'))
 })
 
 for (const vp of VIEWPORTS.concat([{ name: '1024', width: 1024, height: 800 }])) {
