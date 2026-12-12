@@ -1,5 +1,4 @@
 import { Link, useSearch } from '@tanstack/react-router'
-import { ArrowUpRight } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
@@ -15,12 +14,9 @@ export function FeatureTile({ to, name, line, wide, children }: { to: ComponentP
     <Link
       to={to}
       search={search as never}
-      className={cn('lift group flex min-w-0 flex-col rounded-lg border border-border bg-card p-5 shadow-1', wide && 'md:col-span-2')}
+      className={cn('lift flex min-w-0 flex-col rounded-lg border border-border bg-card p-5 shadow-1', wide && 'md:col-span-2')}
     >
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-section font-semibold">{name}</h3>
-        <ArrowUpRight aria-hidden className="size-4 shrink-0 text-faint transition-colors group-hover:text-brand" />
-      </div>
+      <h3 className="text-section font-semibold">{name}</h3>
       <p className="mt-0.5 text-label text-faint">{line}</p>
       <div className="mt-4 flex min-w-0 flex-col gap-3">{children}</div>
     </Link>

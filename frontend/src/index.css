@@ -165,7 +165,7 @@
   --ink-8: #607186;
   --ink-9: #7a8a9e;
   --ink-10: #9ea9b6;
-  --ink-11: #c9c4bc;
+  --ink-11: #c5cbd3;
   --ink-12: #ece8e1;  /* text: bone */
   --primary: #ff4655;
   --primary-foreground: #0f1923;
@@ -258,7 +258,7 @@
 @layer base {
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground font-sans text-body antialiased; font-variant-numeric: tabular-nums; }
-  .xn { font-family: var(--font-mono); font-size: var(--text-label); color: var(--muted-foreground); }  /* the x/n sample, always right after its value */
+  .xn { font-size: var(--text-label); color: var(--muted-foreground); }  /* the x/n sample, always right after its value */
 }
 
 /* Motion: only what answers an action (hover, a pick, a bar changing with a filter); nothing enters on load or on scroll. Cut by reduced motion below. */
@@ -266,7 +266,6 @@
   .bar-fill { transition: width 300ms ease-out; }
   .row-live { transition: background-color 120ms; }
   .row-live:hover { background: var(--accent-tint); }
-  .featured-active { border-color: var(--brand); background: var(--accent-tint); }
   /* a clickable tile lifts: one shadow step on light, one surface step on dark; only where a real pointer hovers */
   .lift { transition: box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
   @media (hover: hover) and (pointer: fine) { .lift:hover { box-shadow: var(--shadow-2); border-color: var(--line-strong); background-color: var(--lift-bg); } }

@@ -40,7 +40,7 @@ export function AboutTeam({ app, sibling }: { app: string; sibling: string }) {
         <div className="space-y-4">
           {LINKS.map((g) => (
             <div key={g.group}>
-              <div className="mb-1.5 text-caption font-medium tracking-wide text-faint uppercase">{g.group}</div>
+              <div className="mb-1.5 text-label text-faint">{g.group}</div>
               <ul className="divide-y divide-border rounded-lg border border-border bg-card shadow-1">
                 {g.items.map((l) => (
                   <li key={l.href}>

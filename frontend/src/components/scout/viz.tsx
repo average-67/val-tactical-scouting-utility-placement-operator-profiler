@@ -193,7 +193,7 @@ export function HeatCell({ rate }: { rate: Rate }) {
         title={`${p}% · ${rate.x}/${rate.n} ${rate.unit}${rate.thin ? ' · few games' : ''}`}
       >
         <span className="font-medium">{p}%</span>
-        <span className="font-mono text-caption">
+        <span className="text-caption">
           {rate.x}/{rate.n}
         </span>
       </div>

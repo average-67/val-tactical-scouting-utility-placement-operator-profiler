@@ -22,12 +22,3 @@ export function ThemeToggle() {
   )
 }
 
-/** A small pixel star by the logo for the holidays. */
-export function PixelStar() {
-  const px = ['...#...', '...#...', '..###..', '#######', '..###..', '...#...', '...#...']
-  return (
-    <svg viewBox="0 0 7 7" className="-ml-1 size-3.5 self-start text-brand" aria-hidden shapeRendering="crispEdges">
-      {px.flatMap((row, y) => [...row].map((c, x) => (c === '#' ? <rect key={`${x}${y}`} x={x} y={y} width="1" height="1" fill="currentColor" /> : null)))}
-    </svg>
-  )
-}
