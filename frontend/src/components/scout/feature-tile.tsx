@@ -1,6 +1,7 @@
 import { Link, useSearch } from '@tanstack/react-router'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { Hint } from './hint'
 
 /** The start page's key tools: a short row of tiles that stretch to one height, one column on phones. `three` puts three side by side from 1280. */
 export function Showcase({ children, three }: { children: ReactNode; three?: boolean }) {
@@ -12,19 +13,20 @@ export function TileGrid({ children }: { children: ReactNode }) {
   return <div className="mt-3 grid gap-4 md:grid-cols-3">{children}</div>
 }
 
-/** One feature as a live tile (`lead`: a key tool, bigger title and an accent edge): its name, what it does in a line, a small preview, and the whole tile links to the page with the team and window kept. */
 export function FeatureTile({ to, name, line, lead, children }: { to: ComponentProps<typeof Link>['to']; name: string; line: string; lead?: boolean; children: ReactNode }) {
   const search = useSearch({ from: '__root__' })
   return (
-    <Link
-      to={to}
-      search={search as never}
-      className={cn('lift flex min-w-0 flex-col rounded-lg border bg-card p-5 shadow-1', lead ? 'border-brand/50' : 'border-border')}
-    >
-      <h3 className={lead ? 'text-kpi font-semibold' : 'text-section font-semibold'}>{name}</h3>
-      <p className="mt-0.5 text-label text-faint">{line}</p>
-      <div className="mt-4 flex min-w-0 flex-1 flex-col gap-3">{children}</div>
-    </Link>
+    <div className="relative flex min-w-0">
+      <Link
+        to={to}
+        search={search as never}
+        className={cn('lift flex min-w-0 flex-1 flex-col rounded-lg border bg-card p-5 shadow-1', lead ? 'border-brand/50' : 'border-border')}
+      >
+        <h3 className={cn('pr-8', lead ? 'text-kpi font-semibold' : 'text-section font-semibold')}>{name}</h3>
+        <div className="mt-4 flex min-w-0 flex-1 flex-col gap-3">{children}</div>
+      </Link>
+      <Hint label={name} className="absolute top-4 right-4">{line}</Hint>
+    </div>
   )
 }
 

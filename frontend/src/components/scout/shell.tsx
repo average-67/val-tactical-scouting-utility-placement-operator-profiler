@@ -10,6 +10,7 @@ import type { FilterKey } from './page-filters'
 import type { Choice } from './filter-panel'
 import { ApiDownBanner, ErrorNotice } from './error-screens'
 import { Intro } from './intro'
+import { Hint } from './hint'
 import { LICENCE, riotNotice } from './report'
 import { TeamDialogProvider, useTeamDialog } from './team-picker'
 import { TeamTag } from './team-tag'
@@ -150,20 +151,19 @@ function NavLinks({ row }: { row?: boolean }) {
     <nav className={row ? 'flex gap-1 overflow-x-auto whitespace-nowrap' : 'space-y-[14px]'}>
       <div className={row ? 'contents' : 'space-y-2'}>
         {FEATURED.map((t) => (
-          <Link
-            key={t.to}
-            to={t.to}
-            search={search}
-            className={row ? 'lift flex min-h-11 items-center gap-1.5 rounded-md border border-border px-2.5 font-medium text-foreground' : 'lift flex items-center gap-3 rounded-lg border border-border px-3 py-2.5'}
-            activeProps={{ className: 'border-brand bg-accent-tint' }}
-            inactiveProps={{ className: 'bg-raised' }}
-          >
-            <t.icon className="size-4 shrink-0 text-brand" />
-            <span className="min-w-0">
-              <span className="block font-semibold text-foreground">{t.label}</span>
-              {!row && <span className="block truncate text-caption text-faint">{t.sub}</span>}
-            </span>
-          </Link>
+          <div key={t.to} className={row ? 'contents' : 'relative'}>
+            <Link
+              to={t.to}
+              search={search}
+              className={row ? 'lift flex min-h-11 items-center gap-1.5 rounded-md border border-border px-2.5 font-medium text-foreground' : 'lift flex items-center gap-3 rounded-lg border border-border py-2.5 pr-10 pl-3'}
+              activeProps={{ className: 'border-brand bg-accent-tint' }}
+              inactiveProps={{ className: 'bg-raised' }}
+            >
+              <t.icon className="size-4 shrink-0 text-brand" />
+              <span className="min-w-0 font-semibold text-foreground">{t.label}</span>
+            </Link>
+            {!row && <Hint label={t.label} className="absolute top-1/2 right-2.5 -translate-y-1/2">{t.sub}</Hint>}
+          </div>
         ))}
       </div>
       {NAV.map((g) => (

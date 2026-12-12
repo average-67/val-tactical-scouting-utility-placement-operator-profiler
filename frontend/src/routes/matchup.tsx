@@ -4,6 +4,7 @@ import { useMatchup, useSpots } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
 import { AbilityIcon, Block, Grid2, KpiStrip, Note, PairBars, Seg, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
+import { Hint } from '@/components/scout/hint'
 import { MapImage } from '@/components/scout/map-image'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
@@ -60,8 +61,10 @@ function SideBySide({ team, opponent, map, names }: { team: string; opponent: st
     }))
   return (
     <section className="mt-4 rounded-lg border border-border bg-card shadow-1 p-5">
-      <h2 className="text-section font-semibold">{`Where do both teams put utility on ${mapTitle(map)}?`}</h2>
-      <p className="mt-0.5 text-label text-faint">The 25 most repeated spots in the chosen window, same size scale (biggest mark: {max} rounds)</p>
+      <div className="flex items-start gap-1.5">
+        <h2 className="text-base font-bold">{`Where do both teams put utility on ${mapTitle(map)}?`}</h2>
+        <Hint label={`Where do both teams put utility on ${mapTitle(map)}?`}>The 25 most repeated spots in the chosen window, same size scale (biggest mark: {max} rounds)</Hint>
+      </div>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         {([[names[0], sa], [names[1], sb]] as const).map(([n, d]) => (
           <div key={n}>
@@ -153,8 +156,10 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
       </Grid2>
       {shownMap && <SideBySide team={team} opponent={opponent} map={shownMap} names={[them, us]} />}
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
-        <h2 className="text-section font-semibold">{`Where ${us} already plays into ${them}`}</h2>
-        <p className="mt-0.5 text-label text-faint">{`${them}'s most used defence spots, and what ${us} casts within 8 m of each on attack`}</p>
+        <div className="flex items-start gap-1.5">
+          <h2 className="text-base font-bold">{`Where ${us} already plays into ${them}`}</h2>
+          <Hint label={`Where ${us} already plays into ${them}`}>{`${them}'s most used defence spots, and what ${us} casts within 8 m of each on attack`}</Hint>
+        </div>
         {hitMaps.length > 1 && (
           <div className="mt-3">
             <Seg label="Map" value={shownMap ?? ''} options={hitMaps.map((m) => [m, mapTitle(m)] as const)} onChange={(m) => { setPickedMap(m); setPin(undefined) }} />

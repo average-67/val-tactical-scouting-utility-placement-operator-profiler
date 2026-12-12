@@ -6,6 +6,7 @@ import { ABILITIES, ROLE_NAME, roleOf } from '@/lib/val-assets'
 import { abilityTitle } from '@/lib/layer'
 import { cn } from '@/lib/utils'
 import { RateText } from './rate'
+import { Hint } from './hint'
 
 /** A rate built from sums of other rates; the privacy floor was applied to the parts. */
 export const sumRate = (parts: Rate[], unit: Unit): Rate => {
@@ -51,8 +52,10 @@ export const Grid2 = ({ children }: { children: ReactNode }) => <div className="
 export function Block({ title, sub, children, className }: { title: string; sub?: string; children: ReactNode; className?: string }) {
   return (
     <section className={cn('min-w-0 rounded-lg border border-border bg-card px-5 pt-[18px] pb-4', className)}>
-      <h2 className="text-base font-bold">{title}</h2>
-      {sub && <p className="mt-0.5 text-label text-faint">{sub}</p>}
+      <div className="flex items-start gap-1.5">
+        <h2 className="text-base font-bold">{title}</h2>
+        {sub && <Hint label={title}>{sub}</Hint>}
+      </div>
       <div className="mt-3.5">{children}</div>
     </section>
   )

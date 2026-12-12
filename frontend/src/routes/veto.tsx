@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useVeto, useVetoPlan } from '@/api/generated'
 import type { Rate, VetoMap, VetoOut, VetoPlanOut, VetoStep, VetoVerdict } from '@/api/generated'
 import { Block, Grid2, KpiStrip, Note, useTop, Verdict } from '@/components/scout/dash'
+import { Hint } from '@/components/scout/hint'
 import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
 import { useTeamNames } from '@/components/scout/pickers'
@@ -70,7 +71,7 @@ function Body({ v, p, planPending, planFailed, opponent, team }: { v: VetoOut; p
         {decider && <Kpi label={`Decider: ${mapTitle(decider.map)}`} rate={decider.decider} />}
       </KpiStrip>
       <Grid2>
-        <Block title="Which maps do they ban and pick?" sub="Share of the series where the map was in the veto · — hidden, too few series to publish, or none">
+        <Block title="Which maps do they ban and pick?" sub="Share of the series where the map was in the veto. A dash means: hidden, too few series to publish, or none.">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[420px] border-separate border-spacing-0">
               <thead>
@@ -108,8 +109,10 @@ function Body({ v, p, planPending, planFailed, opponent, team }: { v: VetoOut; p
         </Block>
       </Grid2>
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
-        <h2 className="text-section font-semibold">What do they pick when a map is gone?</h2>
-        <p className="mt-0.5 text-label text-faint">Their next choice after a given map left the pool; thin counts are dimmed</p>
+        <div className="flex items-start gap-1.5">
+          <h2 className="text-base font-bold">What do they pick when a map is gone?</h2>
+          <Hint label="What do they pick when a map is gone?">Their next choice after a given map left the pool; thin counts are dimmed</Hint>
+        </div>
         {after.rows.length === 0 ? (
           <p className="mt-3 text-muted-foreground">No repeated follow-up choice in this window.</p>
         ) : (

@@ -24,7 +24,8 @@ test('judge sentence 1: Report names a utility spot with a percentage, x/n round
   const section = main(page).locator('section').filter({ hasText: 'Where does their utility go?' })
   await expect(section).toContainText(/put .+ in \d+% of their rounds on [A-Z][a-z]+, on (attack|defence)\./)
   await expect(section).toContainText(/\d+% \d+\/\d+ rounds; league \d+% \d+\/\d+ rounds/)
-  await expect(section).toContainText(/On [A-Z][a-z]+, their most played Operator map/)
+  await section.getByRole('button', { name: 'About: Where does their utility go?' }).click()
+  await expect(page.getByRole('dialog')).toContainText(/On [A-Z][a-z]+, their most played Operator map/)
   const map = section.locator('[role=group][aria-label*="Zoom"]')
   await expect(map).toBeVisible()
   await expect(section.getByText(/\d+ marks · hover for numbers/)).toBeVisible()
@@ -49,7 +50,8 @@ test('placeable utility: the Utility page lists abilities in the brief order, pl
   expect(at).toEqual([...at].sort((a, b) => a - b))
   // placed rows name the trap, camera, wall or sensor and carry x/n rounds
   await expect(main(page).locator('table').first()).toContainText(/\d+% \d+\/\d+/)
-  await expect(page.getByText(/Placed utility first/)).toBeVisible()
+  await page.getByRole('button', { name: 'About: Which abilities do they use?' }).click()
+  await expect(page.getByRole('dialog')).toContainText(/Placed utility first/)
 })
 
 test('utility verdict: the answer sentence names an ability, a percentage and x/n rounds', async ({ page }) => {
