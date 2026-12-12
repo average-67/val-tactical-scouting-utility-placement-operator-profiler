@@ -164,18 +164,11 @@ export function BarList({ items, hl, onHover, onPick, refName = 'league' }: { it
         const tip = `${it.hint ?? ''}${live ? `${percent(r)}%, ${r.x}/${r.n} ${r.unit}${r.thin ? ', few games' : ''}` : 'not enough games to show'}${
           tick !== undefined ? `, ${refName} ${Math.round(tick)}%` : ''
         }`
-        return (
-          <li
-            key={it.key}
-            onMouseEnter={() => onHover?.(it.key)}
-            onMouseLeave={() => onHover?.(undefined)}
-            onClick={onPick && (() => onPick(it.key))}
-            onKeyDown={onPick && ((e) => (e.key === 'Enter' || e.key === ' ') && onPick(it.key))}
-            tabIndex={onPick ? 0 : undefined}
-            className={cn(onPick && 'cursor-pointer focus-visible:outline-2 focus-visible:outline-ring', 'grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]', hl === it.key && 'bg-accent-tint')}
-            title={tip}
-          >
+        const row = cn('grid w-full grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]', hl === it.key && 'bg-accent-tint')
+        const inner = (
+          <>
             <span className="flex min-w-0 items-center gap-2">
+              {onPick && <span className="sr-only">Filter by </span>}
               {it.icon}
               <span className="truncate">{it.label}</span>
             </span>
@@ -192,6 +185,17 @@ export function BarList({ items, hl, onHover, onPick, refName = 'league' }: { it
               {tick !== undefined && <span aria-hidden className="absolute -inset-y-1 w-0.5 bg-foreground" style={{ left: `${tick}%` }} />}
             </span>
             <RateText rate={r} compact className="text-right" />
+          </>
+        )
+        return (
+          <li key={it.key} onMouseEnter={() => onHover?.(it.key)} onMouseLeave={() => onHover?.(undefined)} title={tip} className={onPick ? undefined : row}>
+            {onPick ? (
+              <button type="button" aria-pressed={hl === it.key} onClick={() => onPick(it.key)} className={cn(row, 'cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring')}>
+                {inner}
+              </button>
+            ) : (
+              inner
+            )}
           </li>
         )
       })}

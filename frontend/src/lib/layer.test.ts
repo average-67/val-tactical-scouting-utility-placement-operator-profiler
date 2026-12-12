@@ -1,0 +1,21 @@
+import { expect, test } from 'vitest'
+import { drawnLine } from './layer'
+
+const rows = [
+  { ability: 'trapwire', casts_drawn: 73, casts_total: 110 },
+  { ability: 'cyber-cage', casts_drawn: 0, casts_total: 20 },
+  { ability: 'haunt', casts_drawn: 4, casts_total: null },
+]
+
+test('one ability names it with drawn of total', () => {
+  expect(drawnLine(rows, 'trapwire')).toBe('Trapwire: 73 of 110 casts drawn on the map.')
+})
+
+test('no ability sums the published totals only', () => {
+  expect(drawnLine(rows)).toBe('73 of 130 casts drawn on the map.')
+})
+
+test('a hidden total gives no number', () => {
+  expect(drawnLine(rows, 'haunt')).toBeUndefined()
+  expect(drawnLine([])).toBeUndefined()
+})

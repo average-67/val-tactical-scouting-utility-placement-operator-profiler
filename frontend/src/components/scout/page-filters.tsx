@@ -35,7 +35,7 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
   const inWindow = new Map(f?.opponent_maps?.map((o) => [o.team, o]))
   const slices = all.data?.status === 200
   const rounds = useWeaponRounds(search.team, { window: search.window, map: search.map, opponent: search.against }, keys.includes('weapon'))
-  const values = onMap.data?.status === 200 ? onMap.data.data.values : []
+  const values = (search.map && onMap.data?.status === 200 ? onMap.data.data.values : f?.values) ?? []
   const against = search.against ? inWindow.get(search.against) : undefined
   const name = (slug?: string) => (slug ? (teams.data?.status === 200 ? teams.data.data.find((t) => t.slug === slug)?.name : undefined) ?? slug : undefined)
   // maps played: against an opponent, the maps listed for it (null: a count the floor hides); else the window's own table
@@ -85,7 +85,8 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       any: required.includes('opponent') ? 'Choose a team' : 'Any team',
       required: required.includes('opponent'),
       values: search.opponent ? [search.opponent] : [],
-      choices: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name, off: isLast ? 'Not with Last N maps: pick a season, event or patch range first' : undefined })),
+      // shortcut: only Last N greys here; /filters lists the teams met (opponent_maps), not every team the matchup answers for
+      choices: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name, note: inWindow.get(t.slug)?.maps ? `met in ${inWindow.get(t.slug)?.maps} maps` : undefined, off: isLast ? 'Not with Last N maps: pick a season, event or patch range first' : undefined })),
       onChange: (v) => set({ opponent: v[0] }),
     },
     // the Operator and Utility pages' own opponent: separate from Head to head's, so a matchup picked there does not quietly cut these pages

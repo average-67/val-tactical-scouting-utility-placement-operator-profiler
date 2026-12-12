@@ -1,7 +1,7 @@
 import { PlayerFlag } from '@/components/scout/player-flag'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Fragment, useState } from 'react'
-import { useMapsUtility, useSpots } from '@/api/generated'
+import { useMapsUtility, useSpots, useTeams } from '@/api/generated'
 import type { AbilityRow, Rate } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { AbilityIcon, Block, KpiStrip, Note, Seg, Verdict } from '@/components/scout/dash'
@@ -10,10 +10,11 @@ import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
+import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
-import { csv } from '@/lib/format'
-import { abilityTitle, cells } from '@/lib/layer'
+import { csv, mapTitle } from '@/lib/format'
+import { abilityTitle, cells, drawnLine } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 
@@ -103,6 +104,11 @@ function Utility() {
   }))
   const top = rows[0] ?? placed[0]
   const heading = (c: string) => CLASSES.find(([k]) => k === c)
+  const teams = useTeams()
+  const scope = scopeOf(q.data)
+  const against = opponent && (teams.data?.status === 200 ? teams.data.data.find((t) => t.slug === opponent)?.name : undefined) || opponent
+  const setAbility = (a?: string) => navigate({ to: '.', search: (x) => ({ ...x, ability: x.ability === a ? undefined : a }) })
+  const drawn = drawnLine(layer?.abilities ?? [], ability)
   return (
     <>
       <PageHead
@@ -111,7 +117,7 @@ function Utility() {
         required={['map']}
         abilities={rowsAll.map((r) => ({ value: r.ability, label: abilityTitle(r.ability), count: r.rounds.x })).sort((a, b) => a.label.localeCompare(b.label))}
       />
-      <Status pending={false} res={q.data} />
+      <Status pending={false} res={q.data?.status === 200 ? sp.data : q.data} />
       {layer && map && (
         <>
                       <Verdict
@@ -127,9 +133,20 @@ function Utility() {
             <Kpi label="Attack casts in marked cells" rate={casts(sum((c) => c.side === 'attacker'), total)} />
             <Kpi label="Defence casts in marked cells" rate={casts(sum((c) => c.side === 'defender'), total)} />
           </KpiStrip>
+          <p className="mt-2 text-label text-faint">
+            {[scope ? `${scope.maps} maps on ${mapTitle(map)}` : mapTitle(map), against && `against ${against}`].filter(Boolean).join(', ')}: the map and the list count the same casts.
+            {drawn && ` ${drawn}`}
+          </p>
           <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <div data-attn="utility-map" className="min-w-0 [&>section]:h-full">
               <Block title="Where do they cast from?" sub="Where the caster stood, not where the ability landed; cells with 8 or more casts. Size is the casts there, hover a row of the list to see only its casts">
+                {ability && points.length === 0 ? (
+                  <EmptyState
+                    what={`No ${abilityTitle(ability)} cell to draw`}
+                    why={`${drawn ?? (rowsAll.some((r) => r.ability === ability) ? `${abilityTitle(ability)}: too few casts to publish a count.` : `${abilityTitle(ability)}: no cast in these maps.`)} A cell needs 8 casts to show${against ? `, here over the maps against ${against}` : ''}.`}
+                    remove={[{ label: `Remove Ability: ${abilityTitle(ability)}`, run: () => setAbility(undefined) }]}
+                  />
+                ) : (
                 <MapView
                   map={map}
                   points={points}
@@ -145,6 +162,7 @@ function Utility() {
                   defaultMode="heat"
                   className="max-w-[720px]"
                 />
+                )}
               </Block>
             </div>
             <div data-attn="utility-list" className="min-w-0 [&>section]:h-full">
@@ -161,14 +179,13 @@ function Utility() {
                   <Note>No ability for this filter.</Note>
                 ) : (
                   <div className="max-h-[640px] overflow-auto">
-                    <table className="w-full min-w-[500px] whitespace-nowrap border-collapse">
+                    <table className="w-full border-collapse sm:table-fixed">
                       <thead>
                         <tr className="border-b border-border text-left text-label text-muted-foreground">
-                          <th className="py-1.5 font-medium">Ability</th>
-                          <th className="py-1.5 text-right font-medium">Rounds with a cast</th>
-                          <th className="py-1.5 text-right font-medium">In buy phase</th>
-                          <th className="py-1.5 text-right font-medium">Median, live</th>
-                          <th className="py-1.5 pl-3 font-medium">By</th>
+                          <th className="py-1.5 font-medium">Ability, by</th>
+                          <th className="w-[7rem] py-1.5 pl-3 text-right font-medium">Rounds with a cast</th>
+                          <th className="w-[7rem] py-1.5 pl-3 text-right font-medium max-sm:hidden">In buy phase</th>
+                          <th className="w-[4.5rem] py-1.5 pl-3 text-right font-medium max-sm:hidden">Median, live</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -176,32 +193,40 @@ function Utility() {
                           <Fragment key={r.ability}>
                             {(i === 0 || visible[i - 1].cls !== r.cls) && (
                               <tr key={`h-${r.cls}`}>
-                                <td colSpan={5} className="pt-3 pb-1 text-label font-medium text-faint">
-                                  {heading(r.cls)?.[1]} {heading(r.cls)?.[2] && <span className="font-normal normal-case">, {heading(r.cls)?.[2]}</span>}
+                                <td colSpan={4} className="pt-3 pb-1 text-label font-medium text-faint">
+                                  {heading(r.cls)?.[1]}{heading(r.cls)?.[2] && <span className="font-normal normal-case">, {heading(r.cls)?.[2]}</span>}
                                 </td>
                               </tr>
                             )}
                             <tr
-                              tabIndex={0}
                               onMouseEnter={() => setHover(r.ability)}
                               onMouseLeave={() => setHover(undefined)}
-                              onFocus={() => setHover(r.ability)}
-                              onBlur={() => setHover(undefined)}
-                              onClick={() => navigate({ to: '.', search: (x) => ({ ...x, ability: x.ability === r.ability ? undefined : r.ability }) })}
-                              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && navigate({ to: '.', search: (x) => ({ ...x, ability: x.ability === r.ability ? undefined : r.ability }) })}
-                              className={cn('h-10 cursor-pointer border-b border-border focus-visible:outline-2 focus-visible:outline-ring', (on === r.ability || ability === r.ability) && 'bg-accent')}
+                              onClick={() => setAbility(r.ability)}
+                              className={cn('cursor-pointer border-b border-border hover:bg-accent', (on === r.ability || ability === r.ability) && 'bg-accent')}
                             >
-                              <td>
-                                <span className="flex items-center gap-2">
+                              <td className="py-1.5">
+                                {/* the row is clickable by mouse; this button is the same action for keyboard and screen readers */}
+                                <button
+                                  type="button"
+                                  aria-label={`Filter by ${abilityTitle(r.ability)}`}
+                                  aria-pressed={ability === r.ability}
+                                  onFocus={() => setHover(r.ability)}
+                                  onBlur={() => setHover(undefined)}
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setAbility(r.ability)
+                                  }}
+                                  className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring"
+                                >
                                   <AgentIcon name={title(r.agent)} size={22} />
                                   <AbilityIcon ability={r.ability} size={20} />
-                                  <span className="truncate">{abilityTitle(r.ability)}</span>
-                                </span>
+                                  <span className="block min-w-0 truncate">{abilityTitle(r.ability)}</span>
+                                </button>
+                                {r.top_player && <span className="block truncate pl-[52px] text-caption text-muted-foreground"><PlayerFlag handle={r.top_player} />{r.top_player}</span>}
                               </td>
-                              <td className="text-right"><RateText rate={r.rounds} compact /></td>
-                              <td className="text-right"><RateText rate={r.buy_phase} compact /></td>
-                              <td className="text-right">{r.median_t === null ? <span className="text-faint" title="Under 2 maps">—</span> : <span className="xn">{Math.round(r.median_t)} s</span>}{r.median_t !== null && <span className="xn"> {r.timed.x}/{r.timed.n}</span>}</td>
-                              <td className="pl-3 text-muted-foreground"><PlayerFlag handle={r.top_player} />{r.top_player}</td>
+                              <td className="pl-3 text-right"><RateText rate={r.rounds} compact /></td>
+                              <td className="pl-3 text-right max-sm:hidden"><RateText rate={r.buy_phase} compact /></td>
+                              <td className="pl-3 text-right max-sm:hidden">{r.median_t === null ? <span className="text-faint" title="Under 2 maps">none</span> : <><span className="xn">{Math.round(r.median_t)} s</span><span className="block xn">{r.timed.x}/{r.timed.n}</span></>}</td>
                             </tr>
                           </Fragment>
                         ))}
@@ -210,7 +235,7 @@ function Utility() {
                   </div>
                 )}
                 <p className="mt-3 text-label text-faint">
-                  In buy phase: casts before the round goes live, out of the ability's casts. Median, live: seconds after the buy phase, with the casts behind it.
+                  In buy phase: casts before the round goes live, out of the ability's casts. Median, live: seconds after the buy phase, with the casts behind it. The name under each ability: who cast it most.
                 </p>
               </Block>
             </div>
@@ -220,3 +245,4 @@ function Utility() {
     </>
   )
 }
+

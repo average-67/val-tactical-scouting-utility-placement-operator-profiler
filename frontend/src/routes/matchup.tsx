@@ -28,7 +28,7 @@ function Matchup() {
     <>
       <PageHead scope={scopeOf(q.data)} filters={['opponent']} required={['opponent']} labels={{ opponent: 'Our team' }} />
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
-      {!opponent && <NeedOpponent title="Which team is yours?" what="Head to head puts their repeated spots next to your team's on one map, so you see where you meet." />}
+      {!opponent && <NeedOpponent off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} title="Which team is yours?" what="Head to head puts their repeated spots next to your team's on one map, so you see where you meet." />}
       {opponent && <Status pending={q.isPending} res={q.data} />}
       {m && <Body m={m} team={team} opponent={opponent!} />}
     </>
@@ -145,7 +145,9 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
           {m.team.operator?.main_holder && (
             <p className="mt-4 border-t border-border pt-3 text-muted-foreground">
               Operator: {them} {m.team.operator.main_holder}
-              {m.opponent.operator?.main_holder && `, ${us} ${m.opponent.operator.main_holder}`}.
+              {m.team.operator.hold && <>, held in <RateText rate={m.team.operator.hold} /></>}
+              {m.opponent.operator?.main_holder && <>; {us} {m.opponent.operator.main_holder}</>}
+              {m.opponent.operator?.main_holder && m.opponent.operator.hold && <>, held in <RateText rate={m.opponent.operator.hold} /></>}.
             </p>
           )}
         </Block>
