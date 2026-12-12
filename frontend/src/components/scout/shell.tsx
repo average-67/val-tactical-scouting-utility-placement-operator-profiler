@@ -291,7 +291,7 @@ export function PageHead({ games, children, filters, abilities, required, labels
       <Horizon />
       <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-[35px] leading-[0.95] font-bold break-words min-[720px]:text-[56px]">{title ?? tab?.label}</h1>
+          <h1 className="text-[35px] leading-[0.95] font-bold break-words lg:text-[56px]">{title ?? tab?.label}</h1>
           <p className="mt-2.5 text-muted-foreground">
             {team?.name ?? search.team} · {windowLabel(window, f)}
             {games !== undefined && ` · ${games} games`}

@@ -83,6 +83,7 @@ Source: Junie's approved plan `.junie/plans/design-tasks-scout-v4.md`. Junie did
 - Done when: at 375 px the first panel starts no more than about 180 px below the top of the header; at 1440 px no more than about 220 px; 768 px in between; no added comments.
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
 - Changed from the plan: the splash shows only on pages whose answer card has no image of its own (Start, Summary, Counters, Match report, Accuracy, About). The eight pages with an agent portrait, agent icon or map image in the answer pass `art={false}`, so each screen keeps one large image. The catalog zip is not on this machine, so `SOURCE.md` names the `Maps/` folder and the reference copy, not the exact catalog file name. Measured: the first panel starts 150 px below the header top at 375 px, 179 px at 768 px and 203 px at 1440 px. Title is mono 700, 35 px under 720 px and 56 px above.
+- After review: the 56 px title starts at `lg`, not 720 px; at 768 px a long title such as "Prepare against Cloud9" took two lines at 56 px. On Start at 375 px that title wraps at 35 px, so the first panel starts 191 px below the header top, a little over the 180 px target. The other pages measure 150 px.
 
 ## [x] 6. Cards
 
