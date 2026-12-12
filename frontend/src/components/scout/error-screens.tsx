@@ -46,7 +46,7 @@ export function ErrorNotice({ code }: { code?: string }) {
   const search = useSearch({ from: '__root__' }) as Record<string, unknown>
   const go = (next: Record<string, unknown>) => navigate({ to: '.', search: next as never })
   return (
-    <div role="alert" className="mt-10 max-w-xl rounded-lg border border-border bg-card p-5">
+    <div role="alert" className="mt-10 max-w-xl rounded-lg border border-border bg-card shadow-1 p-5">
       <p className="text-foreground">{text}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {fix === 'wider' && <button type="button" className={primary} onClick={() => go({ ...search, window: 'all' })}>Show all games</button>}
@@ -60,7 +60,7 @@ export function ErrorNotice({ code }: { code?: string }) {
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mx-auto mt-16 max-w-xl rounded-lg border border-border bg-card p-6">
+    <div className="mx-auto mt-16 max-w-xl rounded-lg border border-border bg-card shadow-1 p-6">
       <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{title}</h1>
       {children}
     </div>
@@ -115,7 +115,7 @@ export function ApiDownBanner() {
   const queryClient = useQueryClient()
   if (!isDown) return null
   return (
-    <div role="alert" className="mt-6 rounded-lg border border-border bg-card p-5">
+    <div role="alert" className="mt-6 rounded-lg border border-border bg-card shadow-1 p-5">
       <h2 className="text-section font-semibold">API not reachable</h2>
       <p className="mt-1 text-muted-foreground">The data server isn't answering. In local development, check that the API is running on localhost, then try again.</p>
       <button type="button" className={`${primary} mt-3`} onClick={() => queryClient.refetchQueries({ type: 'active' })}>Try again</button>

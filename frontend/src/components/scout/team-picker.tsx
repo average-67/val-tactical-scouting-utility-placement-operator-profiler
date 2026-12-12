@@ -27,7 +27,7 @@ export function TeamPicker({ open, title, teams, current, onPick, onClose }: {
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-auto w-[min(960px,94vw)] rounded-xl border border-border bg-popover p-0 text-foreground shadow-[0_16px_48px_rgb(0_0_0/0.35)] backdrop:bg-black/50"
+      className="m-auto w-[min(960px,94vw)] rounded-xl border border-border bg-popover p-0 text-foreground shadow-3 backdrop:bg-black/50"
     >
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
         <h2 className="text-section font-semibold">{title}</h2>

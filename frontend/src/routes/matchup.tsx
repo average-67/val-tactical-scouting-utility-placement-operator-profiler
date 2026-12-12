@@ -56,7 +56,7 @@ function SideBySide({ team, opponent, map, names }: { team: string; opponent: st
       rate: s.rounds,
     }))
   return (
-    <section className="mt-4 rounded-lg border border-border bg-card p-5">
+    <section className="mt-4 rounded-lg border border-border bg-card shadow-1 p-5">
       <h2 className="text-section font-semibold">{`Where do both teams put utility on ${mapTitle(map)}?`}</h2>
       <p className="mt-0.5 text-label text-faint">The 25 most repeated spots in the chosen window, same size scale (biggest mark: {max} rounds)</p>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -149,7 +149,7 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
         </Block>
       </Grid2>
       {shownMap && <SideBySide team={team} opponent={opponent} map={shownMap} names={[them, us]} />}
-      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card p-5">
+      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
         <h2 className="text-section font-semibold">{`Where ${us} already plays into ${them}`}</h2>
         <p className="mt-0.5 text-label text-faint">{`${them}'s most used defence spots, and what ${us} casts within 8 m of each on attack`}</p>
         {hitMaps.length > 1 && (

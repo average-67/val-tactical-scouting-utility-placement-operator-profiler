@@ -22,7 +22,7 @@ export type Line = { lead: string; rest: ReactNode }
  */
 export function Verdict({ question, lines, empty, image, compact }: { question: string; lines: Line[]; empty: string; image?: ReactNode; compact?: boolean }) {
   return (
-    <section {...useReveal()} data-attn="verdict" className={cn('relative mt-4 overflow-hidden rounded-lg border border-border bg-card', compact ? 'px-5 py-4' : 'p-6')}>
+    <section {...useReveal()} data-attn="verdict" className={cn('relative mt-4 overflow-hidden rounded-lg border border-border bg-card shadow-1', compact ? 'px-5 py-4' : 'p-6')}>
       {image && !compact && (
         <div
           aria-hidden
@@ -56,7 +56,7 @@ export const Grid2 = ({ children }: { children: ReactNode }) => <div className="
 /** A visual panel: the question as title, one line of basis under it. */
 export function Block({ title, sub, children, className }: { title: string; sub?: string; children: ReactNode; className?: string }) {
   return (
-    <section {...useReveal()} className={cn('min-w-0 rounded-lg border border-border bg-card p-5', className)}>
+    <section {...useReveal()} className={cn('min-w-0 rounded-lg border border-border bg-card shadow-1 p-5', className)}>
       <h2 className="text-section font-semibold">{title}</h2>
       {sub && <p className="mt-0.5 text-label text-faint">{sub}</p>}
       <div className="mt-4">{children}</div>

@@ -19,7 +19,7 @@ export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }
   const delta = lg !== undefined && solid(rate) ? percent(rate) - Math.round(lg) : undefined
   const empty = rate.hidden || rate.n === 0
   return (
-    <div {...useReveal()} className="rounded-lg border border-border bg-card p-4">
+    <div {...useReveal()} className="rounded-lg border border-border bg-card shadow-1 p-4">
       <div className="text-label text-muted-foreground">{label}</div>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         {empty ? (
@@ -58,7 +58,7 @@ export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }
 /** Tile for a number that is not a share (gold, minutes, per game); `n` is its sample. */
 export function KpiStat({ label, value, n, delta, note }: { label: string; value: ReactNode; n: ReactNode; delta?: ReactNode; note?: ReactNode }) {
   return (
-    <div {...useReveal()} className="rounded-lg border border-border bg-card p-4">
+    <div {...useReveal()} className="rounded-lg border border-border bg-card shadow-1 p-4">
       <div className="text-label text-muted-foreground">{label}</div>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         <span className="text-kpi leading-none font-semibold">{value}</span>
@@ -72,7 +72,7 @@ export function KpiStat({ label, value, n, delta, note }: { label: string; value
 /** The page's answer: 1-3 plain-word verdicts at 32px, an optional dimmed image on the right third. */
 export function VerdictBand({ kicker, items, empty, image, attn }: { attn?: string; kicker: string; items: { lead: string; rest?: ReactNode }[]; empty?: string; image?: ReactNode }) {
   return (
-    <div {...useReveal()} data-attn={attn} className="relative mt-4 overflow-hidden rounded-lg border border-border bg-card">
+    <div {...useReveal()} data-attn={attn} className="relative mt-4 overflow-hidden rounded-lg border border-border bg-card shadow-1">
       {image}
       <div className="relative p-4 sm:p-6 md:max-w-[66%]">
         <div className="text-label font-medium text-brand">{kicker}</div>

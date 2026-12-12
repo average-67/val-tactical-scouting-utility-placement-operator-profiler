@@ -8,6 +8,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Depth: layered shadows, each a stack of small ones tinted with the ink (light theme). Dark uses a lighter surface and a hairline instead.
+   1 card, 2 raised (filter panel, hovered tile), 3 floating (popovers, menus, dialogs). Utilities: shadow-1, shadow-2, shadow-3. */
+@theme {
+  --shadow-1: 0 1px 1px rgb(var(--shadow-ink) / 0.04), 0 2px 2px rgb(var(--shadow-ink) / 0.04), 0 4px 4px rgb(var(--shadow-ink) / 0.03);
+  --shadow-2: 0 1px 1px rgb(var(--shadow-ink) / 0.05), 0 2px 2px rgb(var(--shadow-ink) / 0.05), 0 4px 4px rgb(var(--shadow-ink) / 0.05), 0 8px 8px rgb(var(--shadow-ink) / 0.05);
+  --shadow-3: 0 2px 2px rgb(var(--shadow-ink) / 0.05), 0 4px 4px rgb(var(--shadow-ink) / 0.05), 0 8px 8px rgb(var(--shadow-ink) / 0.05), 0 16px 16px rgb(var(--shadow-ink) / 0.05), 0 32px 32px rgb(var(--shadow-ink) / 0.05);
+}
+:root:not([data-theme="light"]) { --shadow-1: 0 0 #0000; --shadow-2: 0 0 #0000; --shadow-3: 0 0 #0000; --lift-bg: var(--raised); }
+
 @theme inline {
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-heading: var(--font-sans);
@@ -112,6 +121,7 @@
   --chart-5: var(--ink-5);
 
   --radius: 0.5rem;
+  --lift-bg: var(--card);
   color-scheme: dark;
 }
 
@@ -182,6 +192,7 @@
 }
 
 [data-game="lol"][data-theme="light"] {
+  --shadow-ink: 10 20 40;
   --ink-1: #f3f6f9;
   --ink-2: #ffffff;
   --ink-3: #eaf0f4;
@@ -210,6 +221,7 @@
 }
 
 [data-game="val"][data-theme="light"] {
+  --shadow-ink: 15 25 35;
   --ink-1: #f4f5f7;
   --ink-2: #ffffff;
   --ink-3: #eef0f3;
@@ -282,8 +294,9 @@
   .row-live:hover { background: var(--accent-tint); box-shadow: inset 2px 0 0 var(--brand); }
   .featured-active { border-color: var(--brand); background: var(--accent-tint); }
   .game-stripe { height: 2px; background: linear-gradient(90deg, var(--brand), var(--brand-2), var(--brand-3), var(--brand)); background-size: 200% 100%; animation: sweep 6s linear infinite; }
-  .panel-live { position: relative; transition: transform 160ms steps(3), box-shadow 160ms; }
-  .panel-live:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--brand); }
+  /* a clickable tile lifts: one shadow step on light, one surface step on dark; only where a real pointer hovers */
+  .lift { transition: box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
+  @media (hover: hover) and (pointer: fine) { .lift:hover { box-shadow: var(--shadow-2); border-color: var(--line-strong); background-color: var(--lift-bg); } }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -100,7 +100,7 @@ function Dropdown({ f }: { f: Field }) {
         <ChevronDown className="size-3.5 shrink-0 text-faint" />
       </Popover.Trigger>
       <Popover.Portal container={container}>
-        <Popover.Content align="start" sideOffset={6} onKeyDown={move} className="z-50 w-[min(18rem,90vw)] rounded-lg border border-border bg-popover p-2 text-foreground shadow-[0_8px_24px_rgb(0_0_0/0.3)]">
+        <Popover.Content align="start" sideOffset={6} onKeyDown={move} className="z-50 w-[min(18rem,90vw)] rounded-lg border border-border bg-popover p-2 text-foreground shadow-3">
           <label className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1">
             <Search className="size-3.5 text-faint" />
             <input
@@ -321,7 +321,7 @@ export function FilterPanel(p: PanelProps) {
     </div>
   )
   return (
-    <section role="group" aria-label="Filters" className="no-print mt-4 rounded-lg border border-border bg-card px-3 py-3">
+    <section role="group" aria-label="Filters" className="no-print mt-4 rounded-lg border border-border bg-card shadow-2 px-3 py-3">
       {narrow ? (
         <>
           <button type="button" onClick={() => dialog?.showModal()} className="flex w-full items-center justify-between text-label font-medium">
@@ -334,7 +334,7 @@ export function FilterPanel(p: PanelProps) {
           <dialog
             ref={setDialog}
             onClick={(e) => e.target === dialog && dialog.close()}
-            className="m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-popover p-4 text-foreground backdrop:bg-black/50"
+            className="m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-popover shadow-3 p-4 text-foreground backdrop:bg-black/50"
           >
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-section font-semibold">Filters</h2>

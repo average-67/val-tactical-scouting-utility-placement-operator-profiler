@@ -198,7 +198,7 @@ export function ZoomFrame({ zoom, label, ui = 'always', overlay, children, class
             aria-label="Map zoom"
             onClick={(e) => e.stopPropagation()}
             className={cn(
-              'absolute top-2 right-2 z-30 flex items-center overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-sm print:hidden',
+              'absolute top-2 right-2 z-30 flex items-center overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-2 print:hidden',
               ui === 'hover' && 'opacity-0 transition-opacity focus-within:opacity-100 group-hover/map:opacity-100',
             )}
           >
@@ -243,7 +243,7 @@ export function MapTip({ fx, fy, children, className }: { fx: number; fy: number
     setAt((p) => (p && p.l === l && p.t === t ? p : { l, t }))
   }, [fx, fy, children, className])
   return (
-    <div ref={ref} role="status" className={cn('absolute z-20 w-max max-w-[min(220px,calc(100%-8px))] rounded-md border border-border bg-popover px-3 py-2 text-label text-popover-foreground shadow-md', className)} style={{ left: at?.l ?? 0, top: at?.t ?? 0, visibility: at ? 'visible' : 'hidden' }}>
+    <div ref={ref} role="status" className={cn('absolute z-20 w-max max-w-[min(220px,calc(100%-8px))] rounded-md border border-border bg-popover px-3 py-2 text-label text-popover-foreground shadow-3', className)} style={{ left: at?.l ?? 0, top: at?.t ?? 0, visibility: at ? 'visible' : 'hidden' }}>
       {children}
     </div>
   )
