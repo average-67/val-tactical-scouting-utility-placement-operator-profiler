@@ -84,6 +84,12 @@ class WindowEntry(Out):
         description="the team's maps in the window (on the map, when given): 2 or more"
     )
     kind: WindowKind = Field(description="what the window is; `meta` is the default patch range")
+    also: list[str] = Field(
+        default=[],
+        description="the other `window` keys that name exactly the same maps (e.g. a season or "
+        "event with a patch range whose maps equal a bare range, the meta window or a season); "
+        "every team route accepts them and answers as this window. Show one entry, not each key.",
+    )
 
 
 class PatchEntry(Out):
@@ -91,6 +97,14 @@ class PatchEntry(Out):
 
     patch: str = Field(description="the patch, e.g. 11.04: a start or end of a patch range")
     games: int = Field(description="the team's maps on this patch (on the map, when given): 2+")
+    seasons: list[str] = Field(
+        default=[],
+        description="the season window keys the team has maps on this patch in (on the map, when "
+        "given); show a patch only under the season picked",
+    )
+    events: list[str] = Field(
+        default=[], description="the same for the event window keys (the tournaments)"
+    )
 
 
 class Filters(Out):
@@ -131,6 +145,12 @@ class Filters(Out):
         "not served (their ends would let two answers differ by one map), and last-N windows "
         "(`kind` last, `games` is N) the floor drops; a request for one is a 404 "
         "`window_not_found`. Empty on a map.",
+    )
+    opponents: list[str] = Field(
+        default=[],
+        description="slugs of the opponents that have a stored slice of the Operator, its timing "
+        "and the utility map in the window asked (`window`, else the default one); grey out the "
+        "others. No counts: the slice's own answer has them.",
     )
     meta: WindowEntry | None = Field(
         default=None,
