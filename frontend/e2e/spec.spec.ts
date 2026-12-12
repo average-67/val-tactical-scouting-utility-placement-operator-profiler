@@ -36,6 +36,30 @@ test('judge sentence 2: Start states the Operator holder, 0-20 s and 20-40 s for
   await expect(main(page).locator('[role=group][aria-label*="Zoom"]').first()).toBeVisible()
 })
 
+test('judge sentence 1 (full answer): Start names a utility spot with a percentage, x/n rounds, a map and a minimap dot', async ({ page }) => {
+  await open(page, `/?${q}`)
+  await page.getByText(/^More on their utility and Operator/).click()
+  const section = main(page).locator('section').filter({ hasText: 'Where does their utility go?' })
+  await expect(section).toContainText(/put .+ in \d+% of their rounds on [A-Z][a-z]+, on (attack|defence)\./)
+  await expect(section).toContainText(/\d+% \d+\/\d+ rounds; league \d+% \d+\/\d+ rounds/)
+  await expect(section).toContainText(/On [A-Z][a-z]+, their most played Operator map/)
+  const map = section.locator('[role=group][aria-label*="Zoom"]')
+  await expect(map).toBeVisible()
+  await expect(section.getByText(/\d+ marks · hover for numbers/)).toBeVisible()
+  expect(await map.locator('button, [role=button]').count()).toBeGreaterThan(1)
+})
+
+test('judge sentence 2 (full answer): Start states the Operator holder, 0-20 s and 20-40 s forward shares with x/n, beside a map of positions', async ({ page }) => {
+  await open(page, `/?${q}`)
+  await page.getByText(/^More on their utility and Operator/).click()
+  const section = main(page).locator('section').filter({ hasText: 'How does the Operator player hold?' })
+  await expect(section).toContainText(/Cloud9's Operator player, holds forward in \d+% of rounds between 0 and 20 s, and in \d+% between 20 and 40 s/)
+  await expect(section).toContainText(/0–20 s \d+% \d+\/\d+ rounds; 20–40 s \d+% \d+\/\d+ rounds/)
+  await expect(section.locator('[role=group][aria-label*="Zoom"]')).toBeVisible()
+  await expect(section.getByText(/\d+ marks · hover for numbers/)).toBeVisible()
+  await expect(section.getByRole('link', { name: 'Open Operator profile' })).toBeVisible()
+})
+
 test('placeable utility: the Utility page lists abilities in the brief order, placed, recon, smokes, stalls, flashes', async ({ page }) => {
   await open(page, `/maps/utility?${q}`)
   const text = (await main(page).locator('table').first().innerText()).toUpperCase()

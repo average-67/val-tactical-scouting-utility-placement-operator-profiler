@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useSearch } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { useCounters, useHabits, useMapsUtility, useOperator, useOperatorTiming, useOverview, usePlayers, useReference, useSpots, useVeto } from '@/api/generated'
+import { Answers } from '@/components/scout/answers'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { icon as counterIcon, words as counterWords } from '@/components/scout/counter-lines'
 import { Verdict, sumRate } from '@/components/scout/dash'
@@ -75,7 +76,7 @@ function Start() {
     <>
       <PageHead title={`Prepare against ${name}`} games={ov?.maps_played} />
       <ScoutedTeam onChange={choose} />
-      <PageFilters keys={['map']} games={ov?.maps_played} />
+      <PageFilters keys={['map', 'side']} games={ov?.maps_played} />
       <Verdict question="What to plan for" lines={lines} empty={a.pending ? 'Reading their rounds…' : 'No utility spot or Operator position repeats in this window.'} />
       <h2 className="mt-8 text-section font-semibold">Key tools</h2>
       <Showcase three>
@@ -83,6 +84,10 @@ function Start() {
         <UtilityTile />
         <CounterTile />
       </Showcase>
+      <details className="mt-6 rounded-lg border border-border bg-card p-4">
+        <summary className="cursor-pointer text-section font-semibold">More on their utility and Operator: league comparison, timing, record</summary>
+        <Answers />
+      </details>
       <h2 className="mt-8 text-section font-semibold">More to scout</h2>
       <TileGrid>
         <MapsTile />
