@@ -20,7 +20,7 @@ export function words(s: Suggestion): Line {
     case 'operator_agent':
       return { lead: `Their Operator is on ${title(s.subject ?? '')}.`, rest: <>That agent holds it in <RateText rate={s.evidence} /> of their Operator rounds. Track that player's position before you commit.</> }
     case 'spot':
-      return { lead: `${abilityTitle(s.subject ?? '')} goes to the same spot ${at}.`, rest: <>In <RateText rate={s.evidence} />, well above the league. Pre-plan the clear, or hit where it is not.</> }
+      return { lead: `${abilityTitle(s.subject ?? '')} goes to the same spot ${at}.`, rest: <>In <RateText rate={s.evidence} />; a spot counts as a habit from {Math.round(s.threshold * 100)}% of rounds.</> }
     case 'first_ban':
       return { lead: `They ban ${mapTitle(s.subject ?? '')} first.`, rest: <>In <RateText rate={s.evidence} />. Do not count on playing it.</> }
     case 'eco_threat':

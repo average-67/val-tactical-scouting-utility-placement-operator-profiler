@@ -156,7 +156,6 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
     >
       <Paper meta={meta} credit={CREDIT} app="Roundbook">
         <Cover
-          kicker="Match report · VALORANT"
           team={meta.team}
           forTeam={meta.opponent}
           tag={tag}
