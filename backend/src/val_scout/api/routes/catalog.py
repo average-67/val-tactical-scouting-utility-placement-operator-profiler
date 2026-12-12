@@ -116,7 +116,9 @@ def scoped() -> APIRouter:
         "values with the team's maps in each; only values and windows with 2+ maps, and a map "
         "without published data gives empty lists.\n\n"
         "Show the maps next to each value so a coach does not pick a window of 1 map.\n\n"
-        "`window` (default: the latest season) only picks the window `opponents` is listed for.",
+        "`window` (default: the meta window, else the latest season, as every team route) only "
+        "picks the window `opponents` and `opponent_maps` are listed for; with `map`, the "
+        "opponents the team met on that map, with their maps there.",
         responses=problem(
             404,
             "unknown team or map",
@@ -137,12 +139,15 @@ def scoped() -> APIRouter:
         found = catalog.filter_values(team, map_name or None)
         # the window the opponents are listed for: the one asked, else the default one
         try:
-            chosen = policy.filters(team, window, None).window
+            chosen = policy.filters(team, window, None, meta=True).window
         except NotFound:
             if window:
                 raise
             chosen = ""
-        slugs = catalog.opponents(team, chosen, map_name or None) if chosen else []
-        return reply(found.model_copy(update={"opponents": slugs}))
+        listed = catalog.opponent_maps(team, chosen, map_name or None) if chosen else []
+        # only the opponents the request check accepts in this window
+        listed = [o for o in listed if catalog.shares_window(team, o.team, chosen)]
+        update = {"opponents": [o.team for o in listed], "opponent_maps": listed}
+        return reply(found.model_copy(update=update))
 
     return api

@@ -2,6 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
+from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import CounterRule, Side
 
 
@@ -19,7 +20,7 @@ class Suggestion(Out):
     threshold: float = Field(description="The share (0 to 1) the habit had to reach for the rule.")
 
 
-class SuggestionsOut(Out):
+class SuggestionsOut(Scoped):
     """Counter suggestions for a team in a window, composed from its stored answers."""
 
     window: str = Field(description="The window the answers were read in.")
