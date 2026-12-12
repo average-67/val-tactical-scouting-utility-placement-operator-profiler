@@ -183,7 +183,9 @@ export function TeamField({ label, value, onPick, exclude, disabled, reason }: {
         onClick={() => !disabled && ask({ title: `Choose ${label.toLowerCase()}`, current: value, exclude, onPick })}
         className={cn('flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 text-foreground focus-visible:outline-2 focus-visible:outline-ring', disabled && 'cursor-not-allowed opacity-60')}
       >
-        <TeamTag tag={now?.tag ?? value} name={now?.name ?? value} />
+        {/* tag and name stay in the accessible name, so it holds the visible text */}
+        <TeamTag tag={now?.tag ?? value} />
+        <span>{now?.name ?? value}</span>
         <ChevronsUpDown aria-hidden className="size-3.5 text-faint" />
       </button>
     </div>
