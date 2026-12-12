@@ -17,7 +17,6 @@ export const APP = {
   percentAllowlist: [] as string[],
   // Endpoints no page calls on purpose, with the reason.
   unusedEndpoints: {
-    'GET /api/teams/{team}/sheet.pdf': 'The report is printed from the browser; the server PDF is being removed from the backend.',
   } as Record<string, string>,
   // Any report page, for the checks that need one.
   anyPage: '/report',
