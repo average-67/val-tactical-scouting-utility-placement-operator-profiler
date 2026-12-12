@@ -114,9 +114,9 @@ Rules for every task:
   - [x] `setScene(scene)`: disposes the old scene, runs `layout` on the new one, then draws one frame at once. With motion on, the loop goes on; with reduced motion, that one frame is the still image, and no loop starts.
   - [x] Cleanup removes every listener and stops the loop.
 - [x] 7.4 `backdrop/scenes/contour.ts`: the current waves as a `Scene`: `CELL`, `GAP`, `RISE`, `LIT`, `wave`, `rise`, `stamp`, `trail`, `fill`, `lines`, `glide` and the heat fade. The cursor glide stays here because it belongs to this look.
-- [ ] 7.5 `backdrop/engine.test.ts` with a fake canvas and fake `requestAnimationFrame`:
-  - [ ] With reduced motion on, `setScene(b)` then `setScene(a)` calls `b.frame` and `a.frame` once each, without a resize, and never calls `requestAnimationFrame`.
-  - [ ] With motion on, `setScene` calls `dispose` on the old scene and the loop keeps one pending frame, not two.
+- [x] 7.5 `backdrop/engine.test.ts` with a fake canvas and fake `requestAnimationFrame`:
+  - [x] With reduced motion on, `setScene(b)` then `setScene(a)` calls `b.frame` and `a.frame` once each, without a resize, and never calls `requestAnimationFrame`.
+  - [x] With motion on, `setScene` calls `dispose` on the old scene and the loop keeps one pending frame, not two.
 
 ## 8. Behavior changes, one commit each
 
