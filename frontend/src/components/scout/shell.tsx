@@ -7,7 +7,7 @@ import type { ScopeOut } from '@/api/generated'
 import { mapTitle } from '@/lib/format'
 import { teamTag } from '@/lib/team-tag'
 import { windowLabel } from '@/lib/window'
-import { PageFilters } from './page-filters'
+import { PageFilters, sameCut } from './page-filters'
 import type { FilterKey } from './page-filters'
 import type { Choice } from './filter-panel'
 import { ApiDownBanner, ErrorNotice } from './error-screens'
@@ -249,12 +249,12 @@ export function AppShell() {
 }
 
 /** Page head: what this page is and over which maps; the window and its count come from the answer's `scope` (window, maps, map, opponent), never from a guess. Page controls on the right. */
-export function PageHead({ games, scope, children, filters, abilities, required, labels, title }: { games?: number; scope?: ScopeOut; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string }) {
+export function PageHead({ games, scope, children, filters, abilities, required, labels, title, yours }: { games?: number; scope?: ScopeOut; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string; yours?: boolean }) {
   const { search, f, team, window } = useScouting()
   const { teams } = useTeamDialog()
   const path = useLocation({ select: (l) => l.pathname })
   const tab = TABS.find((t) => t.to === path)
-  const used = scope?.window ?? window
+  const used = sameCut(f, scope?.window, window) ? window : (scope?.window ?? window)
   const count = games ?? scope?.maps
   const against = scope?.opponent ? (teams.find((t) => t.slug === scope.opponent)?.name ?? scope.opponent) : undefined
   return (
@@ -268,7 +268,7 @@ export function PageHead({ games, scope, children, filters, abilities, required,
       </div>
       {children && <div className="no-print flex flex-wrap items-center gap-2">{children}</div>}
     </div>
-    {filters && <PageFilters keys={filters} abilities={abilities} required={required} labels={labels} games={games} scope={scope} />}
+    {filters && <PageFilters keys={filters} abilities={abilities} required={required} labels={labels} games={games} scope={scope} yours={yours} />}
     </>
   )
 }
@@ -278,7 +278,8 @@ export const scopeOf = (res?: { status: number; data: unknown }) => (res?.status
 
 /** Loading and error in one place, from the API's ErrorOut codes and params; `res` is the query's data (status and body). */
 export function Status({ pending, res }: { pending: boolean; res?: { status: number; data: unknown } }) {
-  if (pending) return <div className="mt-10 h-24 animate-pulse rounded-lg bg-accent-tint" aria-label="Loading" />
+  // about the height of a page answer, so the content that replaces it does not push the page down
+  if (pending) return <div role="status" className="mt-4 h-[520px] animate-pulse rounded-lg bg-accent-tint" aria-label="Loading" />
   if (res && res.status !== 200) {
     const e = res.data as { code?: string; params?: Record<string, string | number> }
     return <ErrorNotice code={e.code} params={e.params} />

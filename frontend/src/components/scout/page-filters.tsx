@@ -9,7 +9,7 @@ import { AbilityIcon, WeaponImage } from './dash'
 import { AgentIcon } from './agent-icon'
 import { MIN_HELD, useWeaponRounds, WEAPONS } from './pickers'
 import { type Choice, type Field, FilterPanel, type WindowChoice } from './filter-panel'
-import { rememberMyTeam } from './team-picker'
+import { type OffReason, rememberMyTeam } from './team-picker'
 
 export type FilterKey = 'map' | 'opponent' | 'against' | 'side' | 'player' | 'agent' | 'ability' | 'weapon'
 
@@ -20,6 +20,30 @@ export function usePageWindow() {
   const search = useSearch({ from: '__root__' })
   const base = useFilterValues(search.team)
   return search.window ?? (base.data?.status === 200 ? (base.data.data.meta?.value ?? 'all') : base.data ? 'all' : undefined)
+}
+
+/** Two window names for the same maps: equal, or the same count in the team's window list. */
+export const sameCut = (f: { windows?: { value: string; games: number }[] } | undefined, a?: string, b?: string) => {
+  if (!a || !b) return false
+  const games = (v: string) => f?.windows?.find((w) => w.value === v)?.games
+  return a === b || (games(a) !== undefined && games(a) === games(b))
+}
+
+export const LAST_N_OFF = 'Not with Last N maps: pick a season, event or patch range first'
+
+/**
+ * Why a team cannot be "your team" in the page's window: a Last N window, or no maps in the window (/filters `teams_with_maps`). `ready` is false
+ * until the list is in, so nothing fills in or greys on a guess.
+ */
+export function useYourTeamOff() {
+  const search = useSearch({ from: '__root__' })
+  const window = usePageWindow()
+  const last = !!window?.startsWith('last-')
+  const f = useFilterValues(search.team, { window }, { query: { enabled: !!window && !last } })
+  const d = f.data?.status === 200 ? f.data.data : undefined
+  const maps = new Map(d?.teams_with_maps?.map((t) => [t.team, t.maps]))
+  const off: OffReason = (slug) => (last ? LAST_N_OFF : d && !maps.has(slug) ? `No maps in ${windowLabel(window!)}` : undefined)
+  return { off, ready: last || !!f.data, window, maps }
 }
 
 /**
@@ -45,7 +69,8 @@ export function usePageMap(against?: string, enabled = true) {
  * The filter panel of a page. `map`, `opponent` and the window go to the API; `side`, `player`, `agent`, `ability` narrow the rows the page already has
  * (marked "this page"). `abilities` are the ability options of that page, with their counts; `required` keys have no "all" choice.
  */
-export function PageFilters({ keys, abilities, required = [], labels = {}, games, scope, defaultWindow: pageDefault, quick }: { keys: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; games?: number; scope?: ScopeOut; defaultWindow?: string; quick?: boolean }) {
+export function PageFilters({ keys, abilities, required = [], labels = {}, games, scope, defaultWindow: pageDefault, quick, yours }: { keys: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; games?: number; scope?: ScopeOut; defaultWindow?: string; quick?: boolean; yours?: boolean }) {
+  const { off: yourOff, maps: yourMaps } = useYourTeamOff()
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const maps = useMaps()
@@ -71,16 +96,19 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
   const map = search.map ?? (required.includes('map') ? page.map : undefined)
   const defaultWindow = pageDefault ?? f?.meta?.value ?? 'all'
   const current = search.window ?? defaultWindow
-  const used = scope?.window ?? current
+  // the API may answer under another name for the same maps ("all" answered as Season 2025, 41 maps each): keep the name the coach chose, so the chip and the selection read as one cut
+  const used = sameCut(f, scope?.window, current) ? current : (scope?.window ?? current)
   const isLast = current.startsWith('last-')
   const onThisMap = new Map((g?.windows ?? []).map((w) => [w.value, w.games]))
+  const listedWindows = new Set((f?.windows ?? []).map((w) => w.value))
   const windows: WindowChoice[] = (f?.windows ?? []).map((w) => ({
     value: w.value,
     label: windowLabel(w.value),
     count: search.map ? (onThisMap.get(w.value) ?? 0) : w.games,
     off: search.map && !onThisMap.get(w.value) ? `No games for this team on ${mapTitle(search.map)} in ${windowLabel(w.value)}` : undefined,
     kind: w.kind,
-    also: 'also' in w ? w.also : undefined,
+    // an alias that is a window of its own keeps its own name: "all" reads All games, not Season 2025
+    also: 'also' in w ? w.also?.filter((x) => !listedWindows.has(x)) : undefined,
   }))
   const patches = (f?.patches ?? []).map((x) => ({ value: x.patch, label: x.patch, count: x.games, scopes: [...(x.seasons ?? []), ...(x.events ?? [])] }))
   const hidden = Object.fromEntries((f?.unavailable ?? []).map((w) => [w.value, w.games]))
@@ -110,8 +138,11 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       any: required.includes('opponent') ? 'Choose a team' : 'Any team',
       required: required.includes('opponent'),
       values: search.opponent ? [search.opponent] : [],
-      // shortcut: only Last N greys here; /filters lists the teams met (opponent_maps), not every team the matchup answers for
-      choices: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name, note: inWindow.get(t.slug)?.maps ? `met in ${inWindow.get(t.slug)?.maps} maps` : undefined, off: isLast ? 'Not with Last N maps: pick a season, event or patch range first' : undefined })),
+      // as your team (Head to head), a team needs its own maps in the window; the veto plan reads each team in its own window, so there only Last N greys
+      choices: (teams.data?.status === 200 ? teams.data.data : [])
+        .filter((t) => t.slug !== search.team)
+        .map((t) => ({ value: t.slug, label: t.name, note: inWindow.get(t.slug)?.maps ? `met in ${inWindow.get(t.slug)?.maps} maps` : yours && yourMaps.get(t.slug) ? `${yourMaps.get(t.slug)} maps` : undefined, off: yours ? yourOff(t.slug) : isLast ? LAST_N_OFF : undefined }))
+        .sort((a, b) => Number(!!a.off) - Number(!!b.off)),
       onChange: (v) => {
         if (v[0]) rememberMyTeam(v[0])
         set({ opponent: v[0] })
@@ -129,7 +160,7 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
           value: t.slug,
           label: t.name,
           note: listed.get(t.slug)?.maps ? `${listed.get(t.slug)?.maps} maps` : undefined,
-          off: isLast ? 'Not with Last N maps: pick a season, event or patch range first' : slices && !listed.has(t.slug) ? `Under 2 maps against ${t.name} on one map in ${windowLabel(used)}` : undefined,
+          off: isLast ? LAST_N_OFF : slices && !listed.has(t.slug) ? `Under 2 maps against ${t.name} on one map in ${windowLabel(used)}` : undefined,
         }))
         .sort((a, b) => Number(!!a.off) - Number(!!b.off)),
       onChange: (v) => set({ against: v[0] }),
@@ -145,8 +176,9 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
         value: w,
         label: title(w),
         icon: <span aria-hidden className="inline-flex"><WeaponImage weapon={w} width={52} /></span>,
-        note: rounds[w] && !rounds[w].hidden ? `${rounds[w].held}/${rounds[w].of} rounds` : undefined,
-        off: rounds[w] && w !== (search.weapon ?? 'operator') && rounds[w].held < MIN_HELD ? `Held in ${rounds[w].hidden ? 'too few rounds to publish' : `${rounds[w].held}/${rounds[w].of} rounds`}${search.against ? ` against ${name(search.against)}` : ''}${search.map ? ` on ${mapTitle(search.map)}` : ''}; ${MIN_HELD}+ needed` : undefined,
+        // a count shows only from MIN_HELD up, the same rule as the Operator page, so no chip shows a share the page would hide
+        note: rounds[w] && !rounds[w].hidden && rounds[w].held >= MIN_HELD ? `${rounds[w].held}/${rounds[w].of} rounds` : undefined,
+        off: rounds[w] && w !== (search.weapon ?? 'operator') && rounds[w].held < MIN_HELD ? `Held in too few rounds${search.against ? ` against ${name(search.against)}` : ''}${search.map ? ` on ${mapTitle(search.map)}` : ''}; ${MIN_HELD}+ needed` : undefined,
       })),
       onChange: (v) => set({ weapon: v[0] === 'operator' ? undefined : v[0] }),
     },
@@ -175,7 +207,7 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       quick={quick}
       lastOff={(search.opponent && keys.includes('opponent')) || (search.against && keys.includes('against')) ? 'Not with an opponent: clear the opponent first' : undefined}
       window={current}
-      answer={scope && winCount !== undefined ? { value: scope.window, games: winCount } : f && winCount !== undefined ? { value: used, games: winCount } : undefined}
+      answer={scope && winCount !== undefined ? { value: used, games: winCount } : f && winCount !== undefined ? { value: used, games: winCount } : undefined}
       defaultWindow={defaultWindow}
       onWindow={(w) => set({ window: w === defaultWindow ? undefined : w })}
       fields={fields}
