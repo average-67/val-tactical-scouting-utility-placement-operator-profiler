@@ -111,15 +111,19 @@ class OpponentMapEntry(Out):
     """One map the team played against an opponent in the window."""
 
     map: str = Field(description="Map name: send it back as `map` with `opponent`.")
-    maps: int = Field(description="The team's maps on it against the opponent: 2 or more.")
+    maps: int | None = Field(
+        description="The team's maps on it against the opponent: 2 or more; null when hidden "
+        "(the window's other maps there would be one map)."
+    )
 
 
 class OpponentEntry(Out):
     """An opponent with a stored slice in the window, and the maps the team played against it."""
 
     team: str = Field(description="The opponent's slug: send it back as `opponent`.")
-    maps: int = Field(
-        description="The team's maps against it in the window (on `map`, when given): 2 or more."
+    maps: int | None = Field(
+        description="The team's maps against it in the window (on `map`, when given): 2 or more; "
+        "null when hidden (the maps left in the window would be one map)."
     )
     by_map: list[OpponentMapEntry] = Field(
         description="The maps against it, by name: /operator, /operator/timing, /maps/utility "

@@ -194,7 +194,7 @@ class Catalog:
     ) -> int:
         if opponent:
             found = self.opponent_maps(team, window, map_name)
-            return next((e.maps for e in found if e.team == opponent), 0)
+            return next((e.maps or 0 for e in found if e.team == opponent), 0)
         if not map_name:
             return self.games(team, window)
         on_map = self.filter_values(team, map_name).windows

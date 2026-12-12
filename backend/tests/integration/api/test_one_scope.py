@@ -116,7 +116,7 @@ def test_every_listed_opponent_and_map_answers(client: TestClient, window: str |
             for path in ("operator", "operator/timing", "maps/utility", "spots"):
                 got = client.get(f"{T}/{path}", params=sliced | {"map": m["map"]})
                 assert got.status_code == 200, (path, o["team"], m["map"])
-                assert got.json()["scope"]["maps"] == m["maps"]
+                assert got.json()["scope"]["maps"] == (m["maps"] or 0)
     unlisted = {"beta", "gamma"} - set(body["opponents"])
     for team in unlisted & {t["slug"] for t in client.get("/api/teams").json()}:
         got = client.get(f"{T}/operator", params=asked | {"opponent": team})

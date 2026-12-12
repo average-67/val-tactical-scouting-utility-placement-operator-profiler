@@ -1296,9 +1296,16 @@
             "type": "array"
           },
           "maps": {
-            "description": "The team's maps against it in the window (on `map`, when given): 2 or more.",
-            "title": "Maps",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The team's maps against it in the window (on `map`, when given): 2 or more; null when hidden (the maps left in the window would be one map).",
+            "title": "Maps"
           },
           "team": {
             "description": "The opponent's slug: send it back as `opponent`.",
@@ -1323,9 +1330,16 @@
             "type": "string"
           },
           "maps": {
-            "description": "The team's maps on it against the opponent: 2 or more.",
-            "title": "Maps",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The team's maps on it against the opponent: 2 or more; null when hidden (the window's other maps there would be one map).",
+            "title": "Maps"
           }
         },
         "required": [
