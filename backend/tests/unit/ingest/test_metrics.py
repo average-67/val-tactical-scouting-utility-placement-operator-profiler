@@ -35,6 +35,10 @@ def test_sniper_is_the_first_tracked_weapon() -> None:
     assert sniper(["melee", "vandal"]) is None
 
 
+def test_the_judge_is_tracked_beside_the_snipers() -> None:
+    assert sniper(["melee", "sheriff", "judge"]) == "judge"
+
+
 def test_clock_counts_from_the_end_of_the_buy_phase() -> None:
     assert clock(110.004, 100.0) == 10.0
     assert clock(90.0, 100.0) == -10.0

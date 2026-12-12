@@ -196,3 +196,50 @@ Each suggestion has `rule`, `side`, `map`, `subject`, the `evidence` Rate (x/n w
 - Patches by scope. `patches[]` entries carry `seasons` and `events`, the season and event window keys that hold the team's maps on that patch (on the map, when given), so a patch picker can follow the season picked.
 - Opponents. `/filters` takes `window` (unset: the default window) and returns `opponents`, the slugs with a stored Operator slice there (decisions section 14), on the map when `map` is given. They are stored as filters rows with a window and no menu; names only, no counts.
 - Last-N diagnosis (2026-12-12, all 160 teams): a team with N maps or fewer has no last-N window (27, 57 and 99 teams for 5, 10 and 20). Of the rest, last-5: 99 served, 33 under the floor (fewer than 2 kept maps in the window: the last 5 maps are 5 different units), 1 remainder against `all`. Last-10: 94 served, 1 floor, 9 remainders (all 3, season 1, event 2, meta 2, and one more against a patch range). Last-20: 54 served, 7 remainders (all 3, season 1, event 2, a patch range 1). Relaxing the one-game rule between a last window and the windows it nests with was tried (the pair check off, exported to a scratch file): the leak scan fails with 42 findings, 20 of them `catalog_windows` one-game remainders (a published `games` count of a last window differs from the count of another published window by one map, so the pair reveals that map). A last-N page shows its own count in `/filters`, and the other window's count is on the same screen, so the cut is not one a last-N page never shows; it stays. The floor is the floor.
+
+## 18. Which weapons the Operator page's switch is worth (2026-12-12)
+
+Test (scratch script, aggregates only, build database of 2026-12-11): every weapon in the loadouts at the end of the buy phase, counted per team-round (a player of the team held it) over the kept maps of the `all` window (67,780 team-rounds, 3,301 team-maps, 146 teams), then the 2026 season (22,891 team-rounds, 67 teams) and the meta window (5,603 team-rounds, 11 teams). Four questions per weapon:
+
+- Data on the page: team pages (teams with 8+ rounds held over 2+ maps, `MIN_CELL` and `MIN_GAMES`), team x map pages (the same over the kept team x map units with 2+ maps), players with 8+ rounds over 2+ maps.
+- Signature: teams with 4+ maps whose own rate lies outside the league rate (95% Wilson interval), and the spread between the 10th and 90th team.
+- Repeats: each team with 6+ maps split into its earlier and later half of maps; the rank correlation of the two halves across teams (and how many teams sit on the same side of the league rate in both halves; that count flatters rare weapons, where most teams sit below in both).
+- Side: full-buy rounds held on attack against defense, to tell a hold from a spare-credit buy.
+
+| Weapon | Held, all window | Team pages | Team x map pages | Players | Teams off the league rate | Halves, rank correlation (all / 2026 / meta) | Verdict |
+| -- | -- | -- | -- | -- | -- | -- | -- |
+| Operator | 9,606/67,780 (14.2%) | 122/146 | 419/758 | 198 | 83/132 | 0.55 / 0.38 / 0.64 | keep |
+| Outlaw | 5,086/67,780 (7.5%) | 104/146 | 232/758 | 156 | 62/132 | 0.42 / 0.46 / 0.88 | keep |
+| Odin | 2,076/67,780 (3.1%) | 53/146 | 77/758 | 58 | 90/132 | 0.56 / 0.39 / 0.67 | keep |
+| Marshal | 1,212/67,780 (1.8%) | 53/146 | 26/758 | 44 | 46/132 | 0.51 / 0.40 / 0.32 | kept (owner's choice) |
+| Judge | 3,052/67,780 (4.5%) | 84/146 | 130/758 | 122 | 64/132 | 0.51 / 0.39 / 0.16 | added |
+| Vandal | 46,209/67,780 (68.2%) | 146/146 | 758/758 | 737 | 35/132 | 0.37 / 0.62 / 0.21 | not added |
+| Phantom | 34,496/67,780 (50.9%) | 143/146 | 722/758 | 583 | 96/132 | 0.63 / 0.50 / 0.75 | not added |
+| Shorty | 27,260/67,780 (40.2%) | 142/146 | 678/758 | 554 | 97/132 | 0.74 / 0.74 / 0.77 | not added |
+| Sheriff | 22,137/67,780 (32.7%) | 146/146 | 738/758 | 681 | 55/132 | 0.56 / 0.64 / 0.68 | not added |
+| Bucky | 2,257/67,780 (3.3%) | 80/146 | 90/758 | 88 | 59/132 | 0.53 / 0.47 / 0.75 | not added |
+| Guardian | 10,659/67,780 (15.7%) | 137/146 | 525/758 | 446 | 55/132 | 0.56 / 0.72 / - | not added |
+| Ghost | 13,763/67,780 (20.3%) | 137/146 | 616/758 | 595 | 24/132 | 0.29 / 0.09 / - | not added |
+| Bulldog | 7,602/67,780 (11.2%) | 125/146 | 382/758 | 354 | 55/132 | 0.52 / 0.43 / - | not added |
+| Stinger | 5,593/67,780 (8.3%) | 108/146 | 264/758 | 288 | 62/132 | 0.60 / 0.53 / - | not added |
+| Spectre | 3,301/67,780 (4.9%) | 99/146 | 137/758 | 168 | 55/132 | 0.48 / 0.46 / - | not added |
+| Bandit | 2,637/67,780 (3.9%) | 60/146 | 142/758 | 135 | 108/132 | 0.75 / 0.40 / - | not added |
+| Frenzy | 1,371/67,780 (2.0%) | 60/146 | 27/758 | 50 | 59/132 | 0.54 / 0.34 / - | not added |
+| Ares | 145/67,780 (0.2%) | 6/146 | 1/758 | 4 | 15/132 | 0.38 / 0.28 / - | not added |
+
+- Operator, Outlaw: the most data and a clear team signature that repeats; the Operator is the page. Keep.
+- Odin: few teams run it (the 10th team holds it in 0% of rounds, the 90th in 8.5%), 90/132 teams differ from the league, and it repeats; a defensive set-up (full buys held 1,477/21,224 on defense, 550/23,169 on attack). Keep: rare, but when a team has it, it is the scouting fact.
+- Marshal: an eco weapon (held on 256/44,393 full-buy team-rounds, against 1,212 in all), 26/758 team x map pages (9/307 in 2026, 5/63 in the meta window), and after the Vandal the most uniform of the ten in the table (46/132 teams off the league). A map page almost never has it. The data alone says drop; the owner keeps it (decision below).
+- Judge: a close-hold weapon (full buys 1,303/21,224 on defense, 715/23,169 on attack), more data than the Marshal and the Odin on every count (84/146 team pages, 130/758 team x map pages, 122 players), about as much of a team signature and as repeatable as the Outlaw over all and 2026. Added. The meta window is too short to say (11 teams, 3/11 off the league).
+- Vandal: the default rifle, 41,600/44,393 full buys, 35/132 teams off the league; nothing to scout. Phantom: a stable team preference (96/132, 0.63), but it is the other half of the same rifle choice and says nothing about where a team holds; better as one line in the overview than as a page.
+- Shorty: the most repeatable habit of all (0.74 in every window), yet held as much on attack (13,734/23,169 full buys) as on defense (12,326/21,224): a spare-credit sidearm bought with a rifle, not a close hold. Sheriff (9,030/44,393 full buys) and Bucky (526/44,393) are mostly eco buys. Not added; Shorty and Sheriff are also sidearms carried with a primary, which the one weapon per player in `loadouts.sniper` cannot hold.
+- The eight more rows (same method and build database, measured after the first ten; meta window not split, too few teams) ask whether any other gun gives a team position or habit signal like the Outlaw or the Judge. None does: none leans to defense on full buys the way the Operator (7,633/21,224 on defense, 1,785/23,169 on attack), the Odin and the Judge do, so none marks where a team holds.
+- Guardian: a rifle choice beside the Vandal and Phantom (full buys 2,866/21,224 on defense, 3,104/23,169 on attack), repeatable in 2026 (0.72) but a buy preference, not a hold; at most an overview line.
+- Ghost: the pistol-round default, the most uniform gun measured (24/132 teams off the league, 0.29 / 0.09); nothing to scout.
+- Bulldog: a cheap rifle that leans to attack (1,954/23,169 full buys on attack, 1,624/21,224 on defense); economy, not position.
+- Stinger: an eco and force-buy SMG (1,383/44,393 full buys; 614/21,224 on defense, 769/23,169 on attack); a team economy habit that repeats (0.60 / 0.53), already read through the economy table, not a hold.
+- Spectre: as many full buys on each side (722/21,224 on defense, 689/23,169 on attack); thin on map pages (137/758). No signal.
+- Bandit: 108/132 teams off the league and 0.75 over all only because it first appears on 2026-02-03 (teams with 2025 maps alone never hold it); in 2026 31/62 off and 0.40. An eco sidearm (822/44,393 full buys). No signal.
+- Frenzy: an eco sidearm (354/44,393 full buys), 27/758 map pages. Ares: 145 rounds, 1/758 map pages. Neither.
+
+Decision (2026-12-12, the owner): the Judge is added as a fifth weapon and the Marshal is kept, so the switch is Operator, Outlaw, Marshal, Odin, Judge. `Weapon.judge` joins the enum, `ingest/metrics.py` `SNIPERS` takes `judge`, so the `sniper` column and `sniper_positions` cover it after a new ingest, and `EXPORT_VERSION` is bumped. The frontend needs its option.
