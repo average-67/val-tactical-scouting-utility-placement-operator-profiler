@@ -30,11 +30,13 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
   const overview = useOverview(search.team, { window: search.window }, { query: { enabled: wantsMap } })
   const f = all.data?.status === 200 ? all.data.data : undefined
   const g = search.map && onMap.data?.status === 200 ? onMap.data.data : f
-  const listed = new Map((all.data?.status === 200 ? all.data.data.opponent_maps : undefined)?.map((o) => [o.team, o]))
+  // opponents for the cut (the maps they met on, when a map is picked); the maps list below reads the window's own
+  const listed = new Map(g?.opponent_maps?.map((o) => [o.team, o]))
+  const inWindow = new Map(f?.opponent_maps?.map((o) => [o.team, o]))
   const slices = all.data?.status === 200
   const rounds = useWeaponRounds(search.team, { window: search.window, map: search.map, opponent: search.against }, keys.includes('weapon'))
   const values = onMap.data?.status === 200 ? onMap.data.data.values : []
-  const against = search.against ? listed.get(search.against) : undefined
+  const against = search.against ? inWindow.get(search.against) : undefined
   const name = (slug?: string) => (slug ? (teams.data?.status === 200 ? teams.data.data.find((t) => t.slug === slug)?.name : undefined) ?? slug : undefined)
   // maps played: against an opponent, the maps listed for it (null: a count the floor hides); else the window's own table
   const played = new Map<string, number | null>(

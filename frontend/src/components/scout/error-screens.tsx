@@ -39,13 +39,13 @@ const CODES: Record<string, { text: string; fix: Fix }> = {
 }
 
 /** The filters an error can name in its params, with the URL key that carries each. */
-const CUTS: { param: string; key: string; label: string; team?: boolean }[] = [
-  { param: 'opponent', key: 'opponent', label: 'Opponent', team: true },
-  { param: 'against', key: 'against', label: 'Against', team: true },
-  { param: 'game_number', key: 'game', label: 'Game in series' },
-  { param: 'side', key: 'side', label: 'Side' },
-  { param: 'map', key: 'map', label: 'Map' },
-  { param: 'weapon', key: 'weapon', label: 'Weapon' },
+/** `key` lists the URL keys that can carry it: Operator and Utility call the opponent `against`. */
+const CUTS: { param: string; key: string[]; label: string; team?: boolean }[] = [
+  { param: 'opponent', key: ['opponent', 'against'], label: 'Opponent', team: true },
+  { param: 'game_number', key: ['game'], label: 'Game in series' },
+  { param: 'side', key: ['side'], label: 'Side' },
+  { param: 'map', key: ['map'], label: 'Map' },
+  { param: 'weapon', key: ['weapon'], label: 'Weapon' },
 ]
 const REASONS: Record<string, string> = {
   same_team: 'It is the scouted team: pick a different one.',
@@ -67,7 +67,10 @@ export function ErrorNotice({ code, params }: { code?: string; params?: Record<s
   const go = (next: Record<string, unknown>) => navigate({ to: '.', search: next as never })
   // invalid_opponent names the opponent as `team`; a 404 names the filters it was cut by.
   const named = code === 'invalid_opponent' ? (params?.team !== undefined ? [{ ...CUTS[0], value: String(params.team) }] : []) : CUTS.filter((c) => params?.[c.param] !== undefined).map((c) => ({ ...c, value: String(params![c.param]) }))
-  const cuts = named.filter((c) => search[c.key] !== undefined)
+  const cuts = named.flatMap((c) => {
+    const key = c.key.find((k) => search[k] !== undefined)
+    return key ? [{ ...c, key }] : []
+  })
   const shown = (c: (typeof cuts)[number]) => `${c.label}: ${c.team ? teamName(c.value) : cap(c.value)}`
   const reason = typeof params?.reason === 'string' ? REASONS[params.reason] : undefined
   const why = code === 'invalid_opponent' && reason ? `${cuts[0] ? teamName(cuts[0].value) : 'This team'}: ${reason}` : cuts.length > 0 && fix === 'wider' ? `No games for ${cuts.map(shown).join(', ')}.` : undefined
