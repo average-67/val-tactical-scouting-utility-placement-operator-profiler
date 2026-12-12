@@ -163,7 +163,7 @@ def test_every_weapon_answer_has_the_operator_relations() -> None:
         "won_with": rate(12),
         "won_without": rate(8),
     }
-    for weapon in ("operator_outlaw", "operator_marshal", "operator_odin"):
+    for weapon in ("operator_outlaw", "operator_marshal", "operator_odin", "operator_judge"):
         assert [r.name for r in inside(weapon, body)] == ["by_buy", "by_map", "won"]
 
 

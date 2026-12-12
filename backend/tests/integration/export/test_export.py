@@ -147,7 +147,7 @@ def test_empty_answers_are_not_stored(app_db: Path) -> None:
     for feature in (Feature.operator_timing, Feature.maps_utility, Feature.spots):
         assert answers.get(feature, team="alpha", window="all", map="lotus") is not None
     assert answers.get(Feature.operator, team="alpha", window="all") is not None
-    for weapon in (Weapon.outlaw, Weapon.marshal, Weapon.odin):
+    for weapon in (Weapon.outlaw, Weapon.marshal, Weapon.odin, Weapon.judge):
         for base in (Feature.operator, Feature.operator_timing):
             found = answers.get(
                 weapon_feature(base, weapon), team="alpha", window="all", map="lotus"

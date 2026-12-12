@@ -55,7 +55,7 @@ def test_players_and_operator_answer_on_a_map(local: TestClient) -> None:
 def test_the_weapon_picks_its_own_answer(local: TestClient) -> None:
     default = local.get(f"{T}/operator").json()
     assert local.get(f"{T}/operator", params={"weapon": "operator"}).json() == default
-    for weapon in ("outlaw", "marshal", "odin"):
+    for weapon in ("outlaw", "marshal", "odin", "judge"):
         got = local.get(f"{T}/operator", params={"weapon": weapon})
         assert got.status_code == 200
         assert got.json()["hold"]["attacker"]["unit"] == "rounds"

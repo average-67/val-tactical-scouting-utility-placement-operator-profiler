@@ -204,3 +204,17 @@ def test_another_weapon_counts_its_own_rounds(tmp_path: Path) -> None:
     assert (xn(marshal.hold.attacker), xn(marshal.hold.defender)) == ((0, 6), (0, 6))
     assert marshal.main_holder is None
     assert default == same
+
+
+def test_the_judge_counts_its_own_rounds(tmp_path: Path) -> None:
+    engine = _with_weapon(tmp_path, "judge")
+    try:
+        with engine.connect() as conn:
+            judge = operator.build(conn, TANGO, "all", None, Weapon.judge)
+            outlaw = operator.build(conn, TANGO, "all", None, Weapon.outlaw)
+    finally:
+        engine.dispose()
+    assert judge is not None
+    assert outlaw is not None
+    assert (xn(judge.hold.attacker), xn(judge.hold.defender)) == ((1, 6), (0, 6))
+    assert (xn(outlaw.hold.attacker), xn(outlaw.hold.defender)) == ((0, 6), (0, 6))
