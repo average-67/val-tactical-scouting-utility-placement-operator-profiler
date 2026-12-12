@@ -25,7 +25,8 @@ test('checklist: added, ticked, moved across to the cover, kept after a reload, 
   const later = panel(page).getByRole('region', { name: 'Later pages' })
   // placed after the last cover section, so it ends the cover
   const last = (await cover.locator('.ed-title > span:first-of-type').last().textContent())!
-  await panel(page).getByRole('combobox', { name: 'After' }).selectOption({ label: last })
+  await panel(page).getByRole('button', { name: /^After:/ }).click()
+  await page.getByRole('option', { name: last, exact: true }).click()
   await panel(page).getByRole('button', { name: 'Checklist' }).click()
   await page.getByRole('textbox', { name: 'New checklist item' }).fill('Confirm side choice')
   await page.getByRole('textbox', { name: 'New checklist item' }).press('Enter')

@@ -6,7 +6,7 @@ import { BarList, Block, Grid2, KpiStrip, sumRate, useTop, Verdict } from '@/com
 import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
 import { RateText } from '@/components/scout/rate'
-import { PageHead, Status } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
@@ -23,8 +23,8 @@ function Overview() {
   const o = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead games={o?.maps_played} />
-      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
+      <PageHead scope={scopeOf(q.data)} />
+      <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} />}
     </>
   )
@@ -50,7 +50,6 @@ function Body({ o }: { o: OverviewOut }) {
   return (
     <>
       <Verdict
-        question="Which maps are they strong or weak on?"
         lines={lines}
         empty="No map stands out: every map is within 5 points of an even split, or has too few rounds."
         image={focus && <MapImage map={focus.map} width={400} height={88} className="h-full w-full rounded-none bg-transparent" />}
@@ -73,9 +72,9 @@ function Body({ o }: { o: OverviewOut }) {
         <Block title="Which buys win rounds?" sub="Buy decided by loadout value at the end of the buy phase; the tick marks an even split (50%)">
           <BarList
             refName="even split"
-            items={o.economy.map((b) => ({ key: b.buy, label: BUY[b.buy] ?? b.buy, rate: b.won, ref: 50, hint: `${credits(b)} · ` }))}
+            items={o.economy.map((b) => ({ key: b.buy, label: BUY[b.buy] ?? b.buy, rate: b.won, ref: 50, hint: `${credits(b)}. ` }))}
           />
-          {full && <p className="mt-4 text-label text-faint">Loadouts: {o.economy.map((b) => `${BUY[b.buy]} ${credits(b)}`).join(' · ')}</p>}
+          {full && <p className="mt-4 text-label text-faint">Loadouts: {o.economy.map((b) => `${BUY[b.buy]} ${credits(b)}`).join(', ')}</p>}
         </Block>
       </Grid2>
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">

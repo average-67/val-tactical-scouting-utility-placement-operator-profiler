@@ -10,7 +10,7 @@ import type { MapPoint } from '@/components/scout/map-view'
 import { useTeamNames } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { NeedOpponent } from '@/components/scout/team-picker'
-import { PageHead, Status, useTeamOption } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status, useTeamOption } from '@/components/scout/shell'
 import { TeamPair } from '@/components/scout/team-tag'
 import { Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
@@ -26,10 +26,10 @@ function Matchup() {
   const m = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead filters={['opponent']} required={['opponent']} labels={{ opponent: 'Our team' }} />
+      <PageHead scope={scopeOf(q.data)} filters={['opponent']} required={['opponent']} labels={{ opponent: 'Our team' }} />
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       {!opponent && <NeedOpponent title="Which team is yours?" what="Head to head puts their repeated spots next to your team's on one map, so you see where you meet." />}
-      {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? (q.data.data as { code: string }).code : undefined} />}
+      {opponent && <Status pending={q.isPending} res={q.data} />}
       {m && <Body m={m} team={team} opponent={opponent!} />}
     </>
   )
@@ -118,7 +118,6 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
   return (
     <>
       <Verdict
-        question={`Where does ${them} differ from ${us}?`}
         lines={lines}
         empty="No clear difference in habits that also carries to later games."
         image={edge && <MapImage map={edge.map} width={400} height={88} className="h-full w-full rounded-none bg-transparent" />}
@@ -186,7 +185,7 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
                     </span>
                   </td>
                   <td>
-                    <span className="flex items-center gap-2"><AbilityIcon ability={c.ability} />{abilityTitle(c.ability)} · <RateText rate={c.hit} /></span>
+                    <span className="flex items-center gap-2"><AbilityIcon ability={c.ability} />{abilityTitle(c.ability)}: <RateText rate={c.hit} /></span>
                   </td>
                   <td className="py-1.5">
                     <ul className="space-y-1">

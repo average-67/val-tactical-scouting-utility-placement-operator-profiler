@@ -10,9 +10,9 @@ import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { PageHead } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
-import { csv, mapTitle } from '@/lib/format'
+import { csv } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
@@ -44,7 +44,7 @@ function Utility() {
   const map = useMapOrDefault(team, window, mapParam)
   const enabled = { query: { enabled: !!map } as never }
   const q = useMapsUtility(team, { map: map ?? '', window, opponent }, enabled)
-  const sp = useSpots(team, { map: map ?? '', window }, enabled)
+  const sp = useSpots(team, { map: map ?? '', window, opponent }, enabled)
   const layer = q.data?.status === 200 ? q.data.data : undefined
   const rowsAll = sp.data?.status === 200 ? sp.data.data.abilities : []
   const [cls, setCls] = useState<string>('all')
@@ -106,16 +106,16 @@ function Utility() {
   return (
     <>
       <PageHead
+        scope={scopeOf(q.data)}
         filters={['against', 'map', 'side', 'agent', 'player', 'ability']}
         required={['map']}
         abilities={rowsAll.map((r) => ({ value: r.ability, label: abilityTitle(r.ability), count: r.rounds.x })).sort((a, b) => a.label.localeCompare(b.label))}
       />
-      {q.data && q.data.status !== 200 && <p className="mt-10 text-muted-foreground">No utility casts on this map in this window.</p>}
+      <Status pending={false} res={q.data} />
       {layer && map && (
         <>
                       <Verdict
           compact
-              question={`Where does their utility go on ${mapTitle(map)}?`}
               lines={lines}
               empty="Too few casts in the marked cells to name a favourite ability."
               image={top && <img src={`/val/portrait/${norm(top.agent)}.webp`} alt="" className="h-full max-h-40 object-contain" />}
@@ -177,7 +177,7 @@ function Utility() {
                             {(i === 0 || visible[i - 1].cls !== r.cls) && (
                               <tr key={`h-${r.cls}`}>
                                 <td colSpan={5} className="pt-3 pb-1 text-label font-medium text-faint">
-                                  {heading(r.cls)?.[1]} {heading(r.cls)?.[2] && <span className="font-normal normal-case">· {heading(r.cls)?.[2]}</span>}
+                                  {heading(r.cls)?.[1]} {heading(r.cls)?.[2] && <span className="font-normal normal-case">, {heading(r.cls)?.[2]}</span>}
                                 </td>
                               </tr>
                             )}

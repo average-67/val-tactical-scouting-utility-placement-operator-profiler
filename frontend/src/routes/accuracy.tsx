@@ -17,7 +17,7 @@ const TEST: Record<HabitTest, string> = {
 const OUTLINE: Record<string, string> = { attacker_spawn: 'Attacker spawn', defender_spawn: 'Defender spawn', plant_site: 'Plant site' }
 const noteName = (n: HabitNote) => `${LABEL[n.key]}${n.side ? `, ${n.side === 'attacker' ? 'attack' : 'defence'}` : ''}`
 const num = (v: number | null) => (v === null ? '—' : v.toFixed(2))
-const sample = (n: HabitNote) => `${n.maps.toLocaleString('en')} maps · ${n.teams} teams`
+const sample = (n: HabitNote) => `${n.maps.toLocaleString('en')} maps, ${n.teams} teams`
 
 function Method() {
   const q = useReference()
@@ -25,7 +25,7 @@ function Method() {
   return (
     <>
       <PageHead />
-      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
+      <Status pending={q.isPending} res={q.data} />
       {r && <Body r={r} />}
     </>
   )
@@ -49,7 +49,7 @@ function Body({ r }: { r: ReferenceOut }) {
   ]
   return (
     <>
-      <Verdict question="Can you trust the habits?" lines={lines} empty="No test results yet." />
+      <Verdict lines={lines} empty="No test results yet." />
       <Grid2>
         <Block title="Which habits held up?" sub="Tested on all teams: earlier maps against later maps. Held habits get a plan line on the Habits page.">
           <ul className="divide-y divide-border">
@@ -84,7 +84,7 @@ function Body({ r }: { r: ReferenceOut }) {
               <tr className="border-b border-border text-left text-label text-muted-foreground">
                 <th className="py-1.5 font-medium">Habit</th>
                 <th className="py-1.5 font-medium">What was tested</th>
-                <th className="py-1.5 text-right font-medium">Maps · teams</th>
+                <th className="py-1.5 text-right font-medium">Maps / teams</th>
                 <th className="py-1.5 text-right font-medium">Score</th>
                 <th className="py-1.5 text-right font-medium">Range</th>
                 <th className="py-1.5 pl-6 font-medium">Result</th>
@@ -99,7 +99,7 @@ function Body({ r }: { r: ReferenceOut }) {
                     {n.baseline !== null && <span className="text-faint"> (chance level {n.baseline.toFixed(2)})</span>}
                   </td>
                   <td className="xn text-right">
-                    {n.maps.toLocaleString('en')} · {n.teams}
+                    {n.maps.toLocaleString('en')} / {n.teams}
                   </td>
                   <td className="xn text-right">{num(n.value)}</td>
                   <td className="xn text-right">

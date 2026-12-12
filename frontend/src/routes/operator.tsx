@@ -10,7 +10,7 @@ import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { MIN_HELD, useWeaponRounds, WEAPONS } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { PageHead, Status, useTeamOption } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status, useTeamOption } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
 import { apart } from '@/lib/habits'
@@ -30,38 +30,51 @@ function Operator() {
   const o = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead filters={['weapon', 'against', 'map', 'side']} />
-      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
+      <PageHead scope={scopeOf(q.data)} filters={['weapon', 'against', 'map', 'side']} />
+      <Status pending={q.isPending} res={q.data} />
       {o && o.hold.attacker.x + o.hold.defender.x < MIN_HELD && <NoWeapon o={o} team={team} window={window} map={map} weapon={weapon} opponent={opponent} />}
       {o && o.hold.attacker.x + o.hold.defender.x >= MIN_HELD && <Body o={o} team={team} window={window} map={map} side={side} weapon={weapon} opponent={opponent} />}
     </>
   )
 }
 
-/** One clear empty state for a weapon the team hardly held: what is missing and a way back to the weapon they hold most. */
+/** One card for a weapon the team hardly held: what is missing, the cut that says so, a way back to the weapon they hold most, and a button for each filter that emptied it. */
 function NoWeapon({ o, team, window, map, weapon, opponent }: { o: OperatorOut; team: string; window?: string; map?: string; weapon: Weapon; opponent?: string }) {
   const navigate = useNavigate()
   const rounds = useWeaponRounds(team, { window, map, opponent })
   const name = useTeamOption(team)?.name ?? team
+  const against = useTeamOption(opponent)?.name ?? opponent
   const gun = title(weapon)
   const best = WEAPONS.filter((w) => w !== weapon).sort((a, b) => (rounds[b]?.held ?? 0) - (rounds[a]?.held ?? 0))[0]
   const bestRounds = rounds[best]
+  const go = (patch: Record<string, string | undefined>) => navigate({ to: '.', search: (s) => ({ ...s, ...patch }) })
+  const held = o.hold.attacker.hidden || o.hold.defender.hidden ? 'too few rounds to publish' : `${o.hold.attacker.x + o.hold.defender.x}/${o.hold.attacker.n + o.hold.defender.n} rounds`
   return (
     <section aria-label={`No ${gun} data`} className="mt-10 max-w-xl rounded-lg border border-border bg-card p-5 shadow-1">
       <WeaponImage weapon={weapon} width={120} />
       <h2 className="mt-3 text-section font-semibold">Too few {gun} rounds for {name}</h2>
       <p className="mt-1 text-muted-foreground">
-        They held the {gun} in {o.hold.attacker.x + o.hold.defender.x}/{o.hold.attacker.n + o.hold.defender.n} rounds in this window{map ? ` on ${mapTitle(map)}` : ''}; the page needs at least {MIN_HELD} to say anything about who holds it and where.
+        Held in {held}
+        {opponent ? ` against ${against}` : ''}
+        {map ? ` on ${mapTitle(map)}` : ''} ({o.scope.maps} {o.scope.maps === 1 ? 'map' : 'maps'}). The page needs {MIN_HELD}+ held rounds to say who holds it and where.
       </p>
-      {bestRounds && bestRounds.held >= MIN_HELD && (
-        <button
-          type="button"
-          onClick={() => navigate({ to: '.', search: (s) => ({ ...s, weapon: best === 'operator' ? undefined : best }) })}
-          className="mt-4 rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Show the {title(best)}: held in {bestRounds.held}/{bestRounds.of} rounds
-        </button>
-      )}
+      <div className="mt-4 flex flex-wrap gap-2">
+        {bestRounds && bestRounds.held >= MIN_HELD && (
+          <button type="button" onClick={() => go({ weapon: best === 'operator' ? undefined : best })} className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring">
+            Show the {title(best)}: held in {bestRounds.held}/{bestRounds.of} rounds
+          </button>
+        )}
+        {opponent && (
+          <button type="button" onClick={() => go({ against: undefined })} className="rounded-md border border-border bg-card px-4 py-2 font-medium hover:border-brand focus-visible:outline-2 focus-visible:outline-ring">
+            Remove Against: {against}
+          </button>
+        )}
+        {map && (
+          <button type="button" onClick={() => go({ map: undefined })} className="rounded-md border border-border bg-card px-4 py-2 font-medium hover:border-brand focus-visible:outline-2 focus-visible:outline-ring">
+            Remove Map: {mapTitle(map)}
+          </button>
+        )}
+      </div>
     </section>
   )
 }
@@ -111,7 +124,6 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
     <>
               <Verdict
           compact
-          question={`Who holds the ${gun}, and does it pay off?`}
           lines={lines}
           empty={`No clear ${gun} pattern: little holding, or no clear gap in wins or opening duels.`}
           image={holderAgent ? <img src={`/val/portrait/${holderAgent.agent}.webp`} alt="" className="h-full max-h-40 object-contain" /> : <WeaponImage weapon={weapon} width={320} />}
@@ -128,7 +140,7 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
                 <div className="text-section font-semibold">{o.main_holder ?? 'Nobody'}</div>
                 {holderAgent && (
                   <div className="flex items-center gap-2 text-muted-foreground">
-                    <AgentIcon name={title(holderAgent.agent)} size={20} /> most played {title(holderAgent.agent)} <RateText rate={holderAgent.maps} compact />
+                    <AgentIcon name={title(holderAgent.agent)} size={20} /> most played {title(holderAgent.agent)}, all maps <RateText rate={holderAgent.maps} compact />
                     <span className="xn">maps</span>
                   </div>
                 )}
@@ -217,7 +229,7 @@ function Timing({ team, window, map, side, weapon, opponent, mode }: { team: str
               label: w.rate.thin ? 'few rounds' : w.stance === 'forward' ? fwd : w.stance === 'held_back' ? 'held back' : 'no position',
               rate: w.rate,
               ref: 50,
-              hint: `${w.rate.thin ? 'Few rounds' : w.stance === 'forward' && weapon === 'odin' ? 'Holder on a set-up spot' : STANCE[w.stance]} · `,
+              hint: `${w.rate.thin ? 'Few rounds' : w.stance === 'forward' && weapon === 'odin' ? 'Holder on a set-up spot' : STANCE[w.stance]}. `,
               icon: <span className="w-[4.5rem] shrink-0 text-muted-foreground">{w.start_s}–{w.end_s} s</span>,
             }))}
           />

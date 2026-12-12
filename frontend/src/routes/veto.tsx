@@ -6,16 +6,13 @@ import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
 import { useTeamNames } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { PageHead, Status } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { HeatCell, HeatLegend, Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/veto')({ component: Veto })
-
-const err = (q: { data?: { status: number; data: unknown } }) =>
-  q.data && q.data.status !== 200 ? (q.data.data as { code: string }).code : undefined
 
 function Veto() {
   const { team, window, opponent } = Route.useSearch()
@@ -25,8 +22,8 @@ function Veto() {
   const p = plan.data?.status === 200 ? plan.data.data : undefined
   return (
     <>
-      <PageHead filters={['opponent']} />
-      <Status pending={veto.isPending} status={veto.data?.status} code={err(veto)} />
+      <PageHead scope={scopeOf(veto.data)} filters={['opponent']} />
+      <Status pending={veto.isPending} res={veto.data} />
       {v && <Body v={v} p={p} planPending={!!opponent && plan.isPending} planFailed={!!opponent && !!plan.data && plan.data.status !== 200} opponent={opponent} team={team} />}
     </>
   )
@@ -58,7 +55,6 @@ function Body({ v, p, planPending, planFailed, opponent, team }: { v: VetoOut; p
   return (
     <>
       <Verdict
-        question="What will they ban and pick, and in what order?"
         lines={lines}
         empty="No first ban or pick repeated in two series or more."
         image={focus && <MapImage map={focus.map} width={400} height={88} className="h-full w-full rounded-none bg-transparent" />}
@@ -70,7 +66,7 @@ function Body({ v, p, planPending, planFailed, opponent, team }: { v: VetoOut; p
         {decider && <Kpi label={`Decider: ${mapTitle(decider.map)}`} rate={decider.decider} />}
       </KpiStrip>
       <Grid2>
-        <Block title="Which maps do they ban and pick?" sub="Share of the series where the map was in the veto · — hidden, too few series to publish, or none">
+        <Block title="Which maps do they ban and pick?" sub="Share of the series where the map was in the veto. A dash means hidden, too few series to publish, or none, too few series to publish, or none">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[420px] border-separate border-spacing-0">
               <thead>
@@ -149,7 +145,7 @@ function Plan({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent: s
         ))}
       </ol>
       <p className="mt-4 border-t border-border pt-3 text-label text-faint">
-        First ban of {name(team)}: {VERDICT[p.team_verdict].toLowerCase()} · first ban of {name(opponent)}: {VERDICT[p.opponent_verdict].toLowerCase()}
+        First ban of {name(team)}: {VERDICT[p.team_verdict].toLowerCase()}, first ban of {name(opponent)}: {VERDICT[p.opponent_verdict].toLowerCase()}
       </p>
     </>
   )

@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { type ReactNode, useState, useSyncExternalStore } from 'react'
+import { useTeamDialog } from './team-picker'
 
 /** Shared by both apps: 404, route error, "data server not answering", and the words for every API error code. */
 
@@ -37,19 +38,50 @@ const CODES: Record<string, { text: string; fix: Fix }> = {
   unauthorized: { text: 'The data server refused access. Check that you opened the right address.', fix: 'none' },
 }
 
-/** A short message for one API error code, with the button that fixes it. */
-export function ErrorNotice({ code }: { code?: string }) {
+/** The filters an error can name in its params, with the URL key that carries each. */
+const CUTS: { param: string; key: string; label: string; team?: boolean }[] = [
+  { param: 'opponent', key: 'opponent', label: 'Opponent', team: true },
+  { param: 'against', key: 'against', label: 'Against', team: true },
+  { param: 'game_number', key: 'game', label: 'Game in series' },
+  { param: 'side', key: 'side', label: 'Side' },
+  { param: 'map', key: 'map', label: 'Map' },
+  { param: 'weapon', key: 'weapon', label: 'Weapon' },
+]
+const REASONS: Record<string, string> = {
+  same_team: 'It is the scouted team: pick a different one.',
+  last_window: 'Last N games take no opponent: remove it, or pick a season, event or patch range.',
+  no_games_in_window: 'It has no games in this window.',
+  last_with_opponent: 'Last N games take no opponent: remove it, or pick a season, event or patch range.',
+}
+const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1)
+
+/** A short message for one API error code, with the button that fixes it. `params` names the filters that emptied the answer: each gets its own "Remove" button. */
+export function ErrorNotice({ code, params }: { code?: string; params?: Record<string, string | number> }) {
   const known = code ? CODES[code] : undefined
   const { text, fix } = known ?? { text: 'Could not load this page. Try again.', fix: 'retry' as Fix }
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const search = useSearch({ from: '__root__' }) as Record<string, unknown>
+  const { teams } = useTeamDialog()
+  const teamName = (slug: string) => teams.find((t) => t.slug === slug)?.name ?? slug
   const go = (next: Record<string, unknown>) => navigate({ to: '.', search: next as never })
+  // invalid_opponent names the opponent as `team`; a 404 names the filters it was cut by.
+  const named = code === 'invalid_opponent' ? (params?.team !== undefined ? [{ ...CUTS[0], value: String(params.team) }] : []) : CUTS.filter((c) => params?.[c.param] !== undefined).map((c) => ({ ...c, value: String(params![c.param]) }))
+  const cuts = named.filter((c) => search[c.key] !== undefined)
+  const shown = (c: (typeof cuts)[number]) => `${c.label}: ${c.team ? teamName(c.value) : cap(c.value)}`
+  const reason = typeof params?.reason === 'string' ? REASONS[params.reason] : undefined
+  const why = code === 'invalid_opponent' && reason ? `${cuts[0] ? teamName(cuts[0].value) : 'This team'}: ${reason}` : cuts.length > 0 && fix === 'wider' ? `No games for ${cuts.map(shown).join(', ')}.` : undefined
+  const generic = !(code === 'invalid_opponent' && cuts.length > 0) && !(fix === 'wider' && cuts.length > 0)
   return (
     <div role="alert" className="mt-10 max-w-xl rounded-lg border border-border bg-card shadow-1 p-5">
-      <p className="text-foreground">{text}</p>
+      <p className="text-foreground">{why ?? text}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        {fix === 'wider' && <button type="button" className={primary} onClick={() => go({ ...search, window: 'all' })}>Show all games</button>}
+        {cuts.map((c) => (
+          <button key={c.key} type="button" className={primary} onClick={() => go({ ...search, [c.key]: undefined })}>
+            Remove {shown(c)}
+          </button>
+        ))}
+        {fix === 'wider' && generic && <button type="button" className={primary} onClick={() => go({ ...search, window: 'all' })}>Show all games</button>}
         {fix === 'reset' && <button type="button" className={primary} onClick={() => go({ team: search.team })}>Reset filters</button>}
         {fix === 'retry' && <button type="button" className={primary} onClick={() => queryClient.refetchQueries({ type: 'active' })}>Try again</button>}
         {fix !== 'retry' && <Link to="/" search={search as never} className={button}>Go to Start</Link>}

@@ -5,7 +5,7 @@ import { AgentIcon } from '@/components/scout/agent-icon'
 import { BarList, Block, Grid2, KpiStrip, Note, RoleIcon, SideDot, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
-import { PageHead, Status } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
 import { LABEL, SHORT } from '@/lib/habits'
 import { solid } from '@/lib/rate'
@@ -45,8 +45,8 @@ function Habits() {
   const h = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead filters={['map']} />
-      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
+      <PageHead scope={scopeOf(q.data)} filters={['map']} />
+      <Status pending={q.isPending} res={q.data} />
       {h && <Body h={h} />}
     </>
   )
@@ -71,7 +71,6 @@ function Body({ h }: { h: HabitsOut }) {
   return (
     <>
       <Verdict
-        question="How do they play differently from the league?"
         lines={lines}
         empty="No habit stands out from the league in this window: none is seen in 3 or more maps and carried to later games."
         image={lead && <AgentIcon name={lead} size={150} className="rounded-none bg-transparent" />}
@@ -84,7 +83,7 @@ function Body({ h }: { h: HabitsOut }) {
       <Grid2>
         <Block title="Where do they differ from the league?" sub="Each habit as a share of its rounds; the tick marks the league (every other team, same window and map)">
           <BarList
-            items={rows.map((x) => ({ key: `${x.key}${x.side}`, label: SHORT[x.key], icon: x.side ? <SideDot side={x.side} /> : undefined, rate: x.rate, ref: x.league, hint: `${HELP[x.key]} · ` }))}
+            items={rows.map((x) => ({ key: `${x.key}${x.side}`, label: SHORT[x.key], icon: x.side ? <SideDot side={x.side} /> : undefined, rate: x.rate, ref: x.league, hint: `${HELP[x.key]}. ` }))}
           />
         </Block>
         <div className="space-y-6">

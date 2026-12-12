@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, GripVertical, Pencil, Plus, RotateCcw, Trash2, 
 import { type ElementType, type ReactNode, createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { type BoardRow, type Draft, type Group, type OwnBlock, type Place, type Template, addToken, draftKey as makeDraftKey, emptyDraft, insertAfter, loadDraft, loadTemplates, moveAcross, moveBy, moveOnto, moveToken, reconcile, removeToken, saveDraft, saveTemplates, useEditMode } from '@/lib/report-store'
 import { cn } from '@/lib/utils'
+import { Select } from './filter-panel'
 
 export { draftKey } from '@/lib/report-store'
 
@@ -174,12 +175,9 @@ function OwnView({ id, b }: { id: string; b: OwnBlock }) {
             ))}
           </ul>
           {editing && (
-            <select className="ed-field no-print mt-2" aria-label="Add from this page" value="" onChange={(e) => e.target.value && patch({ items: [...b.items, e.target.value] })}>
-              <option value="">Add from this page…</option>
-              {ed.pool.filter((e) => !b.items.includes(e.name)).map((e) => (
-                <option key={e.name}>{e.name}</option>
-              ))}
-            </select>
+            <div className="no-print mt-2">
+              <Select label="Add from this page" value="" any="Add from this page…" options={ed.pool.filter((e) => !b.items.includes(e.name)).map((e) => ({ value: e.name, label: e.name }))} onChange={(v) => v && patch({ items: [...b.items, v] })} />
+            </div>
           )}
         </>
       )}
@@ -189,14 +187,9 @@ function OwnView({ id, b }: { id: string; b: OwnBlock }) {
         <>
           {map ? <div className="mt-2">{map.node}</div> : !editing && null}
           {editing && (
-            <select className="ed-field no-print mt-2" aria-label="Map" value={b.map} onChange={(e) => patch({ map: e.target.value })}>
-              <option value="">Choose a map…</option>
-              {ed.maps?.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
+            <div className="no-print mt-2">
+              <Select label="Map" value={b.map} any="Choose a map…" options={(ed.maps ?? []).map((m) => ({ value: m.id, label: m.label }))} onChange={(v) => patch({ map: v })} />
+            </div>
           )}
         </>
       )}
@@ -588,14 +581,7 @@ function Panel({ game, sections, poolLabel, hasMaps, board }: { game: string; se
         <h3 className="ed-h">Add block</h3>
         <label className="ed-line">
           <span>After</span>
-          <select className="ed-field" value={after} onChange={(e) => setAfter(e.target.value)}>
-            <option value="">End of the report</option>
-            {all.map((id) => (
-              <option key={id} value={id}>
-                {titleOf(id)}
-              </option>
-            ))}
-          </select>
+          <Select label="After" value={after} any="End of the report" options={all.map((id) => ({ value: id, label: titleOf(id) }))} onChange={setAfter} />
         </label>
         <div className="ed-btns">
           <button type="button" className="ed-btn" onClick={() => add('note')}>

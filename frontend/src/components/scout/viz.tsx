@@ -68,20 +68,19 @@ export function KpiStat({ label, value, n, delta, note }: { label: string; value
   )
 }
 
-/** The page's answer: 1-3 plain-word verdicts at 32px, an optional dimmed image on the right third. */
-export function VerdictBand({ kicker, items, empty, image, attn }: { attn?: string; kicker: string; items: { lead: string; rest?: ReactNode }[]; empty?: string; image?: ReactNode }) {
+/** The page's answer: one headline at 32px, any further finding at body size under it; an optional dimmed image on the right third. */
+export function VerdictBand({ items, empty, image, attn }: { attn?: string; items: { lead: string; rest?: ReactNode }[]; empty?: string; image?: ReactNode }) {
   return (
     <div data-attn={attn} className="relative mt-4 overflow-hidden rounded-lg border border-border bg-card shadow-1">
       {image}
       <div className="relative p-4 sm:p-6 md:max-w-[66%]">
-        <div className="text-label font-medium text-brand">{kicker}</div>
         {items.length === 0 ? (
-          <p className="mt-3 text-[22px] leading-7 sm:text-answer sm:leading-[38px] font-semibold">{empty ?? 'No clear pattern in this window.'}</p>
+          <p className="max-w-[65ch] text-[22px] leading-7 sm:text-answer sm:leading-[38px] font-semibold">{empty ?? 'No clear pattern in this window.'}</p>
         ) : (
-          <ol className="mt-2 space-y-3 sm:mt-3 sm:space-y-4">
-            {items.map((v) => (
-              <li key={v.lead}>
-                <div className="text-[22px] leading-7 sm:text-answer sm:leading-[38px] font-semibold tracking-[-0.01em]">{v.lead}</div>
+          <ol className="space-y-3">
+            {items.map((v, i) => (
+              <li key={v.lead} className="max-w-[65ch]">
+                <div className={i === 0 ? 'text-[22px] leading-7 sm:text-answer sm:leading-[38px] font-semibold tracking-[-0.01em]' : 'font-semibold'}>{v.lead}</div>
                 {v.rest && <div className="mt-1 text-muted-foreground">{v.rest}</div>}
               </li>
             ))}
@@ -93,16 +92,17 @@ export function VerdictBand({ kicker, items, empty, image, attn }: { attn?: stri
 }
 
 /** Segmented buttons: aria-pressed, keyboard reachable, focus ring from the base outline. */
-export function Segmented<T extends string>({ options, value, onChange, label }: { options: readonly { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {
+export function Segmented<T extends string>({ options, value, onChange, label, disabled, describedBy }: { options: readonly { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; disabled?: boolean; describedBy?: string }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-md border border-input p-0.5">
+    <div role="group" aria-label={label} aria-describedby={disabled ? describedBy : undefined} className={cn('flex rounded-md border border-input p-0.5', disabled && 'opacity-60')}>
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
-          className={cn('min-h-6 rounded-[4px] px-2.5 py-0.5 text-label', value === o.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
+          disabled={disabled}
+          className={cn('min-h-6 rounded-[4px] px-2.5 py-0.5 text-label', value === o.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground', disabled && 'cursor-not-allowed')}
         >
           {o.label}
         </button>
@@ -125,7 +125,7 @@ export function BarRows({ items, tone = 'chart-1' }: { items: BarItem[]; tone?: 
             <span className="flex min-w-0 items-center gap-2 leading-tight">{it.label}</span>
             <span
               className="relative block h-2 rounded-[2px] bg-track"
-              title={empty ? undefined : `${percent(it.rate)}% · ${it.rate.x}/${it.rate.n} ${it.rate.unit}${it.rate.thin ? ' · few games' : ''}${it.league !== undefined ? ` · league ${Math.round(it.league)}%` : ''}`}
+              title={empty ? undefined : `${percent(it.rate)}%, ${it.rate.x}/${it.rate.n} ${it.rate.unit}${it.rate.thin ? ', few games' : ''}${it.league !== undefined ? `, league ${Math.round(it.league)}%` : ''}`}
             >
               {!empty && <span className="bar-fill block h-full" style={{ width: `${w}%`, background: it.rate.thin ? HATCH : `var(--${tone})` }} />}
               {it.league !== undefined && <span className="absolute -top-0.5 h-3.5 w-0.5 bg-brand" style={{ left: `${it.league}%` }} />}
@@ -190,7 +190,7 @@ export function HeatCell({ rate }: { rate: Rate }) {
             ? { background: 'repeating-linear-gradient(45deg, var(--track) 0 3px, transparent 3px 6px)' }
             : { background: `color-mix(in srgb, var(--chart-1) ${Math.max(8, Math.round(p * 0.45))}%, var(--card))` }
         }
-        title={`${p}% · ${rate.x}/${rate.n} ${rate.unit}${rate.thin ? ' · few games' : ''}`}
+        title={`${p}%, ${rate.x}/${rate.n} ${rate.unit}${rate.thin ? ', few games' : ''}`}
       >
         <span className="font-medium">{p}%</span>
         <span className="text-caption">

@@ -3,6 +3,8 @@ import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/rea
 import { ChevronsUpDown, Crosshair, MapPinned } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useFilterValues, useHealth, useTeams } from '@/api/generated'
+import type { ScopeOut } from '@/api/generated'
+import { mapTitle } from '@/lib/format'
 import { teamTag } from '@/lib/team-tag'
 import { windowLabel } from '@/lib/window'
 import { PageFilters } from './page-filters'
@@ -226,16 +228,14 @@ export function AppShell() {
           <ApiDownBanner />
           <Page />
         </main>
-        <footer className="border-t border-border px-6 py-5 text-label text-muted-foreground lg:px-10 print:hidden">
+        <footer className="space-y-1.5 border-t border-border px-6 py-5 text-label text-muted-foreground lg:px-10 print:hidden [&_p]:max-w-[65ch]">
           <p>{riotNotice(APP.name)}</p>
-          <p className="mt-1.5">
+          <p>
             {APP.credit} {LICENCE}
           </p>
-          <p className="mt-1.5 text-faint">
-            By average-67 · not affiliated with Cloud9, JetBrains or GRID · player countries from Liquipedia, CC BY-SA 3.0
-            {cut && cut.status === 'ok' && ` · data up to ${cut.data_cut.replace(' - ', ' ')} · ${cut.maps.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams`}
-            {cut && cut.status !== 'ok' && ' · no data loaded'}
-          </p>
+          <p className="text-faint">By average-67. Not affiliated with Cloud9, JetBrains or GRID. Player countries from Liquipedia, CC BY-SA 3.0.</p>
+          {cut && cut.status === 'ok' && <p className="text-faint">{`Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.maps.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams.`}</p>}
+          {cut && cut.status !== 'ok' && <p className="text-faint">No data loaded.</p>}
         </footer>
       </div>
     </div>
@@ -243,31 +243,40 @@ export function AppShell() {
   )
 }
 
-/** Page head on one line: what this page is, for whom and over which games; page controls on the right. */
-export function PageHead({ games, children, filters, abilities, required, labels, title }: { games?: number; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string }) {
+/** Page head: what this page is and over which maps; the window and its count come from the answer's `scope` (window, maps, map, opponent), never from a guess. Page controls on the right. */
+export function PageHead({ games, scope, children, filters, abilities, required, labels, title }: { games?: number; scope?: ScopeOut; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string }) {
   const { search, f, team, window } = useScouting()
+  const { teams } = useTeamDialog()
   const path = useLocation({ select: (l) => l.pathname })
   const tab = TABS.find((t) => t.to === path)
+  const used = scope?.window ?? window
+  const count = games ?? scope?.maps
+  const against = scope?.opponent ? (teams.find((t) => t.slug === scope.opponent)?.name ?? scope.opponent) : undefined
   return (
     <>
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
       <div>
         <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{title ?? tab?.label}</h1>
         <p className="mt-0.5 text-muted-foreground">
-          {team?.name ?? search.team} · {windowLabel(window, f)}
-          {games !== undefined && ` · ${games} games`}
+          {[title ? undefined : (team?.name ?? search.team), windowLabel(used, f), count === undefined ? undefined : `${count} maps`, against ? `against ${against}` : undefined, scope?.map ? mapTitle(scope.map) : undefined].filter(Boolean).join(', ')}
         </p>
       </div>
       {children && <div className="no-print flex flex-wrap items-center gap-2">{children}</div>}
     </div>
-    {filters && <PageFilters keys={filters} abilities={abilities} required={required} labels={labels} games={games} />}
+    {filters && <PageFilters keys={filters} abilities={abilities} required={required} labels={labels} games={games} scope={scope} />}
     </>
   )
 }
 
-/** Loading, error and empty in one place, from the API's ErrorOut codes. */
-export function Status({ pending, status, code }: { pending: boolean; status?: number; code?: string }) {
+/** The `scope` echo of a successful team answer, for the page head and the filter bar. */
+export const scopeOf = (res?: { status: number; data: unknown }) => (res?.status === 200 ? (res.data as { scope?: ScopeOut }).scope : undefined)
+
+/** Loading and error in one place, from the API's ErrorOut codes and params; `res` is the query's data (status and body). */
+export function Status({ pending, res }: { pending: boolean; res?: { status: number; data: unknown } }) {
   if (pending) return <div className="mt-10 h-24 animate-pulse rounded-lg bg-accent-tint" aria-label="Loading" />
-  if (status && status !== 200) return <ErrorNotice code={code} />
+  if (res && res.status !== 200) {
+    const e = res.data as { code?: string; params?: Record<string, string | number> }
+    return <ErrorNotice code={e.code} params={e.params} />
+  }
   return null
 }

@@ -148,9 +148,9 @@ test('the footer carries Riot notice, the licence line and the data cut', async 
   const footer = page.locator('footer')
   await expect(footer).toContainText(`${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`)
   await expect(footer).toContainText('licensed for this hackathon only; aggregated results only')
-  await expect(footer).toContainText('By average-67 · not affiliated with Cloud9, JetBrains or GRID')
-  await expect(footer).toContainText(/data up to .+ · [\d,]+ (games|maps), [\d,]+ teams/)
-  await expect(footer).not.toContainText(/data up to [^·]* - /)
+  await expect(footer).toContainText('By average-67. Not affiliated with Cloud9, JetBrains or GRID.')
+  await expect(footer).toContainText(/Data up to .+: [\d,]+ (games|maps), [\d,]+ teams/)
+  await expect(footer).not.toContainText(/Data up to [^:]* - /)
 })
 
 test('an unknown address shows the 404 page with links to Start and the headline tools', async ({ page }) => {

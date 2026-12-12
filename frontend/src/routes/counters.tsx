@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useCounters } from '@/api/generated'
 import { Block, Note, Verdict } from '@/components/scout/dash'
 import { icon, words } from '@/components/scout/counter-lines'
-import { PageHead, Status } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 
 export const Route = createFileRoute('/counters')({ component: Counters })
 
@@ -13,11 +13,11 @@ function Counters() {
   const rows = out?.suggestions ?? []
   return (
     <>
-      <PageHead />
-      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
+      <PageHead scope={scopeOf(q.data)} />
+      <Status pending={q.isPending} res={q.data} />
       {out && (
         <>
-          <Verdict question="What should we prepare against them?" lines={rows.slice(0, 3).map(words)} empty="No habit is strong enough here to plan around. Try a wider window." />
+          <Verdict lines={rows.slice(0, 3).map(words)} empty="No habit is strong enough here to plan around. Try a wider window." />
           {rows.length > 3 && (
             <Block title="Every counter, strongest first" sub="Each line is a habit that cleared its rule, with its own sample" className="mt-4">
               <ul className="divide-y divide-border">

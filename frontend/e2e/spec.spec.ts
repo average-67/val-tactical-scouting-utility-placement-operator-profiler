@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { VIEWPORTS, open } from './helpers'
+import { VIEWPORTS, open, openFilters } from './helpers'
 
 /** One test per row of SPEC.md that is done or partial: it asserts what a coach sees, not that a page loads. */
 
@@ -10,9 +10,11 @@ const main = (p: Page) => p.locator('main')
 const has = (l: Locator, re: RegExp) => expect.poll(() => l.innerText()).toMatch(re)
 const XN_ROUNDS = /\d+\/\d+ rounds/g
 const pick = async (p: Page, field: RegExp, option: number | string) => {
-  await p.getByRole('button', { name: field }).click()
+  // a page's own switch is in the page; the other filters are in the Filters panel
+  if (!(await p.getByRole('button', { name: field }).first().isVisible())) await openFilters(p)
+  await p.getByRole('button', { name: field }).first().click()
   const list = p.getByRole('listbox').last()
-  await (typeof option === 'number' ? list.getByRole('option').nth(option) : list.getByRole('option', { name: option })).click()
+  await (typeof option === 'number' ? list.locator('[role=option]:not([aria-disabled=true])').nth(option) : list.getByRole('option', { name: option })).click()
 }
 
 test.beforeEach(async ({ page }) => {
@@ -45,7 +47,7 @@ test('judge sentence 1 (full answer): Start names a utility spot with a percenta
   await expect(section).toContainText(/On [A-Z][a-z]+, their most played Operator map/)
   const map = section.locator('[role=group][aria-label*="Zoom"]')
   await expect(map).toBeVisible()
-  await expect(section.getByText(/\d+ marks · hover for numbers/)).toBeVisible()
+  await expect(section.getByText(/\d+ marks, hover for numbers/)).toBeVisible()
   expect(await map.locator('button, [role=button]').count()).toBeGreaterThan(1)
 })
 
@@ -56,7 +58,7 @@ test('judge sentence 2 (full answer): Start states the Operator holder, 0-20 s a
   await expect(section).toContainText(/Cloud9's Operator player, holds forward in \d+% of rounds between 0 and 20 s, and in \d+% between 20 and 40 s/)
   await expect(section).toContainText(/0–20 s \d+% \d+\/\d+ rounds; 20–40 s \d+% \d+\/\d+ rounds/)
   await expect(section.locator('[role=group][aria-label*="Zoom"]')).toBeVisible()
-  await expect(section.getByText(/\d+ marks · hover for numbers/)).toBeVisible()
+  await expect(section.getByText(/\d+ marks, hover for numbers/)).toBeVisible()
   await expect(section.getByRole('link', { name: 'Open Operator profile' })).toBeVisible()
 })
 
@@ -120,13 +122,14 @@ test('utility filter: ability narrows the map to one ability', async ({ page }) 
 test('utility filter: side switches the casts shown', async ({ page }) => {
   await open(page, `/maps/utility?${q}`)
   const before = await main(page).innerText()
-  await page.getByRole('button', { name: 'Attack', exact: true }).first().click()
+  await (await openFilters(page)).getByRole('button', { name: 'Attack', exact: true }).click()
   await expect.poll(async () => (await main(page).innerText()) !== before).toBe(true)
 })
 
 test('utility filter: map changes the page to that map', async ({ page }) => {
   await open(page, `/maps/utility?${q}`)
-  const heading = main(page).getByText(/^Where does their utility go on /)
+  // the page head names the map the answer was cut to
+  const heading = main(page).locator('h1 + p')
   const before = await heading.textContent()
   await pick(page, /^Map/, 2)
   await expect(heading).not.toHaveText(before!)
@@ -136,7 +139,7 @@ test('utility filter: map changes the page to that map', async ({ page }) => {
 test('operator: names the holder with a rate and x/n, and the agent they play most', async ({ page }) => {
   await open(page, `/operator?${q}`)
   await expect(main(page)).toContainText(/holds the Operator\./)
-  await expect(main(page)).toContainText(/On defence \d+% \d+\/\d+ rounds, on attack \d+% \d+\/\d+ rounds/)
+  await expect(main(page)).toContainText(/On defence (\d+% \d+\/\d+ rounds|hidden: too few games to publish), on attack (\d+% \d+\/\d+ rounds|hidden: too few games to publish)/)
   await expect(main(page)).toContainText(/most played [A-Z][a-z]+/)
 })
 
@@ -178,20 +181,20 @@ test('operator filters: map and side change what the page shows', async ({ page 
   await expect(page).toHaveURL(/map=/)
   await expect(page.getByRole('button', { name: /^Map/ })).not.toContainText('All maps')
   const text = await main(page).innerText()
-  await page.getByRole('button', { name: 'Defence', exact: true }).first().click()
+  await (await openFilters(page)).getByRole('button', { name: 'Defence', exact: true }).click()
   await expect.poll(async () => (await main(page).innerText()) !== text).toBe(true)
 })
 
 test('self-scouting: the same pages open for Cloud9 itself', async ({ page }) => {
   await open(page, `/maps/utility?team=cloud9`)
-  await expect(main(page)).toContainText(/Cloud9 · /)
+  await expect(main(page)).toContainText(/Cloud9, /)
   await expect(main(page)).toContainText(/\d+\/\d+ rounds/)
 })
 
 test('window filter: Patch select changes the window in the URL and the games counted', async ({ page }) => {
   await open(page, `/operator?${q}`)
   const before = await main(page).innerText()
-  await page.getByRole('button', { name: /^All games/ }).click()
+  await (await openFilters(page)).getByRole('button', { name: /^All games/ }).click()
   await expect(page).toHaveURL(/window=/)
   await expect.poll(async () => (await main(page).innerText()) !== before).toBe(true)
 })

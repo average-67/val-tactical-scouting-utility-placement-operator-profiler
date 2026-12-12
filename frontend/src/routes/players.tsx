@@ -6,7 +6,7 @@ import { AgentIcon } from '@/components/scout/agent-icon'
 import { BarList, Block, Grid2, KpiStrip, RoleGlyph, RoleIcon, sumRate, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
-import { PageHead, Status } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { HeatCell, HeatLegend, Kpi } from '@/components/scout/viz'
 import { csv } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
@@ -27,8 +27,8 @@ function Players() {
   const p = raw && { ...raw, players: raw.players.filter((pl) => !player.length || player.includes(pl.name)).map((pl) => ({ ...pl, agents: pl.agents.filter((a) => !agent.length || agent.some((x) => norm(a.agent) === norm(x))) })) }
   return (
     <>
-      <PageHead games={raw?.scope.maps} filters={['map', 'player', 'agent']} />
-      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
+      <PageHead scope={scopeOf(q.data)} filters={['map', 'player', 'agent']} />
+      <Status pending={q.isPending} res={q.data} />
       {p && <Body p={p} />}
     </>
   )
@@ -71,7 +71,6 @@ function Body({ p }: { p: PlayersOut }) {
   return (
     <>
       <Verdict
-        question="Who plays which agent, and what can we plan around?"
         lines={lines}
         empty="No player takes one agent in half of their maps: the pools are spread out."
         image={lead && <AgentIcon name={lead} size={150} className="rounded-none bg-transparent" />}

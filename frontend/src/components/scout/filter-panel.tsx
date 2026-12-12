@@ -1,10 +1,10 @@
 import { Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
-import { createContext, type KeyboardEvent, type ReactNode, useContext, useEffect, useState } from 'react'
+import { createContext, type KeyboardEvent, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 
 /** One option. `off` is the reason it cannot be picked now; it is shown, never hidden. */
-export type Choice = { value: string; label: string; count?: number; icon?: ReactNode; off?: string }
+export type Choice = { value: string; label: string; count?: number; /** A sample with its unit, e.g. "8 games": shown instead of a bare count. */ note?: string; icon?: ReactNode; off?: string }
 export type WindowKind = 'meta' | 'season' | 'event' | 'all' | 'range' | 'season_range' | 'event_range' | 'last'
 /** `also`: other keys that name exactly the same games, so a season or event with this patch range resolves to this window. */
 export type WindowChoice = Choice & { kind: WindowKind; also?: string[] }
@@ -37,14 +37,16 @@ export type PanelProps = {
   /** Why Last N cannot be picked now (another filter rules it out); unset when it can. */
   lastOff?: string
   fields: Field[]
-  /** Games (or maps) behind the page; the unit is "games" or "maps". */
+  /** The window the answer counted, echoed by the API: the window chip's label and count come from it, never from a guess. */
+  answer?: { value: string; games: number } | null
+  /** Games (or maps) behind the page after every filter; the unit is "games" or "maps". */
   total?: number
   unit: string
   onClear: () => void
 }
 
 const Portal = createContext<HTMLElement | undefined>(undefined)
-const count = (c: Choice) => (c.count === undefined ? null : <span className="xn">{c.count}</span>)
+const count = (c: Choice) => (c.note ? <span className="xn">{c.note}</span> : c.count === undefined ? null : <span className="xn">{c.count}</span>)
 
 function useNarrow() {
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 639px)').matches)
@@ -64,9 +66,21 @@ const chip = (on: boolean, off?: boolean) =>
     off && 'cursor-not-allowed opacity-45 hover:border-border hover:text-muted-foreground',
   )
 
-function Pick({ c, on, onPick, role = 'button' }: { c: Choice; on: boolean; onPick: () => void; role?: string }) {
+/** The reasons of the greyed choices of one group, as text under it: each reason once, with the choices it covers. */
+function Reasons({ id, choices }: { id: string; choices: Choice[] }) {
+  const why = new Map<string, string[]>()
+  choices.filter((c) => c.off).forEach((c) => why.set(c.off!, [...(why.get(c.off!) ?? []), c.label]))
+  if (why.size === 0) return null
   return (
-    <button type="button" role={role} aria-pressed={role === 'button' ? on : undefined} aria-disabled={!!c.off} title={c.off} onClick={() => !c.off && onPick()} className={cn(chip(on, !!c.off), on && 'chip-in')}>
+    <p id={id} className="basis-full text-caption text-faint">
+      {[...why].map(([text, labels]) => (why.size === 1 && labels.length === choices.length ? text : `${labels.join(', ')}: ${text}`)).join('. ')}
+    </p>
+  )
+}
+
+function Pick({ c, on, onPick, describedBy }: { c: Choice; on: boolean; onPick: () => void; describedBy?: string }) {
+  return (
+    <button type="button" aria-pressed={on} aria-disabled={!!c.off} aria-describedby={c.off ? describedBy : undefined} onClick={() => !c.off && onPick()} className={cn(chip(on, !!c.off), on && 'chip-in')}>
       {c.icon}
       {c.label}
       {count(c)}
@@ -74,20 +88,17 @@ function Pick({ c, on, onPick, role = 'button' }: { c: Choice; on: boolean; onPi
   )
 }
 
-/** Searchable single or multiple choice in a popover; the trigger names what is chosen. */
-function Dropdown({ f }: { f: Field }) {
-  const [open, setOpen] = useState(false)
+/** The search box and the options of one field; `done` closes the popover that holds it. */
+function Options({ f, done }: { f: Field; done: () => void }) {
   const [q, setQ] = useState('')
-  const container = useContext(Portal)
   const shown = f.choices.filter((c) => c.label.toLowerCase().includes(q.trim().toLowerCase()))
-  const names = f.values.map((v) => f.choices.find((c) => c.value === v)?.label ?? v)
   const toggle = (c: Choice) => {
     if (c.off) return
     const has = f.values.includes(c.value)
     if (f.multi) f.onChange(has ? f.values.filter((v) => v !== c.value) : [...f.values, c.value])
     else {
       f.onChange(has && !f.required ? [] : [c.value])
-      setOpen(false)
+      done()
     }
   }
   const move = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -99,61 +110,86 @@ function Dropdown({ f }: { f: Field }) {
     e.preventDefault()
   }
   return (
-    <Popover.Root open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ('') }}>
-      <Popover.Trigger className={cn(chip(f.values.length > 0), 'max-w-[16rem]')} aria-label={`${f.label}: ${names.join(', ') || f.any}`}>
+    <div onKeyDown={move}>
+      <label className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1">
+        <Search className="size-3.5 text-faint" />
+        <input
+          autoFocus
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && shown.find((c) => !c.off) && toggle(shown.find((c) => !c.off) as Choice)}
+          placeholder={`Search ${f.label.toLowerCase()}`}
+          aria-label={`Search ${f.label.toLowerCase()}`}
+          className="w-full bg-transparent text-label outline-none"
+        />
+      </label>
+      <div role="listbox" aria-multiselectable={f.multi} aria-label={f.label} className="mt-2 max-h-64 overflow-y-auto">
+        {!f.required && (
+          <button type="button" role="option" aria-selected={f.values.length === 0} onClick={() => {
+              f.onChange([])
+              if (!f.multi) done()
+            }} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+            <span className="w-4">{f.values.length === 0 && <Check className="size-3.5" />}</span>
+            {f.any}
+          </button>
+        )}
+        {shown.map((c) => (
+          <button
+            key={c.value}
+            type="button"
+            role="option"
+            aria-selected={f.values.includes(c.value)}
+            aria-disabled={!!c.off}
+            onClick={() => toggle(c)}
+            className={cn('flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring', c.off && 'cursor-not-allowed opacity-45')}
+          >
+            <span className="w-4 shrink-0">{f.values.includes(c.value) && <Check className="size-3.5 text-brand" />}</span>
+            {c.icon}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate">{c.label}</span>
+              {c.off && <span className="block text-caption text-faint">{c.off}</span>}
+            </span>
+            {count(c)}
+          </button>
+        ))}
+        {shown.length === 0 && <p className="px-2 py-3 text-label text-faint">Nothing matches "{q}".</p>}
+      </div>
+    </div>
+  )
+}
+
+const menu = 'z-50 w-[min(18rem,90vw)] rounded-lg border border-border bg-popover p-2 text-foreground shadow-3'
+
+/** Searchable single or multiple choice in a popover; the trigger names what is chosen. */
+function Dropdown({ f, className }: { f: Field; className?: string }) {
+  const [open, setOpen] = useState(false)
+  const container = useContext(Portal)
+  const names = f.values.map((v) => f.choices.find((c) => c.value === v)?.label ?? v)
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger className={cn(chip(f.values.length > 0), 'max-w-[16rem]', className)} aria-label={`${f.label}: ${names.join(', ') || f.any}`}>
         <span className="truncate">{names.length > 1 ? `${names[0]} +${names.length - 1}` : (names[0] ?? f.any)}</span>
         <ChevronDown className="size-3.5 shrink-0 text-faint" />
       </Popover.Trigger>
       <Popover.Portal container={container}>
-        <Popover.Content align="start" sideOffset={6} onKeyDown={move} className="z-50 w-[min(18rem,90vw)] rounded-lg border border-border bg-popover p-2 text-foreground shadow-3">
-          <label className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1">
-            <Search className="size-3.5 text-faint" />
-            <input
-              autoFocus
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && shown.find((c) => !c.off) && toggle(shown.find((c) => !c.off) as Choice)}
-              placeholder={`Search ${f.label.toLowerCase()}`}
-              aria-label={`Search ${f.label.toLowerCase()}`}
-              className="w-full bg-transparent text-label outline-none"
-            />
-          </label>
-          <div role="listbox" aria-multiselectable={f.multi} aria-label={f.label} className="mt-2 max-h-64 overflow-y-auto">
-            {!f.required && (
-              <button type="button" role="option" aria-selected={f.values.length === 0} onClick={() => {
-                  f.onChange([])
-                  if (!f.multi) setOpen(false)
-                }} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
-                <span className="w-4">{f.values.length === 0 && <Check className="size-3.5" />}</span>
-                {f.any}
-              </button>
-            )}
-            {shown.map((c) => (
-              <button
-                key={c.value}
-                type="button"
-                role="option"
-                aria-selected={f.values.includes(c.value)}
-                aria-disabled={!!c.off}
-                title={c.off}
-                onClick={() => toggle(c)}
-                className={cn('flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring', c.off && 'cursor-not-allowed opacity-45')}
-              >
-                <span className="w-4 shrink-0">{f.values.includes(c.value) && <Check className="size-3.5 text-brand" />}</span>
-                {c.icon}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{c.label}</span>
-                  {c.off && <span className="block text-caption text-faint">{c.off}</span>}
-                </span>
-                {count(c)}
-              </button>
-            ))}
-            {shown.length === 0 && <p className="px-2 py-3 text-label text-faint">Nothing matches "{q}".</p>}
-          </div>
+        <Popover.Content align="start" sideOffset={6} className={menu}>
+          <Options f={f} done={() => setOpen(false)} />
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
   )
+}
+
+/** The one select of the app, for any list of choices: the same dropdown as the filter panel. `any` is the empty choice; none when `required`. */
+export function Select({ label, value, options, onChange, any, required, disabled, className }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; any?: string; required?: boolean; disabled?: boolean; className?: string }) {
+  const f: Field = { key: label, label, any: any ?? 'Any', required, choices: options, values: value ? [value] : [], onChange: (v) => onChange(v[0] ?? '') }
+  if (disabled)
+    return (
+      <span aria-disabled className={cn(chip(false, true), 'max-w-[16rem]', className)} aria-label={`${label}: ${options.find((o) => o.value === value)?.label ?? f.any}`}>
+        <span className="truncate">{options.find((o) => o.value === value)?.label ?? f.any}</span>
+      </span>
+    )
+  return <Dropdown f={f} className={className} />
 }
 
 function Control({ f }: { f: Field }) {
@@ -162,14 +198,15 @@ function Control({ f }: { f: Field }) {
     <div className="flex flex-wrap items-center gap-2">
       <span id={id} className="min-w-16 text-label text-muted-foreground">
         {f.label}
-        {f.page && <span className="ml-1 text-caption text-faint" title="Narrows the rows this page already has">(this page)</span>}
+        {f.page && <span className="ml-1 text-caption text-faint">(this page)</span>}
       </span>
       {f.segmented ? (
-        <div role="group" aria-labelledby={id} className="flex flex-wrap gap-1">
+        <div role="group" aria-labelledby={id} className="flex flex-wrap items-center gap-1">
           {!f.required && <Pick c={{ value: '', label: f.any }} on={f.values.length === 0} onPick={() => f.onChange([])} />}
           {f.choices.map((c) => (
-            <Pick key={c.value} c={c} on={f.values.includes(c.value)} onPick={() => f.onChange(f.values.includes(c.value) && !f.required ? [] : [c.value])} />
+            <Pick key={c.value} c={c} on={f.values.includes(c.value)} describedBy={`${id}-why`} onPick={() => f.onChange(f.values.includes(c.value) && !f.required ? [] : [c.value])} />
           ))}
+          <Reasons id={`${id}-why`} choices={f.choices} />
         </div>
       ) : (
         <Dropdown f={f} />
@@ -217,7 +254,7 @@ function Games({ p }: { p: PanelProps }) {
     key: 'window-from',
     label: 'Patches from',
     any: 'Any',
-    choices: patches.map((x) => ({ ...x, off: firstTo(x.value) ? undefined : `No served range starts at ${x.label} here` })),
+    choices: patches.map((x) => ({ ...x, note: x.count === undefined ? undefined : `${x.count} ${p.unit}`, off: firstTo(x.value) ? undefined : `No served range starts at ${x.label} here` })),
     values: cur.from ? [cur.from] : [],
     onChange: (v) => {
       const from = v[0]
@@ -233,7 +270,8 @@ function Games({ p }: { p: PanelProps }) {
     choices: cur.from
       ? patches.slice(at(cur.from)).map((x) => {
           const key = rangeKey(cur.scope, cur.from!, x.value)
-          return { ...x, count: served.get(key)?.count ?? p.hidden?.[key], off: pick(cur.from, x.value) }
+          const c = served.get(key)?.count ?? p.hidden?.[key]
+          return { ...x, note: c === undefined ? undefined : `${c} ${p.unit}`, off: pick(cur.from, x.value) }
         })
       : [],
     values: cur.to ? [cur.to] : [],
@@ -241,10 +279,10 @@ function Games({ p }: { p: PanelProps }) {
   }
   const n = (v: string) => Number(v.slice(5))
   const last: Choice[] = [
-    ...p.windows.filter((w) => w.kind === 'last').map((w) => ({ ...w, label: `Last ${n(w.value)}`, off: p.lastOff })),
+    ...p.windows.filter((w) => w.kind === 'last').map((w) => ({ ...w, label: `Last ${n(w.value)}`, note: `${w.count} ${p.unit}`, off: p.lastOff })),
     ...Object.entries(p.hidden ?? {})
       .filter(([v]) => v.startsWith('last-'))
-      .map(([v, c]) => ({ value: v, label: `Last ${n(v)}`, count: c, off: p.lastOff ?? why(v) })),
+      .map(([v, c]) => ({ value: v, label: `Last ${n(v)}`, note: `${c} ${p.unit}`, off: p.lastOff ?? why(v) })),
   ].sort((a, b) => n(a.value) - n(b.value))
   const fields = [scopeField('season', 'Season'), scopeField('event', 'Event')].filter((f) => f.choices.length > 0)
   const isDefault = p.window === p.defaultWindow
@@ -254,7 +292,7 @@ function Games({ p }: { p: PanelProps }) {
         {fields.map((f) => (
           <Control key={f.key} f={f} />
         ))}
-        {all && <Pick c={{ value: all.value, label: 'All games', count: all.count }} on={p.window === all.value} onPick={() => p.onWindow(all.value)} />}
+        {all && <Pick c={{ value: all.value, label: 'All games', note: `${all.count} ${p.unit}` }} on={p.window === all.value} onPick={() => p.onWindow(all.value)} />}
       </div>
       {patches.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
@@ -272,94 +310,171 @@ function Games({ p }: { p: PanelProps }) {
         <div role="group" aria-label="Recent games" className="flex flex-wrap items-center gap-1">
           <span className="min-w-16 text-label text-muted-foreground">Recent</span>
           {last.map((w) => (
-            <Pick key={w.value} c={w} on={p.window === w.value} onPick={() => p.onWindow(w.value)} />
+            <Pick key={w.value} c={w} on={p.window === w.value} describedBy="flt-recent-why" onPick={() => p.onWindow(w.value)} />
           ))}
+          <Reasons id="flt-recent-why" choices={last} />
         </div>
       )}
     </div>
   )
 }
 
+/** One chip of the bar: its body opens a popover with only that filter; the cross removes it. */
+function FilterChip({ label, text, remove, children, wide }: { label: string; text: string; remove?: () => void; children: ReactNode; wide?: boolean }) {
+  const container = useContext(Portal)
+  return (
+    <li className="inline-flex shrink-0 items-stretch rounded-md border border-brand bg-accent-tint text-label">
+      <Popover.Root>
+        <Popover.Trigger data-chip aria-label={`Edit ${label}: ${text}`} className={cn('flex min-h-6 items-center gap-1.5 rounded-l-md px-2.5 py-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring', !remove && 'rounded-r-md')}>
+          <span>{text}</span>
+          <ChevronDown aria-hidden className="size-3 text-faint" />
+        </Popover.Trigger>
+        <Popover.Portal container={container}>
+          <Popover.Content align="start" sideOffset={6} collisionPadding={12} className={cn('z-50 rounded-lg border border-border bg-popover p-3 text-foreground shadow-3', wide ? 'max-h-[75svh] w-[min(46rem,94vw)] overflow-y-auto' : 'w-[min(18rem,90vw)]')}>
+            {children}
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+      {remove && (
+        <button type="button" onClick={remove} aria-label={`Remove ${label}: ${text}`} className="grid min-w-6 place-items-center rounded-r-md border-l border-brand/40 px-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+          <X aria-hidden className="size-3 text-faint" />
+        </button>
+      )}
+    </li>
+  )
+}
+
+/** A field's own control inside a chip's popover. */
+function FieldBody({ f, done }: { f: Field; done: () => void }) {
+  if (!f.segmented) return <Options f={f} done={done} />
+  const id = `chip-${f.key}`
+  return (
+    <div role="group" aria-label={f.label} className="flex flex-wrap items-center gap-1">
+      {!f.required && <Pick c={{ value: '', label: f.any }} on={f.values.length === 0} onPick={() => f.onChange([])} />}
+      {f.choices.map((c) => (
+        <Pick key={c.value} c={c} on={f.values.includes(c.value)} describedBy={`${id}-why`} onPick={() => f.onChange(f.values.includes(c.value) && !f.required ? [] : [c.value])} />
+      ))}
+      <Reasons id={`${id}-why`} choices={f.choices} />
+    </div>
+  )
+}
+
 /**
- * The one filter panel of both apps: Games (window), the other API filters, then row filters; below, the result count and every active filter as a removable chip.
- * Narrow screens fold it behind a "Filters (n)" button that opens a sheet.
+ * The one filter bar of both apps, under the page title: the window with the count the answer reported, one chip per active filter (its body edits just that
+ * filter, its cross removes it), then "Filters" for the full panel and "Clear all". Narrow screens put "Filters" first, the chips scroll sideways, and the panel is a bottom sheet.
  */
 export function FilterPanel(p: PanelProps) {
   const narrow = useNarrow()
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
-  const win = p.windows.find((w) => w.value === p.window)
-  const chips = [
-    ...(p.window !== p.defaultWindow ? [{ key: 'games', text: `Games: ${win?.label ?? p.labelOf?.(p.window) ?? p.window}`, remove: () => p.defaultWindow && p.onWindow(p.defaultWindow) }] : []),
-    ...p.fields.flatMap((f) =>
-      f.values.map((v) => ({ key: `${f.key}:${v}`, text: `${f.label}: ${f.choices.find((c) => c.value === v)?.label ?? v}`, remove: () => f.onChange(f.values.filter((x) => x !== v)), locked: f.required })),
-    ),
-  ].filter((c) => !('locked' in c && c.locked))
-  const clearable = chips.length > 0
+  const list = useRef<HTMLUListElement>(null)
+  const focusAt = useRef<number | null>(null)
+  const used = p.answer?.value ?? p.window
+  const name = (v: string) => p.windows.find((w) => w.value === v || w.also?.includes(v))?.label ?? p.labelOf?.(v) ?? v
+  const winCount = p.answer?.games ?? p.windows.find((w) => w.value === p.window || w.also?.includes(p.window))?.count
+  const cut = p.total !== undefined && winCount !== undefined && p.total !== winCount
+  const winText = `${name(used)}${winCount === undefined ? '' : cut ? `, ${p.total} of ${winCount} ${p.unit}` : `, ${winCount} ${p.unit}`}`
+  // a page's required switch (a weapon, a map) stays in the page, under the bar
+  const required = p.fields.filter((f) => f.required)
+  const optional = p.fields.filter((f) => !f.required)
+  const active = optional.filter((f) => f.values.length > 0)
+  const n = active.reduce((a, f) => a + f.values.length, 0) + (p.window !== p.defaultWindow ? 1 : 0)
+  const onDefault = p.window === p.defaultWindow
+  useEffect(() => {
+    if (focusAt.current === null) return
+    const at = [...(list.current?.querySelectorAll<HTMLElement>('[data-chip]') ?? [])]
+    at[Math.min(focusAt.current, at.length - 1)]?.focus()
+    focusAt.current = null
+  }, [n])
+  const drop = (i: number, run: () => void) => () => {
+    focusAt.current = i
+    run()
+  }
   const body = (
     <div className="space-y-3">
       <Games p={p} />
       <div className="flex flex-wrap gap-x-6 gap-y-3">
-        {p.fields.map((f) => (
+        {optional.map((f) => (
           <Control key={f.key} f={f} />
         ))}
       </div>
     </div>
   )
-  const summary = (
-    <div className="flex flex-wrap items-center gap-2" aria-live="polite">
-      <span className="text-label font-medium text-foreground">
-        {p.total !== undefined && `${p.total} ${p.unit}`}
-        {p.total !== undefined && ' · '}
-        {chips.length} {chips.length === 1 ? 'filter' : 'filters'}
-      </span>
-      {chips.map((c) => (
-        <button key={c.key} type="button" onClick={c.remove} aria-label={`Remove ${c.text}`} className="inline-flex items-center gap-1 rounded-md bg-accent-tint px-2 py-0.5 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
-          {c.text}
-          <X className="size-3 text-faint" />
-        </button>
-      ))}
-      {clearable && (
-        <button type="button" onClick={p.onClear} className="ml-auto text-label text-brand-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
-          Clear all
-        </button>
-      )}
-    </div>
+  const trigger = `Filters (${n})`
+  const clear = n > 0 && (
+    <button type="button" onClick={p.onClear} className="shrink-0 whitespace-nowrap text-label text-brand-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+      Clear all
+    </button>
+  )
+  const all = narrow ? (
+    <button type="button" onClick={() => dialog?.showModal()} className={cn(chip(n > 0), 'shrink-0 whitespace-nowrap')}>
+      <SlidersHorizontal aria-hidden className="size-3.5" />
+      {trigger}
+    </button>
+  ) : (
+    <Popover.Root>
+      <Popover.Trigger className={cn(chip(false), 'shrink-0 whitespace-nowrap')}>
+        <SlidersHorizontal aria-hidden className="size-3.5" />
+        {trigger}
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content align="start" sideOffset={6} collisionPadding={12} aria-label="All filters" className="z-50 max-h-[75svh] w-[min(46rem,94vw)] overflow-y-auto rounded-lg border border-border bg-popover p-4 text-foreground shadow-3">
+          {body}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   )
   return (
-    <section role="group" aria-label="Filters" className="no-print mt-4 rounded-lg border border-border bg-card shadow-2 px-3 py-3">
-      {narrow ? (
-        <>
-          <button type="button" onClick={() => dialog?.showModal()} className="flex w-full items-center justify-between text-label font-medium">
-            <span className="flex items-center gap-2">
-              <SlidersHorizontal className="size-4" />
-              Filters ({chips.length})
-            </span>
-            <span className="text-faint">{p.total !== undefined && `${p.total} ${p.unit}`}</span>
-          </button>
-          <dialog
-            ref={setDialog}
-            onClick={(e) => e.target === dialog && dialog.close()}
-            className="m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-popover shadow-3 p-4 text-foreground backdrop:bg-black/50"
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-section font-semibold">Filters</h2>
-              <button type="button" aria-label="Close" onClick={() => dialog?.close()} className="grid size-8 place-items-center rounded-md hover:bg-accent">
-                <X className="size-4" />
-              </button>
-            </div>
-            <Portal.Provider value={dialog ?? undefined}>{body}</Portal.Provider>
-            <div className="mt-4 border-t border-border pt-3">{summary}</div>
-            <button type="button" onClick={() => dialog?.close()} className="mt-4 w-full rounded-md bg-primary px-3 py-2 text-label font-medium text-primary-foreground">
-              Show {p.total ?? ''} {p.unit}
+    <section role="group" aria-label="Filters" className="no-print mt-4">
+      <div className="flex items-center gap-2">
+      <span className="sr-only" aria-live="polite">
+        {p.total !== undefined ? `${p.total} ${p.unit}, ` : ''}
+        {winText}, {n} {n === 1 ? 'filter' : 'filters'}
+      </span>
+      {narrow && all}
+      <ul ref={list} aria-label="Active filters" className="flex min-w-0 flex-1 items-center gap-2 max-sm:overflow-x-auto max-sm:py-0.5 sm:flex-wrap">
+        <FilterChip label="window" text={winText} wide remove={onDefault ? undefined : drop(0, () => p.defaultWindow && p.onWindow(p.defaultWindow))}>
+          <Games p={p} />
+        </FilterChip>
+        {active.flatMap((f, fi) =>
+          f.values.map((v) => {
+            const text = `${f.label}: ${f.choices.find((c) => c.value === v)?.label ?? v}`
+            return (
+              <FilterChip key={`${f.key}:${v}`} label={f.label.toLowerCase()} text={text} remove={drop(fi + 1, () => f.onChange(f.values.filter((x) => x !== v)))}>
+                <FieldBody f={f} done={() => {}} />
+              </FilterChip>
+            )
+          }),
+        )}
+        {!narrow && <li className="shrink-0">{all}</li>}
+        {!narrow && clear && <li className="shrink-0">{clear}</li>}
+      </ul>
+      {narrow && clear}
+      </div>
+      {required.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3">
+          {required.map((f) => (
+            <Control key={f.key} f={f} />
+          ))}
+        </div>
+      )}
+      {narrow && (
+        <dialog
+          ref={setDialog}
+          aria-label="Filters"
+          onClick={(e) => e.target === dialog && dialog.close()}
+          className="m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-popover shadow-3 p-4 text-foreground backdrop:bg-black/50"
+        >
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-section font-semibold">Filters</h2>
+            <button type="button" aria-label="Close" onClick={() => dialog?.close()} className="grid size-8 place-items-center rounded-md hover:bg-accent">
+              <X className="size-4" />
             </button>
-          </dialog>
-          {clearable && <div className="mt-3">{summary}</div>}
-        </>
-      ) : (
-        <>
-          {body}
-          <div className="mt-3 border-t border-border pt-3">{summary}</div>
-        </>
+          </div>
+          <Portal.Provider value={dialog ?? undefined}>{body}</Portal.Provider>
+          <button type="button" onClick={() => dialog?.close()} className="mt-4 w-full rounded-md bg-primary px-3 py-2 text-label font-medium text-primary-foreground">
+            Show {p.total ?? winCount ?? ''} {p.unit}
+          </button>
+        </dialog>
       )}
     </section>
   )

@@ -9,10 +9,10 @@ import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { PageHead } from '@/components/scout/shell'
+import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
 import { abilityTitle } from '@/lib/layer'
-import { csv, mapTitle } from '@/lib/format'
+import { csv } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/spots')({ component: Spots })
@@ -59,7 +59,7 @@ function Spots() {
       rate: s.rounds,
       badge: rank.get(id(s)),
       ring: s.habit === 'theirs',
-      tip: <div className="text-muted-foreground">League <RateText rate={s.league} compact /> · {s.players.join(', ')}</div>,
+      tip: <div className="text-muted-foreground">League <RateText rate={s.league} compact />, {s.players.join(', ')}</div>,
     }))
   const habits = (d?.spots ?? []).filter((s) => s.habit === 'theirs')
   const lines: Line[] = habits.slice(0, 3).map((s) => ({
@@ -70,16 +70,16 @@ function Spots() {
   return (
     <>
       <PageHead
+        scope={scopeOf(q.data)}
         filters={['map', 'side', 'agent', 'player', 'ability']}
         required={['map']}
         abilities={[...new Set((d?.spots ?? []).map((s) => s.ability))].sort().map((a) => ({ value: a, label: abilityTitle(a) }))}
       />
-      {q.data && q.data.status !== 200 && <p className="mt-10 text-muted-foreground">No repeated spots on this map in this window.</p>}
+      <Status pending={false} res={q.data} />
       {d && map && (
         <>
                     <Verdict
           compact
-            question={`Which spots do they repeat on ${mapTitle(map)}?`}
             lines={lines}
             empty="No spot is a clear habit: none is a setup in 4 or more maps, well above the league."
             image={habits[0] && <img src={`/val/portrait/${habits[0].agent.replace(/[^a-z]/g, '')}.webp`} alt="" className="h-full max-h-40 object-contain" />}

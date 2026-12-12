@@ -182,7 +182,7 @@ export function MapView({
             <span>size: {unit}, biggest {top}</span>
           </>
         )}
-        <span>{shown.length} {shown.length === 1 ? 'mark' : 'marks'} · hover for numbers, click to pin</span>
+        <span>{shown.length} {shown.length === 1 ? 'mark' : 'marks'}, hover for numbers, click to pin</span>
         {hint}
       </div>
   )
@@ -235,12 +235,12 @@ export function MapView({
                   {active.rate ? (
                     <>
                       <span className="font-medium text-foreground">{active.rate.hidden || !active.rate.n ? '–' : `${Math.round((100 * active.rate.x) / active.rate.n)}%`}</span> <span className="xn">{active.rate.x}/{active.rate.n} {active.rate.unit}</span>
-                      {active.rate.thin && ' · few games'}
+                      {active.rate.thin && ', few games'}
                     </>
                   ) : (
                     <span className="xn">{active.weight}{active.of ? `/${active.of}` : ''} {unit}</span>
                   )}
-                  {active.side && <span> · {sideName(active.side)}</span>}
+                  {active.side && <span>, {sideName(active.side)}</span>}
                 </div>
                 {active.tip}
                 {onSelect && <div className="mt-1 text-caption text-faint">{selected === active.id ? 'Pinned: click to unpin' : 'Click to pin'}</div>}

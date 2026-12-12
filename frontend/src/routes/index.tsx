@@ -14,7 +14,7 @@ import { useMapOrDefault } from '@/components/scout/pickers'
 import { PageFilters } from '@/components/scout/page-filters'
 import { RateText } from '@/components/scout/rate'
 import { ScoutedTeam } from '@/components/scout/team-picker'
-import { PageHead, useChooseTeam, useTeamOptions } from '@/components/scout/shell'
+import { PageHead, scopeOf, useChooseTeam, useTeamOptions } from '@/components/scout/shell'
 import { mapTitle } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
@@ -53,7 +53,8 @@ const More = ({ to, children }: { to: React.ComponentProps<typeof Link>['to']; c
 function Start() {
   const { team, window } = Route.useSearch()
   const a = useAnswers()
-  const ov = ok(useOverview(team, { window }).data)
+  const ovq = useOverview(team, { window })
+  const ov = ok(ovq.data)
   const lines: Line[] = []
   if (a.lead && a.map)
     lines.push({
@@ -74,10 +75,10 @@ function Start() {
   const name = useTeamOptions().find((t) => t.slug === team)?.name ?? team
   return (
     <>
-      <PageHead title={`Prepare against ${name}`} games={ov?.maps_played} />
+      <PageHead title={`Prepare against ${name}`} scope={scopeOf(ovq.data)} />
       <ScoutedTeam onChange={choose} />
-      <PageFilters keys={['map', 'side']} games={ov?.maps_played} />
-      <Verdict question="What to plan for" lines={lines} empty={a.pending ? 'Reading their rounds…' : 'No utility spot or Operator position repeats in this window.'} />
+      <PageFilters keys={['map', 'side']} scope={scopeOf(ovq.data)} />
+      <Verdict lines={lines} empty={a.pending ? 'Reading their rounds…' : 'No utility spot or Operator position repeats in this window.'} />
       <h2 className="mt-8 text-section font-semibold">Main tools</h2>
       <Showcase>
         <OperatorTile />

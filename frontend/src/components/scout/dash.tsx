@@ -16,10 +16,10 @@ export const sumRate = (parts: Rate[], unit: Unit): Rate => {
 export type Line = { lead: string; rest: ReactNode }
 
 /**
- * The page's answer: the coach question, 1 to 3 verdicts in words with their numbers, and an optional image
+ * The page's answer: one headline at answer size, then up to two more findings at body size, each with its numbers, and an optional image
  * on the right, at most a third of the width and dimmed so it never pulls the eye from the text.
  */
-export function Verdict({ question, lines, empty, image, compact }: { question: string; lines: Line[]; empty: string; image?: ReactNode; compact?: boolean }) {
+export function Verdict({ lines, empty, image, compact }: { lines: Line[]; empty: string; image?: ReactNode; compact?: boolean }) {
   return (
     <section data-attn="verdict" className={cn('relative mt-4 overflow-hidden rounded-lg border border-border bg-card shadow-1', compact ? 'px-5 py-4' : 'p-6')}>
       {image && !compact && (
@@ -31,14 +31,13 @@ export function Verdict({ question, lines, empty, image, compact }: { question: 
           {image}
         </div>
       )}
-      <p className="relative text-label font-medium text-brand">{question}</p>
       {lines.length === 0 ? (
-        <p className="relative mt-3 text-section text-muted-foreground">{empty}</p>
+        <p className="relative max-w-[65ch] text-section text-muted-foreground">{empty}</p>
       ) : (
-        <ol className={cn('relative mt-3 space-y-3', compact ? cn('grid gap-x-8 space-y-0', lines.length > 2 ? 'md:grid-cols-3' : lines.length > 1 ? 'md:grid-cols-2' : '') : 'max-w-[62%] max-sm:max-w-none')}>
+        <ol className={cn('relative space-y-3', !compact && 'max-w-[62%] max-sm:max-w-none')}>
           {lines.slice(0, 3).map((l, i) => (
-            <li key={l.lead}>
-              <div className={cn('font-semibold', i === 0 ? (compact ? 'text-page' : 'text-[22px] leading-7 tracking-[-0.01em] sm:text-answer sm:leading-[38px]') : 'text-section')}>{l.lead}</div>
+            <li key={l.lead} className="max-w-[65ch]">
+              <div className={cn('font-semibold', i === 0 && (compact ? 'text-page' : 'text-[22px] leading-7 tracking-[-0.01em] sm:text-answer sm:leading-[38px]'))}>{l.lead}</div>
               <div className="mt-0.5 text-muted-foreground">{l.rest}</div>
             </li>
           ))}
@@ -162,8 +161,8 @@ export function BarList({ items, hl, onHover, onPick, refName = 'league' }: { it
         const live = !r.hidden && r.n > 0
         const w = live ? (100 * r.x) / r.n : 0
         const tick = typeof it.ref === 'number' ? it.ref : it.ref && !it.ref.hidden && it.ref.n > 0 ? (100 * it.ref.x) / it.ref.n : undefined
-        const tip = `${it.hint ?? ''}${live ? `${percent(r)}% · ${r.x}/${r.n} ${r.unit}${r.thin ? ' · few games' : ''}` : 'not enough games to show'}${
-          tick !== undefined ? ` · ${refName} ${Math.round(tick)}%` : ''
+        const tip = `${it.hint ?? ''}${live ? `${percent(r)}%, ${r.x}/${r.n} ${r.unit}${r.thin ? ', few games' : ''}` : 'not enough games to show'}${
+          tick !== undefined ? `, ${refName} ${Math.round(tick)}%` : ''
         }`
         return (
           <li

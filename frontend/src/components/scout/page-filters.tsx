@@ -1,4 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { keepPreviousData } from '@tanstack/react-query'
+import type { ScopeOut } from '@/api/generated'
 import { useFilterValues, useMaps, useOverview, useTeams } from '@/api/generated'
 import { csv, mapTitle } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
@@ -16,31 +18,35 @@ const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
  * The filter panel of a page. `map`, `opponent` and the window go to the API; `side`, `player`, `agent`, `ability` narrow the rows the page already has
  * (marked "this page"). `abilities` are the ability options of that page, with their counts; `required` keys have no "all" choice.
  */
-export function PageFilters({ keys, abilities, required = [], labels = {}, games }: { keys: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; games?: number }) {
+export function PageFilters({ keys, abilities, required = [], labels = {}, games, scope }: { keys: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; games?: number; scope?: ScopeOut }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const maps = useMaps()
   const wantsMap = keys.includes('map')
-  const filtersAll = useFilterValues(search.team)
-  const meta = filtersAll.data?.status === 200 ? filtersAll.data.data.meta?.value : undefined
-  // the map list counts the window the page shows, not the endpoint's own default
-  const overview = useOverview(search.team, { window: search.window ?? meta }, { query: { enabled: wantsMap && (!!search.window || !!meta) } })
   const teams = useTeams()
-  const all = useFilterValues(search.team)
-  const onMap = useFilterValues(search.team, { map: search.map })
+  // the lists count the window the page shows; with a map, the opponents and windows are those met on that map
+  const all = useFilterValues(search.team, { window: search.window }, { query: { placeholderData: keepPreviousData } })
+  const onMap = useFilterValues(search.team, { window: search.window, map: search.map }, { query: { enabled: !!search.map, placeholderData: keepPreviousData } })
+  const overview = useOverview(search.team, { window: search.window }, { query: { enabled: wantsMap } })
   const f = all.data?.status === 200 ? all.data.data : undefined
-  const inWindow = useFilterValues(search.team, { window: search.window }, { query: { enabled: keys.includes('against') } })
-  const listed = inWindow.data?.status === 200 ? inWindow.data.data.opponents : undefined
-  const sliced = listed ? new Set(listed) : undefined
+  const g = search.map && onMap.data?.status === 200 ? onMap.data.data : f
+  const listed = new Map((all.data?.status === 200 ? all.data.data.opponent_maps : undefined)?.map((o) => [o.team, o]))
+  const slices = all.data?.status === 200
   const rounds = useWeaponRounds(search.team, { window: search.window, map: search.map, opponent: search.against }, keys.includes('weapon'))
   const values = onMap.data?.status === 200 ? onMap.data.data.values : []
-  const played = new Map(overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.n]) : [])
+  const against = search.against ? listed.get(search.against) : undefined
+  const name = (slug?: string) => (slug ? (teams.data?.status === 200 ? teams.data.data.find((t) => t.slug === slug)?.name : undefined) ?? slug : undefined)
+  // maps played: against an opponent, the maps listed for it (null: a count the floor hides); else the window's own table
+  const played = new Map<string, number | null>(
+    against ? against.by_map.map((m) => [m.map, m.maps]) : overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.n] as const) : [],
+  )
   const mapList = maps.data?.status === 200 ? maps.data.data : []
-  const map = search.map ?? (required.includes('map') ? [...played.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] : undefined)
+  const map = search.map ?? (required.includes('map') ? [...played.entries()].sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0] : undefined)
   const defaultWindow = f?.meta?.value ?? 'all'
   const current = search.window ?? defaultWindow
+  const used = scope?.window ?? current
   const isLast = current.startsWith('last-')
-  const onThisMap = new Map((search.map && onMap.data?.status === 200 ? onMap.data.data.windows : f?.windows ?? []).map((w) => [w.value, w.games]))
+  const onThisMap = new Map((g?.windows ?? []).map((w) => [w.value, w.games]))
   const windows: WindowChoice[] = (f?.windows ?? []).map((w) => ({
     value: w.value,
     label: windowLabel(w.value),
@@ -63,7 +69,12 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       values: map ? [map] : [],
       choices: [...mapList]
         .sort((a, b) => (played.get(b) ?? 0) - (played.get(a) ?? 0))
-        .map((m) => ({ value: m, label: mapTitle(m), count: played.get(m) ?? 0, off: played.get(m) ? undefined : `No games for this team on ${mapTitle(m)} in ${windowLabel(current)}` })),
+        .map((m) => ({
+          value: m,
+          label: mapTitle(m),
+          note: played.get(m) ? `${played.get(m)} maps` : undefined,
+          off: played.has(m) && played.get(m) !== 0 ? undefined : against ? `No maps against ${name(search.against)} on ${mapTitle(m)} in ${windowLabel(used)}` : (overview.data?.status === 200 || search.against) ? `No maps on ${mapTitle(m)} in ${windowLabel(used)}` : undefined,
+        })),
       onChange: (v) => set({ map: v[0] }),
     },
     opponent: {
@@ -83,7 +94,12 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       values: search.against ? [search.against] : [],
       choices: (teams.data?.status === 200 ? teams.data.data : [])
         .filter((t) => t.slug !== search.team)
-        .map((t) => ({ value: t.slug, label: t.name, off: isLast ? 'Not with Last N maps: pick a season, event or patch range first' : sliced && !sliced.has(t.slug) ? `Too few maps against ${t.name} in this window` : undefined }))
+        .map((t) => ({
+          value: t.slug,
+          label: t.name,
+          note: listed.get(t.slug)?.maps ? `${listed.get(t.slug)?.maps} maps` : undefined,
+          off: isLast ? 'Not with Last N maps: pick a season, event or patch range first' : slices && !listed.has(t.slug) ? `Under 2 maps against ${t.name} on one map in ${windowLabel(used)}` : undefined,
+        }))
         .sort((a, b) => Number(!!a.off) - Number(!!b.off)),
       onChange: (v) => set({ against: v[0] }),
     },
@@ -98,7 +114,8 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
         value: w,
         label: title(w),
         icon: <span aria-hidden className="inline-flex"><WeaponImage weapon={w} width={52} /></span>,
-        off: rounds[w] && rounds[w].held < MIN_HELD ? `Too few ${title(w)} rounds for ${teams.data?.status === 200 ? (teams.data.data.find((t) => t.slug === search.team)?.name ?? search.team) : search.team} in this window` : undefined,
+        note: rounds[w] && !rounds[w].hidden ? `${rounds[w].held}/${rounds[w].of} rounds` : undefined,
+        off: rounds[w] && w !== (search.weapon ?? 'operator') && rounds[w].held < MIN_HELD ? `Held in ${rounds[w].hidden ? 'too few rounds to publish' : `${rounds[w].held}/${rounds[w].of} rounds`}${search.against ? ` against ${name(search.against)}` : ''}${search.map ? ` on ${mapTitle(search.map)}` : ''}; ${MIN_HELD}+ needed` : undefined,
       })),
       onChange: (v) => set({ weapon: v[0] === 'operator' ? undefined : v[0] }),
     },
@@ -116,7 +133,8 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
     },
   }
   const fields = keys.map((k) => out[k])
-  const winCount = windows.find((w) => w.value === current || w.also?.includes(current))?.count
+  // the window's own size; `scope.maps` counts the cut inside it (against an opponent, on a map)
+  const winCount = (f?.windows ?? []).find((w) => w.value === used || (w as { also?: string[] }).also?.includes(used))?.games
   return (
     <FilterPanel
       windows={windows}
@@ -125,10 +143,11 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       labelOf={(v) => windowLabel(v)}
       lastOff={(search.opponent && keys.includes('opponent')) || (search.against && keys.includes('against')) ? 'Not with an opponent: clear the opponent first' : undefined}
       window={current}
+      answer={scope && winCount !== undefined ? { value: scope.window, games: winCount } : f && winCount !== undefined ? { value: used, games: winCount } : undefined}
       defaultWindow={defaultWindow}
       onWindow={(w) => set({ window: w === defaultWindow ? undefined : w })}
       fields={fields}
-      total={games ?? (search.opponent || !f ? undefined : winCount)}
+      total={games ?? scope?.maps}
       unit="maps"
       onClear={() => navigate({ to: '.', search: { team: search.team } })}
     />
