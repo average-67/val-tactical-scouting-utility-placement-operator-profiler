@@ -6,8 +6,9 @@ const PIXEL = [3, 6]
 const SPEED = [10, 28]
 const INK = [0.05, 0.1]
 const BRAND = { share: 0.2, alpha: 0.16 }
+const HOVER = 1
 
-type Mark = { x: number; y: number; pixel: number; speed: number; alpha: number; brand: boolean }
+export type Mark = { x: number; y: number; pixel: number; speed: number; alpha: number; brand: boolean }
 
 const between = ([a, b]: number[]) => a + Math.random() * (b - a)
 
@@ -17,9 +18,12 @@ const place = (height: number, x: number): Mark => {
   return { x, y: Math.random() * (height - 5 * pixel), pixel, speed: between(SPEED), alpha: brand ? BRAND.alpha : between(INK), brand }
 }
 
+export const under = (m: Mark, x: number, y: number) => x >= m.x && x < m.x + 7 * m.pixel && y >= m.y && y < m.y + 5 * m.pixel
+
 const draw = (c: SceneContext, m: Mark) => {
-  const [r, g, b] = m.brand ? c.colours.brand : c.colours.ink
-  c.ctx.fillStyle = `rgb(${r} ${g} ${b} / ${Math.min(1, m.alpha * (c.light ? 1.3 : 1))})`
+  const hover = c.pointer.on && under(m, c.pointer.x, c.pointer.y)
+  const [r, g, b] = m.brand && !hover ? c.colours.brand : c.colours.ink
+  c.ctx.fillStyle = `rgb(${r} ${g} ${b} / ${hover ? HOVER : Math.min(1, m.alpha * (c.light ? 1.3 : 1))})`
   const [x, y] = [Math.round(m.x), Math.round(m.y)]
   GLYPHS.forEach((glyph, digit) => {
     for (let i = 0; i < glyph.length; i++) if (glyph[i] === '1') c.ctx.fillRect(x + (digit * 4 + (i % 3)) * m.pixel, y + Math.floor(i / 3) * m.pixel, m.pixel, m.pixel)
