@@ -158,7 +158,7 @@ function Spots() {
                                   e.stopPropagation()
                                   setAgent(s.agent)
                                 }}
-                                className="shrink-0 cursor-pointer rounded-md outline-offset-1 hover:ring-2 hover:ring-brand focus-visible:outline-2 focus-visible:outline-ring"
+                                className="grid min-h-6 min-w-6 shrink-0 cursor-pointer place-items-center rounded-md outline-offset-1 hover:ring-2 hover:ring-brand focus-visible:outline-2 focus-visible:outline-ring"
                               >
                                 <AgentIcon name={title(s.agent)} size={22} />
                               </button>

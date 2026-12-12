@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 
 test('click to filter: a Utility ability row sets ?ability and shows the chip', async ({ page }) => {
   await open(page, `/maps/utility?team=${APP.team}&window=all`)
-  const row = main(page).getByRole('row', { name: /^Filter by / }).first()
+  const row = main(page).getByRole('table').first().getByRole('button', { name: /^Filter by / }).first()
   const name = (await row.getAttribute('aria-label'))!.replace('Filter by ', '')
   await row.focus()
   await page.keyboard.press('Enter')

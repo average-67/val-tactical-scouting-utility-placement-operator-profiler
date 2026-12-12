@@ -199,29 +199,30 @@ function Utility() {
                               </tr>
                             )}
                             <tr
-                              tabIndex={0}
-                              aria-label={`Filter by ${abilityTitle(r.ability)}`}
                               onMouseEnter={() => setHover(r.ability)}
                               onMouseLeave={() => setHover(undefined)}
-                              onFocus={() => setHover(r.ability)}
-                              onBlur={() => setHover(undefined)}
                               onClick={() => setAbility(r.ability)}
-                              onKeyDown={(e) => {
-                                if (e.key !== 'Enter' && e.key !== ' ') return
-                                e.preventDefault()
-                                setAbility(r.ability)
-                              }}
-                              className={cn('cursor-pointer border-b border-border hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring', (on === r.ability || ability === r.ability) && 'bg-accent')}
+                              className={cn('cursor-pointer border-b border-border hover:bg-accent', (on === r.ability || ability === r.ability) && 'bg-accent')}
                             >
                               <td className="py-1.5">
-                                <span className="flex min-w-0 items-center gap-2">
+                                {/* the row is clickable by mouse; this button is the same action for keyboard and screen readers */}
+                                <button
+                                  type="button"
+                                  aria-label={`Filter by ${abilityTitle(r.ability)}`}
+                                  aria-pressed={ability === r.ability}
+                                  onFocus={() => setHover(r.ability)}
+                                  onBlur={() => setHover(undefined)}
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setAbility(r.ability)
+                                  }}
+                                  className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring"
+                                >
                                   <AgentIcon name={title(r.agent)} size={22} />
                                   <AbilityIcon ability={r.ability} size={20} />
-                                  <span className="min-w-0">
-                                    <span className="block truncate">{abilityTitle(r.ability)}</span>
-                                    {r.top_player && <span className="block truncate text-caption text-muted-foreground"><PlayerFlag handle={r.top_player} />{r.top_player}</span>}
-                                  </span>
-                                </span>
+                                  <span className="block min-w-0 truncate">{abilityTitle(r.ability)}</span>
+                                </button>
+                                {r.top_player && <span className="block truncate pl-[52px] text-caption text-muted-foreground"><PlayerFlag handle={r.top_player} />{r.top_player}</span>}
                               </td>
                               <td className="pl-3 text-right"><RateText rate={r.rounds} compact /></td>
                               <td className="pl-3 text-right max-sm:hidden"><RateText rate={r.buy_phase} compact /></td>
@@ -234,7 +235,7 @@ function Utility() {
                   </div>
                 )}
                 <p className="mt-3 text-label text-faint">
-                  In buy phase: casts before the round goes live, out of the ability's casts. Median, live: seconds after the buy phase, with the casts behind it. By: who cast it most.
+                  In buy phase: casts before the round goes live, out of the ability's casts. Median, live: seconds after the buy phase, with the casts behind it. The name under each ability: who cast it most.
                 </p>
               </Block>
             </div>
