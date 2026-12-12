@@ -7,8 +7,8 @@ import { MapImage } from '@/components/scout/map-image'
 import { useTeamNames } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, scopeOf, Status } from '@/components/scout/shell'
-import { LAST_N_OFF, usePageWindow } from '@/components/scout/page-filters'
-import { OpponentField } from '@/components/scout/team-picker'
+import { usePageWindow, useYourTeamOff } from '@/components/scout/page-filters'
+import { type OffReason, OpponentField } from '@/components/scout/team-picker'
 import { HeatCell, HeatLegend, Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
 import { windowLabel } from '@/lib/window'
@@ -18,17 +18,19 @@ import { cn } from '@/lib/utils'
 export const Route = createFileRoute('/veto')({ component: Veto })
 
 function Veto() {
-  const { team, opponent } = Route.useSearch()
+  const { team, opponent, window: asked } = Route.useSearch()
   const window = usePageWindow()
+  // with no window asked, the plan reads each team in its own window (any team works); a window asked holds both teams to it
+  const { off } = useYourTeamOff()
   const veto = useVeto(team, { window }, { query: { enabled: !!window } })
-  const plan = useVetoPlan(team, { opponent: opponent ?? '' , window }, { query: { enabled: !!opponent && !!window } as never })
+  const plan = useVetoPlan(team, { opponent: opponent ?? '', window: asked }, { query: { enabled: !!opponent } as never })
   const v = veto.data?.status === 200 ? veto.data.data : undefined
   const p = plan.data?.status === 200 ? plan.data.data : undefined
   return (
     <>
-      <PageHead scope={scopeOf(veto.data)} filters={['opponent']} labels={{ opponent: 'Your team' }} />
+      <PageHead scope={scopeOf(veto.data)} filters={['opponent']} labels={{ opponent: 'Your team' }} yours={!!asked} />
       <Status pending={!window || veto.isPending} res={veto.data} />
-      {v && <Body v={v} p={p} planPending={!!opponent && plan.isPending} planFailed={!!opponent && !!plan.data && plan.data.status !== 200} opponent={opponent} team={team} last={!!window?.startsWith('last-')} />}
+      {v && <Body v={v} p={p} planPending={!!opponent && plan.isPending} planFailed={!!opponent && !!plan.data && plan.data.status !== 200} opponent={opponent} team={team} off={asked ? off : undefined} />}
     </>
   )
 }
@@ -46,7 +48,7 @@ const often = (r: Rate) => (percent(r) >= 50 ? 'Usually' : 'Most often')
 const top = (maps: VetoMap[], f: (m: VetoMap) => Rate, min = 2) =>
   [...maps].filter((m) => solid(f(m)) && f(m).x >= min).sort((a, b) => f(b).x - f(a).x || percent(f(b)) - percent(f(a)))[0]
 
-function Body({ v, p, planPending, planFailed, opponent, team, last }: { v: VetoOut; p?: VetoPlanOut; planPending: boolean; planFailed: boolean; opponent?: string; team: string; last: boolean }) {
+function Body({ v, p, planPending, planFailed, opponent, team, off }: { v: VetoOut; p?: VetoPlanOut; planPending: boolean; planFailed: boolean; opponent?: string; team: string; off?: OffReason }) {
   // `usual` can name a first ban whose count is hidden while another map's is shown; read the first bans from the map rows.
   const ban = top(v.maps, (m) => m.first_bans)
   const anyBan = top(v.maps, (m) => m.bans)
@@ -105,7 +107,7 @@ function Body({ v, p, planPending, planFailed, opponent, team, last }: { v: Veto
           <HeatLegend />
         </Block>
         <Block title="What order does the veto take?" sub={opponent ? 'Best of three, your team bans first. Built from what each team did before.' : 'Best of three, your team bans first. Pick your team to build the order.'}>
-          {!opponent && <OpponentField off={last ? () => LAST_N_OFF : undefined} />}
+          {!opponent && <OpponentField off={off} />}
           {planPending && <div role="status" className="h-24 animate-pulse rounded-lg bg-track" aria-label="Loading" />}
           {planFailed && <Note>Could not build an order for this pair.</Note>}
           {p && opponent && <Plan p={p} opponent={opponent} team={team} />}
