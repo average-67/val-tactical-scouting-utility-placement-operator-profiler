@@ -60,7 +60,6 @@ export function Block({ title, sub, children, className }: { title: string; sub?
 
 export const Note = ({ children }: { children: ReactNode }) => <p className="text-muted-foreground">{children}</p>
 
-/** Segmented toggle, keyboard reachable, pressed state in the accent. */
 export function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
   return (
     <div className="flex flex-wrap gap-1" role="group" aria-label={label}>
@@ -71,7 +70,7 @@ export function Seg<T extends string>({ label, value, options, onChange }: { lab
           aria-pressed={value === v}
           onClick={() => onChange(v)}
           className={cn(
-            'rounded-md border border-input px-3 py-1 text-label text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+            'rounded-chip border border-input px-2 py-1 font-label text-label font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
             value === v && 'border-primary bg-accent-tint text-foreground',
           )}
         >
@@ -145,10 +144,6 @@ export const OperatorImage = (p: { width?: number; className?: string }) => <Wea
 
 export type BarItem = { key: string; label: ReactNode; icon?: ReactNode; rate: Rate; ref?: Rate | number; refLabel?: string; hint?: string }
 
-/**
- * Horizontal bar list: icon, name, a bar for the share, a tick for the league (or 50%), then value with x/n.
- * Thin rates are hatched and dimmed; hidden rates are not drawn. `hl` and `onHover` link rows to other panels.
- */
 export function BarList({ items, hl, onHover, onPick, refName = 'league' }: { items: BarItem[]; hl?: string; onHover?: (k?: string) => void; onPick?: (k: string) => void; refName?: string }) {
   return (
     <ul className="space-y-1">
@@ -175,13 +170,13 @@ export function BarList({ items, hl, onHover, onPick, refName = 'league' }: { it
               {it.icon}
               <span className="truncate">{it.label}</span>
             </span>
-            <span className="relative h-2 rounded-[2px] bg-track">
+            <span className="relative h-2 rounded-full bg-track">
               {live && (
                 <span
-                  className="bar-fill absolute inset-y-0 left-0 block rounded-[2px] bg-chart-3"
+                  className="bar-fill absolute inset-y-0 left-0 block rounded-full bg-primary"
                   style={{
                     width: `${w}%`,
-                    ...(r.thin ? { background: 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparent 3px 6px)', opacity: 0.7 } : {}),
+                    ...(r.thin ? { background: 'repeating-linear-gradient(45deg, var(--primary) 0 3px, transparent 3px 6px)', opacity: 0.5 } : {}),
                   }}
                 />
               )}
@@ -198,22 +193,21 @@ export function BarList({ items, hl, onHover, onPick, refName = 'league' }: { it
 export const RefLegend = ({ name = 'the league' }: { name?: string }) => (
   <p className="mt-3 flex items-center gap-2 text-caption text-faint">
     <span aria-hidden className="inline-block h-3 w-0.5 bg-foreground" /> tick: {name}
-    <span aria-hidden className="ml-3 inline-block h-2 w-4 rounded-[2px]" style={{ background: 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparent 3px 6px)' }} /> hatched: fewer than 8
+    <span aria-hidden className="ml-3 inline-block h-2 w-4 rounded-full opacity-50" style={{ background: 'repeating-linear-gradient(45deg, var(--primary) 0 3px, transparent 3px 6px)' }} /> hatched: fewer than 8
   </p>
 )
 
 export type PairItem = { key: string; label: ReactNode; icon?: ReactNode; a: Rate; b: Rate }
 
-/** Two bars per row, one per team: the first in the red chart colour, the second in the teal one. */
 export function PairBars({ items, names }: { items: PairItem[]; names: [string, string] }) {
   const bar = (r: Rate, cls: string) => {
     const live = !r.hidden && r.n > 0
     return (
-      <span className="relative block h-2 rounded-[2px] bg-track">
+      <span className="relative block h-2 rounded-full bg-track">
         {live && (
           <span
-            className={cn('bar-fill absolute inset-y-0 left-0 block rounded-[2px]', cls)}
-            style={{ width: `${(100 * r.x) / r.n}%`, ...(r.thin ? { opacity: 0.55 } : {}) }}
+            className={cn('bar-fill absolute inset-y-0 left-0 block rounded-full', cls)}
+            style={{ width: `${(100 * r.x) / r.n}%`, ...(r.thin ? { opacity: 0.5 } : {}) }}
           />
         )}
       </span>

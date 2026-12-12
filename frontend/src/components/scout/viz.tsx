@@ -32,8 +32,8 @@ export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }
           </>
         )}
       </div>
-      <div className="relative mt-2 h-1 rounded-[2px] bg-track">
-        {!empty && <div className="bar-fill absolute inset-y-0 left-0 bg-chart-1" style={{ width: `${(100 * rate.x) / rate.n}%`, ...(rate.thin ? { background: HATCH } : {}) }} />}
+      <div className="relative mt-2 h-1 rounded-full bg-track">
+        {!empty && <div className="bar-fill absolute inset-y-0 left-0 rounded-full bg-chart-1" style={{ width: `${(100 * rate.x) / rate.n}%`, ...(rate.thin ? { background: HATCH } : {}) }} />}
         {lg !== undefined && <span className="absolute -top-1 h-3 w-0.5 bg-brand" style={{ left: `${lg}%` }} title={`${against} ${Math.round(lg)}%`} />}
       </div>
       <div className="mt-2 text-label text-faint">
@@ -124,10 +124,10 @@ export function BarRows({ items, tone = 'chart-1' }: { items: BarItem[]; tone?: 
           <li key={it.key} className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-3 max-sm:grid-cols-[minmax(0,6.5rem)_1fr_auto]">
             <span className="flex min-w-0 items-center gap-2 leading-tight">{it.label}</span>
             <span
-              className="relative block h-2 rounded-[2px] bg-track"
+              className="relative block h-2 rounded-full bg-track"
               title={empty ? undefined : `${percent(it.rate)}% · ${it.rate.x}/${it.rate.n} ${it.rate.unit}${it.rate.thin ? ' · few games' : ''}${it.league !== undefined ? ` · league ${Math.round(it.league)}%` : ''}`}
             >
-              {!empty && <span className="bar-fill block h-full" style={{ width: `${w}%`, background: it.rate.thin ? HATCH : `var(--${tone})` }} />}
+              {!empty && <span className="bar-fill block h-full rounded-full" style={{ width: `${w}%`, background: it.rate.thin ? HATCH : `var(--${tone})` }} />}
               {it.league !== undefined && <span className="absolute -top-0.5 h-3.5 w-0.5 bg-brand" style={{ left: `${it.league}%` }} />}
             </span>
             <span className="min-w-[7.5rem] text-right">
@@ -231,8 +231,8 @@ export function CompareBars({ name, them, league, fmt, n, note }: { name: ReactN
       ).map(([who, v, colour]) => (
         <div key={who} className="mt-1 grid grid-cols-[3.5rem_1fr_3.5rem] items-center gap-2 text-label">
           <span className="text-muted-foreground">{who}</span>
-          <span className="block h-2 rounded-[2px] bg-track">
-            <span className="bar-fill block h-full" style={{ width: `${(100 * v) / max}%`, background: colour }} />
+          <span className="block h-2 rounded-full bg-track">
+            <span className="bar-fill block h-full rounded-full" style={{ width: `${(100 * v) / max}%`, background: colour }} />
           </span>
           <span className="text-right font-medium">{fmt(v)}</span>
         </div>

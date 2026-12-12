@@ -92,13 +92,14 @@ Source: Junie's approved plan `.junie/plans/design-tasks-scout-v4.md`. Junie did
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
 - Changed from the plan: the rest shadow is removed at the token: Tailwind builds `shadow-1` from the `@theme` value, so a per-theme override cannot reach it, and `--shadow-1` is now none. That clears the 24 static blocks that use it. The filter panel also loses its static `shadow-2`; hover and overlay shadows stay. Card and grid gaps are 18 px. The answer card question stays in Inter at 13 px, since it is a sentence. `sub` is still a visible line under the title: moving it into a tooltip belongs to the frontend-quality task, and this task did not undo it.
 
-## [ ] 7. Bars and chips
+## [x] 7. Bars and chips
 
 - Agent: dataviz-designer
 - Files: `frontend/src/components/scout/dash.tsx` (`BarList`, `PairBars`, `RefLegend`, `Seg`), `frontend/src/components/scout/rate.tsx`, chip and badge classes
 - Change: bar fill in the accent, pill track, 8 px tall. Pressed `Seg` and chips take the reference chip style. The hatch for thin rates stays, so the legend text does not change.
 - Done when: at 375, 768 and 1440 px bars are 8 px pills in the accent, the hatch still marks thin rates; no added comments.
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
+- Changed from the plan: the track is set once by token (`--track` on `--raised` for VALORANT), so every bar picks it up. The same pill shape reaches the bars in `viz.tsx`. The thin hatch is now drawn in the accent at 0.5, in the bars and in the legend swatch; the legend text is unchanged. Chips in `filter-panel.tsx` and `Seg` are mono 500 12 px pills, 4 px 8 px. Unpressed chips keep the `--input` border, because the reference line colour (`#1f1f23` on black) misses 3:1 for a control edge. The "Their habit" badge on Spots is 600 11 px, 2 px 7 px. `CountUp` is removed from `rate.tsx`: numbers counting up on load break `rules.md` §5 and are in the Left out list. Old JSDoc on the edited components is removed.
 
 ## [ ] 8. Light theme and print check
 

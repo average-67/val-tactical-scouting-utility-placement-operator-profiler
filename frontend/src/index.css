@@ -180,6 +180,7 @@
   --chart-3: #ba3a46;
   --positive: #5bd68a;
   --ring: #ff5a64;
+  --track: var(--ink-3);
 }
 
 /* Light theme: neutral to cool greys, the game colours darkened where they carry text. <html data-theme="light"> */

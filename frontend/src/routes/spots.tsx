@@ -139,7 +139,7 @@ function Spots() {
                               <AgentIcon name={title(s.agent)} size={22} />
                               <AbilityIcon ability={s.ability} size={20} />
                               <span className="truncate">{abilityTitle(s.ability)}</span>
-                              {s.habit === 'theirs' && <span className="shrink-0 whitespace-nowrap rounded-chip bg-accent-tint px-1.5 text-caption text-accent-text">Their habit</span>}
+                              {s.habit === 'theirs' && <span className="shrink-0 whitespace-nowrap rounded-chip bg-accent-tint px-[7px] py-0.5 text-[11px] font-semibold text-accent-text">Their habit</span>}
                               {s.early.x * 2 > s.early.n && <span className="shrink-0 text-caption text-faint">setup</span>}
                             </span>
                           </td>
