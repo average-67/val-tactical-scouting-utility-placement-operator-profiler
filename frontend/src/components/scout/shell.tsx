@@ -90,12 +90,15 @@ export function useTeamOption(slug?: string): TeamOption | undefined {
   return useTeamOptions().find((t) => t.slug === slug)
 }
 
-/** Opens the one team dialog for the scouted team; a pick keeps the page and resets the window. */
+/** Filters that name the old team's players, agents, abilities or opponents: a new team starts without them. */
+const TEAM_ONLY = { player: undefined, agent: undefined, ability: undefined, against: undefined } as const
+
+/** Opens the one team dialog for the scouted team; a pick keeps the page and the map, resets the window and drops the team's own filters. */
 export function useChooseTeam() {
   const { search } = useScouting()
   const navigate = useNavigate()
   const { ask } = useTeamDialog()
-  return () => ask({ title: 'Who are you preparing for?', hint: 'Every page then scouts this team.', current: search.team, onPick: (team) => navigate({ to: '.', search: { ...search, team, window: undefined, opponent: search.opponent === team ? undefined : search.opponent } }) })
+  return () => ask({ title: 'Who are you preparing for?', hint: 'Every page then scouts this team.', current: search.team, onPick: (team) => navigate({ to: '.', search: { ...search, team, window: undefined, opponent: search.opponent === team ? undefined : search.opponent, ...TEAM_ONLY } }) })
 }
 
 const SEEN = 'team-dialog-seen'
