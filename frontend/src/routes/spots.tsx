@@ -13,9 +13,10 @@ import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { Kpi } from '@/components/scout/viz'
 import { abilityTitle } from '@/lib/layer'
-import { csv, mapTitle, norm, title } from '@/lib/format'
+import { csv, mapTitle, title } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
+import { matchesAgent } from '@/lib/agents'
 
 export const Route = createFileRoute('/spots')({ component: Spots })
 
@@ -44,7 +45,7 @@ function Spots() {
   ].filter((x): x is { label: string; run: () => void } => !!x)
   const keep = (s: Spot) =>
     (side === 'both' || s.side === side) &&
-    (!agent.length || agent.some((a) => norm(s.agent) === norm(a))) &&
+    matchesAgent(s.agent, agent) &&
     (!player.length || player.some((p) => s.players.includes(p))) &&
     (!ability || s.ability === ability) &&
     (!theirs || s.habit === 'theirs')
@@ -55,7 +56,7 @@ function Spots() {
   const g = d?.grid ?? 20
   const rank = new Map(shown.rows.map((s, i) => [id(s), i + 1]))
   const points: MapPoint[] = (d?.spots ?? [])
-    .filter((s) => (side === 'both' || s.side === side) && (!agent.length || agent.some((a) => norm(s.agent) === norm(a))) && (!player.length || player.some((p) => s.players.includes(p))) && (!ability || s.ability === ability) && (!theirs || s.habit === 'theirs'))
+    .filter((s) => (side === 'both' || s.side === side) && matchesAgent(s.agent, agent) && (!player.length || player.some((p) => s.players.includes(p))) && (!ability || s.ability === ability) && (!theirs || s.habit === 'theirs'))
     .map((s) => ({
       id: id(s),
       u: ((s.cell % g) + 0.5) / g,

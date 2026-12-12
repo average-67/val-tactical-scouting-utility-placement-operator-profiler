@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
 import { rate } from '@/lib/rates'
 import { markId, utilityMarks } from '@/lib/utility-marks'
+import { matchesAgent } from '@/lib/agents'
 
 export const Route = createFileRoute('/maps/utility')({ component: Utility })
 
@@ -56,7 +57,7 @@ function Utility() {
   const all = layer ? cells(layer) : []
   // Row filters: the API has none of these, so they narrow the rows the page already has.
   const rows = rowsAll
-    .filter((r) => (!agent.length || agent.some((a) => norm(r.agent) === norm(a))) && (!player.length || player.includes(r.top_player ?? '')) && (!ability || r.ability === ability) && (cls === 'all' || r.cls === cls))
+    .filter((r) => matchesAgent(r.agent, agent) && (!player.length || player.includes(r.top_player ?? '')) && (!ability || r.ability === ability) && (cls === 'all' || r.cls === cls))
     .sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.x - a.rounds.x)
   const allowed = new Set(rows.map((r) => r.ability))
   const inCell = (c: (typeof all)[number]) => (side ? c.side === side : true) && allowed.has(c.ability ?? '')
