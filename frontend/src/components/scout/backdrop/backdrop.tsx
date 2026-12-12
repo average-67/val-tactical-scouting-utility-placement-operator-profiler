@@ -19,7 +19,7 @@ const rgb = (ctx: CanvasRenderingContext2D, colour: string) => {
   return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16))
 }
 
-export function PixelMap() {
+export function Backdrop() {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {

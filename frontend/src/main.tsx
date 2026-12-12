@@ -7,7 +7,7 @@ import './index.css'
 import './report-editor.css'
 import './motion.css'
 import { NotFound, RouteError, setApiDown } from './components/scout/error-screens'
-import { PixelMap } from './components/scout/pixel-map'
+import { Backdrop } from './components/scout/backdrop/backdrop'
 import { routeTree } from './routeTree.gen'
 import { FEATURED } from './lib/nav'
 
@@ -50,7 +50,7 @@ declare module '@tanstack/react-router' {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <PixelMap />
+      <Backdrop />
       <MotionConfig reducedMotion="user">
         <RouterProvider router={router} />
       </MotionConfig>
