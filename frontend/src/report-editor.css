@@ -39,7 +39,7 @@
 
 /* a tile: label, large icon, name, one value with its x/n */
 .rp-grid { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 3mm; margin-top: 3mm; }
-.rp-tile { display: flex; flex-direction: column; align-items: center; gap: 1.2mm; min-width: 0; padding: 2.5mm 1.5mm; border: 1px solid var(--border); border-radius: 4px; background: var(--raised); text-align: center; }
+.rp-tile { --tile-pad: 2.5mm; display: flex; flex-direction: column; align-items: center; gap: 1.2mm; min-width: 0; padding: var(--tile-pad) 1.5mm; border: 1px solid var(--border); border-radius: 4px; background: var(--raised); text-align: center; }
 .rp-lab { font-size: 9pt; line-height: 1.3; color: var(--faint); }
 .rp-ico { display: flex; align-items: center; justify-content: center; min-height: 11.6mm; }
 .rp-ico:empty { display: none; }
@@ -52,7 +52,7 @@
 
 .rp-rows > div { margin-top: 3.5mm; }
 .rp-rows .rp-grid { margin-top: 1.5mm; }
-.rp-rows .rp-tile { padding: 1.5mm; gap: 1mm; }
+.rp-rows .rp-tile { --tile-pad: 1.5mm; padding: var(--tile-pad) 1.5mm; gap: 1mm; }
 .rp-rows .rp-val > span > span:first-child { font-size: 12pt; }
 .rp-rows h3 { font-size: 10pt; line-height: 1.4; font-weight: 600; }
 
@@ -98,9 +98,26 @@
   .ed-h { margin-bottom: 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--muted-foreground); }
   .ed-help { color: var(--faint); }
   .ed-row { display: flex; align-items: center; gap: 4px; min-height: 32px; border-top: 1px solid var(--border); }
-  .ed-row[draggable] { cursor: grab; }
-  .ed-over { box-shadow: 0 -2px 0 var(--primary); }
-  .ed-grip { flex: none; width: 14px; height: 14px; color: var(--faint); }
+  .ed-handle { cursor: grab; touch-action: none; color: var(--faint); }
+  .ed-lifted { position: relative; z-index: 1; background: var(--card); box-shadow: 0 0 0 1px var(--primary); }
+  .ed-overflow { padding: 6px 8px; border: 1px solid var(--primary); border-radius: 6px; color: var(--foreground); }
+
+  /* the pool tray and the dragged copy */
+  .ed-tray { display: flex; flex-wrap: wrap; gap: 4px; max-height: 176px; overflow-y: auto; }
+  .ed-tray-item { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--raised, transparent); cursor: grab; touch-action: none; }
+  .ed-tray-item > * { width: 32px !important; height: 32px !important; }
+  .ed-tray-item:focus-visible, .ed-grab:focus-visible, .ed-chip:focus-visible, .ed-pin:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .ed-ghost { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; border: 1px solid var(--primary); border-radius: 6px; background: var(--card); color: var(--foreground); font-size: 12px; line-height: 16px; box-shadow: 0 6px 16px rgb(0 0 0 / .25); cursor: grabbing; }
+  .ed-ghost > span:first-child { width: 32px !important; height: 32px !important; }
+
+  /* drag handles on the sheet */
+  .ed-grab { position: absolute; top: 0; left: 0; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--faint); cursor: grab; touch-action: none; }
+  .ed-grab:hover { background: var(--secondary); color: var(--foreground); }
+  /* a strip above the tile's label for the grip and the keep box, while editing only; the page check in report-editor.tsx takes it back out (EDIT_STRIP) */
+  .rp-tile.ed-corner { padding-top: calc(var(--tile-pad) + 18px); }
+  .ed-chip { display: inline-grid; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: grab; touch-action: none; }
+  .ed-target { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+  .ed-token { cursor: grab; }
   .ed-title { display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; }
   .ed-title input { flex: none; width: 14px; height: 14px; accent-color: var(--primary); }
   .ed-title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -159,10 +176,17 @@
 .ed-tname { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-slot { border-style: dashed; border-color: var(--line-strong); background: transparent; }
 .ed-token { position: relative; }
-.ed-token[draggable="true"] { cursor: grab; }
 .ed-token:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .ed-dragging { opacity: .45; }
 .ed-tx { position: absolute; top: 1px; right: 1px; width: 18px; min-height: 18px; }
+/* the x/n of the data tile a name was copied from: it prints */
+.ed-badge { position: absolute; top: 2px; left: 3px; padding: 0 2px; border-radius: 2px; background: var(--raised); font-size: 7pt; line-height: 1; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+
+/* map block: icons placed at x and y over the image */
+.ed-mini { position: relative; display: inline-block; }
+.ed-pin { position: absolute; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; transform: translate(-50%, -50%); }
+.ed-pin > * { width: 24px !important; height: 24px !important; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--background); }
+button.ed-pin { cursor: grab; touch-action: none; }
 .ed-add { grid-column: 2; }
 .ed-add .ed-field { width: 180px; max-width: 100%; }
 @media (max-width: 700px) {
@@ -198,7 +222,7 @@
   .rp-tile, .rp-maprow, .rp-rows > div, .ed-brow { break-inside: avoid; }
   .ed-board { break-inside: avoid; }
   h2, h3 { break-after: avoid; }
-  .ed-off, .ed-pick, .ed-reset, .ed-panel { display: none !important; }
+  .ed-off, .ed-pick, .ed-reset, .ed-panel, .ed-grab { display: none !important; }
   main .page-in > .ed-layout.ed-layout { display: block !important; }
   .ed-icon { display: none; }
 }

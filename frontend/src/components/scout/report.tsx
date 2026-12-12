@@ -5,7 +5,7 @@ import { useSheetTheme } from '@/lib/report-store'
 import { cn } from '@/lib/utils'
 import { windowLabel } from '@/lib/window'
 import { RateText } from './rate'
-import { Ed, EditToggle, Kept } from './report-editor'
+import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
 import { TeamTag } from './team-tag'
 
 /** Same file in both apps: the match report's paper, cover, plan and topic pieces. Game parts live in the route. */
@@ -131,10 +131,10 @@ export function Cover({ kicker, team, forTeam, tag, forTag, facts, hero, childre
   )
 }
 
-/** One glance: a large icon, a short label, the name and one value with its x/n. */
-export function Tile({ k, icon, label, name, sub, rate }: { k: string; icon: ReactNode; label?: string; name: string; sub?: ReactNode; rate?: Rate }) {
+/** One glance: a large icon, a short label, the name and one value with its x/n. `drag`: the champion, agent or map a coach may copy onto the planning board. */
+export function Tile({ k, icon, label, name, sub, rate, drag }: { k: string; icon: ReactNode; label?: string; name: string; sub?: ReactNode; rate?: Rate; drag?: { name: string; kind?: 'entity' | 'map' } }) {
   return (
-    <Kept corner k={k} className="rp-tile">
+    <KeptTile k={k} label={name} drag={drag} rate={rate} className="rp-tile">
       {label && <span className="rp-lab">{label}</span>}
       <span className="rp-ico">{icon}</span>
       <strong className="rp-name">{name}</strong>
@@ -144,7 +144,7 @@ export function Tile({ k, icon, label, name, sub, rate }: { k: string; icon: Rea
           <RateText rate={rate} />
         </span>
       )}
-    </Kept>
+    </KeptTile>
   )
 }
 
@@ -152,13 +152,13 @@ export function Tile({ k, icon, label, name, sub, rate }: { k: string; icon: Rea
 export function Tiles({ cols = 5, children }: { cols?: number; children: ReactNode }) {
   return (
     <ul className="rp-grid" style={{ '--cols': cols } as CSSProperties}>
-      {children}
+      <TileList>{children}</TileList>
     </ul>
   )
 }
 
 /** The 3 to 5 calls of the report, each a tile. */
-export type Tendency = { icon: ReactNode; label: string; name: string; sub?: ReactNode; rate: Rate }
+export type Tendency = { icon: ReactNode; label: string; name: string; sub?: ReactNode; rate: Rate; drag?: { name: string; kind?: 'entity' | 'map' } }
 
 export function Tendencies({ items }: { items: Tendency[] }) {
   const shown = items.slice(0, 5)
@@ -170,7 +170,7 @@ export function Tendencies({ items }: { items: Tendency[] }) {
       ) : (
         <Tiles>
           {shown.map((t) => (
-            <Tile key={t.label + t.name} k={t.label + t.name} icon={t.icon} label={t.label} name={t.name} sub={t.sub} rate={t.rate} />
+            <Tile key={t.label + t.name} k={t.label + t.name} icon={t.icon} label={t.label} name={t.name} sub={t.sub} rate={t.rate} drag={t.drag} />
           ))}
         </Tiles>
       )}
