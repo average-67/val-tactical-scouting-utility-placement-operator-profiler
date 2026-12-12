@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
 import { Ed, EditToggle, Kept, useKept } from './report-editor'
+import { TeamTag } from './team-tag'
 
 /** Same file in both apps: the match report's paper, cover, plan and topic pieces. Game parts live in the route. */
 
@@ -68,7 +69,7 @@ export function Paper({ meta, credit, app, children }: { meta: Meta; credit: str
 export type Fact = { label: string; value: ReactNode }
 
 /** Page 1: who, for whom, over what; the hero sits at the right, dimmed. */
-export function Cover({ kicker, team, forTeam, facts, hero, children }: { kicker: string; team: string; forTeam: string; facts: Fact[]; hero?: ReactNode; children: ReactNode }) {
+export function Cover({ kicker, team, forTeam, tag, forTag, facts, hero, children }: { kicker: string; team: string; forTeam: string; tag?: string; forTag?: string; facts: Fact[]; hero?: ReactNode; children: ReactNode }) {
   return (
     <section className="rp-cover">
       <header className="rp-head">
@@ -78,9 +79,12 @@ export function Cover({ kicker, team, forTeam, facts, hero, children }: { kicker
           </div>
         )}
         <Ed k="kicker" text={kicker} as="p" className="rp-kicker" />
-        <Ed k="title" text={team} as="h1" className="rp-title" />
+        <div className="relative mt-1.5 flex items-center gap-3">
+          {tag && <TeamTag tag={tag} current />}
+          <Ed k="title" text={team} as="h1" className="rp-title mt-0!" />
+        </div>
         <p className="rp-for">
-          Scouted for <strong>{forTeam}</strong>
+          Scouted for {forTag ? <TeamTag tag={forTag} name={forTeam} className="font-semibold text-foreground" /> : <strong>{forTeam}</strong>}
         </p>
         <dl className="rp-facts">
           {facts.map((f) => (

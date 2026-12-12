@@ -1,15 +1,10 @@
 import { Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
+import { TeamTag } from './team-tag'
 
-/** One team to choose: `sub` is its sample (games or maps, record), `tags` are plain text facts (league, latest event), `mark` its short name. */
-export type TeamOption = { slug: string; name: string; sub: string; group: string; tags?: string[]; mark?: string }
-
-/** Two letters for a team without a short name: the first letters of its first two words, else its first two letters. */
-export const initials = (name: string) => {
-  const words = name.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w))
-  return (words.length > 1 ? words[0][0] + words[1][0] : name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2)).toUpperCase()
-}
+/** One team to choose: `tag` its short name, `sub` its sample (games or maps, record), `tags` plain text facts (league, latest event). */
+export type TeamOption = { slug: string; name: string; tag: string; sub: string; group: string; tags?: string[] }
 
 /** Search, league chips and one card per team; the current team first. `limit` shows that many until the coach asks for all. */
 export function TeamGrid({ teams, current, onPick, limit, autoFocus }: { teams: TeamOption[]; current?: string; onPick: (slug: string) => void; limit?: number; autoFocus?: boolean }) {
@@ -19,7 +14,7 @@ export function TeamGrid({ teams, current, onPick, limit, autoFocus }: { teams: 
   const groups = useMemo(() => ['All', ...new Set(teams.map((t) => t.group))], [teams])
   const ordered = useMemo(() => [...teams.filter((t) => t.slug === current), ...teams.filter((t) => t.slug !== current)], [teams, current])
   const needle = q.trim().toLowerCase()
-  const matches = ordered.filter((t) => (group === 'All' || t.group === group) && `${t.name} ${t.mark ?? ''} ${t.sub} ${t.tags?.join(' ') ?? ''}`.toLowerCase().includes(needle))
+  const matches = ordered.filter((t) => (group === 'All' || t.group === group) && `${t.name} ${t.tag} ${t.sub} ${t.tags?.join(' ') ?? ''}`.toLowerCase().includes(needle))
   const cut = limit !== undefined && !all && !needle && group === 'All'
   const shown = cut ? matches.slice(0, limit) : matches
   return (
@@ -36,7 +31,7 @@ export function TeamGrid({ teams, current, onPick, limit, autoFocus }: { teams: 
               type="button"
               aria-pressed={g === group}
               onClick={() => setGroup(g)}
-              className={cn('shrink-0 rounded-md border px-2.5 py-1 text-label whitespace-nowrap', g === group ? 'border-brand bg-accent-tint text-foreground' : 'border-border text-muted-foreground hover:text-foreground')}
+              className={`shrink-0 rounded-md border px-2.5 py-1 text-label whitespace-nowrap ${g === group ? 'border-brand bg-accent-tint text-foreground' : 'border-border text-muted-foreground hover:text-foreground'}`}
             >
               {g}
             </button>
@@ -54,9 +49,7 @@ export function TeamGrid({ teams, current, onPick, limit, autoFocus }: { teams: 
               onClick={() => onPick(t.slug)}
               className={cn('lift flex min-w-0 items-start gap-3 rounded-lg border p-3 text-left', on ? 'border-brand bg-card ring-1 ring-brand' : 'border-border bg-card')}
             >
-              <span aria-hidden className={cn('grid size-9 shrink-0 place-items-center rounded-md border text-label font-semibold max-sm:hidden', on ? 'border-brand text-brand' : 'border-border text-muted-foreground')}>
-                {(t.mark ?? initials(t.name)).slice(0, 3)}
-              </span>
+              <TeamTag tag={t.tag} current={on} className="mt-0.5 max-sm:hidden" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{t.name}</span>
                 <span className="block truncate text-label text-muted-foreground">{t.sub}</span>
