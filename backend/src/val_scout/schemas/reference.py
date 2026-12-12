@@ -3,6 +3,7 @@ from pydantic import Field
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import (
+    EvalKind,
     HabitKey,
     HabitTest,
     LeagueWeapon,
@@ -35,6 +36,16 @@ class RepeatNote(Out):
     baseline: float | None = Field(
         description="share_gain only: the baseline's share of later units (the value is the gain "
         "over it); null for the other tests."
+    )
+    hit: Rate | None = Field(
+        default=None,
+        description="share_gain only: x = later units where the team's earlier favourite "
+        "returned; n = later units, every team in the test; null for the other tests.",
+    )
+    league: Rate | None = Field(
+        default=None,
+        description="share_gain only: x = the same units where the baseline's favourite "
+        "returned; n = the same units; null for the other tests.",
     )
 
 
@@ -103,6 +114,32 @@ class Evaluation(Out):
     veto_holdout: VetoHoldoutNote = Field(description="The veto plan against later series.")
 
 
+class EvalRow(Out):
+    """One held-out test with counts: how often the team's earlier habit named what came next."""
+
+    kind: EvalKind = Field(
+        description="veto_first_ban, veto_pick, veto_decider: the veto plan's step from the meta "
+        "window, on the later series (unit steps); first_ban_in_event: the team's earlier first "
+        "ban within one event (unit series); comp: the earlier top comp on the map (unit maps); "
+        "spots_own: utility spots in 4+ maps and 80%+ of them; spots_standard: spots in under "
+        "40% of maps (unit maps, with the agent on the map and side)."
+    )
+    hit: Rate = Field(
+        description="x = later units the team's earlier habit named right; n = units."
+    )
+    league: Rate = Field(
+        description="x = the same units the league's plain pick named right (the most common map, "
+        "comp or first ban; spots: other teams with the agent); n = the same units."
+    )
+    gain: float | None = Field(description="hit x/n minus league x/n; null: nothing to test.")
+    gain_low: float | None = Field(description="95% interval of the gain, low end (bootstrap).")
+    gain_high: float | None = Field(description="95% interval of the gain, high end.")
+    beats_league: bool = Field(
+        description="True when the gain's 95% interval is above 0: only then the habit beat the "
+        "league; false when the interval touches 0 or there is none."
+    )
+
+
 class BuyLeague(Out):
     """A weapon (the Operator in `buy_league`) across every team, all kept maps."""
 
@@ -122,6 +159,11 @@ class ReferenceOut(Out):
 
     habit_notes: list[HabitNote] = Field(
         description="One per habit key and tested side, computed by `val-scout evaluate`."
+    )
+    evaluation: list[EvalRow] = Field(
+        default=[],
+        description="The held-out tests with counts (docs/evaluation.md), team x/n beside the "
+        "league's on the same units; a kind without counts is left out.",
     )
     buy_league: BuyLeague = Field(description="The league figure behind the Operator answers.")
     weapon_league: list[WeaponLeague] = Field(

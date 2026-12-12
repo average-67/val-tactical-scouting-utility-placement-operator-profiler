@@ -30,6 +30,7 @@ FEATURE_URLS = [
     f"{T}/matchup?opponent=beta",
     "/api/teams/beta/matchup?opponent=alpha&window=all",
     f"{T}/sheet?opponent=beta",
+    f"{T}/sheet",
     "/api/teams/beta/sheet?opponent=alpha&window=cup",
 ]
 SERVED = [

@@ -4,16 +4,25 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Integer, and_, cast, exists, func, select
 
 from val_scout.core.evidence import Rate
+from val_scout.core.floor import keep_group
 from val_scout.core.windows import ALL
 from val_scout.dao.build_schema import loadouts, team_round
-from val_scout.schemas.enums import LeagueWeapon, OutlineLabel, Unit
-from val_scout.schemas.reference import BuyLeague, ReferenceOut, WeaponLeague
+from val_scout.schemas.enums import (
+    EvalKind,
+    HabitKey,
+    LeagueWeapon,
+    OutlineLabel,
+    Unit,
+    VetoAction,
+    VetoWindow,
+)
+from val_scout.schemas.reference import BuyLeague, EvalRow, ReferenceOut, WeaponLeague
 from val_scout.services import operator, rows
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
 
-    from val_scout.schemas.reference import Evaluation
+    from val_scout.schemas.reference import Evaluation, RepeatNote
 
 
 def buy_league(conn: Connection) -> BuyLeague:
@@ -69,10 +78,59 @@ def weapon_league(conn: Connection) -> list[WeaponLeague]:
     return out
 
 
+VETO_KINDS = {
+    VetoAction.ban: EvalKind.veto_first_ban,
+    VetoAction.pick: EvalKind.veto_pick,
+    VetoAction.decider: EvalKind.veto_decider,
+}
+
+
+def _row(kind: EvalKind, note: RepeatNote) -> EvalRow | None:
+    if note.hit is None or note.league is None or not keep_group(note.hit.n):
+        return None
+    return EvalRow(
+        kind=kind,
+        hit=note.hit,
+        league=note.league,
+        gain=note.value,
+        gain_low=note.low,
+        gain_high=note.high,
+        beats_league=note.low is not None and note.low > 0,
+    )
+
+
+# The tests with counts: the veto plan as shown (meta window), then the share gains; a test over
+# fewer units than the privacy floor is left out, its gain with it.
+def held_out(evaluation: Evaluation) -> list[EvalRow]:
+    out = [
+        EvalRow(
+            kind=VETO_KINDS[n.step],
+            hit=Rate(x=n.hits, n=n.steps, unit=Unit.steps),
+            league=Rate(x=n.league_hits, n=n.steps, unit=Unit.steps),
+            gain=n.gain,
+            gain_low=n.gain_low,
+            gain_high=n.gain_high,
+            beats_league=n.gain_low is not None and n.gain_low > 0,
+        )
+        for n in evaluation.veto_holdout.by_window
+        if n.window == VetoWindow.meta and keep_group(n.steps)
+    ]
+    comp = next((n for n in evaluation.habit_notes if n.key == HabitKey.comp), None)
+    shares = [
+        (EvalKind.first_ban_in_event, evaluation.first_ban),
+        *([(EvalKind.comp, comp)] if comp else []),
+        (EvalKind.spots_own, evaluation.spots_own),
+        (EvalKind.spots_standard, evaluation.spots_standard),
+    ]
+    out += [r for kind, note in shares if (r := _row(kind, note))]
+    return out
+
+
 # The habit notes come from `val-scout evaluate` (export/evaluation.py), cached beside the build.
 def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
     return ReferenceOut(
         habit_notes=evaluation.habit_notes,
+        evaluation=held_out(evaluation),
         buy_league=buy_league(conn),
         weapon_league=weapon_league(conn),
         outline_labels=list(OutlineLabel),

@@ -29,6 +29,7 @@ class Unit(StrEnum):
     deaths = "deaths"
     attackers = "attackers"
     duels = "duels"
+    steps = "steps"  # veto steps: one team's ban or pick in one series, or the decider
 
 
 class Side(StrEnum):
@@ -122,6 +123,17 @@ class HabitTest(StrEnum):
     correlation = "correlation"
     brier_skill = "brier_skill"
     share_gain = "share_gain"
+
+
+# a held-out test with counts, as /api/reference lists it (docs/evaluation.md)
+class EvalKind(StrEnum):
+    veto_first_ban = "veto_first_ban"
+    veto_pick = "veto_pick"
+    veto_decider = "veto_decider"
+    first_ban_in_event = "first_ban_in_event"
+    comp = "comp"
+    spots_own = "spots_own"
+    spots_standard = "spots_standard"
 
 
 class VetoAction(StrEnum):

@@ -387,6 +387,88 @@
         "title": "ErrorOut",
         "type": "object"
       },
+      "EvalKind": {
+        "enum": [
+          "veto_first_ban",
+          "veto_pick",
+          "veto_decider",
+          "first_ban_in_event",
+          "comp",
+          "spots_own",
+          "spots_standard"
+        ],
+        "title": "EvalKind",
+        "type": "string"
+      },
+      "EvalRow": {
+        "description": "One held-out test with counts: how often the team's earlier habit named what came next.",
+        "properties": {
+          "beats_league": {
+            "description": "True when the gain's 95% interval is above 0: only then the habit beat the league; false when the interval touches 0 or there is none.",
+            "title": "Beats League",
+            "type": "boolean"
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "hit x/n minus league x/n; null: nothing to test.",
+            "title": "Gain"
+          },
+          "gain_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "95% interval of the gain, high end.",
+            "title": "Gain High"
+          },
+          "gain_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "95% interval of the gain, low end (bootstrap).",
+            "title": "Gain Low"
+          },
+          "hit": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = later units the team's earlier habit named right; n = units."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EvalKind",
+            "description": "veto_first_ban, veto_pick, veto_decider: the veto plan's step from the meta window, on the later series (unit steps); first_ban_in_event: the team's earlier first ban within one event (unit series); comp: the earlier top comp on the map (unit maps); spots_own: utility spots in 4+ maps and 80%+ of them; spots_standard: spots in under 40% of maps (unit maps, with the agent on the map and side)."
+          },
+          "league": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = the same units the league's plain pick named right (the most common map, comp or first ban; spots: other teams with the agent); n = the same units."
+          }
+        },
+        "required": [
+          "kind",
+          "hit",
+          "league",
+          "gain",
+          "gain_low",
+          "gain_high",
+          "beats_league"
+        ],
+        "title": "EvalRow",
+        "type": "object"
+      },
       "FilterEntry": {
         "description": "One value a filter can take, with the games behind it.",
         "properties": {
@@ -496,6 +578,15 @@
               "$ref": "#/components/schemas/WindowEntry"
             },
             "title": "Seasons",
+            "type": "array"
+          },
+          "teams_with_maps": {
+            "default": [],
+            "description": "Head to head: every other team with maps in the window asked (else the default one), most maps first; /matchup, /sheet and /veto/plan accept these as `opponent` there and refuse the others (422). Grey out a team not listed. Empty in a Last N window.",
+            "items": {
+              "$ref": "#/components/schemas/TeamMapsEntry"
+            },
+            "title": "Teams With Maps",
             "type": "array"
           },
           "unavailable": {
@@ -704,9 +795,31 @@
             "description": "95% interval of the value, high end.",
             "title": "High"
           },
+          "hit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "share_gain only: x = later units where the team's earlier favourite returned; n = later units, every team in the test; null for the other tests."
+          },
           "key": {
             "$ref": "#/components/schemas/HabitKey",
             "description": "The habit, as in /habits."
+          },
+          "league": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "share_gain only: x = the same units where the baseline's favourite returned; n = the same units; null for the other tests."
           },
           "low": {
             "anyOf": [
@@ -1715,6 +1828,15 @@
             "$ref": "#/components/schemas/BuyLeague",
             "description": "The league figure behind the Operator answers."
           },
+          "evaluation": {
+            "default": [],
+            "description": "The held-out tests with counts (docs/evaluation.md), team x/n beside the league's on the same units; a kind without counts is left out.",
+            "items": {
+              "$ref": "#/components/schemas/EvalRow"
+            },
+            "title": "Evaluation",
+            "type": "array"
+          },
           "habit_notes": {
             "description": "One per habit key and tested side, computed by `val-scout evaluate`.",
             "items": {
@@ -1814,7 +1936,7 @@
             "type": "array"
           },
           "counters": {
-            "description": "Up to 3 defense spots with our casts near them.",
+            "description": "Up to 3 defense spots with the opponent's casts near them; empty without `opponent`.",
             "items": {
               "$ref": "#/components/schemas/Counter"
             },
@@ -1873,7 +1995,7 @@
         "type": "object"
       },
       "SheetOut": {
-        "description": "The one-page sheet on a team against one opponent, put together from stored answers.",
+        "description": "The one-page sheet on a team, against one opponent when given, from stored answers.",
         "properties": {
           "maps": {
             "description": "The predicted pool: the team's maps in the window, most played first, without a map it bans in most of its vetoed series.",
@@ -2209,6 +2331,34 @@
         "title": "TeamEntry",
         "type": "object"
       },
+      "TeamMapsEntry": {
+        "description": "Another team with maps in the window: one the head to head accepts as `opponent`.",
+        "properties": {
+          "maps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its maps in the window (2 or more, as its own /filters lists them); null when hidden.",
+            "title": "Maps"
+          },
+          "team": {
+            "description": "The team's slug: send it back as `opponent`.",
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team",
+          "maps"
+        ],
+        "title": "TeamMapsEntry",
+        "type": "object"
+      },
       "TimingWindow": {
         "description": "Where the team's defense Operator stands in one time window of the round.",
         "properties": {
@@ -2248,7 +2398,8 @@
           "casts",
           "deaths",
           "attackers",
-          "duels"
+          "duels",
+          "steps"
         ],
         "title": "Unit",
         "type": "string"
@@ -4901,7 +5052,7 @@
     },
     "/api/teams/{team}/sheet": {
       "get": {
-        "description": "Decision: what to keep on the desk for each map of the series.\n\nPer map of the predicted pool (the team's maps in the window, most played first, without one it bans in most vetoed series): its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew.",
+        "description": "Decision: what to keep on the desk for each map of the series.\n\nPer map of the predicted pool (the team's maps in the window, most played first, without one it bans in most vetoed series): its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew. Without `opponent` the counters are left out (empty lists), the rest is the same.",
         "operationId": "sheet",
         "parameters": [
           {
@@ -4916,21 +5067,6 @@
               ],
               "maxLength": 40,
               "title": "Team",
-              "type": "string"
-            }
-          },
-          {
-            "description": "The other team's slug from /api/teams, usually our own team: required. Unknown: 404; the team itself or a team without the window: 422.",
-            "in": "query",
-            "name": "opponent",
-            "required": true,
-            "schema": {
-              "description": "The other team's slug from /api/teams, usually our own team: required. Unknown: 404; the team itself or a team without the window: 422.",
-              "examples": [
-                "cloud9"
-              ],
-              "maxLength": 40,
-              "title": "Opponent",
               "type": "string"
             }
           },
@@ -4954,6 +5090,28 @@
                 "2025"
               ],
               "title": "Window"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams: adds the counters aimed at it. Unset: the sheet without them. Unknown: 404; the team itself, a team without the window or a Last N window: 422.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams: adds the counters aimed at it. Unset: the sheet without them. Unknown: 404; the team itself, a team without the window or a Last N window: 422.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
             }
           }
         ],
@@ -5063,7 +5221,7 @@
                 }
               }
             },
-            "description": "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N"
+            "description": "invalid input; opponent is the team, has no game in the window, or the window is Last N"
           },
           "429": {
             "content": {
@@ -5084,7 +5242,7 @@
             "description": "more than the rate limit (300 requests a minute by default) from one client"
           }
         },
-        "summary": "Print the one-page sheet on a team against one opponent",
+        "summary": "Print the one-page sheet on a team",
         "tags": [
           "team"
         ]

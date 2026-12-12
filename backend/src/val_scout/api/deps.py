@@ -62,6 +62,18 @@ Opponent = Annotated[
 ]
 
 
+SheetOpponent = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="The other team's slug from /api/teams: adds the counters aimed at it. "
+        "Unset: the sheet without them. Unknown: 404; the team itself, a team without the "
+        "window or a Last N window: 422.",
+        examples=["cloud9"],
+    ),
+]
+
+
 SliceOpponent = Annotated[
     str | None,
     Query(
@@ -120,6 +132,15 @@ def matchup_filters(
     return policy.matchup(team, opponent, window, meta=True)
 
 
+# the sheet: a pair with an opponent, the team alone without one
+def sheet_filters(
+    team: Team, policy: Policy, window: WindowKey = None, opponent: SheetOpponent = None
+) -> Scope | Matchup:
+    if opponent is None:
+        return policy.filters(team, window, None, meta=True)
+    return policy.matchup(team, opponent, window, meta=True)
+
+
 def veto_pair_filters(
     team: Team, opponent: Opponent, policy: Policy, window: WindowKey = None
 ) -> VetoPair:
@@ -150,6 +171,7 @@ def place_filters(scope: Annotated[Scope, Depends(map_filters)]) -> Scope:
 
 
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
+SheetFilters = Annotated[Scope | Matchup, Depends(sheet_filters)]
 VetoPairFilters = Annotated[VetoPair, Depends(veto_pair_filters)]
 WindowFilters = Annotated[Scope, Depends(window_filters)]
 MapFilters = Annotated[Scope, Depends(map_filters)]
