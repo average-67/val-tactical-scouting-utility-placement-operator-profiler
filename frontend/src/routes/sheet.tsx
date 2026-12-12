@@ -8,11 +8,12 @@ import { type MapPoint, MapView } from '@/components/scout/map-view'
 import { OpponentSelect } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { type Meta, Cover, Paper, Plan, ReportActions, Tendencies, type Tendency, Topic, useReportMeta } from '@/components/scout/report'
-import { Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
+import { type BoardDef, Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
 import { PageHead, Status } from '@/components/scout/shell'
 import { mapTitle } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
+import { AGENTS, MAPS } from '@/lib/val-assets'
 
 export const Route = createFileRoute('/sheet')({ component: Brief })
 
@@ -209,6 +210,19 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
     },
     ...maps.map((m): SectionDef => ({ id: `map:${m.map}`, title: mapTitle(m.map), group: 'later', render: () => <MapTopic m={m} /> })),
   ]
+  // The veto and a comp row for every map of their pool; the coach searches the whole map and agent catalog.
+  const board: BoardDef = {
+    title: 'Veto and comps',
+    noun: 'agent',
+    rows: [
+      { id: 'bans', label: 'Map bans', kind: 'map', max: 4, items: [] },
+      { id: 'picks', label: 'Map picks', kind: 'map', max: 2, items: [] },
+      { id: 'decider', label: 'Decider', kind: 'map', max: 1, items: [] },
+      ...maps.map((m) => ({ id: `comp-${m.map}`, label: `${mapTitle(m.map)} comp`, kind: 'entity' as const, max: 5, items: [] })),
+    ],
+    entity: [...AGENTS].map((a) => ({ name: title(a), icon: <AgentIcon name={a} size={22} /> })),
+    map: [...MAPS].map((m) => ({ name: mapTitle(m), icon: <MapImage map={m} width={32} height={22} /> })),
+  }
   const agents = [...new Set([...maps.flatMap((m) => m.comp), ...maps.flatMap((m) => m.defaults.map((d) => d.agent))])].map(title).sort()
 
   return (
@@ -220,6 +234,7 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
       sections={sections}
       pool={agents.map((name) => ({ name, icon: <AgentIcon name={name} size={20} /> }))}
       poolLabel="agents"
+      board={board}
       maps={maps.map((m) => ({ id: m.map, label: mapTitle(m.map), node: <MapImage map={m.map} kind="map" width={280} height={280} /> }))}
     >
       <Paper meta={meta} credit={CREDIT} app="Roundbook">
