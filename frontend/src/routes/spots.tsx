@@ -14,6 +14,7 @@ import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
 import { abilityTitle } from '@/lib/layer'
 import { csv, mapTitle } from '@/lib/format'
+import { solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/spots')({ component: Spots })
@@ -77,10 +78,17 @@ function Spots() {
       tip: <div className="text-muted-foreground">League <RateText rate={s.league} compact />, {s.players.join(', ')}</div>,
     }))
   const habits = (d?.spots ?? []).filter((s) => s.habit === 'theirs')
-  const lines: Line[] = habits.slice(0, 3).map((s) => ({
-    lead: `Expect ${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideName(s.side)}.`,
-    rest: <>Same place in <RateText rate={s.rounds} />, league <RateText rate={s.league} />.</>,
-  }))
+  // no habit yet: lead with the spots that do repeat most, and say what a habit still needs
+  const repeated = [...(d?.spots ?? [])].filter((s) => solid(s.rounds)).sort((a, b) => share(b) - share(a))
+  const lines: Line[] = habits.length
+    ? habits.slice(0, 3).map((s) => ({
+        lead: `Expect ${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideName(s.side)}.`,
+        rest: <>Same place in <RateText rate={s.rounds} />, league <RateText rate={s.league} />.</>,
+      }))
+    : repeated.slice(0, 2).map((s, i) => ({
+        lead: `${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} repeats on ${sideName(s.side)}.`,
+        rest: <>Same place in <RateText rate={s.rounds} />, league <RateText rate={s.league} />.{i === 0 && ' Not yet their habit: that takes a setup in 4 or more maps, well above the league.'}</>,
+      }))
   const kpiSpots = (habits.length ? habits : [...(d?.spots ?? [])].sort((a, b) => share(b) - share(a))).slice(0, 4)
   return (
     <>
@@ -145,15 +153,15 @@ function Spots() {
                       <tr className="border-b border-border text-left text-label text-muted-foreground">
                         <th className="w-7 py-1.5 font-medium">#</th>
                         <th className="py-1.5 font-medium">Ability</th>
-                        <th className="w-[8.5rem] py-1.5 text-right font-medium">Their rounds</th>
-                        <th className="w-[5.5rem] py-1.5 pl-2 text-right font-medium">League</th>
+                        <th className="w-[7.5rem] py-1.5 text-right font-medium">Their rounds</th>
+                        <th className="w-[7.5rem] py-1.5 pl-2 text-right font-medium">League</th>
                       </tr>
                     </thead>
                     <tbody>
                       {shown.rows.map((s, i) => (
                         <tr key={id(s)} onMouseEnter={() => setHover(id(s))} onMouseLeave={() => setHover(undefined)} onClick={() => setPin(pin === id(s) ? undefined : id(s))} className={cn('h-10 cursor-pointer border-b border-border', (hover === id(s) || pin === id(s)) && 'bg-accent')}>
                           <td className="xn">{i + 1}</td>
-                          <td>
+                          <td className="overflow-hidden">
                             <span className="flex min-w-0 items-center gap-2">
                               <SideDot side={s.side} />
                               <button
