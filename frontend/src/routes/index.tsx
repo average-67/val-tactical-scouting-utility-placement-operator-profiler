@@ -1,17 +1,17 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useMemo } from 'react'
-import { useHabits, useMapsUtility, useOperator, useOperatorTiming, useOverview, usePlayers, useReference, useSpots, useVeto } from '@/api/generated'
+import { useCounters, useHabits, useMapsUtility, useOperator, useOperatorTiming, useOverview, usePlayers, useReference, useSpots, useVeto } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
+import { icon as counterIcon, words as counterWords } from '@/components/scout/counter-lines'
 import { Verdict, sumRate } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
-import { FeatureTile, Peek, TileGrid } from '@/components/scout/feature-tile'
+import { FeatureTile, Peek, Showcase, TileGrid } from '@/components/scout/feature-tile'
 import { MapImage } from '@/components/scout/map-image'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { PageHead, useTeamOptions } from '@/components/scout/shell'
-import { TeamGrid } from '@/components/scout/team-picker'
+import { PageHead, useChooseTeam, useTeamOptions } from '@/components/scout/shell'
 import { mapTitle } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
@@ -42,22 +42,6 @@ function useAnswers() {
 
 const pct = (r?: { x: number; n: number }) => (r && r.n ? `${Math.round((100 * r.x) / r.n)}%` : '–')
 
-/** The opening question: a searchable grid of teams, the scouted one first and marked; a pick reloads this page for that team. */
-function TeamChooser() {
-  const search = Route.useSearch()
-  const navigate = Route.useNavigate()
-  const teams = useTeamOptions()
-  const name = teams.find((t) => t.slug === search.team)?.name ?? search.team
-  return (
-    <>
-      <section aria-label="Teams" className="mt-5">
-        <TeamGrid teams={teams} current={search.team} limit={10} onPick={(team) => navigate({ to: '/', search: { ...search, team, window: undefined } })} />
-      </section>
-      <h2 className="mt-10 text-section font-semibold">What to prepare against {name}</h2>
-    </>
-  )
-}
-
 function Start() {
   const { team, window } = Route.useSearch()
   const a = useAnswers()
@@ -73,14 +57,24 @@ function Start() {
       lead: `${a.o?.main_holder ? `${a.o.main_holder} holds` : 'The Operator player holds'} forward in ${pct(a.w0.rate)} of rounds at 0 to 20 s, ${pct(a.w1.rate)} at 20 to 40 s.`,
       rest: <>0–20 s <RateText rate={a.w0.rate} />; 20–40 s <RateText rate={a.w1.rate} />.</>,
     })
+  const choose = useChooseTeam()
+  const name = useTeamOptions().find((t) => t.slug === team)?.name ?? team
   return (
     <>
-      <PageHead title="Who are you scouting?" games={ov?.maps_played} />
-      <TeamChooser />
+      <PageHead title={`Prepare against ${name}`} games={ov?.maps_played}>
+        <button type="button" onClick={choose} className="rounded-md border border-input px-3 py-1.5 text-label font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+          Change team
+        </button>
+      </PageHead>
       <Verdict question="Where does their utility go, and where and when does their Operator player hold?" lines={lines} empty={a.pending ? 'Reading their rounds…' : 'No utility spot or Operator position repeats in this window.'} />
-      <TileGrid>
+      <h2 className="mt-8 text-section font-semibold">Key tools</h2>
+      <Showcase three>
         <OperatorTile />
         <UtilityTile />
+        <CounterTile />
+      </Showcase>
+      <h2 className="mt-8 text-section font-semibold">More to scout</h2>
+      <TileGrid>
         <SummaryTile />
         <MapsTile />
         <PlayersTile />
@@ -101,11 +95,11 @@ function OperatorTile() {
   const total = all.reduce((n, c) => n + c.count, 0)
   const points = useMemo<MapPoint[]>(() => all.map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, of: total, side: c.side, label: 'Operator holder' })), [a.t]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <FeatureTile to="/operator" name="Operator" line="Who holds the Operator, where they stand and when they push." wide>
+    <FeatureTile to="/operator" name="Operator" line="Who holds the Operator, where they stand and when they push." lead>
       <Peek pending={a.pending} data={a.t && a.map ? { t: a.t, map: a.map } : undefined}>
         {({ t, map }) => (
-          <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,220px)_1fr]">
-            <MapView className="max-w-[220px]" map={map} points={points} unit="positions" grid={t.layer.grid} bare mode="heat" />
+          <div className="grid gap-3">
+            <MapView className="max-w-[260px]" map={map} points={points} unit="positions" grid={t.layer.grid} bare mode="heat" />
             <div className="space-y-1">
               <div className="text-label text-muted-foreground">{a.o?.main_holder ?? 'The holder'} on {mapTitle(map)}, held forward</div>
               {t.windows.slice(0, 3).map((w) => (
@@ -127,11 +121,11 @@ function UtilityTile() {
   const layer = ok(a.util.data)
   const points = useMemo<MapPoint[]>(() => (layer ? cells(layer).map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, side: c.side, label: 'Cast' })) : []), [layer])
   return (
-    <FeatureTile to="/maps/utility" name="Utility" line="Where their abilities are cast from, and which come down every round." wide>
+    <FeatureTile to="/maps/utility" name="Utility" line="Where their abilities are cast from, and which come down every round." lead>
       <Peek pending={a.pending || a.util.isPending} data={layer && a.map ? { layer, map: a.map } : undefined}>
         {({ layer: l, map }) => (
-          <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,220px)_1fr]">
-            <MapView className="max-w-[220px]" map={map} points={points} unit="casts" grid={l.grid} bare mode="heat" />
+          <div className="grid gap-3">
+            <MapView className="max-w-[260px]" map={map} points={points} unit="casts" grid={l.grid} bare mode="heat" />
             <div className="space-y-1">
               {a.lead ? (
                 <>
@@ -142,6 +136,31 @@ function UtilityTile() {
               ) : <Note>No placed ability repeats on this map.</Note>}
             </div>
           </div>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function CounterTile() {
+  const { team, window } = Route.useSearch()
+  const q = useCounters(team, { window })
+  const rows = ok(q.data)?.suggestions.slice(0, 3)
+  return (
+    <FeatureTile to="/counters" name="Counters" line="Their strongest habits, each with the plan against it." lead>
+      <Peek pending={q.isPending} data={rows && rows.length > 0 ? rows : undefined}>
+        {(list) => (
+          <ul className="space-y-2.5">
+            {list.map((s, i) => {
+              const w = counterWords(s)
+              return (
+                <li key={i} className="flex items-start gap-2.5">
+                  <span className="mt-0.5 flex w-11 shrink-0 justify-center">{counterIcon(s)}</span>
+                  <span><span className="font-medium">{w.lead}</span> <span className="text-muted-foreground">{w.rest}</span></span>
+                </li>
+              )
+            })}
+          </ul>
         )}
       </Peek>
     </FeatureTile>

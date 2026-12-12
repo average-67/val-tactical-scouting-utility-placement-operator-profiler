@@ -2,23 +2,28 @@ import { Link, useSearch } from '@tanstack/react-router'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-/** The start page's bento grid: one column on phones, two from 768, three from 1280. */
-export function TileGrid({ children }: { children: ReactNode }) {
-  return <div className="mt-6 grid auto-rows-min items-start gap-4 md:grid-cols-2 xl:grid-cols-3">{children}</div>
+/** The start page's key tools: a short row of tiles that stretch to one height, one column on phones. `three` puts three side by side from 1280. */
+export function Showcase({ children, three }: { children: ReactNode; three?: boolean }) {
+  return <div className={cn('mt-3 grid gap-4 md:grid-cols-2', three && 'xl:grid-cols-3 [&>:last-child:nth-child(odd)]:md:max-xl:col-span-2')}>{children}</div>
 }
 
-/** One feature as a live tile: its name, what it does in a line, a small preview, and the whole tile links to the page with the team and window kept. */
-export function FeatureTile({ to, name, line, wide, children }: { to: ComponentProps<typeof Link>['to']; name: string; line: string; wide?: boolean; children: ReactNode }) {
+/** The other pages as uniform tiles: one column on phones, three from 768; a row stretches to its tallest tile, so no gaps. */
+export function TileGrid({ children }: { children: ReactNode }) {
+  return <div className="mt-3 grid gap-4 md:grid-cols-3">{children}</div>
+}
+
+/** One feature as a live tile (`lead`: a key tool, bigger title and an accent edge): its name, what it does in a line, a small preview, and the whole tile links to the page with the team and window kept. */
+export function FeatureTile({ to, name, line, lead, children }: { to: ComponentProps<typeof Link>['to']; name: string; line: string; lead?: boolean; children: ReactNode }) {
   const search = useSearch({ from: '__root__' })
   return (
     <Link
       to={to}
       search={search as never}
-      className={cn('lift flex min-w-0 flex-col rounded-lg border border-border bg-card p-5 shadow-1', wide && 'md:col-span-2')}
+      className={cn('lift flex min-w-0 flex-col rounded-lg border bg-card p-5 shadow-1', lead ? 'border-brand/50' : 'border-border')}
     >
-      <h3 className="text-section font-semibold">{name}</h3>
+      <h3 className={lead ? 'text-kpi font-semibold' : 'text-section font-semibold'}>{name}</h3>
       <p className="mt-0.5 text-label text-faint">{line}</p>
-      <div className="mt-4 flex min-w-0 flex-col gap-3">{children}</div>
+      <div className="mt-4 flex min-w-0 flex-1 flex-col gap-3">{children}</div>
     </Link>
   )
 }
