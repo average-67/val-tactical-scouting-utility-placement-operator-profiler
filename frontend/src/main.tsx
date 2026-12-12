@@ -9,6 +9,7 @@ import './motion.css'
 import { NotFound, RouteError, setApiDown } from './components/scout/error-screens'
 import { PixelMap } from './components/scout/pixel-map'
 import { routeTree } from './routeTree.gen'
+import { FEATURED } from './lib/nav'
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({ onError: () => setApiDown(true), onSuccess: () => setApiDown(false) }),
@@ -34,7 +35,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches && 'Intersecti
 const router = createRouter({
   routeTree,
   context: { queryClient },
-  defaultNotFoundComponent: () => <NotFound tools={[{ to: '/operator', label: 'Operator' }, { to: '/maps/utility', label: 'Utility' }]} />,
+  defaultNotFoundComponent: () => <NotFound tools={FEATURED} />,
   defaultErrorComponent: RouteError,
   stringifySearch: stringifySearchWith((v) => (typeof v === 'string' ? v : JSON.stringify(v))),
   parseSearch: parseSearchWith((v) => v),

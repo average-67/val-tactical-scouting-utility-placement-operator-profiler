@@ -71,7 +71,7 @@ Rules for every task:
 
 ## 3. Split `shell.tsx`
 
-- [ ] 3.1 `lib/nav.ts`: move `FEATURED`, `NAV`, `TABS`, `UNSCOUTED`, `OPEN_PATHS`. The `tools` list of `NotFound` in `main.tsx` reads `FEATURED`.
+- [x] 3.1 `lib/nav.ts`: move `FEATURED`, `NAV`, `TABS`, `UNSCOUTED`, `OPEN_PATHS`. The `tools` list of `NotFound` in `main.tsx` reads `FEATURED`.
 - [ ] 3.2 `lib/saved-team.ts`: `getSavedTeam()` and `saveTeam()`. The effect in `AppShell` and `beforeLoad` in `__root.tsx` use them; `TEAM_KEY` leaves the shell.
 - [ ] 3.3 `components/scout/horizon.tsx`: move `Horizon` and `BAYER`.
 - [ ] 3.4 `components/scout/page-head.tsx`: move `PageHead`, `ART`, `FADE`, the KPI list and `Status`. Routes import `PageHead` and `Status` together today, so both move in one step. Update every route import.
