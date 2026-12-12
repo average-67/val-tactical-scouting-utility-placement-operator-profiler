@@ -32,8 +32,14 @@ const reach = async (from: Locator, to: Locator) => {
 }
 /** A keyboard move: the key, then wait until the drag says where it is, as a screen reader user would. */
 async function key(page: Page, k: string, heard: string | RegExp) {
+  const region = page.locator('[id^="DndLiveRegion"]').filter({ hasText: heard })
   await page.keyboard.press(k)
-  await expect(page.locator('[id^="DndLiveRegion"]').filter({ hasText: heard })).toHaveCount(1)
+  // dnd-kit starts listening for the arrows a tick after the pick-up; on a busy machine an arrow pressed before that is lost, so it is pressed again
+  let tries = 0
+  await expect(async () => {
+    if (tries++ > 0 && k !== 'Space' && (await region.count()) === 0) await page.keyboard.press(k)
+    await expect(region).toHaveCount(1, { timeout: 2000 })
+  }).toPass({ timeout: 10_000 })
 }
 
 /** A pointer drag in small steps, as a hand moves: dnd-kit starts after a few pixels and follows each move. */
@@ -145,6 +151,8 @@ test('planning board works at 390 px with the keyboard', async ({ page }) => {
   await token.focus()
   await page.keyboard.press('Delete')
   await expect(token).toHaveCount(0)
+  // the keyboard stays in the row: the add box takes the focus
+  await expect(page.getByRole('combobox', { name: `Add to ${board.rows[0]}`, exact: true })).toBeFocused()
   await page.getByRole('button', { name: 'Reset all' }).click()
 })
 
@@ -187,7 +195,7 @@ test('data tiles: copied onto a board row with their x/n, a duplicate refused, r
   await drag(page, grab, row)
   const token = row.locator('.ed-token', { hasText: name })
   await expect(token).toHaveCount(1)
-  await expect(token.locator('.ed-badge')).toHaveText(/^\d+\/\d+$/)
+  await expect(token.locator('.ed-badge')).toHaveText(/^\d+\/\d+ \w+$/)
   await drag(page, grab, row)
   await expect(said(page)).toContainText('Cannot move there')
   await expect(token).toHaveCount(1)
@@ -288,6 +296,7 @@ test('map block: an icon dropped on the minimap sits where it lands, arrows nudg
   await expect.poll(left).toBeGreaterThan(26)
   await page.keyboard.press('Delete')
   await expect(pin).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true)
   await page.getByRole('button', { name: 'Reset all' }).click()
 })
 

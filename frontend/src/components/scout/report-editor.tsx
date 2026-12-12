@@ -213,10 +213,10 @@ export function Kept({ k, as: Tag = 'li', box = true, corner, className, childre
   )
 }
 
-const rateBadge = (r?: { x: number; n: number; hidden?: boolean }) => (r && !r.hidden && r.n > 0 ? `${r.x}/${r.n}` : undefined)
+const rateBadge = (r?: { x: number; n: number; hidden?: boolean; unit?: string }) => (r && !r.hidden && r.n > 0 ? `${r.x}/${r.n}${r.unit ? ` ${r.unit}` : ''}` : undefined)
 
 /** A data tile: kept or not like `Kept`; while editing, its grip reorders it in its list or copies its champion, agent or map (`drag`) onto a board row with its x/n. */
-export function KeptTile({ k, label, drag, rate, className, children }: { k: string; label: string; drag?: { name: string; kind?: Kind }; rate?: { x: number; n: number; hidden?: boolean }; className?: string; children: ReactNode }) {
+export function KeptTile({ k, label, drag, rate, className, children }: { k: string; label: string; drag?: { name: string; kind?: Kind }; rate?: { x: number; n: number; hidden?: boolean; unit?: string }; className?: string; children: ReactNode }) {
   const { editing, off } = useKept()
   const list = useContext(ListCtx)
   const section = useContext(SectionCtx)
@@ -433,8 +433,11 @@ function PinIcon({ block, pin, index, pins, setPins, editing }: { block: string;
           setPins(placePin(pins, pin.name, pin.x + step[0] * 0.02, pin.y + step[1] * 0.02, index))
           ed.say(`${pin.name} moved on the map.`)
         } else if (e.key === 'Delete' || e.key === 'Backspace') {
+          const box = e.currentTarget.parentElement
           setPins(pins.filter((_, i) => i !== index))
           ed.say(`${pin.name} removed from the map.`)
+          // the keyboard stays on the map: another pin, else the block's map choice
+          requestAnimationFrame(() => (box?.querySelector<HTMLElement>('.ed-pin') ?? box?.parentElement?.querySelector<HTMLElement>('.no-print button'))?.focus())
         } else return
         e.preventDefault()
       }}
@@ -474,6 +477,10 @@ function Board({ id, rows, setRows, editing }: { id: string; rows: BoardRow[]; s
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       setRows(removeToken(rows, r.id, i))
       ed.say(`${r.items[i]} removed from ${r.label}.`)
+      // keep the keyboard in the row: the next name, else the previous, else the row's add box
+      const near = r.items[i + 1] ?? r.items[i - 1]
+      if (near) focusToken(id, r.id, near)
+      else requestAnimationFrame(() => document.querySelector<HTMLElement>(`input[list="${CSS.escape(`dl-${id}-${r.id}`)}"]`)?.focus())
     } else return
     e.preventDefault()
   }

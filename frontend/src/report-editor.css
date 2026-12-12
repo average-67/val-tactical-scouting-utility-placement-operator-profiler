@@ -180,7 +180,10 @@
 .ed-dragging { opacity: .45; }
 .ed-tx { position: absolute; top: 1px; right: 1px; width: 18px; min-height: 18px; }
 /* the x/n of the data tile a name was copied from: it prints */
-.ed-badge { position: absolute; top: 2px; left: 3px; padding: 0 2px; border-radius: 2px; background: var(--raised); font-size: 7pt; line-height: 1; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.ed-badge { font-size: 7pt; line-height: 1; color: var(--muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ed-token:has(.ed-badge) { gap: .5mm; }
+.ed-token:has(.ed-badge) > :first-child { width: 32px !important; height: 32px !important; }
+.ed-token-map:has(.ed-badge) > :first-child { width: 52px !important; height: 32px !important; }
 
 /* map block: icons placed at x and y over the image */
 .ed-mini { position: relative; display: inline-block; }
