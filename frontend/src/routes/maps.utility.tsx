@@ -19,6 +19,7 @@ import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
 import { rate } from '@/lib/rates'
+import { markId, utilityMarks } from '@/lib/utility-marks'
 
 export const Route = createFileRoute('/maps/utility')({ component: Utility })
 
@@ -53,27 +54,18 @@ function Utility() {
   const [pin, setPin] = useState<string>()
   const [dot, setDot] = useState<string>()
   const all = layer ? cells(layer) : []
-  const key = (c: (typeof all)[number]) => `${c.u},${c.v},${c.side}`
   // Row filters: the API has none of these, so they narrow the rows the page already has.
   const rows = rowsAll
     .filter((r) => (!agent.length || agent.some((a) => norm(r.agent) === norm(a))) && (!player.length || player.includes(r.top_player ?? '')) && (!ability || r.ability === ability) && (cls === 'all' || r.cls === cls))
     .sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.x - a.rounds.x)
   const allowed = new Set(rows.map((r) => r.ability))
   const inCell = (c: (typeof all)[number]) => (side ? c.side === side : true) && allowed.has(c.ability ?? '')
-  const pinned = pin ? new Set(all.filter((c) => key(c) === pin).map((c) => c.ability)) : undefined
+  const pinned = pin ? new Set(all.filter((c) => markId(c) === pin).map((c) => c.ability)) : undefined
   const on = hover ?? (ability && allowed.has(ability) ? ability : undefined)
   const visible = rows.filter((r) => !pinned || pinned.has(r.ability))
-  const marks = new Map<string, MapPoint & { abilities: Map<string, number> }>()
-  for (const c of all.filter((c) => inCell(c) && (!on || c.ability === on))) {
-    const m = marks.get(key(c)) ?? { id: key(c), u: c.u, v: c.v, weight: 0, side: c.side, label: '', abilities: new Map() }
-    m.weight += c.count
-    m.abilities.set(c.ability ?? '', (m.abilities.get(c.ability ?? '') ?? 0) + c.count)
-    marks.set(m.id, m)
-  }
   const sideTotal = all.filter((c) => !side || c.side === side).reduce((t, c) => t + c.count, 0)
   const agentOf = (a: string) => rowsAll.find((r) => r.ability === a)?.agent
-  const points: MapPoint[] = [...marks.values()].map((m) => {
-    const best = [...m.abilities.entries()].sort((a, b) => b[1] - a[1])
+  const points: MapPoint[] = utilityMarks(all.filter((c) => inCell(c) && (!on || c.ability === on))).map(({ abilities: best, ...m }) => {
     return {
       ...m,
       agent: agentOf(best[0][0]) && title(agentOf(best[0][0])!),

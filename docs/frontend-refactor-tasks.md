@@ -88,7 +88,7 @@ Rules for every task:
 ## 5. Pure logic out of components, with tests
 
 - [x] 5.1 `lib/window.ts`: move `splitWindow` and `rangeKey` from `filter-panel.tsx`; add cases to `window.test.ts`.
-- [ ] 5.2 `lib/utility-marks.ts`: move the cell-to-mark grouping from `maps.utility.tsx`; add a test.
+- [x] 5.2 `lib/utility-marks.ts`: move the cell-to-mark grouping from `maps.utility.tsx`; add a test.
 - [ ] 5.3 `lib/map-labels.ts`: move `placeLabels` and `placeTags` from `map-view.tsx`; add a test for overlap and edge clamping.
 - [ ] 5.4 `lib/agents.ts`: one agent filter (`matchesAgent(rowAgent, picked)`) for `spots.tsx`, `players.tsx` and `maps.utility.tsx`.
 
