@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useMatchup, useSpots } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
@@ -7,9 +7,12 @@ import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
-import { useTeamNames } from '@/components/scout/pickers'
+import { MIN_HELD, useTeamNames } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { NeedOpponent, NotInData, useVersus } from '@/components/scout/team-picker'
+import { NeedOpponent, NotInData, rememberMyTeam, useTeamDialog, useVersus, YOURS } from '@/components/scout/team-picker'
+import { usePageWindow, useYourTeamOff } from '@/components/scout/page-filters'
+import { EmptyState } from '@/components/scout/section'
+import { windowLabel } from '@/lib/window'
 import { PageHead, scopeOf, Status, useChooseTeam, useTeamOption } from '@/components/scout/shell'
 import { TeamPair } from '@/components/scout/team-tag'
 import { Kpi } from '@/components/scout/viz'
@@ -21,30 +24,55 @@ import { percent, solid } from '@/lib/rate'
 export const Route = createFileRoute('/matchup')({ component: Matchup })
 
 function Matchup() {
-  const { team, window, opponent } = Route.useSearch()
-  const q = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } as never })
+  const { team, opponent } = Route.useSearch()
+  const { off, ready, window } = useYourTeamOff()
+  const q = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent && !!window } as never })
   const m = q.data?.status === 200 ? q.data.data : undefined
+  const noMaps = q.data?.status === 422 && (q.data.data as { code?: string }).code === 'invalid_opponent'
   const { missing, title } = useVersus()
   const choose = useChooseTeam()
   return (
     <>
-      <PageHead title={title} scope={scopeOf(q.data)} filters={['opponent']} required={['opponent']} labels={{ opponent: 'Your team' }}>
+      <PageHead title={title} scope={scopeOf(q.data)} filters={['opponent']} required={['opponent']} labels={{ opponent: 'Your team' }} yours>
         <button type="button" onClick={choose} className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
           Change their team
         </button>
       </PageHead>
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       {missing && <NotInData what="there is nothing to set side by side here. The match report still works without it." />}
-      {!opponent && !missing && <NeedOpponent off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} missing="If your team is not in the list, head to head has nothing to compare, but the match report still works." what="Head to head puts their repeated spots next to your team's on one map, so you see where you meet." />}
-      {opponent && <Status pending={q.isPending} res={q.data} />}
-      {m && <Body m={m} team={team} opponent={opponent!} />}
+      {!opponent && !missing && ready && <NeedOpponent off={off} missing="If your team is not in the list, head to head has nothing to compare, but the match report still works." what="Head to head puts their repeated spots next to your team's on one map, so you see where you meet." />}
+      {opponent && noMaps && window && <NoMaps team={team} opponent={opponent} window={window} />}
+      {opponent && !noMaps && <Status pending={q.isPending} res={q.data} />}
+      {m && opponent && <Body m={m} team={team} opponent={opponent} />}
     </>
+  )
+}
+
+/** Your team has no maps in the window: say so, then offer a wider window or another team. The teams need not have met: the page sets habits side by side. */
+function NoMaps({ team, opponent, window }: { team: string; opponent: string; window: string }) {
+  const { name } = useTeamNames()
+  const navigate = useNavigate()
+  const { ask } = useTeamDialog()
+  const { off } = useYourTeamOff()
+  const pick = (slug: string) => {
+    rememberMyTeam(slug)
+    navigate({ to: '.', search: (s) => ({ ...s, opponent: slug }) })
+  }
+  return (
+    <EmptyState
+      what={`${name(opponent)} has no maps in ${windowLabel(window)}`}
+      why={`Head to head sets both teams' habits side by side, so they do not need to have met. It still needs maps from both teams in the same window, and ${name(team)} is read in ${windowLabel(window)}.`}
+      remove={[
+        ...(window !== 'all' ? [{ label: 'Widen to All games', run: () => navigate({ to: '.', search: (s) => ({ ...s, window: 'all' }) }) }] : []),
+        { label: 'Pick another team', run: () => ask({ title: YOURS, current: opponent, exclude: team, off, onPick: pick }) },
+      ]}
+    />
   )
 }
 
 /** Both teams' repeated spots on one map, drawn on the same size scale so the two maps compare by eye. */
 function SideBySide({ team, opponent, map, names }: { team: string; opponent: string; map: string; names: [string, string] }) {
-  const { window } = Route.useSearch()
+  const window = usePageWindow()
   const a = useSpots(team, { map, window })
   const b = useSpots(opponent, { map, window })
   const sa = a.data?.status === 200 ? a.data.data : undefined
@@ -70,14 +98,42 @@ function SideBySide({ team, opponent, map, names }: { team: string; opponent: st
       <h2 className="text-section font-semibold">{`Where do both teams put utility on ${mapTitle(map)}?`}</h2>
       <p className="mt-0.5 text-label text-faint">The 25 most repeated spots in the chosen window, same size scale (biggest mark: {max} rounds)</p>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
-        {([[names[0], sa], [names[1], sb]] as const).map(([n, d]) => (
+        {([[names[0], sa, a], [names[1], sb, b]] as const).map(([n, d, res]) => (
           <div key={n}>
             <div className="mb-2 font-medium">{n}</div>
-            {d ? <MapView map={map} points={pts(d)} unit="rounds" max={max} defaultMode="icons" bare /> : <Note>No repeated spots on this map.</Note>}
+            {d ? (
+              <MapView map={map} points={pts(d)} unit="rounds" max={max} defaultMode="icons" bare />
+            ) : res.isPending ? (
+              <div className="aspect-square w-full animate-pulse rounded-lg bg-track" role="status" aria-label="Loading" />
+            ) : res.data && res.data.status !== 200 ? (
+              <Note>{`No spots for ${n} on ${mapTitle(map)} in this window.`}</Note>
+            ) : (
+              <Note>No repeated spots on this map.</Note>
+            )}
           </div>
         ))}
       </div>
     </section>
+  )
+}
+
+/** The two Operator holders in one plain sentence; shares only where the privacy floor publishes them, else one line that says why. */
+function Holders({ m, names }: { m: MatchupOut; names: [string, string] }) {
+  const sides = [m.team.operator, m.opponent.operator].map((o, i) => ({ who: o?.main_holder, team: names[i], hold: o?.hold })).filter((x) => x.who)
+  // the Operator page's rule: a share needs 8+ held rounds
+  const shown = sides.filter((x) => x.hold && !x.hold.hidden && x.hold.x >= MIN_HELD)
+  return (
+    <p className="mt-4 border-t border-border pt-3 text-muted-foreground">
+      Operator holders: {sides.map((x) => `${x.who} (${x.team})`).join(' and ')}.{' '}
+      {shown.map((x, i) => (
+        <span key={x.team}>
+          {i > 0 && '; '}
+          {x.who} holds it in <RateText rate={x.hold!} />
+        </span>
+      ))}
+      {shown.length > 0 && '. '}
+      {shown.length < sides.length && 'Too few rounds to give a share' + (shown.length ? ` for ${sides.filter((x) => !shown.includes(x)).map((x) => x.who).join(' and ')}` : '') + '.'}
+    </p>
   )
 }
 
@@ -149,14 +205,7 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
               b: o?.rounds ?? { x: 0, n: 0, unit: 'rounds', hidden: false, low: null, high: null, thin: true },
             }))}
           />
-          {m.team.operator?.main_holder && (
-            <p className="mt-4 border-t border-border pt-3 text-muted-foreground">
-              Operator: {them} {m.team.operator.main_holder}
-              {m.team.operator.hold && <>, held in <RateText rate={m.team.operator.hold} /></>}
-              {m.opponent.operator?.main_holder && <>; {us} {m.opponent.operator.main_holder}</>}
-              {m.opponent.operator?.main_holder && m.opponent.operator.hold && <>, held in <RateText rate={m.opponent.operator.hold} /></>}.
-            </p>
-          )}
+          {(m.team.operator?.main_holder || m.opponent.operator?.main_holder) && <Holders m={m} names={[them, us]} />}
         </Block>
       </Grid2>
       {shownMap && <SideBySide team={team} opponent={opponent} map={shownMap} names={[them, us]} />}
