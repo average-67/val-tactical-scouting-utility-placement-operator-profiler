@@ -46,8 +46,9 @@ MapQuery = Annotated[
 WeaponQuery = Annotated[
     Weapon,
     Query(
-        description="The weapon the answer counts: the Operator (default), Outlaw, Marshal or "
-        "Odin. Held at the end of the buy phase; the thin ones (Marshal, Odin) are often hidden.",
+        description="The weapon the answer counts: the Operator (default), Outlaw, Marshal, "
+        "Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) "
+        "are often hidden.",
     ),
 ]
 Opponent = Annotated[

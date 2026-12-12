@@ -223,8 +223,9 @@ def router() -> APIRouter:
         "loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, "
         "the main holder, maps where it changed hands, and the first duels its holders take "
         "against every other team's in the window. With a map: all of it on that map alone. "
-        "`weapon` picks the Operator (default), Outlaw, Marshal or Odin, counted the same way "
-        "from the loadout; Marshal and Odin are held in few rounds, so many of their numbers "
+        "`weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same "
+        "way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their "
+        "numbers "
         "are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. "
         "`opponent` counts only the maps against that team (see the parameter).",
         responses=OPPONENT_MAP_ERRORS,
@@ -244,7 +245,8 @@ def router() -> APIRouter:
         "plant site toward the attackers) or held back, as x/n rounds; and the cells holders "
         "stand in during the first 100 s (8+ positions per cell). History only: setups repeat "
         "weakly. Map required. `weapon` as in /operator: the heat layer is filled for the "
-        "Operator and the Outlaw only (Marshal and Odin have too few positions per cell, the "
+        "Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per "
+        "cell, the "
         "layer is empty); for the Odin read the stances as set-up spots, not as an advance. "
         "`opponent` as in /operator.",
         responses=OPPONENT_PLACE_ERRORS,

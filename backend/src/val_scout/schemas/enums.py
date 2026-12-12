@@ -59,9 +59,11 @@ class Feature(StrEnum):
     operator_outlaw = "operator_outlaw"
     operator_marshal = "operator_marshal"
     operator_odin = "operator_odin"
+    operator_judge = "operator_judge"
     operator_timing_outlaw = "operator_timing_outlaw"
     operator_timing_marshal = "operator_timing_marshal"
     operator_timing_odin = "operator_timing_odin"
+    operator_timing_judge = "operator_timing_judge"
     maps_utility = "maps_utility"
     spots = "spots"
     matchup = "matchup"  # stored: per pair, the counters the opponent cast near
@@ -75,6 +77,7 @@ class Weapon(StrEnum):
     outlaw = "outlaw"
     marshal = "marshal"
     odin = "odin"
+    judge = "judge"
 
 
 # the weapons the league table of /reference counts, held at the end of the buy phase

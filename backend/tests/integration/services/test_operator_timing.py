@@ -145,3 +145,32 @@ def test_the_marshal_without_positions_is_empty(timed: Connection) -> None:
     out = operator_timing.build(timed, TANGO, "all", "lotus", Weapon.marshal)
     assert [(w.stance, w.rate.n) for w in out.windows] == [(Stance.none, 0)] * 4
     assert out.layer.rows == []
+
+
+# the Judge is layered like the Outlaw: 8 positions a game at (2000, 0) on defense fill one cell
+def test_the_judge_has_its_own_stances_and_layer(tmp_path: Path) -> None:
+    rows = build_db.tables()
+    for g in KEPT:
+        rows["abilities"] += [
+            _ability(g, -10.0, "defender", 0.0, 0.0),
+            _ability(g, -10.0, "attacker", 10000.0, 0.0),
+            _ability(g, 50.0, "attacker", 5000.0, 5000.0),
+            _ability(g, 50.0, "attacker", 5000.0, -5000.0),
+        ]
+        rows["sniper_positions"] += [_position(g, float(t), 2000.0, "judge") for t in range(8)]
+    sites = ((4000.0, 0.0), (4000.0, 4000.0), (4000.0, -4000.0))
+    rows["plants"] += [
+        {"game_id": KEPT[i % 3], "round": 2, "t": 50.0, "team_id": TANGO, "x": x, "y": y}
+        for x, y in sites
+        for i in range(5)
+    ]
+    engine = build_db.write(tmp_path / "build.duckdb", rows)
+    try:
+        with engine.connect() as conn:
+            judge = operator_timing.build(conn, TANGO, "all", "lotus", Weapon.judge)
+            default = operator_timing.build(conn, TANGO, "all", "lotus")
+    finally:
+        engine.dispose()
+    assert _windows(judge)[0] == (0, 20, Stance.held_back, 0, 3)
+    assert [r[1:] for r in judge.layer.rows] == [[1, 24]]
+    assert default.layer.rows == []
