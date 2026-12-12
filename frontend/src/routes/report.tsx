@@ -68,6 +68,7 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
     .sort((a, b) => Number(b.habit === 'theirs') - Number(a.habit === 'theirs') || b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
   const top = setups[0]
   const operators = maps
+    // the main call names a holder only where they held it in 8+ rounds
     .filter((m) => m.operator.hold && solid(m.operator.hold) && m.operator.hold.x >= MIN_HELD)
     .sort((a, b) => b.operator.hold!.x / b.operator.hold!.n - a.operator.hold!.x / a.operator.hold!.n)
   const hit = maps.flatMap((m) => m.counters.map((c) => ({ ...c, map: m.map }))).filter((c) => c.near.length > 0 && solid(c.hit))[0]
@@ -224,8 +225,7 @@ function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: strin
         <div>
           <img src="/val/operator.webp" alt="Operator" className="rp-opimg h-4 w-auto" />
           <strong>{m.operator.main_holder ?? 'Nobody'}</strong>
-          {/* the Operator page's rule: under 8 held rounds, no share */}
-          {hold && (hold.hidden || hold.x >= MIN_HELD ? <RateText rate={hold} /> : <span className="text-label text-faint">too few rounds for a share</span>)}
+          {hold && <RateText rate={hold} />}
         </div>
       </div>
     </Kept>

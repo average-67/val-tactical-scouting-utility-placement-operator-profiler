@@ -176,9 +176,11 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
           </div>
         </div>
       </div>
-      <KpiStrip>
-        {kpis.filter((k) => !k.rate.hidden).map((k) => <Kpi key={k.label} {...k} />)}
-      </KpiStrip>
+      {/* two tiles fill the row on their own; the strip spreads three or four */}
+      {(() => {
+        const tiles = kpis.filter((k) => !k.rate.hidden).map((k) => <Kpi key={k.label} {...k} />)
+        return tiles.length > 2 ? <KpiStrip>{tiles}</KpiStrip> : <div className="mt-4 grid grid-cols-2 gap-4">{tiles}</div>
+      })()}
       {kpis.some((k) => k.rate.hidden) && (
         <p className="mt-2 text-label text-faint">
           Too few rounds to publish: {kpis.filter((k) => k.rate.hidden).map((k) => k.label.toLowerCase()).join(', ')}.

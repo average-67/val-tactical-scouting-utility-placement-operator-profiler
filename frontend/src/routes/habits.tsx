@@ -8,6 +8,7 @@ import { RateText } from '@/components/scout/rate'
 import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { usePageMap } from '@/components/scout/page-filters'
+import { useTeamNames } from '@/components/scout/pickers'
 import { MapImage } from '@/components/scout/map-image'
 import { mapTitle } from '@/lib/format'
 import { Kpi } from '@/components/scout/viz'
@@ -86,11 +87,13 @@ function MapChoice() {
 }
 
 function Body({ h }: { h: HabitsOut }) {
+  // each finding names the team: a sentence without a subject reads as a fragment
+  const who = useTeamNames().name(Route.useSearch().team)
   const comp = h.habits.find((x) => x.key === 'comp')
   const rows = h.habits.filter((x) => x.key !== 'comp')
   const plan = rows.filter((x) => gap(x) !== 0 && x.repeats)
   const lines: Line[] = plan.slice(0, 3).map((x) => ({
-    lead: `${MORE[x.key][gap(x) === 1 ? 0 : 1]}${x.side ? ` on ${x.side === 'attacker' ? 'attack' : 'defence'}` : ''}.`,
+    lead: `${who} ${MORE[x.key][gap(x) === 1 ? 0 : 1].replace(/^./, (c) => c.toLowerCase())}${x.side ? ` on ${x.side === 'attacker' ? 'attack' : 'defence'}` : ''}.`,
     rest: (
       <>
         <RateText rate={x.rate} /> against <RateText rate={x.league} /> for the league.

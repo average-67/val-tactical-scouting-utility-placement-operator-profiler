@@ -7,7 +7,7 @@ import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
-import { MIN_HELD, useTeamNames } from '@/components/scout/pickers'
+import { useTeamNames } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { NeedOpponent, NotInData, rememberMyTeam, useTeamDialog, useVersus, YOURS } from '@/components/scout/team-picker'
 import { usePageWindow, useYourTeamOff } from '@/components/scout/page-filters'
@@ -120,8 +120,8 @@ function SideBySide({ team, opponent, map, names }: { team: string; opponent: st
 /** The two Operator holders in one plain sentence; shares only where the privacy floor publishes them, else one line that says why. */
 function Holders({ m, names }: { m: MatchupOut; names: [string, string] }) {
   const sides = [m.team.operator, m.opponent.operator].map((o, i) => ({ who: o?.main_holder, team: names[i], hold: o?.hold })).filter((x) => x.who)
-  // the Operator page's rule: a share needs 8+ held rounds
-  const shown = sides.filter((x) => x.hold && !x.hold.hidden && x.hold.x >= MIN_HELD)
+  // shares where the privacy floor publishes them, the same counts the Operator page shows
+  const shown = sides.filter((x) => x.hold && !x.hold.hidden && x.hold.n > 0)
   return (
     <p className="mt-4 border-t border-border pt-3 text-muted-foreground">
       Operator holders: {sides.map((x) => `${x.who} (${x.team})`).join(' and ')}.{' '}
