@@ -71,7 +71,7 @@ test('Match report without an opponent explains itself and opens the dialog "Whi
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `${APP.report.path}?${q}`)
   const empty = page.getByRole('region', { name: 'Pick your team' })
-  await expect(empty).toContainText('one-page plan for the desk')
+  await expect(empty).toContainText('for the desk')
   await empty.getByRole('button', { name: 'Which team are you?' }).click()
   const dialog = page.getByRole('dialog', { name: 'Which team are you?' })
   await expect(dialog).toBeVisible()

@@ -45,9 +45,44 @@ export const useSheetTheme = create<{ theme: SheetTheme; set: (t: SheetTheme) =>
 }))
 
 export const draftKey = (game: string, team: string, opponent: string, window?: string) => `report-draft:${game}:${team}:${opponent}:${window ?? 'default'}`
-export const loadDraft = (key: string): Draft => ({ ...emptyDraft(), ...read<Partial<Draft>>(key, {}) })
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+const KINDS: OwnBlock['kind'][] = ['note', 'list', 'map', 'check', 'board']
+const block = (v: unknown): OwnBlock | undefined =>
+  isObj(v) && KINDS.includes(v.kind as OwnBlock['kind'])
+    ? ({ ...v, title: typeof v.title === 'string' ? v.title : '', text: typeof v.text === 'string' ? v.text : '', items: strings(v.items), map: typeof v.map === 'string' ? v.map : '' } as OwnBlock)
+    : undefined
+const entries = <T>(v: unknown, keep: (x: unknown) => T | undefined) =>
+  Object.fromEntries(Object.entries(isObj(v) ? v : {}).flatMap(([k, x]) => {
+    const y = keep(x)
+    return y === undefined ? [] : [[k, y]]
+  })) as Record<string, T>
+
+/** A stored draft or layout keeps only the fields of the right type: an older shape or a hand-edited key never breaks the editor. */
+export function cleanDraft(v: unknown): Draft {
+  const d = isObj(v) ? v : {}
+  return {
+    cover: strings(d.cover),
+    later: strings(d.later),
+    hidden: strings(d.hidden),
+    off: entries(d.off, (x) => (Array.isArray(x) ? strings(x) : undefined)),
+    own: entries(d.own, block),
+    text: entries(d.text, (x) => (typeof x === 'string' ? x : undefined)),
+    ...(isObj(d.order) && { order: entries(d.order, (x) => (Array.isArray(x) ? strings(x) : undefined)) }),
+  }
+}
+
+export const loadDraft = (key: string): Draft => cleanDraft(read<unknown>(key, {}))
 export const saveDraft = (key: string, draft: Draft) => write(key, draft)
-export const loadTemplates = (game: string) => read<Template[]>(`report-templates:${game}`, [])
+export const loadTemplates = (game: string): Template[] => {
+  const list = read<unknown>(`report-templates:${game}`, [])
+  if (!Array.isArray(list)) return []
+  return list.flatMap((t) => {
+    if (!isObj(t) || typeof t.name !== 'string' || !isObj(t.layout)) return []
+    const { text: _, ...layout } = cleanDraft(t.layout)
+    return [{ name: t.name, layout }]
+  })
+}
 export const saveTemplates = (game: string, list: Template[]) => write(`report-templates:${game}`, list)
 
 /** Stored order first (dropping what no longer exists), then new sections in their default order. */

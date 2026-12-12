@@ -39,9 +39,8 @@ export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }
       <div className="mt-2 text-label text-faint">
         {delta !== undefined ? (
           <>
-            <span className={delta >= 0 ? 'text-brand-2' : 'text-side-2'}>
-              {delta >= 0 ? '▲' : '▼'} {Math.abs(delta)} pts
-            </span>{' '}
+            {/* sign and arrow carry the direction in one ink in both apps; zero has no arrow */}
+            <span className="font-medium text-foreground">{delta === 0 ? 'Even' : `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)} pts`}</span>{' '}
             vs {against} {Math.round(lg!)}%
           </>
         ) : rate.thin && !empty ? (
@@ -116,12 +115,13 @@ export type BarItem = { key: string; label: ReactNode; rate: Rate; league?: numb
 /** Horizontal bars of shares; a tick marks the league on the same bar; thin bars are hatched, hidden ones are not drawn. */
 export function BarRows({ items, tone = 'chart-1' }: { items: BarItem[]; tone?: 'chart-1' | 'chart-2' | 'chart-3' | 'side-1' | 'side-2' }) {
   return (
-    <ul className="space-y-2.5">
+    // one grid for every row, so the bars line up whatever the width of each row's numbers
+    <ul className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-x-3 gap-y-2.5 max-sm:grid-cols-[minmax(0,6.5rem)_1fr_auto]">
       {items.map((it) => {
         const empty = it.rate.hidden || it.rate.n === 0
         const w = empty ? 0 : (100 * it.rate.x) / it.rate.n
         return (
-          <li key={it.key} className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-3 max-sm:grid-cols-[minmax(0,6.5rem)_1fr_auto]">
+          <li key={it.key} className="col-span-3 grid grid-cols-subgrid items-center">
             <span className="flex min-w-0 items-center gap-2 leading-tight">{it.label}</span>
             <span
               className="relative block h-2 rounded-[2px] bg-track"
@@ -138,7 +138,7 @@ export function BarRows({ items, tone = 'chart-1' }: { items: BarItem[]; tone?: 
         )
       })}
       {items.some((i) => i.league !== undefined) && (
-        <li className="flex items-center gap-2 text-caption text-faint">
+        <li className="col-span-3 flex items-center gap-2 text-caption text-faint">
           <span className="h-3 w-0.5 bg-foreground" /> League
         </li>
       )}
@@ -147,7 +147,7 @@ export function BarRows({ items, tone = 'chart-1' }: { items: BarItem[]; tone?: 
 }
 
 /** Rows of a table body: the first `limit` and a toggle for the rest. */
-export function Limited<T>({ items, limit = 10, cols, children }: { items: T[]; limit?: number; cols: number; children: (item: T) => ReactNode }) {
+export function Limited<T>({ items, limit = 10, cols, children }: { items: T[]; limit?: number; cols: number; children: (item: T, i: number) => ReactNode }) {
   const [all, setAll] = useState(false)
   return (
     <>
@@ -175,7 +175,7 @@ export function HeatCell({ rate }: { rate: Rate }) {
   if (rate.hidden || rate.n === 0)
     return (
       <td className="p-0.5">
-        <div className="grid h-10 place-items-center rounded-sm text-label text-faint" title={rate.hidden ? 'hidden: too few games to publish' : 'none in this window'}>
+        <div className="grid h-10 place-items-center rounded-sm text-label text-faint" title={rate.hidden ? `too few ${rate.unit} to show` : 'none in this window'}>
           —
         </div>
       </td>

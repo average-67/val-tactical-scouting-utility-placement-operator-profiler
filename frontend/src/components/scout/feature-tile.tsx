@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { useGap } from './start-blocks'
+import { useGap, useStartSearch } from './start-blocks'
 
 /** The start page's key tools: one column on phones, a row as tall as its tallest tile. `three` puts three side by side from 1280; a last tile alone in its row spans it. */
 export function Showcase({ children, three }: { children: ReactNode; three?: boolean }) {
@@ -28,6 +28,7 @@ export function TileGrid({ children }: { children: ReactNode }) {
  */
 export function FeatureTile({ to, name, line, lead, empty, children }: { to: ComponentProps<typeof Link>['to']; name: string; line: string; lead?: boolean; empty?: boolean; children: ReactNode }) {
   const search = useSearch({ from: '__root__' }) as { window?: string }
+  const start = useStartSearch()
   const navigate = useNavigate()
   const wide = !search.window || search.window === 'all'
   useGap(
@@ -44,19 +45,23 @@ export function FeatureTile({ to, name, line, lead, empty, children }: { to: Com
   return (
     <Link
       to={to}
-      search={search as never}
+      search={start as never}
       className={cn('lift flex min-w-0 flex-col rounded-lg border bg-card p-5 shadow-1', lead ? 'border-brand/50' : 'border-border')}
     >
       <h3 className={lead ? 'text-kpi font-semibold' : 'text-section font-semibold'}>{name}</h3>
       <p className="mt-0.5 text-label text-faint">{line}</p>
-      <div className="mt-4 flex min-w-0 flex-col gap-3">{children}</div>
+      {/* a fixed preview height: the skeleton and the answer take the same room, so the grid does not jump */}
+      <div className="mt-4 flex min-h-20 min-w-0 flex-col gap-3">{children}</div>
     </Link>
   )
 }
 
 /** A tile's preview from one API answer: a skeleton while it loads, a plain line when there is none, else the preview. */
 export function Peek<T>({ pending, data, children }: { pending: boolean; data: T | undefined; children: (d: T) => ReactNode }) {
-  if (pending) return <div aria-label="Loading" className="h-16 animate-pulse rounded-md bg-accent-tint" />
-  if (data === undefined) return <p className="text-label text-muted-foreground">Nothing to show for this window.</p>
+  if (pending)
+    return (
+      <div role="status" aria-label="Loading" className="h-20 animate-pulse rounded-md bg-accent-tint" />
+    )
+  if (data === undefined) return <p className="text-label text-muted-foreground">Too few games to show in this window.</p>
   return <>{children(data)}</>
 }

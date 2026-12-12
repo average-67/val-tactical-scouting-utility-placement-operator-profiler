@@ -7,12 +7,20 @@ import { RateText } from './rate'
 
 type To = ComponentProps<typeof Link>['to']
 
+/** Start reads all games when the URL names no window; its links carry that window, so the page they open counts the same x/n. */
+export function useStartSearch() {
+  const search = useSearch({ from: '__root__' }) as { window?: string }
+  return { ...search, window: search.window ?? 'all' }
+}
+
+const COLS = ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3']
+
 /** One tested finding about the scouted team: a sentence, its sample, a small visual and how often this kind of finding held across the league. */
 export type Sure = { key: string; visual: ReactNode; sentence: ReactNode; rate: Rate; held?: ReactNode; to: To; more: string }
 
 /** "What we're sure of": up to three cards, never padded; none at all when nothing qualifies. */
 export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean }) {
-  const search = useSearch({ from: '__root__' })
+  const search = useStartSearch()
   if (pending)
     return (
       <div role="status" aria-label="Loading" className="mt-6 h-36 animate-pulse rounded-lg bg-accent-tint">
@@ -24,7 +32,8 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
     <section aria-labelledby="sure-h" className="mt-6">
       <h2 id="sure-h" className="text-section font-semibold">What we're sure of</h2>
       <p className="mt-0.5 text-label text-faint">Only findings of a kind that held up in later games, across every team</p>
-      <ul className="mt-3 grid gap-4 md:grid-cols-3">
+      {/* as many columns as cards: two cards never leave an empty third */}
+      <ul className={`mt-3 grid gap-4 ${COLS[Math.min(cards.length, 3)]}`}>
         {cards.slice(0, 3).map((c) => (
           <li key={c.key} data-attn="sure-card" className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-1">
             <div className="flex items-start gap-3">
@@ -48,7 +57,7 @@ export type HeldItem = { key: string; label: string; ours: ReactNode; league?: R
 
 /** "How often these held": the tested wins in one strip, with the way to the Accuracy page. */
 export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) {
-  const search = useSearch({ from: '__root__' })
+  const search = useStartSearch()
   if (items.length === 0) return null
   return (
     <section aria-labelledby="held-h" className="mt-8 border-t border-border pt-5">
@@ -108,7 +117,7 @@ export function GapList({ children }: { children: ReactNode }) {
       {list.length > 0 && (
         <details data-attn="not-enough" className="mt-8 rounded-lg border border-border bg-card p-4">
           <summary className="cursor-pointer text-section font-semibold">Not enough data yet ({list.length})</summary>
-          <p className="mt-1 text-label text-faint">We found nothing we would stand behind here in this window.</p>
+          <p className="mt-1 text-label text-faint">Each needs more games in this window; the button beside it widens the window where that helps.</p>
           <ul className="mt-3 divide-y divide-border">
             {list.map(([key, g]) => (
               <li key={key} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
