@@ -3,7 +3,10 @@ import { create } from 'zustand'
 /** Same file in both apps: what a coach changed in the match report, kept in this browser. Nothing here touches the data. */
 
 export type Group = 'cover' | 'later'
-export type OwnBlock = { kind: 'note' | 'list' | 'map'; title: string; text: string; items: string[]; map: string }
+/** A row of a planning board: champions or agents (`entity`), or maps, up to `max`. */
+export type BoardRow = { id: string; label: string; kind: 'entity' | 'map'; max: number; items: string[] }
+/** A coach's own block: a note, a list, a map, a checklist (`items` with `checked`) or a planning board (`rows`). */
+export type OwnBlock = { kind: 'note' | 'list' | 'map' | 'check' | 'board'; title: string; text: string; items: string[]; map: string; checked?: string[]; rows?: BoardRow[] }
 /** The shape of a report: saved in templates. */
 export type Layout = { cover: string[]; later: string[]; hidden: string[]; off: Record<string, string[]>; own: Record<string, OwnBlock> }
 /** A layout plus the edited sentences, which belong to one report only. */
@@ -28,6 +31,16 @@ const write = (key: string, value: unknown) => {
     // storage full or blocked: the edits stay in memory for this visit
   }
 }
+
+export type SheetTheme = 'light' | 'dark'
+/** The paper's colours on screen and in print: a preference of this browser, not of one report. */
+export const useSheetTheme = create<{ theme: SheetTheme; set: (t: SheetTheme) => void }>((set) => ({
+  theme: read<SheetTheme>('report-sheet-theme', 'light') === 'dark' ? 'dark' : 'light',
+  set: (theme) => {
+    write('report-sheet-theme', theme)
+    set({ theme })
+  },
+}))
 
 export const draftKey = (game: string, team: string, opponent: string, window?: string) => `report-draft:${game}:${team}:${opponent}:${window ?? 'default'}`
 export const loadDraft = (key: string): Draft => ({ ...emptyDraft(), ...read<Partial<Draft>>(key, {}) })
@@ -63,3 +76,38 @@ export function insertAfter(list: string[], after: string | undefined, id: strin
   next.splice(i < 0 ? next.length : i + 1, 0, id)
   return next
 }
+
+/** Own blocks may cross from the cover's end to the later pages' start and back; elsewhere this is `moveBy`. */
+export function moveAcross(lists: { cover: string[]; later: string[] }, id: string, by: number) {
+  const { cover, later } = lists
+  if (by > 0 && cover.at(-1) === id) return { cover: cover.slice(0, -1), later: [id, ...later] }
+  if (by < 0 && later[0] === id) return { cover: [...cover, id], later: later.slice(1) }
+  const g = cover.includes(id) ? 'cover' : 'later'
+  const next = moveBy(lists[g], id, by)
+  return next === lists[g] ? lists : { ...lists, [g]: next }
+}
+
+export type Place = { row: string; index: number }
+
+/** Move a token: within its row, or to a row of the same kind that is not full and does not hold it yet. */
+export function moveToken(rows: BoardRow[], from: Place, to: Place) {
+  const a = rows.find((r) => r.id === from.row)
+  const b = rows.find((r) => r.id === to.row)
+  const name = a?.items[from.index]
+  if (!a || !b || name === undefined || a.kind !== b.kind) return rows
+  if (a !== b && (b.items.includes(name) || b.items.length >= b.max)) return rows
+  const items = (r: BoardRow) => {
+    let next = r.id === a.id ? r.items.filter((_, i) => i !== from.index) : r.items
+    if (r.id === b.id) next = [...next.slice(0, to.index), name, ...next.slice(to.index)]
+    return next
+  }
+  return rows.map((r) => (r === a || r === b ? { ...r, items: items(r) } : r))
+}
+
+export function addToken(rows: BoardRow[], row: string, name: string) {
+  const r = rows.find((x) => x.id === row)
+  if (!r || r.items.includes(name) || r.items.length >= r.max) return rows
+  return rows.map((x) => (x === r ? { ...x, items: [...x.items, name] } : x))
+}
+
+export const removeToken = (rows: BoardRow[], row: string, index: number) => rows.map((r) => (r.id === row ? { ...r, items: r.items.filter((_, i) => i !== index) } : r))
