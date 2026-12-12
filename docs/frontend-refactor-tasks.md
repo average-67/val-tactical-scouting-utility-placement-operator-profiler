@@ -124,7 +124,7 @@ Rules for every task:
 - [x] 8.2 Numbers scene and Konami code: one task, built only when the floating "67" drawing is designed. Built on request before a design: a first look (pixel-font "67" marks drifting right, ink with one in five in brand), tuned by the constants at the top of `numbers.ts`.
   - [x] `backdrop/scenes/numbers.ts`: the "67" scene, drawn with the same reduced-motion rule (one still frame).
   - [x] `backdrop/store.ts`: zustand `useBackdrop` with `scene: 'contour' | 'numbers'` and `toggle()`; `Backdrop` calls `engine.setScene` on change. Not saved between visits.
-  - [x] `lib/konami.ts`: `konamiStep(progress, key)` (pure: up, up, down, down, left, right, left, right, B, A; `B` and `A` in any case; a wrong key resets to zero, or to one if it is `ArrowUp`; an extra `ArrowUp` after the first two keeps the progress at two) and `useKonami(onDone)` (one `keydown` listener on `window`, ignoring keys typed in `input`, `textarea`, `select` and `contenteditable`).
+  - [x] `lib/konami.ts`: `konamiStep(progress, key)` (pure: up, up, down, down, left, right, left, right, without B and A, by request; a wrong key resets to zero, or to one if it is `ArrowUp`; an extra `ArrowUp` after the first two keeps the progress at two) and `useKonami(onDone)` (one `keydown` listener on `window`, ignoring keys typed in `input`, `textarea`, `select` and `contenteditable`).
   - [x] `lib/konami.test.ts`: the full code completes; a wrong key resets; up, up, up, down, down, … still completes; the typing guard rejects inputs and editable text.
   - [x] e2e: the code switches to the numbers and back, with reduced motion on and off; typing the code into a search box does nothing.
 

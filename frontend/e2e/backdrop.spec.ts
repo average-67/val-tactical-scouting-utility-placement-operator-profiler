@@ -3,7 +3,7 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { open } from './helpers'
 
-const CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']
+const CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight']
 
 const enter = async (page: Page) => {
   for (const key of CODE) await page.keyboard.press(key)

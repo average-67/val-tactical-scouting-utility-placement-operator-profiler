@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { konamiStep, typingIn } from './konami'
 
-const CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']
+const CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight']
 const run = (keys: string[]) => keys.reduce(konamiStep, 0)
 
 describe('konamiStep', () => {
-  it('completes the full code, B and A in any case', () => {
-    expect(run(CODE)).toBe(10)
-    expect(run([...CODE.slice(0, 8), 'B', 'A'])).toBe(10)
+  it('completes the full code', () => {
+    expect(run(CODE)).toBe(8)
   })
 
   it('resets on a wrong key, to one when it is ArrowUp', () => {
@@ -17,7 +16,7 @@ describe('konamiStep', () => {
 
   it('keeps two after an extra ArrowUp, so up, up, up, down, down, … still completes', () => {
     expect(run(['ArrowUp', 'ArrowUp', 'ArrowUp'])).toBe(2)
-    expect(run(['ArrowUp', ...CODE])).toBe(10)
+    expect(run(['ArrowUp', ...CODE])).toBe(8)
   })
 })
 

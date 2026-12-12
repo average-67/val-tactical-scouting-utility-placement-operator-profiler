@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-const CODE = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a']
+const CODE = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright']
 
 export function konamiStep(progress: number, key: string) {
   const k = key.toLowerCase()
