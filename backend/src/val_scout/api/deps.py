@@ -165,7 +165,7 @@ EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
     ErrorCode.no_games_in_window: {"team": "team-slug", "window": "2025", "map": "lotus"},
     ErrorCode.below_privacy_floor: {"team": "team-slug", "window": "2025", "feature": "players"},
     ErrorCode.map_not_found: {"map": "ascent"},
-    ErrorCode.invalid_opponent: {"team": "team-slug"},
+    ErrorCode.invalid_opponent: {"team": "team-slug", "window": "last-10", "reason": "last_window"},
     ErrorCode.invalid_request: {"field": "map", "reason": "string_too_long"},
 }
 
