@@ -1,9 +1,11 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from 'lucide-react'
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useTeamAsk } from '@/lib/team-dialog'
 import { cn } from '@/lib/utils'
 import { Select } from './filter-panel'
 import { TeamTag } from './team-tag'
+import { useTeamList } from './use-teams'
 
 /** One team to choose: `tag` its short name, `sub` its sample (games or maps, record), `tags` plain text facts (league, latest event); `off` is the reason it cannot be chosen now (shown, never hidden). */
 export type TeamOption = { slug: string; name: string; tag: string; sub: string; group: string; tags?: string[]; off?: string }
@@ -131,38 +133,26 @@ export function TeamPicker({ open, title, hint, teams, current, onPick, onClose 
   )
 }
 
-/** What the dialog is asked: its words, the team marked as current, teams to leave out, a reason to grey a team, and what a pick does. */
-export type TeamAsk = { title: string; hint?: string; current?: string; exclude?: string; off?: (slug: string) => string | undefined; onPick: (slug: string) => void }
-const Teams = createContext<{ teams: TeamOption[]; ask: (a: TeamAsk) => void }>({ teams: [], ask: () => {} })
-
 /** The one team dialog of the app: every place that chooses a team calls `ask` and the same window opens. */
-export const useTeamDialog = () => useContext(Teams)
+export const useTeamDialog = () => ({ teams: useTeamList().options, ask: useTeamAsk((s) => s.ask) })
 
-export function TeamDialogProvider({ teams, children }: { teams: TeamOption[]; children: ReactNode }) {
-  const [asked, setAsked] = useState<TeamAsk>()
-  const [open, setOpen] = useState(false)
-  const ask = useCallback((a: TeamAsk) => {
-    setAsked(a)
-    setOpen(true)
-  }, [])
-  const value = useMemo(() => ({ teams, ask }), [teams, ask])
+export function TeamDialog() {
+  const teams = useTeamList().options
+  const { asked, open, close } = useTeamAsk()
   const shown = asked ? teams.filter((t) => t.slug !== asked.exclude).map((t) => ({ ...t, off: asked.off?.(t.slug) })) : []
   return (
-    <Teams.Provider value={value}>
-      {children}
-      <TeamPicker
-        open={open}
-        title={asked?.title ?? ''}
-        hint={asked?.hint}
-        teams={shown}
-        current={asked?.current}
-        onClose={() => setOpen(false)}
-        onPick={(slug) => {
-          setOpen(false)
-          asked?.onPick(slug)
-        }}
-      />
-    </Teams.Provider>
+    <TeamPicker
+      open={open}
+      title={asked?.title ?? ''}
+      hint={asked?.hint}
+      teams={shown}
+      current={asked?.current}
+      onClose={close}
+      onPick={(slug) => {
+        close()
+        asked?.onPick(slug)
+      }}
+    />
   )
 }
 

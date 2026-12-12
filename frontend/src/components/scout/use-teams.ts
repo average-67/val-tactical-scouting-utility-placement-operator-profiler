@@ -2,7 +2,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useFilterValues, useTeams } from '@/api/generated'
 import { ok } from '@/lib/api'
 import { teamTag } from '@/lib/team-tag'
-import { useTeamDialog } from './team-picker'
+import { useTeamAsk } from '@/lib/team-dialog'
 import type { TeamOption } from './team-picker'
 
 export function useTeamList() {
@@ -29,6 +29,6 @@ export function useTeamOption(slug?: string): TeamOption | undefined {
 export function useChooseTeam() {
   const { search } = useScouting()
   const navigate = useNavigate()
-  const { ask } = useTeamDialog()
+  const ask = useTeamAsk((s) => s.ask)
   return () => ask({ title: 'Who are you scouting?', hint: 'Every page then shows this team.', current: search.team, onPick: (team) => navigate({ to: '.', search: { ...search, team, window: undefined } }) })
 }

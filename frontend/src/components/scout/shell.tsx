@@ -10,7 +10,7 @@ import { ApiDownBanner } from './error-screens'
 import { Hint } from './hint'
 import { Intro } from './intro'
 import { LICENCE, riotNotice } from './report'
-import { TeamDialogProvider } from './team-picker'
+import { TeamDialog } from './team-picker'
 import { TeamTag } from './team-tag'
 import { ThemeToggle } from './theme-toggle'
 import { useChooseTeam, useScouting, useTeamList } from './use-teams'
@@ -107,7 +107,6 @@ function NavLinks({ row }: { row?: boolean }) {
 }
 
 export function AppShell() {
-  const teams = useTeamList().options
   const health = useHealth({ query: { staleTime: Infinity } })
   const cut = ok(health.data)
   const search = useSearch({ from: '__root__' })
@@ -116,7 +115,7 @@ export function AppShell() {
     if (chosen) saveTeam(search.team)
   }, [chosen, search.team])
   return (
-    <TeamDialogProvider teams={teams}>
+    <>
     <div className="flex min-h-svh">
       <Intro name={APP.name} logo={APP.logo} />
       <aside className="sticky top-0 hidden h-svh w-[252px] shrink-0 flex-col gap-[14px] overflow-y-auto border-r border-border bg-card px-4 py-5 lg:flex print:hidden">
@@ -159,6 +158,7 @@ export function AppShell() {
         </footer>
       </div>
     </div>
-    </TeamDialogProvider>
+    <TeamDialog />
+    </>
   )
 }
