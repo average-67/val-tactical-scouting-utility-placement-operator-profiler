@@ -18,7 +18,13 @@ export type FilterKey = 'map' | 'opponent' | 'against' | 'side' | 'player' | 'ag
  * The filter panel of a page. `map`, `opponent` and the window go to the API; `side`, `player`, `agent`, `ability` narrow the rows the page already has
  * (marked "this page"). `abilities` are the ability options of that page, with their counts; `required` keys have no "all" choice.
  */
-export function PageFilters({ keys, abilities, required = [], labels = {}, games, scope }: { keys: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; games?: number; scope?: ScopeOut }) {
+type FilterProps = { keys: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; games?: number; scope?: ScopeOut }
+
+export function PageFilters(props: FilterProps) {
+  return <FilterPanel {...useFilterFields(props)} total={props.games ?? props.scope?.maps} unit="maps" />
+}
+
+function useFilterFields({ keys, abilities, required = [], labels = {}, scope }: FilterProps) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const maps = useMaps()
@@ -138,21 +144,17 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
   const fields = keys.map((k) => out[k])
   // the window's own size; `scope.maps` counts the cut inside it (against an opponent, on a map)
   const winCount = (f?.windows ?? []).find((w) => w.value === used || (w as { also?: string[] }).also?.includes(used))?.games
-  return (
-    <FilterPanel
-      windows={windows}
-      patches={patches}
-      hidden={hidden}
-      labelOf={(v) => windowLabel(v)}
-      lastOff={(search.opponent && keys.includes('opponent')) || (search.against && keys.includes('against')) ? 'Not with an opponent: clear the opponent first' : undefined}
-      window={current}
-      answer={scope && winCount !== undefined ? { value: scope.window, games: winCount } : f && winCount !== undefined ? { value: used, games: winCount } : undefined}
-      defaultWindow={defaultWindow}
-      onWindow={(w) => set({ window: w === defaultWindow ? undefined : w })}
-      fields={fields}
-      total={games ?? scope?.maps}
-      unit="maps"
-      onClear={() => navigate({ to: '.', search: { team: search.team } })}
-    />
-  )
+  return {
+    windows,
+    patches,
+    hidden,
+    labelOf: (v: string) => windowLabel(v),
+    lastOff: (search.opponent && keys.includes('opponent')) || (search.against && keys.includes('against')) ? 'Not with an opponent: clear the opponent first' : undefined,
+    window: current,
+    answer: scope && winCount !== undefined ? { value: scope.window, games: winCount } : f && winCount !== undefined ? { value: used, games: winCount } : undefined,
+    defaultWindow,
+    onWindow: (w: string) => set({ window: w === defaultWindow ? undefined : w }),
+    fields,
+    onClear: () => navigate({ to: '.', search: { team: search.team } }),
+  }
 }
