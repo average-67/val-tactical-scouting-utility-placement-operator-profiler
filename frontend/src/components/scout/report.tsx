@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTeams } from '@/api/generated'
+import { useSheetTheme } from '@/lib/report-store'
+import { cn } from '@/lib/utils'
 import { windowLabel } from '@/lib/window'
 import { Ed, EditToggle, Kept, useKept } from './report-editor'
 
@@ -30,11 +32,27 @@ export function ReportActions({ pdf }: { pdf: string }) {
       <button type="button" onClick={() => globalThis.print()} className="rounded-md bg-primary px-3 py-1 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring">
         Print / Save as PDF
       </button>
+      <SheetThemePicker />
       <EditToggle />
       <a href={pdf} target="_blank" rel="noreferrer" className="rounded-md border border-input px-3 py-1 text-label text-foreground row-live focus-visible:outline-2 focus-visible:outline-ring">
         Download server PDF
       </a>
       <span className="text-label text-faint">The server PDF is the unedited data version; Print keeps your edits.</span>
+    </div>
+  )
+}
+
+/** Light or dark paper, on screen and in print; dark prints its background too. */
+function SheetThemePicker() {
+  const theme = useSheetTheme((s) => s.theme)
+  const set = useSheetTheme((s) => s.set)
+  return (
+    <div role="group" aria-label="Sheet colours" className="inline-flex rounded-md border border-input p-0.5">
+      {(['light', 'dark'] as const).map((t) => (
+        <button key={t} type="button" aria-pressed={theme === t} onClick={() => set(t)} className={cn('rounded-[4px] px-2.5 py-0.5 text-label focus-visible:outline-2 focus-visible:outline-ring', theme === t ? 'bg-secondary font-medium text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+          {t === 'light' ? 'Light sheet' : 'Dark sheet'}
+        </button>
+      ))}
     </div>
   )
 }
@@ -45,17 +63,29 @@ export const riotNotice = (app: string) =>
 export const LICENCE = 'Match data by GRID (© GRID eSports GmbH, Riot Games; © 2026 Cloud9 Esports), licensed for this hackathon only; aggregated results only.'
 
 /** Running header and footer of every printed page as @page margin boxes: the only place a repeating, dynamic text fits on paper. */
-const pageBoxes = (meta: Meta, credit: string, app: string) => `@media print { @page {
+/** The page colour of a dark sheet: each game's ink, the same as .paper[data-sheet="dark"] in report-editor.css. */
+const DARK_PAGE: Record<string, string> = { lol: '#0a1428', val: '#0f1923' }
+
+/** Margin boxes take one rule each: a comma list of margin boxes is not valid CSS and is dropped. */
+const boxStyle = (box: string, dark: boolean) =>
+  `color: ${dark ? '#a7b0bc' : '#586372'}; border-${box.startsWith('top') ? 'bottom' : 'top'}: 1px solid ${dark ? '#3c4a60' : '#d8dee5'};` +
+  (box.startsWith('top') ? ' font: 500 7.5pt "Inter Variable", sans-serif; vertical-align: bottom; padding-bottom: 3mm;' : '')
+
+/** On a dark sheet the whole page, margins included, takes the ink and the margin text turns light. */
+const pageBoxes = (meta: Meta, credit: string, app: string, dark: boolean) => `@media print { @page {
+${dark ? `  background: ${DARK_PAGE[document.documentElement.dataset.game ?? ''] ?? '#0e1624'};\n` : ''}
   @top-left { content: ${JSON.stringify(`${meta.team} vs ${meta.opponent}`)}; }
   @top-right { content: ${JSON.stringify(`${meta.window} · generated ${meta.date}`)}; }
   @bottom-left { content: ${JSON.stringify(`${riotNotice(app)} ${credit} ${LICENCE}`)}; }
-} }`
+${['top-left', 'top-right', 'bottom-left', 'bottom-right'].map((box) => `  @${box} { ${boxStyle(box, dark)} }`).join('\n')}
+}${dark ? ' html, body { background: transparent !important; }' : ''} }`
 
-/** The sheet: light on screen and on paper; the running header and footer repeat on every printed page. */
+/** The sheet, light or dark as the coach picked, the same on screen and on paper; the running header and footer repeat on every printed page. */
 export function Paper({ meta, credit, app, children }: { meta: Meta; credit: string; app: string; children: ReactNode }) {
+  const theme = useSheetTheme((s) => s.theme)
   return (
-    <article className="paper" aria-label="Match report">
-      <style>{pageBoxes(meta, credit, app)}</style>
+    <article className="paper" data-sheet={theme} aria-label="Match report">
+      <style>{pageBoxes(meta, credit, app, theme === 'dark')}</style>
       {children}
       <div className="rp-foot">
         <p>{riotNotice(app)}</p>

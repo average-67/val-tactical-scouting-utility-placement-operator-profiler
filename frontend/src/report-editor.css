@@ -53,8 +53,60 @@
 .ed-ents { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 8px; }
 .ed-ents li { display: flex; align-items: center; gap: 6px; }
 
+/* checklist: drawn boxes, so they print the same on both sheets */
+.ed-check { margin-top: 6px; }
+.ed-check li { display: flex; align-items: center; gap: 10px; min-height: 30px; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 20px; }
+.ed-check li > span:not(.ed-text), .ed-check .ed-text { flex: 1; min-width: 0; }
+.ed-check input { appearance: none; display: grid; flex: none; place-content: center; width: 14px; height: 14px; margin: 0; border: 1.5px solid var(--line-strong); border-radius: 3px; background: transparent; cursor: pointer; }
+.ed-check input:checked { border-color: var(--foreground); background: var(--foreground); }
+.ed-check input:checked::after { content: ''; width: 7px; height: 4px; margin-top: -2px; border-left: 2px solid var(--background); border-bottom: 2px solid var(--background); transform: rotate(-45deg); }
+.ed-check input:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* planning board: one row per bans, picks, maps or comp; empty slots stay as dashed boxes to fill by hand */
+.ed-board { margin-top: 4px; }
+.ed-brow { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: center; gap: 6px 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.ed-blabel { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--muted-foreground); }
+.ed-rowbtns { display: inline-flex; margin-left: auto; }
+.ed-tokens { display: flex; flex-wrap: wrap; gap: 6px; }
+.ed-token, .ed-slot { display: inline-flex; align-items: center; gap: 6px; width: 104px; height: 32px; padding: 3px 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--raised); font-size: 12px; line-height: 16px; }
+.ed-token-map { width: 96px; }
+.ed-token > :first-child { flex: none; }
+.ed-tname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-slot { border-style: dashed; border-color: var(--line-strong); background: transparent; }
+.ed-token[draggable="true"] { cursor: grab; }
+.ed-token:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.ed-dragging { opacity: .45; }
+.ed-tx { width: 18px; min-height: 18px; }
+.ed-add { grid-column: 2; }
+.ed-add .ed-field { width: 180px; max-width: 100%; }
+@media (max-width: 700px) {
+  .ed-brow { grid-template-columns: minmax(0, 1fr); }
+  .ed-add { grid-column: 1; }
+  .ed-token, .ed-slot { width: calc((100% - 12px) / 3); }
+}
+
+/* Dark sheet: the app's own dark palette of each game on the paper; light stays as index.css draws it. */
+[data-game="lol"] .paper[data-sheet="dark"] {
+  --background: #0a1428; --card: #111c2e; --popover: #111c2e; --foreground: #f0e6d2; --card-foreground: #f0e6d2;
+  --muted-foreground: #cdbe91; --faint: #a09b8c; --border: #2c3548; --line-strong: #3c4a60; --track: #1e2d40;
+  --secondary: #1a2636; --raised: #111c2e; --accent: #0a323c; --accent-tint: rgb(10 200 185 / .12); --input: #5b6a80;
+  --primary: #c8aa6e; --primary-foreground: #010a13; --brand: #c8aa6e; --brand-2: #0ac8b9;
+  --chart-1: #0ac8b9; --chart-2: #c8aa6e; --chart-3: #5b6a80; --side-1: #0ac8b9; --side-2: #e84057;
+}
+[data-game="val"] .paper[data-sheet="dark"] {
+  --background: #0f1923; --card: #1b2733; --popover: #1b2733; --foreground: #ece8e1; --card-foreground: #ece8e1;
+  --muted-foreground: #c9c4bc; --faint: #9ea9b6; --border: #2e3d4d; --line-strong: #445466; --track: #2a3644;
+  --secondary: #243341; --raised: #1b2733; --accent: #2c1f29; --accent-tint: rgb(255 70 85 / .12); --input: #607186;
+  --primary: #ff4655; --primary-foreground: #0f1923; --brand: #ff4655; --brand-2: #ece8e1;
+  --chart-1: #ff4655; --chart-2: #3ad6b8; --chart-3: #7a8a9e; --side-1: #ff4655; --side-2: #3ad6b8;
+}
+.paper[data-sheet="dark"] { color-scheme: dark; }
+
 @media print {
   .ed-off, .ed-pick, .ed-reset, .ed-panel { display: none !important; }
+  .ed-board { break-inside: avoid; }
+  .ed-brow { grid-template-columns: 26mm minmax(0, 1fr); }
+  .ed-token, .ed-slot { width: 27mm; height: 8mm; }
   main .page-in > .ed-layout.ed-layout { display: block !important; }
   .ed-icon { display: none; }
 }
