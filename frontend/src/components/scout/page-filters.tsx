@@ -3,8 +3,9 @@ import { useFilterValues, useMaps, useOverview, useTeams } from '@/api/generated
 import { csv, mapTitle } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { windowLabel } from '@/lib/window'
-import { AbilityIcon } from './dash'
+import { AbilityIcon, WeaponImage } from './dash'
 import { AgentIcon } from './agent-icon'
+import { MIN_HELD, useWeaponRounds, WEAPONS } from './pickers'
 import { type Choice, type Field, FilterPanel, type WindowChoice } from './filter-panel'
 
 export type FilterKey = 'map' | 'opponent' | 'against' | 'side' | 'player' | 'agent' | 'ability' | 'weapon'
@@ -28,6 +29,7 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
   const inWindow = useFilterValues(search.team, { window: search.window }, { query: { enabled: keys.includes('against') } })
   const listed = inWindow.data?.status === 200 ? inWindow.data.data.opponents : undefined
   const sliced = listed ? new Set(listed) : undefined
+  const rounds = useWeaponRounds(search.team, { window: search.window, map: search.map, opponent: search.against }, keys.includes('weapon'))
   const values = onMap.data?.status === 200 ? onMap.data.data.values : []
   const played = new Map(overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.n]) : [])
   const mapList = maps.data?.status === 200 ? maps.data.data : []
@@ -86,9 +88,15 @@ export function PageFilters({ keys, abilities, required = [], labels = {}, games
       label: 'Weapon',
       any: 'Operator',
       segmented: true,
-      values: search.weapon ? [search.weapon] : [],
-      choices: [{ value: 'outlaw', label: 'Outlaw' }, { value: 'marshal', label: 'Marshal' }, { value: 'odin', label: 'Odin' }],
-      onChange: (v) => set({ weapon: v[0] }),
+      required: true,
+      values: [search.weapon ?? 'operator'],
+      choices: WEAPONS.map((w) => ({
+        value: w,
+        label: title(w),
+        icon: <span aria-hidden className="inline-flex"><WeaponImage weapon={w} width={52} /></span>,
+        off: rounds[w] && rounds[w].held < MIN_HELD ? `Too few ${title(w)} rounds for ${teams.data?.status === 200 ? (teams.data.data.find((t) => t.slug === search.team)?.name ?? search.team) : search.team} in this window` : undefined,
+      })),
+      onChange: (v) => set({ weapon: v[0] === 'operator' ? undefined : v[0] }),
     },
     side: { key: 'side', label: 'Side', any: 'Both', segmented: true, page: true, values: search.side ? [search.side] : [], choices: [{ value: 'attacker', label: 'Attack' }, { value: 'defender', label: 'Defence' }], onChange: (v) => set({ side: v[0] }) },
     player: multi('player', 'Player', 'All players'),

@@ -8,8 +8,9 @@ import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
+import { MIN_HELD, useWeaponRounds, WEAPONS } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { PageHead, Status } from '@/components/scout/shell'
+import { PageHead, Status, useTeamOption } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
 import { apart } from '@/lib/habits'
@@ -31,8 +32,37 @@ function Operator() {
     <>
       <PageHead filters={['weapon', 'against', 'map', 'side']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
-      {o && <Body o={o} team={team} window={window} map={map} side={side} weapon={weapon} opponent={opponent} />}
+      {o && o.hold.attacker.x + o.hold.defender.x < MIN_HELD && <NoWeapon o={o} team={team} window={window} map={map} weapon={weapon} opponent={opponent} />}
+      {o && o.hold.attacker.x + o.hold.defender.x >= MIN_HELD && <Body o={o} team={team} window={window} map={map} side={side} weapon={weapon} opponent={opponent} />}
     </>
+  )
+}
+
+/** One clear empty state for a weapon the team hardly held: what is missing and a way back to the weapon they hold most. */
+function NoWeapon({ o, team, window, map, weapon, opponent }: { o: OperatorOut; team: string; window?: string; map?: string; weapon: Weapon; opponent?: string }) {
+  const navigate = useNavigate()
+  const rounds = useWeaponRounds(team, { window, map, opponent })
+  const name = useTeamOption(team)?.name ?? team
+  const gun = title(weapon)
+  const best = WEAPONS.filter((w) => w !== weapon).sort((a, b) => (rounds[b]?.held ?? 0) - (rounds[a]?.held ?? 0))[0]
+  const bestRounds = rounds[best]
+  return (
+    <section aria-label={`No ${gun} data`} className="mt-10 max-w-xl rounded-lg border border-border bg-card p-5 shadow-1">
+      <WeaponImage weapon={weapon} width={120} />
+      <h2 className="mt-3 text-section font-semibold">Too few {gun} rounds for {name}</h2>
+      <p className="mt-1 text-muted-foreground">
+        They held the {gun} in {o.hold.attacker.x + o.hold.defender.x}/{o.hold.attacker.n + o.hold.defender.n} rounds in this window{map ? ` on ${mapTitle(map)}` : ''}; the page needs at least {MIN_HELD} to say anything about who holds it and where.
+      </p>
+      {bestRounds && bestRounds.held >= MIN_HELD && (
+        <button
+          type="button"
+          onClick={() => navigate({ to: '.', search: (s) => ({ ...s, weapon: best === 'operator' ? undefined : best }) })}
+          className="mt-4 rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          Show the {title(best)}: held in {bestRounds.held}/{bestRounds.of} rounds
+        </button>
+      )}
+    </section>
   )
 }
 
