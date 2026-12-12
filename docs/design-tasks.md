@@ -55,6 +55,7 @@ Source: Junie's approved plan `.junie/plans/design-tasks-scout-v4.md`. Junie did
 - Done when: at 375, 768 and 1440 px headings are mono and body text is Inter 14 px; no added comments.
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
 - Changed from the plan: the heading font and tracking reach `h1`, `h2` and `h3` through one base rule, since no component used `font-heading`. Utilities on a heading (weight, tracking) still win; tasks 5 and 6 set those. The stale type scale note in `index.css` is removed.
+- After review: the Match report sheet (`.paper`) keeps Inter headings with normal tracking. Its headings are sentences, and the sheet is its own printed document.
 
 ## [x] 3. Sidebar and phone header
 

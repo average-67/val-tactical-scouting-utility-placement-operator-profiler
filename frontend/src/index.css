@@ -261,6 +261,7 @@
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground font-sans text-body antialiased; font-variant-numeric: tabular-nums; }
   h1, h2, h3 { font-family: var(--font-heading); letter-spacing: var(--tracking-heading); }
+  .paper :is(h1, h2, h3) { font-family: var(--font-sans); letter-spacing: normal; }
   .xn { font-size: var(--text-label); color: var(--muted-foreground); }  /* the x/n sample, always right after its value */
 }
 
