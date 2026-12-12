@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react'
 
-const CELL = 4
-const GAP = 0.6
+const CELL = 2
+const GAP = 0.55
 const INK = 0.12
 const FPS = 120
 const DRIFT = 0.0006
 const RISE = { area: 350000, size: [120, 260], height: [3, 5], life: [5000, 9000] }
-const LIT = { reach: 160, wobble: [0.07, 0.04], line: 0.45, fill: 0.16, back: 0.007, fade: 600, step: 12 }
+const LIT = { reach: 160, wobble: [0.07, 0.04], line: 0.45, fill: 0.16, back: 0.007, fade: 600, step: 12, round: 4 }
 
 type Rise = { x0: number; y0: number; kw: number; kh: number; k: Float32Array; born: number; life: number; height: number }
 
@@ -124,7 +124,7 @@ export function PixelMap() {
           if (d >= r) continue
           const a = Math.atan2(dy, dx)
           const edge = LIT.reach * (1 + LIT.wobble[0] * Math.sin(3 * a + phase) + LIT.wobble[1] * Math.sin(5 * a - phase * 1.3))
-          const v = 1 - d / edge
+          const v = 1 - (d / edge) ** LIT.round
           const i = y * w + x
           if (v > heat[i]) heat[i] = v
         }

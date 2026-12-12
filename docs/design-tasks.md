@@ -79,6 +79,7 @@ Source: Junie's approved plan `.junie/plans/design-tasks-scout-v4.md`. Junie did
 - After review, at the user's request: the drift is about 2.7 times faster (`DRIFT` 0.0006). The circle is rounder (wobble 0.07 and 0.04). Front bands take a flat `--brand` fill at 0.16 instead of the checkerboard. Back bands near the cursor take a flat `--foreground` fill at 0.005, the faintest canvas alpha step (1 of 255).
 - After review, at the user's request: the field no longer travels toward one corner. Its three parts change weight in place over time. Bumps and dips (one per 350,000 px², 120–260 px wide, 7–13 s life) rise at random spots, which draws a ring with a hole inside, then sink and come back somewhere else.
 - After review, at the user's request: the contour lines are 1 px strokes traced by marching squares on the 4 px grid, at `--foreground` 0.12. They replace the pixel cells. Hover fills are drawn per device pixel with smooth edges. Rings come more often and rise higher (5–9 s life, height 3–5), and the field changes shape a little faster.
+- After review, at the user's request: the hover falloff is 1 − (d / edge)⁴ instead of linear, so each stamp keeps most of its size until it is nearly gone. The trail ends in a round cap instead of a point.
 
 ## [x] 5. Page header with map art and pixel horizon
 
