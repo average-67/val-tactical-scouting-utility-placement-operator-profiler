@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import type { Rate } from '@/api/generated'
 import { useTeams } from '@/api/generated'
 import { useSheetTheme } from '@/lib/report-store'
 import { cn } from '@/lib/utils'
 import { windowLabel } from '@/lib/window'
-import { Ed, EditToggle, Kept, useKept } from './report-editor'
+import { RateText } from './rate'
+import { Ed, EditToggle, Kept } from './report-editor'
 import { TeamTag } from './team-tag'
 
 /** Same file in both apps: the match report's paper, cover, plan and topic pieces. Game parts live in the route. */
@@ -26,8 +28,8 @@ export function useReportMeta(team: string, opponent: string | undefined, window
 
 export type Meta = ReturnType<typeof useReportMeta>
 
-/** Screen-only controls: print or save as PDF (the main route), the server PDF as the second choice. */
-export function ReportActions({ pdf }: { pdf: string }) {
+/** Screen-only controls: print or save as PDF from the browser; the page printed is the page on screen. */
+export function ReportActions() {
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
       <button type="button" onClick={() => globalThis.print()} className="rounded-md bg-primary px-3 py-1 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring">
@@ -35,10 +37,6 @@ export function ReportActions({ pdf }: { pdf: string }) {
       </button>
       <SheetThemePicker />
       <EditToggle />
-      <a href={pdf} target="_blank" rel="noreferrer" className="rounded-md border border-input px-3 py-1 text-label text-foreground row-live focus-visible:outline-2 focus-visible:outline-ring">
-        Download server PDF
-      </a>
-      <span className="text-label text-faint">The server PDF is the unedited data version; Print keeps your edits.</span>
     </div>
   )
 }
@@ -74,7 +72,7 @@ const boxStyle = (box: string, dark: boolean) =>
 
 /** On a dark sheet the whole page, margins included, takes the ink and the margin text turns light. */
 const pageBoxes = (meta: Meta, credit: string, app: string, dark: boolean) => `@media print { @page {
-${dark ? `  background: ${DARK_PAGE[document.documentElement.dataset.game ?? ''] ?? '#0e1624'};\n` : ''}
+${dark ? `  background: ${DARK_PAGE[document.documentElement.dataset.game ?? ''] ?? '#0e1624'};` : '  background-color: #fff;'}
   @top-left { content: ${JSON.stringify(`${meta.team} vs ${meta.opponent}`)}; }
   @top-right { content: ${JSON.stringify(`${meta.window} · generated ${meta.date}`)}; }
   @bottom-left { content: ${JSON.stringify(`${riotNotice(app)} ${credit} ${LICENCE}`)}; }
@@ -98,7 +96,7 @@ export function Paper({ meta, credit, app, children }: { meta: Meta; credit: str
 
 export type Fact = { label: string; value: ReactNode }
 
-/** Page 1: who, for whom, over what; the hero sits at the right, dimmed. */
+/** Page 1: who against whom, over what window; the hero sits at the right, dimmed. */
 export function Cover({ kicker, team, forTeam, tag, forTag, facts, hero, children }: { kicker: string; team: string; forTeam: string; tag?: string; forTag?: string; facts: Fact[]; hero?: ReactNode; children: ReactNode }) {
   return (
     <section className="rp-cover">
@@ -109,13 +107,16 @@ export function Cover({ kicker, team, forTeam, tag, forTag, facts, hero, childre
           </div>
         )}
         <Ed k="kicker" text={kicker} as="p" className="rp-kicker" />
-        <div className="relative mt-1.5 flex items-center gap-3">
-          {tag && <TeamTag tag={tag} current />}
-          <Ed k="title" text={team} as="h1" className="rp-title mt-0!" />
+        <div className="rp-who">
+          <div>
+            {tag && <TeamTag tag={tag} current />}
+            <Ed k="title" text={team} as="h1" className="rp-title" />
+          </div>
+          <div>
+            <span className="rp-vs">vs</span>
+            {forTag ? <TeamTag tag={forTag} name={forTeam} className="rp-foe" /> : <strong className="rp-foe">{forTeam}</strong>}
+          </div>
         </div>
-        <p className="rp-for">
-          Scouted for {forTag ? <TeamTag tag={forTag} name={forTeam} className="font-semibold text-foreground" /> : <strong>{forTeam}</strong>}
-        </p>
         <dl className="rp-facts">
           {facts.map((f) => (
             <div key={f.label}>
@@ -130,65 +131,72 @@ export function Cover({ kicker, team, forTeam, tag, forTag, facts, hero, childre
   )
 }
 
-/** `rest` is the sentence around the evidence; `evidence` holds the x/n figures, which stay data. */
-export type Tendency = { icon?: ReactNode; lead: string; rest: string; evidence: ReactNode }
+/** One glance: a large icon, a short label, the name and one value with its x/n. */
+export function Tile({ k, icon, label, name, sub, rate }: { k: string; icon: ReactNode; label?: string; name: string; sub?: ReactNode; rate?: Rate }) {
+  return (
+    <Kept corner k={k} className="rp-tile">
+      {label && <span className="rp-lab">{label}</span>}
+      <span className="rp-ico">{icon}</span>
+      <strong className="rp-name">{name}</strong>
+      {sub && <span className="rp-note">{sub}</span>}
+      {rate && (
+        <span className="rp-val">
+          <RateText rate={rate} compact={rate.hidden || rate.n === 0} />
+        </span>
+      )}
+    </Kept>
+  )
+}
 
-/** The 3 to 5 habits, each a sentence with its sample. */
+/** A grid of tiles, at most `cols` across; routes put `Tile`s inside. */
+export function Tiles({ cols = 5, children }: { cols?: number; children: ReactNode }) {
+  return (
+    <ul className="rp-grid" style={{ '--cols': cols } as CSSProperties}>
+      {children}
+    </ul>
+  )
+}
+
+/** The 3 to 5 calls of the report, each a tile. */
+export type Tendency = { icon: ReactNode; label: string; name: string; sub?: ReactNode; rate: Rate }
+
 export function Tendencies({ items }: { items: Tendency[] }) {
-  const { off } = useKept()
   const shown = items.slice(0, 5)
-  const live = shown.filter((t) => !off(t.lead))
   return (
     <div className="rp-block">
-      <Ed k="title" text="Key tendencies" as="h2" className="rp-h2" />
+      <Ed k="title" text="Key calls" as="h2" className="rp-h2" />
       {items.length === 0 ? (
-        <Ed k="none" text="No habit stands out in this window: the picks and bans are spread out." as="p" className="text-muted-foreground" />
+        <Ed k="none" text="No habit stands out in this window." as="p" className="mt-3 text-muted-foreground" />
       ) : (
-        <ol className="rp-tend">
+        <Tiles>
           {shown.map((t) => (
-            <Kept key={t.lead} k={t.lead}>
-              <span className="rp-num">{live.includes(t) ? live.indexOf(t) + 1 : '–'}</span>
-              <span className="rp-ico">{t.icon}</span>
-              <span>
-                <Ed k={`${t.lead}:lead`} text={t.lead} as="strong" />{' '}
-                <span className="text-muted-foreground">
-                  <Ed k={`${t.lead}:rest`} text={t.rest} /> {t.evidence}
-                </span>
-              </span>
-            </Kept>
+            <Tile key={t.label + t.name} k={t.label + t.name} icon={t.icon} label={t.label} name={t.name} sub={t.sub} rate={t.rate} />
           ))}
-        </ol>
+        </Tiles>
       )}
     </div>
   )
 }
 
-/** The plan: columns of short answers to what to do about it. */
-export function Plan({ cols }: { cols: { title: string; sub: string; children: ReactNode }[] }) {
-  const { editing, off } = useKept()
-  const count = cols.filter((c) => editing || !off(`col:${c.title}`)).length
+/** The plan: one short row per question; each row's tiles are the answer. */
+export function Plan({ rows }: { rows: { title: string; children: ReactNode }[] }) {
   return (
-    <div className="rp-block">
-      <Ed k="title" text="The plan" as="h2" className="rp-h2" />
-      <div className="rp-plan" style={{ gridTemplateColumns: `repeat(${Math.max(count, 1)}, minmax(0, 1fr))` }}>
-        {cols.map((c) => (
-          <Kept as="div" corner key={c.title} k={`col:${c.title}`}>
-            <Ed k={`${c.title}:title`} text={c.title} as="h3" />
-            <Ed k={`${c.title}:sub`} text={c.sub} as="p" />
-            {c.children}
-          </Kept>
-        ))}
-      </div>
+    <div className="rp-rows">
+      {rows.map((r) => (
+        <Kept as="div" corner key={r.title} k={`row:${r.title}`}>
+          <Ed k={`${r.title}:title`} text={r.title} as="h3" />
+          {r.children}
+        </Kept>
+      ))}
     </div>
   )
 }
 
 /** One topic after the cover; `page` starts it on a new printed page. */
-export function Topic({ title, sub, page, children }: { title: string; sub?: string; page?: boolean; children: ReactNode }) {
+export function Topic({ title, page, children }: { title: string; page?: boolean; children: ReactNode }) {
   return (
     <section className={page ? 'rp-topic rp-page' : 'rp-topic'}>
-      <Ed k="title" text={title} as="h2" className="rp-h2 rp-h2-lg" />
-      {sub && <Ed k="sub" text={sub} as="p" className="rp-sub" />}
+      <Ed k="title" text={title} as="h2" className="rp-h2" />
       <div className="rp-body">{children}</div>
     </section>
   )

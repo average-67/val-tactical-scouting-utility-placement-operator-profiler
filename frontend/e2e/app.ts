@@ -16,7 +16,9 @@ export const APP = {
   // Percentages with no x/n beside them, and why. Empty: none are allowed.
   percentAllowlist: [] as string[],
   // Endpoints no page calls on purpose, with the reason.
-  unusedEndpoints: {} as Record<string, string>,
+  unusedEndpoints: {
+    'GET /api/teams/{team}/sheet.pdf': 'The report is printed from the browser; the server PDF is being removed from the backend.',
+  } as Record<string, string>,
   // Any report page, for the checks that need one.
   anyPage: '/report',
   mapPage: '/spots',
