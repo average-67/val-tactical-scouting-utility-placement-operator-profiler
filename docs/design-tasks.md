@@ -101,13 +101,14 @@ Source: Junie's approved plan `.junie/plans/design-tasks-scout-v4.md`. Junie did
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
 - Changed from the plan: the track is set once by token (`--track` on `--raised` for VALORANT), so every bar picks it up. The same pill shape reaches the bars in `viz.tsx`. The thin hatch is now drawn in the accent at 0.5, in the bars and in the legend swatch; the legend text is unchanged. Chips in `filter-panel.tsx` and `Seg` are mono 500 12 px pills, 4 px 8 px. Unpressed chips keep the `--input` border, because the reference line colour (`#1f1f23` on black) misses 3:1 for a control edge. The "Their habit" badge on Spots is 600 11 px, 2 px 7 px. `CountUp` is removed from `rate.tsx`: numbers counting up on load break `rules.md` §5 and are in the Left out list. Old JSDoc on the edited components is removed.
 
-## [ ] 8. Light theme and print check
+## [x] 8. Light theme and print check
 
 - Agent: layout-designer
 - Files: `frontend/src/index.css` (light blocks, `@media print`), `frontend/src/report-editor.css`
 - Change: check every token pair at 4.5:1 for text. The print sheet stays white with no canvas and no shadow. Check `/sheet` in the print preview. Final comment sweep over every file the design tasks touched.
 - Done when: light theme passes contrast at 375, 768 and 1440 px; print preview of `/sheet` is white with no canvas; no added comments.
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`, `npm --prefix frontend run e2e`
+- Changed from the plan: six light pairs missed 4.5:1 (3:1 for the control border) on `--raised`, `--background` or the tint. Light now uses `#c32f3e` for `--brand`, `--accent-text` and `--side-1`; fills keep `#d93445` through `--primary`. Also `--positive` `#177645`, `--side-2` `#0b7664` and `--ink-8` `#7c8593`; every text pair now reaches 4.5:1 and the control border 3:1 on every light surface. The sheet in `report-editor.css` keeps its own palette copy, so its VALORANT light and dark blocks get the same values. Print: e2e `light sheet prints` and `dark sheet prints` pass, and the canvases are hidden by the existing print rule. Full e2e run: 141 passed, 4 skipped (skipped before this change). Comment sweep over the whole change: no added comment lines.
 
 ## Left out
 

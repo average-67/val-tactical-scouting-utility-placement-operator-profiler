@@ -230,24 +230,25 @@
   --ink-5: #e3e6ea;
   --ink-6: #dce0e5;
   --ink-7: #c5cbd3;
-  --ink-8: #8a94a3;
+  --ink-8: #7c8593;
   --ink-9: #6b7685;
   --ink-10: #5d6670;
   --ink-11: #3b4450;
   --ink-12: #0f1923;
   --primary: #d93445;
   --primary-foreground: #ffffff;
-  --accent-text: #c8303f;
+  --accent-text: #c32f3e;
   --accent-tint: rgb(217 52 69 / 0.08);
-  --brand: #d93445;
+  --brand: #c32f3e;
   --brand-2: #0f1923;
   --brand-3: #ba3a46;
-  --side-1: #d93445;
-  --side-2: #0b7a67;
+  --side-1: #c32f3e;
+  --side-2: #0b7664;
   --chart-1: #d93445;
   --chart-2: #0e8c77;
   --chart-3: #f07a85;
   --ring: #d93445;
+  --positive: #177645;
 }
 
 /* Logo: white cloud on dark, ink cloud on light. */
