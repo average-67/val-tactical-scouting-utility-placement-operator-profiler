@@ -24,10 +24,10 @@ function Players() {
   const raw = q.data?.status === 200 ? q.data.data : undefined
   // Player and agent filters narrow the rows already loaded; the API has no parameter for them.
   const norm = (a: string) => a.toLowerCase().replace(/[^a-z]/g, '')
-  const p = raw && { players: raw.players.filter((pl) => !player.length || player.includes(pl.name)).map((pl) => ({ ...pl, agents: pl.agents.filter((a) => !agent.length || agent.some((x) => norm(a.agent) === norm(x))) })) }
+  const p = raw && { ...raw, players: raw.players.filter((pl) => !player.length || player.includes(pl.name)).map((pl) => ({ ...pl, agents: pl.agents.filter((a) => !agent.length || agent.some((x) => norm(a.agent) === norm(x))) })) }
   return (
     <>
-      <PageHead games={raw?.players[0]?.maps.n} filters={['map', 'player', 'agent']} />
+      <PageHead games={raw?.scope.maps} filters={['map', 'player', 'agent']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
       {p && <Body p={p} />}
     </>
