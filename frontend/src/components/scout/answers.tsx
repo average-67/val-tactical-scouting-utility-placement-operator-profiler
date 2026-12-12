@@ -10,13 +10,12 @@ import { useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { useTeamNames } from '@/components/scout/pickers'
 import { Kpi } from '@/components/scout/viz'
-import { mapTitle } from '@/lib/format'
+import { mapTitle, title } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { roleOf } from '@/lib/val-assets'
 import { ok } from '@/lib/api'
 
-const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
 /** The nearest named callout to a cell, for "at A Main". */
 function callout(o: OutlineOut | undefined, cell: number, grid: number) {

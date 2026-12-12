@@ -15,14 +15,13 @@ import { PageFilters } from '@/components/scout/page-filters'
 import { RateText } from '@/components/scout/rate'
 import { ScoutedTeam } from '@/components/scout/team-picker'
 import { PageHead, scopeOf, useChooseTeam, useTeamOptions } from '@/components/scout/shell'
-import { mapTitle } from '@/lib/format'
+import { mapTitle, title } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/')({ component: Start })
 
-const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 const Note = ({ children }: { children: React.ReactNode }) => <p className="text-label text-muted-foreground">{children}</p>
 
 function useAnswers() {

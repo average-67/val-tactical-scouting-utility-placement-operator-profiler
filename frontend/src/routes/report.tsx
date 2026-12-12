@@ -10,7 +10,7 @@ import { type Meta, Cover, Paper, ReportActions, Tendencies, type Tendency, Tile
 import { NeedOpponent } from '@/components/scout/team-picker'
 import { type BoardDef, DragChip, Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
 import { PageHead, scopeOf, Status, useTeamOption } from '@/components/scout/shell'
-import { mapTitle } from '@/lib/format'
+import { mapTitle, title } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { AGENTS, MAPS } from '@/lib/val-assets'
@@ -19,7 +19,6 @@ import { ok } from '@/lib/api'
 export const Route = createFileRoute('/report')({ component: Brief })
 
 const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
-const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 const GRID = 20 // cells per side of the spot layer, the same frame the other map pages read
 
 function Brief() {

@@ -14,7 +14,7 @@ import { NeedOpponent } from '@/components/scout/team-picker'
 import { PageHead, scopeOf, Status, useTeamOption } from '@/components/scout/shell'
 import { TeamPair } from '@/components/scout/team-tag'
 import { Kpi } from '@/components/scout/viz'
-import { mapTitle } from '@/lib/format'
+import { mapTitle, title } from '@/lib/format'
 import { apart, LABEL, SHORT } from '@/lib/habits'
 import { abilityTitle } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
@@ -55,7 +55,7 @@ function SideBySide({ team, opponent, map, names }: { team: string; opponent: st
       v: (Math.floor(s.cell / d!.grid) + 0.5) / d!.grid,
       weight: s.rounds.x,
       side: s.side,
-      agent: s.agent.replace(/^./, (c) => c.toUpperCase()),
+      agent: title(s.agent),
       ability: s.ability,
       label: abilityTitle(s.ability),
       rate: s.rounds,

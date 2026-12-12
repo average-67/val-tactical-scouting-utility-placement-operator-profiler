@@ -13,7 +13,7 @@ import { RateText } from '@/components/scout/rate'
 import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
-import { csv, mapTitle } from '@/lib/format'
+import { csv, mapTitle, norm, title } from '@/lib/format'
 import { abilityTitle, cells, drawnLine } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
@@ -21,8 +21,6 @@ import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/maps/utility')({ component: Utility })
 
-const norm = (a: string) => a.toLowerCase().replace(/[^a-z]/g, '')
-const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 /** Placed utility first: it is what the opponent leaves behind to read. */
 const CLASSES = [
   ['placeable', 'Placed', 'traps, cameras, walls and sensors'],

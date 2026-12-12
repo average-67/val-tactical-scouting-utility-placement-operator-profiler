@@ -1,3 +1,5 @@
+import { norm } from './format'
+
 /** Catalog images that exist in public/val; anything else falls back to a monogram. See public/val/SOURCE.md. */
 export const ABILITIES = new Set(
   "aftershock alarmbot annihilation barrier-mesh barrier-orb blast-pack blaze blindside boom-bot cascade cloudburst contingency cove curveball cyber-cage dark-cover devour dimensional-drift dizzy double-tap fakeout fast-lane fault-line flash-drive flashpoint frag-ment from-the-shadows gatecrash gravity-well gravnet guiding-light haunt headhunter healing-orb high-gear high-tide hot-hands hunter's-fury incendiary kill-contract leer lockdown meddle mosh-pit nanoswarm nebula-dissipate neural-theft nightfall not-dead-yet nova-pulse null-cmd orbital-strike owl-drone paint-shells paranoia pick-me-up poison-cloud prowler reckoning recon-bolt regrowth relay-bolt rendezvous resurrection rolling-thunder ruse seekers seize shock-bolt showstopper shrouded-step sky-smoke slow-orb snake-bite sonic-sensor spycam stim-beacon tailwind thrash toxic-screen trademark trailblazer trapwire turret undercut updraft viper's-pit wingman zero-point guided-salvo special-delivery armageddon stealth-drone shear arc-rose razorvine steel-garden refract saturate lightspeed convergent-paths".split(' '),
@@ -20,7 +22,7 @@ const ROLES: Record<Role, string> = {
 }
 
 export const roleOf = (agent: string): Role | undefined =>
-  (Object.keys(ROLES) as Role[]).find((r) => ROLES[r].split(' ').includes(agent.toLowerCase().replace(/[^a-z]/g, '')))
+  (Object.keys(ROLES) as Role[]).find((r) => ROLES[r].split(' ').includes(norm(agent)))
 
 export const ROLE_NAME: Record<Role, string> = { duelist: 'Duelist', initiator: 'Initiator', controller: 'Controller', sentinel: 'Sentinel' }
 

@@ -4,10 +4,9 @@ import { AbilityIcon } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
 import { RateText } from '@/components/scout/rate'
-import { mapTitle } from '@/lib/format'
+import { mapTitle, title } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 
-const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 const SIDE = { attacker: 'attack', defender: 'defence' } as const
 const where = (s: Suggestion) => [s.map && `on ${mapTitle(s.map)}`, s.side && `on ${SIDE[s.side]}`].filter(Boolean).join(' ')
 

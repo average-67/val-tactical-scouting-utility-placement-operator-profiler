@@ -13,13 +13,12 @@ import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
 import { abilityTitle } from '@/lib/layer'
-import { csv, mapTitle } from '@/lib/format'
+import { csv, mapTitle, norm, title } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/spots')({ component: Spots })
 
-const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 const id = (s: Spot) => `${s.cell}|${s.agent}|${s.ability}|${s.side}|${s.rounds.x}`
 const share = (s: Spot) => (s.rounds.n ? s.rounds.x / s.rounds.n : 0)
 const sideName = (s: string) => (s === 'attacker' ? 'attack' : 'defence')
@@ -45,7 +44,7 @@ function Spots() {
   ].filter((x): x is { label: string; run: () => void } => !!x)
   const keep = (s: Spot) =>
     (side === 'both' || s.side === side) &&
-    (!agent.length || agent.some((a) => s.agent.toLowerCase().replace(/[^a-z]/g, '') === a.toLowerCase().replace(/[^a-z]/g, ''))) &&
+    (!agent.length || agent.some((a) => norm(s.agent) === norm(a))) &&
     (!player.length || player.some((p) => s.players.includes(p))) &&
     (!ability || s.ability === ability) &&
     (!theirs || s.habit === 'theirs')
@@ -56,7 +55,7 @@ function Spots() {
   const g = d?.grid ?? 20
   const rank = new Map(shown.rows.map((s, i) => [id(s), i + 1]))
   const points: MapPoint[] = (d?.spots ?? [])
-    .filter((s) => (side === 'both' || s.side === side) && (!agent.length || agent.some((a) => s.agent.toLowerCase().replace(/[^a-z]/g, '') === a.toLowerCase().replace(/[^a-z]/g, ''))) && (!player.length || player.some((p) => s.players.includes(p))) && (!ability || s.ability === ability) && (!theirs || s.habit === 'theirs'))
+    .filter((s) => (side === 'both' || s.side === side) && (!agent.length || agent.some((a) => norm(s.agent) === norm(a))) && (!player.length || player.some((p) => s.players.includes(p))) && (!ability || s.ability === ability) && (!theirs || s.habit === 'theirs'))
     .map((s) => ({
       id: id(s),
       u: ((s.cell % g) + 0.5) / g,

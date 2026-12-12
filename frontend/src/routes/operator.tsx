@@ -12,7 +12,7 @@ import { MIN_HELD, useWeaponRounds, WEAPONS } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, scopeOf, Status, useTeamOption } from '@/components/scout/shell'
 import { Kpi } from '@/components/scout/viz'
-import { mapTitle } from '@/lib/format'
+import { mapTitle, title } from '@/lib/format'
 import { apart } from '@/lib/habits'
 import { cells } from '@/lib/layer'
 import { ok } from '@/lib/api'
@@ -21,7 +21,6 @@ export const Route = createFileRoute('/operator')({ component: Operator })
 
 const BUY = { pistol: 'Pistol rounds', eco: 'Eco', half: 'Half buy', full: 'Full buy' } as const
 const STANCE = { forward: 'Holder forward', held_back: 'Holder held back', none: 'No position' } as const
-const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 /** The backend draws a position layer only for these; Marshal and Odin are too thin to place on the map. */
 const LAYERED: Weapon[] = ['operator', 'outlaw', 'judge']
 

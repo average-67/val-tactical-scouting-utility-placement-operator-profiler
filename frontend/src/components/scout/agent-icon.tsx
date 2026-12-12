@@ -1,10 +1,9 @@
 import { AGENTS } from '@/lib/val-assets'
 import { cn } from '@/lib/utils'
-
-const file = (agent: string) => agent.toLowerCase().replace(/[^a-z]/g, '')
+import { norm } from '@/lib/format'
 
 export function AgentIcon({ name, size = 24, className }: { name: string; size?: number; className?: string }) {
-  const f = file(name)
+  const f = norm(name)
   return (
     <span
       className={cn('relative inline-grid shrink-0 place-items-center overflow-hidden rounded-sm bg-secondary text-caption text-muted-foreground', className)}

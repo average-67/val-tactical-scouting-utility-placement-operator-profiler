@@ -7,7 +7,7 @@ import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
 import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/shell'
-import { mapTitle } from '@/lib/format'
+import { mapTitle, title } from '@/lib/format'
 import { Kpi } from '@/components/scout/viz'
 import { LABEL, SHORT } from '@/lib/habits'
 import { solid } from '@/lib/rate'
@@ -108,7 +108,7 @@ function Body({ h }: { h: HabitsOut }) {
                       <AgentIcon name={a} size={56} />
                       <span className="flex items-center gap-1 text-label text-muted-foreground">
                         <RoleIcon agent={a} size={14} />
-                        {a.replace(/^./, (c) => c.toUpperCase())}
+                        {title(a)}
                       </span>
                     </li>
                   ))}

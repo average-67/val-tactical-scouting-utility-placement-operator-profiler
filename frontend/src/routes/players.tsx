@@ -8,7 +8,7 @@ import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, scopeOf, Status } from '@/components/scout/shell'
 import { HeatCell, HeatCellLegend, Kpi } from '@/components/scout/viz'
-import { csv } from '@/lib/format'
+import { csv, norm, title } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
 import { ROLE_NAME, roleOf } from '@/lib/val-assets'
 import type { Role } from '@/lib/val-assets'
@@ -16,7 +16,6 @@ import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/players')({ component: Players })
 
-const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 const pick = 'cursor-pointer rounded-sm text-left hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-ring'
 
 /** Adds a value to a comma list in the URL, or takes it out when it is there. */
@@ -32,7 +31,6 @@ function Players() {
   const q = usePlayers(team, { window, map })
   const raw = ok(q.data)
   // Player and agent filters narrow the rows already loaded; the API has no parameter for them.
-  const norm = (a: string) => a.toLowerCase().replace(/[^a-z]/g, '')
   const p = raw && { ...raw, players: raw.players.filter((pl) => !player.length || player.includes(pl.name)).map((pl) => ({ ...pl, agents: pl.agents.filter((a) => !agent.length || agent.some((x) => norm(a.agent) === norm(x))) })) }
   return (
     <>

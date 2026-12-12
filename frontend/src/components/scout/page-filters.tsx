@@ -2,7 +2,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { keepPreviousData } from '@tanstack/react-query'
 import type { ScopeOut } from '@/api/generated'
 import { useFilterValues, useMaps, useOverview, useTeams } from '@/api/generated'
-import { csv, mapTitle } from '@/lib/format'
+import { csv, mapTitle, title } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { windowLabel } from '@/lib/window'
 import { AbilityIcon, WeaponImage } from './dash'
@@ -13,7 +13,6 @@ import { ok } from '@/lib/api'
 
 export type FilterKey = 'map' | 'opponent' | 'against' | 'side' | 'player' | 'agent' | 'ability' | 'weapon'
 
-const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
 /**
  * The filter panel of a page. `map`, `opponent` and the window go to the API; `side`, `player`, `agent`, `ability` narrow the rows the page already has

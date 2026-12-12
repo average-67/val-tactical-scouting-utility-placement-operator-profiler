@@ -63,9 +63,9 @@ Rules for every task:
 ## 2. Shared helpers
 
 - [x] 2.1 `lib/api.ts`: move `ok()` from `routes/index.tsx`. Replace every `x.data?.status === 200 ? x.data.data : undefined` in files of this app (about 40 places).
-- [ ] 2.2 `lib/format.ts`: add `title()` (first letter upper case) and `norm()` (lower case letters only).
-  - [ ] Replace the local `title` copies (`index`, `operator`, `players`, `report`, `spots`, `maps.utility`, `page-filters`, `counter-lines`, `answers`; `sheet` has none after the merge) and the inline ones in `habits`, `matchup`, `dash`.
-  - [ ] Replace `norm` in `maps.utility`, `players`, `agent-icon`, `val-assets` and the two inline copies in `spots`.
+- [x] 2.2 `lib/format.ts`: add `title()` (first letter upper case) and `norm()` (lower case letters only).
+  - [x] Replace the local `title` copies (`index`, `operator`, `players`, `report`, `spots`, `maps.utility`, `page-filters`, `counter-lines`, `answers`; `sheet` has none after the merge) and the inline ones in `habits`, `matchup`, `dash`.
+  - [x] Replace `norm` in `maps.utility`, `players`, `agent-icon`, `val-assets` and the two inline copies in `spots`.
 - [ ] 2.3 `lib/rates.ts` (not the shared `lib/rate.ts`): `rate(x, n, unit)` builds a `Rate` with `thin: n < 8`. Use it in `sumRate`, `casts` in `maps.utility.tsx` and the empty rate in `matchup.tsx`. Add a test.
 - [ ] 2.4 `components/scout/use-teams.ts`: one team lookup hook. Replace `useScouting`/`useTeamOptions` in `shell.tsx` and `useTeamNames` in `pickers.tsx`. `useReportMeta` in the shared `report.tsx` keeps its own lookup for now.
 
