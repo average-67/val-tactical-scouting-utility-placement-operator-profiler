@@ -5,7 +5,7 @@ import pytest
 from support import build_db, synthetic
 from val_scout.core.floor import GRID
 from val_scout.core.minimaps import cell_of, frame_image
-from val_scout.services import maps
+from val_scout.services import maps, reads
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -59,13 +59,13 @@ def _layer_with_off_image_casts(tmp_path: Path, copies: int) -> None:
     cast = next(c for c in rows["casts"] if c["team_id"] == "T")
     rows["casts"] += [cast | {"x": 90_000.0, "y": 90_000.0}] * copies
     engine = build_db.write(tmp_path / "build.duckdb", rows)
-    maps.cast_cells.cache_clear()
+    reads.clear()
     try:
         with engine.connect() as conn:
             maps.build(conn, "T", "all", synthetic.MAP)
     finally:
         engine.dispose()
-        maps.cast_cells.cache_clear()
+        reads.clear()
 
 
 def test_a_map_with_many_positions_off_its_image_raises(tmp_path: Path) -> None:

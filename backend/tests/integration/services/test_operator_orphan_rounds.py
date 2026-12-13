@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from support import build_db
 from support.build_db import TANGO
-from val_scout.services import operator, players, rows
+from val_scout.services import operator, reads
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -25,9 +25,7 @@ def test_agent_rounds_never_exceed_the_rounds_held(tmp_path: Path) -> None:
             out = operator.build(c, TANGO, "all")
     finally:
         engine.dispose()
-        for read in (operator.holder_agents, operator.held_rounds, operator.holders, rows.kept):
-            read.cache_clear()
-        players.pools.cache_clear()
+        reads.clear()
     assert out is not None
     held = out.won_with.n
     assert out.by_agent

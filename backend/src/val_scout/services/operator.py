@@ -15,6 +15,7 @@ from val_scout.schemas.enums import BuyKind, Feature, Unit, Weapon, weapon_featu
 from val_scout.schemas.operator import AgentHold, BySide, MapHold, OperatorOut, WeaponHeld
 from val_scout.services import rows
 from val_scout.services.players import Pools, pools
+from val_scout.services.reads import per_run
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -29,6 +30,7 @@ def _count(cond: ColumnElement[bool]) -> ColumnElement[int]:
     return func.sum(cast(cond, Integer))
 
 
+@per_run
 @cache
 def held_rounds(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Key, list[tuple]]:
     k, tr, lo = rows.kept(conn), team_round.c, loadouts.c
@@ -50,6 +52,7 @@ def held_rounds(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Key,
     return out
 
 
+@per_run
 @cache
 def maps_played(conn: Connection) -> dict[Key, Counter[str]]:
     k = rows.kept(conn)
@@ -62,6 +65,7 @@ def maps_played(conn: Connection) -> dict[Key, Counter[str]]:
     return out
 
 
+@per_run
 @cache
 def holders(
     conn: Connection, weapon: Weapon = Weapon.operator
@@ -87,6 +91,7 @@ def holders(
 
 
 # Rounds an Operator was held, by the holder's agent, with the kept maps it happened on.
+@per_run
 @cache
 def holder_agents(
     conn: Connection, weapon: Weapon = Weapon.operator
@@ -116,6 +121,7 @@ def holder_agents(
 
 
 # A duel is the round's first kill with a holder as killer or victim.
+@per_run
 @cache
 def openings(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, Counter[str]]:
     k, lo, kl = rows.kept(conn), loadouts.c, kills.c
@@ -149,6 +155,7 @@ def openings(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, 
 # A pickup round: a player with no Operator at the end of the buy phase killed with one. The kill
 # is the first sign of the pickup, so its time and spot are not the pickup's; `precise` means every
 # such kill carries the killer's position and a round clock.
+@per_run
 @cache
 def pickup_rounds(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, Counter[str]]:
     k, lo, kl = rows.kept(conn), loadouts.c, kills.c

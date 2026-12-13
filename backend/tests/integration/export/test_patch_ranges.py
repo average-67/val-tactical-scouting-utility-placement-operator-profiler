@@ -9,7 +9,7 @@ from support import build_db
 from val_scout.export import answers, keep
 from val_scout.export.check import Kept
 from val_scout.export.remainder import nested
-from val_scout.services import rows
+from val_scout.services import reads, rows
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -29,11 +29,6 @@ def _league(tmp_path: Path):  # noqa: ANN202
     return build_db.write(tmp_path / "build.duckdb", {"game_team": game_rows})
 
 
-def _clear() -> None:
-    for read in (keep.windows, keep.team_games, keep.team_rosters, rows.range_plan):
-        read.cache_clear()
-
-
 def test_the_windows_hold_the_planned_games(tmp_path: Path) -> None:
     engine = _league(tmp_path)
     try:
@@ -44,7 +39,7 @@ def test_the_windows_hold_the_planned_games(tmp_path: Path) -> None:
             plan = rows.range_plan(c)["1"]
     finally:
         engine.dispose()
-        _clear()
+        reads.clear()
     assert plan.served
     for key, s in plan.served.items():
         assert found[key, s.kind] == set(s.games), key
@@ -66,7 +61,7 @@ def test_filters_list_patches_ranges_and_the_unserved(tmp_path: Path) -> None:
             found = answers.filters(c, groups)
     finally:
         engine.dispose()
-        _clear()
+        reads.clear()
     body = next(r["payload"] for r in found if not r.get("map"))
     assert [(p["patch"], p["games"]) for p in body["patches"]] == [
         ("1.0", 2),
@@ -89,7 +84,7 @@ def test_every_pair_of_nested_windows_differs_by_nothing_or_two_maps(tmp_path: P
             kept = Kept.of(c)
     finally:
         engine.dispose()
-        _clear()
+        reads.clear()
     pairs = nested("t", kept.window_kinds, kept.members)
     assert pairs
     for parent, kid in pairs:
@@ -109,7 +104,7 @@ def test_filters_name_the_keys_that_mean_the_same_maps(tmp_path: Path) -> None:
             found = answers.filters(c, groups)
     finally:
         engine.dispose()
-        _clear()
+        reads.clear()
     body = next(r["payload"] for r in found if not r.get("map"))
     also = {w["value"]: w["also"] for w in body["windows"]}
     assert "patches-1.0-1.3" in also["all"]  # every patch: the maps of all

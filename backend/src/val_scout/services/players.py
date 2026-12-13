@@ -13,6 +13,7 @@ from val_scout.dao.build_schema import loadouts
 from val_scout.schemas.enums import Unit
 from val_scout.schemas.players import AgentRate, Player, PlayersOut
 from val_scout.services import rows
+from val_scout.services.reads import per_run
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -30,6 +31,7 @@ class Pools:
 type Slice = tuple[str, str, str]  # team, window, map ("" for all maps)
 
 
+@per_run
 @cache
 def pools(conn: Connection) -> dict[Slice, Pools]:
     k, lo = rows.kept(conn), loadouts.c

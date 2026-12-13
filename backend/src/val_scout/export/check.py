@@ -38,7 +38,6 @@ from val_scout.export.remainder import (
     window_tree,
 )
 from val_scout.schemas.enums import OPERATOR_FEATURES, OPPONENT_FEATURES, Feature
-from val_scout.services import rows
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -142,26 +141,11 @@ class Known:
 
     @classmethod
     def of(cls, build: Engine) -> Known:
+        # its reads stay cached until the run ends (`reads.clear`): clearing here would drop the
+        # export's own cached counts, which the claim check reuses
         with build.connect() as conn:
-            try:
-                handles = frozenset(r.player for r in keep.team_rosters(conn))
-                return cls(grid_ids(build), handles, Kept.of(conn))
-            finally:
-                for read in (
-                    keep.windows,
-                    keep.opponent_windows,
-                    keep.team_games,
-                    keep.team_rosters,
-                    rows.event_keys,
-                    rows.range_plan,
-                    rows.last_plan,
-                    rows.windows,
-                    rows.kept,
-                    rows.units,
-                    rows.team_ids,
-                    rows.handles,
-                ):
-                    read.cache_clear()
+            handles = frozenset(r.player for r in keep.team_rosters(conn))
+            return cls(grid_ids(build), handles, Kept.of(conn))
 
 
 NOTHING = Known(ids=set(), handles=frozenset())

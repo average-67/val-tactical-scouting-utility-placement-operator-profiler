@@ -13,6 +13,7 @@ from val_scout.dao.build_schema import series_team, vetoes
 from val_scout.schemas.enums import Unit, VetoAction
 from val_scout.schemas.veto import VetoFollow, VetoMap, VetoOut, VetoUsual
 from val_scout.services import rows
+from val_scout.services.reads import per_run
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -23,6 +24,7 @@ FOLLOWS = 5  # 'once X is out, they pick Y' rules listed
 type Steps = list[tuple[str | None, str, str]]
 
 
+@per_run
 @cache
 def series(conn: Connection) -> dict[tuple[str, str], list[Steps]]:
     k, st, v = rows.kept(conn), series_team.c, vetoes.c

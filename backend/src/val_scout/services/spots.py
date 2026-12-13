@@ -29,6 +29,7 @@ from val_scout.schemas.maps import Frame
 from val_scout.schemas.spots import AbilityRow, Spot, SpotsOut
 from val_scout.services import rows
 from val_scout.services.players import Pools, pools
+from val_scout.services.reads import per_run
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Hashable, Iterable, Sequence
@@ -353,6 +354,7 @@ class Place(NamedTuple):
 
 # One map's casts, agent rounds and team rounds for every window at once: three reads per map
 # instead of three per window and map. The export walks map by map, so one map is held at a time.
+@per_run
 @lru_cache(maxsize=1)
 def map_places(conn: Connection, map_name: str) -> dict[str, Place]:
     k, c, lo, tr = rows.kept(conn), casts.c, loadouts.c, team_round.c
@@ -556,7 +558,7 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     return table, [found for side in sides for found in side_spots(p, team, side, map_name, own)]
 
 
-located = LocatedCache(_located)
+located = per_run(LocatedCache(_located))
 
 
 def build(conn: Connection, team: str, window: str, map_name: str) -> SpotsOut | None:

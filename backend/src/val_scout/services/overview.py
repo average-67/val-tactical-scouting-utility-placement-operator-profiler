@@ -12,6 +12,7 @@ from val_scout.dao.build_schema import series_team, team_round
 from val_scout.schemas.enums import BuyKind, Unit
 from val_scout.schemas.overview import BuyRecord, MapRecord, OverviewOut
 from val_scout.services import rows
+from val_scout.services.reads import per_run
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -29,6 +30,7 @@ def _pair(won_played: list) -> tuple[int, int]:
     return int(won_played[0] or 0), int(won_played[1])
 
 
+@per_run
 @cache
 def records(conn: Connection) -> dict[tuple[str, str], Record]:
     out: dict[tuple[str, str], Record] = defaultdict(Record)

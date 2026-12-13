@@ -1,7 +1,7 @@
 # Keep MIN_GAMES maps per team x map x event, counted within one level, so windows nest and no
 # window minus another exposes one game.
-# shortcut: every cached read here and in the feature modules is kept per connection until the
-# export clears it; fine for one export run, revisit if the services ever answer live requests
+# Every cached read here and in the feature modules is kept per connection for one export run
+# (`services/reads.py`).
 
 import re
 from datetime import UTC, datetime
@@ -28,11 +28,12 @@ from val_scout.core.last import LASTS, LastGame, LastRanges, last_key, plan_last
 from val_scout.core.ranges import RangeGame, TeamRanges, plan
 from val_scout.core.windows import ALL, OPP, OPPONENT, OPPONENT_BASES
 from val_scout.dao.build_schema import game_team, games, loadouts, rosters
+from val_scout.services.reads import per_run, stored
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence
 
-    from sqlalchemy import ColumnElement, Connection, Select, Subquery
+    from sqlalchemy import ColumnElement, Connection, Select, Subquery, Table
 
 UNIT = ("game_id", "team_id", "series_id", "map", "event", "won")
 
@@ -47,6 +48,7 @@ def _slug(event: ColumnElement) -> ColumnElement:
     return func.trim(func.regexp_replace(func.lower(event), "[^a-z0-9]+", "-", "g"), "-")
 
 
+@per_run
 @cache
 def event_keys(conn: Connection) -> dict[tuple[str, str | None], str]:
     gt = game_team.c
@@ -90,6 +92,7 @@ def season_of(event: str | None, started_at: datetime | None) -> str:
 
 # team -> its patch ranges (core/ranges.py): from the raw tables, since `kept` is built on them. A
 # team with a game of no patch gets none.
+@per_run
 @cache
 def range_plan(conn: Connection) -> dict[str, TeamRanges]:
     gt, lo = game_team.c, loadouts.c
@@ -140,6 +143,7 @@ def range_plan(conn: Connection) -> dict[str, TeamRanges]:
 
 # team -> its last-N windows (core/last.py), from the raw tables like `range_plan`; every valid map
 # counts, ordered by its series' first start, then the series, then the map number
+@per_run
 @cache
 def last_plan(conn: Connection) -> dict[str, LastRanges]:
     gt = game_team.c
@@ -277,8 +281,9 @@ def _range_level(conn: Connection, cols: Sequence[ColumnElement]) -> list[Select
     return [query.select_from(joined).where(inside)]
 
 
+@per_run
 @cache
-def windows(conn: Connection) -> Subquery:
+def windows(conn: Connection) -> Table:
     gt = game_team.c
     cols = [gt[c] for c in UNIT]
     season = _season(gt.event, gt.started_at)
@@ -301,7 +306,7 @@ def windows(conn: Connection) -> Subquery:
         *_range_level(conn, cols),
         *_last_level(conn, cols),
     ).subquery("plain")
-    return union_all(select(plain), *_opponent_level(conn, plain)).subquery("windows")
+    return stored(conn, "run_windows", union_all(select(plain), *_opponent_level(conn, plain)))
 
 
 # each game of all, a season and the meta window again, in the window of its opponent
@@ -327,8 +332,9 @@ def _opponent_level(conn: Connection, plain: Subquery) -> list[Select]:
     return [query.select_from(joined).where(p.kind.in_(sorted(OPPONENT_BASES)))]
 
 
+@per_run
 @cache
-def kept(conn: Connection) -> Subquery:
+def kept(conn: Connection) -> Table:
     w = windows(conn)
     cols = (*UNIT, "started_at", "window", "label", "kind")
     # per season too: an event without a year can span two, and a slice of one map would show
@@ -339,9 +345,12 @@ def kept(conn: Connection) -> Subquery:
         .label("n")
     )
     inner = select(*(w.c[c] for c in cols), n).subquery()
-    return select(*(inner.c[c] for c in cols)).where(inner.c.n >= MIN_GAMES).subquery("kept")
+    return stored(
+        conn, "run_kept", select(*(inner.c[c] for c in cols)).where(inner.c.n >= MIN_GAMES)
+    )
 
 
+@per_run
 @cache
 def units(conn: Connection) -> Subquery:
     k = kept(conn)
@@ -384,6 +393,7 @@ def public_keys(
     return keys
 
 
+@per_run
 @cache
 def team_ids(conn: Connection) -> dict[str, str]:
     gt = game_team.c
@@ -391,6 +401,7 @@ def team_ids(conn: Connection) -> dict[str, str]:
     return {key: gid for gid, key in public_keys(found, slug).items()}
 
 
+@per_run
 @cache
 def handles(conn: Connection) -> dict[str, str]:
     query = select(rosters.c.player_id, rosters.c.player_name, games.c.started_at).join_from(

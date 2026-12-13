@@ -32,6 +32,7 @@ from val_scout.schemas.maps import (
     OutlineOut,
 )
 from val_scout.services import rows
+from val_scout.services.reads import per_run
 
 if TYPE_CHECKING:
     from sqlalchemy import ColumnElement, Connection, FromClause, Select
@@ -132,6 +133,7 @@ def require_inside(
 
 
 # Spawn positions are inferred from buy-phase casts; landmarks also define a position's stance.
+@per_run
 @cache
 def counted_landmarks(
     conn: Connection, map_name: str
@@ -215,6 +217,7 @@ def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
 
 
 # Only cells meeting the privacy floor are included.
+@per_run
 @cache
 def cast_cells(conn: Connection) -> dict[tuple[str, str, str], list[tuple[int, str, str, int]]]:
     k, c, f = rows.kept(conn), casts.c, frame_table()

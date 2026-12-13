@@ -16,6 +16,7 @@ from val_scout.dao.build_schema import comps, kills, plants, team_round
 from val_scout.schemas.enums import HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.services import rows
+from val_scout.services.reads import per_run
 
 if TYPE_CHECKING:
     from sqlalchemy import ColumnElement, Connection, FromClause, Select
@@ -149,6 +150,7 @@ def per_game(conn: Connection) -> dict[HabitKey, list[tuple[str, str, str, str, 
 
 
 # Empty team or map keys denote totals; comps use an empty side.
+@per_run
 @cache
 def counts(conn: Connection) -> Counts:
     out: Counts = defaultdict(Counter)

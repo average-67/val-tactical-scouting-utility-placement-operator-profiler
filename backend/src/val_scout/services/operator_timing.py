@@ -10,6 +10,7 @@ from val_scout.dao.build_schema import sniper_positions, team_round
 from val_scout.schemas.enums import Stance, Unit, Weapon
 from val_scout.schemas.operator_timing import OperatorTimingOut, TimingWindow
 from val_scout.services import maps, rows
+from val_scout.services.reads import per_run
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Select
@@ -31,6 +32,7 @@ def _positions(conn: Connection, weapon: Weapon, *cols: object) -> Select:
     )
 
 
+@per_run
 @cache
 def holder_cells(
     conn: Connection, weapon: Weapon = Weapon.operator
@@ -70,6 +72,7 @@ def _forward(m: str, conn: Connection, x: float, y: float) -> bool | None:
     return progress(x, y) - progress(sx, sy) > FORWARD
 
 
+@per_run
 @cache
 def stances(
     conn: Connection, weapon: Weapon = Weapon.operator

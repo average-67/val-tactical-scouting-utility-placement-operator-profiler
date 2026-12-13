@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from support import build_db, synthetic
 from val_scout.core.minimaps import cell_of
 from val_scout.schemas.enums import Side, SpotHabit
-from val_scout.services import spots
+from val_scout.services import reads, spots
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -86,15 +86,13 @@ def test_ability_round_counts_ignore_casts_without_a_decided_round(tmp_path: Pat
     turret = next(c for c in rows["casts"] if c["team_id"] == "T" and c["ability"] == "turret")
     rows["casts"].append(turret | {"round": 11})
     engine = build_db.write(tmp_path / "build.duckdb", rows)
-    spots.located.cache_clear()
-    spots.map_places.cache_clear()
+    reads.clear()
     try:
         with engine.connect() as conn:
             out = spots.build(conn, "T", "all", synthetic.MAP)
     finally:
         engine.dispose()
-        spots.located.cache_clear()
-        spots.map_places.cache_clear()
+        reads.clear()
 
     assert out is not None
     turret_row = next(a for a in out.abilities if a.ability == "turret")
@@ -120,11 +118,11 @@ def test_a_player_under_the_floor_is_not_named(
     spot_league: Connection, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(spots, "pools", lambda _conn: {})
-    spots.located.cache_clear()  # earlier tests cached the named answer
+    reads.clear()
     try:
         out = spots.build(spot_league, "T", "all", synthetic.MAP)
     finally:
-        spots.located.cache_clear()
+        reads.clear()
     assert out is not None
     assert all(s.players == [] for s in out.spots)
     assert {a.top_player for a in out.abilities} == {None}

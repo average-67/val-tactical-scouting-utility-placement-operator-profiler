@@ -12,6 +12,7 @@ from val_scout.core.floor import MIN_GAMES
 from val_scout.core.windows import ALL, OPPONENT
 from val_scout.dao.build_schema import game_team, games, loadouts, rosters, series_team
 from val_scout.services import rows
+from val_scout.services.reads import per_run
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -57,12 +58,14 @@ def _kept(conn: Connection) -> list[Kept]:
 
 # each kept team-game once per window it falls in; the windows of one opponent are
 # `opponent_windows`
+@per_run
 @cache
 def windows(conn: Connection) -> list[Kept]:
     return [k for k in _kept(conn) if k.kind != OPPONENT]
 
 
 # each kept team-game once per opponent window ("<window>><opponent>")
+@per_run
 @cache
 def opponent_windows(conn: Connection) -> list[Kept]:
     return [k for k in _kept(conn) if k.kind == OPPONENT]
@@ -85,6 +88,7 @@ def window_membership(conn: Connection) -> list[tuple[str, str, str, str, str]]:
 
 
 # each kept team-game once
+@per_run
 @cache
 def team_games(conn: Connection) -> list[KeptGame]:
     u, gt, slugs = rows.units(conn), game_team.c, _slugs(conn)
@@ -105,6 +109,7 @@ def team_series(conn: Connection) -> list[tuple[str, datetime | None, str, bool 
     return [(slugs[t], *rest) for t, *rest in conn.execute(query)]
 
 
+@per_run
 @cache
 def team_rosters(conn: Connection) -> list[KeptRoster]:
     u, r, slugs, names = rows.units(conn), rosters.c, _slugs(conn), rows.handles(conn)

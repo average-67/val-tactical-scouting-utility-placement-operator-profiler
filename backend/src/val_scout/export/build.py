@@ -43,6 +43,7 @@ from val_scout.services import (
     operator_timing,
     overview,
     players,
+    reads,
     reference,
     rows,
     spots,
@@ -57,29 +58,6 @@ if TYPE_CHECKING:
 
     from val_scout.schemas.matchup import Counter
     from val_scout.schemas.reference import Evaluation
-
-# the services' reads kept for one export run
-CACHED = (
-    keep.windows,
-    keep.team_games,
-    keep.team_rosters,
-    rows.team_ids,
-    rows.handles,
-    habits.counts,
-    overview.records,
-    players.pools,
-    veto.series,
-    operator.held_rounds,
-    operator.maps_played,
-    operator.holders,
-    operator.openings,
-    operator_timing.holder_cells,
-    operator_timing.stances,
-    maps.counted_landmarks,
-    maps.cast_cells,
-    spots.map_places,
-    spots.located,
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,8 +101,7 @@ def run(
                 finally:
                     app.dispose()
             finally:
-                for read in CACHED:
-                    read.cache_clear()
+                reads.clear()
         if not issues:
             tmp.replace(out)
         return Manifest(answers=counts["answers"], rows=counts, issues=tuple(issues))
