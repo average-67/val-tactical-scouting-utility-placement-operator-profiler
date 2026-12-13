@@ -3,7 +3,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from support import build_db
-from val_scout.services import operator, players
+from val_scout.services import players
+from val_scout.services.operator import operator
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

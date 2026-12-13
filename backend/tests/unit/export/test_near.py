@@ -1,7 +1,7 @@
 from val_scout.core.points import Point
 from val_scout.export.near import near_casts
-from val_scout.services.spot_cluster import Cast
-from val_scout.services.spots import Place
+from val_scout.services.spots.cluster import Cast
+from val_scout.services.spots.spots import Place
 
 
 def cast(team: str, rnd: int, ability: str, side: str, x: float, *, game: str = "g1") -> Cast:

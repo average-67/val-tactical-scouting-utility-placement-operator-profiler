@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from support import build_db
 from support.build_db import TANGO
 from val_scout.dao import run_cache
-from val_scout.services import operator
+from val_scout.services.operator import operator
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -1,7 +1,7 @@
 from val_scout.core.evidence import Rate
 from val_scout.schemas.enums import Unit, VetoAction, VetoVerdict, VetoWho
 from val_scout.schemas.veto import VetoMap, VetoOut, VetoUsual
-from val_scout.services import veto_plan
+from val_scout.services.veto import plan as veto_plan
 
 META, SEASON = "patches-11.00-11.00", "2025"
 

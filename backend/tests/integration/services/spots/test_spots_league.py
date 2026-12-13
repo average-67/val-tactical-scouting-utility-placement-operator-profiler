@@ -7,7 +7,7 @@ from support import build_db, synthetic
 from val_scout.core.minimaps import cell_of
 from val_scout.dao import run_cache
 from val_scout.schemas.enums import Side, SpotHabit
-from val_scout.services import spots
+from val_scout.services.spots import spots
 
 if TYPE_CHECKING:
     from pathlib import Path

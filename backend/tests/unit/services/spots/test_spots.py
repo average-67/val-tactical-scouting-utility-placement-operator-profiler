@@ -5,11 +5,11 @@ import pytest
 from val_scout.core.points import Point
 from val_scout.core.rules import habit
 from val_scout.schemas.enums import Side
-from val_scout.services import spot_cluster as cl
-from val_scout.services import spot_shares as sh
-from val_scout.services import spots as sp
-from val_scout.services.spot_cluster import AbilityPoint, Base, Cast
-from val_scout.services.spots import Place
+from val_scout.services.spots import cluster as cl
+from val_scout.services.spots import shares as sh
+from val_scout.services.spots import spots as sp
+from val_scout.services.spots.cluster import AbilityPoint, Base, Cast
+from val_scout.services.spots.spots import Place
 
 
 @pytest.mark.parametrize(

@@ -14,7 +14,9 @@ from val_scout.export.passes import dump
 from val_scout.export.pool import Jobs
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.schemas.matchup import CountersOut
-from val_scout.services import maps, matchup, operator_timing, rows, spots
+from val_scout.services import maps, matchup, rows
+from val_scout.services.operator import timing as operator_timing
+from val_scout.services.spots import spots
 
 if TYPE_CHECKING:
     from collections.abc import Collection

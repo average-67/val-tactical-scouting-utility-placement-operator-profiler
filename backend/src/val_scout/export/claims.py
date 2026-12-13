@@ -16,7 +16,10 @@ from val_scout.schemas.matchup import CountersOut
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.veto import VetoOut
-from val_scout.services import habits, matchup, operator, overview, rows, sheet, spots, veto
+from val_scout.services import habits, matchup, overview, rows, sheet
+from val_scout.services.operator import operator
+from val_scout.services.spots import spots
+from val_scout.services.veto import veto
 
 if TYPE_CHECKING:
     from pydantic import BaseModel

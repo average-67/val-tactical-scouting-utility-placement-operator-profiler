@@ -13,7 +13,7 @@ from support.build_db import ACE, OSCAR, TANGO
 from val_scout.core.floor import GRID
 from val_scout.export.privacy.settle import publish
 from val_scout.schemas.enums import Stance, Weapon
-from val_scout.services import operator_timing
+from val_scout.services.operator import timing as operator_timing
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

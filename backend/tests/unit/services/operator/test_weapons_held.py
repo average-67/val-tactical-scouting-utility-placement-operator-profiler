@@ -3,7 +3,7 @@
 from val_scout.core.evidence import Rate
 from val_scout.schemas.enums import Feature, Unit, Weapon, weapon_feature
 from val_scout.schemas.operator import BySide
-from val_scout.services.operator import held_both, weapons_held
+from val_scout.services.operator.operator import held_both, weapons_held
 
 
 def rounds(x: int, n: int, *, hidden: bool = False) -> Rate:

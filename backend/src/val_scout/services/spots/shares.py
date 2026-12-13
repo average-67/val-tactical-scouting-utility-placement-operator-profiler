@@ -3,12 +3,12 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from val_scout.services.spot_cluster import memo
+from val_scout.services.spots.cluster import memo
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence
 
-    from val_scout.services.spot_cluster import Base
+    from val_scout.services.spots.cluster import Base
 
 EVIDENCE = 40  # rounds listed behind a spot
 

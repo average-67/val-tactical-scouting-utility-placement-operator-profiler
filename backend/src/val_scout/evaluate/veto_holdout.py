@@ -1,5 +1,5 @@
 # The veto plan held out in time (docs/evaluation.md): every series with recorded veto steps is
-# forecast by `services/veto_plan.py` from the two teams' earlier series only, then scored against
+# forecast by `services/veto/plan.py` from the two teams' earlier series only, then scored against
 # what was played; 95% intervals from a bootstrap over whole series.
 # shortcut: the meta window is the latest patches until META_MAPS maps as of the series, without
 # the export's widening rule (a privacy step with no effect on a forecast); one orientation per
@@ -16,7 +16,9 @@ from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho, VetoWindow
 from val_scout.schemas.reference import VetoHoldoutNote, VetoVerdictNote, VetoWindowNote
-from val_scout.services import rows, veto, veto_plan
+from val_scout.services import rows
+from val_scout.services.veto import plan as veto_plan
+from val_scout.services.veto import veto
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -25,7 +27,7 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
     from val_scout.schemas.veto import VetoOut, VetoStep
-    from val_scout.services.veto import Steps
+    from val_scout.services.veto.veto import Steps
 
 type Slot = tuple[VetoWho, VetoAction]
 SLOTS: tuple[Slot, ...] = (

@@ -13,7 +13,7 @@ from val_scout.schemas.matchup import NearCast
 
 if TYPE_CHECKING:
     from val_scout.core.points import Point
-    from val_scout.services.spots import Place
+    from val_scout.services.spots.spots import Place
 
 type CastLocation = tuple[str, str, str, float, float]
 

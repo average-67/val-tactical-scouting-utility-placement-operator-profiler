@@ -24,7 +24,7 @@ from val_scout.schemas.maps import Frame
 from val_scout.schemas.spots import AbilityRow, Spot, SpotsOut
 from val_scout.services import rows
 from val_scout.services.players import Pools, pools
-from val_scout.services.spot_cluster import (
+from val_scout.services.spots.cluster import (
     UTILITY_RADIUS,
     AbilityPoint,
     Base,
@@ -35,7 +35,7 @@ from val_scout.services.spot_cluster import (
     side_index,
     spot_hits,
 )
-from val_scout.services.spot_shares import AgentRounds, TeamRounds, played_index, shares_of
+from val_scout.services.spots.shares import AgentRounds, TeamRounds, played_index, shares_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable

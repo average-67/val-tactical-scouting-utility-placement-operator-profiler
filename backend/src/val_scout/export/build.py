@@ -20,7 +20,9 @@ from val_scout.export.check import Finding, Known, scan
 from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.settle import publish_habits
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
-from val_scout.services import habits, operator, overview, players, reference, rows, veto
+from val_scout.services import habits, overview, players, reference, rows
+from val_scout.services.operator import operator
+from val_scout.services.veto import veto
 
 if TYPE_CHECKING:
     from pydantic import BaseModel

@@ -34,9 +34,9 @@ from val_scout.schemas.veto import VetoOut, VetoPlanOut
 from val_scout.services import counters as counters_service
 from val_scout.services import maps as maps_service
 from val_scout.services import matchup as matchup_service
-from val_scout.services import operator as operator_service
 from val_scout.services import sheet as sheet_service
-from val_scout.services import veto_plan as veto_plan_service
+from val_scout.services.operator import operator as operator_service
+from val_scout.services.veto import plan as veto_plan_service
 
 if TYPE_CHECKING:
     from val_scout.api.policy import VetoPair

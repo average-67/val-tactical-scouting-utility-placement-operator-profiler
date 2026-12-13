@@ -23,9 +23,10 @@ from val_scout.schemas.reference import (
     VetoScoreNote,
     VetoWindowNote,
 )
-from val_scout.services import habits, rows, spots
-from val_scout.services.spot_cluster import UTILITY_RADIUS, AbilityPoint, candidates, spot_hits
-from val_scout.services.spot_shares import shares
+from val_scout.services import habits, rows
+from val_scout.services.spots import spots
+from val_scout.services.spots.cluster import UTILITY_RADIUS, AbilityPoint, candidates, spot_hits
+from val_scout.services.spots.shares import shares
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Hashable, Iterable, Mapping
