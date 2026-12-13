@@ -11,7 +11,9 @@ import val_scout
 ROOT = Path(val_scout.__file__).parent
 EXPORT = ROOT / "export"
 PRIVACY = EXPORT / "privacy"
-MODULES = [EXPORT / "check.py", EXPORT / "build.py", EXPORT / "claims.py", EXPORT / "answers.py"]
+MODULES = [
+    EXPORT / f"{name}.py" for name in ("check", "build", "claims", "answers", "maps", "passes")
+]
 SETTLE = "val_scout.export.privacy.settle"
 
 

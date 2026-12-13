@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple, Self
 from sqlalchemy import LargeBinary, select, type_coerce
 
 from val_scout.core.errors import NotFound
+from val_scout.core.windows import opponent_key
 from val_scout.dao.app_schema import ANSWER_KEY, answers, manifest, suppressed, unpack
 from val_scout.schemas.enums import ErrorCode, Feature, Weapon
 
@@ -36,6 +37,11 @@ class AnswerKey(NamedTuple):
     @classmethod
     def of_row(cls, row: Mapping[str, Any]) -> Self:
         return cls(*(row.get(k, "") for k in cls._fields))
+
+    # the window the answer is settled in: an opponent's slice has its own
+    @property
+    def slice_window(self) -> str:
+        return opponent_key(self.window, self.opponent) if self.opponent else self.window
 
     # the cut a 404 names, so the client can offer to remove it
     def cut(self) -> dict[str, str]:
