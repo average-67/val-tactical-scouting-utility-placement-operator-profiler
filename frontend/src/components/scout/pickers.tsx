@@ -14,7 +14,7 @@ export const OpponentSelect = () => <OpponentField />
 /** The `map` search param, else the team's most played map in the window. */
 export function useMapOrDefault(team: string, window: string | undefined, map: string | undefined) {
   const overview = useOverview(team, { window })
-  return map ?? (overview.data?.status === 200 ? overview.data.data.maps[0]?.map : undefined)
+  return map ?? (overview.data?.status === 200 ? [...overview.data.data.maps].sort((a, b) => b.rounds.n - a.rounds.n)[0]?.map : undefined)
 }
 
 export const WEAPONS: Weapon[] = ['operator', 'outlaw', 'odin', 'judge', 'marshal']

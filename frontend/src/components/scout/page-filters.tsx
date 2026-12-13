@@ -61,7 +61,9 @@ export function usePageMap(against?: string, enabled = true) {
     met ? met.by_map.map((m) => [m.map, m.maps]) : !against && overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.hidden ? null : m.maps.n] as const) : [],
   )
   const ready = against ? f.data !== undefined : overview.data !== undefined
-  const top = [...played.entries()].sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0]
+  // most played first; a map count the floor hides still has its rounds, so rank the window's maps by rounds
+  const rounds = new Map(!against && overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.rounds.n] as const) : [])
+  const top = [...played.entries()].sort((a, b) => (rounds.get(b[0]) ?? b[1] ?? 0) - (rounds.get(a[0]) ?? a[1] ?? 0))[0]?.[0]
   return { window, map: search.map ?? (ready ? top : undefined), played, met }
 }
 
