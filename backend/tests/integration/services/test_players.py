@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 from support import build_db
 from support.build_db import TANGO
 from val_scout.export import answers
-from val_scout.export.check import Kept
+from val_scout.export.privacy.kept import Kept
 from val_scout.schemas.enums import Unit
 from val_scout.services import players
 

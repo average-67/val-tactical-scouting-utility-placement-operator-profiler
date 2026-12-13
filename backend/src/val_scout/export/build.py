@@ -22,17 +22,13 @@ from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
 from val_scout.export import answers, claims, keep
 from val_scout.export.catalog_rows import outlines, teams
-from val_scout.export.check import Finding, Kept, Known, scan
+from val_scout.export.check import Finding, Known, scan
 from val_scout.export.evaluation import evaluate
 from val_scout.export.near import near_casts
 from val_scout.export.pool import Jobs
-from val_scout.export.remainder import (
-    WINDOWED,
-    published,
-    published_habits,
-    settle_cells,
-    window_tree,
-)
+from val_scout.export.privacy.kept import Kept
+from val_scout.export.privacy.relations import WINDOWED
+from val_scout.export.privacy.settle import publish, publish_habits, settle_cells
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.schemas.matchup import CountersOut
 from val_scout.services import (
@@ -247,7 +243,7 @@ def _windows_of_teams(
                 ):
                     out.append(answers.row(feature, _dump(model), team=team, window=window, map=m))
             found = {m: habits.build(conn, tid, window, m or None) for m in ("", *kept_maps)}
-            for m, body in published_habits(found).items():
+            for m, body in publish_habits(found).items():
                 out.append(
                     answers.row(Feature.habits, _json(body), team=team, window=window, map=m)
                 )
@@ -281,14 +277,9 @@ def _settle_windows(conn: Connection, out: list[dict[str, object]]) -> None:
     for r in out:
         if r["feature"] in WINDOWED and r["payload"]:
             cells[r["team"], r["feature"]][str(r["window"]), str(r.get("map", ""))] = r
-    trees: dict[str, list[tuple[str, list[str]]]] = {}
     for (team, feature), group in cells.items():
         bodies = {cell: json.loads(str(r["payload"])) for cell, r in group.items()}
-        if (tree := trees.get(str(team))) is None:
-            tree = trees[str(team)] = window_tree(
-                str(team), kept.window_kinds, kept.season_events, kept.members
-            )
-        settle_cells(str(feature), tree, bodies)
+        settle_cells(str(feature), kept.tree(str(team)), bodies)
         for cell, r in group.items():
             r["payload"] = _json(bodies[cell])
 
@@ -455,7 +446,7 @@ def _assemble(conn: Connection, done: dict[Job, MapRows]) -> list[dict[str, obje
 # a feature's answer as its JSON text at once: tens of thousands of matchups would not fit in
 # memory as Python objects
 def _dump(model: BaseModel | None) -> str | None:
-    return None if model is None else _json(published(model))
+    return None if model is None else _json(publish(model))
 
 
 def _encoded(payload: object) -> str:

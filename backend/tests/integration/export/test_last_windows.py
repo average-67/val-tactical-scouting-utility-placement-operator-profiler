@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 
 from support import build_db
 from val_scout.export import answers, keep
-from val_scout.export.check import Kept
-from val_scout.export.remainder import nested
+from val_scout.export.privacy.kept import Kept
+from val_scout.export.privacy.relations import nested
 from val_scout.services import reads, rows
 
 if TYPE_CHECKING:

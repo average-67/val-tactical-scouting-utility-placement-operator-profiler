@@ -11,7 +11,7 @@ import pytest
 from support import build_db
 from support.build_db import ACE, OSCAR, TANGO
 from val_scout.core.floor import GRID
-from val_scout.export.remainder import published
+from val_scout.export.privacy.settle import publish
 from val_scout.schemas.enums import Stance, Weapon
 from val_scout.services import operator_timing
 
@@ -113,7 +113,7 @@ def test_a_hidden_timing_rate_hides_its_stance(tmp_path: Path) -> None:
     engine = build_db.write(tmp_path / "build.duckdb", rows)
     try:
         with engine.connect() as conn:
-            body = published(operator_timing.build(conn, TANGO, "all", "lotus"))
+            body = publish(operator_timing.build(conn, TANGO, "all", "lotus"))
     finally:
         engine.dispose()
 

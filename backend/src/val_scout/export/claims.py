@@ -7,13 +7,9 @@ from typing import TYPE_CHECKING
 
 from val_scout.dao.answers import AnswerDao, AnswerSnapshot
 from val_scout.export import keep
-from val_scout.export.check import Finding, Kept
-from val_scout.export.remainder import (
-    published,
-    published_habits,
-    settle_cells,
-    window_tree,
-)
+from val_scout.export.check import Finding
+from val_scout.export.privacy.kept import Kept
+from val_scout.export.privacy.settle import publish, publish_habits, settle_cells
 from val_scout.schemas.enums import Feature
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.matchup import CountersOut
@@ -73,14 +69,13 @@ def settled(conn: Connection, ids: dict[str, str]) -> Settled:
                     for m in ("", *sorted(maps))
                 ),
             ):
-                if model is not None and isinstance(body := published(model), dict):
+                if model is not None and isinstance(body := publish(model), dict):
                     group[feature][window, m] = body
             found = {m: habits.build(conn, ids[team], window, m or None) for m in ("", *maps)}
-            for m, body in published_habits(found).items():
+            for m, body in publish_habits(found).items():
                 group[Feature.habits][window, m] = body
-        tree = window_tree(team, kept.window_kinds, kept.season_events, kept.members)
         for feature, bodies in group.items():
-            settle_cells(feature, tree, bodies)
+            settle_cells(feature, kept.tree(team), bodies)
             out |= {(team, w, feature, m): body for (w, m), body in bodies.items()}
     return out
 
@@ -99,7 +94,7 @@ def _start(shown: Settled, team: str, window: str) -> Recount | None:
 
 # Match export privacy rules: hide rates with n = 1, whatever their unit.
 def _shown[T: BaseModel](model: T | None) -> T | None:
-    return None if model is None else type(model).model_validate(published(model))
+    return None if model is None else type(model).model_validate(publish(model))
 
 
 # Count map by map so `spots.map_places` reads each map's casts once.

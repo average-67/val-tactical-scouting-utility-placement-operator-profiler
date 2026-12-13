@@ -1,24 +1,21 @@
-# A total minus its published parts must be 0 or 2+, or subtraction reveals one game.
-# If one game remains, hide the smallest visible part; the leak scan checks the same relations.
-# A hidden part counts 0.
+# A total minus its published parts must be 0 or 2+, or subtraction reveals one game. Pure: the
+# writer (settle.py) hides the smallest visible part of a relation that leaves one game, and the
+# leak scan (export/check.py) checks the same relations. A hidden part counts 0.
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from val_scout.core.evidence import Rate
 from val_scout.core.floor import is_rate, one_game
 from val_scout.core.windows import ALL, OPPONENT, RANGED, split_opponent
-from val_scout.schemas.enums import OPERATOR_FEATURES, Feature, Stance
-from val_scout.schemas.operator import OperatorOut
-from val_scout.schemas.overview import OverviewOut
-from val_scout.schemas.veto import VetoOut
+from val_scout.schemas.enums import OPERATOR_FEATURES, Feature
 
 if TYPE_CHECKING:
-    from pydantic import BaseModel
+    from collections.abc import Callable
 
-    from val_scout.schemas.habits import HabitsOut
+    from val_scout.export.privacy.kept import Kept
 
 type Json = dict[str, Any]
+type WindowTree = list[tuple[str, list[str]]]  # (parent window, windows under it)
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,28 +32,6 @@ class Relation:
 
 def one_game_left(relation: Relation) -> bool:
     return one_game(relation.left)
-
-
-def hide(rate: Json) -> None:
-    unit = rate.get("unit", "maps")
-    rate.clear()
-    rate.update(Rate(x=0, n=0, unit=unit, hidden=True).model_dump(mode="json"))
-
-
-# a rate over one game is that game: any published Rate with n = 1, whatever its unit, is a hidden
-# 0 of 0
-def no_single_games(value: object) -> object:
-    if isinstance(value, dict):
-        if is_rate(value) and one_game(value["n"]):
-            return Rate(x=0, n=0, unit=value["unit"], hidden=True).model_dump(mode="json")
-        found = {k: no_single_games(v) for k, v in value.items()}
-        rate = found.get("rate")
-        if "stance" in found and isinstance(rate, dict) and rate.get("hidden"):
-            found["stance"] = Stance.none.value
-        return found
-    if isinstance(value, list):
-        return [no_single_games(v) for v in value]
-    return value
 
 
 # the totals and parts inside one answer: the maps and rounds of an overview over its map
@@ -127,22 +102,6 @@ def across_maps(whole: Json, by_map: list[Json]) -> list[Relation]:
     return out
 
 
-# a part hidden here no longer counts, so the loop goes on while one game is still left and a part
-# is still shown
-def _settle(relation: Relation) -> bool:
-    changed = False
-    while one_game_left(relation):
-        shown = [p for p in relation.parts if p["n"] > 0]
-        if not shown:
-            break
-        # a part that adds 0 to the count left cannot fix it: take one that adds, if any
-        adding = [p for p in shown if p[relation.field] > 0] or shown
-        # the smallest sample; for parts counted by x, of those the smallest x
-        hide(min(adding, key=lambda p: (p["n"], p[relation.field])))
-        changed = True
-    return changed
-
-
 # The same cell in a window and in the windows under it (all over seasons, a season over its
 # events, a window over its opponents): a cell is a rate found by its names in the answer, and a
 # window that leaves it out counts 0. Counts that need not add up are left out: the league's, and
@@ -179,7 +138,7 @@ def cells(value: object, path: tuple = (), *, league: bool = False) -> dict[tupl
 
 def across_windows(
     feature: str,
-    tree: list[tuple[str, list[str]]],
+    tree: WindowTree,
     bodies: dict[str, Json],
     *,
     league: bool = False,
@@ -205,9 +164,7 @@ def across_windows(
 
 # the cross-window relations and each window's own: hiding a cell for one can leave one series
 # for the other, so they are settled together
-def window_relations(
-    feature: str, tree: list[tuple[str, list[str]]], bodies: dict[str, Json]
-) -> list[Relation]:
+def window_relations(feature: str, tree: WindowTree, bodies: dict[str, Json]) -> list[Relation]:
     own = [r for body in bodies.values() for r in inside(feature, body)]
     return [*across_windows(feature, tree, bodies), *own]
 
@@ -222,7 +179,7 @@ def window_tree(
     kinds: dict[tuple[str, str], str],
     season_events: dict[tuple[str, str], set[str]],
     members: dict[tuple[str, str], frozenset[str]] | None = None,
-) -> list[tuple[str, list[str]]]:
+) -> WindowTree:
     def of(kind: str) -> list[str]:
         return sorted(w for (t, w), k in kinds.items() if t == team and k == kind)
 
@@ -264,59 +221,49 @@ def across_slices(feature: str, by_map: dict[str, Json]) -> list[Relation]:
 type Cell = tuple[str, str]  # a window and a map ("" for all maps)
 
 
-# every relation of one feature of one team, settled together: across the windows on each map and
-# across the maps of each window, since a cell hidden for one can leave one game for the other
-def settle_cells(feature: str, tree: list[tuple[str, list[str]]], bodies: dict[Cell, Json]) -> None:
-    def relations() -> list[Relation]:
-        found: list[Relation] = []
-        for m in sorted({m for _, m in bodies}):
-            found += window_relations(
-                feature, tree, {w: b for (w, mm), b in bodies.items() if mm == m}
-            )
-        for window in sorted({w for w, _ in bodies}):
-            here = {m: b for (w, m), b in bodies.items() if w == window}
-            if feature in SLICED:
-                found += across_slices(feature, here)
-            elif feature == Feature.habits and "" in here:
-                found += across_maps(here[""], [b for m, b in sorted(here.items()) if m])
-        return found
-
-    # a total is read when its relation is built: after a part is hidden for another relation
-    # the totals change, so build them again until nothing is hidden
-    while settle(relations()):
-        pass
-
-
-def settle(relations: list[Relation]) -> bool:
-    any_change = False
-    while True:
-        changed = [_settle(r) for r in relations]  # every relation, not only up to the first
-        if not any(changed):
-            return any_change
-        any_change = True
-
-
-# what a request adds to a stored answer (`scope`, the Operator's `weapons`) is never stored
-REQUEST_FIELDS = {"scope", "weapons"}
-
-
-def published(model: BaseModel) -> object:
-    body = no_single_games(model.model_dump(mode="json", exclude=REQUEST_FIELDS))
-    feature = {OverviewOut: "overview", OperatorOut: "operator", VetoOut: "veto"}.get(
-        type(model), ""
+# The window's games in the catalog (`games`: window -> maps, of one team) as relations: all over
+# its seasons, a season over its events, a window over each range inside it.
+def catalog_relations(team: str, games: dict[str, int], kept: Kept) -> list[Relation]:
+    seasons = [
+        window
+        for (mapped_team, window), kind in kept.window_kinds.items()
+        if mapped_team == team and kind == "season"
+    ]
+    relations = [Relation("all", games.get(ALL, 0), [{"n": games.get(s, 0)} for s in seasons])]
+    relations.extend(
+        Relation(
+            season,
+            games.get(season, 0),
+            [{"n": games.get(event, 0)} for event in kept.season_events.get((team, season), set())],
+        )
+        for season in seasons
     )
-    if isinstance(body, dict):
-        settle(inside(feature, body))
-    return body
+    relations.extend(
+        Relation(f"{parent}/{kid}", games.get(parent, 0), [{"n": games.get(kid, 0)}])
+        for parent, kid in nested(team, kept.window_kinds, kept.members)
+    )
+    return relations
 
 
-# the habits of one team in one window as published: `by_map` is keyed by map name, "" for all maps
-def published_habits(models: dict[str, HabitsOut]) -> dict[str, Json]:
-    dumped = {
-        m: no_single_games(h.model_dump(mode="json", exclude=REQUEST_FIELDS))
-        for m, h in models.items()
-    }
-    bodies: dict[str, Json] = {m: d for m, d in dumped.items() if isinstance(d, dict)}
-    if "" in bodies:
-        settle(across_maps(bodies[""], [b for m, b in sorted(bodies.items()) if m]))
-    return bodies
+# A total minus its shown parts must not be one map: the window's maps over the opponents' (on
+# all maps and on each map), and each opponent's maps over its maps per map. A total is a count or
+# an entry whose `maps` may be hidden later; a hidden count is null. Not a `Relation`: its totals
+# can be dicts and its parts carry only `maps`.
+type MapRelation = tuple[int | dict, list[dict]]
+
+
+def map_relations(entries: list[dict], total: Callable[[str], int]) -> list[MapRelation]:
+    out: list[MapRelation] = [(total(""), entries)]
+    out += [
+        (total(m), [b for e in entries for b in e["by_map"] if b["map"] == m])
+        for m in sorted({b["map"] for e in entries for b in e["by_map"]})
+    ]
+    out += [(e, e["by_map"]) for e in entries]
+    return out
+
+
+def one_map_left(relation: MapRelation) -> bool:
+    total, parts = relation
+    found = total["maps"] if isinstance(total, dict) else total
+    shown = sum(p["maps"] for p in parts if p["maps"] is not None)
+    return found is not None and one_game(found - shown)

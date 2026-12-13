@@ -1,5 +1,9 @@
+from typing import Any
+
+from support.relations import KINDS, MEMBERS
 from val_scout.core.floor import GRID
-from val_scout.export.check import Known, _filter_sums, payload
+from val_scout.export.check import Known, _filter_sums, payload, window_remainders
+from val_scout.export.privacy.kept import Kept
 
 KNOWN = Known(ids={"79"}, handles=frozenset({"113"}))
 
@@ -50,3 +54,40 @@ def test_the_scan_finds_all_maps_filter_values_that_are_not_the_sum_of_the_maps(
 
     assert _filter_sums({"": values(5), "ascent": values(2), "bind": values(3)})
     assert not _filter_sums({"": values(6), "ascent": values(2), "bind": values(3)})
+
+
+def test_a_season_against_its_events_and_all_against_its_seasons() -> None:
+    def games(**by_window: int) -> list[Any]:
+        return [{"team": "t", "window": w, "games": g} for w, g in by_window.items()]
+
+    def remainders(found: list[Any]) -> list[Any]:
+        kept = Kept(
+            set(),
+            {},
+            {},
+            window_kinds={
+                ("t", "2024"): "season",
+                ("t", "2025"): "season",
+                ("t", "a-2025"): "event",
+                ("t", "b-2025"): "event",
+            },
+            season_events={("t", "2025"): {"a-2025", "b-2025"}},
+        )
+        return list(window_remainders(found, kept))
+
+    ok = games(all=5, **{"2025": 5, "a-2025": 3, "b-2025": 2})
+    assert remainders(ok) == []
+    short = games(all=5, **{"2025": 5, "a-2025": 3, "b-2025": 1})
+    assert [f.rule for f in remainders(short)] == ["one_game_remainder"]
+    assert [f.rule for f in remainders(games(all=5, **{"2024": 2, "2025": 2}))] == [
+        "one_game_remainder"
+    ]
+
+
+def test_window_counts_of_nested_ranges_follow_the_same_rule() -> None:
+    kept = Kept(set(), {}, {}, window_kinds=KINDS, members=MEMBERS)
+    found: Any = [
+        {"team": "t", "window": w, "games": g}
+        for w, g in (("all", 6), ("patches-1-3", 5), ("patches-1-2", 4), ("patches-3-3", 2))
+    ]
+    assert [f.rule for f in window_remainders(found, kept)] == ["one_game_remainder"] * 2

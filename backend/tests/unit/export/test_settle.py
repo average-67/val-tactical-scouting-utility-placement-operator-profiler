@@ -2,32 +2,39 @@ from typing import Any
 
 import pytest
 
+from support.relations import (
+    KINDS,
+    MEMBERS,
+    TREE,
+    overview,
+    rate,
+    slice_players,
+    veto_body,
+    vmap,
+)
 from val_scout.core.evidence import Rate
-from val_scout.export.check import Kept, window_remainders
-from val_scout.export.remainder import (
+from val_scout.export.privacy.relations import (
     Relation,
     across_maps,
     across_slices,
     across_windows,
     inside,
-    no_single_games,
     one_game_left,
-    published,
-    published_habits,
-    settle,
-    settle_cells,
     window_relations,
     window_tree,
+)
+from val_scout.export.privacy.settle import (
+    no_single_games,
+    publish,
+    publish_habits,
+    settle,
+    settle_cells,
 )
 from val_scout.schemas.enums import Feature, HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.schemas.operator import AgentHold, BySide, OperatorOut
 from val_scout.schemas.overview import MapRecord, OverviewOut
 from val_scout.schemas.veto import VetoOut
-
-
-def rate(n: int, *, x: int = 0, unit: str = "maps") -> dict[str, Any]:
-    return {"x": x, "n": n, "unit": unit, "hidden": False}
 
 
 def operator_answer(agent_x: tuple[int, int]) -> OperatorOut:
@@ -54,78 +61,6 @@ def operator_answer(agent_x: tuple[int, int]) -> OperatorOut:
     )
 
 
-def overview(total: int, *parts: int) -> dict[str, Any]:
-    return {
-        "economy": [],
-        "maps_played": total,
-        "rounds": 0,
-        "maps": [{"map": f"m{i}", "maps": rate(n), "rounds": rate(0)} for i, n in enumerate(parts)],
-    }
-
-
-@pytest.mark.parametrize(("left", "flagged"), [(0, False), (1, True), (2, False)])
-def test_an_overview_against_its_map_records(left: int, *, flagged: bool) -> None:
-    found = inside("overview", overview(5 + left, 3, 2))
-    assert any(one_game_left(r) for r in found) is flagged
-
-
-# a buy kind hidden at n = 1 would leave that round when the rounds are subtracted
-def test_an_overview_against_its_buys() -> None:
-    body = overview(0) | {
-        "rounds": 9,
-        "economy": [{"won": rate(n, unit="rounds")} for n in (4, 0, 4)],
-    }
-    relation = {r.name: r for r in inside("overview", body)}["economy"]
-    assert (relation.name, one_game_left(relation)) == ("economy", True)
-
-
-# the wins left by the buys are one round's result when the hidden buy was one round
-def test_an_overview_against_the_wins_of_its_buys() -> None:
-    maps = [{"maps": rate(1), "rounds": rate(9, x=5, unit="rounds")}]
-    economy = [{"won": rate(n, x=x, unit="rounds")} for n, x in ((4, 2), (0, 0), (5, 2))]
-    body = {"maps_played": 1, "rounds": 9, "maps": maps, "economy": economy}
-    relation = {r.name: r for r in inside("overview", body)}["economy_won"]
-    assert (relation.left, one_game_left(relation)) == (1, True)
-
-
-def test_an_operator_answer_against_its_buys() -> None:
-    side = {"attacker": rate(10, unit="rounds"), "defender": rate(10, unit="rounds")}
-    body = {
-        "hold": side,
-        "by_buy": {"full": rate(8), "half": rate(11)},
-        "by_map": [{"hold": rate(20)}],
-        "won_with": rate(12),
-        "won_without": rate(8),
-    }
-    assert [(r.name, one_game_left(r)) for r in inside("operator", body)] == [
-        ("by_buy", True),
-        ("by_map", False),
-        ("won", False),
-    ]
-
-
-def test_an_operator_answer_against_its_agents() -> None:
-    side = {"attacker": rate(3, unit="rounds"), "defender": rate(3, unit="rounds")}
-    by_agent: list[dict[str, Any]] = [
-        {"agent": "jett", "held": rate(6, x=3, unit="rounds")},
-        {"agent": "omen", "held": rate(6, x=2, unit="rounds")},
-    ]
-    body: dict[str, Any] = {
-        "hold": side,
-        "by_buy": {},
-        "by_map": [],
-        "won_with": rate(6, unit="rounds"),
-        "won_without": rate(0, unit="rounds"),
-        "by_agent": by_agent,
-    }
-
-    relation = next((r for r in inside("operator", body) if r.name == "by_agent"), None)
-
-    assert relation == Relation(
-        "by_agent", body["won_with"]["n"], [a["held"] for a in by_agent], "x"
-    )
-
-
 @pytest.mark.parametrize(
     ("agent_x", "hidden_agent"),
     [((3, 2), "omen"), ((4, 2), None), ((3, 1), None)],
@@ -133,7 +68,7 @@ def test_an_operator_answer_against_its_agents() -> None:
 def test_published_operator_hides_an_agent_only_for_a_one_round_remainder(
     agent_x: tuple[int, int], hidden_agent: str | None
 ) -> None:
-    result = published(operator_answer(agent_x))
+    result = publish(operator_answer(agent_x))
     assert isinstance(result, dict)
     parts = {part["agent"]: part["held"] for part in result["by_agent"]}
 
@@ -154,47 +89,6 @@ def test_published_operator_hides_an_agent_only_for_a_one_round_remainder(
         )
 
 
-def test_every_weapon_answer_has_the_operator_relations() -> None:
-    side = {"attacker": rate(10, unit="rounds"), "defender": rate(10, unit="rounds")}
-    body = {
-        "hold": side,
-        "by_buy": {"full": rate(8), "half": rate(11)},
-        "by_map": [{"hold": rate(20)}],
-        "won_with": rate(12),
-        "won_without": rate(8),
-    }
-    for weapon in ("operator_outlaw", "operator_marshal", "operator_odin", "operator_judge"):
-        assert [r.name for r in inside(weapon, body)] == ["by_buy", "by_map", "won"]
-
-
-def test_a_season_against_its_events_and_all_against_its_seasons() -> None:
-    def games(**by_window: int) -> list[Any]:
-        return [{"team": "t", "window": w, "games": g} for w, g in by_window.items()]
-
-    def remainders(found: list[Any]) -> list[Any]:
-        kept = Kept(
-            set(),
-            {},
-            {},
-            window_kinds={
-                ("t", "2024"): "season",
-                ("t", "2025"): "season",
-                ("t", "a-2025"): "event",
-                ("t", "b-2025"): "event",
-            },
-            season_events={("t", "2025"): {"a-2025", "b-2025"}},
-        )
-        return list(window_remainders(found, kept))
-
-    ok = games(all=5, **{"2025": 5, "a-2025": 3, "b-2025": 2})
-    assert remainders(ok) == []
-    short = games(all=5, **{"2025": 5, "a-2025": 3, "b-2025": 1})
-    assert [f.rule for f in remainders(short)] == ["one_game_remainder"]
-    assert [f.rule for f in remainders(games(all=5, **{"2024": 2, "2025": 2}))] == [
-        "one_game_remainder"
-    ]
-
-
 def habits(seen: int) -> HabitsOut:
     rate_ = Rate(x=1, n=seen, unit=Unit.maps)
     habit = Habit(
@@ -210,7 +104,7 @@ def habits(seen: int) -> HabitsOut:
 
 
 def test_a_hidden_one_map_part_leaves_one_map_by_subtraction_so_the_writer_hides_another() -> None:
-    found = published_habits({"": habits(4), "a": habits(3), "b": habits(1)})
+    found = publish_habits({"": habits(4), "a": habits(3), "b": habits(1)})
     seen = {m: b["habits"][0]["seen"] for m, b in found.items()}
     assert seen["b"]["hidden"]
     assert seen["a"]["hidden"]  # the smallest part still shown goes too
@@ -236,7 +130,7 @@ def test_a_rounds_rate_hidden_by_the_remainder_rule_keeps_its_unit() -> None:
         rounds=5,
         maps_played=2,
     )
-    result = published(model)
+    result = publish(model)
     assert isinstance(result, dict)
     assert result["maps"][0]["rounds"] == {
         "x": 0,
@@ -255,23 +149,6 @@ def test_every_rate_over_one_is_hidden_whatever_its_unit() -> None:
     assert out["a"][0]["hidden"]
     assert (out["a"][0]["x"], out["a"][0]["n"], out["a"][0]["unit"]) == (0, 0, "casts")
     assert out["b"] == rate(2)
-
-
-def vmap(name: str, *, first: int, decider: int, n: int = 5) -> dict[str, Any]:
-    def rs(x: int) -> dict[str, Any]:
-        return rate(n, x=x, unit="series")
-
-    return {
-        "map": name,
-        "bans": rs(0),
-        "picks": rs(0),
-        "first_bans": rs(first),
-        "decider": rs(decider),
-    }
-
-
-def veto_body(*maps: dict[str, Any]) -> dict[str, Any]:
-    return {"maps": list(maps), "after": [], "usual": [], "thin": True}
 
 
 def test_veto_deciders_leave_no_one_series_by_subtraction() -> None:
@@ -310,7 +187,7 @@ def test_veto_with_no_remainder_is_left_alone() -> None:
 
 def _settle_veto_body(body: dict[str, Any]) -> dict[str, Any]:
     out = VetoOut.model_validate(body)
-    published_body = published(out)
+    published_body = publish(out)
     assert isinstance(published_body, dict)
     return published_body
 
@@ -328,9 +205,6 @@ def players(*found: tuple[str, int, int]) -> dict[str, Any]:
     }
 
 
-TREE = [("all", ["2025"]), ("2025", ["a", "b"])]
-
-
 def test_a_season_against_its_events_cell_by_cell_leaves_one_map_when_an_event_drops_the_cell() -> (
     None
 ):
@@ -344,50 +218,6 @@ def test_a_season_against_its_events_cell_by_cell_leaves_one_map_when_an_event_d
     settle(found)
     assert bodies["a"]["players"][0]["maps"]["hidden"]  # the smallest part still shown goes
     assert not any(one_game_left(r) for r in found)
-
-
-def test_habits_are_compared_on_n_only_and_the_league_never() -> None:
-    def body(n: int, league: int) -> dict[str, Any]:
-        return {
-            "habits": [
-                {"key": "pace", "side": "attacker", "rate": rate(n, x=1), "league": rate(league)}
-            ]
-        }
-
-    found = across_windows("habits", TREE, {"2025": body(5, 9), "a": body(3, 0), "b": body(2, 0)})
-    assert [r.name for r in found] == ["2025/habits/('pace', 'attacker')/rate/n"]
-    assert not any(one_game_left(r) for r in found)
-
-
-def test_the_window_tree_is_all_over_seasons_each_season_over_its_events_and_meta_over_all() -> (
-    None
-):
-    kinds = {
-        ("t", "2025"): "season",
-        ("t", "a"): "event",
-        ("t", "patches-1-2"): "meta",
-        ("u", "2024"): "season",
-    }
-    assert window_tree("t", kinds, {("t", "2025"): {"b", "a"}}) == [
-        ("all", ["2025"]),
-        ("2025", ["a", "b"]),
-        ("all", ["patches-1-2"]),
-        ("2025", ["patches-1-2"]),
-        ("a", ["patches-1-2"]),
-    ]
-
-
-def test_opponent_windows_are_grouped_under_their_base_window() -> None:
-    kinds = {
-        ("t", "all"): "all",
-        ("t", "2025"): "season",
-        ("t", "all>b"): "opponent",
-        ("t", "all>c"): "opponent",
-        ("t", "2025>b"): "opponent",
-    }
-    tree = window_tree("t", kinds, {})
-    assert ("all", ["all>b", "all>c"]) in tree
-    assert ("2025", ["2025>b"]) in tree
 
 
 def test_a_meta_window_against_the_window_around_it_leaves_one_win_when_x_differs_by_one() -> None:
@@ -455,42 +285,6 @@ def test_hiding_across_windows_leaves_no_one_series_inside_the_answer() -> None:
     for body in bodies.values():
         assert not any(one_game_left(r) for r in inside("veto", body))
     assert not any(one_game_left(r) for r in across_windows("veto", [("all", ["2025"])], bodies))
-
-
-# a map whose bans were hidden across windows still has its picks and deciders published
-def test_a_veto_map_with_hidden_bans_still_counts_its_other_parts() -> None:
-    a = vmap("a", first=0, decider=2)
-    b = vmap("b", first=0, decider=2)
-    a["bans"] = {"x": 0, "n": 0, "unit": "series", "hidden": True}
-    found = {r.name: one_game_left(r) for r in inside("veto", veto_body(a, b))}
-    assert found["decider"]  # 5 series, 2 + 2 shown: one left
-
-
-def player(x: int, n: int) -> dict[str, Any]:
-    return {
-        "name": "cid",
-        "maps": rate(n, x=x),
-        "agents": [{"agent": "jett", "maps": rate(x, x=x)}],
-    }
-
-
-def slice_players(x: int, n: int) -> dict[str, Any]:
-    return {"players": [player(x, n)]}
-
-
-# the maps of a window add up to the window: a slice shown for all but one map leaves that map
-def test_a_map_slice_left_alone_leaves_one_map_by_subtraction() -> None:
-    bodies = {"": slice_players(5, 5), "lotus": slice_players(4, 4)}
-    found = across_slices("players", bodies)
-    flagged = {r.name for r in found if one_game_left(r)}
-    assert {"/players/('cid',)/maps/n", "/players/('cid',)/maps/x"} <= flagged
-    assert [
-        r
-        for r in across_slices(
-            "players", {"": slice_players(5, 5), "a": slice_players(3, 3), "b": slice_players(2, 2)}
-        )
-        if one_game_left(r)
-    ] == []
 
 
 def test_the_writer_hides_the_smallest_slice_still_shown() -> None:
@@ -578,28 +372,6 @@ def test_opponent_slice_is_hidden_only_when_one_round_is_left(
     assert not bodies[("all", "")]["hold"]["attacker"]["hidden"]
 
 
-KINDS = {
-    ("t", "all"): "all",
-    ("t", "patches-1-2"): "range",
-    ("t", "patches-1-3"): "range",
-    ("t", "patches-3-3"): "range",
-}
-MEMBERS = {
-    ("t", "all"): frozenset("abcdef"),
-    ("t", "patches-1-2"): frozenset("abcd"),
-    ("t", "patches-1-3"): frozenset("abcde"),
-    ("t", "patches-3-3"): frozenset("e"),
-}
-
-
-def test_ranges_inside_ranges_are_pairs_in_the_window_tree() -> None:
-    tree = window_tree("t", KINDS, {}, MEMBERS)
-    assert ("patches-1-3", ["patches-1-2"]) in tree
-    assert ("patches-1-3", ["patches-3-3"]) in tree
-    assert ("patches-1-2", ["patches-1-3"]) not in tree  # not inside it
-    assert ("all", ["patches-1-3"]) in tree
-
-
 # two ranges that differ by one map: the longer has 5 on the cell, the shorter 4
 def test_two_ranges_that_differ_by_one_map_leave_one_game_and_the_larger_cell_is_hidden() -> None:
     bodies = {"patches-1-3": overview(5, 5), "patches-1-2": overview(4, 4)}
@@ -609,21 +381,6 @@ def test_two_ranges_that_differ_by_one_map_leave_one_game_and_the_larger_cell_is
     settle(found)
     assert not any(one_game_left(r) for r in found)
     assert bodies["patches-1-2"]["maps"][0]["maps"]["hidden"]
-
-
-def test_two_ranges_that_differ_by_two_maps_stay_as_they_are() -> None:
-    bodies = {"patches-1-3": overview(5, 5), "patches-1-2": overview(3, 3)}
-    found = across_windows("overview", window_tree("t", KINDS, {}, MEMBERS), bodies)
-    assert not any(one_game_left(r) for r in found)
-
-
-def test_window_counts_of_nested_ranges_follow_the_same_rule() -> None:
-    kept = Kept(set(), {}, {}, window_kinds=KINDS, members=MEMBERS)
-    found: Any = [
-        {"team": "t", "window": w, "games": g}
-        for w, g in (("all", 6), ("patches-1-3", 5), ("patches-1-2", 4), ("patches-3-3", 2))
-    ]
-    assert [f.rule for f in window_remainders(found, kept)] == ["one_game_remainder"] * 2
 
 
 def test_settle_says_whether_it_hid_a_part() -> None:
