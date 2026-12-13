@@ -29,7 +29,7 @@ function Brand() {
 }
 
 function TeamCard() {
-  const { search, team } = useScouting()
+  const { search } = useScouting()
   const choose = useChooseTeam()
   const { options } = useTeamList()
   const current = options.find((t) => t.slug === search.team)
@@ -40,7 +40,6 @@ function TeamCard() {
         <TeamTag tag={current?.tag ?? search.team} name={current?.name ?? search.team} current className="text-section font-semibold" />
         <ChevronsUpDown className="size-4 shrink-0 text-faint" />
       </button>
-      {team && <div className="text-label text-muted-foreground">{team.league}: {team.wins}/{team.games} maps won</div>}
     </div>
   )
 }
