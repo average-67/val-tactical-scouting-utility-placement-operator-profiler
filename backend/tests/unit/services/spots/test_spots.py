@@ -290,4 +290,5 @@ def test_team_rounds_from_the_played_index_equal_filtering_the_base() -> None:
             rounds = [sh.TeamRounds(played.get(a, sh.AgentRounds()), team, own=own) for a in agents]
             wanted = [b for b in base if b.side == "attacker" and (b.team_id == team) == own]
             mine = {h for h in hits if (h[3] == team) == own}
-            assert sh.shares_of(agents, mine, rounds) == sh.shares(agents, mine, wanted)
+            # every hit, the other side's too: a team's rounds read only the team's own, or the rest
+            assert sh.shares_of(agents, sh.by_spot(hits), rounds) == sh.shares(agents, mine, wanted)

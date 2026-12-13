@@ -30,9 +30,9 @@ from val_scout.services.spots.cluster import (
     Cast,
     candidates,
     casts_by_team,
-    league_hits,
+    league_hits_by_spot,
     side_index,
-    spot_hits,
+    spot_hits_by_spot,
 )
 from val_scout.services.spots.shares import AgentRounds, TeamRounds, played_index, shares_of
 
@@ -136,7 +136,7 @@ def side_spots(
     none = AgentRounds()
     team_shares = shares_of(
         agents,
-        spot_hits(mine, at, UTILITY_RADIUS),
+        spot_hits_by_spot(mine, at, UTILITY_RADIUS),
         [TeamRounds(played.get(a, none), team, own=True) for a in agents],
     )
     order = sorted(
@@ -151,7 +151,7 @@ def side_spots(
     league_played = played_index(lp.base, side)
     league = shares_of(
         [agents[j] for j in top],
-        league_hits(side_index(lp.casts, side), team, [at[j] for j in top], UTILITY_RADIUS),
+        league_hits_by_spot(side_index(lp.casts, side), team, [at[j] for j in top], UTILITY_RADIUS),
         [TeamRounds(league_played.get(agents[j], none), team, own=False) for j in top],
     )
     seen = describe(mine, [at[j] for j in top])

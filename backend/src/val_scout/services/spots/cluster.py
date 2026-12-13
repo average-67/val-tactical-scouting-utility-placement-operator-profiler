@@ -122,16 +122,18 @@ def is_near(x: float | None, y: float | None, spot: Point, radius: float) -> boo
     return x is not None and y is not None and close(Point(x, y), spot, radius)
 
 
+type RoundKey = tuple[str, int, str]  # game, round, team
+type Hits = dict[int, set[RoundKey]]  # spot index -> the rounds with a cast near it
+
+
 # Team and league hits use the same ability and radius rule, counted once per round; spots sit in
 # radius-sized squares, so each cast is checked against the nine squares around it only.
-def spot_hits(
-    found: Iterable[Cast], spots: list[AbilityPoint], radius: float
-) -> set[tuple[int, str, int, str]]:
+def spot_hits_by_spot(found: Iterable[Cast], spots: list[AbilityPoint], radius: float) -> Hits:
     squares: dict[tuple[str | None, int, int], list[Indexed]] = defaultdict(list)
     for i, (ability, x, y) in enumerate(spots):
         squares[ability, math.floor(x / radius), math.floor(y / radius)].append(Indexed(i, x, y))
     r2 = radius * radius
-    out = set()
+    out: Hits = defaultdict(set)
     around: dict[tuple[str | None, int, int], list[Indexed]] = {}  # the nine squares, merged
     for c in found:
         if c.x is None or c.y is None:
@@ -147,15 +149,31 @@ def spot_hits(
                 for s in squares.get((ability, sx + dx, sy + dy), ())
             ]
         cx, cy = c.x, c.y
-        out.update(
-            (i, c.game_id, c.round, c.team_id)
-            for i, x, y in near
-            if (cx - x) * (cx - x) + (cy - y) * (cy - y) < r2
-        )
+        rkey = (c.game_id, c.round, c.team_id)
+        for i, x, y in near:
+            if (cx - x) * (cx - x) + (cy - y) * (cy - y) < r2:
+                out[i].add(rkey)
     return out
 
 
-type SideIndex = dict[tuple[str, int, int], list[TeamCast]]
+def flat(hits: Hits) -> set[tuple[int, str, int, str]]:
+    return {(i, game, rnd, team) for i, keys in hits.items() for game, rnd, team in keys}
+
+
+def spot_hits(
+    found: Iterable[Cast], spots: list[AbilityPoint], radius: float
+) -> set[tuple[int, str, int, str]]:
+    return flat(spot_hits_by_spot(found, spots, radius))
+
+
+class SideIndex(defaultdict[tuple[str, int, int], list[TeamCast]]):
+    def __init__(self) -> None:
+        super().__init__(list)
+        self.around: dict[
+            tuple[str, int, int], list[TeamCast]
+        ] = {}  # `league_hits`' merged squares
+
+
 MAX_INDEXES = 64
 _indexes: dict[tuple[int, str], tuple[object, object]] = {}
 
@@ -177,7 +195,7 @@ def memo[T](source: object, tag: str, build: Callable[[], T]) -> T:
 # every team of the window, so each team's league count walks only the squares around its spots.
 def side_index(found: list[Cast], side: str) -> SideIndex:
     def build() -> SideIndex:
-        index: SideIndex = defaultdict(list)
+        index = SideIndex()
         for c in found:
             if c.side == side and c.ability is not None and c.x is not None and c.y is not None:
                 sq = (c.ability, math.floor(c.x / UTILITY_RADIUS), math.floor(c.y / UTILITY_RADIUS))
@@ -198,20 +216,33 @@ def casts_by_team(found: list[Cast]) -> dict[str, list[Cast]]:
 
 
 # The same hits as `spot_hits` over every other team's casts on the indexed side; the index
-# squares must be `radius` wide.
+# squares must be `radius` wide. A square's nine-square list is merged once for every team asking.
+def league_hits_by_spot(
+    index: SideIndex, team: str, spots: list[AbilityPoint], radius: float
+) -> Hits:
+    r2 = radius * radius
+    out: Hits = defaultdict(set)
+    for i, (ability, x, y) in enumerate(spots):
+        sx, sy = math.floor(x / radius), math.floor(y / radius)
+        near = index.around.get((ability, sx, sy))
+        if near is None:
+            near = index.around[ability, sx, sy] = [
+                c
+                for dx in (-1, 0, 1)
+                for dy in (-1, 0, 1)
+                for c in index.get((ability, sx + dx, sy + dy), ())
+            ]
+        found = out[i]
+        for cast_team, game, rnd, cx, cy in near:
+            if cast_team != team and (cx - x) * (cx - x) + (cy - y) * (cy - y) < r2:
+                found.add((game, rnd, cast_team))
+    return out
+
+
 def league_hits(
     index: SideIndex, team: str, spots: list[AbilityPoint], radius: float
 ) -> set[tuple[int, str, int, str]]:
-    r2 = radius * radius
-    out = set()
-    for i, (ability, x, y) in enumerate(spots):
-        sx, sy = math.floor(x / radius), math.floor(y / radius)
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                for cast_team, game, rnd, cx, cy in index.get((ability, sx + dx, sy + dy), ()):
-                    if cast_team != team and (cx - x) * (cx - x) + (cy - y) * (cy - y) < r2:
-                        out.add((i, game, rnd, cast_team))
-    return out
+    return flat(league_hits_by_spot(index, team, spots, radius))
 
 
 # A spot uses the agent that cast its ability most often near the centre.
