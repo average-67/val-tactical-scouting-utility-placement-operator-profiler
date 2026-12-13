@@ -40,3 +40,84 @@ it('disposes the old scene and keeps one pending frame with motion on', () => {
   engine.destroy()
   expect(b.dispose).toHaveBeenCalledOnce()
 })
+
+function run(reduced = false) {
+  const queue = new Map<number, FrameRequestCallback>()
+  let id = 0
+  let clock = 1000
+  vi.spyOn(performance, 'now').mockImplementation(() => clock)
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => (queue.set(++id, cb), id))
+  vi.stubGlobal('cancelAnimationFrame', (n: number) => queue.delete(n))
+  vi.stubGlobal('matchMedia', () => ({ matches: reduced, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  const ctx = { fillStyle: '#000000' } as unknown as CanvasRenderingContext2D
+  const canvas = document.createElement('canvas')
+  const engine = createEngine(canvas, ctx, { light: () => false, subscribe: () => () => {} })
+  const s = scene()
+  engine.setScene(s)
+  s.frame.mockClear()
+  const advance = (ms: number) => {
+    for (const end = clock + ms; clock < end; ) {
+      clock += 8
+      const due = [...queue]
+      queue.clear()
+      due.forEach(([, cb]) => cb(clock))
+    }
+  }
+  return { engine, s, advance, queue, canvas }
+}
+
+it('draws nothing once the pointer has been still past the wake window, and resumes on a move', () => {
+  const { engine, s, advance, queue } = run()
+  advance(4000)
+  s.frame.mockClear()
+  advance(4000)
+  expect(s.frame).not.toHaveBeenCalled()
+  expect(queue.size).toBe(0)
+  window.dispatchEvent(Object.assign(new Event('pointermove'), { pointerType: 'mouse', clientX: 5, clientY: 5 }))
+  advance(1000)
+  expect(s.frame.mock.calls.length).toBeGreaterThanOrEqual(25)
+  engine.destroy()
+})
+
+it('leaves the last still frame cooled with the pointer off when it stops from idle', () => {
+  const { engine, s, advance } = run()
+  window.dispatchEvent(Object.assign(new Event('pointermove'), { pointerType: 'mouse', clientX: 5, clientY: 5 }))
+  advance(4000)
+  const [c, , dt] = s.frame.mock.lastCall as [{ pointer: { on: boolean } }, number, number]
+  expect(c.pointer.on).toBe(false)
+  expect(dt).toBeGreaterThanOrEqual(500)
+  engine.destroy()
+})
+
+it('redraws after a resize or theme change while the loop is stopped', () => {
+  const { engine, s, advance } = run()
+  advance(4000)
+  s.frame.mockClear()
+  window.dispatchEvent(new Event('resize'))
+  expect(s.frame).toHaveBeenCalledOnce()
+  engine.destroy()
+})
+
+it('stops asking for frames while the tab is hidden and resumes when it shows', () => {
+  const { engine, s, advance, queue } = run()
+  const hide = (hidden: boolean) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+  hide(true)
+  expect(queue.size).toBe(0)
+  advance(1000)
+  expect(s.frame).not.toHaveBeenCalled()
+  hide(false)
+  expect(queue.size).toBe(1)
+  engine.destroy()
+})
+
+it('keeps the canvas under 2.5 million pixels on a dense screen', () => {
+  vi.stubGlobal('devicePixelRatio', 3)
+  vi.stubGlobal('innerWidth', 1920)
+  vi.stubGlobal('innerHeight', 1080)
+  const { engine, canvas } = run()
+  expect(canvas.width * canvas.height).toBeLessThanOrEqual(2.5e6 * 1.01)
+  engine.destroy()
+})
