@@ -14,12 +14,12 @@ from sqlalchemy import select
 from val_scout.core.floor import keep_group
 from val_scout.core.order import ranked
 from val_scout.core.windows import META_MAPS, PATCHES, patch_version
+from val_scout.dao.build_reads.units import season_sql
 from val_scout.dao.build_schema import game_team, series_team, vetoes
 from val_scout.export.bootstrap import Found, resampled, share_gain
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho, VetoWindow
 from val_scout.schemas.reference import VetoHoldoutNote, VetoVerdictNote, VetoWindowNote
 from val_scout.services import rows, veto, veto_plan
-from val_scout.services.rows import _season
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -250,7 +250,7 @@ def holdout(conn: Connection) -> VetoHoldoutNote:
     ):
         steps[sid].append((team, action, m))
     info = conn.execute(
-        select(st.series_id, st.team_id, st.started_at, _season(st.event, st.started_at))
+        select(st.series_id, st.team_id, st.started_at, season_sql(st.event, st.started_at))
         .where(st.series_id.in_(sorted(steps)))
         .order_by(st.series_id, st.team_id)
     ).all()
