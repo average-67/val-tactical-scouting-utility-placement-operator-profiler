@@ -9,6 +9,7 @@ from val_scout.api.policy import Matchup, RequestPolicy, VetoPair
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.catalog import Catalog
+from val_scout.schemas.common import Scoped, ScopeOut
 from val_scout.schemas.enums import ErrorCode, Weapon
 from val_scout.schemas.errors import ErrorOut
 
@@ -220,3 +221,35 @@ GATES = problem(
 def reply(model: object) -> Response:
     # one JSON encoding, not two: the model goes straight to bytes
     return Response(to_json(model), media_type="application/json")
+
+
+NOT_FOUND = problem(
+    404,
+    "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or "
+    "too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, "
+    "feature) or the data records no such feature for this team in this window "
+    "(`not_recorded`: map vetoes exist only for some events; params team, window, feature); all "
+    "also name the `map`, `opponent` and `weapon` (not the Operator) asked",
+    ErrorCode.team_not_found,
+    ErrorCode.window_not_found,
+    ErrorCode.no_games_in_window,
+    ErrorCode.below_privacy_floor,
+    ErrorCode.not_recorded,
+)
+ERRORS = NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
+
+
+def scope(catalog: CatalogDep, f: Scope | Matchup) -> ScopeOut:
+    m, opponent = (f.map, f.opponent) if isinstance(f, Scope) else (None, None)
+    return ScopeOut(
+        window=f.window,
+        maps=catalog.maps_in(f.team, f.window, m, opponent),
+        map=m,
+        opponent=opponent,
+    )
+
+
+# a stored answer (or one composed from them) with what it counted
+def scoped(model: type[Scoped], body: object, catalog: CatalogDep, f: Scope | Matchup) -> Response:
+    found = body if isinstance(body, Scoped) else model.model_validate(body)
+    return reply(found.model_copy(update={"scope": scope(catalog, f)}))
