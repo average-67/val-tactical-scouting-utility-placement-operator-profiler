@@ -17,7 +17,9 @@ type Json = dict[str, Any]
 type WindowTree = list[tuple[str, list[str]]]  # (parent window, windows under it)
 
 
-@dataclass(frozen=True, slots=True)
+# not frozen: a frozen dataclass sets every field through `object.__setattr__`, and a window of
+# answers makes a million of these
+@dataclass(slots=True)
 class Relation:
     name: str
     total: int
@@ -116,23 +118,30 @@ WINDOWED = {
     Feature.spots,
     *OPERATOR_FEATURES,
 }
+CONTAINERS = (dict, list)  # a constant tuple: `dict | list` is rebuilt at every call
 ID_FIELDS = ("name", "agent", "map", "buy", "key", "side", "ability", "gone", "then", "action")
 
 
 def cells(value: object, path: tuple = (), *, league: bool = False) -> dict[tuple, Json]:
     out: dict[tuple, Json] = {}
+    _collect(out, value, path, league=league)
+    return out
+
+
+# one dict is filled in; a scalar adds nothing, so only dicts and lists are entered
+def _collect(out: dict[tuple, Json], value: object, path: tuple, *, league: bool) -> None:
     if isinstance(value, dict):
         if is_rate(value):
-            return {path: value}
+            out[path] = value
+            return
         for k, v in value.items():
-            if league or "league" not in k:
-                out |= cells(v, (*path, k), league=league)
+            if isinstance(v, CONTAINERS) and (league or "league" not in k):
+                _collect(out, v, (*path, k), league=league)
     elif isinstance(value, list):
         for item in value:
             if isinstance(item, dict) and "cell" not in item:
                 ident = tuple(item[f] for f in ID_FIELDS if f in item)
-                out |= cells(item, (*path, ident), league=league)
-    return out
+                _collect(out, item, (*path, ident), league=league)
 
 
 def across_windows(
@@ -145,6 +154,7 @@ def across_windows(
     found = {w: cells(b, league=league) for w, b in bodies.items()}
     out = []
     fields = ("n",) if feature == "habits" else ("n", "x")
+    labels: dict[tuple, str] = {}  # a path is named once, not once per parent
     for parent, kids in tree:
         kid_cells = [found[k] for k in kids if k in found]
         if not kid_cells:
@@ -153,11 +163,15 @@ def across_windows(
             if rate.get("hidden") or rate["n"] == 0:
                 continue
             parts = [c[path] for c in kid_cells if path in c]
-            if not any(p["n"] > 0 for p in parts):
+            for p in parts:
+                if p["n"] > 0:
+                    break
+            else:
                 continue
-            for field in fields:
-                name = f"{parent}/{'/'.join(map(str, path))}/{field}"
-                out.append(Relation(name, rate[field], parts, field))
+            label = labels.get(path)
+            if label is None:
+                label = labels[path] = "/".join(map(str, path))
+            out += [Relation(f"{parent}/{label}/{f}", rate[f], parts, f) for f in fields]
     return out
 
 
