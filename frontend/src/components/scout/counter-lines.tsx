@@ -4,11 +4,10 @@ import { AbilityIcon } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
 import { RateText } from '@/components/scout/rate'
-import { mapTitle, title } from '@/lib/format'
+import { mapTitle, sideWord, title } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 
-const SIDE = { attacker: 'attack', defender: 'defence' } as const
-const where = (s: Suggestion) => [s.map && `on ${mapTitle(s.map)}`, s.side && `on ${SIDE[s.side]}`].filter(Boolean).join(' ')
+const where = (s: Suggestion) => [s.map && `on ${mapTitle(s.map)}`, s.side && `on ${sideWord(s.side)}`].filter(Boolean).join(' ')
 
 export function words(s: Suggestion): Line {
   const at = where(s)

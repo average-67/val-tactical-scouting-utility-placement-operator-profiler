@@ -10,7 +10,7 @@ import { useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
 import { useTeamList } from '@/components/scout/use-teams'
 import { Kpi } from '@/components/scout/viz'
-import { mapTitle, title } from '@/lib/format'
+import { mapTitle, sideWord, title } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { roleOf } from '@/lib/val-assets'
@@ -92,16 +92,16 @@ function UtilityAnswer({ team, window, map, why, side, who }: { team: string; wi
   }))
   const where = lead && callout(o, lead.cell, g)
   const empty = !q.isPending && (!lead || !map)
-  useGap('utility-answer', empty ? { title: 'Where their utility goes', reason: `No spot repeats on ${map ? mapTitle(map) : 'any map'}${side ? ` on ${side === 'attacker' ? 'attack' : 'defence'}` : ''} in this window.` } : undefined)
+  useGap('utility-answer', empty ? { title: 'Where their utility goes', reason: `No spot repeats on ${map ? mapTitle(map) : 'any map'}${side ? ` on ${sideWord(side)}` : ''} in this window.` } : undefined)
   if (empty) return null
   return (
-    <Block title="Where does their utility go?" sub={map ? `On ${mapTitle(map)}${why}${side ? `, ${side === 'attacker' ? 'attack' : 'defence'} only` : ''}: spots where the caster stood within 3.5 m in 3 or more rounds` : ''}>
+    <Block title="Where does their utility go?" sub={map ? `On ${mapTitle(map)}${why}${side ? `, ${sideWord(side)} only` : ''}: spots where the caster stood within 3.5 m in 3 or more rounds` : ''}>
       {!lead || !map ? (
-        <p className="text-section text-muted-foreground">No spot repeats on {map ? mapTitle(map) : 'this map'}{side ? ` on ${side === 'attacker' ? 'attack' : 'defence'}` : ''} in this window.</p>
+        <p className="text-section text-muted-foreground">No spot repeats on {map ? mapTitle(map) : 'this map'}{side ? ` on ${sideWord(side)}` : ''} in this window.</p>
       ) : (
         <>
           <p className="text-section leading-snug font-semibold">
-            {who} put {title(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()} {where ? `at ${where}` : 'on the same spot'} in {percent(lead.rounds)}% of their rounds on {mapTitle(map)}, on {lead.side === 'attacker' ? 'attack' : 'defence'}.
+            {who} put {title(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()} {where ? `at ${where}` : 'on the same spot'} in {percent(lead.rounds)}% of their rounds on {mapTitle(map)}, on {sideWord(lead.side)}.
           </p>
           <p className="mt-1 text-muted-foreground">
             <RateText rate={lead.rounds} />; league <RateText rate={lead.league} />.
@@ -137,7 +137,7 @@ function OperatorAnswer({ team, window, map, why, side, who, holder }: { team: s
   useGap('operator-answer', empty ? { title: 'How the Operator player holds', reason: `No Operator positions ${map ? `on ${mapTitle(map)} ` : ''}in this window.` } : undefined)
   if (empty) return null
   return (
-    <Block title="How does the Operator player hold?" sub={map ? `On ${mapTitle(map)}${why}: holder positions in the first 100 s of the round${side ? `. The map shows ${side === 'attacker' ? 'attack' : 'defence'} only; the timing bars count both sides` : ''}` : ''}>
+    <Block title="How does the Operator player hold?" sub={map ? `On ${mapTitle(map)}${why}: holder positions in the first 100 s of the round${side ? `. The map shows ${sideWord(side)} only; the timing bars count both sides` : ''}` : ''}>
       {!t || !map || !w0 || !w1 ? (
         <p className="text-section text-muted-foreground">No Operator positions {map ? `on ${mapTitle(map)} ` : ''}in this window.</p>
       ) : (

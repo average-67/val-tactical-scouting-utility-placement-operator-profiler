@@ -13,7 +13,7 @@ import { RateText } from '@/components/scout/rate'
 import { GapList, HeldStrip, type Sure, SureCards, useGap } from '@/components/scout/start-blocks'
 import { PageHead, scopeOf } from '@/components/scout/page-head'
 import { useChooseTeam, useTeamList } from '@/components/scout/use-teams'
-import { mapTitle, title } from '@/lib/format'
+import { mapTitle, sideWord, title } from '@/lib/format'
 import { LABEL } from '@/lib/habits'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
@@ -23,7 +23,6 @@ import { MAPS } from '@/lib/val-assets'
 export const Route = createFileRoute('/')({ component: Start })
 
 const Note = ({ children }: { children: React.ReactNode }) => <p className="text-label text-muted-foreground">{children}</p>
-const SIDE = { attacker: 'attack', defender: 'defence' } as const
 
 /** Start opens on all maps; the other pages keep their own default window. */
 const useStart = () => {
@@ -62,7 +61,7 @@ function useOperatorCard(team: string, window: string, o: OperatorOut | undefine
     visual: <Crop map={map} u={top.u} v={top.v} />,
     sentence: (
       <>
-        {o.main_holder ?? 'Their Operator player'} holds the Operator on {SIDE[side]}. On {mapTitle(map)} the spot they use most is {near ? `near ${near}` : 'the one marked'}.
+        {o.main_holder ?? 'Their Operator player'} holds the Operator on {sideWord(side)}. On {mapTitle(map)} the spot they use most is {near ? `near ${near}` : 'the one marked'}.
       </>
     ),
     rate: o.hold[side],
@@ -138,7 +137,7 @@ function Start() {
         {r && r.habit_notes.length > 0 && (
           <HeldStrip
             items={[{ key: 'habits', label: 'Habits that held up in later maps', ours: <span className="xn">{held.length}/{r.habit_notes.length} habits</span> }]}
-            note={`Each habit was read on every team's earlier maps, then checked on its later ones. ${held.length ? `Held: ${held.map((n) => `${LABEL[n.key].toLowerCase()}${n.side ? ` on ${SIDE[n.side]}` : ''}`).join(', ')}.` : 'None held.'}`}
+            note={`Each habit was read on every team's earlier maps, then checked on its later ones. ${held.length ? `Held: ${held.map((n) => `${LABEL[n.key].toLowerCase()}${n.side ? ` on ${sideWord(n.side)}` : ''}`).join(', ')}.` : 'None held.'}`}
           />
         )}
       </GapList>
@@ -172,7 +171,7 @@ function OperatorTile() {
       <Peek pending={q.isPending} data={o && side ? { o, side } : undefined}>
         {({ o, side }) => (
           <>
-            <div className="text-label text-muted-foreground">{o.main_holder ?? 'Their holder'} holds one on {SIDE[side]}</div>
+            <div className="text-label text-muted-foreground">{o.main_holder ?? 'Their holder'} holds one on {sideWord(side)}</div>
             <RateText rate={o.hold[side]} className="text-kpi" />
           </>
         )}
