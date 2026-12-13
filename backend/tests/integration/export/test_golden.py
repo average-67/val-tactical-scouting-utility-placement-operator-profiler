@@ -10,9 +10,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 # The digest changes only with a deliberate change of the export (`EXPORT_VERSION`): a refactor
-# that moves code must leave every table of the synthetic export byte for byte as it was.
-GOLDEN = "81acdf6f0c3e6f905098ec027402e529f9ff3cf7c0078bf79f151572b8d3603d"
-SKIP = {"manifest"}  # holds the run's own timings
+# that moves code must leave every table of the synthetic export byte for byte as it was (the
+# manifest too: it names the version, the data cut and the row counts).
+GOLDEN = "25642ac9674f3599bf29c97e24feef4b015831284803bd9aa9e82b11d92b6fdc"
 
 
 def digest(app_path: Path) -> str:
@@ -21,7 +21,6 @@ def digest(app_path: Path) -> str:
         tables = {
             name: sorted(json.dumps(dict(r), sort_keys=True, default=str) for r in found)
             for name, _, found in AppDao(app).rows()
-            if name not in SKIP
         }
     finally:
         app.dispose()
