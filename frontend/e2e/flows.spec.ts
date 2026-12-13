@@ -18,14 +18,13 @@ test('every sidebar link navigates and keeps team and window in the URL', async 
   }
 })
 
-test('the team picker changes the team in the URL and keeps the page', async ({ page }) => {
+test('the team list changes the team in the URL and opens the start page of that team', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `${APP.anyPage}?team=${APP.team}&opponent=${APP.opponent}`)
-  await page.locator('aside').getByRole('button', { name: /Scouting|^[A-Z0-9]/ }).first().click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toBeVisible()
-  await dialog.getByRole('button').filter({ hasText: /\d+ (games|maps)/ }).nth(1).click()
-  await expect(page).toHaveURL((u) => u.pathname === APP.anyPage && u.searchParams.get('team') !== APP.team)
+  await page.locator('aside a[href^="/teams"]').click()
+  await expect(page).toHaveURL((u) => u.pathname === '/teams')
+  await page.getByRole('main').getByRole('listitem').getByRole('button').filter({ hasText: /Sentinels/ }).click()
+  await expect(page).toHaveURL((u) => u.pathname === '/' && u.searchParams.get('team') !== APP.team)
 })
 
 for (const f of APP.filters) {
