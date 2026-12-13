@@ -3,17 +3,18 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { usePlayers } from '@/api/generated'
 import type { Rate, PlayersOut } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
-import { BarList, Block, Grid2, KpiStrip, RoleGlyph, RoleIcon, sumRate, useTop, Verdict } from '@/components/scout/dash'
+import { BarList, Block, Grid2, KpiStrip, RoleGlyph, RoleIcon, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { HeatCell, HeatCellLegend, Kpi } from '@/components/scout/viz'
 import { csv, title } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
-import { ROLE_NAME, roleOf } from '@/lib/val-assets'
+import { ROLE_NAME } from '@/lib/val-assets'
 import type { Role } from '@/lib/val-assets'
 import { ok } from '@/lib/api'
 import { matchesAgent } from '@/lib/agents'
+import { roleShare } from '@/lib/role-share'
 
 export const Route = createFileRoute('/players')({ component: Players })
 
@@ -62,13 +63,7 @@ function Body({ p }: { p: PlayersOut }) {
   p.players.forEach((pl) => pl.agents.forEach((a) => total.set(a.agent, (total.get(a.agent) ?? 0) + a.maps.x)))
   const cols = [...total.entries()].sort((a, b) => b[1] - a[1]).map(([a]) => a).slice(0, 10)
   const rate = (pl: PlayersOut['players'][number], agent: string): Rate | undefined => pl.agents.find((a) => a.agent === agent)?.maps
-  const roles = (['duelist', 'initiator', 'controller', 'sentinel'] as Role[]).map((r) => ({
-    role: r,
-    rate: sumRate(
-      p.players.map((pl) => ({ ...sumRate(pl.agents.filter((a) => roleOf(a.agent) === r).map((a) => a.maps), 'maps'), n: pl.maps.n })),
-      'maps',
-    ),
-  }))
+  const roles = (['duelist', 'initiator', 'controller', 'sentinel'] as Role[]).map((r) => ({ role: r, rate: roleShare(p.players, r) }))
   const kpis = [...p.players]
     .flatMap((pl) => (pl.agents[0] ? [{ pl, top: pl.agents[0] }] : []))
     .sort((a, b) => percent(b.top.maps) - percent(a.top.maps))
