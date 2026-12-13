@@ -20,7 +20,7 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
   const search = useStartSearch()
   if (pending)
     return (
-      <div role="status" aria-label="Loading" className="mt-6 h-36 animate-pulse rounded-lg bg-accent-tint">
+      <div role="status" aria-label="Loading" className="late-in mt-6 h-36 animate-pulse rounded-lg bg-track">
         <span className="sr-only">Loading what we're sure of</span>
       </div>
     )
