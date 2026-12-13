@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useOperator, useOperatorTiming } from '@/api/generated'
-import type { OperatorOut, Weapon } from '@/api/generated'
+import type { BuyKind, OperatorOut, Weapon } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { BarList, Block, KpiStrip, Note, SideDot, useTop, Verdict, WeaponImage } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
@@ -12,15 +12,15 @@ import { RateText } from '@/components/scout/rate'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { useTeamOption } from '@/components/scout/use-teams'
 import { Kpi } from '@/components/scout/viz'
-import { mapTitle, title } from '@/lib/format'
+import { BUY, mapTitle, title } from '@/lib/format'
 import { usePin } from '@/lib/use-pin'
+import { portrait } from '@/lib/val-assets'
 import { apart } from '@/lib/habits'
 import { cells } from '@/lib/layer'
 import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/operator')({ component: Operator })
 
-const BUY = { pistol: 'Pistol rounds', eco: 'Eco', half: 'Half buy', full: 'Full buy' } as const
 const STANCE = { forward: 'Holder forward', held_back: 'Holder held back', none: 'No position' } as const
 /** The backend draws a position layer only for these; Marshal and Odin are too thin to place on the map. */
 const LAYERED: Weapon[] = ['operator', 'outlaw', 'judge']
@@ -117,7 +117,7 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
       ),
     })
   const maps = useTop(byMap, 10)
-  const buys = (Object.keys(BUY) as (keyof typeof BUY)[]).flatMap((b) => (o.by_buy[b] ? [{ key: b, label: BUY[b], rate: o.by_buy[b]! }] : []))
+  const buys = (Object.keys(BUY) as BuyKind[]).flatMap((b) => (o.by_buy[b] ? [{ key: b, label: BUY[b], rate: o.by_buy[b]! }] : []))
   const hl = side === 'attacker' ? 'a' : side === 'defender' ? 'd' : undefined
   // tiles the floor hides fold into one quiet line instead of a tile that says nothing
   const kpis = [
@@ -132,7 +132,7 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
           compact
           lines={lines}
           empty={`No clear ${gun} pattern: little holding, or no clear gap in wins or opening duels.`}
-          image={holderAgent ? <img src={`/val/portrait/${holderAgent.agent}.webp`} alt="" className="h-full max-h-40 object-contain" /> : <WeaponImage weapon={weapon} width={320} />}
+          image={holderAgent ? <img src={portrait(holderAgent.agent)} alt="" className="h-full max-h-40 object-contain" /> : <WeaponImage weapon={weapon} width={320} />}
         />
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div data-attn="operator-map" className="min-w-0">

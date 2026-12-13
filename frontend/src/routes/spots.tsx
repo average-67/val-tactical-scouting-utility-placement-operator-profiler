@@ -13,8 +13,10 @@ import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { Kpi } from '@/components/scout/viz'
 import { abilityTitle } from '@/lib/layer'
-import { csv, mapTitle, title } from '@/lib/format'
+import { csv, mapTitle, sideWord, title } from '@/lib/format'
 import { useNoMap } from '@/lib/use-no-map'
+import { usePin } from '@/lib/use-pin'
+import { portrait } from '@/lib/val-assets'
 import { solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
@@ -24,7 +26,6 @@ export const Route = createFileRoute('/spots')({ component: Spots })
 
 const id = (s: Spot) => `${s.cell}|${s.agent}|${s.ability}|${s.side}|${s.rounds.x}`
 const share = (s: Spot) => (s.rounds.n ? s.rounds.x / s.rounds.n : 0)
-const sideName = (s: string) => (s === 'attacker' ? 'attack' : 'defence')
 
 function Spots() {
   const { team, side: sideParam, agent: agentParam, player: playerParam, ability } = Route.useSearch()
@@ -36,16 +37,11 @@ function Spots() {
   const noMap = useNoMap('Spots', team, window, undefined, map)
   const [theirs, setTheirs] = useState(false)
   const [hover, setHover] = useState<string>()
-  // a pin belongs to the filters it was made under: any filter change drops it, so the list never stays empty on a stale pin
-  const [pinned, setPinned] = useState<{ at: string; id: string }>()
-  const at = [team, window, map, sideParam, agentParam, playerParam, ability, theirs].join('|')
-  const pin = pinned?.at === at ? pinned.id : undefined
-  if (pinned && pinned.at !== at) setPinned(undefined)
-  const setPin = (v?: string) => setPinned(v ? { at, id: v } : undefined)
+  const [pin, setPin] = usePin([team, window, map, sideParam, agentParam, playerParam, ability, theirs])
   const d = ok(q.data)
   const setAgent = (a: string) => navigate({ to: '.', search: (x) => ({ ...x, agent: agent.includes(a) ? undefined : a }) })
   const active = [
-    sideParam && { label: `Remove Side: ${sideParam === 'attacker' ? 'Attack' : 'Defence'}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, side: undefined }) }) },
+    sideParam && { label: `Remove Side: ${title(sideWord(sideParam))}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, side: undefined }) }) },
     agent.length > 0 && { label: `Remove Agent: ${agent.map(title).join(', ')}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, agent: undefined }) }) },
     player.length > 0 && { label: `Remove Player: ${player.join(', ')}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, player: undefined }) }) },
     ability && { label: `Remove Ability: ${abilityTitle(ability)}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, ability: undefined }) }) },
@@ -84,11 +80,11 @@ function Spots() {
   const repeated = [...kept].filter((s) => solid(s.rounds)).sort((a, b) => share(b) - share(a))
   const lines: Line[] = habits.length
     ? habits.slice(0, 3).map((s) => ({
-        lead: `Expect ${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideName(s.side)}.`,
+        lead: `Expect ${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideWord(s.side)}.`,
         rest: <>Same place in <RateText rate={s.rounds} />, league <RateText rate={s.league} />.</>,
       }))
     : repeated.slice(0, 2).map((s, i) => ({
-        lead: `${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} repeats on ${sideName(s.side)}.`,
+        lead: `${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} repeats on ${sideWord(s.side)}.`,
         rest: <>Same place in <RateText rate={s.rounds} />, league <RateText rate={s.league} />.{i === 0 && ' Not yet their habit: that takes a setup in 4 or more maps, well above the league.'}</>,
       }))
   const kpiSpots = (habits.length ? habits : [...kept].sort((a, b) => share(b) - share(a))).slice(0, 4)
@@ -118,13 +114,13 @@ function Spots() {
             compact
             lines={lines}
             empty={`0/${kept.length} spots on this map are habits. A habit is a setup in 4 or more maps, well above the league.`}
-            image={habits[0] && <img src={`/val/portrait/${habits[0].agent.replace(/[^a-z]/g, '')}.webp`} alt="" className="h-full max-h-40 object-contain" />}
+            image={habits[0] && <img src={portrait(habits[0].agent)} alt="" className="h-full max-h-40 object-contain" />}
           />
           <KpiStrip>
             {kpiSpots.map((s) => (
               <Kpi
                 key={`${s.cell}${s.ability}${s.side}`}
-                label={`${title(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideName(s.side)}`}
+                label={`${title(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideWord(s.side)}`}
                 rate={s.rounds}
                 league={s.league}
                 note={`rounds with this cast, ${s.habit === 'theirs' ? 'their habit' : s.habit === 'standard' ? 'league standard' : 'repeated spot'}`}

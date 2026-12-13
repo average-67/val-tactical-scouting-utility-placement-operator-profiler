@@ -8,13 +8,12 @@ import { MapImage } from '@/components/scout/map-image'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { Kpi } from '@/components/scout/viz'
-import { mapTitle } from '@/lib/format'
+import { BUY, mapTitle } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
 import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/overview')({ component: Overview })
 
-const BUY: Record<string, string> = { pistol: 'Pistol rounds', eco: 'Eco', half: 'Half buy', full: 'Full buy' }
 const credits = (b: BuyRecord) =>
   b.loadout_from === null ? 'first round of each half' : b.loadout_below === null ? `${b.loadout_from.toLocaleString('en')}+ credits` : `${b.loadout_from.toLocaleString('en')}–${b.loadout_below.toLocaleString('en')} credits`
 

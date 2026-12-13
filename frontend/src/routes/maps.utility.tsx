@@ -13,9 +13,11 @@ import { RateText } from '@/components/scout/rate'
 import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { Kpi } from '@/components/scout/viz'
-import { csv, mapTitle, norm, title } from '@/lib/format'
+import { csv, mapTitle, sideWord, title } from '@/lib/format'
 import { abilityTitle, cells, drawnLine } from '@/lib/layer'
 import { useNoMap } from '@/lib/use-no-map'
+import { usePin } from '@/lib/use-pin'
+import { portrait } from '@/lib/val-assets'
 import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
@@ -53,12 +55,7 @@ function Utility() {
   const noMap = useNoMap('Utility', team, window, opponent, map)
   const [cls, setCls] = useState<string>('all')
   const [hover, setHover] = useState<string>()
-  // a pinned cell belongs to the filters it was made under; a filter change drops it
-  const [pinState, setPinState] = useState<{ at: string; id: string }>()
-  const at = [team, window, map, opponent, side, agentParam, playerParam, ability, cls].join('|')
-  const pin = pinState?.at === at ? pinState.id : undefined
-  if (pinState && pinState.at !== at) setPinState(undefined)
-  const setPin = (v?: string) => setPinState(v ? { at, id: v } : undefined)
+  const [pin, setPin] = usePin([team, window, map, opponent, side, agentParam, playerParam, ability, cls])
   const [dot, setDot] = useState<string>()
   const all = layer ? cells(layer) : []
   const spots = ok(sp.data)?.spots
@@ -128,7 +125,7 @@ function Utility() {
     void navigate({ to: '.', search: (x) => ({ ...x, [k]: undefined }) })
   }
   const active = [
-    side && { label: `Remove Side: ${side === 'attacker' ? 'Attack' : 'Defence'}`, run: () => clear('side') },
+    side && { label: `Remove Side: ${title(sideWord(side))}`, run: () => clear('side') },
     agent.length > 0 && { label: `Remove Agent: ${agent.map(title).join(', ')}`, run: () => clear('agent') },
     player.length > 0 && { label: `Remove Player: ${player.join(', ')}`, run: () => clear('player') },
     ability && { label: `Remove Ability: ${abilityTitle(ability)}`, run: () => clear('ability') },
@@ -161,14 +158,14 @@ function Utility() {
             compact
             lines={lines}
             empty={`0/${base.length} abilities here are placed often enough to name a favourite.`}
-            image={top && <img src={`/val/portrait/${norm(top.agent)}.webp`} alt="" className="h-full max-h-40 object-contain" />}
+            image={top && <img src={portrait(top.agent)} alt="" className="h-full max-h-40 object-contain" />}
           />
           <KpiStrip>
             {placed.slice(0, 2).map((r) => (
               <Kpi key={r.ability} label={`${title(r.agent)} ${abilityTitle(r.ability).toLowerCase()}: rounds with a cast`} rate={r.rounds} note={r.buy_phase.n ? `${r.buy_phase.x}/${r.buy_phase.n} casts in the buy phase` : undefined} />
             ))}
             {!side && (['attacker', 'defender'] as const).map((sd) => (
-              <Kpi key={sd} label={`${sd === 'attacker' ? 'Attack' : 'Defence'} casts in marked cells`} rate={casts(sum((c) => c.side === sd), total)} />
+              <Kpi key={sd} label={`${title(sideWord(sd))} casts in marked cells`} rate={casts(sum((c) => c.side === sd), total)} />
             ))}
           </KpiStrip>
           <p className="mt-2 text-label text-faint">

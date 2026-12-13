@@ -2,6 +2,7 @@ import { type ReactNode, type RefObject, useEffect, useMemo, useState } from 're
 import { useOutline } from '@/api/generated'
 import type { Rate } from '@/api/generated'
 import { mapTitle, sideWord } from '@/lib/format'
+import { staleUnlessOk } from '@/lib/query'
 import { cn } from '@/lib/utils'
 import { MAPS } from '@/lib/val-assets'
 import { AbilityIcon, Seg } from './dash'
@@ -49,7 +50,6 @@ function useWidth(ref: RefObject<HTMLDivElement | null>) {
 }
 
 const sideColour = (s?: string) => (s === 'attacker' ? 'var(--side-1)' : s === 'defender' ? 'var(--side-2)' : 'var(--chart-1)')
-const sideName = (s?: string) => (s === 'attacker' ? 'attack' : s === 'defender' ? 'defence' : '')
 
 /**
  * The one minimap of the app. Calm: nothing moves on its own. Hover a mark for its numbers, click to pin it
@@ -94,7 +94,7 @@ export function MapView({
   bare?: boolean
   className?: string
 }) {
-  const outline = useOutline(map, { query: { staleTime: Infinity } })
+  const outline = useOutline(map, { query: { staleTime: staleUnlessOk(Infinity) } })
   const o = ok(outline.data)
   const areas = useMemo<MapArea[]>(
     () => (o ? [...o.callouts].sort((a, b) => Number(/spawn/i.test(a.name)) - Number(/spawn/i.test(b.name))).map((c) => ({ name: c.name, u: ((c.cell % o.callout_grid) + 0.5) / o.callout_grid, v: (Math.floor(c.cell / o.callout_grid) + 0.5) / o.callout_grid })) : []),
@@ -214,7 +214,7 @@ export function MapView({
                   ) : (
                     <span className="xn">{active.weight}{active.of ? `/${active.of}` : ''} {unit}</span>
                   )}
-                  {active.side && <span>, {sideName(active.side)}</span>}
+                  {active.side && <span>, {sideWord(active.side)}</span>}
                 </div>
                 {active.tip}
                 {onSelect && <div className="mt-1 text-caption text-faint">{selected === active.id ? 'Pinned: click to unpin' : 'Click to pin'}</div>}
