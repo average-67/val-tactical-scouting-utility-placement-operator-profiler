@@ -50,9 +50,8 @@ function SheetThemePicker() {
 }
 
 /** Riot's required notice, word for word, with the app's name; and the data licence sentence, on screen and on paper. */
-export const riotNotice = (app: string) =>
-  `${app} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`
-export const LICENCE = 'Match data by GRID (© GRID eSports GmbH, Riot Games; © 2026 Cloud9 Esports), for this hackathon only, aggregates only.'
+export { LICENCE, riotNotice } from '@/lib/notices'
+import { LICENCE, riotNotice } from '@/lib/notices'
 
 /** Running header and footer of every printed page as @page margin boxes: the only place a repeating, dynamic text fits on paper. */
 /** The page colour of a dark sheet: each game's ink, the same as .paper[data-sheet="dark"] in report-editor.css. */
