@@ -6,9 +6,12 @@ import { contour } from './scenes/contour'
 import { numbers } from './scenes/numbers'
 import { useBackdrop } from './store'
 
+const FADE = 300
+
 export function Backdrop() {
   const ref = useRef<HTMLCanvasElement>(null)
   const engine = useRef<ReturnType<typeof createEngine>>(undefined)
+  const drawn = useRef(false)
   const scene = useBackdrop((s) => s.scene)
   useKonami(useBackdrop((s) => s.toggle))
 
@@ -21,12 +24,26 @@ export function Backdrop() {
     return () => {
       created.destroy()
       engine.current = undefined
+      drawn.current = false
     }
   }, [])
 
   useEffect(() => {
-    engine.current?.setScene(scene === 'numbers' ? numbers() : contour())
+    const cv = ref.current
+    const current = engine.current
+    if (!cv || !current) return
+    const swap = () => {
+      current.setScene(scene === 'numbers' ? numbers() : contour())
+      cv.style.opacity = ''
+    }
+    if (!drawn.current || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      drawn.current = true
+      return swap()
+    }
+    cv.style.opacity = '0'
+    const timer = setTimeout(swap, FADE)
+    return () => clearTimeout(timer)
   }, [scene])
 
-  return <canvas ref={ref} data-scene={scene} aria-hidden className="pointer-events-none fixed inset-0 -z-10 size-full print:hidden" />
+  return <canvas ref={ref} data-scene={scene} aria-hidden className="pointer-events-none fixed inset-0 -z-10 size-full transition-opacity duration-300 print:hidden" />
 }
