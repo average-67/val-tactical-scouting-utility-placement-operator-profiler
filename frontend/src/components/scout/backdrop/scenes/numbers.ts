@@ -1,5 +1,5 @@
 import type { Rgb, Scene, SceneContext } from '../scene'
-import { contour, INK } from './contour'
+import { contour, INK, LIT } from './contour'
 
 const GLYPHS = ['111100111101111', '111001001010010']
 const AREA = 20000
@@ -29,7 +29,7 @@ export function numbers(): Scene {
   let marks: Mark[] = []
   let mask = new Uint8Array(0)
   let width = 0
-  const waves = contour({ front: (x, y) => mask[Math.floor(y) * width + Math.floor(x)] === 1, back: INK })
+  const waves = contour({ front: (x, y) => mask[Math.floor(y) * width + Math.floor(x)] === 1, fill: LIT.line, back: INK })
   const stamp = (height: number) => {
     mask.fill(0)
     for (const m of marks) {

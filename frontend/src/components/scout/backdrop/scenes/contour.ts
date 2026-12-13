@@ -11,7 +11,7 @@ type Rise = { x0: number; y0: number; kw: number; kh: number; k: Float32Array; b
 
 const between = ([a, b]: number[]) => a + Math.random() * (b - a)
 
-export type Glyphs = { front: (x: number, y: number) => boolean; back: number }
+export type Glyphs = { front: (x: number, y: number) => boolean; fill: number; back: number }
 
 export function contour(glyphs?: Glyphs): Scene {
   let width = 0
@@ -129,7 +129,7 @@ export function contour(glyphs?: Glyphs): Scene {
     if (X1 <= X0 || Y1 <= Y0) return
     const data = img.data
     for (let py = Y0; py < Y1; py++) data.fill(0, (py * W + X0) * 4, (py * W + X1) * 4)
-    const front = [brand[0], brand[1], brand[2], 255 * Math.min(1, LIT.fill * boost)]
+    const front = [brand[0], brand[1], brand[2], 255 * Math.min(1, (glyphs?.fill ?? LIT.fill) * boost)]
     const back = [ink[0], ink[1], ink[2], 255 * Math.min(1, (glyphs?.back ?? LIT.back) * boost)]
     const step = CELL * dpr
     for (let y = y0; y <= y1; y++) {
