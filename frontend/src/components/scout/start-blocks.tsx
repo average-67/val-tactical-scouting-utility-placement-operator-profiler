@@ -14,7 +14,7 @@ export function useStartSearch() {
 
 const COLS = ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3']
 
-export type Sure = { key: string; visual: ReactNode; sentence: ReactNode; rate: Rate; held?: ReactNode; to: To; more: string }
+export type Sure = { key: string; visual: ReactNode; sentence: ReactNode; rate: Rate; held?: ReactNode; to: To; more: string; map?: string }
 
 export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean }) {
   const search = useStartSearch()
@@ -38,7 +38,7 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
             </div>
             <RateText rate={c.rate} />
             {c.held && <p className="text-label text-muted-foreground">{c.held}</p>}
-            <Link to={c.to} search={search as never} className="mt-auto text-label text-accent-text hover:underline">
+            <Link to={c.to} search={{ ...search, ...(c.map ? { map: c.map } : {}) } as never} className="mt-auto text-label text-accent-text hover:underline">
               {c.more}
             </Link>
           </li>

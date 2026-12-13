@@ -72,6 +72,7 @@ function useOperatorCard(team: string, window: string, o: OperatorOut | undefine
     rate: o.hold[side],
     held: heldLine(note, "A team's earlier Operator rounds called its later ones better than the league rate did."),
     to: '/operator',
+    map,
     more: 'Open the Operator profile',
   }
   return { card, pending }
@@ -102,6 +103,7 @@ function Start() {
       rate: comp.rate,
       held: heldLine(compNote, "A team's favourite comp came back in later maps more often than chance."),
       to: '/habits',
+      map,
       more: 'Open Habits',
     })
   const operatorCard = useOperatorCard(team, window, o, tested(r?.habit_notes, 'operator'))

@@ -1,4 +1,3 @@
-import { PlayerFlag } from '@/components/scout/player-flag'
 import { Link, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useOperator, useOperatorTiming, useOutline, useOverview, useSpots } from '@/api/generated'
@@ -27,6 +26,8 @@ export function callout(o: OutlineOut | undefined, cell: number, grid: number) {
   return best && best.d < 0.2 ? best.name : undefined
 }
 
+const failed = (r: { status: number } | undefined) => !!r && r.status !== 200 && r.status !== 404
+
 const STANCE = { forward: 'forward', held_back: 'held back', none: 'no position' } as const
 
 export function Answers({ window: shown }: { window?: string } = {}) {
@@ -49,7 +50,7 @@ export function Answers({ window: shown }: { window?: string } = {}) {
           <UtilityAnswer team={team} window={window} map={heldMap} why={why} side={side} who={sentinelTeam} />
         </div>
         <div data-attn="operator-answer" className="min-w-0 [&>section]:h-full">
-          <OperatorAnswer team={team} window={window} map={heldMap} why={why} side={side} who={sentinelTeam} holder={o?.main_holder ?? undefined} />
+          <OperatorAnswer team={team} window={window} map={heldMap} why={why} side={side} who={sentinelTeam} />
         </div>
       </div>
       {ov && <Totals ov={ov} o={o} />}
@@ -98,16 +99,24 @@ function UtilityAnswer({ team, window, map, why, side, who }: { team: string; wi
   }))
   const where = lead && callout(o, lead.cell, g)
   const empty = !q.isPending && (!lead || !map)
-  useGap('utility-answer', empty ? { title: 'Where their utility goes', reason: `No spot repeats on ${map ? mapTitle(map) : 'any map'}${side ? ` on ${sideWord(side)}` : ''} in this window.` } : undefined)
+  const on = `${map ? mapTitle(map) : 'any map'}${side ? ` on ${sideWord(side)}` : ''}`
+  const reason = q.isPending
+    ? 'Loading their utility spots.'
+    : failed(q.data)
+      ? `Could not load their utility spots on ${on}. Try again in a moment.`
+      : rows.length > 0 && solids.length === 0
+        ? `${rows.length} spots on ${on}, none with 8 or more rounds: too few to show.`
+        : `No spot repeats on ${on} in this window.`
+  useGap('utility-answer', empty ? { title: 'Where their utility goes', reason } : undefined)
   if (empty) return null
   return (
     <Block title="Where does their utility go?" sub={map ? `On ${mapTitle(map)}${why}${side ? `, ${sideWord(side)} only` : ''}: spots where the caster stood within 3.5 m in 3 or more rounds` : ''}>
       {!lead || !map ? (
-        <p className="text-section text-muted-foreground">No spot repeats on {map ? mapTitle(map) : 'this map'}{side ? ` on ${sideWord(side)}` : ''} in this window.</p>
+        <p className="text-section text-muted-foreground">{reason}</p>
       ) : (
         <>
           <p className="text-section leading-snug font-semibold">
-            {who} put {title(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()} {where ? `at ${where}` : 'on the same spot'} in {percent(lead.rounds)}% of their rounds on {mapTitle(map)}, on {sideWord(lead.side)}.
+            {who} put {title(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()} {where ? `at ${where}` : 'on the same spot'} in {percent(lead.rounds)}% of their {title(lead.agent)} rounds on {mapTitle(map)}, on {sideWord(lead.side)}.
           </p>
           <p className="mt-1 text-muted-foreground">
             <RateText rate={lead.rounds} />; league <RateText rate={lead.league} />.
@@ -118,7 +127,7 @@ function UtilityAnswer({ team, window, map, why, side, who }: { team: string; wi
               items={[
                 { key: 'r', label: 'Rounds with it', rate: lead.rounds, ref: lead.league },
                 { key: 'e', label: 'Cast before 20 s', rate: lead.early },
-                { key: 't', label: 'Cast after 20 s', rate: { ...lead.early, x: lead.early.n - lead.early.x } },
+                { key: 't', label: 'Cast after 20 s', rate: { ...lead.early, x: lead.early.n - lead.early.x, low: lead.early.high === null ? null : 1 - lead.early.high, high: lead.early.low === null ? null : 1 - lead.early.low } },
               ]}
               refName="league"
             />
@@ -130,7 +139,7 @@ function UtilityAnswer({ team, window, map, why, side, who }: { team: string; wi
   )
 }
 
-function OperatorAnswer({ team, window, map, why, side, who, holder }: { team: string; window?: string; map?: string; why: string; side?: 'attacker' | 'defender'; who: string; holder?: string }) {
+function OperatorAnswer({ team, window, map, why, side, who }: { team: string; window?: string; map?: string; why: string; side?: 'attacker' | 'defender'; who: string }) {
   const q = useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
   const t = ok(q.data)
   const [hover, setHover] = useState<string>()
@@ -140,16 +149,24 @@ function OperatorAnswer({ team, window, map, why, side, who, holder }: { team: s
   const [w0, w1] = [t?.windows.find((w) => w.start_s === 0), t?.windows.find((w) => w.start_s === 20)]
   const pct = (r?: { x: number; n: number }) => (r && r.n ? `${Math.round((100 * r.x) / r.n)}%` : '–')
   const empty = !q.isPending && (!t || !map || !w0 || !w1)
-  useGap('operator-answer', empty ? { title: 'How the Operator player holds', reason: `No Operator positions ${map ? `on ${mapTitle(map)} ` : ''}in this window.` } : undefined)
+  const reason = q.isPending
+    ? 'Loading their Operator positions.'
+    : failed(q.data)
+      ? `Could not load their Operator positions ${map ? `on ${mapTitle(map)}. ` : '. '}Try again in a moment.`
+      : `No Operator positions ${map ? `on ${mapTitle(map)} ` : ''}in this window.`
+  const thin = !!w0 && !!w1 && (w0.rate.thin || w1.rate.thin)
+  useGap('operator-answer', empty ? { title: 'How the Operator player holds', reason } : undefined)
   if (empty) return null
   return (
-    <Block title="How does the Operator player hold?" sub={map ? `On ${mapTitle(map)}${why}: holder positions in the first 100 s of the round${side ? `. The map shows ${sideWord(side)} only; the timing bars count both sides` : ''}` : ''}>
+    <Block title="How does the Operator player hold?" sub={map ? `On ${mapTitle(map)}${why}: holder positions in the first 100 s of the round${side ? `. The map shows ${sideWord(side)} only` : ''}. The timing counts defence rounds only` : ''}>
       {!t || !map || !w0 || !w1 ? (
-        <p className="text-section text-muted-foreground">No Operator positions {map ? `on ${mapTitle(map)} ` : ''}in this window.</p>
+        <p className="text-section text-muted-foreground">{reason}</p>
       ) : (
         <>
           <p className="text-section leading-snug font-semibold">
-            {holder && <><PlayerFlag handle={holder} />{holder}, </>}{who}'s Operator player, holds forward in {pct(w0.rate)} of rounds between 0 and 20 s, and in {pct(w1.rate)} between 20 and 40 s, on {mapTitle(map)}.
+            {thin
+              ? `${who}'s Operator holders have too few defence rounds on ${mapTitle(map)} to say how they hold.`
+              : `${who}'s Operator holders hold forward in ${pct(w0.rate)} of their defence rounds between 0 and 20 s, and in ${pct(w1.rate)} between 20 and 40 s, on ${mapTitle(map)}.`}
           </p>
           <p className="mt-1 text-muted-foreground">
             0–20 s <RateText rate={w0.rate} />; 20–40 s <RateText rate={w1.rate} />.
