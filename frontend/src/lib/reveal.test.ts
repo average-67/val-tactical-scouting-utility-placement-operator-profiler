@@ -60,6 +60,24 @@ describe('startReveal', () => {
     expect(watched.has(a)).toBe(false)
   })
 
+  it('picks up a node that becomes a card by a class change', async () => {
+    startReveal({ isFetching: () => 0, subscribe: () => {} })
+    const el = document.createElement('div')
+    document.body.append(el)
+    await tick()
+    expect(watched.has(el)).toBe(false)
+    el.className = 'reveal'
+    await tick()
+    expect(watched.has(el)).toBe(true)
+  })
+
+  it('watches cards already on the page when it starts', () => {
+    const a = card()
+    document.body.append(a)
+    startReveal({ isFetching: () => 0, subscribe: () => {} })
+    expect(watched.has(a)).toBe(true)
+  })
+
   it('marks a card in view as shown', async () => {
     startReveal({ isFetching: () => 0, subscribe: () => {} })
     const a = card()

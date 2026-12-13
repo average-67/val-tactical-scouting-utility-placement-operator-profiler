@@ -37,11 +37,16 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
   })
   const cardsIn = (n: Node) => (n instanceof HTMLElement ? [...(n.matches(CARD) ? [n] : []), ...n.querySelectorAll<HTMLElement>(CARD)] : [])
   const anyIn = (n: Node) => (n instanceof HTMLElement ? [n, ...n.querySelectorAll<HTMLElement>('*')] : [])
+  cardsIn(root).forEach((c) => io.observe(c))
   new MutationObserver((records) => {
     for (const r of records) {
+      if (r.type === 'attributes') {
+        if (r.target instanceof HTMLElement && r.target.matches(CARD) && !held.has(r.target)) io.observe(r.target)
+        continue
+      }
       r.removedNodes.forEach((n) => anyIn(n).forEach((c) => (io.unobserve(c), held.delete(c))))
       r.addedNodes.forEach((n) => cardsIn(n).forEach((c) => held.has(c) || io.observe(c)))
     }
-  }).observe(root, { childList: true, subtree: true })
+  }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
   return io
 }
