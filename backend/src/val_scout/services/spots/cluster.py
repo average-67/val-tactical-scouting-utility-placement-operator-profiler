@@ -86,7 +86,11 @@ def select_peaks(near: list[list[int]], rid: Sequence[Hashable], min_rounds: int
     return out
 
 
-# Radius-sized squares limit neighbour searches to the surrounding nine squares.
+# Radius-sized squares limit neighbour searches to a square and half of its eight neighbours; each
+# pair is measured once and added to both casts' lists.
+HALF = ((0, 1), (1, -1), (1, 0), (1, 1))
+
+
 def neighbours(xy: Sequence[Point]) -> list[list[int]]:
     squares: dict[tuple[int, int], list[Indexed]] = defaultdict(list)
     for j, (x, y) in enumerate(xy):
@@ -94,19 +98,21 @@ def neighbours(xy: Sequence[Point]) -> list[list[int]]:
             Indexed(j, x, y)
         )
     r2 = UTILITY_RADIUS * UTILITY_RADIUS
-    out = []
-    for hx, hy in xy:
-        sx, sy = math.floor(hx / UTILITY_RADIUS), math.floor(hy / UTILITY_RADIUS)
-        # `close`, inlined: this loop runs once per cast pair
-        out.append(
-            sorted(
-                j
-                for dx in (-1, 0, 1)
-                for dy in (-1, 0, 1)
-                for j, x, y in squares.get((sx + dx, sy + dy), ())
-                if (x - hx) * (x - hx) + (y - hy) * (y - hy) < r2
-            )
-        )
+    out: list[list[int]] = [[j] for j in range(len(xy))]
+    for (sx, sy), here in squares.items():
+        for n, (i, hx, hy) in enumerate(here):
+            near = out[i]
+            for j, x, y in here[n + 1 :]:
+                if (x - hx) * (x - hx) + (y - hy) * (y - hy) < r2:
+                    near.append(j)
+                    out[j].append(i)
+            for dx, dy in HALF:
+                for j, x, y in squares.get((sx + dx, sy + dy), ()):
+                    if (x - hx) * (x - hx) + (y - hy) * (y - hy) < r2:
+                        near.append(j)
+                        out[j].append(i)
+    for near in out:
+        near.sort()
     return out
 
 
