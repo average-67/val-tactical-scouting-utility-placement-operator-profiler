@@ -31,6 +31,9 @@ if TYPE_CHECKING:
     from val_scout.schemas.habits import HabitsOut
 
 
+CONTAINERS = (dict, list)  # a constant tuple: `dict | list` is rebuilt at every call
+
+
 def hide(rate: Json) -> None:
     unit = rate.get("unit", "maps")
     rate.clear()
@@ -43,13 +46,16 @@ def no_single_games(value: object) -> object:
     if isinstance(value, dict):
         if is_rate(value) and one_game(value["n"]):
             return Rate(x=0, n=0, unit=value["unit"], hidden=True).model_dump(mode="json")
-        found = {k: no_single_games(v) for k, v in value.items()}
+        # scalars are kept as they are without a call: most nodes of an answer are scalars
+        found = {
+            k: no_single_games(v) if isinstance(v, CONTAINERS) else v for k, v in value.items()
+        }
         rate = found.get("rate")
         if "stance" in found and isinstance(rate, dict) and rate.get("hidden"):
             found["stance"] = Stance.none.value
         return found
     if isinstance(value, list):
-        return [no_single_games(v) for v in value]
+        return [no_single_games(v) if isinstance(v, CONTAINERS) else v for v in value]
     return value
 
 

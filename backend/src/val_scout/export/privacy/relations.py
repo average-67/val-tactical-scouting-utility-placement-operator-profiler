@@ -1,6 +1,7 @@
 # Pure relations (a total over its parts): the writer settles them, the scan only checks them.
 
 from dataclasses import dataclass
+from operator import itemgetter
 from typing import TYPE_CHECKING, Any
 
 from val_scout.core.floor import is_rate, one_game
@@ -25,7 +26,7 @@ class Relation:
 
     @property
     def left(self) -> int:
-        return self.total - sum(p[self.field] for p in self.parts)
+        return self.total - sum(map(itemgetter(self.field), self.parts))
 
 
 def one_game_left(relation: Relation) -> bool:
