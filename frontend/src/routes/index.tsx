@@ -313,8 +313,8 @@ function MapsTile() {
       <Peek pending={q.isPending} data={totals}>
         {(t) => (
           <>
-            <div className="flex flex-wrap items-baseline gap-2"><span className="text-label text-muted-foreground">Maps won{t.suffix}</span><RateText rate={t.maps} /></div>
-            {t.note && <Note>{t.note}</Note>}
+            <div className="flex flex-wrap items-baseline gap-2"><span className="text-label text-muted-foreground">Maps won{t.maps.suffix}</span><RateText rate={t.maps.rate} /></div>
+            {t.maps.note && <Note>{t.maps.note}</Note>}
             {best && <div className="flex items-center gap-2"><MapImage map={best.map} width={44} height={20} /><span>Best: {mapTitle(best.map)}</span><RateText rate={best.rounds} compact /></div>}
           </>
         )}

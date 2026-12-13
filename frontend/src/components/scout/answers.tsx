@@ -53,6 +53,7 @@ export function Answers({ window: shown }: { window?: string } = {}) {
   const sentinelTeam = name(team)
   const noMap: NoMap = { waiting: !heldMap && overview.isPending, why: noMapWhy(overview) }
   const totals = publishedTotals(ov?.maps ?? [], ov?.scope.maps ?? 0)
+  const same = !!totals.maps.note && totals.maps.note === totals.rounds.note
   return (
     <>
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
@@ -64,12 +65,15 @@ export function Answers({ window: shown }: { window?: string } = {}) {
         </div>
       </div>
       {ov && (
-        <KpiStrip>
-          {ov.record && <Kpi label="Series won" rate={ov.record} />}
-          <Kpi label={`Maps won${totals.suffix}`} rate={totals.maps} note={totals.note} />
-          <Kpi label={`Rounds won${totals.suffix}`} rate={totals.rounds} note={totals.note} />
-          {o && <Kpi label="Rounds won with the Operator" rate={o.won_with} league={o.won_without} against="rounds without" />}
-        </KpiStrip>
+        <>
+          <KpiStrip>
+            {ov.record && <Kpi label="Series won" rate={ov.record} />}
+            <Kpi label={`Maps won${totals.maps.suffix}`} rate={totals.maps.rate} note={same ? undefined : totals.maps.note} />
+            <Kpi label={`Rounds won${totals.rounds.suffix}`} rate={totals.rounds.rate} note={same ? undefined : totals.rounds.note} />
+            {o && <Kpi label="Rounds won with the Operator" rate={o.won_with} league={o.won_without} against="rounds without" />}
+          </KpiStrip>
+          {same && <p className="mt-2 text-label text-muted-foreground">{totals.maps.note}</p>}
+        </>
       )}
     </>
   )

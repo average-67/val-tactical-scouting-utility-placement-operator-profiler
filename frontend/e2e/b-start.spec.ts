@@ -40,7 +40,7 @@ test('Start says nothing about "no finding" while the Operator timing is still l
   await expect(page.locator('main [data-attn=sure-card]').first()).toBeVisible()
 })
 
-test('Start says which maps its Maps won and Rounds won leave out when the privacy floor hides some', async ({ page }) => {
+test('Start says which maps its Maps won and Rounds won leave out when the privacy floor hides some, each under its own total', async ({ page }) => {
   await patch(page, /\/api\/teams\/[^/]+\/overview/, (body) => {
     const first = body.maps[0]
     first.maps = { ...first.maps, x: 0, n: 0, hidden: true }
@@ -48,10 +48,36 @@ test('Start says which maps its Maps won and Rounds won leave out when the priva
   })
   await open(page, `/?team=${team}`)
   const main = page.locator('main')
-  await expect(main.getByText('Maps won, published maps')).toHaveCount(2)
-  await expect(main.getByText('Rounds won, published maps')).toBeVisible()
-  await expect(main.getByText(/Leaves out Lotus \(13 of 41 maps\)/).first()).toBeVisible()
-  await expect(page.locator('main a.lift').filter({ hasText: /^Maps and buys/ })).toContainText('Leaves out Lotus')
+  await expect(main.getByText('Maps won (published only)')).toHaveCount(2)
+  await expect(main.getByText('Rounds won (published only)')).toBeVisible()
+  await expect(main.getByText('Left out: Lotus (13/41 maps). Too few games to publish.')).toHaveCount(2)
+  await expect(page.locator('main a.lift').filter({ hasText: /^Maps and buys/ })).toContainText('Left out: Lotus')
+})
+
+test('Start labels only the total that lost rows: hidden rounds do not make Maps won published only', async ({ page }) => {
+  await patch(page, /\/api\/teams\/[^/]+\/overview/, (body) => {
+    for (const m of body.maps.slice(0, 3)) m.rounds = { ...m.rounds, x: 0, n: 0, hidden: true }
+  })
+  await open(page, `/?team=${team}`)
+  const main = page.locator('main')
+  await expect(main.getByText('Rounds won (published only)')).toBeVisible()
+  await expect(main.getByText(/^Maps won \(published only\)/)).toHaveCount(0)
+  await expect(main.getByText('Left out: Lotus, Haven and Pearl (26/41 maps). Too few games to publish.')).toHaveCount(1)
+  await expect(page.locator('main a.lift').filter({ hasText: /^Maps and buys/ })).not.toContainText('Left out')
+})
+
+test('when every map is hidden the totals read hidden, not none', async ({ page }) => {
+  await patch(page, /\/api\/teams\/[^/]+\/overview/, (body) => {
+    for (const m of body.maps) {
+      m.maps = { ...m.maps, x: 0, n: 0, hidden: true }
+      m.rounds = { ...m.rounds, x: 0, n: 0, hidden: true }
+    }
+  })
+  await open(page, `/?team=${team}`)
+  const strip = page.locator('main').getByText('Maps won (published only)').first().locator('xpath=ancestor::*[contains(@class,"kpi") or self::section or self::div][1]')
+  await expect(page.locator('main')).toContainText(/Maps won \(published only\)\s*too few maps to publish/)
+  await expect(page.locator('main')).toContainText(/Rounds won \(published only\)\s*too few rounds to publish/)
+  await expect(strip).not.toContainText('none in this window')
 })
 
 test('the utility answer names the rounds its rate counts and gives the after 20 s rate its own range', async ({ page }) => {
