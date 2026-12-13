@@ -9,11 +9,12 @@ describe('usePin', () => {
     expect(result.current[0]).toBe('x')
   })
 
-  it('drops the pin when a filter changes, and does not bring it back', () => {
+  it('drops the pin when a filter changes, and does not bring it back', async () => {
     const { result, rerender } = renderHook(({ d }) => usePin(d), { initialProps: { d: ['a'] } })
     act(() => result.current[1]('x'))
     rerender({ d: ['b'] })
     expect(result.current[0]).toBeUndefined()
+    await act(async () => {})
     rerender({ d: ['a'] })
     expect(result.current[0]).toBeUndefined()
   })
@@ -25,7 +26,7 @@ describe('usePin', () => {
     expect(result.current[0]).toBeUndefined()
   })
 
-  it('renders once per filter change', () => {
+  it('renders once per filter change when nothing is pinned', () => {
     let renders = 0
     const { rerender } = renderHook(({ d }) => (renders++, usePin(d)), { initialProps: { d: ['a'] } })
     rerender({ d: ['b'] })
