@@ -11,8 +11,8 @@ from pydantic import ValidationError
 
 from val_scout.core.settings import BACKEND
 from val_scout.dao.engine import connect
+from val_scout.evaluate.evaluation import EVALUATION_VERSION, evaluate, to_markdown
 from val_scout.export.build import run, same_output
-from val_scout.export.evaluation import EVALUATION_VERSION, evaluate, to_markdown
 from val_scout.ingest.build import ingest
 from val_scout.schemas.reference import Evaluation
 

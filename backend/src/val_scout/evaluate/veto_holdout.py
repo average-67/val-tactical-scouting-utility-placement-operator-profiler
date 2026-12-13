@@ -13,7 +13,7 @@ from val_scout.core.floor import keep_group
 from val_scout.core.order import ranked
 from val_scout.core.windows import META_MAPS, PATCHES, patch_version
 from val_scout.dao.build_reads import vetoes as veto_reads
-from val_scout.export.bootstrap import Found, resampled, share_gain
+from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho, VetoWindow
 from val_scout.schemas.reference import VetoHoldoutNote, VetoVerdictNote, VetoWindowNote
 from val_scout.services import rows, veto, veto_plan

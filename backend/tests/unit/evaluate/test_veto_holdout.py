@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from val_scout.export.veto_holdout import Held, Holdout, Played, summarise
+from val_scout.evaluate.veto_holdout import Held, Holdout, Played, summarise
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWindow
 
 type Steps = list[tuple[str | None, str, str]]

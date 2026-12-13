@@ -13,10 +13,10 @@ from val_scout.dao import app_schema, run_cache
 from val_scout.dao.answers import AnswerKey
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
+from val_scout.evaluate.evaluation import evaluate
 from val_scout.export import answers, claims, keep, layout, map_jobs, passes
 from val_scout.export.catalog_rows import outlines, teams
 from val_scout.export.check import Finding, Known, scan
-from val_scout.export.evaluation import evaluate
 from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.settle import publish_habits
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature

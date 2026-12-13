@@ -108,7 +108,7 @@ def held_out(evaluation: Evaluation) -> list[EvalRow]:
     return out
 
 
-# The habit notes come from `val-scout evaluate` (export/evaluation.py), cached beside the build.
+# The habit notes come from `val-scout evaluate` (evaluate/evaluation.py), cached beside the build.
 def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
     return ReferenceOut(
         habit_notes=evaluation.habit_notes,
