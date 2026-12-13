@@ -3,6 +3,7 @@
 
 
 import copy
+import heapq
 import math
 import statistics
 from collections import Counter, defaultdict
@@ -47,10 +48,13 @@ type Xy = tuple[float, float]
 
 # Non-maximum suppression selects real casts as centres; each needs `min_rounds` distinct rounds.
 def peaks(xy: Sequence[Xy], rid: Sequence[Hashable], min_rounds: int) -> list[int]:
-    near = neighbours(xy)
-    taken = [False] * len(xy)
+    return _select(neighbours(xy), rid, min_rounds)
+
+
+def _select(near: list[list[int]], rid: Sequence[Hashable], min_rounds: int) -> list[int]:
+    taken = [False] * len(near)
     out = []
-    for i in sorted(range(len(xy)), key=lambda idx: -len(near[idx])):  # ties: the first cast
+    for i in sorted(range(len(near)), key=lambda idx: -len(near[idx])):  # ties: the first cast
         if len(near[i]) < min_rounds:
             break  # fewer casts than rounds needed, and the rest score lower
         if taken[i]:
@@ -64,22 +68,21 @@ def peaks(xy: Sequence[Xy], rid: Sequence[Hashable], min_rounds: int) -> list[in
 
 # Radius-sized squares limit neighbour searches to the surrounding nine squares.
 def neighbours(xy: Sequence[Xy]) -> list[list[int]]:
-    squares: dict[tuple[int, int], list[int]] = defaultdict(list)
+    squares: dict[tuple[int, int], list[tuple[int, float, float]]] = defaultdict(list)
     for j, (x, y) in enumerate(xy):
-        squares[math.floor(x / UTILITY_RADIUS), math.floor(y / UTILITY_RADIUS)].append(j)
+        squares[math.floor(x / UTILITY_RADIUS), math.floor(y / UTILITY_RADIUS)].append((j, x, y))
     r2 = UTILITY_RADIUS * UTILITY_RADIUS
     out = []
     for hx, hy in xy:
         sx, sy = math.floor(hx / UTILITY_RADIUS), math.floor(hy / UTILITY_RADIUS)
-        around = [
-            j for dx in (-1, 0, 1) for dy in (-1, 0, 1) for j in squares.get((sx + dx, sy + dy), ())
-        ]
         # `close`, inlined: this loop runs once per cast pair
         out.append(
             sorted(
                 j
-                for j in around
-                if (xy[j][0] - hx) * (xy[j][0] - hx) + (xy[j][1] - hy) * (xy[j][1] - hy) < r2
+                for dx in (-1, 0, 1)
+                for dy in (-1, 0, 1)
+                for j, x, y in squares.get((sx + dx, sy + dy), ())
+                if (x - hx) * (x - hx) + (y - hy) * (y - hy) < r2
             )
         )
     return out
@@ -197,10 +200,9 @@ def candidates(found: Iterable[Cast], min_rounds: int = 3) -> list[dict]:
         # shortcut: thins an ability to `PEAK_CAP` casts (n^2 step); raise it if spots look thin
         run = run[:: -(-len(run) // PEAK_CAP)]
         pts = [(r[5], r[6]) for r in run]
-        for best in peaks(pts, [(r[1], r[2]) for r in run], min_rounds):
-            counts = Counter(
-                r[7] for r, at in zip(run, pts, strict=True) if close(at, pts[best], UTILITY_RADIUS)
-            )
+        near = neighbours(pts)  # each cast's casts within the radius, itself included
+        for best in _select(near, [(r[1], r[2]) for r in run], min_rounds):
+            counts = Counter(run[j][7] for j in near[best])
             # ties go to the first name in name order
             agent = min(counts, key=lambda a: (-counts[a], a))
             out.append({"ability": ability, "agent": agent, "x": pts[best][0], "y": pts[best][1]})
@@ -219,6 +221,10 @@ class Rounds:
 
     def count(self, key: RoundKey) -> int:
         return self.counts.get(key, 0)
+
+    # each key once per time it was played
+    def hits(self, keys: Iterable[RoundKey]) -> list[RoundKey]:
+        return _repeated(keys, self.counts.get)
 
 
 # One agent's rounds on a side over every team; a team's own rounds, or every other team's, are
@@ -245,6 +251,19 @@ class TeamRounds:
 
     def count(self, key: RoundKey) -> int:
         return self.found.counts.get(key, 0) if (key[2] == self.team) == self.own else 0
+
+    def hits(self, keys: Iterable[RoundKey]) -> list[RoundKey]:
+        team, own = self.team, self.own
+        return _repeated((k for k in keys if (k[2] == team) == own), self.found.counts.get)
+
+
+# `count`'s repeats for many keys without a call per key: this runs once per spot hit
+def _repeated(keys: Iterable[RoundKey], count: Callable[[RoundKey, int], int]) -> list[RoundKey]:
+    out: list[RoundKey] = []
+    for key in keys:
+        if n := count(key, 0):
+            out += [key] * n
+    return out
 
 
 def played_by_agent(base: Iterable[Base], side: str) -> dict[str, AgentRounds]:
@@ -275,7 +294,7 @@ def shares_of(
     out = []
     for idx in range(len(agents)):
         played = rounds[idx]
-        hit = [r for r in by_spot.get(idx, ()) for _ in range(played.count(r))]
+        hit = played.hits(by_spot.get(idx, ()))
         out.append(
             {
                 "rounds": {"x": len(hit), "n": played.total, "unit": "rounds"},
@@ -284,18 +303,25 @@ def shares_of(
                     "n": played.games,
                     "unit": "maps",
                 },
-                "evidence": sorted((g, r) for g, r, _ in hit)[:EVIDENCE],
+                "evidence": heapq.nsmallest(EVIDENCE, ((g, r) for g, r, _ in hit)),
             }
         )
     return out
 
 
 def describe(found: Iterable[Cast], spots: list[tuple[str, float, float]]) -> list[dict]:
-    mine = list(found)
+    by_ability: dict[str | None, list[Cast]] = defaultdict(list)
+    for c in found:
+        if c.x is not None and c.y is not None:
+            by_ability[c.ability].append(c)
+    r2 = UTILITY_RADIUS * UTILITY_RADIUS
     out = []
     for ability, x, y in spots:
+        # `is_near`, inlined: this runs once per cast and spot
         here = [
-            c for c in mine if c.ability == ability and is_near(c.x, c.y, (x, y), UTILITY_RADIUS)
+            c
+            for c in by_ability.get(ability, ())
+            if (c.x - x) * (c.x - x) + (c.y - y) * (c.y - y) < r2  # ty: ignore[unsupported-operator]
         ]
         live = [c for c in here if c.t is not None and c.t >= 0]
         times = [c.t for c in here if c.t is not None and c.t >= 0]
