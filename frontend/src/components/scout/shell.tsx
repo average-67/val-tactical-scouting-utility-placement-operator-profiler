@@ -1,4 +1,3 @@
-import { motion } from 'motion/react'
 import { Link, Outlet, useSearch } from '@tanstack/react-router'
 import { ChevronsUpDown } from 'lucide-react'
 import { useEffect } from 'react'
@@ -9,7 +8,7 @@ import { saveTeam } from '@/lib/saved-team'
 import { ApiDownBanner } from './error-screens'
 import { Hint } from './hint'
 import { Intro } from './intro'
-import { LICENCE, riotNotice } from './report'
+import { LICENCE, riotNotice } from '@/lib/notices'
 import { TeamDialog } from './team-picker'
 import { TeamTag } from './team-tag'
 import { ThemeToggle } from './theme-toggle'
@@ -42,8 +41,6 @@ function TeamCard() {
     </div>
   )
 }
-
-const GLIDE = { type: 'spring', stiffness: 520, damping: 42 } as const
 
 function Page() {
   return (
@@ -91,7 +88,7 @@ function NavLinks({ row }: { row?: boolean }) {
             >
               {({ isActive }) => (
                 <>
-                  {isActive && <motion.span layoutId={row ? 'nav-ind-row' : 'nav-ind'} className="nav-ind" transition={GLIDE} />}
+                  {isActive && <span className="nav-ind" />}
                   <span className="relative">{t.label}</span>
                 </>
               )}

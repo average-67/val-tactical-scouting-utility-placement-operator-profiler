@@ -23,3 +23,8 @@ export class ScoutClient extends QueryClient {
     return { ...o, placeholderData: (prev: TQueryData | undefined, q?: { queryKey: QueryKey }) => (q && teamsOf(q.queryKey) === who ? prev : undefined) } as typeof o
   }
 }
+
+export const staleUnlessOk = (ms: number) => (q: { state: { data: unknown } }) => {
+  const status = (q.state.data as { status?: unknown } | undefined)?.status
+  return typeof status === 'number' && status !== 200 ? 0 : ms
+}

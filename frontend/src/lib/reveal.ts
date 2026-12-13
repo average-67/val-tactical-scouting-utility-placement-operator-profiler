@@ -1,0 +1,53 @@
+const CARD = ':is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in)'
+const MAX_HOLD_MS = 1500
+
+type Busy = { isFetching: () => number; subscribe: (fn: () => void) => void }
+
+export function startReveal(busy: Busy, root: HTMLElement = document.body) {
+  if (!matchMedia('(prefers-reduced-motion: no-preference)').matches || !('IntersectionObserver' in window)) return
+  document.documentElement.classList.add('rv')
+  const held = new Set<HTMLElement>()
+  const heldOnce = new WeakSet<HTMLElement>()
+  let holdTimer: number | undefined
+  const release = () => {
+    clearTimeout(holdTimer)
+    holdTimer = undefined
+    const cards = [...held].filter((c) => c.isConnected).sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+    held.clear()
+    cards.forEach((c) => io.observe(c))
+  }
+  const io = new IntersectionObserver((entries) => {
+    let batch = 0
+    for (const e of entries) {
+      if (!e.isIntersecting) continue
+      const card = e.target as HTMLElement
+      io.unobserve(card)
+      if (busy.isFetching() > 0 && !heldOnce.has(card)) {
+        held.add(card)
+        heldOnce.add(card)
+        holdTimer ??= window.setTimeout(release, MAX_HOLD_MS)
+        continue
+      }
+      card.style.setProperty('--i', String(Math.min(batch++, 5)))
+      card.classList.add('in')
+    }
+  }, { rootMargin: '0px 0px -8% 0px' })
+  busy.subscribe(() => {
+    if (held.size > 0 && busy.isFetching() === 0) queueMicrotask(() => busy.isFetching() === 0 && release())
+  })
+  const cardsIn = (n: Node) => (n instanceof HTMLElement ? [...(n.matches(CARD) ? [n] : []), ...n.querySelectorAll<HTMLElement>(CARD)] : [])
+  const OBSERVABLE = ':is(.bg-card.rounded-lg, .reveal)'
+  const anyIn = (n: Node) => (n instanceof HTMLElement ? [n, ...n.querySelectorAll<HTMLElement>(OBSERVABLE)] : [])
+  cardsIn(root).forEach((c) => io.observe(c))
+  new MutationObserver((records) => {
+    for (const r of records) {
+      if (r.type === 'attributes') {
+        if (r.target instanceof HTMLElement && r.target.matches(CARD) && !held.has(r.target)) io.observe(r.target)
+        continue
+      }
+      r.removedNodes.forEach((n) => anyIn(n).forEach((c) => (io.unobserve(c), held.delete(c))))
+      r.addedNodes.forEach((n) => cardsIn(n).forEach((c) => held.has(c) || io.observe(c)))
+    }
+  }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
+  return io
+}

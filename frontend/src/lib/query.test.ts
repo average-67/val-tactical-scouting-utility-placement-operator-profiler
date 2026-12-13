@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isApi, ScoutClient, teamsOf } from './query'
+import { isApi, ScoutClient, staleUnlessOk, teamsOf } from './query'
 
 describe('teamsOf', () => {
   it('names the team in the path and the opponent in the query', () => {
@@ -31,5 +31,24 @@ describe('ScoutClient placeholder', () => {
   it('drops it when the team or the opponent changes', () => {
     expect(placeholder(['/api/teams/b/players', { window: 'all' }])('old', { queryKey: ['/api/teams/a/players', { window: 'all' }] })).toBeUndefined()
     expect(placeholder(['/api/teams/a/sheet', { opponent: 'c' }])('old', { queryKey: ['/api/teams/a/sheet', { opponent: 'b' }] })).toBeUndefined()
+  })
+})
+
+describe('staleUnlessOk', () => {
+  const at = (data: unknown) => staleUnlessOk(300_000)({ state: { data } })
+
+  it('keeps the time for a 200 and for data without a status', () => {
+    expect(at({ status: 200, data: {} })).toBe(300_000)
+    expect(at(undefined)).toBe(300_000)
+    expect(at([1])).toBe(300_000)
+  })
+
+  it('gives 0 for a 429 or a 5xx, so a failure is asked again', () => {
+    expect(at({ status: 429, data: {} })).toBe(0)
+    expect(at({ status: 503, data: {} })).toBe(0)
+  })
+
+  it('keeps Infinity for a 200', () => {
+    expect(staleUnlessOk(Infinity)({ state: { data: { status: 200 } } })).toBe(Infinity)
   })
 })

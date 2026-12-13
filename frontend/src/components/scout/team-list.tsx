@@ -1,5 +1,4 @@
 import { Search } from 'lucide-react'
-import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { TeamBadge } from './team-badge'
@@ -33,7 +32,7 @@ export function TeamList({ teams, onPick }: { teams: TeamOption[]; onPick: (slug
       </div>
       <ul className="mt-4 grid [--reveal-fade:300ms] [--reveal-rise:350ms] [--reveal-step:35ms] grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
         {matches.slice(0, shown).map((t) => (
-          <motion.li key={t.slug} layout="position" transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}>
+          <li key={t.slug}>
             <button
               type="button"
               aria-disabled={!!t.off}
@@ -47,7 +46,7 @@ export function TeamList({ teams, onPick }: { teams: TeamOption[]; onPick: (slug
                 {t.off && <span className="block text-caption text-faint">{t.off}</span>}
               </span>
             </button>
-          </motion.li>
+          </li>
         ))}
       </ul>
       {matches.length === 0 && <p className="mt-4 text-muted-foreground">No team matches “{query}”.</p>}
