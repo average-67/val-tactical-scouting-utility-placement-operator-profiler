@@ -2,8 +2,8 @@ import { PlayerFlag } from '@/components/scout/player-flag'
 import { Link, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useOperator, useOperatorTiming, useOutline, useOverview, useSpots } from '@/api/generated'
-import type { OutlineOut, Spot } from '@/api/generated'
-import { BarList, Block, KpiStrip, sumRate } from '@/components/scout/dash'
+import type { OperatorOut, OutlineOut, OverviewOut, Spot } from '@/api/generated'
+import { BarList, Block, KpiStrip, publishedTotals } from '@/components/scout/dash'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useMapOrDefault } from '@/components/scout/pickers'
@@ -52,15 +52,20 @@ export function Answers({ window: shown }: { window?: string } = {}) {
           <OperatorAnswer team={team} window={window} map={heldMap} why={why} side={side} who={sentinelTeam} holder={o?.main_holder ?? undefined} />
         </div>
       </div>
-      {ov && (
-        <KpiStrip>
-          {ov.record && <Kpi label="Series won" rate={ov.record} />}
-          <Kpi label="Maps won" rate={sumRate(ov.maps.map((m) => m.maps), 'maps')} />
-          <Kpi label="Rounds won" rate={sumRate(ov.maps.map((m) => m.rounds), 'rounds')} />
-          {o && <Kpi label="Rounds won with the Operator" rate={o.won_with} league={o.won_without} against="rounds without" />}
-        </KpiStrip>
-      )}
+      {ov && <Totals ov={ov} o={o} />}
     </>
+  )
+}
+
+function Totals({ ov, o }: { ov: OverviewOut; o: OperatorOut | undefined }) {
+  const t = publishedTotals(ov.maps, ov.scope.maps)
+  return (
+    <KpiStrip>
+      {ov.record && <Kpi label="Series won" rate={ov.record} />}
+      <Kpi label={`Maps won${t.suffix}`} rate={t.maps} note={t.note} />
+      <Kpi label={`Rounds won${t.suffix}`} rate={t.rounds} note={t.note} />
+      {o && <Kpi label="Rounds won with the Operator" rate={o.won_with} league={o.won_without} against="rounds without" />}
+    </KpiStrip>
   )
 }
 
