@@ -17,7 +17,7 @@ The same layout as the League of Legends app; these files are the same text in b
 
 ## Commands and shared code
 
-Code is grouped by command; a command package never imports another (`tests/unit/test_layers.py`) and the shared packages import no command package.
+Layers, bottom up: `schemas/enums.py` and `schemas/base.py`, `core/` (imports only those from `schemas`), the rest of `schemas/`, `dao/`, `services/`, then the command packages; a package imports only below it, and `ingest/` imports no SQLAlchemy (`tests/unit/test_layers.py`). Code is grouped by command; a command package never imports another (`tests/unit/test_layers.py`) and the shared packages import no command package.
 
 | Command | Package | Entry |
 | -- | -- | -- |

@@ -1,4 +1,5 @@
-# A command package serves one command; the shared packages serve all of them.
+# A command package serves one command; the shared packages serve all of them, in layers:
+# schemas.enums and schemas.base, then core, then the rest of schemas, dao, services.
 
 import ast
 from pathlib import Path
@@ -10,7 +11,7 @@ COMMANDS = {"ingest", "export", "evaluate", "api"}
 SHARED = {"core", "dao", "schemas", "services"}
 
 
-def targets(path: Path) -> set[str]:
+def modules(path: Path) -> set[str]:
     found = set()
     for node in ast.walk(ast.parse(path.read_text())):
         if isinstance(node, ast.ImportFrom):
@@ -20,8 +21,12 @@ def targets(path: Path) -> set[str]:
             names = [a.name for a in node.names]
         else:
             continue
-        found |= {n.split(".")[1] for n in names if n.startswith("val_scout.")}
+        found |= {n for n in names if n.startswith("val_scout.")}
     return found
+
+
+def targets(path: Path) -> set[str]:
+    return {m.split(".")[1] for m in modules(path)}
 
 
 def crossings(owners: set[str], imported: set[str]) -> set[tuple[str, str]]:
@@ -40,3 +45,30 @@ def test_command_packages_import_each_other_only_by_the_listed_exceptions() -> N
 
 def test_shared_packages_import_no_command_package() -> None:
     assert crossings(SHARED, COMMANDS) == set()
+
+
+BASE = {"val_scout.schemas.enums", "val_scout.schemas.base"}
+ABOVE = {
+    "core": {"dao", "services", "api", *COMMANDS},
+    "schemas": {"dao", "services", "api", *COMMANDS},
+    "dao": {"services", "api", *COMMANDS},
+    "services": {"api", *COMMANDS},
+}
+
+
+def test_each_layer_imports_only_the_layers_below_it() -> None:
+    for owner, banned in ABOVE.items():
+        for path in (ROOT / owner).rglob("*.py"):
+            found = modules(path)
+            assert not {m.split(".")[1] for m in found} & banned, path
+            if owner == "core":
+                assert all(m in BASE for m in found if m.startswith("val_scout.schemas")), path
+
+
+def test_ingest_never_imports_sqlalchemy() -> None:
+    for path in (ROOT / "ingest").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            names = [a.name for a in node.names] if isinstance(node, ast.Import) else []
+            if isinstance(node, ast.ImportFrom):
+                names = [node.module or ""]
+            assert not any(n.split(".")[0] == "sqlalchemy" for n in names), path
