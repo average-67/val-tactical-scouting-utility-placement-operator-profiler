@@ -25,6 +25,8 @@ from val_scout.schemas.reference import (
     VetoWindowNote,
 )
 from val_scout.services import habits, rows, spots
+from val_scout.services.spot_cluster import UTILITY_RADIUS, AbilityPoint, candidates, spot_hits
+from val_scout.services.spot_shares import shares
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Hashable, Iterable, Mapping
@@ -197,8 +199,8 @@ def _spots(
     standard: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     for found in per_map(conn, cost, _spots_of_map, later, workers).values():
         for total, part in ((own, found[0]), (standard, found[1])):
-            for team, shares in part.items():
-                total[team] = [a + b for a, b in zip(total[team], shares, strict=True)]
+            for team, counts in part.items():
+                total[team] = [a + b for a, b in zip(total[team], counts, strict=True)]
     return own, standard
 
 
@@ -206,7 +208,7 @@ def _spots(
 def _spots_of_map(conn: Connection, m: str, later: set[tuple[str, str]]) -> tuple[dict, dict]:
     own: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     standard: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
-    radius = spots.UTILITY_RADIUS
+    radius = UTILITY_RADIUS
     p = spots.place(conn, ALL, m)
     for side in SIDES:
         on_side = [c for c in p.casts if c.side == side and c.t is not None and c.t < SETUP_T]
@@ -214,13 +216,13 @@ def _spots_of_map(conn: Connection, m: str, later: set[tuple[str, str]]) -> tupl
         for team in sorted({c.team_id for c in on_side}):
             before = [c for c in on_side if c.team_id == team and (team, c.game_id) not in later]
             after = [c for c in on_side if c.team_id == team and (team, c.game_id) in later]
-            found = spots.candidates(before) if after else []
+            found = candidates(before) if after else []
             if not found:
                 continue
-            at = [(c["ability"], c["x"], c["y"]) for c in found]
+            at = [AbilityPoint(c["ability"], c["x"], c["y"]) for c in found]
             agents = [c["agent"] for c in found]
             earlier_base = [b for b in base if b.team_id == team and (team, b.game_id) not in later]
-            earlier = spots.shares(agents, spots.spot_hits(before, at, radius), earlier_base)
+            earlier = shares(agents, spot_hits(before, at, radius), earlier_base)
             chosen = []
             for i, s in enumerate(earlier):
                 x, n = s["games"]["x"], s["games"]["n"]
@@ -232,10 +234,10 @@ def _spots_of_map(conn: Connection, m: str, later: set[tuple[str, str]]) -> tupl
                 continue
             sub_at, sub_agents = [at[i] for i, _ in chosen], [agents[i] for i, _ in chosen]
             later_base = [b for b in base if b.team_id == team and (team, b.game_id) in later]
-            then = spots.shares(sub_agents, spots.spot_hits(after, sub_at, radius), later_base)
-            others = spots.shares(
+            then = shares(sub_agents, spot_hits(after, sub_at, radius), later_base)
+            others = shares(
                 sub_agents,
-                spots.spot_hits((c for c in on_side if c.team_id != team), sub_at, radius),
+                spot_hits((c for c in on_side if c.team_id != team), sub_at, radius),
                 [b for b in base if b.team_id != team],
             )
             for (_, into), mine, theirs in zip(chosen, then, others, strict=True):

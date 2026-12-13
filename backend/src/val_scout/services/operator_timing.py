@@ -36,7 +36,7 @@ def _positions(conn: Connection, weapon: Weapon, *cols: object) -> Select:
 @cache
 def holder_cells(
     conn: Connection, weapon: Weapon = Weapon.operator
-) -> dict[Key, list[tuple[int, str, int]]]:
+) -> dict[Key, list[maps.CellCount]]:
     sp, tr, f = sniper_positions.c, team_round.c, maps.frame_table()
     k = rows.kept(conn)
     at = maps.cell(sp.x, sp.y, f).label("cell")
@@ -52,7 +52,7 @@ def holder_cells(
     )
     out = defaultdict(list)
     for team, window, m, cell, side, count in conn.execute(query):
-        out[team, window, m].append((cell, side, count))
+        out[team, window, m].append(maps.CellCount(cell, side, count))
     return out
 
 

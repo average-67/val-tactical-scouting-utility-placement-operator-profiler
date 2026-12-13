@@ -6,7 +6,7 @@
 import re
 from datetime import UTC, datetime
 from functools import cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from sqlalchemy import (
     Integer,
@@ -141,6 +141,15 @@ def range_plan(conn: Connection) -> dict[str, TeamRanges]:
     return out
 
 
+class GameRow(NamedTuple):
+    game: str
+    series: str
+    number: int | None
+    map_name: str
+    event: str | None
+    started: datetime | None
+
+
 # team -> its last-N windows (core/last.py), from the raw tables like `range_plan`; every valid map
 # counts, ordered by its series' first start, then the series, then the map number
 @per_run
@@ -148,28 +157,28 @@ def range_plan(conn: Connection) -> dict[str, TeamRanges]:
 def last_plan(conn: Connection) -> dict[str, LastRanges]:
     gt = game_team.c
     keys, ranges = event_keys(conn), range_plan(conn)
-    found: dict[str, list[tuple]] = {}
+    found: dict[str, list[GameRow]] = {}
     query = select(
         gt.game_id, gt.team_id, gt.series_id, gt.game_number, gt.map, gt.event, gt.started_at
     )
     for game, team, series, number, m, event, started in conn.execute(
         query.order_by(gt.team_id, gt.game_id)
     ):
-        found.setdefault(team, []).append((game, series, number, m, event, started))
+        found.setdefault(team, []).append(GameRow(game, series, number, m, event, started))
     oldest = datetime.min.replace(tzinfo=UTC)
     out = {}
     for team, mine in sorted(found.items()):
         # a series starts at its earliest known map start; undated ones count only when none is
         began: dict[str, datetime] = {}
-        for _, series, _, _, _, started in mine:
-            if started is not None:
-                began[series] = min(began.get(series, started), started)
-        for _, series, _, _, _, _ in mine:
-            began.setdefault(series, oldest)
-        mine.sort(key=lambda r: (began[r[1]], r[1], r[2] if r[2] is not None else 0, r[0]))
+        for r in mine:
+            if r.started is not None:
+                began[r.series] = min(began.get(r.series, r.started), r.started)
+        for r in mine:
+            began.setdefault(r.series, oldest)
+        mine.sort(key=lambda r: (began[r.series], r.series, r.number or 0, r.game))
         games = [
-            LastGame(g, (m, event or "", season_of(event, started)))
-            for g, _, _, m, event, started in mine
+            LastGame(r.game, (r.map_name, r.event or "", season_of(r.event, r.started)))
+            for r in mine
         ]
         fixed = {frozenset(g.game for g in games)}
         tr = ranges.get(team)
@@ -181,13 +190,13 @@ def last_plan(conn: Connection) -> dict[str, LastRanges]:
 
 # the games of each season and each event of one team, as sets
 def _levels(
-    team: str, mine: list[tuple], keys: dict[tuple[str, str | None], str]
+    team: str, mine: list[GameRow], keys: dict[tuple[str, str | None], str]
 ) -> set[frozenset[str]]:
     seasons: dict[str, set[str]] = {}
     events: dict[str, set[str]] = {}
-    for game, _, _, _, event, started in mine:
-        seasons.setdefault(season_of(event, started), set()).add(game)
-        events.setdefault(keys[team, event], set()).add(game)
+    for r in mine:
+        seasons.setdefault(season_of(r.event, r.started), set()).add(r.game)
+        events.setdefault(keys[team, r.event], set()).add(r.game)
     return {frozenset(g) for g in (*seasons.values(), *events.values())}
 
 
@@ -367,15 +376,21 @@ def handle(name: str) -> str:
     return name.strip() or "player"
 
 
+class NameRow(NamedTuple):
+    id: str
+    name: str | None
+    at: datetime | None
+
+
 # Public keys from each ID's latest name, unique by ID order: a second "Cloud9" is "cloud9-2".
 # `names` holds (ID, name, started at) rows; a row without a time counts as the oldest.
 def public_keys(
     names: Iterable[tuple[str, str | None, datetime | None]], make: Callable[[str], str]
 ) -> dict[str, str]:
-    found = sorted(((str(i), n, at) for i, n, at in names), key=lambda r: r[0])
-    timed = sorted((r for r in found if r[2] is not None), key=lambda r: r[2], reverse=True)
+    found = sorted((NameRow(str(i), n, at) for i, n, at in names), key=lambda r: r.id)
+    timed = sorted((r for r in found if r.at is not None), key=lambda r: r.at, reverse=True)
     latest: dict[str, str | None] = {}
-    for gid, name, _ in [*timed, *(r for r in found if r[2] is None)]:
+    for gid, name, _ in [*timed, *(r for r in found if r.at is None)]:
         latest.setdefault(gid, name)
     keys: dict[str, str] = {}
     seen: dict[str, int] = {}

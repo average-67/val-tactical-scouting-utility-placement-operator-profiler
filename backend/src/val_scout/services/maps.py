@@ -1,7 +1,7 @@
 import math
 from collections import Counter, defaultdict
 from functools import cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from sqlalchemy import (
     Double,
@@ -21,6 +21,7 @@ from val_scout.core.callouts import callouts
 from val_scout.core.errors import NotFound
 from val_scout.core.floor import GRID, MIN_CELL
 from val_scout.core.minimaps import MINIMAPS, frame_image
+from val_scout.core.points import Point
 from val_scout.dao.build_schema import abilities, casts, kills, plants
 from val_scout.schemas.enums import ErrorCode, OutlineLabel
 from val_scout.schemas.maps import (
@@ -42,7 +43,21 @@ if TYPE_CHECKING:
 
 SIDES = ["attacker", "defender"]
 SPAWN_T = -40  # s: buy-phase casts after this, before the round, mark a side's spawn
-type Point = tuple[float, float]
+
+
+class Box(NamedTuple):
+    x0: float
+    x1: float
+    y0: float
+    y1: float
+
+
+class CellCount(NamedTuple):
+    cell: int
+    side: str
+    count: int
+    ability: str = ""
+
 
 THREE_SITES = frozenset({"haven", "lotus"})
 OFF_IMAGE_SHARE = 0.01  # at most 1 in 100 positions of a map may fall off its image
@@ -55,8 +70,8 @@ def sites(points: list[Point], k: int, steps: int = 50) -> tuple[list[Point], li
     dense = Counter((math.floor(x / CELL), math.floor(y / CELL)) for x, y in points)
     seeds: list[Point] = []
     for (i, j), _ in sorted(dense.items(), key=lambda kv: (-kv[1], *kv[0])):
-        c = ((i + 0.5) * CELL, (j + 0.5) * CELL)
-        if all(math.hypot(c[0] - p[0], c[1] - p[1]) >= SITE_GAP for p in seeds):
+        c = Point((i + 0.5) * CELL, (j + 0.5) * CELL)
+        if all(math.hypot(c.x - p.x, c.y - p.y) >= SITE_GAP for p in seeds):
             seeds.append(c)
         if len(seeds) == k:
             break
@@ -81,7 +96,7 @@ def sites(points: list[Point], k: int, steps: int = 50) -> tuple[list[Point], li
             for x, y in mine:
                 sx += x
                 sy += y
-            moved.append((sx / len(mine), sy / len(mine)))
+            moved.append(Point(sx / len(mine), sy / len(mine)))
         if moved == centres:
             break
         centres = moved
@@ -152,7 +167,7 @@ def counted_landmarks(
         .where(u.c.map == map_name, p.x.is_not(None))
         .order_by(p.game_id, p.round, p.t, p.x, p.y)
     )
-    xy = [(x, y) for x, y in conn.execute(query).all()]
+    xy = [Point(x, y) for x, y in conn.execute(query).all()]
     k = 3 if map_name in THREE_SITES else 2
     if len(xy) < k * 5:
         return spawns, []
@@ -162,7 +177,9 @@ def counted_landmarks(
 
 def landmarks(conn: Connection, map_name: str) -> tuple[dict[str, Point], list[Point]]:
     spawns, found = counted_landmarks(conn, map_name)
-    return {side: (x, y) for side, (x, y, _) in spawns.items()}, [(x, y) for x, y, _ in found]
+    return {side: Point(x, y) for side, (x, y, _) in spawns.items()}, [
+        Point(x, y) for x, y, _ in found
+    ]
 
 
 # Bin positions on a data-derived box: the fallback drawing; the layers use the catalog minimap.
@@ -184,15 +201,15 @@ def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
     if qx0 is None or qy0 is None:
         raise NotFound(ErrorCode.map_not_found, map=map_name)
     mx, my = (qx1 - qx0) * 0.05, (qy1 - qy0) * 0.05
-    box = (qx0 - mx, qx1 + mx, qy0 - my, qy1 + my)
+    box = Box(qx0 - mx, qx1 + mx, qy0 - my, qy1 + my)
 
     def index(v: ColumnElement[float], lo: float, hi: float) -> ColumnElement[int]:
         return cast(func.least(func.floor((v - lo) / (hi - lo + 1) * bins), bins - 1), Integer)
 
-    i, j = index(x, box[0], box[1]).label("i"), index(y, box[2], box[3]).label("j")
+    i, j = index(x, box.x0, box.x1).label("i"), index(y, box.y0, box.y1).label("j")
     query = (
         select(i, j, func.count())
-        .where(x.between(box[0], box[1]), y.between(box[2], box[3]))
+        .where(x.between(box.x0, box.x1), y.between(box.y0, box.y1))
         .group_by(i, j)
         .order_by(i, j)
     )
@@ -207,7 +224,7 @@ def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
         map=map_name,
         bins=bins,
         # quantiles differ in the last bits between engines: centimetres to 3 decimals
-        **{k_: round(v, 3) for k_, v in zip(("x0", "x1", "y0", "y1"), box, strict=True)},
+        **{k_: round(v, 3) for k_, v in zip(Box._fields, box, strict=True)},
         cells=[tuple(r) for r in conn.execute(query)],
         labels=sorted(labels, key=lambda lb: (lb.label, lb.x, lb.y)),
         callout_grid=GRID,
@@ -219,7 +236,7 @@ def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
 # Only cells meeting the privacy floor are included.
 @per_run
 @cache
-def cast_cells(conn: Connection) -> dict[tuple[str, str, str], list[tuple[int, str, str, int]]]:
+def cast_cells(conn: Connection) -> dict[tuple[str, str, str], list[CellCount]]:
     k, c, f = rows.kept(conn), casts.c, frame_table()
     at = cell(c.x, c.y, f).label("cell")
     n = func.count().label("n")
@@ -237,20 +254,25 @@ def cast_cells(conn: Connection) -> dict[tuple[str, str, str], list[tuple[int, s
     )
     out = defaultdict(list)
     for team, window, m, at_, side, ability, count in conn.execute(query):
-        out[team, window, m].append((at_, side, ability, count))
+        out[team, window, m].append(CellCount(at_, side, count, ability))
     return out
 
 
 # Side and extra-column values are indices into the layer's name tables.
-def layer(map_name: str, found: list[tuple], extra: str | None = None) -> MapLayer:
+def layer(map_name: str, found: list[CellCount], *, with_ability: bool = False) -> MapLayer:
     names = {"side": SIDES}
-    if extra:
-        names[extra] = sorted({r[2] for r in found})
+    if with_ability:
+        names["ability"] = sorted({r.ability for r in found})
     shown = sorted(
-        [r[0], SIDES.index(r[1]), *([names[extra].index(r[2])] if extra else []), r[-1]]
+        [
+            r.cell,
+            SIDES.index(r.side),
+            *([names["ability"].index(r.ability)] if with_ability else []),
+            r.count,
+        ]
         for r in found
     )
-    columns = ["cell", "side", *([extra] if extra else []), "count"]
+    columns = ["cell", "side", *(["ability"] if with_ability else []), "count"]
     return MapLayer(
         grid=GRID,
         frame=Frame(image=frame_image(map_name), grid=GRID),
@@ -263,7 +285,7 @@ def layer(map_name: str, found: list[tuple], extra: str | None = None) -> MapLay
 
 
 def build(conn: Connection, team: str, window: str, map_name: str) -> MapLayer:
-    return layer(map_name, cast_cells(conn).get((team, window, map_name), []), "ability")
+    return layer(map_name, cast_cells(conn).get((team, window, map_name), []), with_ability=True)
 
 
 # Per ability, the casts the layer draws beside every cast of it: the spots answer's `uses` under

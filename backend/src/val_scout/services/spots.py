@@ -3,16 +3,10 @@
 
 
 import copy
-import heapq
-import math
 import statistics
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
 from functools import lru_cache
-from itertools import groupby
-from operator import itemgetter
 from typing import TYPE_CHECKING, NamedTuple
-from typing import cast as typing_cast
 
 from sqlalchemy import and_, func, select
 
@@ -22,6 +16,7 @@ from val_scout.core.evidence import Rate
 from val_scout.core.floor import GRID, MIN_GAMES
 from val_scout.core.minimaps import MINIMAPS
 from val_scout.core.order import ranked
+from val_scout.core.points import Point
 from val_scout.core.rules import SETUP_T, habit
 from val_scout.core.windows import split_opponent
 from val_scout.dao.build_schema import casts, loadouts, team_round
@@ -31,281 +26,28 @@ from val_scout.schemas.spots import AbilityRow, Spot, SpotsOut
 from val_scout.services import rows
 from val_scout.services.players import Pools, pools
 from val_scout.services.reads import per_run
+from val_scout.services.spot_cluster import (
+    UTILITY_RADIUS,
+    AbilityPoint,
+    Base,
+    Cast,
+    candidates,
+    casts_by_team,
+    league_hits,
+    side_index,
+    spot_hits,
+)
+from val_scout.services.spot_shares import AgentRounds, TeamRounds, played_index, shares_of
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Hashable, Iterable, Sequence
+    from collections.abc import Callable, Iterable
 
     from sqlalchemy import Connection
 
-UTILITY_RADIUS = 350.0  # cm: casts this close to a spot's centre count for it
-EVIDENCE = 40  # rounds listed behind a spot
 TOP_SPOTS = 8  # spots kept per side and utility class
-PEAK_CAP = 1200  # casts of one ability at most in the spot search (a 1200 x 1200 table)
 
 
-type Xy = tuple[float, float]
-
-
-# Non-maximum suppression selects real casts as centres; each needs `min_rounds` distinct rounds.
-def select_peaks(near: list[list[int]], rid: Sequence[Hashable], min_rounds: int) -> list[int]:
-    taken = [False] * len(near)
-    out = []
-    for i in sorted(range(len(near)), key=lambda idx: -len(near[idx])):  # ties: the first cast
-        if len(near[i]) < min_rounds:
-            break  # fewer casts than rounds needed, and the rest score lower
-        if taken[i]:
-            continue
-        if len({rid[j] for j in near[i]}) >= min_rounds:
-            out.append(i)
-            for j in near[i]:
-                taken[j] = True
-    return out
-
-
-# Radius-sized squares limit neighbour searches to the surrounding nine squares.
-def neighbours(xy: Sequence[Xy]) -> list[list[int]]:
-    squares: dict[tuple[int, int], list[tuple[int, float, float]]] = defaultdict(list)
-    for j, (x, y) in enumerate(xy):
-        squares[math.floor(x / UTILITY_RADIUS), math.floor(y / UTILITY_RADIUS)].append((j, x, y))
-    r2 = UTILITY_RADIUS * UTILITY_RADIUS
-    out = []
-    for hx, hy in xy:
-        sx, sy = math.floor(hx / UTILITY_RADIUS), math.floor(hy / UTILITY_RADIUS)
-        # `close`, inlined: this loop runs once per cast pair
-        out.append(
-            sorted(
-                j
-                for dx in (-1, 0, 1)
-                for dy in (-1, 0, 1)
-                for j, x, y in squares.get((sx + dx, sy + dy), ())
-                if (x - hx) * (x - hx) + (y - hy) * (y - hy) < r2
-            )
-        )
-    return out
-
-
-def close(a: Xy, b: Xy, radius: float) -> bool:
-    return (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) < radius * radius
-
-
-def is_near(x: float | None, y: float | None, spot: Xy, radius: float) -> bool:
-    return x is not None and y is not None and close((x, y), spot, radius)
-
-
-# Team and league hits use the same ability and radius rule, counted once per round; spots sit in
-# radius-sized squares, so each cast is checked against the nine squares around it only.
-def spot_hits(
-    found: Iterable[Cast], spots: list[tuple[str, float, float]], radius: float
-) -> set[tuple[int, str, int, str]]:
-    squares: dict[tuple[str | None, int, int], list[tuple[int, float, float]]] = defaultdict(list)
-    for i, (ability, x, y) in enumerate(spots):
-        squares[ability, math.floor(x / radius), math.floor(y / radius)].append((i, x, y))
-    r2 = radius * radius
-    out = set()
-    for c in found:
-        if c.x is None or c.y is None:
-            continue
-        sx, sy = math.floor(c.x / radius), math.floor(c.y / radius)
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                for i, x, y in squares.get((c.ability, sx + dx, sy + dy), ()):
-                    if (c.x - x) * (c.x - x) + (c.y - y) * (c.y - y) < r2:
-                        out.add((i, c.game_id, c.round, c.team_id))
-    return out
-
-
-type SideIndex = dict[tuple[str, int, int], list[tuple[str, str, int, float, float]]]
-MAX_INDEXES = 64
-_indexes: dict[tuple[int, str], tuple[object, object]] = {}
-
-
-# A derived index is kept while its source list lives (compared by identity), so every team of a
-# window shares it.
-def _memo[T](source: object, tag: str, build: Callable[[], T]) -> T:
-    key = (id(source), tag)
-    if (hit := _indexes.get(key)) is not None and hit[0] is source:
-        return typing_cast("T", hit[1])
-    if len(_indexes) > MAX_INDEXES:  # windows of the maps already done
-        _indexes.clear()
-    index = build()
-    _indexes[key] = (source, index)
-    return index
-
-
-# One window's casts on one side in radius-sized squares by ability, built once and shared by
-# every team of the window, so each team's league count walks only the squares around its spots.
-def side_index(found: list[Cast], side: str) -> SideIndex:
-    def build() -> SideIndex:
-        index: SideIndex = defaultdict(list)
-        for c in found:
-            if c.side == side and c.ability is not None and c.x is not None and c.y is not None:
-                sq = (c.ability, math.floor(c.x / UTILITY_RADIUS), math.floor(c.y / UTILITY_RADIUS))
-                index[sq].append((c.team_id, c.game_id, c.round, c.x, c.y))
-        return index
-
-    return _memo(found, f"side:{side}", build)
-
-
-def casts_by_team(found: list[Cast]) -> dict[str, list[Cast]]:
-    def build() -> dict[str, list[Cast]]:
-        out: dict[str, list[Cast]] = defaultdict(list)
-        for c in found:
-            out[c.team_id].append(c)
-        return out
-
-    return _memo(found, "team", build)
-
-
-def played_index(base: list[Base], side: str) -> dict[str, AgentRounds]:
-    return _memo(base, f"played:{side}", lambda: played_by_agent(base, side))
-
-
-# The same hits as `spot_hits` over every other team's casts on the indexed side; the index
-# squares must be `radius` wide.
-def league_hits(
-    index: SideIndex, team: str, spots: list[tuple[str, float, float]], radius: float
-) -> set[tuple[int, str, int, str]]:
-    r2 = radius * radius
-    out = set()
-    for i, (ability, x, y) in enumerate(spots):
-        sx, sy = math.floor(x / radius), math.floor(y / radius)
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                for cast_team, game, rnd, cx, cy in index.get((ability, sx + dx, sy + dy), ()):
-                    if cast_team != team and (cx - x) * (cx - x) + (cy - y) * (cy - y) < r2:
-                        out.add((i, game, rnd, cast_team))
-    return out
-
-
-# A spot uses the agent that cast its ability most often near the centre.
-def candidates(found: Iterable[Cast], min_rounds: int = 3) -> list[dict]:
-    def key(v: object) -> tuple[bool, object]:
-        return v is None, v
-
-    ordered = sorted(
-        (
-            (c.ability, c.game_id, c.round, c.t, c.player_id, c.x, c.y, c.agent)
-            for c in found
-            if c.x is not None and c.y is not None and c.agent is not None and c.ability is not None
-        ),
-        key=lambda r: (r[0], r[1], r[2], key(r[3]), key(r[4]), r[5], r[6]),
-    )
-    out = []
-    for ability, group in groupby(ordered, key=itemgetter(0)):
-        run = list(group)
-        # shortcut: thins an ability to `PEAK_CAP` casts (n^2 step); raise it if spots look thin
-        run = run[:: -(-len(run) // PEAK_CAP)]
-        pts = [(r[5], r[6]) for r in run]
-        near = neighbours(pts)  # each cast's casts within the radius, itself included
-        for best in select_peaks(near, [(r[1], r[2]) for r in run], min_rounds):
-            counts = Counter(run[j][7] for j in near[best])
-            # ties go to the first name in name order
-            agent = min(counts, key=lambda a: (-counts[a], a))
-            out.append({"ability": ability, "agent": agent, "x": pts[best][0], "y": pts[best][1]})
-    return out
-
-
-type RoundKey = tuple[str, int, str]  # game, round, team
-
-
-# What `shares` reads of one agent's played rounds.
-class Rounds:
-    def __init__(self, counts: Counter[RoundKey]) -> None:
-        self.counts = counts
-        self.total = counts.total()
-        self.games = len({(g, t) for g, _, t in counts})
-
-    def count(self, key: RoundKey) -> int:
-        return self.counts.get(key, 0)
-
-    # each key once per time it was played
-    def hits(self, keys: Iterable[RoundKey]) -> list[RoundKey]:
-        return _repeated(keys, self.counts.get)
-
-
-# One agent's rounds on a side over every team; a team's own rounds, or every other team's, are
-# read from it without copying (the games of a team are the distinct maps it played).
-@dataclass(slots=True)
-class AgentRounds:
-    counts: Counter[RoundKey] = field(default_factory=Counter)
-    total: Counter[str] = field(default_factory=Counter)
-    games: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
-
-    def add(self, key: RoundKey) -> None:
-        self.counts[key] += 1
-        self.total[key[2]] += 1
-        self.games[key[2]].add(key[0])
-
-
-class TeamRounds:
-    def __init__(self, found: AgentRounds, team: str, *, own: bool) -> None:
-        self.found, self.team, self.own = found, team, own
-        mine = found.total[team]
-        mine_games = len(found.games.get(team, ()))
-        self.total = mine if own else found.total.total() - mine
-        self.games = mine_games if own else sum(map(len, found.games.values())) - mine_games
-
-    def count(self, key: RoundKey) -> int:
-        return self.found.counts.get(key, 0) if (key[2] == self.team) == self.own else 0
-
-    def hits(self, keys: Iterable[RoundKey]) -> list[RoundKey]:
-        team, own = self.team, self.own
-        return _repeated((k for k in keys if (k[2] == team) == own), self.found.counts.get)
-
-
-# `count`'s repeats for many keys without a call per key: this runs once per spot hit
-def _repeated(keys: Iterable[RoundKey], count: Callable[[RoundKey, int], int]) -> list[RoundKey]:
-    out: list[RoundKey] = []
-    for key in keys:
-        if n := count(key, 0):
-            out += [key] * n
-    return out
-
-
-def played_by_agent(base: Iterable[Base], side: str) -> dict[str, AgentRounds]:
-    out: dict[str, AgentRounds] = defaultdict(AgentRounds)
-    for b in base:
-        if b.side == side:
-            out[b.agent].add((b.game_id, b.round, b.team_id))
-    return out
-
-
-# Hits outside the agent's played rounds do not count for either team or league; each spot walks
-# its own hits, not the agent's whole base.
-def shares(
-    agents: list[str], hits: set[tuple[int, str, int, str]], base: Iterable[Base]
-) -> list[dict]:
-    played: dict[str, Counter[RoundKey]] = defaultdict(Counter)
-    for b in base:
-        played[b.agent][b.game_id, b.round, b.team_id] += 1
-    return shares_of(agents, hits, [Rounds(played.get(a, Counter())) for a in agents])
-
-
-def shares_of(
-    agents: list[str], hits: set[tuple[int, str, int, str]], rounds: Sequence[Rounds | TeamRounds]
-) -> list[dict]:
-    by_spot: dict[int, list[RoundKey]] = defaultdict(list)
-    for idx, game, rnd, team in hits:
-        by_spot[idx].append((game, rnd, team))
-    out = []
-    for idx in range(len(agents)):
-        played = rounds[idx]
-        hit = played.hits(by_spot.get(idx, ()))
-        out.append(
-            {
-                "rounds": {"x": len(hit), "n": played.total, "unit": "rounds"},
-                "games": {
-                    "x": len({(g, t) for g, _, t in hit}),
-                    "n": played.games,
-                    "unit": "maps",
-                },
-                "evidence": heapq.nsmallest(EVIDENCE, ((g, r) for g, r, _ in hit)),
-            }
-        )
-    return out
-
-
-def describe(found: Iterable[Cast], spots: list[tuple[str, float, float]]) -> list[dict]:
+def describe(found: Iterable[Cast], spots: list[AbilityPoint]) -> list[dict]:
     by_ability: dict[str | None, list[Cast]] = defaultdict(list)
     for c in found:
         if c.x is not None and c.y is not None:
@@ -340,31 +82,6 @@ def describe(found: Iterable[Cast], spots: list[tuple[str, float, float]]) -> li
             }
         )
     return out
-
-
-# `player` is the caster's handle.
-class Cast(NamedTuple):
-    team_id: str
-    game_id: str
-    round: int
-    t: float | None
-    player_id: str | None
-    side: str | None
-    ability: str | None
-    x: float | None
-    y: float | None
-    agent: str | None
-    player: str | None
-    cls: str
-    decided: bool = True
-
-
-class Base(NamedTuple):
-    agent: str
-    game_id: str
-    round: int
-    team_id: str
-    side: str | None
 
 
 # Read once per window and map during export.
@@ -437,13 +154,13 @@ class Own(NamedTuple):
 # The real cast centre, in centimetres, is used for export counters and never stored.
 def side_spots(
     p: Place, team: str, side: Side, map_name: str, own: Own
-) -> list[tuple[Spot, tuple[float, float]]]:
+) -> list[tuple[Spot, Point]]:
     cls = own.cls
     mine = [c for c in own.casts if c.side == side]
     found = candidates(mine)
     if not found:
         return []
-    at = [(c["ability"], c["x"], c["y"]) for c in found]
+    at = [AbilityPoint(c["ability"], c["x"], c["y"]) for c in found]
     agents = [c["agent"] for c in found]
     played = played_index(p.base, side)
     none = AgentRounds()
@@ -457,7 +174,7 @@ def side_spots(
         key=lambda i: (-team_shares[i]["rounds"]["x"], *at[i]),
     )
     top = sorted(
-        {i for k in CLASSES for i in [j for j in order if cls[at[j][0]] == k][:TOP_SPOTS]},
+        {i for k in CLASSES for i in [j for j in order if cls[at[j].ability] == k][:TOP_SPOTS]},
         key=order.index,
     )
     lp = own.league or p
@@ -476,9 +193,9 @@ def side_spots(
         # no league sample on the agent: nothing to be above, so never "theirs"
         kind = habit(games["x"], games["n"], gap, setup=2 * early["x"] > early["n"])
         spot = Spot(
-            cell=minimaps.cell_of(map_name, at[j][1], at[j][2]),
+            cell=minimaps.cell_of(map_name, at[j].x, at[j].y),
             side=side,
-            ability=at[j][0],
+            ability=at[j].ability,
             agent=agents[j],
             rounds=Rate(**r),
             league=Rate(**lg),
@@ -489,7 +206,7 @@ def side_spots(
             median_t=seen[i]["median_t"] if seen[i]["timed_maps"] >= MIN_GAMES else None,
             timed=Rate(x=seen[i]["timed"], n=seen[i]["uses"], unit=Unit.casts),
         )
-        out.append((spot, (at[j][1], at[j][2])))
+        out.append((spot, Point(at[j].x, at[j].y)))
     return out
 
 
@@ -532,7 +249,7 @@ def _abilities(mine: list[Cast], rounds: int) -> list[AbilityRow]:
     return sorted(out, key=lambda a: (CLASSES.index(a.cls), -a.uses.x, a.ability, a.agent))
 
 
-type Located = tuple[list[AbilityRow], list[tuple[Spot, tuple[float, float]]]] | None
+type Located = tuple[list[AbilityRow], list[tuple[Spot, Point]]] | None
 
 
 # Kept until export clears it, so spots and counters cluster only once; the export's workers
