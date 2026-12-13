@@ -1,8 +1,10 @@
 # Frontend refactor plan (VALORANT)
 
-Scope: `frontend/` of this repo. Plan v5, 2026-12-13, after three Junie reviews (the first ran two passes; the third on performance) (log in `docs/jetbrains.md`). Only change made so far: unneeded comments removed (step 0). Every other step is a proposal. Line numbers are after step 0.
+Scope: `frontend/` of this repo, plus the backend changes the frontend waits on. Plan v6, 2026-12-13, after three Junie reviews (the first ran two passes; the third on performance) (log in `docs/jetbrains.md`) and a Claude Code review of v5. Only change made so far: unneeded comments removed (step 0). Every other step is a proposal. Line numbers are after step 0.
 
 Baseline: `tsc -b` clean, `npm test` 49 tests in 14 files pass, `npm run lint` 76 warnings (71 `only-export-components`), `npm run build` passes.
+
+CI (`.github/workflows/ci.yml`) runs lint, build and unit tests for `frontend/`, not e2e. The e2e suite needs the API over the licensed GRID data, which never leaves the machine, so it stays local. Every pull request states its local e2e result (command, base URL, passed and failed counts). A CI smoke run against a mocked API is possible later and is not part of this plan.
 
 ## Findings
 
@@ -12,8 +14,8 @@ Baseline: `tsc -b` clean, `npm test` 49 tests in 14 files pass, `npm run lint` 7
 | -- | -- | -- |
 | B1 | Role share denominator: every player adds their `maps.n` (the team's maps), so a substitute counts as if they played every map and role shares come out too low | `routes/players.tsx:64-70` |
 | B2 | The Utility "player" filter keeps abilities by `top_player`, then still draws every player's casts; a second caster of the same ability disappears from the list | `routes/maps.utility.tsx` row filter and `points` |
-| B3 | Side, agent, player and ability filters narrow the map and the list but not the verdict and KPIs above them (an attack-only map under a defence sentence); on Utility the side filter leaves the list unchanged too | `routes/spots.tsx`, `routes/maps.utility.tsx` |
-| B4 | `sameCut` treats two windows with the same map count as the same window, so the head can name the wrong window | `components/scout/page-filters.tsx:26` |
+| B3 | Side, agent, player and ability filters narrow the map and the list but not the verdict and KPIs above them (an attack-only map under a defence sentence); on Utility the side filter leaves the list unchanged too. Check first whether the verdict is built on the server (lane D) | `routes/spots.tsx`, `routes/maps.utility.tsx` |
+| B4 | `sameCut` treats two windows with the same map count as the same window, so the head can name the wrong window. Its doc comment says this is meant: confirm with the author before changing it | `components/scout/page-filters.tsx:26` |
 | B5 | Matchup says "your team has no maps" for every `invalid_opponent`, also for a self-match or Last N | `routes/matchup.tsx` `noMaps` |
 | B6 | Head to head shows the side-by-side spots only for maps with a counter hit | `routes/matchup.tsx` `hitMaps` |
 | B7 | Start: "no finding" shows before the Operator timing request has answered (`pending` leaves it out) | `routes/index.tsx` `Start` |
@@ -28,30 +30,32 @@ Baseline: `tsc -b` clean, `npm test` 49 tests in 14 files pass, `npm run lint` 7
 | B16 | Map heat view has no keyboard access; past 60 marks the dots leave the tab order; table-row pinning is mouse only | `components/scout/map-view.tsx`, `routes/spots.tsx` |
 | B17 | Filter menus use plain `keepPreviousData`, which skips the team-aware placeholder of `ScoutClient`: after a team switch the menus show the previous team's opponents and counts for a moment | `components/scout/page-filters.tsx` `useFilterFields`, `lib/query.ts` |
 | B18 | An error that names the `against` team can remove `opponent` instead when both are set | `components/scout/error-screens.tsx` `CUTS`, `ErrorNotice` |
-| B19 | The intro keeps its animation frame loop running after it hides, and a late image load can start a second loop | `components/scout/intro.tsx` |
+| B19 | The intro keeps its animation frame loop running after it hides (~10k cells a frame at 1080p until reload), and a late image load can start a second loop | `components/scout/intro.tsx` |
 | B20 | A map change keeps the previous map's answer as placeholder (`teamsOf` ignores the map), so the new minimap draws the old map's spots until the answer arrives | `lib/query.ts` `teamsOf`, `routes/spots.tsx` |
 | B21 | Operator pins and hover survive a map change | `routes/operator.tsx` `Timing` |
 
+B17 and B20 share one rule and are fixed together: keep the last answer as placeholder only when team, opponent, against and map all match (`teamsOf` adds `params.map`); filter menus drop `keepPreviousData` and get that default. A map change then shows loading instead of the old map's spots, the same choice `ScoutClient` already makes for a team change.
+
 ### Performance
 
-Measured with `vite build --sourcemap` (sizes per module in the entry chunk) on 2026-12-13; the rest from reading the code, checked against Junie round 3.
+Measured with `vite build --sourcemap` (sizes per module in the entry chunk) on 2026-12-13; the rest from reading the code, checked against Junie round 3. Routes are split per file (`autoCodeSplitting`), so anything the shell imports lands in the entry chunk.
 
 | # | Problem | Cost | Fix |
 | -- | -- | -- | -- |
-| P1 | `shell.tsx` imports `LICENCE` and `riotNotice` from `report.tsx`, which imports the report editor: dnd-kit and the editor load on every page | Entry chunk 736 kB (240 kB gzip); dnd-kit 44 kB, `report-editor.tsx` 31 kB, `report.tsx` 5 kB of it | Move the two strings to `lib/notices.ts`; check the entry shrinks |
-| P2 | `motion` for the nav indicator, one list and `MotionConfig` | `motion-dom` 118 kB plus `framer-motion` 15 kB in the entry | CSS transition for the indicator and the list; drop `motion` if nothing else needs it |
-| P3 | `report-editor.css` imported in `main.tsx` | 17.6 kB of CSS on every page | Import it from the report route |
+| P1 | `shell.tsx` imports `LICENCE` and `riotNotice` from `components/scout/report.tsx`, which imports the report editor: dnd-kit and the editor load on every page | Entry chunk 736 kB (240 kB gzip); dnd-kit 44 kB, `report-editor.tsx` 31 kB, `report.tsx` 5 kB of it | Move the two strings to `lib/notices.ts`; check the entry shrinks |
+| P2 | `motion` for the nav indicator (`shell.tsx`), one list (`team-list.tsx`) and `MotionConfig reducedMotion="user"` (`main.tsx`) | `motion-dom` 118 kB plus `framer-motion` 15 kB in the entry | CSS transitions for the indicator and the list, inside the existing `prefers-reduced-motion` blocks (`motion.css`, `index.css:294`), so reduced motion still holds once `MotionConfig` goes; then drop `motion` |
+| P3 | `report-editor.css` imported in `main.tsx` | 17.6 kB of CSS on every page | Import it from `report-editor.tsx`, so it ships with the report chunk |
 | P4 | Backdrop canvas (`backdrop/engine.ts`, `scenes/contour.ts`) redraws full screen at device pixel ratio up to its FPS cap for as long as the page is open; the first pointer move can stamp one point 1,000+ times | Continuous CPU and GPU on laptops | Stop when idle, cap resolution, fix the stamp count |
-| P5 | Intro loop keeps drawing after it hides (B19) | ~10k cells a frame at 1080p until reload | Stop the loop on phase change |
-| P6 | `main.tsx` reveal MutationObserver runs `querySelectorAll` over the whole document on every DOM change (tooltips, hover rows) | A full scan per mutation batch | Observe added nodes only; unobserve removed ones |
-| P7 | `/filters` is asked with three keys for the same answer: no params (`usePageWindow`, `useScouting`), `{ window: undefined }` and `{ window: meta }` | Extra requests per page | One key: drop undefined params before calling the hooks |
-| P8 | Request waterfall on map pages: `/filters` then overview then the page answer then the map outline | Four round trips before the map draws | Prefetch overview and outline in the route loader once the team is known |
+| P6 | `main.tsx` reveal MutationObserver runs `querySelectorAll` over the whole document on every DOM change (tooltips, hover rows) | A full scan per mutation batch | Move it to `lib/reveal.ts`; observe added nodes only; unobserve removed ones |
+| P7 | `/filters` is asked with three keys for the same answer: no params (`usePageWindow`, `useScouting`), `{ window: undefined }` (hashes as `{}`, not as no params) and `{ window: meta }` | Extra requests per page | One key: drop undefined params before calling the hooks |
+| P8 | Request waterfall on map pages: `/filters` then overview then the page answer then the map outline | Four round trips before the map draws | Prefetch overview and outline in the `$team` layout loader (needs the team in the path) |
 | P9 | Report asks for Operator timing once per map after the sheet arrives | One extra request per map | Put the holder's main cell in the sheet answer (backend) |
 | P10 | Utility row hover rebuilds the marks and repaints the heat canvas | ~68k pixels per hover on a 520 px map | Hover changes highlight only; repaint on data change |
-| P11 | Pin reset with setState during render (Spots, Utility) | An extra render per filter change | `usePin` keyed by the filters |
-| P12 | Flag SVGs: `mx.svg` 85 kB, `es.svg` 81 kB, drawn at 16 x 12 px | 166 kB for two tiny flags | Optimise with svgo or use small PNGs |
-| P13 | A 429 or other JSON error is cached as a successful answer for the 5-minute `staleTime` | Recovery waits up to 5 minutes | Treat non-200 answers as errors in the query function, or `staleTime: 0` for them |
-| P14 | 10 dependencies never imported: `ai`, `@ai-sdk/react`, `react-markdown`, `remark-gfm`, `recharts`, `d3-scale`, `d3-scale-chromatic`, `simpleheat`, `zod`, `class-variance-authority` (and the matching `@types`) | Install and CI time, audit noise; not bundle size | Remove from `package.json` |
+| P12 | Flag SVGs: `public/flags/mx.svg` 85 kB, `es.svg` 81 kB, drawn at 16 x 12 px | 166 kB for two tiny flags | Optimise with svgo or use small PNGs |
+| P13 | The generated client resolves a 429 or 5xx as a value, so it is cached as a success: for the 5-minute default `staleTime`, and for good on the outline, which asks with `staleTime: Infinity` (`map-view.tsx:94`, `minimap.tsx:22`, `answers.tsx:68`, `routes/index.tsx:52`). `retry: 1` never fires, since nothing throws | Recovery waits 5 minutes, or a reload for the outline | `staleTime` as a function in `main.tsx`: the default for a 200, `0` otherwise. One exported `staleUnlessOk(ms)` in `lib/query.ts`, used by the outline calls with `Infinity` |
+| P14 | 10 dependencies never imported: `ai`, `@ai-sdk/react`, `react-markdown`, `remark-gfm`, `recharts`, `d3-scale`, `d3-scale-chromatic`, `simpleheat`, `zod`, `class-variance-authority` (and the matching `@types`). `cn` stays: `lib/utils.ts` re-exports it | Install and CI time, audit noise; not bundle size | Remove from `package.json` |
+
+The intro loop (former P5) is B19. The pin reset during render (former P11) is `usePin` under Duplicated rules.
 
 Starting request counts with a cold cache, from Junie round 3 (estimates): Start about 18, Operator 10, Utility 10, Spots 9, Report 5 plus one per map.
 
@@ -63,10 +67,10 @@ Starting request counts with a cold cache, from Junie round 3 (estimates): Start
 | Default map | `useMapOrDefault` (`pickers.tsx:8`), `usePageMap` (`page-filters.tsx:54`) | Same ranking without an opponent; `usePageMap` also handles `against`. Start tiles move to `usePageMap` with Start's window (`all`) passed in, or they pick the meta window's busiest map. Answers keeps its own rule (busiest Operator map) on purpose. |
 | Side words | `SIDE` (`routes/index.tsx:26`, `counter-lines.tsx:10`), `sideName` (`spots.tsx:26`, `map-view.tsx:51`), `noteName` (`accuracy.tsx:29`), 12 inline ternaries | `sideWord(side)` in `lib/format.ts` |
 | Agent portrait path | `maps.utility.tsx:125` (`norm`), `spots.tsx:115` (regex), `operator.tsx:135`, `report.tsx:163` (raw key) | `portrait(agent)` in `lib/val-assets.ts` |
-| Spot grid 20 | `matchup.tsx:168`, `report.tsx:24` | Matchup and Sheet answers carry no `grid`; add it to the contract (backend) before dropping the constants |
-| Pin reset during render | `spots.tsx:41`, `maps.utility.tsx:58` | One `usePin(deps)` hook |
-| Buy labels | `operator.tsx:23`, `overview.tsx:17` | One `BUY` |
-| Strongest side | `routes/index.tsx` `useOperatorCard` and `OperatorTile` | One helper |
+| Spot grid 20 | `matchup.tsx:168`, `report.tsx:24` | Matchup and Sheet answers carry no `grid`; add it to the contract (lane D) before dropping the constants |
+| Pin reset during render | `spots.tsx:41`, `maps.utility.tsx:58` | One `usePin(deps)` hook in `lib/use-pin.ts`, keyed by the filters: no extra render per filter change |
+| Buy labels | `operator.tsx:23`, `overview.tsx:17` | One `BUY` in `lib/format.ts` |
+| Strongest side | `routes/index.tsx` `useOperatorCard` and `OperatorTile` | One helper, local to Start |
 
 Not merged: Operator's "held enough" (side counts against `MIN_HELD`) and Report's (a solid per-map rate) are different rules; keep both until someone decides one policy.
 
@@ -78,21 +82,25 @@ Not merged: Operator's "held enough" (side counts against `MIN_HELD`) and Report
 
 ### Overloaded files
 
+Every split keeps the original module and its public exports where importers find them today, so a split never edits another lane's files. Importers move to the new paths in Phase 4, when every lane is merged.
+
 | File | Lines | Split |
 | -- | -- | -- |
-| `components/scout/report-editor.tsx` | 1110 | `report/dnd.ts`, `report/board.tsx`, `report/own-blocks.tsx`, `report/page-overflow.ts`, `report/panel.tsx`, `report/editor.tsx` |
-| `components/scout/filter-panel.tsx` | 354 | `Control` (`:178`) and `FieldBody` (`:225`) render the same segmented group: one `Segmented`. `Select` to its own file |
+| `components/scout/report-editor.tsx` | 1110 | `report/dnd.ts`, `report/board.tsx`, `report/own-blocks.tsx`, `report/page-overflow.ts`, `report/panel.tsx`; `report-editor.tsx` keeps `ReportEditor` and its exports |
+| `components/scout/filter-panel.tsx` | 354 | `Control` (`:178`) and `FieldBody` (`:225`) render the same segmented group: one `Segmented`. `Select` to its own file (imported by `report-editor.tsx` and `team-picker.tsx`) |
 | `components/scout/team-picker.tsx` | 339 | `team-grid.tsx`, `my-team.ts` (store), `need-opponent.tsx` |
 | `components/scout/page-filters.tsx` | 218 | Hooks to `lib/page-scope.ts`; one small builder per field in `useFilterFields` |
 | `routes/index.tsx` | 346 | Tiles to `components/scout/start-tiles.tsx` (readability only: the Query cache already shares equal requests) |
-| `components/scout/dash.tsx` | 241 | `layout.tsx`, `icons.tsx`, `bars.tsx` |
-| `main.tsx` | 83 | Reveal-on-scroll observer to `lib/reveal.ts` |
+| `components/scout/dash.tsx` | 241 | `layout.tsx`, `icons.tsx`, `bars.tsx`; 16 files import it |
+| `main.tsx` | 83 | Reveal-on-scroll observer to `lib/reveal.ts` (P6) |
+
+The splits aim at the 71 `only-export-components` warnings: each new file exports components only or helpers only.
 
 ### Naming and dead code
 
 - `opponent` means "your team" on Matchup, Veto and Report; `against` is the real opponent on Operator and Utility. Rename the first to `vs` in the URL only; the API keeps `opponent`.
 - Nothing imports `OpponentSelect` (`pickers.tsx:6`), `Minimap` and `CellDots` (`minimap.tsx`), or `frameUV` (`heat-layer.tsx`). `pickers.tsx` holds no pickers.
-- `windowLabel(value, _filters)` (`lib/window.ts:9`): unused parameter.
+- `windowLabel(value, _filters)` (`lib/window.ts:9`): unused parameter; dropping it edits every caller.
 - Component names: `Method` in `routes/accuracy.tsx`, `Brief` in `routes/report.tsx`.
 
 ### LoL drift
@@ -138,61 +146,132 @@ Rules:
 - Two stored teams stay separate: `team` (last scouted) and `my-team` (the coach's own, with the `none` sentinel). Report asks first unless `none` was chosen; Matchup explains `none`.
 - Report drafts are keyed `report-draft:val:<team>:<opponent>:<window>` (`lib/report-store.ts:43`). The URL rename must not change the key inputs; a test loads a draft saved under the old key.
 - Old links: `/`, every page path with `?team=`, `/maps/utility`, and the older `/summary`, `/sheet`, `/method` map to the new paths with `replace`, keeping their filters, dropping `team` from the query, and turning `opponent` into `vs` (Matchup, Veto, Report) or leaving `against` as is. `/method` without a team must reach Accuracy (today the root guard redirects it to `/teams`). An old page link with no team and no saved team goes to `/teams?from=<page>` with its filters, so the pick lands where the link pointed. `e2e/report-print.spec.ts` is identical to the LoL copy and builds `/report?team=&opponent=`; the old-link redirect keeps it passing.
-- Touches: `shell.tsx` links, `lib/nav.ts`, `useChooseTeam`, `teams.tsx` pick, `error-screens.tsx` and `start-blocks.tsx` links, about 25 `navigate({ to: '.' })`, and e2e: `app.ts`, `helpers.ts`, `pages.spec.ts`, `flows.spec.ts`, `baseline.spec.ts` (run apart from the main suite), `start-overview.spec.ts`, `start.spec.ts`, `spec.spec.ts`, `fix-review.spec.ts`.
+- Touches: every file in `routes/`, `routeTree.gen.ts`, `shell.tsx` links, `lib/nav.ts`, `useChooseTeam`, `teams.tsx` pick, `error-screens.tsx`, `start-blocks.tsx`, `answers.tsx`, `feature-tile.tsx` and `page-head.tsx`, about 25 `navigate({ to: '.' })`, and every e2e file that builds a URL: `app.ts`, `helpers.ts`, `pages.spec.ts`, `flows.spec.ts`, `baseline.spec.ts` (run apart from the main suite), `start-overview.spec.ts`, `start.spec.ts`, `spec.spec.ts`, `fix-review.spec.ts` (20 URLs), `part-b.spec.ts` (11), `fixes.spec.ts`, `operator.spec.ts`, `backdrop.spec.ts`, `report.spec.ts`, `team-picker.spec.ts`, `report-print.spec.ts` (through the redirect).
 - New e2e cases: canonical path, each old link, no team, unknown team, failed team list, back and forward, a saved draft, filters kept on team change.
-- Stale e2e to fix first: `flows.spec.ts` and `fix-review.spec.ts` expect a sidebar team dialog (the sidebar now links to `/teams`); `team-picker.spec.ts` expects another dialog title.
 - Open: should a remembered `my-team` refill `vs` after a team change drops it? Today it refills at once.
 - LoL: keep its own routes and redirects (its root defaults to `cloud9-kia`, its Report needs an opponent, its `/summary` is a real page). Same shape later only if wanted.
 
-## Steps
+## Parallel work
 
-Each step is one pull request, checked by `tsc -b`, `npm run lint` (warnings only go down), `npm test`, `npm run build`, and the e2e suite.
+The work runs in phases. Inside a phase, lanes run in parallel, one agent per lane, and no two lanes edit the same file. A phase ends when the lead has merged every lane and the merged result passes the gate. The next phase branches from that merge.
 
-0. Remove unneeded comments (done).
-1. Fix the stale e2e tests (`flows.spec.ts` and `fix-review.spec.ts` sidebar dialog, `team-picker.spec.ts` title), so the e2e gate is green before anything else. Add a test that loads a report draft saved under today's key; it guards steps 4 and 5.
-1. Bugs B1 to B21, one test-first commit each.
-1. Shared helpers: side words, portrait path, buy labels, `usePin`, orval options without casts.
-1. Default window from `scope.window`; Start tiles on `usePageMap`. Map pages must still load with no window in the URL (today they wait for one), and opponent-aware defaults (Operator, Utility with `against`) keep their own rule. Tests: same URL, same window on every page except Start and Veto; Start tiles on a team whose busiest map differs between `all` and meta; the draft test from step 1 still passes (the draft key holds the resolved window).
-1. Team in the path, the `opponent` to `vs` rename and the old-link redirects in one pull request, with every URL assertion in e2e changed in the same commit and the new navigation tests added there.
-1. Split the overloaded files, one file per pull request, no behaviour change.
-1. Performance P1 to P14, each measured before and after (entry chunk size from the build, request count from the network panel, a performance trace for P4 to P6 and P10). P1, P3, P12, P14 first: small and safe.
-1. Reveal observer out of `main.tsx`; delete `OpponentSelect`, `Minimap`, `CellDots`, `frameUV`; unused `_filters`.
-1. LoL drift decision.
+### Rules for every lane
+
+- **Own files only.** A lane edits only the files its row lists, plus new files under the paths it lists. A lane that needs a change in someone else's file stops, writes the change in its pull request description under "For <lane>", and goes on without it. The owner picks it up, in this phase or the next.
+- **Shared helpers are add-only.** Inside a phase, nobody changes the signature or behaviour of an existing export that another lane's files use (`sumRate`, `windowLabel`, `Select`, `teamsOf`). Add a new export instead, and move callers in a later phase.
+- **Contract changes are additive.** New optional fields only, so a regenerated `generated.ts` never breaks a lane that has not rebased.
+- **Single-owner files.** Only the lane named here may edit these, in the phase named:
+
+| File | Owner |
+| -- | -- |
+| `package.json`, `package-lock.json`, `vite.config.ts`, `playwright*.config.ts`, `.github/workflows/ci.yml` | Phase 0 lane P; later the lead only |
+| `src/main.tsx`, `src/lib/notices.ts`, `src/lib/reveal.ts`, `src/lib/use-pin.ts`, `src/lib/format.ts`, `src/lib/val-assets.ts` | Phase 0 lane P; in later phases only the lane listed for them |
+| `src/routeTree.gen.ts`, every file in `src/routes/` | Phase 2 lane N. In Phases 1 and 3 the route files belong to the lanes listed there; only N adds, renames or deletes a route |
+| `contract/openapi.json`, `frontend/orval.config.ts`, `frontend/src/api/generated.ts`, `backend/**` | Lane D, in every phase |
+| `e2e/app.ts`, `e2e/helpers.ts`, `e2e/fixtures.ts`, `e2e/global-setup.ts` | Phase 0 lane T, then Phase 2 lane N |
+| `docs/jetbrains.md`, this plan, `CHANGELOG.md` (generated) | The lead only |
+
+- **Generated files.** `npm run dev` and `npm run build` rewrite `routeTree.gen.ts`. A lane that is not N and sees it change runs `git checkout -- src/routeTree.gen.ts` before committing. `generated.ts` comes only from `npm run api` in lane D.
+- **Unit tests** sit next to their source (`lib/*.test.ts`) and belong to the source file's owner.
+
+### Workflow
+
+- **Branches.** The lead keeps `refactor/frontend-quality` as the integration branch. Each lane works in its own worktree off the phase's start commit: `git worktree add ../wt-<lane> -b refactor/<phase>-<lane> refactor/frontend-quality`, then `npm ci` in its `frontend/`. Nothing goes to `main` until the last phase passes.
+- **Servers.** The API on `:8200` is read-only for frontend lanes and shared. Lane D runs its own API on `:8201` while it changes the backend. Each frontend lane runs its own dev server, `npm run dev -- --port <port> --strictPort`, and runs e2e with `E2E_BASE_URL=http://localhost:<port>`. Ports: T and N 5181, A and S 5182, B, C2 and R 5183, C and M 5184, E and E2 5185, P 5186; the lead's merged branch 5180. Separate ports keep each lane's API call log (`e2e/helpers.ts` `CALLS` is named by port) and its `localStorage` (saved team, drafts) apart. Never run e2e without `E2E_BASE_URL`: every lane would share the `default` call log.
+- **Gate per lane pull request.** `tsc -b`, `npm run lint` (warnings no higher than the phase's start commit), `npm test`, `npm run build`, local e2e on the lane's port.
+- **Gate per phase.** The lead merges the lanes in the order the phase gives, then runs the same gate on the merged branch, including the full local e2e suite once. Lint warnings are counted on the merged branch. A failure that only shows after merging goes back to the lane whose files it is in.
+- **Log and screenshots.** Lanes save screenshots as `docs/img/YYYY-MM-DD-tool-<lane>-topic.png`, so names never collide, and put their `docs/jetbrains.md` rows in the pull request description. The lead copies the rows into `docs/jetbrains.md` after the merge.
+- **Commits.** `type(scope): summary`, one test-first commit per bug; JetBrains AI trailers as in `AGENTS.md`.
+
+### Phase 0: gate and groundwork (2 lanes)
+
+| Lane | Work | Files |
+| -- | -- | -- |
+| T: tests | Fix the stale e2e tests (`flows.spec.ts` and `fix-review.spec.ts` expect a sidebar team dialog, now a link to `/teams`; `team-picker.spec.ts` expects another dialog title). Add a unit test that loads a report draft saved under today's key; it guards Phases 1 and 2 | `e2e/**`, `src/lib/report-store.test.ts` |
+| P: platform | P1, P3, P12, P13, P14, P6 (with the reveal observer moved to `lib/reveal.ts`), P2 if the CSS indicator is quick, else Phase 3. New helpers with no callers moved yet: `sideWord` and `BUY` in `lib/format.ts`, `portrait` in `lib/val-assets.ts`, `usePin` in `lib/use-pin.ts`, `staleUnlessOk` in `lib/query.ts`. Measure the entry chunk before and after | `package.json`, `package-lock.json`, `src/main.tsx`, `src/motion.css`, `src/index.css`, `src/lib/{notices,reveal,use-pin,format,val-assets,query}.ts`, `src/components/scout/shell.tsx`, `src/components/scout/team-list.tsx`, `src/components/scout/report.tsx` (only the two strings out), the first line of `src/components/scout/report-editor.tsx` (CSS import), `public/flags/**` |
+
+Lane D (backend, owner bury7) starts here and runs through Phase 2: the Habits privacy rule (Habits publishes "Operator rounds, attack 1/186" while Operator hides it), `grid` on the Matchup and Sheet answers, the holder's main cell in the Sheet answer (P9), and a check whether B3's verdict and B9's totals are built on the server (if so, the fix is D's and the frontend part moves to Phase 3). Then `override.query` in `orval.config.ts` so callers need no `as never`. One contract pull request at the end of each phase, merged last in that phase.
+
+Merge order: T, then P, then D.
+
+### Phase 1: bugs outside the navigation hooks (4 lanes + D)
+
+No lane in this phase touches `page-filters.tsx`, `use-teams.ts`, `team-picker.tsx`, `components/scout/report.tsx`, `__root.tsx`, `teams.tsx`, `shell.tsx` or `lib/nav.ts`: Phase 2 rewrites them, so their bugs wait for Phase 3. A lane's e2e tests go in new files of its own, `e2e/<lane>-*.spec.ts`, built on the existing helpers, which no lane edits in this phase. Every lane moves its own files to the Phase 0 helpers (`sideWord`, `portrait`, `BUY`, `usePin`, `staleUnlessOk`), including the inline side ternaries in its files.
+
+| Lane | Work | Files |
+| -- | -- | -- |
+| A: map pages | B1, B2, B3 (frontend part), B8 (Spots and Utility show an empty state when there is no map), B16, B21, P10, `usePin` on Spots and Utility, delete `frameUV` | `routes/{spots,maps.utility,operator,overview,players}.tsx`, `components/scout/{map-view,heat-layer,map-zoom}.tsx`, `lib/utility-marks.ts` (+ test) |
+| B: Start | B7, B9 (Start parts; `sumRate` gets a new export, the old one stays), B14, B8 (Start tiles stop waiting when there is no map), the strongest-side helper, the Start league cards (first map ban card, 47/97 against the league's 10/97; the repeated utility spot card; the matching rows in `HeldStrip`) | `routes/index.tsx`, `components/scout/{answers,start-blocks,dash,counter-lines,feature-tile}.tsx` |
+| C: report, matchup, veto | B5, B6, B12, B13, report keyboard drag and the outline order after a mouse drag (check by hand); `portrait` in the report | `routes/{report,matchup,veto,sheet,summary}.tsx`, `components/scout/report-editor.tsx`, `lib/report-store.ts`, `src/report-editor.css` |
+| E: widgets and canvas | B11 (team list and filter inputs), B15, B18, B19, P4, `accuracy.tsx` side words, delete `OpponentSelect` and `minimap.tsx` (nothing imports `Minimap` or `CellDots`) | `components/scout/{intro,window-fields,error-screens,team-list,filter-panel,pickers,minimap}.tsx`, `components/scout/backdrop/**`, `routes/accuracy.tsx` |
+
+`report-editor.tsx` and `filter-panel.tsx` are split later (Phase 2 side lanes), so the bug fixes land first and the split moves fixed code.
+
+Merge order: A, B, C, E in any order, then D.
+
+### Phase 2: default window and team in the path (lane N + side lanes)
+
+Lane N owns every file in "Touches" above, the default-window and default-map files (`components/scout/{page-filters,use-teams,pickers,report,team-picker}.tsx`) and all of `e2e/**`, including the Phase 1 lane specs. It works in three pull requests, in order:
+
+1. Default window from `scope.window`; Start tiles on `usePageMap`. Map pages must still load with no window in the URL (today they wait for one), and opponent-aware defaults (Operator, Utility with `against`) keep their own rule. Tests: same URL, same window on every page except Start and Veto; Start tiles on a team whose busiest map differs between `all` and meta; the Phase 0 draft test still passes (the draft key holds the resolved window).
+1. Team in the path with the old-link redirects, every e2e URL assertion changed in the same commit, and the new navigation tests.
+1. `opponent` to `vs` on Matchup, Veto and Report, with its own redirect and tests.
+
+Side lanes, on files N does not touch:
+
+| Lane | Work | Files |
+| -- | -- | -- |
+| C2: report split | Split `report-editor.tsx` as listed under Overloaded files; `report-editor.tsx` keeps its exports | `components/scout/report-editor.tsx`, new `components/scout/report/**` |
+| E2: filter panel | One `Segmented` for `Control` and `FieldBody`; `Select` to `select.tsx`, still exported from `filter-panel.tsx` | `components/scout/filter-panel.tsx`, new `components/scout/select.tsx` |
+| D | Its contract pull request for this phase | as above |
+
+Merge order: C2, E2, then N's three pull requests, then D.
+
+### Phase 3: navigation hooks and follow-ups (3 lanes + D)
+
+| Lane | Work | Files |
+| -- | -- | -- |
+| S: scope | Hooks out of `page-filters.tsx` into `lib/page-scope.ts`; B4 (if confirmed), B10, B17 with B20 (one placeholder rule), P7, B11 (team picker), the `team-picker.tsx` split and its `eslint-disable` | `components/scout/{page-filters,team-picker,use-teams,page-head}.tsx`, new `lib/page-scope.ts`, new `components/scout/{team-grid,need-opponent}.tsx`, `lib/my-team.ts`, `lib/query.ts` (+ test) |
+| R: report and matchup | B9 (report part), P9 and the spot grid from the contract, `as never` on its routes, `Brief` rename | `routes/teams.$team.{report,matchup,veto}.tsx`, `components/scout/report.tsx`, `components/scout/report/**` |
+| M: pages | P8 (prefetch in the `$team` layout), `as never` on the other routes and components, the `start-blocks.tsx` and `intro.tsx` `eslint-disable`s, Start tiles to `start-tiles.tsx`, `Method` rename, P2 if Phase 0 left it | `routes/teams.$team.tsx` and every other `routes/teams.$team.*.tsx` not in R, `routes/accuracy.tsx`, `components/scout/{answers,start-blocks,feature-tile,error-screens,intro,shell}.tsx`, new `components/scout/start-tiles.tsx`, `package.json` (only if P2 drops `motion`) |
+
+Merge order: S, R, M, then D.
+
+### Phase 4: cross-cutting cleanup (1 lane)
+
+One agent, alone, because each change edits many importers: the `dash.tsx` split (16 importers), importers moved to the split files from Phases 2 and 3, `windowLabel` without `_filters`, and the remaining performance items measured before and after (request counts from the network panel, a performance trace for P4, P6 and P10). Then the LoL drift decision, which is a choice for the team, not code.
 
 ## Screenshots per step
 
-Each step keeps a short visual record of how it was done: the diff, the debugging, and the choice made. Files go in `docs/img/` as `YYYY-MM-DD-tool-topic.png`; each one gets a row in the `docs/jetbrains.md` Log and a link in the step's pull request.
+Each lane keeps a short visual record of how it was done: the diff, the debugging, and the choice made. Files go in `docs/img/` as `YYYY-MM-DD-tool-<lane>-topic.png`; the lead adds a row to the `docs/jetbrains.md` Log for each, and the lane links them in its pull request.
 
-| Step | Tool | Capture |
+| Phase and lane | Tool | Capture |
 | -- | -- | -- |
 | Plan reviews (done) | Junie CLI | The terminal with a review's final answer; the plan diff between two versions in WebStorm's Compare Files |
-| 0. Comments (done) | WebStorm | Local Changes diff of one file (`page-filters.tsx`) with comments gone and code untouched |
-| 1. Stale e2e | WebStorm test runner | The failing Playwright test, then green |
-| 2. Bugs | WebStorm debugger, Junie | For one bug (B1, role share): a breakpoint in `players.tsx` with the wrong denominator in the Variables view; the failing unit test; Junie's fix diff; the passing test |
-| 2. Bugs | WebStorm, browser | B12 veto copy and B11 focus ring: before and after on the page |
-| 3. Shared helpers | WebStorm | Find Usages of the old side-word copies, then the Rename or Extract refactoring preview |
-| 4. Default window | WebStorm HTTP client | `/filters` and `/spots` requests with and without `window`, showing `scope.window` in the answer |
-| 5. Team in the path | WebStorm, Junie | The new route tree (`routeTree.gen.ts` structure view); an old link redirecting in the browser address bar; Junie's review of the pull request |
-| 6. Split files | WebStorm | Move refactoring dialog for one component out of `report-editor.tsx`; the file list before and after |
-| 7. Performance | WebStorm, Chrome | Build output before and after P1 (entry chunk size); the network panel request count on Start before and after P7 and P8; a performance trace of the backdrop before and after P4 |
+| Step 0. Comments (done) | WebStorm | Local Changes diff of one file (`page-filters.tsx`) with comments gone and code untouched |
+| 0 T | WebStorm test runner | The failing Playwright test, then green |
+| 0 P | WebStorm, Chrome | Build output before and after P1 (entry chunk size) |
+| 1 A | WebStorm debugger, Junie | For B1 (role share): a breakpoint in `players.tsx` with the wrong denominator in the Variables view; the failing unit test; Junie's fix diff; the passing test |
+| 1 C, 1 E | WebStorm, browser | B12 veto copy and B11 focus ring: before and after on the page |
+| 1 (any lane) | WebStorm | Find Usages of the old side-word copies, then the replacement preview |
+| 2 N | WebStorm HTTP client | `/filters` and `/spots` requests with and without `window`, showing `scope.window` in the answer |
+| 2 N | WebStorm, Junie | The new route tree (`routeTree.gen.ts` structure view); an old link redirecting in the browser address bar; Junie's review of the pull request |
+| 2 C2 | WebStorm | Move refactoring dialog for one component out of `report-editor.tsx`; the file list before and after |
+| 3 M, 4 | Chrome | The network panel request count on Start before and after P7 and P8; a performance trace of the backdrop before and after P4 |
 | Every pull request | Air or Junie review, Qodana | The review comments and the Qodana result on the pull request |
 
 Decisions get one screenshot each where they were made: the navigation choice (options A to D in this plan, with Junie's comments), `?vs` over `/matchup/$vs`, and which performance fixes went first.
 
-## Known issues to fix (from the team, 2026-12-13)
+## Known issues from the team (2026-12-13)
 
-Frontend:
+VAL, planned above:
 
-- VAL Start cards: the backend now serves the league comparison, but Start does not use it yet. Missing: the first map ban card (47/97 held, against 10/97 for the league); the repeated utility spot card; the matching rows in "How often these held", which still shows one row (`routes/index.tsx`, `start-blocks.tsx` `HeldStrip`).
-- Report editor: sections do not move with keyboard drag, only with the arrow buttons. After a mouse drag the outline order may not match the sheet; seen in a headless browser, needs a check by hand (`report-editor.tsx` `Panel`, `SectionRow`).
-- LoL Vision: the "Where exactly?" table lists "Mid lane" six times (LoL app).
-- Light theme: banned-champion icons wash out until they cannot be recognised (LoL app).
-- LoL Players tile: "3 of 5 kept" is unclear (LoL app).
-- Search boxes show no focus ring (B11).
+- Start cards: the backend serves the league comparison, Start does not use it yet (Phase 1 lane B).
+- Report editor: keyboard drag and the outline order after a mouse drag (Phase 1 lane C).
+- Search boxes show no focus ring: B11 (Phase 1 lane E, Phase 3 lane S).
+- Backend: Habits and Operator apply different privacy rules to "Operator rounds, attack 1/186" (lane D).
 
-Backend:
-
-- 7. VAL Habits publishes "Operator rounds, attack 1/186" while the Operator page hides it. Both must apply the same privacy rule.
+LoL app, outside this plan: the Vision "Where exactly?" table lists "Mid lane" six times; banned-champion icons wash out in the light theme; the Players tile's "3 of 5 kept" is unclear.
 
 ## Step 0: comments
 
