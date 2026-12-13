@@ -106,7 +106,7 @@ function Body({ v, p, planPending, planFailed, opponent, team, off }: { v: VetoO
           </div>
           <HeatCellLegend />
         </Block>
-        <Block title="What order does the veto take?" sub={opponent ? 'Best of three, your team bans first. Built from what each team did before.' : 'Best of three, your team bans first. Pick your team to build the order.'}>
+        <Block title="What order does the veto take?" sub={opponent ? 'Best of three, the scouted team bans first. Built from what each team did before.' : 'Best of three, the scouted team bans first. Pick your team to build the order.'}>
           {!opponent && <OpponentField off={off} />}
           {planPending && <div role="status" className="h-24 animate-pulse rounded-lg bg-track" aria-label="Loading" />}
           {planFailed && <Note>Could not build an order for this pair.</Note>}
