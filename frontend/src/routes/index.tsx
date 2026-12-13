@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import type { EvalKind, EvalRow, HabitNote, OperatorOut } from '@/api/generated'
+import type { EvalKind, EvalRow, HabitNote, OperatorOut, Rate } from '@/api/generated'
 import { useCounters, useHabits, useOperator, useOperatorTiming, useOutline, useOverview, usePlayers, useReference, useSpots, useVeto } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { Answers, callout } from '@/components/scout/answers'
@@ -45,7 +45,7 @@ function Crop({ map, u, v, size = 72, zoom = 3 }: { map: string; u: number; v: n
   )
 }
 
-const HELD_LABEL: Partial<Record<EvalKind, string>> = { veto_first_ban: 'First ban, from the veto plan', comp: 'Top comp on a map', spots_own: 'Their habit spots' }
+const HELD_LABEL: Partial<Record<EvalKind, string>> = { veto_first_ban: 'First ban repeats in later series', comp: 'Top comp repeats on the same map', spots_own: 'Habit spots repeat in later maps' }
 
 const tested = (notes: HabitNote[] | undefined, key: HabitNote['key']) => notes?.find((n) => n.key === key && n.repeats)
 const heldLine = (n: HabitNote, what: string) => `${what} Tested on ${n.maps.toLocaleString('en')} maps of ${n.teams} teams.`
@@ -55,11 +55,8 @@ const strongestSide = (o: OperatorOut | undefined) =>
 
 const evalRow = (rows: EvalRow[] | undefined, kind: EvalKind) => rows?.find((e) => e.kind === kind && e.beats_league && solid(e.hit))
 
-const testedLine = (e: EvalRow, what: string) => (
-  <>
-    {what} <RateText rate={e.hit} />, the league's plain pick <RateText rate={e.league} />.
-  </>
-)
+const heldRate = (e: EvalRow, r: Rate): Rate => (e.kind === 'veto_first_ban' ? { ...r, unit: 'series' } : r)
+const xn = (r: Rate) => <span className="xn">{r.x}/{r.n}</span>
 
 function useOperatorCard(team: string, window: string, o: OperatorOut | undefined, note: HabitNote | undefined): { card?: Sure; pending: boolean } {
   const map = [...(o?.by_map ?? [])].filter((m) => solid(m.hold)).sort((a, b) => b.hold.x - a.hold.x)[0]?.map
@@ -113,6 +110,7 @@ function Start() {
       ),
       sentence: <>On {mapTitle(map)} they play {comp.comp!.map(title).join(', ')}.</>,
       rate: comp.rate,
+      margin: evalRow(r?.evaluation, 'comp')?.gain ?? 0,
       held: heldLine(compNote, "A team's favourite comp came back in later maps more often than chance."),
       to: '/habits',
       map,
@@ -127,14 +125,15 @@ function Start() {
     cards.push({
       key: 'first-ban',
       visual: <MapImage map={ban.map} width={44} height={20} />,
-      sentence: <>They ban {mapTitle(ban.map)} first.</>,
+      sentence: <>{mapTitle(ban.map)} is their usual first ban.</>,
       rate: ban.rate,
-      held: testedLine(banTest, "Tested on later series: a team's earlier first ban named its next one in"),
+      margin: banTest.gain ?? 0,
+      held: <>Checked on later series: their earlier first ban named the next one in {xn(banTest.hit)}, the league's most common first ban in {xn(banTest.league)}.</>,
       to: '/veto',
       more: 'Open Map veto',
     })
   const sq = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
-  const spot = ok(sq.data)?.spots.filter((x) => x.habit === 'theirs' && solid(x.rounds) && solid(x.league)).sort((a, b) => b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)[0]
+  const spot = ok(sq.data)?.spots.filter((x) => x.habit === 'theirs' && solid(x.rounds) && solid(x.league)).sort((a, b) => (b.rounds.low ?? 0) - (a.rounds.low ?? 0))[0]
   const spotTest = evalRow(r?.evaluation, 'spots_own')
   if (spot && spotTest && map)
     cards.push({
@@ -142,9 +141,11 @@ function Start() {
       visual: <AbilityIcon ability={spot.ability} size={34} />,
       sentence: <>On {mapTitle(map)} they put {title(spot.agent)}'s {abilityTitle(spot.ability).toLowerCase()} on the same spot, on {sideWord(spot.side)}.</>,
       rate: spot.rounds,
+      margin: spotTest.gain ?? 0,
       held: (
         <>
-          Other teams, same map and side: <RateText rate={spot.league} />. {testedLine(spotTest, 'Their habit spots came back in later maps in')}
+          <span className="block">Other teams on this map and side: <RateText rate={spot.league} />.</span>
+          <span className="block">Checked on later maps: habit spots found in earlier maps came back in {xn(spotTest.hit)}, other teams' spots in {xn(spotTest.league)}.</span>
         </>
       ),
       to: '/spots',
@@ -190,8 +191,8 @@ function Start() {
             items={[
               { key: 'habits', label: 'Habits that held up in later maps', ours: <span className="xn">{held.length}/{r.habit_notes.length} habits</span> },
               ...(r.evaluation ?? [])
-                .filter((e) => e.kind in HELD_LABEL && !e.hit.hidden && e.hit.n > 0)
-                .map((e) => ({ key: e.kind, label: HELD_LABEL[e.kind]!, ours: <RateText rate={e.hit} />, league: <RateText rate={e.league} /> })),
+                .filter((e) => e.kind in HELD_LABEL && !e.hit.hidden && e.hit.n > 0 && !e.league.hidden)
+                .map((e) => ({ key: e.kind, label: HELD_LABEL[e.kind]!, ours: <RateText rate={heldRate(e, e.hit)} />, league: <RateText rate={heldRate(e, e.league)} /> })),
             ]}
             note={`Each habit was read on every team's earlier maps, then checked on its later ones. ${held.length ? `Held: ${held.map((n) => `${LABEL[n.key].toLowerCase()}${n.side ? ` on ${sideWord(n.side)}` : ''}`).join(', ')}.` : 'None held.'}`}
           />

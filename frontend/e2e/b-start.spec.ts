@@ -111,7 +111,7 @@ test('a failed utility request says it could not load instead of saying no spot 
 
 test('a Start card link keeps the map the card was built on', async ({ page }) => {
   await open(page, `/?team=${team}`)
-  const link = page.locator('main [data-attn=sure-card]').filter({ hasText: /Operator/ }).getByRole('link')
+  const link = page.locator('main [data-attn=sure-card]').filter({ hasText: /they play/ }).getByRole('link')
   await expect(link).toHaveAttribute('href', /[?&]map=[a-z]+/)
 })
 
@@ -132,25 +132,41 @@ test('Start cards for the first ban and the repeated spot set their x/n against 
   })
   await open(page, `/?team=${team}`)
   const cards = page.locator('main [data-attn=sure-card]')
-  const ban = cards.filter({ hasText: /first/i }).filter({ hasText: /ban/i })
+  const ban = cards.filter({ hasText: /usual first ban/ })
   await expect(ban).toHaveCount(1)
+  await expect(ban).toContainText(/[A-Z][a-z]+ is their usual first ban/)
   await expect(ban).toContainText(/\d+\/\d+ series/)
-  await expect(ban).toContainText(/\d+\/\d+ steps?/)
-  await expect(ban).toContainText(/league.*\d+\/\d+/i)
+  await expect(ban).toContainText(/Checked on later series: their earlier first ban named the next one in \d+\/\d+, the league's most common first ban in \d+\/\d+\./)
+  await expect(ban).not.toContainText(/steps?/)
   const spot = cards.filter({ hasText: /same spot/i })
   await expect(spot).toHaveCount(1)
   await expect(spot).toContainText(/\d+\/\d+ rounds/)
-  await expect(spot).toContainText(/other teams.*\d+\/\d+ rounds/i)
+  await expect(spot).toContainText(/Other teams on this map and side: \d+% \d+\/\d+ rounds/)
+  await expect(spot).toContainText(/Checked on later maps: .*\d+\/\d+/)
   await expect(spot.getByRole('link')).toHaveAttribute('href', /map=[a-z]+/)
+})
+
+test('when four findings held up, the three shown are the measured ones with the widest margin, and a card with no measured margin comes last', async ({ page }) => {
+  await patch(page, /\/api\/reference/, (body) => {
+    const gain: Record<string, number> = { veto_first_ban: 0.9, spots_own: 0.5, comp: 0.4 }
+    for (const e of body.evaluation) if (e.kind in gain) e.gain = gain[e.kind]
+  })
+  await open(page, `/?team=${team}`)
+  const cards = page.locator('main [data-attn=sure-card]')
+  await expect(cards).toHaveCount(3)
+  await expect(cards.nth(0)).toContainText(/usual first ban/)
+  await expect(cards.nth(1)).toContainText(/same spot/i)
+  await expect(cards.nth(2)).toContainText(/they play/)
+  await expect(cards.filter({ hasText: /holds the Operator/ })).toHaveCount(0)
 })
 
 test('How often these held lists the first ban, comp and spot tests with the league x/n beside ours', async ({ page }) => {
   await open(page, `/?team=${team}`)
   const strip = page.locator('main section[aria-labelledby=held-h]')
-  for (const row of ['First ban', 'Top comp', 'habit spots']) {
+  for (const [row, unit] of [['First ban repeats in later series', 'series'], ['Top comp repeats on the same map', 'maps'], ['Habit spots repeat in later maps', 'maps']]) {
     const li = strip.locator('li').filter({ hasText: row })
     await expect(li).toHaveCount(1)
-    await expect(li).toContainText(/\d+\/\d+ [a-z]+.*league \d+% \d+\/\d+ [a-z]+/s)
+    await expect(li).toContainText(new RegExp(`\\d+/\\d+ ${unit}.*league \\d+% \\d+/\\d+ ${unit}`, 's'))
   }
 })
 
