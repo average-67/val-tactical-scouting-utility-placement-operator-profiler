@@ -113,7 +113,7 @@ function Options({ f, done }: { f: Field; done: () => void }) {
   }
   return (
     <div onKeyDown={move}>
-      <label className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1">
+      <label className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 focus-within:outline-2 focus-within:outline-ring">
         <Search className="size-3.5 text-faint" />
         <input
           autoFocus
@@ -249,7 +249,7 @@ function lastChoices(p: PanelProps): Choice[] {
       }),
     ...Object.keys(p.hidden ?? {})
       .filter((v) => v.startsWith('last-'))
-      .map((v) => ({ value: v, label: `Last ${lastN(v)}`, off: p.lastOff ?? `Hidden: would expose a single ${one}` })),
+      .map((v) => ({ value: v, label: `Last ${lastN(v)}`, off: p.lastOff ?? `Not offered: it differs from a longer window by one ${one}, which would reveal that ${one}'s numbers` })),
   ].sort((a, b) => lastN(a.value) - lastN(b.value))
 }
 
@@ -461,7 +461,7 @@ export function FilterPanel(p: PanelProps) {
         {trigger}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="start" sideOffset={6} collisionPadding={12} aria-label="All filters" className="z-50 max-h-[75svh] w-[min(46rem,94vw)] overflow-y-auto rounded-lg border border-border bg-popover p-4 text-foreground shadow-3">
+        <Popover.Content align="end" sideOffset={6} collisionPadding={12} aria-label="All filters" className="z-50 max-h-[75svh] w-[min(46rem,94vw)] overflow-y-auto rounded-lg border border-border bg-popover p-4 text-foreground shadow-3">
           {body}
         </Popover.Content>
       </Popover.Portal>
@@ -475,7 +475,7 @@ export function FilterPanel(p: PanelProps) {
         {winText}, {n} {n === 1 ? 'filter' : 'filters'}
       </span>
       {narrow && all}
-      <ul ref={list} aria-label="Active filters" className="flex min-w-0 flex-1 items-center gap-2 max-sm:overflow-x-auto max-sm:py-0.5 sm:flex-wrap">
+      <ul ref={list} aria-label="Active filters" className="flex min-w-0 flex-1 items-center gap-2 max-sm:overflow-x-auto max-sm:py-0.5 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap">
         <FilterChip label="window" text={winText} wide remove={onDefault ? undefined : drop(0, () => p.defaultWindow && p.onWindow(p.defaultWindow))}>
           <Games p={p} />
         </FilterChip>

@@ -104,7 +104,7 @@ test('report editor: hide a section and edit a sentence, the draft survives a re
   const box = page.locator('.ed-title input[type=checkbox]').last()
   const title = (await page.locator('.ed-title').last().textContent())!.trim()
   await box.uncheck()
-  const text = page.getByRole('textbox', { name: /^Edit text:/ }).nth(3)
+  const text = page.getByRole('textbox', { name: /^Edit text:/ }).nth(2)
   const sentence = `Edited by the test ${Date.now()}`
   await text.fill(sentence)
   await text.blur()

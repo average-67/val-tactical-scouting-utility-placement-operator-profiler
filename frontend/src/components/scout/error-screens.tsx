@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import type { ErrorComponentProps } from '@tanstack/react-router'
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { type ReactNode, useState, useSyncExternalStore } from 'react'
 import { useTeamDialog } from './team-picker'
 
@@ -17,7 +17,7 @@ const CODES: Record<string, { text: string; fix: Fix }> = {
   below_privacy_floor: { text: 'Too few games to show for this filter. Try Season or All.', fix: 'wider' },
   window_not_found: { text: "This window doesn't exist for this team. Try Season or All.", fix: 'wider' },
   team_not_found: { text: "This team isn't in the data. Choose another team from the sidebar.", fix: 'start' },
-  invalid_opponent: { text: 'No comparison: this team has no games in this window, or it is the same team. Pick another opponent or a wider window.', fix: 'wider' },
+  invalid_opponent: { text: 'No comparison: this team has no games in this window, or it is the same team. Pick another team or a wider window.', fix: 'wider' },
   champion_not_found: { text: "That one isn't in the data. Pick another from the list.", fix: 'none' },
   map_not_found: { text: "That map isn't in the data. Pick another map.", fix: 'reset' },
   map_required: { text: 'Pick a map first.', fix: 'none' },
@@ -71,7 +71,9 @@ export function ErrorNotice({ code, params }: { code?: string; params?: Record<s
     const key = c.key.find((k) => search[k] !== undefined)
     return key ? [{ ...c, key }] : []
   })
-  const shown = (c: (typeof cuts)[number]) => `${c.label}: ${c.team ? teamName(c.value) : cap(c.value)}`
+  // on Head to head and Match report the second team is the coach's own
+  const versus = useLocation({ select: (l) => l.pathname === '/matchup' || l.pathname === '/report' })
+  const shown = (c: (typeof cuts)[number]) => `${c.param === 'opponent' && versus ? 'Your team' : c.label}: ${c.team ? teamName(c.value) : cap(c.value)}`
   const reason = typeof params?.reason === 'string' ? REASONS[params.reason] : undefined
   const why = code === 'invalid_opponent' && reason ? `${cuts[0] ? teamName(cuts[0].value) : 'This team'}: ${reason}` : cuts.length > 0 && fix === 'wider' ? `No games for ${cuts.map(shown).join(', ')}.` : undefined
   const generic = !(code === 'invalid_opponent' && cuts.length > 0) && !(fix === 'wider' && cuts.length > 0)

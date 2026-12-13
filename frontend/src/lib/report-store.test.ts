@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { type BoardRow, addToken, dropSection, insertAfter, moveAcross, moveBy, moveOnto, moveToken, ordered, placePin, reconcile, removeToken, reorderIn } from './report-store'
+import { type BoardRow, addToken, cleanDraft, loadDraft, loadTemplates, dropSection, insertAfter, moveAcross, moveBy, moveOnto, moveToken, ordered, placePin, reconcile, removeToken, reorderIn } from './report-store'
 
 test('reconcile keeps stored order, drops gone sections, appends new ones, keeps own blocks', () => {
   expect(reconcile(['b', 'x', 'own1', 'a'], ['a', 'b', 'c'], { own1: {} })).toEqual(['b', 'own1', 'a', 'c'])
@@ -97,4 +97,23 @@ test('placePin keeps pins inside the image and moves one by index', () => {
   expect(pins).toEqual([{ name: 'Sova', x: 1, y: 0 }])
   expect(placePin(pins, 'Sova', 0.25, 0.5, 0)).toEqual([{ name: 'Sova', x: 0.25, y: 0.5 }])
   expect(placePin(pins, 'Jett', Number.NaN, 0.3)).toHaveLength(2)
+})
+
+test('a corrupt stored draft or template list loads as an empty, usable one', () => {
+  localStorage.setItem('d', JSON.stringify({ cover: 'x', later: [1, 'b'], off: null, own: { a: { kind: 'note', title: 2 }, b: 'x', c: { kind: 'zzz' } }, text: { t: 1, u: 'ok' } }))
+  const d = loadDraft('d')
+  expect(d.cover).toEqual([])
+  expect(d.later).toEqual(['b'])
+  expect(d.off).toEqual({})
+  expect(Object.keys(d.own)).toEqual(['a'])
+  expect(d.own.a).toMatchObject({ kind: 'note', title: '', text: '', items: [], map: '' })
+  expect(d.text).toEqual({ u: 'ok' })
+  localStorage.setItem('d', JSON.stringify({ own: { b: { kind: 'board', rows: [{}, { id: 'r', label: 'R', kind: 'entity', max: 2, items: 'x' }], pins: [{ name: 'A', x: 0.5, y: 0.5 }, { x: 1 }], checked: {} } } }))
+  expect(loadDraft('d').own.b).toEqual({ kind: 'board', title: '', text: '', items: [], map: '', checked: [], rows: [{ id: 'r', label: 'R', kind: 'entity', max: 2, items: [] }], pins: [{ name: 'A', x: 0.5, y: 0.5 }] })
+  localStorage.setItem('d', 'null')
+  expect(loadDraft('d')).toEqual(cleanDraft({}))
+  localStorage.setItem('report-templates:t', JSON.stringify({ not: 'a list' }))
+  expect(loadTemplates('t')).toEqual([])
+  localStorage.setItem('report-templates:t', JSON.stringify([{ name: 'A', layout: { cover: ['x'] } }, { name: 3 }, null]))
+  expect(loadTemplates('t')).toEqual([{ name: 'A', layout: { cover: ['x'], later: [], hidden: [], off: {}, own: {} } }])
 })
