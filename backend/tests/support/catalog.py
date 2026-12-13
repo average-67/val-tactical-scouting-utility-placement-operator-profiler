@@ -4,7 +4,7 @@ import json
 from typing import TYPE_CHECKING
 
 from val_scout.core.rules import EXPORT_VERSION
-from val_scout.dao.app_schema import ANSWER_KEY, metadata
+from val_scout.dao.app_schema import ANSWER_KEY, metadata, pack
 from val_scout.dao.build_store import write
 from val_scout.dao.catalog import Catalog
 from val_scout.dao.engine import connect
@@ -30,7 +30,7 @@ def catalog_of(
         shown = (also or {}).get(team, {})
         windows = [{"value": w, "games": n, "also": shown.get(w, [])} for w, n in by_window.items()]
         key = dict.fromkeys(ANSWER_KEY, "") | {"feature": "filters", "team": team}
-        answers.append((*key.values(), json.dumps({"values": [], "windows": windows})))
+        answers.append((*key.values(), pack(json.dumps({"values": [], "windows": windows}))))
     windows = [(t, w, n) for t, by_window in games.items() for w, n in by_window.items()]
     manifest = [("version", json.dumps(EXPORT_VERSION))]
     tables = {

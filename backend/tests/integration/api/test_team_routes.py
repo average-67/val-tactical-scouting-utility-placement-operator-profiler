@@ -8,6 +8,7 @@ import pytest
 from support.client import client_of
 from val_scout.core.evidence import Rate
 from val_scout.core.settings import BACKEND
+from val_scout.dao.app_schema import pack
 from val_scout.schemas.enums import Feature, HabitKey, Unit
 from val_scout.schemas.matchup import MatchupOut
 from val_scout.schemas.overview import OverviewOut
@@ -269,10 +270,11 @@ def test_veto_plan_reads_each_team_in_its_own_meta_window(app_db: Path, tmp_path
         meta = {"value": window, "games": 4, "kind": "meta"}
         con.execute(
             "UPDATE answers SET payload = ? WHERE feature = 'filters' AND team = ? AND map = ''",
-            [json.dumps({"values": [], "windows": [meta], "meta": meta}), team],
+            [pack(json.dumps({"values": [], "windows": [meta], "meta": meta})), team],
         )
         con.execute(
-            "INSERT INTO answers VALUES ('veto', ?, ?, '', '', ?)", [team, window, veto(first)]
+            "INSERT INTO answers VALUES ('veto', ?, ?, '', '', ?)",
+            [team, window, pack(veto(first))],
         )
     con.close()
     out = client_of(copy).get(f"{T}/veto/plan", params={"opponent": "beta"}).json()

@@ -31,7 +31,8 @@ from val_scout.schemas.enums import HabitKey, SpotHabit
 # opponents, filters opponents with their maps per window
 # 34: reference `evaluation` rows (team and league x/n per held-out test), habit notes `hit` and
 # `league`, the `steps` unit
-EXPORT_VERSION = 34
+# 35: an answer stored as one zstd frame per row (`Packed`)
+EXPORT_VERSION = 35
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy

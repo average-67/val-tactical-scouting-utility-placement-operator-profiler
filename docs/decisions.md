@@ -53,7 +53,7 @@ Accepted 2026-12-09. Written the same way in the League of Legends app.
 - `catalog_windows` holds each team's kept maps per window (`team`, `window`, `games`); the request policy reads it, not an answer.
 - Health comes from the `manifest` table (`version`, `data_cut`, `maps`, `teams`), not from an answer row.
 - `core/rules.py` holds `EXPORT_VERSION`, bumped when an exported table or answer changes. `Catalog` compares it with the manifest on the first read and raises a `RuntimeError` naming `val-scout export`; `serve` runs that read before it starts and exits 1, so a stale file is never served silently.
-- The app database is written with zstd compression.
+- Each answer is stored as one zstd frame (`Packed` in `dao/app_schema.py`); the other columns keep DuckDB's default compression. Changed 2026-12-13 from DuckDB's zstd on every column, which compresses a vector of rows together: one lookup decompressed thousands of answers. Measured on the full export: 5.3 ms a lookup and 46 ms for the 24 answers of a sheet, against 1.1 ms and 1.7 ms packed; the API's slowest answers (sheet, counters) went from 235 ms to 87 ms. The file grew from 40 MB to 64 MB; unpacked it would be 424 MB, over the Vercel limit with the dependencies. The rows are written in primary key order.
 - Nothing stored for a valid key is a 404 `no_games_in_window` (an absent resource); 422 stays for contradictory input and values over their length limit.
 - The app database path is anchored to the settings file (`backend/data/app.duckdb` from any directory, the same file on Vercel, where `backend/` is the project root).
 

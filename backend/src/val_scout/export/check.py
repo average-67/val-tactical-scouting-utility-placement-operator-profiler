@@ -42,7 +42,9 @@ from val_scout.schemas.enums import OPERATOR_FEATURES, OPPONENT_FEATURES, Featur
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
-    from sqlalchemy import Connection, Engine, RowMapping
+    from sqlalchemy import Connection, Engine
+
+    from val_scout.dao.app import Row
 
 # payload keys that name one game, round or moment, beyond the forbidden columns; a key with no
 # value (null, empty) carries nothing
@@ -57,7 +59,7 @@ JSON_TABLES = {"answers": "payload", "manifest": "value"}
 CELLS = {"outline", "labels"}  # rows that need `MIN_CELL` samples
 CENTRES = ("x", "y", "cx", "cy")
 TEMPORAL = ("DATE", "TIME", "INTERVAL")  # DuckDB types of a date or time
-TEXT = {"VARCHAR", "JSON"}
+TEXT = {"VARCHAR", "JSON", "BLOB"}  # a BLOB is read unpacked (`AppDao.rows`)
 
 
 @dataclass(frozen=True)
@@ -207,7 +209,7 @@ def _groups(v: dict) -> list[str]:
 
 
 def _columns(
-    table: str, types: dict[str, str], found: list[RowMapping], known: Known, skip: str | None
+    table: str, types: dict[str, str], found: list[Row], known: Known, skip: str | None
 ) -> Iterator[Finding]:
     for c, kind in types.items():
         if c == skip:
@@ -220,7 +222,7 @@ def _columns(
             yield from (Finding(table, c, rule) for rule in sorted(rules))
 
 
-def _counter(table: str, columns: dict[str, str], found: list[RowMapping]) -> Iterator[Finding]:
+def _counter(table: str, columns: dict[str, str], found: list[Row]) -> Iterator[Finding]:
     def count(column_name: str, under: int) -> int:
         return sum(1 for r in found if r[column_name] is not None and r[column_name] < under)
 
@@ -236,7 +238,7 @@ def _counter(table: str, columns: dict[str, str], found: list[RowMapping]) -> It
             yield Finding(table, c, "fine_grid")
 
 
-def _catalog_windows(found: list[RowMapping], kept: Kept) -> Iterator[Finding]:
+def _catalog_windows(found: list[Row], kept: Kept) -> Iterator[Finding]:
     expected: Counter[tuple[str, str]] = Counter()
     for (team, _, window), games in kept.games.items():
         if OPP not in window:
@@ -246,7 +248,7 @@ def _catalog_windows(found: list[RowMapping], kept: Kept) -> Iterator[Finding]:
         yield Finding("catalog_windows", "games", "catalog_counts")
 
 
-def _catalog_teams(found: list[RowMapping], kept: Kept) -> Iterator[Finding]:
+def _catalog_teams(found: list[Row], kept: Kept) -> Iterator[Finding]:
     expected = {team: counts[:4] for team, counts in kept.catalog_teams.items()}
     actual = {r["team"]: (r["maps"], r["wins"], r["series"], r["series_won"]) for r in found}
     if expected != actual:
@@ -310,7 +312,7 @@ def _remainders(table: str, at: str, relations: list[Relation]) -> Iterator[Find
             yield Finding(table, f"{at}/{relation.name}", "one_game_remainder")
 
 
-def window_remainders(found: list[RowMapping], kept: Kept | None = None) -> Iterator[Finding]:
+def window_remainders(found: list[Row], kept: Kept | None = None) -> Iterator[Finding]:
     if kept is None:
         for row in found:
             if one_game(row["games"]):
@@ -344,7 +346,7 @@ def window_remainders(found: list[RowMapping], kept: Kept | None = None) -> Iter
         yield from _remainders("catalog_windows", "windows", relations)
 
 
-def _answers(found: list[RowMapping], known: Known) -> Iterator[Finding]:
+def _answers(found: list[Row], known: Known) -> Iterator[Finding]:
     units = Units(known.kept) if known.kept else None
     filters: dict[str, dict[str, object]] = {}
     by_map: dict[tuple[str, str, str], dict[str, dict]] = {}  # the habits and sliced answers
@@ -422,11 +424,14 @@ def _across_windows(
 ) -> Iterator[Finding]:
     if known.kept is None:
         return
+    trees: dict[str, list[tuple[str, list[str]]]] = {}
     for (team, feature, _), bodies in windowed.items():
         if feature in WINDOWED:
-            tree = window_tree(
-                team, known.kept.window_kinds, known.kept.season_events, known.kept.members
-            )
+            if (tree := trees.get(team)) is None:
+                kept = known.kept
+                tree = trees[team] = window_tree(
+                    team, kept.window_kinds, kept.season_events, kept.members
+                )
             yield from _remainders(
                 "answers", f"{team}/{feature}", across_windows(feature, tree, bodies)
             )
@@ -484,17 +489,19 @@ def _filter_sums(by_map: dict[str, object]) -> bool:
     return "" not in by_map or counts(by_map[""]) == per_map
 
 
-def scan(app: Engine, known: Known = NOTHING) -> list[Finding]:
+# share (k, n) scans the answers of one share of the teams (every relation the scan checks stays
+# inside one team) and, with k = 0, the rest: the n shares together find what one scan finds
+def scan(app: Engine, known: Known = NOTHING, share: tuple[int, int] = (0, 1)) -> list[Finding]:
     dao = AppDao(app)
-    catalog_window_rows: list[RowMapping] = []
-    catalog_team_rows: list[RowMapping] = []
+    catalog_window_rows: list[Row] = []
+    catalog_team_rows: list[Row] = []
     out = [
         Finding(table, c, "forbidden_column")
         for table, columns in dao.types().items()
         for c in columns
-        if c in FORBIDDEN_COLUMNS
+        if c in FORBIDDEN_COLUMNS and share[0] == 0
     ]
-    for table, types, found in dao.rows():
+    for table, types, found in dao.rows(share):
         body = JSON_TABLES.get(table)
         out += _columns(table, types, found, known, body)
         if table == "catalog_windows":
@@ -509,6 +516,8 @@ def scan(app: Engine, known: Known = NOTHING) -> list[Finding]:
                 out += payload(table, str(r[first]), json.loads(r[body]), known)
         else:
             out += _counter(table, types, found)
+    if share[0] != 0:
+        return out
     if known.kept:
         out += list(_catalog_windows(catalog_window_rows, known.kept))
         out += list(_catalog_teams(catalog_team_rows, known.kept))

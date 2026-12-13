@@ -3,7 +3,7 @@ import tempfile
 from typing import TYPE_CHECKING, Any
 from typing import cast as typing_cast
 
-from sqlalchemy import String, cast, func, select, text
+from sqlalchemy import String, cast, func, select
 
 from val_scout.dao.build_schema import metadata as build_metadata
 from val_scout.dao.engine import connect
@@ -26,13 +26,10 @@ RAW_IDS = {
 
 # Rows must follow table column order; omitted tables stay empty.
 # DuckDB's appender loads millions of rows in bulk; per-row inserts would take an hour.
-# Zstd compression is used for the app database shipped with the deploy.
 def write(
     tables: Mapping[str, Iterable[Sequence[object]]],
     out: Path,
     metadata: MetaData = build_metadata,
-    *,
-    zstd: bool = False,
 ) -> dict[str, int]:
     out.parent.mkdir(parents=True, exist_ok=True)
     fd, name = tempfile.mkstemp(prefix=f".{out.name}.", suffix=".tmp", dir=out.parent)
@@ -45,8 +42,6 @@ def write(
             metadata.drop_all(engine)
             metadata.create_all(engine)
             with engine.begin() as db:
-                if zstd:
-                    db.execute(text("SET force_compression = 'zstd'"))
                 # duckdb_engine's wrapper of the DuckDB connection, untyped
                 raw = typing_cast("Any", db.connection.driver_connection)
                 for table in metadata.sorted_tables:

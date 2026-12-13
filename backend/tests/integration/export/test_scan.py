@@ -19,7 +19,7 @@ from val_scout.dao.app_schema import (
 )
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
-from val_scout.export.check import Kept, Known, scan
+from val_scout.export.check import NOTHING, Kept, Known, scan
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -422,3 +422,19 @@ def test_a_hidden_player_cell_and_a_hidden_usual_veto_are_not_leaks(tmp_app_db: 
         )
     found = scan(tmp_app_db, Known(set(), frozenset({"cid"}), kept))
     assert [f.rule for f in found if f.rule in {"one_game_player", "veto_sequence"}] == []
+
+
+def test_the_shares_of_a_scan_find_what_one_scan_finds(tmp_app_db: Engine) -> None:
+    one_game = {"x": 1, "n": 1, "unit": "map"}
+    with tmp_app_db.begin() as db:
+        for team in ("alpha", "bravo", "charlie", "delta", "echo"):
+            db.execute(
+                insert(answers).values(feature="habits", team=team, payload={"rate": one_game})
+            )
+        db.execute(insert(catalog_windows).values(team="alpha", window="2025-01-01", games=1))
+
+    whole = Counter(scan(tmp_app_db))
+    shares = Counter(f for k in range(3) for f in scan(tmp_app_db, NOTHING, (k, 3)))
+
+    assert whole == shares
+    assert {f.table for f in whole} == {"answers", "catalog_windows"}

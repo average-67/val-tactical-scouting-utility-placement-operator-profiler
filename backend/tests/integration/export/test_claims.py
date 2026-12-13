@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import text
 
 from val_scout.dao.answers import AnswerDao
+from val_scout.dao.app_schema import pack
 from val_scout.dao.engine import connect
 from val_scout.export import claims
 
@@ -39,7 +40,7 @@ def test_a_changed_stored_figure_is_a_claim_mismatch(
                     "UPDATE answers SET payload = :p WHERE feature = 'habits' AND team = 'alpha' "
                     "AND \"window\" = 'all' AND map = 'lotus'"
                 ),
-                {"p": json.dumps(habits)},
+                {"p": pack(json.dumps(habits))},
             )
         found = claims.check(app, build)
     finally:

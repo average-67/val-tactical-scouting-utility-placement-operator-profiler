@@ -17,7 +17,7 @@ from val_scout.core.floor import GRID_CM, MIN_CELL, MIN_GAMES
 from val_scout.core.rules import EXPORT_VERSION
 from val_scout.core.windows import OPP, opponent_key, split_opponent
 from val_scout.dao import app_schema
-from val_scout.dao.app_schema import ANSWER_KEY
+from val_scout.dao.app_schema import ANSWER_KEY, pack
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
 from val_scout.export import answers, claims, keep
@@ -94,7 +94,7 @@ def run(
         with build.connect() as conn:
             try:
                 tables = _tables(conn, evaluation or evaluate(conn, workers), workers)
-                counts = write(tables, tmp, app_schema.metadata, zstd=True)
+                counts = write(tables, tmp, app_schema.metadata)
                 app = connect(tmp, read_only=True)
                 try:
                     issues = _checks(app, build, conn, tmp, workers)
@@ -109,26 +109,26 @@ def run(
         tmp.unlink(missing_ok=True)
 
 
-def _scan_file(path: Path, known: Known) -> list[Finding]:
+def _scan_file(path: Path, known: Known, share: tuple[int, int]) -> list[Finding]:
     app = connect(path, read_only=True)
     try:
-        return scan(app, known)
+        return scan(app, known, share)
     finally:
         app.dispose()
 
 
 # The leak scan and the claim check read the written database independently: with workers the
-# scan runs in another process while the claims are counted here; findings keep their order.
+# scan runs in shares of the teams in other processes while the claims are counted here.
 def _checks(
     app: Engine, build: Engine, conn: Connection, written: Path, workers: int
 ) -> list[Finding]:
     known = Known.of(build)
     if workers < 2:  # noqa: PLR2004
         return [*scan(app, known), *claims.check(app, build, conn)]
-    with ProcessPoolExecutor(1) as pool:
-        pending = pool.submit(_scan_file, written, known)
+    with ProcessPoolExecutor(workers) as pool:
+        shares = [pool.submit(_scan_file, written, known, (k, workers)) for k in range(workers)]
         claimed = claims.check(app, build, conn)
-        return [*pending.result(), *claimed]
+        return [*(f for share in shares for f in share.result()), *claimed]
 
 
 def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str, list[tuple]]:
@@ -153,7 +153,7 @@ def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str,
     # keys the floor left out, without counts: the API tells "too few" from "none"
     tables["suppressed"] = [tuple(r.get(k, "") for k in ANSWER_KEY) for r in suppressed]
     tables["answers"] = [
-        (*(r.get(k, "") for k in ANSWER_KEY), _encoded(r["payload"]))
+        (*(r.get(k, "") for k in ANSWER_KEY), pack(_encoded(r["payload"])))
         for r in found
         if r["payload"] not in ([], {}, None)
     ]
@@ -280,9 +280,13 @@ def _settle_windows(conn: Connection, out: list[dict[str, object]]) -> None:
     for r in out:
         if r["feature"] in WINDOWED and r["payload"]:
             cells[r["team"], r["feature"]][str(r["window"]), str(r.get("map", ""))] = r
+    trees: dict[str, list[tuple[str, list[str]]]] = {}
     for (team, feature), group in cells.items():
         bodies = {cell: json.loads(str(r["payload"])) for cell, r in group.items()}
-        tree = window_tree(str(team), kept.window_kinds, kept.season_events, kept.members)
+        if (tree := trees.get(str(team))) is None:
+            tree = trees[str(team)] = window_tree(
+                str(team), kept.window_kinds, kept.season_events, kept.members
+            )
         settle_cells(str(feature), tree, bodies)
         for cell, r in group.items():
             r["payload"] = _json(bodies[cell])
