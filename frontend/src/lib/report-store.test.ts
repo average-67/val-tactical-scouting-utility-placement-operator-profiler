@@ -84,12 +84,12 @@ test('ordered and reorderIn: stored order first, absent means data order, other 
   expect(ordered(['x', 'y'], both)).toEqual(['y', 'x'])
 })
 
-test('dropSection: data sections stay in their group; own blocks cross to the near end of the other', () => {
+test('dropSection: data sections stay in their group; own blocks cross and land where the outline previews them', () => {
   const lists = { cover: ['a', 'o'], later: ['b', 'c'] }
   expect(dropSection(lists, 'c', 'b', false)).toEqual({ cover: ['a', 'o'], later: ['c', 'b'] })
   expect(dropSection(lists, 'a', 'b', false)).toBe(lists)
-  expect(dropSection(lists, 'o', 'b', true)).toEqual({ cover: ['a'], later: ['o', 'b', 'c'] })
-  expect(dropSection({ cover: ['a'], later: ['o', 'b'] }, 'o', 'a', true)).toEqual({ cover: ['a', 'o'], later: ['b'] })
+  expect(dropSection(lists, 'o', 'b', true)).toEqual({ cover: ['a'], later: ['b', 'o', 'c'] })
+  expect(dropSection({ cover: ['a'], later: ['o', 'b'] }, 'o', 'a', true)).toEqual({ cover: ['o', 'a'], later: ['b'] })
 })
 
 test('placePin keeps pins inside the image and moves one by index', () => {

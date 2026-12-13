@@ -85,7 +85,6 @@ export function cleanDraft(v: unknown): Draft {
 export const loadDraft = (key: string): Draft => cleanDraft(read<unknown>(key, {}))
 export const saveDraft = (key: string, draft: Draft) => write(key, draft)
 
-/** A template carries the shape of a report, not another team's numbers: the x/n badges copied from a data tile stay out. */
 export const withoutBadges = (layout: Layout): Layout => ({
   ...layout,
   own: Object.fromEntries(Object.entries(layout.own).map(([id, b]) => [id, b.rows ? { ...b, rows: b.rows.map((r) => ({ id: r.id, label: r.label, kind: r.kind, max: r.max, items: r.items })) } : b])),
@@ -140,7 +139,7 @@ export function moveAcross(lists: { cover: string[]; later: string[] }, id: stri
   return next === lists[g] ? lists : { ...lists, [g]: next }
 }
 
-/** Drag a section onto another's place. Data sections stay in their group; own blocks may cross, landing at the near end of the other group. */
+/** Drag a section onto another's place. Data sections stay in their group; own blocks may cross, landing where the outline shows them. */
 export function dropSection(lists: { cover: string[]; later: string[] }, id: string, target: string, own: boolean) {
   const from: Group = lists.cover.includes(id) ? 'cover' : 'later'
   const to: Group = lists.cover.includes(target) ? 'cover' : 'later'
@@ -150,7 +149,7 @@ export function dropSection(lists: { cover: string[]; later: string[] }, id: str
   }
   if (!own || !lists[to].includes(target)) return lists
   const dest = lists[to].filter((x) => x !== id)
-  dest.splice(dest.indexOf(target) + (to === 'cover' ? 1 : 0), 0, id)
+  dest.splice(dest.indexOf(target) + (to === 'later' ? 1 : 0), 0, id)
   return { ...lists, [from]: lists[from].filter((x) => x !== id), [to]: dest } as { cover: string[]; later: string[] }
 }
 
