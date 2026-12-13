@@ -3,9 +3,8 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Rate
-from val_scout.core.rules import FORWARD, ROUND_SECONDS
-from val_scout.dao.build_reads import casts as cast_reads
-from val_scout.dao.build_reads.casts import SIDES
+from val_scout.core.rules import FORWARD, ROUND_SECONDS, SIDES
+from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import Stance, Unit, Weapon
 from val_scout.schemas.operator_timing import OperatorTimingOut, TimingWindow
@@ -23,10 +22,10 @@ type Key = tuple[str, str, str]  # (team, window, map)
 def holder_cells(
     conn: Connection, weapon: Weapon = Weapon.operator
 ) -> dict[Key, list[maps.CellCount]]:
+    k = rows.kept(conn)
+    maps.require_inside(position_reads.holder_off_image(conn, k, weapon))
     out = defaultdict(list)
-    for team, window, m, cell, side, count in cast_reads.holder_cells(
-        conn, rows.kept(conn), weapon
-    ):
+    for team, window, m, cell, side, count in position_reads.holder_cells(conn, k, weapon):
         out[team, window, m].append(maps.CellCount(cell, side, count))
     return out
 
@@ -55,7 +54,7 @@ def stances(
     rounds: dict[tuple, bool] = {}
     unknown: set[str] = set()
     # read whole first: the landmarks query below would end a streamed result on this connection
-    for team, window, m, game, rnd, t, x, y in cast_reads.defender_positions(
+    for team, window, m, game, rnd, t, x, y in position_reads.defender_positions(
         conn, rows.kept(conn), weapon
     ):
         i = next(i for i, (_, end) in enumerate(WINDOWS) if t < end or end == ROUND_SECONDS)

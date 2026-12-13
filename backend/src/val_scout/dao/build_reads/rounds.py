@@ -29,7 +29,7 @@ def _count(cond: ColumnElement[bool]) -> ColumnElement[int]:
     return func.sum(cast(cond, Integer))
 
 
-class Rounds:
+class _Rounds:
     def __init__(self, k: Table) -> None:
         self.k = k
         tr = team_round.c
@@ -41,7 +41,7 @@ class Rounds:
 
 
 # the first kill of each round, seconds after the buy phase
-def _pace(r: Rounds) -> Select:
+def _pace(r: _Rounds) -> Select:
     tr, k = team_round.c, kills.c
     first = (
         select(k.game_id, k.round, func.min(k.t).label("t"))
@@ -54,7 +54,7 @@ def _pace(r: Rounds) -> Select:
 
 
 # a death is traded when the killer dies to the victim's team within `TRADE_WINDOW` seconds
-def _trade(r: Rounds) -> Select:
+def _trade(r: _Rounds) -> Select:
     tr = team_round.c
     death, revenge = kills.alias("death"), kills.alias("revenge")
     d, v = death.c, revenge.c
@@ -70,13 +70,13 @@ def _trade(r: Rounds) -> Select:
 
 
 # The repeat test counted Operators held after the buy in half and full buys.
-def _operator(r: Rounds) -> Select:
+def _operator(r: _Rounds) -> Select:
     tr = team_round.c
     return r.grouped(r.base, _count(tr.operators > 0), func.count(), where=(tr.buy.in_(GUN_BUYS),))
 
 
 # Spacing is attackers spread out of attackers alive at the plant.
-def _post_plant(r: Rounds) -> Select:
+def _post_plant(r: _Rounds) -> Select:
     tr, p = team_round.c, plants.c
     plant = (
         select(p.game_id, p.round, func.min(p.attackers_far).label("far"))
@@ -89,12 +89,12 @@ def _post_plant(r: Rounds) -> Select:
     return r.grouped(joined, *values, where=(tr.side == "attacker",))
 
 
-def _pistol(r: Rounds) -> Select:
+def _pistol(r: _Rounds) -> Select:
     tr = team_round.c
     return r.grouped(r.base, _count(tr.won), func.count(), where=(tr.buy == "pistol",))
 
 
-def _queries(r: Rounds) -> list[tuple[Select, tuple[HabitKey, ...]]]:
+def _queries(r: _Rounds) -> list[tuple[Select, tuple[HabitKey, ...]]]:
     return [
         (_pace(r), (HabitKey.pace,)),
         (_trade(r), (HabitKey.trade,)),
@@ -109,7 +109,7 @@ def _queries(r: Rounds) -> list[tuple[Select, tuple[HabitKey, ...]]]:
 def habit_rows(
     conn: Connection, k: Table, *, all_window: bool = False
 ) -> Iterator[tuple[tuple[HabitKey, ...], CursorResult]]:
-    for query, names in _queries(Rounds(k)):
+    for query, names in _queries(_Rounds(k)):
         yield names, conn.execute(query.where(k.c.window == ALL) if all_window else query)
 
 

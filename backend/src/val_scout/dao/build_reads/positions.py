@@ -4,22 +4,18 @@
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    Double,
     Integer,
-    String,
     and_,
     case,
     cast,
-    column,
     func,
     select,
     union_all,
-    values,
 )
 
-from val_scout.core.floor import GRID, MIN_CELL
-from val_scout.core.minimaps import MINIMAPS
-from val_scout.core.rules import ROUND_SECONDS
+from val_scout.core.floor import MIN_CELL
+from val_scout.core.rules import ROUND_SECONDS, SIDES, SPAWN_T
+from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
 from val_scout.dao.build_schema import (
     abilities,
     casts,
@@ -46,52 +42,17 @@ if TYPE_CHECKING:
 
     from val_scout.schemas.enums import Weapon
 
-SIDES = ["attacker", "defender"]
-SPAWN_T = -40  # s: buy-phase casts after this, before the round, mark a side's spawn
-OFF_IMAGE_SHARE = 0.01  # at most 1 in 100 positions of a map may fall off its image
 
-
-# Every position is placed on the catalog minimap of its map; one off the image raises.
-def frame_table() -> FromClause:
-    names = ("xm", "ym", "xs", "ys")
-    cols = [column("map", String), *(column(c, Double) for c in names)]
-    data = [(k, m.x_mult, m.y_mult, m.x_add, m.y_add) for k, m in sorted(MINIMAPS.items())]
-    return values(*cols, name="frames").data(data)
-
-
-def _uv(x: ColumnElement[float], y: ColumnElement[float], f: FromClause) -> tuple:
-    return y * f.c.xm + f.c.xs, x * f.c.ym + f.c.ys
-
-
-def _index(v: ColumnElement[float]) -> ColumnElement:
-    return func.least(func.floor(v * GRID), GRID - 1)
-
-
-# Rows run down from the top of the image, as its cells are counted.
-def cell(x: ColumnElement[float], y: ColumnElement[float], f: FromClause) -> ColumnElement[int]:
-    u, v = _uv(x, y, f)
-    return cast(_index(v) * GRID + _index(u), Integer)
-
-
-def inside(x: ColumnElement[float], y: ColumnElement[float], f: FromClause) -> ColumnElement[bool]:
-    u, v = _uv(x, y, f)
-    return and_(u.between(0, 1), v.between(0, 1))
-
-
-# A few positions are off the image (a fall from the map's edge, a bad sample) and are dropped; a
-# map with more than OFF_IMAGE_SHARE of them has the wrong transform and raises.
+# The share of off-image positions: see `services/maps.py` `require_inside`.
 # `query` is the position table joined to the frames.
-def require_inside(
+def off_image(
     conn: Connection, query: Select, x: ColumnElement[float], y: ColumnElement[float], f: FromClause
-) -> None:
+) -> CursorResult:
     off = func.sum(case((inside(x, y, f), 0), else_=1))
     found = (
         query.with_only_columns(f.c.map, func.count(), off).where(x.is_not(None)).group_by(f.c.map)
     )
-    for name, total, n in conn.execute(found):
-        if n > total * OFF_IMAGE_SHARE:
-            msg = f"{name}: {n} of {total} positions are off the minimap"
-            raise ValueError(msg)
+    return conn.execute(found)
 
 
 # the buy-phase casts' median position per side
@@ -160,19 +121,28 @@ def outline_cells(
     return conn.execute(query)
 
 
+def _cast_joined(k: Table, f: FromClause) -> Select:
+    c = casts.c
+    return (
+        select(k.c.map)
+        .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
+        .join(f, f.c.map == k.c.map)
+    )
+
+
+def cast_off_image(conn: Connection, k: Table) -> CursorResult:
+    c, f = casts.c, frame_table()
+    return off_image(conn, _cast_joined(k, f), c.x, c.y, f)
+
+
 # Only cells meeting the privacy floor are included.
 def cast_cells(conn: Connection, k: Table) -> CursorResult:
     c, f = casts.c, frame_table()
     at = cell(c.x, c.y, f).label("cell")
     n = func.count().label("n")
-    joined = (
-        select(k.c.map)
-        .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
-        .join(f, f.c.map == k.c.map)
-    )
-    require_inside(conn, joined, c.x, c.y, f)
     query = (
-        joined.with_only_columns(k.c.team_id, k.c.window, k.c.map, at, c.side, c.ability, n)
+        _cast_joined(k, f)
+        .with_only_columns(k.c.team_id, k.c.window, k.c.map, at, c.side, c.ability, n)
         .where(c.x.is_not(None), c.side.in_(SIDES), c.ability.is_not(None))
         .group_by(k.c.team_id, k.c.window, k.c.map, at, c.side, c.ability)
         .having(n >= MIN_CELL)
@@ -236,13 +206,17 @@ def _positions(k: Table, weapon: Weapon, *cols: object) -> Select:
     )
 
 
+def holder_off_image(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
+    sp, f = sniper_positions.c, frame_table()
+    joined = _positions(k, weapon, k.c.map).join(f, f.c.map == k.c.map)
+    return off_image(conn, joined, sp.x, sp.y, f)
+
+
 # a weapon holder's cells (team, window, map, cell, side, count) with `MIN_CELL` positions
 def holder_cells(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     sp, tr, f = sniper_positions.c, team_round.c, frame_table()
     at = cell(sp.x, sp.y, f).label("cell")
     n = func.count().label("n")
-    joined = _positions(k, weapon, k.c.map).join(f, f.c.map == k.c.map)
-    require_inside(conn, joined, sp.x, sp.y, f)
     query = (
         _positions(k, weapon, at, tr.side, n)
         .join(f, f.c.map == k.c.map)

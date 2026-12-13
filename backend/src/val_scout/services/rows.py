@@ -19,8 +19,6 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery, Table
 
-UNIT = units_read.UNIT
-
 
 @per_run
 @cache

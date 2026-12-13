@@ -8,8 +8,8 @@ from val_scout.core.errors import NotFound
 from val_scout.core.floor import GRID
 from val_scout.core.minimaps import frame_image
 from val_scout.core.points import Point
-from val_scout.dao.build_reads import casts as cast_reads
-from val_scout.dao.build_reads.casts import SIDES
+from val_scout.core.rules import OFF_IMAGE_SHARE, SIDES
+from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import ErrorCode, OutlineLabel
 from val_scout.schemas.maps import (
@@ -23,6 +23,8 @@ from val_scout.schemas.maps import (
 from val_scout.services import rows
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from sqlalchemy import Connection
 
     from val_scout.schemas.spots import SpotsOut
@@ -86,6 +88,16 @@ def sites(points: list[Point], k: int, steps: int = 50) -> tuple[list[Point], li
     return centres, [final.count(j) for j in range(len(centres))]
 
 
+# A few positions are off the image (a fall from the map's edge, a bad sample) and are dropped; a
+# map with more than OFF_IMAGE_SHARE of them has the wrong transform and raises.
+# `found` is (map, positions, off the image) per map.
+def require_inside(found: Iterable[tuple[str, int, int]]) -> None:
+    for name, total, n in found:
+        if n > total * OFF_IMAGE_SHARE:
+            msg = f"{name}: {n} of {total} positions are off the minimap"
+            raise ValueError(msg)
+
+
 # Spawn positions are inferred from buy-phase casts; landmarks also define a position's stance.
 @per_run
 @cache
@@ -94,9 +106,11 @@ def counted_landmarks(
 ) -> tuple[dict[str, tuple[float, float, int]], list[tuple[float, float, int]]]:
     u = rows.units(conn)
     spawns = {
-        side: (x, y, n) for side, x, y, n in cast_reads.spawns(conn, u, map_name) if side in SIDES
+        side: (x, y, n)
+        for side, x, y, n in position_reads.spawns(conn, u, map_name)
+        if side in SIDES
     }
-    xy = [Point(x, y) for x, y in cast_reads.plant_points(conn, u, map_name)]
+    xy = [Point(x, y) for x, y in position_reads.plant_points(conn, u, map_name)]
     k = 3 if map_name in THREE_SITES else 2
     if len(xy) < k * 5:
         return spawns, []
@@ -114,7 +128,7 @@ def landmarks(conn: Connection, map_name: str) -> tuple[dict[str, Point], list[P
 # Bin positions on a data-derived box: the fallback drawing; the layers use the catalog minimap.
 def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
     u = rows.units(conn)
-    qx0, qx1, qy0, qy1 = cast_reads.outline_quantiles(conn, u, map_name)
+    qx0, qx1, qy0, qy1 = position_reads.outline_quantiles(conn, u, map_name)
     if qx0 is None or qy0 is None:
         raise NotFound(ErrorCode.map_not_found, map=map_name)
     mx, my = (qx1 - qx0) * 0.05, (qy1 - qy0) * 0.05
@@ -132,7 +146,7 @@ def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
         bins=bins,
         # quantiles differ in the last bits between engines: centimetres to 3 decimals
         **{k_: round(v, 3) for k_, v in zip(Box._fields, box, strict=True)},
-        cells=[tuple(r) for r in cast_reads.outline_cells(conn, u, map_name, box, bins)],
+        cells=[tuple(r) for r in position_reads.outline_cells(conn, u, map_name, box, bins)],
         labels=sorted(labels, key=lambda lb: (lb.label, lb.x, lb.y)),
         callout_grid=GRID,
         frame=Frame(image=frame_image(map_name), grid=GRID),
@@ -144,8 +158,11 @@ def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
 @per_run
 @cache
 def cast_cells(conn: Connection) -> dict[tuple[str, str, str], list[CellCount]]:
+    require_inside(position_reads.cast_off_image(conn, rows.kept(conn)))
     out = defaultdict(list)
-    for team, window, m, at_, side, ability, count in cast_reads.cast_cells(conn, rows.kept(conn)):
+    for team, window, m, at_, side, ability, count in position_reads.cast_cells(
+        conn, rows.kept(conn)
+    ):
         out[team, window, m].append(CellCount(at_, side, count, ability))
     return out
 

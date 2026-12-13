@@ -17,7 +17,7 @@ from val_scout.core.order import ranked
 from val_scout.core.points import Point
 from val_scout.core.rules import SETUP_T, habit
 from val_scout.core.windows import split_opponent
-from val_scout.dao.build_reads import casts as cast_reads
+from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import Side, SpotHabit, Unit
 from val_scout.schemas.maps import Frame
@@ -97,13 +97,13 @@ def map_places(conn: Connection, map_name: str) -> dict[str, Place]:
     k = rows.kept(conn)
     handles = rows.handles(conn)
     found: dict[str, list[Cast]] = defaultdict(list)
-    for window, *r in cast_reads.map_casts(conn, k, map_name):
+    for window, *r in position_reads.map_casts(conn, k, map_name):
         found[window].append(Cast(*r[:-2], handles.get(r[4]), utility_class(r[6], r[-2]), r[-1]))
     base: dict[str, list[Base]] = defaultdict(list)
-    for window, *r in cast_reads.map_agent_rounds(conn, k, map_name):
+    for window, *r in position_reads.map_agent_rounds(conn, k, map_name):
         base[window].append(Base(*r))
     rounds: dict[str, dict[str, int]] = defaultdict(dict)
-    for window, team, n in cast_reads.map_team_rounds(conn, k, map_name):
+    for window, team, n in position_reads.map_team_rounds(conn, k, map_name):
         rounds[window][team] = n
     return {
         w: Place(found.get(w, []), base.get(w, []), rounds.get(w, {}))

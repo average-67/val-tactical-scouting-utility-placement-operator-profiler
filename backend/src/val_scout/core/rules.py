@@ -39,6 +39,9 @@ HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy
 GUN_BUYS = ("half", "full")  # gun rounds: neither pistol nor eco
 EARLY = 20.0  # s after the buy phase: a first kill before this is an early first kill
 TRADE_WINDOW = 5.0  # s: a death is traded when a teammate kills the killer within this time
+SIDES = ["attacker", "defender"]
+SPAWN_T = -40  # s: buy-phase casts after this, before the round, mark a side's spawn
+OFF_IMAGE_SHARE = 0.01  # at most 1 in 100 positions of a map may fall off its image
 ROUND_SECONDS = 100  # s: sniper positions later in the round are left out
 FORWARD = 0.05  # share of the spawn-to-spawn distance past the nearest site: a forward setup
 
