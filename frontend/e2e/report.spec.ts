@@ -347,7 +347,7 @@ for (const theme of ['light', 'dark'] as const) {
     else expect(r + g + b).toBe(765)
     const css = await paper.locator('style').textContent()
     expect(css).toContain(`${APP.name} isn't endorsed by Riot Games`)
-    expect(css).toContain('licensed for this hackathon only')
+    expect(css).toContain('for this hackathon only, aggregates only')
     if (theme === 'dark') expect(css).toMatch(/@page \{\s*background: #/)
     else expect(css).not.toContain('background: #')
     // the chosen sheet survives a reload

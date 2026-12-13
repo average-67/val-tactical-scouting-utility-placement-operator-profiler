@@ -233,14 +233,15 @@ export function AppShell() {
           <ApiDownBanner />
           <Page />
         </main>
-        <footer className="space-y-1.5 border-t border-border px-6 py-5 text-label text-muted-foreground lg:px-10 print:hidden [&_p]:max-w-[65ch]">
+        <footer className="space-y-1.5 border-t border-border px-6 py-5 text-label text-muted-foreground lg:px-10 print:hidden [&_p]:max-w-[100ch]">
           <p>{riotNotice(APP.name)}</p>
           <p>
             {APP.credit} {LICENCE}
           </p>
-          <p className="text-faint">By average-67. Not affiliated with Cloud9, JetBrains or GRID. Player countries from Liquipedia, CC BY-SA 3.0.</p>
-          {cut && cut.status === 'ok' && <p className="text-faint">{`Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.maps.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams.`}</p>}
-          {cut && cut.status !== 'ok' && <p className="text-faint">No data loaded.</p>}
+          <p className="text-faint">
+            By average-67, not affiliated with Cloud9, JetBrains or GRID. Player countries: Liquipedia, CC BY-SA 3.0.{' '}
+            {cut && cut.status === 'ok' ? `Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.maps.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams.` : cut ? 'No data loaded.' : null}
+          </p>
         </footer>
       </div>
     </div>
