@@ -3,12 +3,10 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, and_, cast, distinct, func, select
-
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import keep_group
 from val_scout.core.rules import ECO_LOADOUT, HALF_LOADOUT
-from val_scout.dao.build_schema import series_team, team_round
+from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import BuyKind, Unit
 from val_scout.schemas.overview import BuyRecord, MapRecord, OverviewOut
@@ -35,36 +33,13 @@ def _pair(won_played: list) -> tuple[int, int]:
 def records(conn: Connection) -> dict[tuple[str, str], Record]:
     out: dict[tuple[str, str], Record] = defaultdict(Record)
     k = rows.kept(conn)
-    keys = (k.c.team_id, k.c.window, k.c.map)
-    query = select(*keys, func.sum(cast(k.c.won, Integer)), func.count()).group_by(*keys)
-    for team, window, m, *won_played in conn.execute(query):
+    for team, window, m, *won_played in round_reads.map_records(conn, k):
         out[team, window].maps[m] = _pair(won_played)
-    tr = team_round.c
-    on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
-    query = (
-        select(*keys, func.sum(cast(tr.won, Integer)), func.count())
-        .join_from(team_round, k, on)
-        .group_by(*keys)
-    )
-    for team, window, m, *won_played in conn.execute(query):
+    for team, window, m, *won_played in round_reads.round_records(conn, k):
         out[team, window].rounds[m] = _pair(won_played)
-    keys = (k.c.team_id, k.c.window, tr.buy)
-    query = (
-        select(*keys, func.sum(cast(tr.won, Integer)), func.count())
-        .join_from(team_round, k, on)
-        .group_by(*keys)
-    )
-    for team, window, buy, *won_played in conn.execute(query):
+    for team, window, buy, *won_played in round_reads.buy_records(conn, k):
         out[team, window].buys[buy] = _pair(won_played)
-    st = series_team.c
-    on = and_(st.series_id == k.c.series_id, st.team_id == k.c.team_id)
-    series_won = func.count(distinct(st.series_id)).filter(st.won)
-    query = (
-        select(k.c.team_id, k.c.window, series_won, func.count(distinct(st.series_id)))
-        .join_from(series_team, k, on)
-        .group_by(k.c.team_id, k.c.window)
-    )
-    for team, window, x, n in conn.execute(query):
+    for team, window, x, n in round_reads.series_records(conn, k):
         out[team, window].series = (x, n)
     return out
 

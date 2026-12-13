@@ -5,12 +5,10 @@ from collections import Counter, defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, and_, cast, exists, func, or_, select
-
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import keep_group, one_game
 from val_scout.core.order import ranked
-from val_scout.dao.build_schema import kills, loadouts, team_round
+from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import BuyKind, Feature, Unit, Weapon, weapon_feature
 from val_scout.schemas.operator import AgentHold, BySide, MapHold, OperatorOut, WeaponHeld
@@ -20,34 +18,17 @@ from val_scout.services.players import Pools, pools
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from sqlalchemy import ColumnElement, Connection
+    from sqlalchemy import Connection
 
 type Key = tuple[str, str]  # (team, window)
 type Slice = tuple[str, str, str]  # (team, window, map); the map "" is all maps
 
 
-def _count(cond: ColumnElement[bool]) -> ColumnElement[int]:
-    return func.sum(cast(cond, Integer))
-
-
 @per_run
 @cache
 def held_rounds(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Key, list[tuple]]:
-    k, tr, lo = rows.kept(conn), team_round.c, loadouts.c
-    held = exists().where(
-        lo.game_id == tr.game_id,
-        lo.round == tr.round,
-        lo.team_id == tr.team_id,
-        lo.sniper == weapon,
-    )
-    keys = (k.c.team_id, k.c.window, k.c.map, tr.side, tr.buy)
-    query = (
-        select(*keys, func.count(), _count(held), _count(tr.won), _count(and_(held, tr.won)))
-        .join_from(team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
-        .group_by(*keys)
-    )
     out = defaultdict(list)
-    for team, window, *rest in conn.execute(query):
+    for team, window, *rest in round_reads.held_rounds(conn, rows.kept(conn), weapon):
         out[team, window].append(tuple(rest))
     return out
 
@@ -55,12 +36,8 @@ def held_rounds(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Key,
 @per_run
 @cache
 def maps_played(conn: Connection) -> dict[Key, Counter[str]]:
-    k = rows.kept(conn)
-    query = select(k.c.team_id, k.c.window, k.c.map, func.count()).group_by(
-        k.c.team_id, k.c.window, k.c.map
-    )
     out: dict[Key, Counter[str]] = defaultdict(Counter)
-    for team, window, m, n in conn.execute(query):
+    for team, window, m, n in round_reads.map_counts(conn, rows.kept(conn)):
         out[team, window][m] = n
     return out
 
@@ -70,17 +47,9 @@ def maps_played(conn: Connection) -> dict[Key, Counter[str]]:
 def holders(
     conn: Connection, weapon: Weapon = Weapon.operator
 ) -> dict[Slice, tuple[Counter[str], Counter[int]]]:
-    k, lo = rows.kept(conn), loadouts.c
-    keys = (k.c.team_id, k.c.window, k.c.map, lo.game_id, lo.player_id)
-    query = (
-        select(*keys, func.count())
-        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
-        .where(lo.sniper == weapon)
-        .group_by(*keys)
-    )
     rounds: dict[Slice, Counter[str]] = defaultdict(Counter)
     players: dict[tuple[str, str, str, str], int] = Counter()
-    for team, window, m, game, player, n in conn.execute(query):
+    for team, window, m, game, player, n in round_reads.holders(conn, rows.kept(conn), weapon):
         for at in ("", m):
             rounds[team, window, at][player] += n
             players[team, window, at, game] += 1
@@ -96,21 +65,9 @@ def holders(
 def holder_agents(
     conn: Connection, weapon: Weapon = Weapon.operator
 ) -> dict[Slice, dict[str, tuple[int, int]]]:
-    k, lo, tr = rows.kept(conn), loadouts.c, team_round.c
-    keys = (k.c.team_id, k.c.window, k.c.map, lo.agent)
-    query = (
-        select(*keys, func.count(), func.count(lo.game_id.distinct()))
-        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
-        # only rounds the team round table has, the same rounds `held_rounds` counts
-        .join(
-            team_round,
-            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
-        )
-        .where(lo.sniper == weapon, lo.agent.is_not(None))
-        .group_by(*keys)
-    )
+    found = round_reads.holder_agents(conn, rows.kept(conn), weapon)
     rounds: dict[Slice, dict[str, list[int]]] = defaultdict(dict)
-    for team, window, m, agent, n, maps in conn.execute(query):
+    for team, window, m, agent, n, maps in found:
         for at in ("", m):
             found = rounds[team, window, at].setdefault(agent, [0, 0])
             found[0] += n
@@ -124,28 +81,8 @@ def holder_agents(
 @per_run
 @cache
 def openings(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, Counter[str]]:
-    k, lo, kl = rows.kept(conn), loadouts.c, kills.c
-    order = func.row_number().over(
-        partition_by=(kl.game_id, kl.round), order_by=(kl.t, kl.killer_id, kl.victim_id)
-    )
-    ranked_kills = select(kl.game_id, kl.round, kl.killer_id, kl.victim_id, order.label("at"))
-    ranked_kills = ranked_kills.where(kl.t >= 0).subquery()
-    f = ranked_kills.c
-    on = and_(
-        f.game_id == lo.game_id,
-        f.round == lo.round,
-        f.at == 1,
-        or_(f.killer_id == lo.player_id, f.victim_id == lo.player_id),
-    )
-    query = (
-        select(k.c.team_id, k.c.window, k.c.map, func.count(), _count(f.killer_id == lo.player_id))
-        .join_from(loadouts, ranked_kills, on)
-        .join(k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
-        .where(lo.sniper == weapon)
-        .group_by(k.c.team_id, k.c.window, k.c.map)
-    )
     out: dict[Slice, Counter[str]] = defaultdict(Counter)
-    for team, window, m, n, won in conn.execute(query):
+    for team, window, m, n, won in round_reads.openings(conn, rows.kept(conn), weapon):
         for key in ((team, window, m), (team, window, ""), ("", window, m), ("", window, "")):
             out[key]["n"] += n
             out[key]["x"] += int(won or 0)
@@ -158,20 +95,10 @@ def openings(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, 
 @per_run
 @cache
 def pickup_rounds(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, Counter[str]]:
-    k, lo, kl = rows.kept(conn), loadouts.c, kills.c
-    same = and_(lo.game_id == kl.game_id, lo.round == kl.round, lo.player_id == kl.killer_id)
-    # a killer with no loadout row is an unknown state, not a player with no Operator
-    picks = exists().where(same) & ~exists().where(same, lo.sniper == weapon)
-    located = and_(kl.kx.is_not(None), kl.ky.is_not(None), kl.t >= 0)
-    keys = (k.c.team_id, k.c.window, k.c.map, kl.game_id, kl.round)
-    query = (
-        select(*keys, func.count(), _count(picks), _count(and_(picks, located)))
-        .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
-        .where(kl.weapon == weapon)
-        .group_by(*keys)
-    )
     out: dict[Slice, Counter[str]] = defaultdict(Counter)
-    for team, window, m, _, _, _, picked, placed in conn.execute(query):
+    for team, window, m, _, _, _, picked, placed in round_reads.pickup_rounds(
+        conn, rows.kept(conn), weapon
+    ):
         for at in ("", m):
             c = out[team, window, at]
             c["n"] += 1

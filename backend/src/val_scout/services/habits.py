@@ -5,21 +5,18 @@ from collections import Counter, defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, and_, cast, exists, func, select
-
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import keep_group
 from val_scout.core.order import ranked
-from val_scout.core.rules import EARLY, GUN_BUYS, HISTORY_ONLY, TRADE_WINDOW
-from val_scout.core.windows import ALL
-from val_scout.dao.build_schema import comps, kills, plants, team_round
+from val_scout.core.rules import HISTORY_ONLY
+from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.services import rows
 
 if TYPE_CHECKING:
-    from sqlalchemy import ColumnElement, Connection, FromClause, Select
+    from sqlalchemy import Connection, CursorResult
 
 
 SIDES = (Side.attacker, Side.defender)
@@ -36,27 +33,10 @@ UNITS = {
 }
 
 
-def _count(cond: ColumnElement[bool]) -> ColumnElement[int]:
-    return func.sum(cast(cond, Integer))
-
-
-class Rounds:
-    def __init__(self, conn: Connection) -> None:
-        self.k = rows.kept(conn)
-        tr = team_round.c
-        self.keys = (self.k.c.team_id, self.k.c.window, self.k.c.map, tr.side, self.k.c.game_id)
-        self.base = team_round.join(
-            self.k, and_(tr.game_id == self.k.c.game_id, tr.team_id == self.k.c.team_id)
-        )
-
-    def grouped(self, joined: FromClause, *values: ColumnElement, where: tuple = ()) -> Select:
-        return select(*self.keys, *values).select_from(joined).where(*where).group_by(*self.keys)
-
-
 # `seen_x` and `seen_n` count games with positive numerator and denominator; merge sides for both.
-def _read(conn: Connection, query: Select, out: Counts, names: tuple[HabitKey, ...]) -> None:
+def _read(found: CursorResult, out: Counts, names: tuple[HabitKey, ...]) -> None:
     both: dict[tuple[str, str, str, str, HabitKey], list[int]] = defaultdict(lambda: [0, 0])
-    for team, window, m, side, game, *values in conn.execute(query):
+    for team, window, m, side, game, *values in found:
         for name, raw_x, raw_n in zip(names, values[::2], values[1::2], strict=True):
             x, n = int(raw_x or 0), int(raw_n or 0)
             merged = both[team, window, m, game, name]
@@ -74,76 +54,11 @@ def _read(conn: Connection, query: Select, out: Counts, names: tuple[HabitKey, .
             out[*key, "both"][name, "seen_n"] += n > 0
 
 
-# the first kill of each round, seconds after the buy phase
-def _pace(r: Rounds) -> Select:
-    tr, k = team_round.c, kills.c
-    first = (
-        select(k.game_id, k.round, func.min(k.t).label("t"))
-        .where(k.t >= 0)
-        .group_by(k.game_id, k.round)
-        .subquery()
-    )
-    joined = r.base.join(first, and_(first.c.game_id == tr.game_id, first.c.round == tr.round))
-    return r.grouped(joined, _count(first.c.t < EARLY), func.count())
-
-
-# a death is traded when the killer dies to the victim's team within `TRADE_WINDOW` seconds
-def _trade(r: Rounds) -> Select:
-    tr = team_round.c
-    death, revenge = kills.alias("death"), kills.alias("revenge")
-    d, v = death.c, revenge.c
-    traded = exists().where(
-        v.game_id == d.game_id,
-        v.round == d.round,
-        v.victim_id == d.killer_id,
-        v.killer_team == d.victim_team,
-        v.t.between(d.t, d.t + TRADE_WINDOW),
-    )
-    on = and_(d.game_id == tr.game_id, d.round == tr.round, d.victim_team == tr.team_id)
-    return r.grouped(r.base.join(death, on), _count(traded), func.count())
-
-
-# The repeat test counted Operators held after the buy in half and full buys.
-def _operator(r: Rounds) -> Select:
-    tr = team_round.c
-    return r.grouped(r.base, _count(tr.operators > 0), func.count(), where=(tr.buy.in_(GUN_BUYS),))
-
-
-# Spacing is attackers spread out of attackers alive at the plant.
-def _post_plant(r: Rounds) -> Select:
-    tr, p = team_round.c, plants.c
-    plant = (
-        select(p.game_id, p.round, func.min(p.attackers_far).label("far"))
-        .add_columns(func.min(p.attackers_alive).label("alive"))
-        .group_by(p.game_id, p.round)
-        .subquery()
-    )
-    joined = r.base.join(plant, and_(plant.c.game_id == tr.game_id, plant.c.round == tr.round))
-    values = (_count(tr.won), func.count(), func.sum(plant.c.far), func.sum(plant.c.alive))
-    return r.grouped(joined, *values, where=(tr.side == "attacker",))
-
-
-def _pistol(r: Rounds) -> Select:
-    tr = team_round.c
-    return r.grouped(r.base, _count(tr.won), func.count(), where=(tr.buy == "pistol",))
-
-
-def _queries(r: Rounds) -> list[tuple[Select, tuple[HabitKey, ...]]]:
-    return [
-        (_pace(r), (HabitKey.pace,)),
-        (_trade(r), (HabitKey.trade,)),
-        (_operator(r), (HabitKey.operator,)),
-        (_post_plant(r), (HabitKey.post_plant, HabitKey.spacing)),
-        (_pistol(r), (HabitKey.pistol,)),
-    ]
-
-
 # habit -> (team, game, map, side, x, n) over all games: the repeat tests split them by date
 def per_game(conn: Connection) -> dict[HabitKey, list[tuple[str, str, str, str, int, int]]]:
     out = defaultdict(list)
-    r = Rounds(conn)
-    for query, names in _queries(r):
-        for team, _, m, side, game, *values in conn.execute(query.where(r.k.c.window == ALL)):
+    for names, found in round_reads.habit_rows(conn, rows.kept(conn), all_window=True):
+        for team, _, m, side, game, *values in found:
             for name, x, n in zip(names, values[::2], values[1::2], strict=True):
                 out[name].append((team, game, m, side, int(x or 0), int(n or 0)))
     return out
@@ -154,16 +69,10 @@ def per_game(conn: Connection) -> dict[HabitKey, list[tuple[str, str, str, str, 
 @cache
 def counts(conn: Connection) -> Counts:
     out: Counts = defaultdict(Counter)
-    r = Rounds(conn)
-    for query, names in _queries(r):
-        _read(conn, query, out, names)
-    k = r.k
-    query = (
-        select(k.c.team_id, k.c.window, k.c.map, comps.c.comp, func.count())
-        .join_from(comps, k, and_(comps.c.game_id == k.c.game_id, comps.c.team_id == k.c.team_id))
-        .group_by(k.c.team_id, k.c.window, k.c.map, comps.c.comp)
-    )
-    for team, window, m, comp, n in conn.execute(query):
+    k = rows.kept(conn)
+    for names, found in round_reads.habit_rows(conn, k):
+        _read(found, out, names)
+    for team, window, m, comp, n in round_reads.comp_counts(conn, k):
         out[team, window, m, ""]["comp", comp] += n
         out[team, window, "", ""]["comp", comp] += n
         out["", window, m, ""]["comp", comp] += n

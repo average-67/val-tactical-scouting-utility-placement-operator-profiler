@@ -1,12 +1,10 @@
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, and_, cast, exists, func, select
-
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import keep_group
 from val_scout.core.windows import ALL
-from val_scout.dao.build_schema import loadouts, team_round
+from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.schemas.enums import (
     EvalKind,
     HabitKey,
@@ -46,26 +44,10 @@ def buy_league(conn: Connection) -> BuyLeague:
 # Team-rounds of the kept maps (all window), by whether a player held the weapon at the end of the
 # buy phase (an item id in the loadout) and whether the round was won.
 def weapon_league(conn: Connection) -> list[WeaponLeague]:
-    k, tr, lo = rows.kept(conn), team_round.c, loadouts.c
+    k = rows.kept(conn)
     out = []
     for weapon in LeagueWeapon:
-        held = exists().where(
-            lo.game_id == tr.game_id,
-            lo.round == tr.round,
-            lo.team_id == tr.team_id,
-            ("," + lo["items"] + ",").like(f"%,{weapon},%"),
-        )
-        query = (
-            select(
-                func.count(),
-                func.sum(cast(held, Integer)),
-                func.sum(cast(tr.won, Integer)),
-                func.sum(cast(and_(held, tr.won), Integer)),
-            )
-            .join_from(team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
-            .where(k.c.window == ALL)
-        )
-        found = conn.execute(query).one()
+        found = round_reads.weapon_league(conn, k, weapon)
         n, with_, won, with_won = (int(found[i] or 0) for i in range(4))
         out.append(
             WeaponLeague(
