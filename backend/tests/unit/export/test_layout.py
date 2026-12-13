@@ -6,7 +6,7 @@ import pytest
 import val_scout
 from val_scout.api.routes import routers
 from val_scout.dao.answers import AnswerKey
-from val_scout.export import layout
+from val_scout.export import answers, check, layout
 from val_scout.schemas.enums import OPERATOR_FEATURES, TIMING_FEATURES, Feature
 
 SRC = Path(val_scout.__file__).parent
@@ -34,18 +34,37 @@ def base(feature: Feature) -> Feature:
     return Feature.operator_timing if feature in TIMING_FEATURES else feature
 
 
+READ_CALLS = {"read", "get", "fetch", "key", "of", "of_team", "page", "snapshot", "weapon_feature"}
+
+
+def features_in(node: ast.AST) -> set[Feature]:
+    return {
+        feature
+        for n in ast.walk(node)
+        if isinstance(n, ast.Attribute)
+        and isinstance(n.value, ast.Name)
+        and n.value.id == "Feature"
+        and (feature := getattr(Feature, n.attr, None)) is not None
+    }
+
+
+# the features passed to an answer read, or listed in a page's READS
 def read_features() -> set[Feature]:
     found: set[Feature] = set()
     for path in SRC.glob("**/*.py"):
         if "export" in path.parts or path.name == "enums.py":
             continue
         for node in ast.walk(ast.parse(path.read_text())):
-            if (
-                isinstance(node, ast.Attribute)
-                and isinstance(node.value, ast.Name)
-                and node.value.id == "Feature"
+            if isinstance(node, ast.Call):
+                f = node.func
+                name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+                if name in READ_CALLS:
+                    for arg in node.args:
+                        found |= features_in(arg)
+            elif isinstance(node, ast.Assign) and any(
+                getattr(t, "id", "") == "READS" for t in node.targets
             ):
-                found.add(Feature[node.attr])
+                found |= features_in(node.value)
     return found
 
 
@@ -77,3 +96,22 @@ def test_an_opponent_slice_settles_in_its_own_window() -> None:
     key = AnswerKey.of("spots", team="a", window="all", opponent="b", map="haven")
     assert key.slice_window == "all>b"
     assert AnswerKey.of("spots", team="a", window="all").slice_window == "all"
+
+
+def opponent_by_map() -> set[Feature]:
+    return {
+        f for f, s in layout.LAYOUT.items() if ("team", "window", "opponent", "map") in s.shapes
+    }
+
+
+# the leak scan keeps its own copy of these facts (it never imports the writer's layout)
+def test_the_scan_and_the_writer_agree_on_the_grain() -> None:
+    assert opponent_by_map() == check.OPPONENT_FEATURES
+    mapped = {f for f, s in layout.LAYOUT.items() if ("team", "window", "map") in s.shapes}
+    assert mapped >= check.SLICED | {Feature.habits}
+
+
+# the answers a listed opponent must have stored per map: the base features of those with an
+# opponent slice per map (the weapon variants are left out)
+def test_the_opponent_list_asks_for_the_base_features() -> None:
+    assert set(answers.SLICE_FEATURES) == {base(f) for f in opponent_by_map()}
