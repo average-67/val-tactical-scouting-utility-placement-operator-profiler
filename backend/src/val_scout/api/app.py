@@ -1,4 +1,5 @@
 import base64
+import gc
 import secrets
 import time
 from collections import OrderedDict, deque
@@ -106,9 +107,12 @@ def _base() -> FastAPI:
     return app
 
 
-# what the first request would read, read before the server takes requests
+# what the first request would read, read before the server takes requests; those tables live
+# as long as the process, so the collector stops walking them: a full collection over them paused
+# a request by 43-48 ms (measured 2026-12-13)
 def warm(app: FastAPI) -> None:
     app.state.catalog.warm()
+    gc.freeze()
 
 
 # the routes read the app database only through dependencies, so the schema needs none

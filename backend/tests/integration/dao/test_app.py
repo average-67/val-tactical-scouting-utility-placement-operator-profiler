@@ -58,3 +58,23 @@ def test_the_manifest(app: Engine) -> None:
 def test_a_map_without_cells_has_none(app: Engine) -> None:
     assert CounterDao(app).outline("lotus") == []
     assert CounterDao(app).labels("lotus") == []
+
+
+def test_of_team_reads_what_get_reads_without_opponent_slices(app: Engine) -> None:
+    rows = [
+        {"feature": "spots", "team": "alpha", "window": "all", "map": "bind", "payload": [2]},
+        {"feature": "veto", "team": "alpha", "window": "all", "payload": {"v": 1}},
+        {"feature": "veto", "team": "alpha", "window": "all", "opponent": "beta", "payload": [9]},
+        {"feature": "veto", "team": "alpha", "window": "2026", "payload": [8]},
+        {"feature": "habits", "team": "alpha", "window": "all", "payload": [7]},
+    ]
+    with app.begin() as db:
+        db.execute(insert(answers), [{"opponent": "", "map": ""} | r for r in rows])
+    dao = AnswerDao(app)
+    found = dao.of_team(["spots", "veto"], "alpha", "all")
+
+    for feature, m in (("spots", "bind"), ("spots", "lotus"), ("veto", None), ("spots", None)):
+        key = {"team": "alpha", "window": "all", "map": m}
+        assert found.get(feature, **key) == dao.get(feature, **key)
+    assert found.get("veto", team="alpha", window="all") == {"v": 1}
+    assert found.get("habits", team="alpha", window="all") is None  # not asked for

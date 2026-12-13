@@ -1,11 +1,12 @@
-from typing import TYPE_CHECKING
+import json
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import select
+from sqlalchemy import LargeBinary, select, type_coerce
 
-from val_scout.dao.app_schema import ANSWER_KEY, answers, manifest, suppressed
+from val_scout.dao.app_schema import ANSWER_KEY, answers, manifest, suppressed, unpack
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
 
     from sqlalchemy import Engine
 
@@ -14,15 +15,21 @@ KEY = ANSWER_KEY[1:]  # what a feature's answer is looked up by
 
 # Stored answers of some features read once, for a caller that looks up thousands of keys: the
 # same lookup as `AnswerDao.get`, without a connection per key.
+# With `decode`, the answers are kept packed and each is decoded when it is read.
 class AnswerSnapshot:
-    def __init__(self, found: dict[tuple[str, ...], object]) -> None:
-        self.found = found
+    def __init__(
+        self,
+        found: dict[tuple[str, ...], object],
+        decode: Callable[[Any], object] | None = None,
+    ) -> None:
+        self.found, self.decode = found, decode
 
     def get(self, feature: str, **key: str | None) -> object:
         if extra := set(key) - set(KEY):
             msg = f"not an answer key: {sorted(extra)}"
             raise TypeError(msg)
-        return self.found.get((feature, *(key.get(k) or "" for k in KEY)))
+        found = self.found.get((feature, *(key.get(k) or "" for k in KEY)))
+        return found if found is None or self.decode is None else self.decode(found)
 
 
 class AnswerDao:
@@ -48,11 +55,14 @@ class AnswerDao:
     # page composed from many answers reads them at once
     def of_team(self, features: Iterable[str], team: str, window: str) -> AnswerSnapshot:
         c = answers.c
-        query = select(c.feature, *(c[k] for k in KEY), c.payload).where(
+        # packed: a page reads only some of them (the sheet, the spots of its pool's maps)
+        packed = type_coerce(c.payload, LargeBinary)
+        query = select(c.feature, *(c[k] for k in KEY), packed).where(
             c.feature.in_(features), c.team == team, c.window == window, c.opponent == ""
         )
         with self.engine.connect() as db:
-            return AnswerSnapshot({(f, *k): p for f, *k, p in db.execute(query)})
+            found: dict[tuple[str, ...], object] = {(f, *k): p for f, *k, p in db.execute(query)}
+        return AnswerSnapshot(found, lambda p: json.loads(unpack(p)))
 
     # True when the export left this key out because of the privacy floor
     def below_floor(self, feature: str, **key: str | None) -> bool:

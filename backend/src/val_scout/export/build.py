@@ -118,11 +118,12 @@ def _scan_file(path: Path, known: Known, share: tuple[int, int]) -> list[Finding
 
 
 # The leak scan and the claim check read the written database independently: with workers the
-# scan runs in shares of the teams in other processes while the claims are counted here.
+# scan runs in shares of the teams in other processes while the claims are counted here. The
+# findings are the same either way; with workers they come share by share.
 def _checks(
     app: Engine, build: Engine, conn: Connection, written: Path, workers: int
 ) -> list[Finding]:
-    known = Known.of(build)
+    known = Known.of(build, conn)
     if workers < 2:  # noqa: PLR2004
         return [*scan(app, known), *claims.check(app, build, conn)]
     with ProcessPoolExecutor(workers) as pool:

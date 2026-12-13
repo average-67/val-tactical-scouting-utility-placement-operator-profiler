@@ -141,13 +141,15 @@ class Known:
     handles: frozenset[str]  # public player handles; some are all digits ("113")
     kept: Kept | None = None  # None: the unit and sum rules are skipped
 
+    # `conn`: the export's open build connection, whose kept reads are already cached; they stay
+    # cached until the run ends (`reads.clear`), as the claim check reuses them
     @classmethod
-    def of(cls, build: Engine) -> Known:
-        # its reads stay cached until the run ends (`reads.clear`): clearing here would drop the
-        # export's own cached counts, which the claim check reuses
-        with build.connect() as conn:
-            handles = frozenset(r.player for r in keep.team_rosters(conn))
-            return cls(grid_ids(build), handles, Kept.of(conn))
+    def of(cls, build: Engine, conn: Connection | None = None) -> Known:
+        if conn is None:
+            with build.connect() as fresh:
+                return cls.of(build, fresh)
+        handles = frozenset(r.player for r in keep.team_rosters(conn))
+        return cls(grid_ids(build), handles, Kept.of(conn))
 
 
 NOTHING = Known(ids=set(), handles=frozenset())

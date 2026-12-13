@@ -149,8 +149,16 @@ def scoped(model: type[Scoped], body: object, catalog: Catalog, f: Filters | Mat
 def reader(
     answers: AnswerDao, features: Iterable[Feature], f: Filters | Matchup
 ) -> Callable[[Feature, str | None], object]:
-    found = answers.of_team(features, f.team, f.window)
-    return lambda feature, m: found.get(feature, team=f.team, window=f.window, map=m)
+    wanted = frozenset(features)
+    found = answers.of_team(wanted, f.team, f.window)
+
+    def read(feature: Feature, map_name: str | None) -> object:
+        if feature not in wanted:  # it would read as missing: add it to the page's READS
+            msg = f"{feature} is not read for this page"
+            raise ValueError(msg)
+        return found.get(feature, team=f.team, window=f.window, map=map_name)
+
+    return read
 
 
 # the weapon's answer with every weapon's held rounds under the same key

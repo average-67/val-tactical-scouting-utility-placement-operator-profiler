@@ -22,7 +22,7 @@ Options, measured 2026-12-09 (Linux, Python 3.14), installed runtime dependencie
 | DuckDB with SQLAlchemy Core | 66 MB for DuckDB, 97 MB in all | chosen |
 | Standard library only (`json`, `gzip`) | 0 MB | rejected: smallest, but every filter and sum is hand-written Python over files |
 
-Bundle, measured 2026-12-09: runtime dependencies from `uv export --no-dev --package val-scout --no-emit-project` (no dev group) 97 MB, `val_scout` source 0.2 MB, `app.duckdb` 19.8 MiB, about 117 MB. Vercel's limits, checked 2026-12-09 at https://vercel.com/docs/functions/limitations: 250 MB uncompressed, 500 MB for Python functions, large functions (beta) up to 5 GB. The bundle is under both.
+Bundle, measured 2026-12-13: runtime dependencies from `uv export --no-dev --package val-scout --no-emit-project` (no dev group) 122 MB (uvicorn with its standard extras is a runtime dependency), `val_scout` source 0.2 MB, `app.duckdb` 64 MiB (answers packed per row, section 3), about 186 MB. Vercel's limits, checked 2026-12-09 at https://vercel.com/docs/functions/limitations: 250 MB uncompressed, 500 MB for Python functions, large functions (beta) up to 5 GB. The bundle is under both.
 
 - The deploy is a local `vercel deploy` from `backend/` after `export`; CI has no GRID data. `.vercelignore` keeps tests, HTTP files and `.cache` out of the upload.
 - The app database is replaced by a redeploy. A running server keeps the file it opened until it restarts.
