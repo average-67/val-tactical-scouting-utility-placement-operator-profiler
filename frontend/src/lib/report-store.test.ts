@@ -119,6 +119,7 @@ test('a corrupt stored draft or template list loads as an empty, usable one', ()
 })
 
 test('a draft saved under the current key format loads, and the key is built the same way', () => {
+  localStorage.clear()
   const saved = { cover: ['a'], later: ['b'], hidden: ['c'], off: {}, own: {}, text: { a: 'Hold B on Ascent' } }
   localStorage.setItem('report-draft:val:cloud9:sentinels:all', JSON.stringify(saved))
   localStorage.setItem('report-draft:val:cloud9:sentinels:default', JSON.stringify({ ...saved, text: { a: 'default window' } }))
