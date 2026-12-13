@@ -13,8 +13,8 @@ async function expectPage(dialog: Locator, size: number) {
 test('the team dialog shows 4 cards under 480 px and 9 above, following resizes', async ({ page }) => {
   await page.setViewportSize({ width: 470, height: 900 })
   await open(page, `/report?team=${APP.team}`)
-  await page.getByRole('main').getByRole('button', { name: 'Which team is yours?' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Which team is yours?' })
+  await page.getByRole('main').getByRole('button', { name: 'Which team are you?' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Which team are you?' })
   await expectPage(dialog, 4)
   await dialog.getByRole('button', { name: 'Next teams' }).click()
   await dialog.getByRole('button', { name: 'Next teams' }).click()

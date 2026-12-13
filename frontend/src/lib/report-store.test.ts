@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { type BoardRow, addToken, cleanDraft, loadDraft, loadTemplates, dropSection, insertAfter, moveAcross, moveBy, moveOnto, moveToken, ordered, placePin, reconcile, removeToken, reorderIn } from './report-store'
+import { type BoardRow, addToken, cleanDraft, draftKey, loadDraft, loadTemplates, dropSection, insertAfter, moveAcross, moveBy, moveOnto, moveToken, ordered, placePin, reconcile, removeToken, reorderIn } from './report-store'
 
 test('reconcile keeps stored order, drops gone sections, appends new ones, keeps own blocks', () => {
   expect(reconcile(['b', 'x', 'own1', 'a'], ['a', 'b', 'c'], { own1: {} })).toEqual(['b', 'own1', 'a', 'c'])
@@ -116,4 +116,15 @@ test('a corrupt stored draft or template list loads as an empty, usable one', ()
   expect(loadTemplates('t')).toEqual([])
   localStorage.setItem('report-templates:t', JSON.stringify([{ name: 'A', layout: { cover: ['x'] } }, { name: 3 }, null]))
   expect(loadTemplates('t')).toEqual([{ name: 'A', layout: { cover: ['x'], later: [], hidden: [], off: {}, own: {} } }])
+})
+
+test('a draft saved under the current key format loads, and the key is built the same way', () => {
+  localStorage.clear()
+  const saved = { cover: ['a'], later: ['b'], hidden: ['c'], off: {}, own: {}, text: { a: 'Hold B on Ascent' } }
+  localStorage.setItem('report-draft:val:cloud9:sentinels:all', JSON.stringify(saved))
+  localStorage.setItem('report-draft:val:cloud9:sentinels:default', JSON.stringify({ ...saved, text: { a: 'default window' } }))
+  expect(draftKey('val', 'cloud9', 'sentinels', 'all')).toBe('report-draft:val:cloud9:sentinels:all')
+  expect(draftKey('val', 'cloud9', 'sentinels')).toBe('report-draft:val:cloud9:sentinels:default')
+  expect(loadDraft(draftKey('val', 'cloud9', 'sentinels', 'all'))).toEqual(saved)
+  expect(loadDraft(draftKey('val', 'cloud9', 'sentinels')).text).toEqual({ a: 'default window' })
 })
