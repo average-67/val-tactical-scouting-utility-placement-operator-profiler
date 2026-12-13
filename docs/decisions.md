@@ -32,7 +32,7 @@ Move the app data to remote storage when it passes 300 MB (the bundle would near
 
 ## 2. Privacy floor and leak scan
 
-The GRID licence (`LICENSE.md` in the data repo) counts as Data any derived dataset that "still contains or allows reconstruction" of the original (section 1), forbids uploading, mirroring or re-hosting it with a third party (section 3(a)) and allows results, statistics and charts (section 4(b)). A Vercel server is a third party, so the app database holds only aggregates that cannot be traced to one game. The values of the floor live in `core/floor.py`; the scan is `export/check.py`.
+The GRID licence (`LICENSE.md` in the data repo) counts as Data any derived dataset that "still contains or allows reconstruction" of the original (section 1), forbids uploading, mirroring or re-hosting it with a third party (section 3(a)) and allows results, statistics and charts (section 4(b)). A Vercel server is a third party, so the app database holds only aggregates that cannot be traced to one game. The values of the floor live in `core/floor.py`; the scan is `export/leak/`.
 
 Rules:
 

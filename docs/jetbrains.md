@@ -34,6 +34,8 @@ How we used JetBrains tools, with evidence. The story for judges is [AI_SHOWCASE
 
 ## Log
 
+Paths in an entry are as of its date.
+
 One row per notable session, newest at the bottom. Keep cells short; details belong in the pull request.
 
 | Date | Who | Tool | Task | What it did | Kept or changed | Evidence |
