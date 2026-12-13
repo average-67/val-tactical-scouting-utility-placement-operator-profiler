@@ -6,7 +6,7 @@ import pytest
 import val_scout
 from val_scout.api.routes import routers
 from val_scout.dao.answers import AnswerKey
-from val_scout.export import answers, layout
+from val_scout.export import answer_rows, layout
 from val_scout.export.leak import answers as leak
 from val_scout.schemas.enums import OPERATOR_FEATURES, TIMING_FEATURES, Feature
 
@@ -115,4 +115,4 @@ def test_the_scan_and_the_writer_agree_on_the_grain() -> None:
 # the answers a listed opponent must have stored per map: the base features of those with an
 # opponent slice per map (the weapon variants are left out)
 def test_the_opponent_list_asks_for_the_base_features() -> None:
-    assert set(answers.SLICE_FEATURES) == {base(f) for f in opponent_by_map()}
+    assert set(answer_rows.SLICE_FEATURES) == {base(f) for f in opponent_by_map()}

@@ -21,7 +21,7 @@ from val_scout.schemas.reference import (
     RepeatNote,
 )
 from val_scout.services import habits, rows
-from val_scout.services.spots import spots
+from val_scout.services.spots import build as spots
 from val_scout.services.spots.cluster import UTILITY_RADIUS, AbilityPoint, candidates, spot_hits
 from val_scout.services.spots.shares import shares
 

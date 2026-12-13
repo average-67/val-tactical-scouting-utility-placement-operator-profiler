@@ -16,7 +16,7 @@ from val_scout.schemas.enums import (
 )
 from val_scout.schemas.reference import BuyLeague, EvalRow, ReferenceOut, WeaponLeague
 from val_scout.services import rows
-from val_scout.services.operator import operator
+from val_scout.services.operator import holds as operator
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection

@@ -9,14 +9,14 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.windows import is_opponent_window, split_opponent
 from val_scout.dao.build_pool import Jobs
-from val_scout.export import answers
+from val_scout.export import answer_rows
 from val_scout.export.near import near_casts
 from val_scout.export.passes import dump
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.schemas.matchup import CountersOut
 from val_scout.services import maps, matchup, rows
 from val_scout.services.operator import timing as operator_timing
-from val_scout.services.spots import spots
+from val_scout.services.spots import build as spots
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -72,7 +72,7 @@ def map_rows(
             base, opponent = split_opponent(window)
             for _, team in here:
                 result.out += [
-                    answers.row(feature, dump(model), team=team, window=base, opponent=opponent)
+                    answer_rows.row(feature, dump(model), team=team, window=base, opponent=opponent)
                     | {"map": m}
                     for feature, model in (
                         *_map_models(conn, ids[team], window, m),
@@ -87,7 +87,7 @@ def map_rows(
                 (Feature.spots, spots.build(conn, tid, window, m)),
             ):
                 result.out.append(
-                    answers.row(feature, dump(model), team=team, window=window, map=m)
+                    answer_rows.row(feature, dump(model), team=team, window=window, map=m)
                 )
             located = spots.located(conn, tid, window, m)
             result.located[tid, window, m] = located
@@ -170,8 +170,8 @@ def assemble(conn: Connection, done: dict[Job, MapRows]) -> list[dict[str, objec
     for (team, window), found in sorted(base.items()):
         if found:
             model = CountersOut(counters=found)
-            out.append(answers.row(Feature.counters, dump(model), team=team, window=window))
+            out.append(answer_rows.row(Feature.counters, dump(model), team=team, window=window))
     for (team, opponent, window), found in sorted(pairs.items()):
         key = {"team": team, "window": window, "opponent": opponent}
-        out.append(answers.row(Feature.matchup, dump(CountersOut(counters=found)), **key))
+        out.append(answer_rows.row(Feature.matchup, dump(CountersOut(counters=found)), **key))
     return out

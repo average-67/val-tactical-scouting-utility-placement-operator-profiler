@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from val_scout.core.floor import one_game
-from val_scout.export import keep
+from val_scout.export import kept_rows
 from val_scout.export.privacy.relations import WindowTree, window_tree
 
 if TYPE_CHECKING:
@@ -35,18 +35,18 @@ class KeptUnits:
 
     @classmethod
     def of(cls, conn: Connection) -> KeptUnits:
-        found = [*keep.windows(conn), *keep.opponent_windows(conn)]
+        found = [*kept_rows.windows(conn), *kept_rows.opponent_windows(conn)]
         games = Counter((k.team, k.map, k.window) for k in found)
         played: dict[tuple[str, str, str, str], set[str]] = {}
-        for team, game, m, w, player in keep.kept_players(conn):
+        for team, game, m, w, player in kept_rows.kept_players(conn):
             for mm in (m, ""):
                 played.setdefault((team, mm, w, player), set()).add(game)
         player_maps = {key: len(g) for key, g in played.items()}
-        team_games: dict[str, list[keep.KeptGame]] = {}
-        for game in keep.team_games(conn):
+        team_games: dict[str, list[kept_rows.KeptGame]] = {}
+        for game in kept_rows.team_games(conn):
             team_games.setdefault(game.team, []).append(game)
         team_series: dict[str, list[bool | None]] = {}
-        for team, _, _, won, _ in keep.team_series(conn):
+        for team, _, _, won, _ in kept_rows.team_series(conn):
             team_series.setdefault(team, []).append(won)
         catalog_teams = {}
         for team, team_found in team_games.items():
@@ -63,7 +63,7 @@ class KeptUnits:
         season_games: dict[tuple[str, str], set[str]] = {}
         event_games: dict[tuple[str, str], set[str]] = {}
         games_of: dict[tuple[str, str], set[str]] = {}
-        for team, game, _, window, kind in keep.window_membership(conn):
+        for team, game, _, window, kind in kept_rows.window_membership(conn):
             window_kinds[team, window] = kind
             games_of.setdefault((team, window), set()).add(game)
             if kind == "season":

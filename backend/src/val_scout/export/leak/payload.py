@@ -15,7 +15,7 @@ from val_scout.core.floor import (
 )
 from val_scout.core.minimaps import MINIMAPS, frame_image
 from val_scout.dao.build_store import grid_ids
-from val_scout.export import keep
+from val_scout.export import kept_rows
 from val_scout.export.privacy.kept import KeptUnits
 
 if TYPE_CHECKING:
@@ -52,7 +52,7 @@ class Known:
         if conn is None:
             with build.connect() as fresh:
                 return cls.of(build, fresh)
-        handles = frozenset(r.player for r in keep.team_rosters(conn))
+        handles = frozenset(r.player for r in kept_rows.team_rosters(conn))
         return cls(grid_ids(build), handles, KeptUnits.of(conn))
 
 

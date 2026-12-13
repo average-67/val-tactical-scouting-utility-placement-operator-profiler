@@ -13,7 +13,7 @@ from val_scout.dao import app_schema, run_cache
 from val_scout.dao.answers import AnswerKey
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
-from val_scout.export import answers, claims, keep, layout, map_jobs, passes
+from val_scout.export import answer_rows, claims, kept_rows, layout, map_jobs, passes
 from val_scout.export.catalog_rows import outlines, teams
 from val_scout.export.leak.payload import Finding, Known
 from val_scout.export.leak.scan import scan
@@ -21,8 +21,8 @@ from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.settle import publish_habits
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.services import habits, overview, players, reference, rows
-from val_scout.services.operator import operator
-from val_scout.services.veto import veto
+from val_scout.services.operator import holds as operator
+from val_scout.services.veto import history as veto
 
 if TYPE_CHECKING:
     from pydantic import BaseModel
@@ -103,7 +103,7 @@ def _checks(
 
 def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str, list[tuple]]:
     groups = _groups(conn)
-    opponents = passes.group(keep.opponent_windows(conn), groups)
+    opponents = passes.group(kept_rows.opponent_windows(conn), groups)
     suppressed: list[dict[str, object]] = []
     # the maps run in the workers while this process does the rest
     with map_jobs.jobs(
@@ -111,20 +111,22 @@ def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str,
     ) as jobs:
         tables: dict[str, list[tuple]] = {"catalog_teams": teams(conn)}
         tables["outline"], tables["labels"] = outlines(conn)
-        tables["catalog_windows"] = passes.window_counts(keep.windows(conn))
+        tables["catalog_windows"] = passes.window_counts(kept_rows.windows(conn))
         features = _features(conn, (groups, opponents), suppressed, evaluation, jobs)
-        found = answers.filters(conn, groups) + answers.opponent_rows(conn, features) + features
+        found = (
+            answer_rows.filters(conn, groups) + answer_rows.opponent_rows(conn, features) + features
+        )
     layout.check(found)
     # keys the floor left out, without counts: the API tells "too few" from "none"
     tables["suppressed"] = [tuple(AnswerKey.of_row(r)) for r in suppressed]
     tables["answers"] = passes.answers_table(found)
-    n_maps = len({k.game for k in keep.windows(conn)})
-    tables["manifest"] = passes.manifest(tables, keep.data_cut(conn), n_maps)
+    n_maps = len({k.game for k in kept_rows.windows(conn)})
+    tables["manifest"] = passes.manifest(tables, kept_rows.data_cut(conn), n_maps)
     return tables
 
 
 def _groups(conn: Connection) -> passes.Groups:
-    return passes.group(keep.windows(conn))
+    return passes.group(kept_rows.windows(conn))
 
 
 def _features(
@@ -137,7 +139,7 @@ def _features(
     out = _windows_of_teams(conn, groups[0], suppressed, groups[1])
     out += map_jobs.assemble(conn, jobs.results())
     passes.settle_windows(KeptUnits.of(conn), [r for r in out if r["feature"] == Feature.spots])
-    out.append(answers.row(Feature.reference, passes.dump(reference.build(conn, evaluation))))
+    out.append(answer_rows.row(Feature.reference, passes.dump(reference.build(conn, evaluation))))
     return out
 
 
@@ -167,26 +169,28 @@ def _windows_of_teams(
                 (Feature.overview, overview.build(conn, tid, window)),
                 *_weapon_models(conn, tid, window, None),
             ):
-                out.append(answers.row(feature, passes.dump(model), team=team, window=window))
+                out.append(answer_rows.row(feature, passes.dump(model), team=team, window=window))
                 # a veto over one vetoed series is left out by the floor; over none, no data
                 if (
                     feature == Feature.veto
                     and model is None
                     and len(veto.series(conn).get((tid, window), [])) == 1
                 ):
-                    suppressed.append(answers.row(feature, None, team=team, window=window))
+                    suppressed.append(answer_rows.row(feature, None, team=team, window=window))
             for m in kept_maps:
                 for feature, model in (
                     (Feature.players, players.build(conn, tid, window, m)),
                     *_weapon_models(conn, tid, window, m),
                 ):
                     out.append(
-                        answers.row(feature, passes.dump(model), team=team, window=window, map=m)
+                        answer_rows.row(
+                            feature, passes.dump(model), team=team, window=window, map=m
+                        )
                     )
             found = {m: habits.build(conn, tid, window, m or None) for m in ("", *kept_maps)}
             for m, body in publish_habits(found).items():
                 out.append(
-                    answers.row(
+                    answer_rows.row(
                         Feature.habits, passes.json_text(body), team=team, window=window, map=m
                     )
                 )
@@ -200,7 +204,7 @@ def _windows_of_teams(
 def _opponent_answers(conn: Connection, opponents: dict) -> list[dict[str, object]]:
     ids = rows.team_ids(conn)
     return [
-        answers.row(feature, passes.dump(model), team=team, window=window, map=m)
+        answer_rows.row(feature, passes.dump(model), team=team, window=window, map=m)
         for team, by_window in opponents.items()
         for window, kept_maps in by_window
         for m in ("", *kept_maps)

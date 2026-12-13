@@ -8,7 +8,7 @@ import pytest
 from support import build_db
 from val_scout.dao import run_cache
 from val_scout.dao.engine import connect
-from val_scout.export import answers, catalog_rows, keep
+from val_scout.export import answer_rows, catalog_rows, kept_rows
 from val_scout.services import maps
 
 if TYPE_CHECKING:
@@ -32,7 +32,7 @@ def test_the_catalog_of_the_kept_teams(conn: Connection) -> None:
         ("alpha", "Alpha", "ALP", "Cup", 2, 1, 2, 1, False),
         ("beta", "Beta", "BET", "Cup", 2, 1, 2, 1, False),
     ]
-    assert keep.data_cut(conn) == "Cup"
+    assert kept_rows.data_cut(conn) == "Cup"
 
 
 def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
@@ -52,14 +52,14 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
         "unavailable": [],
     }
     shown = [{"kind": "player", "value": "one", "games": 2}]  # jett and omen: 1 map each
-    assert answers.filters(conn, groups) == [
-        answers.row(
+    assert answer_rows.filters(conn, groups) == [
+        answer_rows.row(
             "filters",
             {"values": shown, "windows": windows, "meta": None, **extra},
             team="alpha",
             map="lotus",
         ),
-        answers.row(
+        answer_rows.row(
             "filters", {"values": shown, "windows": windows, "meta": None, **extra}, team="alpha"
         ),
     ]
@@ -84,7 +84,7 @@ def test_windows_are_all_the_season_and_the_event(tmp_path: Path) -> None:
     }
     engine = build_db.write(tmp_path / "build.duckdb", rows)
     with engine.connect() as c:
-        found = {(k.game, k.window, k.label) for k in keep.windows(c) if k.game.endswith("1")}
+        found = {(k.game, k.window, k.label) for k in kept_rows.windows(c) if k.game.endswith("1")}
     engine.dispose()
     run_cache.clear()
     assert found == {
@@ -117,7 +117,7 @@ def test_colliding_event_slugs_get_unique_keys_per_team(tmp_path: Path) -> None:
     engine = build_db.write(tmp_path / "build.duckdb", rows)
     try:
         with engine.connect() as conn:
-            found = keep.windows(conn)
+            found = kept_rows.windows(conn)
     finally:
         engine.dispose()
         run_cache.clear()
@@ -170,7 +170,7 @@ def _meta_windows(
     }
     engine = build_db.write(tmp_path / "build.duckdb", rows)
     with engine.connect() as c:
-        found = [k.window for k in keep.windows(c) if k.kind == "meta"]
+        found = [k.window for k in kept_rows.windows(c) if k.kind == "meta"]
     engine.dispose()
     run_cache.clear()
     return {w: found.count(w) for w in found}

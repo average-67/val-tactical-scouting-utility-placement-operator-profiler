@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from val_scout.core.floor import MIN_GAMES
 from val_scout.core.windows import ALL, patch_version, split_opponent
 from val_scout.dao.build_reads import kept as kept_reads
-from val_scout.export import keep
+from val_scout.export import kept_rows
 from val_scout.export.privacy.relations import map_relations
 from val_scout.export.privacy.settle import settle_opponent_maps
 from val_scout.schemas.enums import Feature
@@ -30,7 +30,7 @@ def _shown(counts: Counter[str]) -> list[tuple[str, int]]:
     )
 
 
-def _windows(found: Iterable[keep.Kept], dropped: Mapping[str, str]) -> dict[str, object]:
+def _windows(found: Iterable[kept_rows.Kept], dropped: Mapping[str, str]) -> dict[str, object]:
     kept = list(found)
     counts = Counter(k.window for k in kept)
     kinds = {k.window: k.kind for k in kept}
@@ -57,7 +57,7 @@ def _windows(found: Iterable[keep.Kept], dropped: Mapping[str, str]) -> dict[str
 
 
 # the team's maps on each patch (2+), by version
-def _patches(found: Iterable[keep.Kept], patch_of: dict[str, str]) -> list[dict[str, object]]:
+def _patches(found: Iterable[kept_rows.Kept], patch_of: dict[str, str]) -> list[dict[str, object]]:
     kept = list(found)
     games_by_patch: dict[str, set[str]] = defaultdict(set)
     for k in kept:
@@ -77,14 +77,14 @@ def _patches(found: Iterable[keep.Kept], patch_of: dict[str, str]) -> list[dict[
 
 # `groups` lists (window, maps) per team with kept games.
 def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) -> list[dict]:
-    by_team: dict[str, list[keep.Kept]] = defaultdict(list)
-    for k in keep.windows(conn):
+    by_team: dict[str, list[kept_rows.Kept]] = defaultdict(list)
+    for k in kept_rows.windows(conn):
         by_team[k.team].append(k)
     # (team, map) -> kind -> value -> its games
     played: dict[tuple[str, str], dict[str, dict[str, set[str]]]] = defaultdict(
         lambda: {kind: defaultdict(set) for kind in KINDS}
     )
-    for r in keep.team_rosters(conn):
+    for r in kept_rows.team_rosters(conn):
         if r.agent is not None:
             played[r.team, r.map]["agent"][r.agent].add(r.game)
         played[r.team, r.map]["player"][r.player].add(r.game)
@@ -149,7 +149,7 @@ def opponent_rows(conn: Connection, found: Iterable[dict]) -> list[dict]:
         if r.get("opponent") and r["payload"] not in ([], {}, None)
     }
     games: dict[tuple[str, str, str], dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
-    for k in keep.opponent_windows(conn):
+    for k in kept_rows.opponent_windows(conn):
         base, opponent = split_opponent(k.window)
         games[k.team, base, opponent][k.map].add(k.game)
     by_window: dict[tuple[str, str], list[dict]] = defaultdict(list)
@@ -164,7 +164,7 @@ def opponent_rows(conn: Connection, found: Iterable[dict]) -> list[dict]:
         total = sum(len(g) for g in maps.values())
         by_window[team, window].append({"team": opponent, "maps": total, "by_map": on})
     base: Counter[tuple[str, str, str]] = Counter()  # kept maps per team, window and map ("" all)
-    for k in keep.windows(conn):
+    for k in kept_rows.windows(conn):
         base[k.team, k.window, k.map] += 1
         base[k.team, k.window, ""] += 1
     for (team, window), entries in by_window.items():

@@ -174,7 +174,7 @@ Keys `last-5`, `last-10`, `last-20` (`core/last.py`, kind `last`): the team's mo
 
 ## 15. Who holds the Operator, by agent (2026-12-11)
 
-`OperatorOut.by_agent` (per weapon, per map slice, and per opponent slice): for each agent whose player held the weapon on 2+ kept maps of the window, `held` = x rounds held by that agent over n rounds the team held one (`services/operator/operator.py` `holder_agents`). Agents held on one map are left out, not hidden. The rounds left by the listed agents (total minus the shown parts, counted by x) must be 0 or 2+: `inside()` has the relation `by_agent`, and the writer hides the part with the smallest sample, of those the smallest x (the tie rule in `_settle` now takes the smaller x when samples tie). Across windows and map slices the agent entries are cells like any other (`agent` is an identity field).
+`OperatorOut.by_agent` (per weapon, per map slice, and per opponent slice): for each agent whose player held the weapon on 2+ kept maps of the window, `held` = x rounds held by that agent over n rounds the team held one (`services/operator/holds.py` `holder_agents`). Agents held on one map are left out, not hidden. The rounds left by the listed agents (total minus the shown parts, counted by x) must be 0 or 2+: `inside()` has the relation `by_agent`, and the writer hides the part with the smallest sample, of those the smallest x (the tie rule in `_settle` now takes the smaller x when samples tie). Across windows and map slices the agent entries are cells like any other (`agent` is an identity field).
 
 ## 16. Counter suggestions from strong habits (2026-12-11)
 

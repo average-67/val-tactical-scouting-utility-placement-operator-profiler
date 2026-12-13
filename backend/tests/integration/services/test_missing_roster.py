@@ -4,7 +4,7 @@ import pytest
 
 from support import build_db
 from val_scout.services import players
-from val_scout.services.operator import operator
+from val_scout.services.operator import holds as operator
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

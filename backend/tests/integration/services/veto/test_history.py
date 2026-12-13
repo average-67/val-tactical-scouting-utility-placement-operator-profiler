@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from support.build_db import OSCAR, TANGO
-from val_scout.services.veto import veto
+from val_scout.services.veto import history as veto
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection

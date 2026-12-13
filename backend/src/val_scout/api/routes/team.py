@@ -21,7 +21,7 @@ from val_scout.schemas.players import PlayersOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
 from val_scout.services import maps as maps_service
-from val_scout.services.operator import operator as operator_service
+from val_scout.services.operator import holds as operator_service
 
 MAP_NOT_FOUND = problem(
     404,

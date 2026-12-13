@@ -17,8 +17,8 @@ from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho, VetoWindow
 from val_scout.schemas.reference import VetoHoldoutNote, VetoVerdictNote, VetoWindowNote
 from val_scout.services import rows
+from val_scout.services.veto import history as veto
 from val_scout.services.veto import plan as veto_plan
-from val_scout.services.veto import veto
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
     from val_scout.schemas.veto import VetoOut, VetoStep
-    from val_scout.services.veto.veto import Steps
+    from val_scout.services.veto.history import Steps
 
 type Slot = tuple[VetoWho, VetoAction]
 SLOTS: tuple[Slot, ...] = (

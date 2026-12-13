@@ -4,12 +4,20 @@ from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from val_scout.core.floor import MIN_CELL, one_game, snap
-from val_scout.export import keep
+from val_scout.export import kept_rows
 from val_scout.services import maps
-from val_scout.services.common import league, tag
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
+
+
+def tag(name: str) -> str:
+    words = [w for w in name.replace("(", " ").split() if w[0].isalnum()]
+    return ("".join(w[0] for w in words[:3]) if len(words) > 1 else name[:3]).upper()
+
+
+def league(event: str) -> str:
+    return event.split(" - ", maxsplit=1)[0]
 
 
 def _latest_first[T: tuple](found: list[T], at: int, key: int) -> list[T]:
@@ -22,10 +30,10 @@ def _latest_first[T: tuple](found: list[T], at: int, key: int) -> list[T]:
 # Use the team's latest game name and latest series league.
 def teams(conn: Connection) -> list[tuple]:
     played = defaultdict(list)
-    for g in _latest_first(keep.team_games(conn), at=4, key=1):
+    for g in _latest_first(kept_rows.team_games(conn), at=4, key=1):
         played[g.team].append(g)
     series = defaultdict(list)
-    for team, *rest in _latest_first(keep.team_series(conn), at=1, key=2):
+    for team, *rest in _latest_first(kept_rows.team_series(conn), at=1, key=2):
         series[team].append(rest)
     out = []
     for team, found in sorted(played.items()):
@@ -42,7 +50,7 @@ def teams(conn: Connection) -> list[tuple]:
 
 def outlines(conn: Connection) -> tuple[list[tuple], list[tuple]]:
     played: dict[str, set[str]] = defaultdict(set)
-    for k in keep.windows(conn):
+    for k in kept_rows.windows(conn):
         played[k.map].add(k.game)
     cells, labels = [], []
     for name in sorted(played):

@@ -23,7 +23,7 @@ from val_scout.export.leak.scan import scan
 from val_scout.export.privacy.relations import across_slices, one_game_left
 from val_scout.schemas.enums import OPERATOR_FEATURES
 from val_scout.services import players, rows
-from val_scout.services.operator import operator
+from val_scout.services.operator import holds as operator
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -15,7 +15,7 @@ from val_scout.export.privacy.settle import publish, settle_cells
 if TYPE_CHECKING:
     from pydantic import BaseModel
 
-    from val_scout.export.keep import Kept
+    from val_scout.export.kept_rows import Kept
     from val_scout.export.privacy.kept import KeptUnits
 
 type Row = dict[str, object]

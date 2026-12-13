@@ -7,7 +7,7 @@ from support import build_db
 from support.build_db import OSCAR, TANGO
 from val_scout.core.evidence import Rate
 from val_scout.schemas.enums import BuyKind, Unit, Weapon
-from val_scout.services.operator import operator
+from val_scout.services.operator import holds as operator
 
 if TYPE_CHECKING:
     from pathlib import Path

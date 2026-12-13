@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from val_scout.dao.answers import AnswerDao, AnswerSnapshot
-from val_scout.export import keep
+from val_scout.export import kept_rows
 from val_scout.export.leak.payload import Finding
 from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.settle import publish, publish_habits, settle_cells
@@ -17,9 +17,9 @@ from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.veto import VetoOut
 from val_scout.services import habits, matchup, overview, rows, sheet
-from val_scout.services.operator import operator
-from val_scout.services.spots import spots
-from val_scout.services.veto import veto
+from val_scout.services.operator import holds as operator
+from val_scout.services.spots import build as spots
+from val_scout.services.veto import history as veto
 
 if TYPE_CHECKING:
     from pydantic import BaseModel
@@ -58,7 +58,7 @@ type Settled = dict[tuple[str, str, str, str], dict]  # (team, window, feature, 
 def settled(conn: Connection, ids: dict[str, str]) -> Settled:
     kept = KeptUnits.of(conn)
     played: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
-    for k in keep.windows(conn):
+    for k in kept_rows.windows(conn):
         played[k.team][k.window].add(k.map)
     out: Settled = {}
     for team, by_window in played.items():

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from support import build_db
 from val_scout.dao import run_cache
-from val_scout.export import answers, keep
+from val_scout.export import answer_rows, kept_rows
 from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.relations import nested
 from val_scout.services import rows
@@ -42,7 +42,7 @@ def test_the_windows_hold_the_newest_maps_by_series_then_map(tmp_path: Path) -> 
     try:
         with engine.connect() as c:
             found = defaultdict(set)
-            for k in keep.windows(c):
+            for k in kept_rows.windows(c):
                 found[k.window, k.kind].add(k.game)
             kept = KeptUnits.of(c)
     finally:
@@ -60,12 +60,12 @@ def test_filters_list_the_last_windows(tmp_path: Path) -> None:
     try:
         with engine.connect() as c:
             groups = defaultdict(lambda: defaultdict(list))
-            for k in keep.windows(c):
+            for k in kept_rows.windows(c):
                 groups[k.team][k.window].append(k.map)
             groups = {
                 t: sorted((w, sorted(set(m))) for w, m in ws.items()) for t, ws in groups.items()
             }
-            found = answers.filters(c, groups)
+            found = answer_rows.filters(c, groups)
     finally:
         engine.dispose()
         run_cache.clear()
@@ -82,12 +82,12 @@ def test_a_cut_the_remainder_rule_blocks_is_listed_as_unavailable(tmp_path: Path
     try:
         with engine.connect() as c:
             groups = defaultdict(lambda: defaultdict(list))
-            for k in keep.windows(c):
+            for k in kept_rows.windows(c):
                 groups[k.team][k.window].append(k.map)
             groups = {
                 t: sorted((w, sorted(set(m))) for w, m in ws.items()) for t, ws in groups.items()
             }
-            found = answers.filters(c, groups)
+            found = answer_rows.filters(c, groups)
     finally:
         engine.dispose()
         run_cache.clear()
