@@ -12,8 +12,9 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from val_scout.core.rules import ECO_LOADOUT, HALF_LOADOUT
 from val_scout.dao import build_store
 from val_scout.dao.build_schema import metadata
-from val_scout.ingest.game import SeriesRows, read_series
+from val_scout.ingest.game import read_series
 from val_scout.ingest.report import IngestReport
+from val_scout.ingest.rows import SeriesRows
 
 if TYPE_CHECKING:
     from collections import Counter

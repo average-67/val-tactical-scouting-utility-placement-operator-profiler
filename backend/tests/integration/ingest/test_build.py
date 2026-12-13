@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
     import pytest
 
-    from val_scout.ingest.game import SeriesRows
+    from val_scout.ingest.rows import SeriesRows
 
 DERIVED = ("game_team", "team_round", "series_team", "comps", "casts")
 
