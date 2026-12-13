@@ -25,7 +25,7 @@ export function TeamList({ teams, onPick }: { teams: TeamOption[]; onPick: (slug
   return (
     <>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <label className="flex min-w-0 flex-1 basis-72 items-center gap-2 rounded-md border border-input bg-card px-3 py-2.5 sm:max-w-[480px]">
+        <label className="flex min-w-0 flex-1 basis-72 items-center gap-2 rounded-md border border-input bg-card px-3 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring sm:max-w-[480px]">
           <Search aria-hidden className="size-4 shrink-0 text-faint" />
           <input ref={input} type="search" value={query} onChange={(e) => (setQuery(e.target.value), setShown(STEP))} placeholder="Search teams or tags" aria-label="Search teams" className="w-full min-w-0 bg-transparent outline-none" />
         </label>
