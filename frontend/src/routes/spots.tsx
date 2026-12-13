@@ -14,6 +14,7 @@ import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { Kpi } from '@/components/scout/viz'
 import { abilityTitle } from '@/lib/layer'
 import { csv, mapTitle, title } from '@/lib/format'
+import { useNoMap } from '@/lib/use-no-map'
 import { solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
@@ -32,6 +33,7 @@ function Spots() {
   const { window, map } = usePageMap()
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map && !!window } as never })
   const side = sideParam ?? 'both'
+  const noMap = useNoMap('Spots', team, window, undefined, map)
   const [theirs, setTheirs] = useState(false)
   const [hover, setHover] = useState<string>()
   // a pin belongs to the filters it was made under: any filter change drops it, so the list never stays empty on a stale pin
@@ -100,6 +102,7 @@ function Spots() {
         abilities={(d?.abilities ?? []).map((a) => ({ value: a.ability, label: abilityTitle(a.ability), note: `${a.rounds.x}/${a.rounds.n} rounds` })).sort((a, b) => a.label.localeCompare(b.label))}
       />
       <Status pending={false} res={q.data} />
+      {noMap && <EmptyState {...noMap} />}
       {d && map && d.spots.length === 0 && (
         <EmptyState
           what={`No repeated spot on ${mapTitle(map)}`}

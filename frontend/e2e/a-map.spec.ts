@@ -129,3 +129,23 @@ test('Utility: no ability for the filters hides the verdict and KPIs', async ({ 
   await expect(page.getByText('No ability for these filters')).toBeVisible()
   await expect(page.locator('[data-attn="verdict"]')).toHaveCount(0)
 })
+
+const NO_MAP = [
+  ['a failed overview', 500, {}, 'The team overview returned no map. Choose a map in the filters, or reload.'],
+  ['no games in the window', 404, { code: 'no_games_in_window', params: {} }, 'No games for this filter. Try a wider window.'],
+  ['too few games', 404, { code: 'below_privacy_floor', params: {} }, 'Too few games to show. Try a wider window.'],
+  ['no maps in the window', 200, { maps: [] }, 'Maps: none in this window. Try a wider window.'],
+] as const
+
+for (const [route, name] of [['/spots', 'Spots'], ['/maps/utility', 'Utility']] as const) {
+  test(`${name} says why there is no map to show`, async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS[0])
+    for (const [, status, body, why] of NO_MAP) {
+      await page.route('**/api/teams/*/overview*', (r) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }))
+      await open(page, `${route}?${q}`)
+      const note = page.getByRole('status').filter({ hasText: `${name} needs a map` })
+      await expect(note).toBeVisible()
+      await expect(note).toContainText(why)
+    }
+  })
+}

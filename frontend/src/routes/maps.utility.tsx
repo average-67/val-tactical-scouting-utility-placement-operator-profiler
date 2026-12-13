@@ -15,6 +15,7 @@ import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { Kpi } from '@/components/scout/viz'
 import { csv, mapTitle, norm, title } from '@/lib/format'
 import { abilityTitle, cells, drawnLine } from '@/lib/layer'
+import { useNoMap } from '@/lib/use-no-map'
 import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
@@ -49,6 +50,7 @@ function Utility() {
   const sp = useSpots(team, { map: map ?? '', window, opponent }, enabled)
   const layer = ok(q.data)
   const rowsAll = ok(sp.data)?.abilities ?? []
+  const noMap = useNoMap('Utility', team, window, opponent, map)
   const [cls, setCls] = useState<string>('all')
   const [hover, setHover] = useState<string>()
   // a pinned cell belongs to the filters it was made under; a filter change drops it
@@ -137,6 +139,7 @@ function Utility() {
         abilities={rowsAll.map((r) => ({ value: r.ability, label: abilityTitle(r.ability), count: r.rounds.x })).sort((a, b) => a.label.localeCompare(b.label))}
       />
       <Status pending={false} res={q.data?.status === 200 ? sp.data : q.data} />
+      {noMap && <EmptyState {...noMap} />}
       {layer && map && base.length === 0 && (
         <EmptyState
           what={ability && !rowsAll.some((r) => r.ability === ability) ? `No ${abilityTitle(ability)} cell to draw` : 'No ability for these filters'}
