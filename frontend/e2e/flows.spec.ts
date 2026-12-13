@@ -23,6 +23,7 @@ test('the team list changes the team in the URL and opens the start page of that
   await open(page, `${APP.anyPage}?team=${APP.team}&opponent=${APP.opponent}`)
   await page.locator('aside a[href^="/teams"]').click()
   await expect(page).toHaveURL((u) => u.pathname === '/teams')
+  await page.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
   await page.getByRole('main').getByRole('listitem').getByRole('button').filter({ hasText: /Sentinels/ }).click()
   await expect(page).toHaveURL((u) => u.pathname === '/' && u.searchParams.get('team') !== APP.team)
 })

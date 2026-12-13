@@ -40,6 +40,7 @@ test('a new team shows loading, never the last team\'s numbers under the new nam
   )
   await page.getByRole('button', { name: 'Change team' }).click()
   await expect(page).toHaveURL((u) => u.pathname === '/teams')
+  await page.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
   await page.getByRole('main').getByRole('listitem').getByRole('button', { name: /Sentinels/ }).click()
   await expect(page).not.toHaveURL(new RegExp(`team=${APP.team}(&|$)`))
   await expect(page.getByLabel('Loading').first()).toBeVisible()

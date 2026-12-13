@@ -78,6 +78,7 @@ test('Head to head without your team lists the teams inline, and a pick sets you
   await open(page, `/matchup?${q}`)
   const empty = page.getByRole('region', { name: 'Pick your team' })
   await expect(empty.getByRole('searchbox', { name: 'Search teams' })).toBeVisible()
+  await empty.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
   await empty.getByRole('button', { name: /Sentinels/ }).click()
   await expect(page).toHaveURL(/opponent=sentinels/)
 })
@@ -95,6 +96,7 @@ test('your team is remembered on this device and fills in Match report and Head 
 test('a pick in the prompt is remembered for the next page', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `${APP.report.path}?${q}`)
+  await page.getByRole('region', { name: 'Pick your team' }).getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
   await page.getByRole('region', { name: 'Pick your team' }).getByRole('button', { name: /Sentinels/ }).click()
   await expect(page).toHaveURL(/opponent=/)
   const picked = new URL(page.url()).searchParams.get('opponent')
