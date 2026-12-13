@@ -25,8 +25,9 @@ const read = <T>(key: string, fallback: T): T => {
 const write = (key: string, value: unknown) => {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    return true
   } catch {
-    // storage full or blocked: the edits stay in memory for this visit
+    return false
   }
 }
 
@@ -83,13 +84,19 @@ export function cleanDraft(v: unknown): Draft {
 
 export const loadDraft = (key: string): Draft => cleanDraft(read<unknown>(key, {}))
 export const saveDraft = (key: string, draft: Draft) => write(key, draft)
+
+/** A template carries the shape of a report, not another team's numbers: the x/n badges copied from a data tile stay out. */
+export const withoutBadges = (layout: Layout): Layout => ({
+  ...layout,
+  own: Object.fromEntries(Object.entries(layout.own).map(([id, b]) => [id, b.rows ? { ...b, rows: b.rows.map((r) => ({ id: r.id, label: r.label, kind: r.kind, max: r.max, items: r.items })) } : b])),
+})
 export const loadTemplates = (game: string): Template[] => {
   const list = read<unknown>(`report-templates:${game}`, [])
   if (!Array.isArray(list)) return []
   return list.flatMap((t) => {
     if (!isObj(t) || typeof t.name !== 'string' || !isObj(t.layout)) return []
     const { text: _, ...layout } = cleanDraft(t.layout)
-    return [{ name: t.name, layout }]
+    return [{ name: t.name, layout: withoutBadges(layout) }]
   })
 }
 export const saveTemplates = (game: string, list: Template[]) => write(`report-templates:${game}`, list)

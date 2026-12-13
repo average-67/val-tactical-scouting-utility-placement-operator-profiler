@@ -121,6 +121,7 @@
 
   .ed-btn, .ed-icon { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 24px; border: 1px solid var(--input); border-radius: 6px; background: transparent; color: var(--foreground); font-size: 12px; line-height: 16px; cursor: pointer; }
   .ed-btn { align-self: flex-start; padding: 3px 8px; }
+  @media (max-width: 700px) { .ed-undo { min-height: 44px; padding: 3px 16px; } }
   .ed-icon { flex: none; width: 24px; padding: 0; border-color: transparent; color: var(--muted-foreground); }
   .ed-btn:hover, .ed-icon:hover:not(:disabled) { background: var(--secondary); color: var(--foreground); }
   .ed-icon:disabled { opacity: .35; cursor: default; }

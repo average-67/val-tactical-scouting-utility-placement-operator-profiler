@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { type BoardRow, addToken, cleanDraft, draftKey, loadDraft, loadTemplates, dropSection, insertAfter, moveAcross, moveBy, moveOnto, moveToken, ordered, placePin, reconcile, removeToken, reorderIn } from './report-store'
+import { type BoardRow, addToken, cleanDraft, draftKey, loadDraft, loadTemplates, saveDraft, withoutBadges, emptyDraft, dropSection, insertAfter, moveAcross, moveBy, moveOnto, moveToken, ordered, placePin, reconcile, removeToken, reorderIn } from './report-store'
 
 test('reconcile keeps stored order, drops gone sections, appends new ones, keeps own blocks', () => {
   expect(reconcile(['b', 'x', 'own1', 'a'], ['a', 'b', 'c'], { own1: {} })).toEqual(['b', 'own1', 'a', 'c'])
@@ -127,4 +127,27 @@ test('a draft saved under the current key format loads, and the key is built the
   expect(draftKey('val', 'cloud9', 'sentinels')).toBe('report-draft:val:cloud9:sentinels:default')
   expect(loadDraft(draftKey('val', 'cloud9', 'sentinels', 'all'))).toEqual(saved)
   expect(loadDraft(draftKey('val', 'cloud9', 'sentinels')).text).toEqual({ a: 'default window' })
+})
+
+test('a template drops the x/n badges of board rows, a full storage reports that the draft was not saved', () => {
+  const layout = { cover: [], later: [], hidden: [], off: {}, own: { b: { kind: 'board' as const, title: 'Plan', text: '', items: [], map: '', rows: [{ id: 'r', label: 'R', kind: 'entity' as const, max: 3, items: ['Jett'], badges: { Jett: '4/9 rounds' } }] } } }
+  expect(withoutBadges(layout).own.b.rows![0]).toEqual({ id: 'r', label: 'R', kind: 'entity', max: 3, items: ['Jett'] })
+  expect(saveDraft('k', emptyDraft())).toBe(true)
+  const set = Storage.prototype.setItem
+  Storage.prototype.setItem = () => {
+    throw new DOMException('full', 'QuotaExceededError')
+  }
+  try {
+    expect(saveDraft('k', emptyDraft())).toBe(false)
+  } finally {
+    Storage.prototype.setItem = set
+  }
+})
+
+test('loadTemplates returns a stored template without the x/n badges of the report it came from', () => {
+  const row = { id: 'r', label: 'R', kind: 'entity', max: 3, items: ['Jett'], badges: { Jett: '4/9 rounds' } }
+  const layout = { cover: [], later: [], hidden: [], off: {}, own: { b: { kind: 'board', title: 'Plan', text: '', items: [], map: '', rows: [row] } } }
+  localStorage.setItem('report-templates:val', JSON.stringify([{ name: 't', layout }]))
+  const own = loadTemplates('val')[0].layout.own
+  expect(own.b.rows![0]).toEqual({ id: 'r', label: 'R', kind: 'entity', max: 3, items: ['Jett'] })
 })
