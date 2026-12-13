@@ -1,11 +1,14 @@
 # The tables hold licensed data and live in `.cache/` (git-ignored); never commit or upload them.
 
 import csv
+import hashlib
 import os
+import pickle
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from val_scout.core.rules import ECO_LOADOUT, HALF_LOADOUT
 from val_scout.dao import build_store
@@ -16,7 +19,6 @@ from val_scout.ingest.report import IngestReport
 if TYPE_CHECKING:
     from collections import Counter
     from collections.abc import Callable, Iterable, Iterator
-    from pathlib import Path
 
 type Row = dict[str, Any]
 type Tables = dict[str, list[Row]]
@@ -222,16 +224,56 @@ def catalog(data: Path) -> Tables:
     return {"games": games, "rosters": rosters, "players": read_csv(data / "meta" / "players.csv")}
 
 
-def _one(job: tuple[str, Path, Path | None, set[str]]) -> tuple[Tables, Counter]:
-    part = read_series(*job)
-    return {t: getattr(part, t) for t in TABLES}, part.stats
+# the modules that turn one feed into rows: a change to any of them reads every feed again
+READERS = ("game.py", "stream.py", "metrics.py")
+
+
+def reader_digest() -> str:
+    here = Path(__file__).parent
+    return hashlib.sha256(b"".join((here / name).read_bytes() for name in READERS)).hexdigest()
+
+
+class SeriesJob(NamedTuple):
+    series_id: str
+    feed: Path
+    supplement: Path | None
+    valid: frozenset[str]  # the series' games counted (`session_valid`)
+    cache: Path  # where its rows are kept between runs
+    code: str  # `reader_digest()`
+
+    # what the rows depend on: the reading code, both files as last written, the games counted
+    def key(self) -> tuple:
+        files = [
+            (p.stat().st_size, p.stat().st_mtime_ns)
+            for p in (self.feed, self.supplement)
+            if p and p.exists()
+        ]
+        return (self.code, files, sorted(self.valid))
+
+
+# A series' rows depend only on its job's key, so a rerun reads them back from the cache; the
+# cache is ours, written beside the build database in `.cache/`.
+def series_rows(job: SeriesJob) -> tuple[Tables, Counter]:
+    path, key = job.cache / f"{job.series_id}.pickle", job.key()
+    if path.exists():
+        with path.open("rb") as f:
+            kept_key, found = pickle.load(f)  # noqa: S301 (our own cache file, never downloaded)
+        if kept_key == key:
+            return found
+    part = read_series(job.series_id, job.feed, job.supplement, set(job.valid))
+    found = ({t: getattr(part, t) for t in TABLES}, part.stats)
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("wb") as f:
+        pickle.dump((key, found), f, protocol=pickle.HIGHEST_PROTOCOL)
+    tmp.replace(path)
+    return found
 
 
 # The biggest feeds start first so none is left running alone at the end; results come back in
 # the catalog's order, so the tables are the same as with any schedule.
-def _in_order(pool: ProcessPoolExecutor, jobs: list[tuple]) -> list[tuple[Tables, Counter]]:
-    by_size = sorted(range(len(jobs)), key=lambda i: -jobs[i][1].stat().st_size)
-    done = pool.map(_one, [jobs[i] for i in by_size])
+def _in_order(pool: ProcessPoolExecutor, jobs: list[SeriesJob]) -> list[tuple[Tables, Counter]]:
+    by_size = sorted(range(len(jobs)), key=lambda i: -jobs[i].feed.stat().st_size)
+    done = pool.map(series_rows, [jobs[i] for i in by_size])
     found = dict(zip(by_size, done, strict=True))
     return [found[i] for i in range(len(jobs))]
 
@@ -258,10 +300,17 @@ def ingest(data: Path, db: Path, workers: int | None = None) -> IngestReport:
     report = IngestReport()
     report.add_catalog(read_csv(data / "meta" / "games.csv"), games)
     valid = {g["game_id"] for g in games}
+    counted: dict[str, set[str]] = defaultdict(set)
+    for row in games:
+        counted[row["series_id"]] |= {row["game_id"]} & valid
+    cache, code = db.with_name("series"), reader_digest()
+    cache.mkdir(parents=True, exist_ok=True)
     jobs = {}
     for row in games:
         supplement = data / row["ability_supplement"] if row["ability_supplement"] else None
-        jobs.setdefault(row["series_id"], (row["series_id"], data / row["file"], supplement, valid))
+        sid = row["series_id"]
+        job = SeriesJob(sid, data / row["file"], supplement, frozenset(counted[sid]), cache, code)
+        jobs.setdefault(sid, job)
     parts: Tables = {t: [] for t in TABLES}
     with ProcessPoolExecutor(workers or max(1, (os.cpu_count() or 2) - 2)) as pool:
         for part, stats in _in_order(pool, list(jobs.values())):
