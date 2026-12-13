@@ -209,7 +209,7 @@ function NoCards({ empty }: { empty: boolean }) {
     empty
       ? {
           title: "What we're sure of",
-          reason: 'No comp or Operator habit of theirs repeats often enough in this window to stand behind.',
+          reason: 'None of their habits repeat often enough in this window to show.',
           fix: window && window !== 'all' ? { label: 'Try all maps', run: () => navigate({ search: (s) => ({ ...s, window: undefined }) }) } : undefined,
         }
       : undefined,

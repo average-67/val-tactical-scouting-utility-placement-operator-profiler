@@ -119,7 +119,7 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: { team: str
         : refusal(q.data)
           ? `Their utility spots on ${on}: ${refusal(q.data)}.`
           : rows.length > 0 && solids.length === 0
-            ? `${rows.length} spots on ${on}, none with 8 or more rounds: too few to show.`
+            ? `${rows.length} ${rows.length === 1 ? 'spot' : 'spots'} on ${on}, none with 8 or more rounds: too few to show.`
             : `No spot repeats on ${on} in this window.`
   useGap('utility-answer', empty ? { title: 'Where their utility goes', reason } : undefined)
   if (empty) return null
@@ -161,7 +161,7 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: { team: st
   const total = all.reduce((n, c) => n + c.count, 0)
   const points: MapPoint[] = all.map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, of: total, side: c.side, label: 'Operator holder' }))
   const [w0, w1] = [t?.windows.find((w) => w.start_s === 0), t?.windows.find((w) => w.start_s === 20)]
-  const pct = (r?: { x: number; n: number }) => (r && r.n ? `${Math.round((100 * r.x) / r.n)}%` : '–')
+  const pct = (r: { x: number; n: number }) => `${Math.round((100 * r.x) / r.n)}%`
   const waiting = map ? q.isPending : noMap.waiting
   const empty = !waiting && (!t || !map || !w0 || !w1)
   const reason = waiting
@@ -173,7 +173,7 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: { team: st
         : refusal(q.data)
           ? `Their Operator positions on ${mapTitle(map)}: ${refusal(q.data)}.`
           : `No Operator positions on ${mapTitle(map)} in this window.`
-  const thin = !!w0 && !!w1 && (w0.rate.thin || w1.rate.thin)
+  const thin = !!w0 && !!w1 && [w0.rate, w1.rate].some((r) => r.thin || r.hidden || r.n === 0)
   useGap('operator-answer', empty ? { title: 'How the Operator player holds', reason } : undefined)
   if (empty) return null
   return (
@@ -188,7 +188,7 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: { team: st
               : `${who}'s Operator holders hold forward in ${pct(w0.rate)} of their defence rounds between 0 and 20 s, and in ${pct(w1.rate)} between 20 and 40 s, on ${mapTitle(map)}.`}
           </p>
           <p className="mt-1 text-muted-foreground">
-            0–20 s <RateText rate={w0.rate} />; 20–40 s <RateText rate={w1.rate} />.
+            0 to 20 s <RateText rate={w0.rate} />; 20 to 40 s <RateText rate={w1.rate} />.
           </p>
           <div className="mt-4 space-y-4">
             <MapView className="max-w-[340px]" map={map} points={points} unit="positions" grid={t.layer.grid} bare defaultMode="heat" hover={hover} onHover={setHover} />
@@ -197,7 +197,7 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: { team: st
               items={t.windows.map((w) => ({
                 key: String(w.start_s),
                 label: w.rate.thin ? 'few rounds' : STANCE[w.stance],
-                icon: <span className="w-[4.5rem] shrink-0 text-muted-foreground">{w.start_s}–{w.end_s} s</span>,
+                icon: <span className="w-[4.5rem] shrink-0 text-muted-foreground">{w.start_s} to {w.end_s} s</span>,
                 rate: w.rate,
                 ref: 50,
               }))}

@@ -205,3 +205,43 @@ test('a 404 with a null body from the spots request does not break the page', as
   await gaps.locator('summary').click()
   await expect(gaps.locator('li').filter({ hasText: 'Where their utility goes' })).toBeVisible()
 })
+
+test('Start writes 0 to 20 s with no dashes and one spot in the singular', async ({ page }) => {
+  await patch(page, /\/api\/teams\/[^/]+\/spots/, (body) => {
+    body.spots = body.spots.slice(0, 1)
+    body.spots[0].rounds = { ...body.spots[0].rounds, x: 1, n: 3, thin: true }
+  })
+  await open(page, `/?team=${team}`)
+  const operator = page.locator('[data-attn=operator-answer]')
+  await expect(operator).toContainText(/0 to 20 s \d+% \d+\/\d+ rounds; 20 to 40 s \d+% \d+\/\d+ rounds/)
+  await expect(operator).toContainText(/\d+ to \d+ s/)
+  await expect(operator).not.toContainText(/[–—]/)
+  const gaps = page.locator('main [data-attn=not-enough]')
+  await gaps.locator('summary').click()
+  await expect(gaps.locator('li').filter({ hasText: 'Where their utility goes' })).toContainText(/1 spot on [A-Z][a-z]+, none with 8/)
+})
+
+test('the Counters tile and the none of their habits line read as whole sentences', async ({ page }) => {
+  await patch(page, /\/api\/teams\/[^/]+\/counters/, (body) => {
+    body.suggestions = [{ ...body.suggestions[0], rule: 'operator_hold', map: null, side: null, subject: null }]
+  })
+  await patch(page, /\/api\/reference/, (body) => {
+    body.habit_notes = []
+    body.evaluation = []
+  })
+  await open(page, `/?team=${team}`)
+  await expect(page.locator('main a.lift').filter({ hasText: /^Counters/ })).toContainText('Expect an Operator.')
+  const gaps = page.locator('main [data-attn=not-enough]')
+  await gaps.locator('summary').click()
+  await expect(gaps).toContainText('None of their habits repeat often enough in this window to show.')
+})
+
+test('an Operator window with no defence rounds is worded as too few rounds, not as none or 0%', async ({ page }) => {
+  await patch(page, /\/api\/teams\/[^/]+\/operator\/timing/, (body) => {
+    body.windows[0].rate = { ...body.windows[0].rate, x: 0, n: 0, hidden: true, thin: false }
+  })
+  await open(page, `/?team=${team}`)
+  const first = page.locator('[data-attn=operator-answer] p').first()
+  await expect(first).toContainText(/too few defence rounds/)
+  await expect(first).not.toContainText(/none|0%/)
+})
