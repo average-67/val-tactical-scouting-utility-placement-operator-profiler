@@ -2,34 +2,20 @@ from collections import defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from sqlalchemy import and_, func, select
-
 from val_scout.core.evidence import Rate
 from val_scout.core.rules import FORWARD, ROUND_SECONDS
-from val_scout.dao.build_schema import sniper_positions, team_round
+from val_scout.dao.build_reads import casts as cast_reads
+from val_scout.dao.build_reads.casts import SIDES
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import Stance, Unit, Weapon
 from val_scout.schemas.operator_timing import OperatorTimingOut, TimingWindow
 from val_scout.services import maps, rows
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection, Select
+    from sqlalchemy import Connection
 
 WINDOWS = ((0, 20), (20, 40), (40, 60), (60, ROUND_SECONDS))
 type Key = tuple[str, str, str]  # (team, window, map)
-
-
-def _positions(conn: Connection, weapon: Weapon, *cols: object) -> Select:
-    k, sp, tr = rows.kept(conn), sniper_positions.c, team_round.c
-    return (
-        select(k.c.team_id, k.c.window, k.c.map, *cols)
-        .join_from(sniper_positions, k, and_(sp.game_id == k.c.game_id, sp.team_id == k.c.team_id))
-        .join(
-            team_round,
-            and_(tr.game_id == sp.game_id, tr.round == sp.round, tr.team_id == sp.team_id),
-        )
-        .where(sp.weapon == weapon, sp.t <= ROUND_SECONDS)
-    )
 
 
 @per_run
@@ -37,21 +23,10 @@ def _positions(conn: Connection, weapon: Weapon, *cols: object) -> Select:
 def holder_cells(
     conn: Connection, weapon: Weapon = Weapon.operator
 ) -> dict[Key, list[maps.CellCount]]:
-    sp, tr, f = sniper_positions.c, team_round.c, maps.frame_table()
-    k = rows.kept(conn)
-    at = maps.cell(sp.x, sp.y, f).label("cell")
-    n = func.count().label("n")
-    joined = _positions(conn, weapon, k.c.map).join(f, f.c.map == k.c.map)
-    maps.require_inside(conn, joined, sp.x, sp.y, f)
-    query = (
-        _positions(conn, weapon, at, tr.side, n)
-        .join(f, f.c.map == k.c.map)
-        .where(sp.x.is_not(None), tr.side.in_(maps.SIDES))
-        .group_by(k.c.team_id, k.c.window, k.c.map, at, tr.side)
-        .having(n >= maps.MIN_CELL)
-    )
     out = defaultdict(list)
-    for team, window, m, cell, side, count in conn.execute(query):
+    for team, window, m, cell, side, count in cast_reads.holder_cells(
+        conn, rows.kept(conn), weapon
+    ):
         out[team, window, m].append(maps.CellCount(cell, side, count))
     return out
 
@@ -59,7 +34,7 @@ def holder_cells(
 # Forward means past the nearest site toward attackers by FORWARD of the spawn-to-spawn distance.
 def _forward(m: str, conn: Connection, x: float, y: float) -> bool | None:
     spawns, sites = maps.landmarks(conn, m)
-    if not sites or set(maps.SIDES) - spawns.keys():
+    if not sites or set(SIDES) - spawns.keys():
         return None
     (ox, oy), (ex, ey) = spawns["defender"], spawns["attacker"]
     ax, ay = ex - ox, ey - oy
@@ -77,14 +52,12 @@ def _forward(m: str, conn: Connection, x: float, y: float) -> bool | None:
 def stances(
     conn: Connection, weapon: Weapon = Weapon.operator
 ) -> dict[Key, dict[int, tuple[int, int]]]:
-    sp, tr = sniper_positions.c, team_round.c
-    query = _positions(conn, weapon, sp.game_id, sp.round, sp.t, sp.x, sp.y).where(
-        tr.side == "defender", sp.t >= 0, sp.x.is_not(None)
-    )
     rounds: dict[tuple, bool] = {}
     unknown: set[str] = set()
     # read whole first: the landmarks query below would end a streamed result on this connection
-    for team, window, m, game, rnd, t, x, y in conn.execute(query).all():
+    for team, window, m, game, rnd, t, x, y in cast_reads.defender_positions(
+        conn, rows.kept(conn), weapon
+    ):
         i = next(i for i, (_, end) in enumerate(WINDOWS) if t < end or end == ROUND_SECONDS)
         ahead = _forward(m, conn, x, y)
         if ahead is None:

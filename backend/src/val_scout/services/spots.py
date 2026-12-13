@@ -8,8 +8,6 @@ from collections import Counter, defaultdict
 from functools import lru_cache
 from typing import TYPE_CHECKING, NamedTuple
 
-from sqlalchemy import and_, func, select
-
 from val_scout.core import minimaps
 from val_scout.core.abilities import CLASSES, utility_class
 from val_scout.core.evidence import Rate
@@ -19,7 +17,7 @@ from val_scout.core.order import ranked
 from val_scout.core.points import Point
 from val_scout.core.rules import SETUP_T, habit
 from val_scout.core.windows import split_opponent
-from val_scout.dao.build_schema import casts, loadouts, team_round
+from val_scout.dao.build_reads import casts as cast_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import Side, SpotHabit, Unit
 from val_scout.schemas.maps import Frame
@@ -96,43 +94,16 @@ class Place(NamedTuple):
 @per_run
 @lru_cache(maxsize=1)
 def map_places(conn: Connection, map_name: str) -> dict[str, Place]:
-    k, c, lo, tr = rows.kept(conn), casts.c, loadouts.c, team_round.c
-    cols = (c.game_id, c.round, c.t, c.player_id, c.side, c.ability, c.x, c.y, c.agent, c.slot)
-    query = (
-        select(k.c.window, k.c.team_id, *cols, tr.game_id.is_not(None))
-        .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
-        .outerjoin(
-            team_round,
-            and_(
-                tr.game_id == c.game_id,
-                tr.round == c.round,
-                tr.team_id == c.team_id,
-            ),
-        )
-        .where(k.c.map == map_name)
-        .order_by(k.c.window, c.game_id, c.round, c.t, c.player_id, c.ability, c.x, c.y)
-    )
+    k = rows.kept(conn)
     handles = rows.handles(conn)
     found: dict[str, list[Cast]] = defaultdict(list)
-    for window, *r in conn.execute(query):
+    for window, *r in cast_reads.map_casts(conn, k, map_name):
         found[window].append(Cast(*r[:-2], handles.get(r[4]), utility_class(r[6], r[-2]), r[-1]))
-    query = (
-        select(k.c.window, lo.agent, lo.game_id, lo.round, lo.team_id, lo.side)
-        .distinct()
-        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
-        .where(k.c.map == map_name, lo.agent.is_not(None))
-    )
     base: dict[str, list[Base]] = defaultdict(list)
-    for window, *r in conn.execute(query):
+    for window, *r in cast_reads.map_agent_rounds(conn, k, map_name):
         base[window].append(Base(*r))
-    query = (
-        select(k.c.window, k.c.team_id, func.count())
-        .join_from(team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
-        .where(k.c.map == map_name)
-        .group_by(k.c.window, k.c.team_id)
-    )
     rounds: dict[str, dict[str, int]] = defaultdict(dict)
-    for window, team, n in conn.execute(query):
+    for window, team, n in cast_reads.map_team_rounds(conn, k, map_name):
         rounds[window][team] = n
     return {
         w: Place(found.get(w, []), base.get(w, []), rounds.get(w, {}))
