@@ -17,11 +17,6 @@ export function nearestPoint<T extends { u: number; v: number }>(pts: T[], u: nu
   return best
 }
 
-export function frameUV(e: { clientX: number; clientY: number }, el: HTMLElement) {
-  const r = el.getBoundingClientRect()
-  return { u: (e.clientX - r.left) / r.width, v: (e.clientY - r.top) / r.height }
-}
-
 function resolve(canvas: HTMLCanvasElement, css: string): [number, number, number] {
   canvas.style.color = css
   const c = document.createElement('canvas')
