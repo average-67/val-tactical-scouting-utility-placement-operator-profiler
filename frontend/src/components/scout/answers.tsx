@@ -13,6 +13,7 @@ import { Kpi } from '@/components/scout/viz'
 import { mapTitle, sideWord, title } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
+import { staleUnlessOk } from '@/lib/query'
 import { roleOf } from '@/lib/val-assets'
 import { ok } from '@/lib/api'
 import { useGap } from './start-blocks'
@@ -65,7 +66,7 @@ export function Answers({ window: shown }: { window?: string } = {}) {
 
 function UtilityAnswer({ team, window, map, why, side, who }: { team: string; window?: string; map?: string; why: string; side?: Spot['side']; who: string }) {
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
-  const outline = useOutline(map ?? '', { query: { enabled: !!map, staleTime: Infinity } as never })
+  const outline = useOutline(map ?? '', { query: { enabled: !!map, staleTime: staleUnlessOk(Infinity) } as never })
   const o = ok(outline.data)
   const d = ok(q.data)
   const [hover, setHover] = useState<string>()

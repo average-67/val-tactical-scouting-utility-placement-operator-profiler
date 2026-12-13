@@ -14,6 +14,7 @@ import { GapList, HeldStrip, type Sure, SureCards, useGap } from '@/components/s
 import { PageHead, scopeOf } from '@/components/scout/page-head'
 import { useChooseTeam, useTeamList } from '@/components/scout/use-teams'
 import { mapTitle, sideWord, title } from '@/lib/format'
+import { staleUnlessOk } from '@/lib/query'
 import { LABEL } from '@/lib/habits'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
@@ -45,13 +46,15 @@ function Crop({ map, u, v, size = 72, zoom = 3 }: { map: string; u: number; v: n
 const tested = (notes: HabitNote[] | undefined, key: HabitNote['key']) => notes?.find((n) => n.key === key && n.repeats)
 const heldLine = (n: HabitNote, what: string) => `${what} Tested on ${n.maps.toLocaleString('en')} maps of ${n.teams} teams.`
 
+const strongestSide = (o: OperatorOut | undefined) =>
+  o && (['defender', 'attacker'] as const).filter((s) => solid(o.hold[s])).sort((a, b) => percent(o.hold[b]) - percent(o.hold[a]))[0]
+
 function useOperatorCard(team: string, window: string, o: OperatorOut | undefined, note: HabitNote | undefined): Sure | undefined {
   const map = [...(o?.by_map ?? [])].filter((m) => solid(m.hold)).sort((a, b) => b.hold.x - a.hold.x)[0]?.map
   const t = ok(useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!map } as never }).data)
-  const outline = ok(useOutline(map ?? '', { query: { enabled: !!map, staleTime: Infinity } as never }).data)
-  if (!o || !note || !map || !t) return undefined
-  const side = (['defender', 'attacker'] as const).filter((s) => solid(o.hold[s])).sort((a, b) => percent(o.hold[b]) - percent(o.hold[a]))[0]
-  if (!side || percent(o.hold[side]) < 10) return undefined
+  const outline = ok(useOutline(map ?? '', { query: { enabled: !!map, staleTime: staleUnlessOk(Infinity) } as never }).data)
+  const side = strongestSide(o)
+  if (!o || !note || !map || !t || !side || percent(o.hold[side]) < 10) return undefined
   const top = cells(t.layer).filter((c) => c.side === side).sort((a, b) => b.count - a.count)[0]
   if (!top) return undefined
   const g = t.layer.grid
@@ -165,7 +168,7 @@ function OperatorTile() {
   const { team, window } = useStart()
   const q = useOperator(team, { window })
   const o = ok(q.data)
-  const side = o && (['defender', 'attacker'] as const).filter((s) => solid(o.hold[s])).sort((a, b) => percent(o.hold[b]) - percent(o.hold[a]))[0]
+  const side = strongestSide(o)
   return (
     <FeatureTile to="/operator" name="Operator" line="Who holds the Operator and the other big guns, where they stand and when." lead empty={!q.isPending && !side}>
       <Peek pending={q.isPending} data={o && side ? { o, side } : undefined}>
