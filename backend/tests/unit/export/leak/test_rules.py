@@ -1,8 +1,10 @@
 from typing import Any
 
+import pytest
+
 from support.relations import KINDS, MEMBERS
 from val_scout.core.floor import GRID
-from val_scout.export.leak.payload import Known, payload
+from val_scout.export.leak.payload import Known, payload, text_verdict
 from val_scout.export.leak.remainders import filter_sums, window_remainders
 from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.relations import window_tree
@@ -19,6 +21,29 @@ def test_number_like_strings_pass_only_as_season_years_or_known_handles() -> Non
     assert rules({"a": "1130"}) == ["grid_id"]
     assert rules({"a": "113"}) == []
     assert rules({"a": "79"}) == ["grid_id"]
+
+
+UUID_TEXT = "0f8fad5b-d9cb-469f-a165-70867728950e"
+
+
+@pytest.mark.parametrize(
+    ("text", "verdict"),
+    [
+        (UUID_TEXT, "grid_id"),
+        (UUID_TEXT.upper(), "grid_id"),
+        (f"in {UUID_TEXT} here", "grid_id"),
+        ("a-" * 18, None),
+        ("123\n", "grid_id"),
+        ("\u0663\u0664\u0665", "grid_id"),
+        ("2025-05-01", "date"),
+        ("2025-05-01T10:00", "date"),
+        ("202", "grid_id"),
+        ("12", None),
+        ("", None),
+    ],
+)
+def test_text_verdicts_keep_their_edges(text: str, verdict: str | None) -> None:
+    assert text_verdict(text, KNOWN) == verdict
 
 
 def test_a_hidden_rate_must_hold_no_counts() -> None:
