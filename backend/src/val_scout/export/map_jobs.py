@@ -7,7 +7,7 @@ from itertools import groupby
 from operator import itemgetter
 from typing import TYPE_CHECKING
 
-from val_scout.core.windows import OPP, split_opponent
+from val_scout.core.windows import is_opponent_window, split_opponent
 from val_scout.dao.build_pool import Jobs
 from val_scout.export import answers
 from val_scout.export.near import near_casts
@@ -66,7 +66,9 @@ def map_rows(
     result = MapRows()
     for window, here in groupby(found_here, key=itemgetter(0)):
         targets = {}
-        if OPP in window:  # an opponent's slice has the timing, the utility map and spots only
+        if is_opponent_window(
+            window
+        ):  # an opponent's slice has the timing, the utility map and spots only
             base, opponent = split_opponent(window)
             for _, team in here:
                 result.out += [

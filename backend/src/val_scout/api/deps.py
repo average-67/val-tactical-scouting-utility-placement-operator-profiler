@@ -165,7 +165,7 @@ def opponent_place_filters(scope: Annotated[Scope, Depends(opponent_map_filters)
     return place_filters(scope)
 
 
-def place_filters(scope: Annotated[Scope, Depends(map_filters)]) -> Scope:
+def place_filters(scope: Scope) -> Scope:
     if not scope.map:
         raise InvalidInput(ErrorCode.map_required)
     return scope
@@ -176,7 +176,6 @@ SheetFilters = Annotated[Scope | Matchup, Depends(sheet_filters)]
 VetoPairFilters = Annotated[VetoPair, Depends(veto_pair_filters)]
 WindowFilters = Annotated[Scope, Depends(window_filters)]
 MapFilters = Annotated[Scope, Depends(map_filters)]
-PlaceFilters = Annotated[Scope, Depends(place_filters)]
 OpponentMapFilters = Annotated[Scope, Depends(opponent_map_filters)]
 OpponentPlaceFilters = Annotated[Scope, Depends(opponent_place_filters)]
 

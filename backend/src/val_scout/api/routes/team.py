@@ -35,9 +35,6 @@ MAP_NOT_FOUND = problem(
     ErrorCode.map_not_found,
 )
 MAP_ERRORS = MAP_NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
-PLACE_ERRORS = MAP_NOT_FOUND | problem(
-    422, "invalid input; no map", ErrorCode.invalid_request, ErrorCode.map_required
-)
 OPPONENT_MAP_ERRORS = MAP_NOT_FOUND | problem(
     422,
     "invalid input; the opponent is the team, has no game in the window, or the window is Last N",

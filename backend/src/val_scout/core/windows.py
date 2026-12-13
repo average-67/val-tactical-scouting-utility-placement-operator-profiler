@@ -1,8 +1,6 @@
 # Time windows: all games, a season, or one event (a split or tournament). Never day counts.
 # The rule itself is SQL: services/rows.py `kept`.
 
-import re
-
 ALL = "all"
 
 # The comps and the veto follow the patch: the team's latest patches until 5 maps predicted its
@@ -37,23 +35,16 @@ def opponent_key(base: str, opponent: str) -> str:
     return f"{base}{OPP}{opponent}"
 
 
+def is_opponent_window(key: str) -> bool:
+    return OPP in key
+
+
 # (base window, opponent slug); the opponent is "" for an ordinary window
 def split_opponent(key: str) -> tuple[str, str]:
     base, _, opponent = key.partition(OPP)
     return base, opponent
 
 
-PATCH = re.compile(r"\d+(?:\.\d+)*")
-
-
 # a bare range or a season or event with one
 def is_patch_window(key: str) -> bool:
     return key.rpartition(SEP)[2].startswith(PATCHES)
-
-
-# (base, first, last) of a patch-range key; base is "" for a bare range, else a season or an event
-def split_key(key: str) -> tuple[str, str, str] | None:
-    base, _, rest = key.rpartition(SEP)
-    first, _, last = rest.removeprefix(PATCHES).partition("-")
-    ok = rest.startswith(PATCHES) and PATCH.fullmatch(first) and PATCH.fullmatch(last)
-    return (base, first, last) if ok else None
