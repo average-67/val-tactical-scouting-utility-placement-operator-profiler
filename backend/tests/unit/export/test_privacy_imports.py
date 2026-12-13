@@ -1,0 +1,46 @@
+# The leak scan is the independent verdict: it reads the pure relations and never the writer's
+# repairs, and the writer's package never reads the scan.
+
+import ast
+from pathlib import Path
+
+import val_scout
+
+ROOT = Path(val_scout.__file__).parent
+EXPORT = ROOT / "export"
+PRIVACY = EXPORT / "privacy"
+MODULES = [EXPORT / "check.py", EXPORT / "build.py", EXPORT / "claims.py", EXPORT / "answers.py"]
+
+
+def imports(path: Path) -> list[tuple[str, str]]:
+    found = []
+    for node in ast.walk(ast.parse(path.read_text())):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            found += [(node.module, a.name) for a in node.names]
+        elif isinstance(node, ast.Import):
+            found += [(a.name, "") for a in node.names]
+    return found
+
+
+def modules_of(path: Path) -> set[str]:
+    return {m for m, _ in imports(path)} | {f"{m}.{n}" for m, n in imports(path)}
+
+
+def test_the_scan_never_imports_the_writers_repairs() -> None:
+    assert "val_scout.export.privacy.settle" not in modules_of(EXPORT / "check.py")
+
+
+def test_the_privacy_package_never_imports_the_scan() -> None:
+    for path in PRIVACY.glob("*.py"):
+        assert "val_scout.export.check" not in modules_of(path), path.name
+
+
+def test_the_relations_never_import_the_writers_repairs() -> None:
+    assert "val_scout.export.privacy.settle" not in modules_of(PRIVACY / "relations.py")
+
+
+def test_no_private_name_is_imported_across_these_modules() -> None:
+    for path in [*MODULES, *PRIVACY.glob("*.py")]:
+        for module, name in imports(path):
+            if module.startswith("val_scout.export"):
+                assert not name.startswith("_"), f"{path.name} imports {module}.{name}"
