@@ -39,8 +39,6 @@ from val_scout.services import sheet as sheet_service
 from val_scout.services import veto_plan as veto_plan_service
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
-
     from val_scout.api.policy import VetoPair
 
 NOT_FOUND = problem(
@@ -98,37 +96,8 @@ SHEET_ERRORS = NOT_FOUND | problem(
 )
 
 
-# the map and opponent a team answer is cut to; a pair's opponent is no cut of the team's maps
-def cut(f: Filters | Matchup) -> tuple[str | None, str | None]:
-    return (f.map, f.opponent) if isinstance(f, Filters) else (None, None)
-
-
-def stored(
-    answers: Answers, feature: Feature, f: Filters | Matchup, weapon: Weapon = Weapon.operator
-) -> object:
-    map_name, opponent = cut(f)
-    found = answers.get(feature, team=f.team, window=f.window, map=map_name, opponent=opponent)
-    if found is None:
-        # the 404 names the cut that emptied it, so the client can offer to remove it
-        named = {"map": map_name, "opponent": opponent}
-        named |= {"weapon": weapon} if weapon != Weapon.operator else {}
-        named = {k: v for k, v in named.items() if v}
-        if answers.below_floor(
-            feature, team=f.team, window=f.window, map=map_name, opponent=opponent
-        ):
-            raise NotFound(
-                ErrorCode.below_privacy_floor,
-                team=f.team,
-                window=f.window,
-                feature=feature,
-                **named,
-            )
-        raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window, **named)
-    return found
-
-
 def scope(catalog: CatalogDep, f: Filters | Matchup) -> ScopeOut:
-    m, opponent = cut(f)
+    m, opponent = (f.map, f.opponent) if isinstance(f, Filters) else (None, None)
     return ScopeOut(
         window=f.window,
         maps=catalog.maps_in(f.team, f.window, m, opponent),
@@ -145,30 +114,10 @@ def scoped(
     return reply(found.model_copy(update={"scope": scope(catalog, f)}))
 
 
-# the stored answers of a page, read at once; one may be missing (no veto under 2 vetoed series)
-def reader(
-    answers: Answers, features: Iterable[Feature], f: Filters | Matchup
-) -> Callable[[Feature, str | None], object]:
-    wanted = frozenset(features)
-    found = answers.of_team(wanted, f.team, f.window)
-
-    def read(feature: Feature, map_name: str | None) -> object:
-        if feature not in wanted:  # it would read as missing: add it to the page's READS
-            msg = f"{feature} is not read for this page"
-            raise ValueError(msg)
-        return found.get(feature, team=f.team, window=f.window, map=map_name)
-
-    return read
-
-
 # the weapon's answer with every weapon's held rounds under the same key
 def _operator(answers: Answers, f: Filters, weapon: Weapon) -> OperatorOut:
-    found = stored(answers, weapon_feature(Feature.operator, weapon), f, weapon)
-
-    def read(other: Feature) -> object:
-        return answers.get(other, team=f.team, window=f.window, map=f.map, opponent=f.opponent)
-
-    held = operator_service.weapons_held(read)
+    found = answers.read(f.key(weapon_feature(Feature.operator, weapon)), weapon=weapon)
+    held = operator_service.weapons_held(lambda other: answers.fetch(f.key(other)))
     return OperatorOut.model_validate(found).model_copy(update={"weapons": held})
 
 
@@ -199,9 +148,9 @@ def _veto_plan(answers: Answers, f: VetoPair) -> VetoPlanOut:
 # without an opponent the sheet leaves out the counters, the one part aimed at it
 def _sheet(answers: Answers, f: Filters | Matchup) -> SheetOut:
     counters = _matchup(answers, f).counters if isinstance(f, Matchup) else []
-    overview = OverviewOut.model_validate(stored(answers, Feature.overview, f))
-    read = reader(answers, sheet_service.READS, f)
-    return sheet_service.from_answers(read, overview, counters)
+    overview = OverviewOut.model_validate(answers.read(f.key(Feature.overview)))
+    page = answers.page(sheet_service.READS, f.team, f.window)
+    return sheet_service.from_answers(page.get, overview, counters)
 
 
 def router() -> APIRouter:
@@ -218,7 +167,7 @@ def router() -> APIRouter:
         responses=MAP_ERRORS,
     )
     def players(f: MapFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(PlayersOut, stored(answers, Feature.players, f), catalog, f)
+        return scoped(PlayersOut, answers.read(f.key(Feature.players)), catalog, f)
 
     @api.get(
         "/veto",
@@ -233,7 +182,7 @@ def router() -> APIRouter:
         responses=ERRORS,
     )
     def veto(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(VetoOut, stored(answers, Feature.veto, f), catalog, f)
+        return scoped(VetoOut, answers.read(f.key(Feature.veto)), catalog, f)
 
     @api.get(
         "/veto/plan",
@@ -264,7 +213,7 @@ def router() -> APIRouter:
         responses=MAP_ERRORS,
     )
     def habits(f: MapFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(HabitsOut, stored(answers, Feature.habits, f), catalog, f)
+        return scoped(HabitsOut, answers.read(f.key(Feature.habits)), catalog, f)
 
     @api.get(
         "/overview",
@@ -276,7 +225,7 @@ def router() -> APIRouter:
         responses=ERRORS,
     )
     def overview(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(OverviewOut, stored(answers, Feature.overview, f), catalog, f)
+        return scoped(OverviewOut, answers.read(f.key(Feature.overview)), catalog, f)
 
     @api.get(
         "/operator",
@@ -324,7 +273,7 @@ def router() -> APIRouter:
         weapon: WeaponQuery = Weapon.operator,
     ) -> Response:
         feature = weapon_feature(Feature.operator_timing, weapon)
-        found = stored(answers, feature, f, weapon)
+        found = answers.read(f.key(feature), weapon=weapon)
         return scoped(OperatorTimingOut, found, catalog, f)
 
     @api.get(
@@ -339,10 +288,8 @@ def router() -> APIRouter:
         responses=OPPONENT_PLACE_ERRORS,
     )
     def maps_utility(f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        layer = MapLayer.model_validate(stored(answers, Feature.maps_utility, f))
-        found = answers.get(
-            Feature.spots, team=f.team, window=f.window, map=f.map, opponent=f.opponent
-        )
+        layer = MapLayer.model_validate(answers.read(f.key(Feature.maps_utility)))
+        found = answers.fetch(f.key(Feature.spots))
         spots = SpotsOut.model_validate(found) if found else None
         abilities = maps_service.ability_casts(layer, spots)
         body = UtilityLayer(**dict(layer), abilities=abilities)
@@ -362,7 +309,7 @@ def router() -> APIRouter:
         responses=OPPONENT_PLACE_ERRORS,
     )
     def spots(f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        found = stored(answers, Feature.spots, f)
+        found = answers.read(f.key(Feature.spots))
         return scoped(SpotsOut, found, catalog, f)
 
     _counter_routes(api)
@@ -385,8 +332,8 @@ def _counter_routes(api: APIRouter) -> None:
         responses=ERRORS,
     )
     def counters(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        read = reader(answers, counters_service.READS, f)
-        found = counters_service.from_answers(read, catalog.maps(), f.window)
+        page = answers.page(counters_service.READS, f.team, f.window)
+        found = counters_service.from_answers(page.get, catalog.maps(), f.window)
         if found is None:
             raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
         return scoped(SuggestionsOut, found, catalog, f)

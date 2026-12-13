@@ -49,7 +49,7 @@ The leak scan is the last step of `export` and runs in the tests. It fails on a 
 
 Accepted 2026-12-09. Written the same way in the League of Legends app.
 
-- One `answers` table keyed by `ANSWER_KEY = (feature, team, window, opponent, map)`, `""` where a part does not apply. The filters (per team and map) and the league-wide reference (empty key) are answers rows too; `AnswerDao.get(feature, **key)` refuses a key part it does not know. A `suppressed` table marks keys the floor removed (404 `below_privacy_floor`).
+- One `answers` table keyed by `ANSWER_KEY = (feature, team, window, opponent, map)`, `""` where a part does not apply. The filters (per team and map) and the league-wide reference (empty key) are answers rows too; `AnswerKey` (`dao/answers.py`, fields in that order) builds every key and refuses a part it does not know; `AnswerDao.get(feature, **key)` and `AnswerDao.read(key)` (the 404s) go through it. A `suppressed` table marks keys the floor removed (404 `below_privacy_floor`).
 - `catalog_windows` holds each team's kept maps per window (`team`, `window`, `games`); the request policy reads it, not an answer.
 - Health comes from the `manifest` table (`version`, `data_cut`, `maps`, `teams`), not from an answer row.
 - `core/rules.py` holds `EXPORT_VERSION`, bumped when an exported table or answer changes. `Catalog` compares it with the manifest on the first read and raises a `RuntimeError` naming `val-scout export`; `serve` runs that read before it starts and exits 1, so a stale file is never served silently.

@@ -9,13 +9,10 @@ from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
+    from val_scout.dao.answers import Read
     from val_scout.schemas.matchup import Counter
     from val_scout.schemas.overview import OverviewOut
     from val_scout.schemas.spots import Spot
-
-type Read = Callable[[Feature, str | None], object]
 
 DEFAULTS = 3
 CHIPPED = (HabitKey.pistol, HabitKey.post_plant, HabitKey.comp)  # the figures a page tags

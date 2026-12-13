@@ -1,16 +1,70 @@
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple, Self, cast
 
 from sqlalchemy import LargeBinary, select, type_coerce
 
+from val_scout.core.errors import NotFound
+from val_scout.core.windows import opponent_key
 from val_scout.dao.app_schema import ANSWER_KEY, answers, manifest, suppressed, unpack
+from val_scout.schemas.enums import ErrorCode, Feature, Weapon
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Mapping
 
     from sqlalchemy import Engine
 
 KEY = ANSWER_KEY[1:]  # what a feature's answer is looked up by
+
+type Read = Callable[[Feature, str | None], object]  # one answer of a page, by feature and map
+
+
+# What one stored answer is looked up by, in the order of `ANSWER_KEY`; "" is a part that does not
+# apply (no map, no opponent).
+class AnswerKey(NamedTuple):
+    feature: str
+    team: str = ""
+    window: str = ""
+    opponent: str = ""
+    map: str = ""
+
+    @classmethod
+    def of(cls, feature: str, **part: str | None) -> Self:
+        if extra := set(part) - set(KEY):
+            msg = f"not an answer key: {sorted(extra)}"
+            raise TypeError(msg)
+        return cls(feature, *(part.get(k) or "" for k in KEY))
+
+    @classmethod
+    def of_row(cls, row: Mapping[str, Any]) -> Self:
+        return cls(*(row.get(k, "") for k in cls._fields))
+
+    # the window an answer against an opponent is counted in
+    @property
+    def slice_window(self) -> str:
+        return opponent_key(self.window, self.opponent) if self.opponent else self.window
+
+    # the cut a 404 names, so the client can offer to remove it
+    def cut(self) -> dict[str, str]:
+        return {k: v for k in ("map", "opponent") if (v := getattr(self, k))}
+
+
+# the answers of one page, read at once; one may be missing (no veto under 2 vetoed series)
+class Page:
+    def __init__(
+        self,
+        snapshot: AnswerSnapshot,
+        team: str,
+        window: str,
+        wanted: frozenset[str] | None = None,
+    ) -> None:
+        self.snapshot, self.team, self.window, self.wanted = snapshot, team, window, wanted
+
+    def get(self, feature: Feature, map: str | None = None) -> object:  # noqa: A002
+        if self.wanted is not None and feature not in self.wanted:
+            # it would read as missing: add it to the page's READS
+            msg = f"{feature} is not read for this page"
+            raise ValueError(msg)
+        return self.snapshot.get(feature, team=self.team, window=self.window, map=map)
 
 
 # Stored answers of some features read once, for a caller that looks up thousands of keys: the
@@ -25,11 +79,11 @@ class AnswerSnapshot:
         self.found, self.decode = found, decode
 
     def get(self, feature: str, **key: str | None) -> object:
-        if extra := set(key) - set(KEY):
-            msg = f"not an answer key: {sorted(extra)}"
-            raise TypeError(msg)
-        found = self.found.get((feature, *(key.get(k) or "" for k in KEY)))
+        found = self.found.get(AnswerKey.of(feature, **key))
         return found if found is None or self.decode is None else self.decode(found)
+
+    def page(self, team: str, window: str, wanted: Iterable[str] | None = None) -> Page:
+        return Page(self, team, window, None if wanted is None else frozenset(wanted))
 
 
 class AnswerDao:
@@ -37,13 +91,35 @@ class AnswerDao:
         self.engine = engine
 
     def get(self, feature: str, **key: str | None) -> object:
-        if extra := set(key) - set(KEY):
-            msg = f"not an answer key: {sorted(extra)}"
-            raise TypeError(msg)
-        where = [answers.c.feature == feature]
-        where += [answers.c[k] == (key.get(k) or "") for k in KEY]
+        return self.fetch(AnswerKey.of(feature, **key))
+
+    def fetch(self, key: AnswerKey) -> object:
+        where = [answers.c[k] == v for k, v in key._asdict().items()]
         with self.engine.connect() as db:
             return db.execute(select(answers.c.payload).where(*where)).scalar_one_or_none()
+
+    # the stored answer, or a 404 that tells "too few games to publish" from "none"; it names the
+    # cut that emptied it (and the weapon, unless it is the Operator)
+    def read(self, key: AnswerKey, *, weapon: Weapon | None = None) -> dict:
+        found = self.fetch(key)
+        if found is None:
+            named = key.cut()
+            if weapon is not None and weapon != Weapon.operator:
+                named["weapon"] = weapon
+            if self._suppressed(key):
+                raise NotFound(
+                    ErrorCode.below_privacy_floor,
+                    team=key.team,
+                    window=key.window,
+                    feature=key.feature,
+                    **named,
+                )
+            raise NotFound(ErrorCode.no_games_in_window, team=key.team, window=key.window, **named)
+        return cast("dict", found)
+
+    def page(self, features: Iterable[str], team: str, window: str) -> Page:
+        wanted = frozenset(features)
+        return self.of_team(wanted, team, window).page(team, window, wanted)
 
     def snapshot(self, features: Iterable[str]) -> AnswerSnapshot:
         c = answers.c
@@ -66,8 +142,10 @@ class AnswerDao:
 
     # True when the export left this key out because of the privacy floor
     def below_floor(self, feature: str, **key: str | None) -> bool:
-        where = [suppressed.c.feature == feature]
-        where += [suppressed.c[k] == (key.get(k) or "") for k in KEY]
+        return self._suppressed(AnswerKey.of(feature, **key))
+
+    def _suppressed(self, key: AnswerKey) -> bool:
+        where = [suppressed.c[k] == v for k, v in key._asdict().items()]
         with self.engine.connect() as db:
             return db.execute(select(suppressed.c.feature).where(*where)).first() is not None
 

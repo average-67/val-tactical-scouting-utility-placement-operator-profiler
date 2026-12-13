@@ -19,9 +19,10 @@ from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Iterable
 
     from val_scout.core.evidence import Rate
+    from val_scout.dao.answers import Read
 
 
 def _qualifies(evidence: Rate, minimum: int, threshold: float) -> bool:
@@ -122,9 +123,6 @@ def compose(found: list[Suggestion]) -> list[Suggestion]:
         return -share, suggestion.rule, suggestion.map or "", suggestion.subject or ""
 
     return sorted(found, key=sort_key)
-
-
-type Read = Callable[[Feature, str | None], object]
 
 
 READS = (Feature.overview, Feature.operator, Feature.veto, Feature.spots)

@@ -5,11 +5,20 @@ from typing import TYPE_CHECKING
 import pytest
 from sqlalchemy import insert
 
-from val_scout.dao.answers import AnswerDao
-from val_scout.dao.app_schema import answers, catalog_windows, manifest, metadata
+from val_scout.core.errors import NotFound
+from val_scout.dao.answers import AnswerDao, AnswerKey
+from val_scout.dao.app_schema import (
+    ANSWER_KEY,
+    answers,
+    catalog_windows,
+    manifest,
+    metadata,
+    suppressed,
+)
 from val_scout.dao.build_store import write
 from val_scout.dao.counters import CounterDao
 from val_scout.dao.engine import connect
+from val_scout.schemas.enums import ErrorCode, Feature, Weapon
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -78,3 +87,66 @@ def test_of_team_reads_what_get_reads_without_opponent_slices(app: Engine) -> No
         assert found.get(feature, **key) == dao.get(feature, **key)
     assert found.get("veto", team="alpha", window="all") == {"v": 1}
     assert found.get("habits", team="alpha", window="all") is None  # not asked for
+
+
+def test_an_answer_key_has_the_columns_in_order_and_empty_parts() -> None:
+    assert AnswerKey._fields == ANSWER_KEY
+    key = AnswerKey.of("spots", team="alpha", window="all", map=None)
+    assert tuple(key) == ("spots", "alpha", "all", "", "")
+    assert key.slice_window == "all"
+    assert AnswerKey.of("spots", window="all", opponent="beta").slice_window == "all>beta"
+    assert AnswerKey.of("spots", map="lotus", opponent="beta").cut() == {
+        "map": "lotus",
+        "opponent": "beta",
+    }
+    assert key.cut() == {}
+    with pytest.raises(TypeError, match=r"not an answer key: \['round'\]"):
+        AnswerKey.of("spots", round="1")
+
+
+def test_read_returns_the_answer_or_a_404_naming_the_cut(app: Engine) -> None:
+    with app.begin() as db:
+        db.execute(
+            insert(suppressed).values(
+                feature="veto", team="alpha", window="all", opponent="", map="lotus"
+            )
+        )
+    dao = AnswerDao(app)
+    assert dao.read(AnswerKey.of("spots", team="alpha", map="lotus")) == [1]
+    cut = AnswerKey.of("veto", team="alpha", window="all", map="lotus", opponent="beta")
+    with pytest.raises(NotFound) as none:
+        dao.read(cut, weapon=Weapon.outlaw)
+    assert none.value.code == ErrorCode.no_games_in_window
+    assert list(none.value.params.items()) == [
+        ("team", "alpha"),
+        ("window", "all"),
+        ("map", "lotus"),
+        ("opponent", "beta"),
+        ("weapon", Weapon.outlaw),
+    ]
+    few = AnswerKey.of("veto", team="alpha", window="all", map="lotus")
+    with pytest.raises(NotFound) as floor:
+        dao.read(few, weapon=Weapon.operator)
+    assert floor.value.code == ErrorCode.below_privacy_floor
+    assert list(floor.value.params.items()) == [
+        ("team", "alpha"),
+        ("window", "all"),
+        ("feature", "veto"),
+        ("map", "lotus"),
+    ]
+
+
+def test_a_page_reads_its_team_and_window_and_refuses_what_it_did_not_ask_for(
+    app: Engine,
+) -> None:
+    with app.begin() as db:
+        db.execute(
+            insert(answers).values(
+                feature="spots", team="alpha", window="all", opponent="", map="bind", payload=[2]
+            )
+        )
+    page = AnswerDao(app).page(["spots"], "alpha", "all")
+    assert page.get(Feature.spots, "bind") == [2]
+    assert page.get(Feature.spots, "lotus") is None
+    with pytest.raises(ValueError, match="not read for this page"):
+        page.get(Feature.veto, None)

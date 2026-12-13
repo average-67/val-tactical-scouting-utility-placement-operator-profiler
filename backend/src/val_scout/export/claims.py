@@ -133,14 +133,11 @@ def _sheet(
     def get(feature: Feature, who: str, other: str | None) -> object:
         return answers.get(feature, team=who, window=window, opponent=other)
 
-    def read(feature: Feature, map_name: str | None) -> object:
-        return answers.get(feature, team=team, window=window, map=map_name)
-
     paired = matchup.from_answers(get, team, opponent)
     if paired is None:
         return []
     stored_overview = OverviewOut.model_validate(get(Feature.overview, team, None))
-    stored = sheet.from_answers(read, stored_overview, paired.counters)
+    stored = sheet.from_answers(answers.page(team, window).get, stored_overview, paired.counters)
     expected = sheet.compose(fresh.maps, fresh.veto, fresh.operator, paired.counters)
     here = f"{team}/{window}/{opponent}"
     out = [

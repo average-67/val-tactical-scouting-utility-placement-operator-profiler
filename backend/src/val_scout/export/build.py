@@ -17,7 +17,8 @@ from val_scout.core.floor import GRID_CM, MIN_CELL, MIN_GAMES
 from val_scout.core.rules import EXPORT_VERSION
 from val_scout.core.windows import OPP, opponent_key, split_opponent
 from val_scout.dao import app_schema
-from val_scout.dao.app_schema import ANSWER_KEY, pack
+from val_scout.dao.answers import AnswerKey
+from val_scout.dao.app_schema import pack
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
 from val_scout.export import answers, claims, keep
@@ -148,9 +149,9 @@ def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str,
         features = _features(conn, (groups, opponents), suppressed, evaluation, jobs)
         found = answers.filters(conn, groups) + answers.opponent_rows(conn, features) + features
     # keys the floor left out, without counts: the API tells "too few" from "none"
-    tables["suppressed"] = [tuple(r.get(k, "") for k in ANSWER_KEY) for r in suppressed]
+    tables["suppressed"] = [tuple(AnswerKey.of_row(r)) for r in suppressed]
     tables["answers"] = [
-        (*(r.get(k, "") for k in ANSWER_KEY), pack(_encoded(r["payload"])))
+        (*AnswerKey.of_row(r), pack(_encoded(r["payload"])))
         for r in found
         if r["payload"] not in ([], {}, None)
     ]
