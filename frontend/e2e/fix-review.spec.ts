@@ -28,8 +28,8 @@ test('B1 map picker: a map whose count the floor hides is not greyed as never pl
 test('switching team drops player, agent, ability and against', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/spots?team=${APP.team}&window=all&player=OXY&agent=jett&ability=x&against=${APP.opponent}`)
-  await page.locator('aside').getByRole('button', { name: /Cloud9/ }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /Sentinels/ }).first().click()
+  await page.locator('aside a[href^="/teams"]').click()
+  await page.getByRole('main').getByRole('listitem').getByRole('button', { name: /Sentinels/ }).first().click()
   await expect(page).toHaveURL(/team=sentinels/)
   for (const p of ['player', 'agent', 'ability', 'against']) await expect(page).not.toHaveURL(new RegExp(`[?&]${p}=`))
 })
