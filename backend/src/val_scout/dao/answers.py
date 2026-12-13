@@ -44,6 +44,16 @@ class AnswerDao:
         with self.engine.connect() as db:
             return AnswerSnapshot({(f, *k): p for f, *k, p in db.execute(query)})
 
+    # the answers of some features for one team and window, without an opponent, in one query: a
+    # page composed from many answers reads them at once
+    def of_team(self, features: Iterable[str], team: str, window: str) -> AnswerSnapshot:
+        c = answers.c
+        query = select(c.feature, *(c[k] for k in KEY), c.payload).where(
+            c.feature.in_(features), c.team == team, c.window == window, c.opponent == ""
+        )
+        with self.engine.connect() as db:
+            return AnswerSnapshot({(f, *k): p for f, *k, p in db.execute(query)})
+
     # True when the export left this key out because of the privacy floor
     def below_floor(self, feature: str, **key: str | None) -> bool:
         where = [suppressed.c.feature == feature]

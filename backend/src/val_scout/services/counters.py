@@ -127,6 +127,9 @@ def compose(found: list[Suggestion]) -> list[Suggestion]:
 type Read = Callable[[Feature, str | None], object]
 
 
+READS = (Feature.overview, Feature.operator, Feature.veto, Feature.spots)
+
+
 # Composed at request time from the stored answers of the window: nothing is counted anew. None
 # when the window has no stored overview.
 def from_answers(read: Read, maps: Iterable[str], window: str) -> SuggestionsOut | None:

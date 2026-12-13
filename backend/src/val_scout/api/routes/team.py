@@ -1,4 +1,3 @@
-from functools import partial
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Response
@@ -40,6 +39,8 @@ from val_scout.services import sheet as sheet_service
 from val_scout.services import veto_plan as veto_plan_service
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
+
     from val_scout.api.policy import VetoPair
     from val_scout.dao.answers import AnswerDao
     from val_scout.dao.catalog import Catalog
@@ -144,11 +145,12 @@ def scoped(model: type[Scoped], body: object, catalog: Catalog, f: Filters | Mat
     return reply(found.model_copy(update={"scope": scope(catalog, f)}))
 
 
-# a stored answer that may be missing (no veto under 2 vetoed series)
-def optional(
-    answers: AnswerDao, f: Filters | Matchup, feature: Feature, map_name: str | None
-) -> object:
-    return answers.get(feature, team=f.team, window=f.window, map=map_name)
+# the stored answers of a page, read at once; one may be missing (no veto under 2 vetoed series)
+def reader(
+    answers: AnswerDao, features: Iterable[Feature], f: Filters | Matchup
+) -> Callable[[Feature, str | None], object]:
+    found = answers.of_team(features, f.team, f.window)
+    return lambda feature, m: found.get(feature, team=f.team, window=f.window, map=m)
 
 
 # the weapon's answer with every weapon's held rounds under the same key
@@ -190,7 +192,8 @@ def _veto_plan(answers: AnswerDao, f: VetoPair) -> VetoPlanOut:
 def _sheet(answers: AnswerDao, f: Filters | Matchup) -> SheetOut:
     counters = _matchup(answers, f).counters if isinstance(f, Matchup) else []
     overview = OverviewOut.model_validate(stored(answers, Feature.overview, f))
-    return sheet_service.from_answers(partial(optional, answers, f), overview, counters)
+    read = reader(answers, sheet_service.READS, f)
+    return sheet_service.from_answers(read, overview, counters)
 
 
 def router() -> APIRouter:
@@ -374,9 +377,7 @@ def _counter_routes(api: APIRouter) -> None:
         responses=ERRORS,
     )
     def counters(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        def read(feature: Feature, map_name: str | None) -> object:
-            return answers.get(feature, team=f.team, window=f.window, map=map_name)
-
+        read = reader(answers, counters_service.READS, f)
         found = counters_service.from_answers(read, catalog.maps(), f.window)
         if found is None:
             raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)

@@ -66,6 +66,9 @@ def compose(
     return SheetOut(maps=out)
 
 
+READS = (Feature.veto, Feature.operator, Feature.habits, Feature.spots)
+
+
 # counters: the matchup's, aimed at one opponent; empty without one
 def from_answers(read: Read, overview: OverviewOut, counters: list[Counter]) -> SheetOut:
     found = read(Feature.veto, None)
