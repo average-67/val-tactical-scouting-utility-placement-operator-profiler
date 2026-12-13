@@ -225,7 +225,7 @@ def catalog(data: Path) -> Tables:
 
 
 # the modules that turn one feed into rows: a change to any of them reads every feed again
-READERS = ("game.py", "stream.py", "metrics.py")
+READERS = ("game.py", "stream.py", "metrics.py", "rows.py")
 
 
 def reader_digest() -> str:
