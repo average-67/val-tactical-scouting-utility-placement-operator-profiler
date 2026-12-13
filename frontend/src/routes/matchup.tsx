@@ -124,7 +124,6 @@ function SideBySide({ team, opponent, map, names }: { team: string; opponent: st
   )
 }
 
-/** The two Operator holders in one plain sentence; shares only where the privacy floor publishes them, else one line that says why. */
 function Holders({ m, names }: { m: MatchupOut; names: [string, string] }) {
   const sides = [m.team.operator, m.opponent.operator].map((o, i) => ({ who: o?.main_holder, team: names[i], hold: o?.hold })).filter((x) => x.who)
   // shares where the privacy floor publishes them, the same counts the Operator page shows
@@ -154,7 +153,6 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
     rest: <>{them} <RateText rate={h.team} />, {us} <RateText rate={h.opponent} />.</>,
   }))
   const maps = m.team.maps.map((t) => ({ map: t.map, t, o: m.opponent.maps.find((x) => x.map === t.map) }))
-  // The map where we lead them by the most rounds won, for the picture.
   const edge = maps.filter((x) => x.o && solid(x.t.rounds) && solid(x.o.rounds)).sort((a, b) => percent(b.o!.rounds) - percent(b.t.rounds) - (percent(a.o!.rounds) - percent(a.t.rounds)))[0]
   const kpis = [...diffs, ...m.habits.filter((h) => !diffs.includes(h))].slice(0, 4)
   const hits = m.counters.filter((c) => c.near.length > 0)

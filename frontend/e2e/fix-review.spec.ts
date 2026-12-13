@@ -2,7 +2,6 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open, watch } from './helpers'
 
-/** Fixes from the 2026-12-12 review: one test per bug. */
 const main = (p: import('@playwright/test').Page) => p.locator('main')
 
 for (const [path, api] of [['/maps/utility', /\/maps\/utility\?/], ['/spots', /\/spots\?/]] as const) {
@@ -174,7 +173,6 @@ test('spots: the League column fits at 1440', async ({ page }) => {
   await open(page, `/spots?team=${APP.team}&window=all`)
   const region = page.getByRole('region', { name: 'Spots table' })
   expect(await region.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true)
-  // the two number columns keep their x/n inside their own cells
   const spill = await region.locator('tbody td:nth-last-child(-n+2)').evaluateAll((tds) => tds.filter((td) => td.scrollWidth > td.clientWidth + 1).length)
   expect(spill).toBe(0)
 })

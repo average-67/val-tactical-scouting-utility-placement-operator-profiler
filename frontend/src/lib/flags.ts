@@ -7,7 +7,6 @@ const countries: Record<string, string> = data.countries
 
 const names = new Intl.DisplayNames('en', { type: 'region' })
 
-/** Lowercase ISO2 of a player's country, or undefined when unknown or hidden. */
 export function playerCountry(handle?: string | null): string | undefined {
   const code = handle ? countries[handle.trim().toLowerCase()] : undefined
   return code && !HIDDEN_COUNTRIES.includes(code) ? code : undefined

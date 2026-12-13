@@ -4,9 +4,7 @@ import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { type Page, expect } from '@playwright/test'
 
-/** Shared by both apps: byte-identical. App facts live in ./app.ts. */
 
-/** Every API path and linked API download the page tests touched; the coverage test reads it. */
 export const CALLS = join(tmpdir(), `e2e-api-calls-${(process.env.E2E_BASE_URL ?? '').match(/:(\d+)/)?.[1] ?? 'default'}.txt`)
 
 export const VIEWPORTS = [
@@ -15,7 +13,6 @@ export const VIEWPORTS = [
 ]
 export const THEMES = ['dark', 'light'] as const
 
-/** Collects console errors and uncaught exceptions, and records the API paths the page calls. */
 export function watch(page: Page) {
   const errors: string[] = []
   page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`))
@@ -27,7 +24,6 @@ export function watch(page: Page) {
   return errors
 }
 
-/** Opens the full filter panel (a popover from the "Filters" button) and returns it. */
 export async function openFilters(page: Page) {
   const panel = page.getByRole('dialog', { name: 'All filters' })
   if (!(await panel.isVisible())) await page.getByRole('button', { name: /^Filters \(/ }).click()
@@ -39,17 +35,14 @@ export async function setTheme(page: Page, theme: string) {
   await page.addInitScript((t) => localStorage.setItem('theme', t), theme)
 }
 
-/** Opens a page and waits until no skeleton is left and the network is quiet. */
 export async function open(page: Page, path: string) {
   await page.goto(path)
   await page.locator('h1').first().waitFor()
   await page.waitForLoadState('networkidle')
   await expect(page.getByLabel('Loading')).toHaveCount(0)
-  // record the API downloads this page links to (the server PDF)
   for (const href of await page.locator('a[href*="/api/"]').evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).pathname))) appendFileSync(CALLS, `GET ${href}\n`)
 }
 
-/** Text nodes with a percentage and no x/n (a/b) in the element, its parent or its grandparent. */
 export function percentsWithoutSample(page: Page, allow: string[]) {
   return page.evaluate((allowed) => {
     const out: string[] = []

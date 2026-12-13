@@ -2,7 +2,6 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open, seriousAxe, setTheme } from './helpers'
 
-/** Shared by both apps: byte-identical. One team dialog for the whole app, the Start layout, the no-opponent empty state. */
 
 const q = `team=${APP.team}`
 

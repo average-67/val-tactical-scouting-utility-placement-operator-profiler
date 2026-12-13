@@ -6,7 +6,7 @@ import { useMedia } from '@/lib/use-media'
 import { QuickWindows, WindowFields } from './window-fields'
 
 /** One option. `off` is the reason it cannot be picked now; it is shown, never hidden. */
-export type Choice = { value: string; label: string; count?: number; /** A sample with its unit, e.g. "8 games": shown instead of a bare count. */ note?: string; icon?: ReactNode; off?: string; /** A tooltip that explains the label. */ hint?: string }
+export type Choice = { value: string; label: string; count?: number; note?: string; icon?: ReactNode; off?: string; hint?: string }
 export type WindowKind = 'meta' | 'season' | 'event' | 'all' | 'range' | 'season_range' | 'event_range' | 'last'
 /** `also`: other keys that name exactly the same games, so a season or event with this patch range resolves to this window. */
 export type WindowChoice = Choice & { kind: WindowKind; also?: string[] }
@@ -21,7 +21,6 @@ export type Field = {
   multi?: boolean
   segmented?: boolean
   page?: boolean
-  /** No "any" choice: the page needs one value. */
   required?: boolean
 }
 export type PanelProps = {
@@ -30,20 +29,15 @@ export type PanelProps = {
   /** The window used when the URL has none: shown as "default", and not counted as a filter. */
   defaultWindow?: string
   onWindow: (value: string) => void
-  /** The team's patches, oldest first, with their games and the season and event keys they fall in: the From and To choices of a patch range. */
   patches?: (Choice & { scopes?: string[] })[]
   /** Windows that exist but are not served (too few games, or one game away from another count), by value, with their games. */
   hidden?: Record<string, number>
-  /** A window key in words, for keys that are not in `windows` themselves (aliases). */
   labelOf?: (value: string) => string
-  /** Why Last N cannot be picked now (another filter rules it out); unset when it can. */
   lastOff?: string
-  /** All games and the Recent chips sit in the bar itself, one click away; the rest stays behind Filters. */
   quick?: boolean
   fields: Field[]
   /** The window the answer counted, echoed by the API: the window chip's label and count come from it, never from a guess. */
   answer?: { value: string; games: number } | null
-  /** Games (or maps) behind the page after every filter; the unit is "games" or "maps". */
   total?: number
   unit: string
   onClear: () => void
@@ -59,7 +53,6 @@ const chip = (on: boolean, off?: boolean) =>
     off && 'cursor-not-allowed opacity-45 hover:border-input hover:text-muted-foreground',
   )
 
-/** The reasons of the greyed choices of one group, as text under it: each reason once, with the choices it covers. */
 export function Reasons({ id, choices }: { id: string; choices: Choice[] }) {
   const why = new Map<string, string[]>()
   choices.filter((c) => c.off).forEach((c) => why.set(c.off!, [...(why.get(c.off!) ?? []), c.label]))
@@ -81,7 +74,6 @@ export function Pick({ c, on, onPick, describedBy }: { c: Choice; on: boolean; o
   )
 }
 
-/** The search box and the options of one field; `done` closes the popover that holds it. */
 function Options({ f, done }: { f: Field; done: () => void }) {
   const [q, setQ] = useState('')
   const shown = f.choices.filter((c) => c.label.toLowerCase().includes(q.trim().toLowerCase()))
@@ -153,7 +145,6 @@ function Options({ f, done }: { f: Field; done: () => void }) {
 
 const menu = 'z-50 w-[min(18rem,90vw)] rounded-lg border border-border bg-popover p-2 text-foreground shadow-3'
 
-/** Searchable single or multiple choice in a popover; the trigger names what is chosen. */
 function Dropdown({ f, className }: { f: Field; className?: string }) {
   const [open, setOpen] = useState(false)
   const container = useContext(Portal)
@@ -173,7 +164,6 @@ function Dropdown({ f, className }: { f: Field; className?: string }) {
   )
 }
 
-/** The one select of the app, for any list of choices: the same dropdown as the filter panel. `any` is the empty choice; none when `required`. */
 export function Select({ label, value, options, onChange, any, required, disabled, className }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; any?: string; required?: boolean; disabled?: boolean; className?: string }) {
   const f: Field = { key: label, label, any: any ?? 'Any', required, choices: options, values: value ? [value] : [], onChange: (v) => onChange(v[0] ?? '') }
   if (disabled)
@@ -208,7 +198,6 @@ export function Control({ f }: { f: Field }) {
   )
 }
 
-/** One chip of the bar: its body opens a popover with only that filter; the cross removes it. */
 function FilterChip({ label, text, remove, children, wide }: { label: string; text: string; remove?: () => void; children: ReactNode; wide?: boolean }) {
   const container = useContext(Portal)
   return (
@@ -233,7 +222,6 @@ function FilterChip({ label, text, remove, children, wide }: { label: string; te
   )
 }
 
-/** A field's own control inside a chip's popover. */
 function FieldBody({ f, done }: { f: Field; done: () => void }) {
   if (!f.segmented) return <Options f={f} done={done} />
   const id = `chip-${f.key}`
@@ -248,10 +236,6 @@ function FieldBody({ f, done }: { f: Field; done: () => void }) {
   )
 }
 
-/**
- * The one filter bar of both apps, under the page title: the window with the count the answer reported, one chip per active filter (its body edits just that
- * filter, its cross removes it), then "Filters" for the full panel and "Clear all". Narrow screens put "Filters" first, the chips scroll sideways, and the panel is a bottom sheet.
- */
 export function FilterPanel(p: PanelProps) {
   const narrow = useMedia('(max-width: 639px)')
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
@@ -262,7 +246,6 @@ export function FilterPanel(p: PanelProps) {
   const winCount = p.answer?.games ?? p.windows.find((w) => w.value === p.window || w.also?.includes(p.window))?.count
   const cut = p.total !== undefined && winCount !== undefined && p.total !== winCount
   const winText = `${name(used)}${winCount === undefined ? '' : cut ? `, ${p.total} of ${winCount} ${p.unit}` : `, ${winCount} ${p.unit}`}`
-  // a page's required switch (a weapon, a map) stays in the page, under the bar
   const required = p.fields.filter((f) => f.required)
   const optional = p.fields.filter((f) => !f.required)
   const active = optional.filter((f) => f.values.length > 0)

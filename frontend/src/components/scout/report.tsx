@@ -8,15 +8,9 @@ import { RateText } from './rate'
 import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
 import { TeamTag } from './team-tag'
 
-/** Same file in both apps: the match report's paper, cover, plan and topic pieces. Game parts live in the route. */
 
-/** `f`: the window list of the scouted team (/filters in LoL, filter values in VALORANT). */
 export type WindowList = { meta?: { value: string } | null }
 
-/**
- * Names for the cover and the running header; falls back to the slugs while the lists load. `used`: the window the answer counted (its echo), so the
- * sheet names the same window as the page head; without it the asked window, else the team's default. No opponent: "your team".
- */
 export function useReportMeta(team: string, opponent: string | undefined, window: string | undefined, f: WindowList | undefined, used?: string) {
   const teams = useTeams()
   const list = teams.data?.status === 200 ? teams.data.data : []
@@ -29,7 +23,6 @@ export function useReportMeta(team: string, opponent: string | undefined, window
 
 export type Meta = ReturnType<typeof useReportMeta>
 
-/** Screen-only controls: print or save as PDF from the browser; the page printed is the page on screen. */
 export function ReportActions({ ready = true }: { ready?: boolean }) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
@@ -42,7 +35,6 @@ export function ReportActions({ ready = true }: { ready?: boolean }) {
   )
 }
 
-/** Light or dark paper, on screen and in print; dark prints its background too. */
 function SheetThemePicker() {
   const theme = useSheetTheme((s) => s.theme)
   const set = useSheetTheme((s) => s.set)
@@ -71,7 +63,6 @@ const boxStyle = (box: string, dark: boolean) =>
   `color: ${dark ? '#a7b0bc' : '#586372'}; border-${box.startsWith('top') ? 'bottom' : 'top'}: 1px solid ${dark ? '#3c4a60' : '#d8dee5'};` +
   (box.startsWith('top') ? ' font: 500 7.5pt "Inter Variable", sans-serif; vertical-align: bottom; padding-bottom: 3mm;' : '')
 
-/** On a dark sheet the whole page, margins included, takes the ink and the margin text turns light. */
 const pageBoxes = (meta: Meta, credit: string, app: string, dark: boolean) => `@media print { @page {
 ${dark ? `  background: ${DARK_PAGE[document.documentElement.dataset.game ?? ''] ?? '#0e1624'};` : '  background-color: #fff;'}
   @top-left { content: ${JSON.stringify(`${meta.team} vs ${meta.opponent}`)}; }
@@ -80,7 +71,6 @@ ${dark ? `  background: ${DARK_PAGE[document.documentElement.dataset.game ?? '']
 ${['top-left', 'top-right', 'bottom-left', 'bottom-right'].map((box) => `  @${box} { ${boxStyle(box, dark)} }`).join('\n')}
 }${dark ? ' html, body { background: transparent !important; }' : ''} }`
 
-/** The sheet, light or dark as the coach picked, the same on screen and on paper; the running header and footer repeat on every printed page. */
 export function Paper({ meta, credit, app, children }: { meta: Meta; credit: string; app: string; children: ReactNode }) {
   const theme = useSheetTheme((s) => s.theme)
   return (
@@ -131,7 +121,6 @@ export function Cover({ team, forTeam, tag, forTag, facts, hero, children }: { k
   )
 }
 
-/** One glance: a large icon, a short label, the name and one value with its x/n. `drag`: the champion, agent or map a coach may copy onto the planning board. */
 export function Tile({ k, icon, label, name, sub, rate, drag }: { k: string; icon: ReactNode; label?: string; name: string; sub?: ReactNode; rate?: Rate; drag?: { name: string; kind?: 'entity' | 'map' } }) {
   return (
     <KeptTile k={k} label={name} drag={drag} rate={rate} className="rp-tile">
@@ -148,7 +137,6 @@ export function Tile({ k, icon, label, name, sub, rate, drag }: { k: string; ico
   )
 }
 
-/** A grid of tiles, at most `cols` across; routes put `Tile`s inside. */
 export function Tiles({ cols = 5, children }: { cols?: number; children: ReactNode }) {
   return (
     <ul className="rp-grid" style={{ '--cols': cols } as CSSProperties}>
@@ -157,7 +145,6 @@ export function Tiles({ cols = 5, children }: { cols?: number; children: ReactNo
   )
 }
 
-/** The 3 to 5 calls of the report, each a tile. */
 export type Tendency = { icon: ReactNode; label: string; name: string; sub?: ReactNode; rate: Rate; drag?: { name: string; kind?: 'entity' | 'map' } }
 
 export function Tendencies({ items }: { items: Tendency[] }) {
@@ -178,7 +165,6 @@ export function Tendencies({ items }: { items: Tendency[] }) {
   )
 }
 
-/** The plan: one short row per question; each row's tiles are the answer. */
 export function Plan({ rows }: { rows: { title: string; children: ReactNode }[] }) {
   return (
     <div className="rp-rows">
@@ -192,7 +178,6 @@ export function Plan({ rows }: { rows: { title: string; children: ReactNode }[] 
   )
 }
 
-/** One topic after the cover; `page` starts it on a new printed page. */
 export function Topic({ title, page, children }: { title: string; page?: boolean; children: ReactNode }) {
   return (
     <section className={page ? 'rp-topic rp-page' : 'rp-topic'}>

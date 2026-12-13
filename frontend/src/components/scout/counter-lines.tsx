@@ -10,7 +10,6 @@ import { abilityTitle } from '@/lib/layer'
 const SIDE = { attacker: 'attack', defender: 'defence' } as const
 const where = (s: Suggestion) => [s.map && `on ${mapTitle(s.map)}`, s.side && `on ${SIDE[s.side]}`].filter(Boolean).join(' ')
 
-/** Each rule as the habit seen and the plan against it. Shares are first choices, not tested against results, and the page says so. */
 export function words(s: Suggestion): Line {
   const at = where(s)
   switch (s.rule) {

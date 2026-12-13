@@ -27,7 +27,6 @@ const HELP: Record<HabitKey, string> = {
   pistol: 'First round of each half',
   comp: 'The five agents they field most on this map',
 }
-// more / fewer reads for the verdict sentence, per habit
 const MORE: Record<HabitKey, [string, string]> = {
   pace: ['Plays faster than the league', 'Plays slower than the league'],
   trade: ['Trades deaths more often than the league', 'Trades deaths less often than the league'],
@@ -67,7 +66,6 @@ function Habits() {
   )
 }
 
-/** No map picked: a comp is defined on one map, so the maps they played in the window are the buttons. */
 function MapChoice() {
   const { played } = usePageMap()
   const navigate = useNavigate()
@@ -88,7 +86,6 @@ function MapChoice() {
 }
 
 function Body({ h }: { h: HabitsOut }) {
-  // each finding names the team: a sentence without a subject reads as a fragment
   const who = useTeamList().name(Route.useSearch().team)
   const comp = h.habits.find((x) => x.key === 'comp')
   const rows = h.habits.filter((x) => x.key !== 'comp')

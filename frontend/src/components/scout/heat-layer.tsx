@@ -1,12 +1,9 @@
 import { useEffect, useRef } from 'react'
 
-/** One weighted spot on a map, u across and v down in 0..1. */
 export type HeatPoint = { u: number; v: number; w: number }
 
-/** Dark to bright: pale at the edge of a hot area, game colour in the middle, near-foreground at the peak. */
 export const HEAT_RAMP = ['var(--chart-3)', 'var(--chart-1)', 'color-mix(in oklab, var(--brand-2) 30%, var(--chart-1))', 'color-mix(in oklab, var(--foreground) 40%, var(--chart-1))']
 
-/** Nearest point to (u, v) within `within` (same 0..1 units), for hover and click on a smooth layer. */
 export function nearestPoint<T extends { u: number; v: number }>(pts: T[], u: number, v: number, within: number): T | undefined {
   let best: T | undefined
   let bd = within * within
@@ -20,13 +17,11 @@ export function nearestPoint<T extends { u: number; v: number }>(pts: T[], u: nu
   return best
 }
 
-/** The u, v of a pointer event inside `el`. */
 export function frameUV(e: { clientX: number; clientY: number }, el: HTMLElement) {
   const r = el.getBoundingClientRect()
   return { u: (e.clientX - r.left) / r.width, v: (e.clientY - r.top) / r.height }
 }
 
-/** Any CSS colour (including var() and color-mix()) to rgb, by letting the canvas element resolve it. */
 function resolve(canvas: HTMLCanvasElement, css: string): [number, number, number] {
   canvas.style.color = css
   const c = document.createElement('canvas')
@@ -139,7 +134,6 @@ export function HeatLayer({ points, max, radius = 0.08, ramp = HEAT_RAMP, contou
   return <canvas ref={ref} aria-hidden className={`pointer-events-none absolute inset-0 size-full ${className ?? ''}`} />
 }
 
-/** Gradient bar with the same ramp, "fewer" to "more" and the largest value in words. */
 export function HeatLegend({ max, unit, ramp = HEAT_RAMP }: { max: string; unit: string; ramp?: string[] }) {
   const stops = ramp.map((c, i) => `color-mix(in oklab, ${c} ${i === 0 ? 55 : 100}%, transparent) ${(100 * i) / (ramp.length - 1)}%`).join(', ')
   return (

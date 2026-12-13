@@ -3,10 +3,8 @@ import type { Weapon } from '@/api/generated'
 import { OpponentField } from './team-picker'
 import { ok } from '@/lib/api'
 
-/** "Your team" picker: writes the `opponent` search param through the same team dialog as the sidebar. */
 export const OpponentSelect = () => <OpponentField />
 
-/** The `map` search param, else the team's most played map in the window. */
 export function useMapOrDefault(team: string, window: string | undefined, map: string | undefined) {
   const overview = useOverview(team, { window })
   return map ?? [...(ok(overview.data)?.maps ?? [])].sort((a, b) => b.rounds.n - a.rounds.n)[0]?.map
@@ -18,7 +16,6 @@ export const MIN_HELD = 8
 
 export type WeaponRounds = { held: number; of: number; hidden: boolean }
 
-/** Per weapon, the rounds the team held it in (and out of how many) under the page's filters, from the one `weapons` list of the Operator answer; `undefined` until it is in. */
 export function useWeaponRounds(team: string, p: { window?: string; map?: string; opponent?: string }, enabled = true) {
   const q = useOperator(team, { ...p, weapon: 'operator' }, { query: { enabled } as never })
   const list = ok(q.data)?.weapons

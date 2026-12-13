@@ -8,7 +8,6 @@ import { ok } from '@/lib/api'
 
 type Outline = { callouts: { name: string; cell: number }[]; callout_grid: number }
 
-/** Callout labels drawn over the dots; a label too close to one already placed is skipped so names never overlap. */
 function placed(o: Outline | undefined) {
   const out: { name: string; x: number; y: number }[] = []
   for (const c of o?.callouts ?? []) {
@@ -19,7 +18,6 @@ function placed(o: Outline | undefined) {
   return out
 }
 
-/** Square minimap; children draw in a 0..1 frame (u across, v down), which is the layer frame of the API. */
 export function Minimap({ map, children, size = 520 }: { map: string; children?: ReactNode; size?: number }) {
   const outline = useOutline(map, { query: { staleTime: Infinity } })
   const o = ok(outline.data)
@@ -53,7 +51,6 @@ export function Minimap({ map, children, size = 520 }: { map: string; children?:
   )
 }
 
-/** One dot per cell, sized by its count, coloured by side: attack red, defence teal. */
 export function CellDots({ cells, max }: { cells: Cell[]; max?: number }) {
   const top = max ?? Math.max(1, ...cells.map((c) => c.count))
   return (

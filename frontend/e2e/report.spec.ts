@@ -3,7 +3,6 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open } from './helpers'
 
-/** Shared by both apps: byte-identical. The report editor's own blocks, the planning board and the sheet themes. */
 
 const base = `team=${APP.team}&opponent=${APP.opponent}`
 const { board } = APP.report
@@ -13,7 +12,6 @@ async function start(page: Page, width = VIEWPORTS[0]) {
   page.on('dialog', (d) => d.accept())
   await open(page, `${APP.report.path}?${base}`)
   await page.getByRole('button', { name: 'Edit report' }).click()
-  // every run starts from the data version
   await page.getByRole('button', { name: 'Reset all' }).click()
 }
 
@@ -23,14 +21,12 @@ const center = async (l: Locator) => {
   const b = (await l.boundingBox())!
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
 }
-/** Both ends on screen and clear of the sticky header: the target in the middle, then the start if that hid it. */
 const reach = async (from: Locator, to: Locator) => {
   await to.evaluate((e) => e.scrollIntoView({ block: 'center' }))
   const a = (await from.boundingBox())!
   const h = from.page().viewportSize()!.height
   if (a.y < 160 || a.y + a.height > h) await from.evaluate((e) => e.scrollIntoView({ block: 'center' }))
 }
-/** A keyboard move: the key, then wait until the drag says where it is, as a screen reader user would. */
 async function key(page: Page, k: string, heard: string | RegExp) {
   const region = page.locator('[id^="DndLiveRegion"]').filter({ hasText: heard })
   await page.keyboard.press(k)
@@ -54,7 +50,6 @@ async function drag(page: Page, from: Locator, to: Locator, at?: { x: number; y:
   await page.mouse.up()
 }
 
-/** A finger: press, hold past the touch delay, slide, lift. */
 async function touchDrag(page: Page, from: Locator, to: Locator) {
   const cdp = await page.context().newCDPSession(page)
   await reach(from, to)
@@ -67,7 +62,6 @@ async function touchDrag(page: Page, from: Locator, to: Locator) {
   await touch('touchEnd', b.x, b.y)
 }
 
-/** Adds the planning board right after the first cover section, so data tiles and rows share the screen. */
 async function boardAfterFirst(page: Page) {
   const first = (await panel(page).getByRole('region', { name: 'Cover page' }).locator('.ed-title > span:first-of-type').first().textContent())!
   await panel(page).getByRole('button', { name: /^After:/ }).click()
@@ -79,7 +73,6 @@ test('checklist: added, ticked, moved across to the cover, kept after a reload, 
   await start(page)
   const cover = panel(page).getByRole('region', { name: 'Cover page' })
   const later = panel(page).getByRole('region', { name: 'Later pages' })
-  // placed after the last cover section, so it ends the cover
   const last = (await cover.locator('.ed-title > span:first-of-type').last().textContent())!
   await panel(page).getByRole('button', { name: /^After:/ }).click()
   await page.getByRole('option', { name: last, exact: true }).click()
@@ -88,7 +81,6 @@ test('checklist: added, ticked, moved across to the cover, kept after a reload, 
   await page.getByRole('textbox', { name: 'New checklist item' }).press('Enter')
   await page.getByRole('checkbox', { name: 'Done: Confirm side choice' }).check()
   await expect(page.locator('.rp-cover').getByText('Confirm side choice')).toBeVisible()
-  // one step down crosses to the later pages, one step up comes back to the cover
   await cover.getByRole('button', { name: 'Move Checklist down' }).click()
   await expect(later.getByText('Checklist', { exact: true })).toBeVisible()
   await expect(page.locator('.rp-cover').getByText('Confirm side choice')).toHaveCount(0)
@@ -109,13 +101,11 @@ test('planning board: search adds, arrows reorder and change rows, drag moves, p
   const add = page.getByRole('combobox', { name: `Add to ${first}`, exact: true })
   await add.fill(board.names[0])
   await add.press('Enter')
-  // a prefix and Enter takes the first name that starts with it
   await add.fill(board.type)
   await add.press('Enter')
   const row = page.getByRole('list', { name: first, exact: true })
   const tokens = row.locator('.ed-token')
   await expect(tokens).toHaveText([board.names[0], board.names[1]])
-  // keyboard: right swaps the two, down moves the focused one to the next row
   await tokens.first().focus()
   await page.keyboard.press('ArrowRight')
   await expect(tokens).toHaveText([board.names[1], board.names[0]])
@@ -124,7 +114,6 @@ test('planning board: search adds, arrows reorder and change rows, drag moves, p
   const next = page.getByRole('list', { name: second, exact: true }).locator('.ed-token')
   await expect(next).toHaveText([board.names[0]])
   await expect(tokens).toHaveText([board.names[1]])
-  // drag: back from the second row onto the first row's token
   await drag(page, next.first(), tokens.first())
   await expect(tokens).toHaveText([board.names[0], board.names[1]])
   await expect(next).toHaveCount(0)
@@ -151,7 +140,6 @@ test('planning board works at 390 px with the keyboard', async ({ page }) => {
   await token.focus()
   await page.keyboard.press('Delete')
   await expect(token).toHaveCount(0)
-  // the keyboard stays in the row: the add box takes the focus
   await expect(page.getByRole('combobox', { name: `Add to ${board.rows[0]}`, exact: true })).toBeFocused()
   await page.getByRole('button', { name: 'Reset all' }).click()
 })
@@ -178,7 +166,6 @@ test('keyboard drag: Space picks a name up, arrows move it between slots and row
   await page.keyboard.press('Space')
   await expect(page.getByRole('list', { name: second, exact: true }).locator('.ed-token')).toHaveText([board.names[0]])
   await expect(said(page)).toHaveText(`${board.names[0]}: ${second}, 1 of 1.`)
-  // let go on the board but not on a row, it goes back; dragged off the board, it leaves its row
   await drag(page, page.getByRole('list', { name: second, exact: true }).locator('.ed-token'), page.locator('.ed-board .ed-help').first())
   await expect(said(page)).toContainText('Cannot move there')
   await expect(page.getByRole('list', { name: second, exact: true }).locator('.ed-token')).toHaveCount(1)
@@ -202,13 +189,11 @@ test('data tiles: copied onto a board row with their x/n, a duplicate refused, r
   await drag(page, grab, row)
   await expect(said(page)).toContainText('Cannot move there')
   await expect(token).toHaveCount(1)
-  // reorder: the second tile of the first list onto the first
   const list = page.locator('.rp-cover .rp-grid').first()
   const names = () => list.locator('.ed-grab').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
   const before = await names()
   await drag(page, list.locator('.ed-grab').nth(1), list.locator('.rp-tile').first())
   await expect.poll(names).toEqual([before[1], before[0], ...before.slice(2)])
-  // without dragging: a click on a grip moves the tile one place earlier, and back
   await list.locator('.ed-grab').nth(1).click()
   await expect.poll(names).toEqual(before)
   await list.locator('.ed-grab').nth(1).click()
@@ -305,7 +290,6 @@ test('map block: an icon dropped on the minimap sits where it lands, arrows nudg
   await page.keyboard.press('Delete')
   await expect(pin).toHaveCount(0)
   await expect.poll(() => page.evaluate(() => document.activeElement !== document.body)).toBe(true)
-  // without dragging: tap an icon in the tray, then tap the map
   await item.click()
   await expect(item).toHaveAttribute('aria-pressed', 'true')
   await mini.click({ position: { x: 20, y: 20 } })
@@ -350,7 +334,6 @@ for (const theme of ['light', 'dark'] as const) {
     expect(css).toContain('for this hackathon only, aggregates only')
     if (theme === 'dark') expect(css).toMatch(/@page \{\s*background: #/)
     else expect(css).not.toContain('background: #')
-    // the chosen sheet survives a reload
     await page.emulateMedia({ media: 'screen' })
     await page.reload()
     await expect(page.locator('.paper')).toHaveAttribute('data-sheet', theme)

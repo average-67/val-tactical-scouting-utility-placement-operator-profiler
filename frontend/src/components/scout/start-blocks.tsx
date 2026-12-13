@@ -3,7 +3,6 @@ import { type ComponentProps, createContext, type ReactNode, useCallback, useCon
 import type { Rate } from '@/api/generated'
 import { RateText } from './rate'
 
-/** Shared by both apps: byte-identical. Start's blocks: the tested findings first, the held strip, and what has too little data, last. */
 
 type To = ComponentProps<typeof Link>['to']
 
@@ -15,10 +14,8 @@ export function useStartSearch() {
 
 const COLS = ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3']
 
-/** One tested finding about the scouted team: a sentence, its sample, a small visual and how often this kind of finding held across the league. */
 export type Sure = { key: string; visual: ReactNode; sentence: ReactNode; rate: Rate; held?: ReactNode; to: To; more: string }
 
-/** "What we're sure of": up to three cards, never padded; none at all when nothing qualifies. */
 export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean }) {
   const search = useStartSearch()
   if (pending)
@@ -32,7 +29,6 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
     <section aria-labelledby="sure-h" className="mt-6">
       <h2 id="sure-h" className="text-section font-semibold">What we're sure of</h2>
       <p className="mt-0.5 text-label text-faint">Only findings of a kind that held up in later games, across every team</p>
-      {/* as many columns as cards: two cards never leave an empty third */}
       <ul className={`mt-3 grid gap-4 ${COLS[Math.min(cards.length, 3)]}`}>
         {cards.slice(0, 3).map((c) => (
           <li key={c.key} data-attn="sure-card" className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-1">
@@ -52,10 +48,8 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
   )
 }
 
-/** One tested kind: our result against the plain league one, each already written with its x/n. */
 export type HeldItem = { key: string; label: string; ours: ReactNode; league?: ReactNode }
 
-/** "How often these held": the tested wins in one strip, with the way to the Accuracy page. */
 export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) {
   const search = useStartSearch()
   if (items.length === 0) return null
@@ -81,7 +75,6 @@ export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) 
   )
 }
 
-/** A block with too little data in this window: what it is, why, and one button that may fix it. */
 export type Gap = { title: string; reason: string; fix?: { label: string; run: () => void } }
 const Gaps = createContext<(key: string, gap?: Gap) => void>(() => {})
 
@@ -98,7 +91,6 @@ export function useGap(key: string, gap?: Gap) {
   }, [key, reason]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-/** Collects the empty blocks of its children and lists them after them, collapsed, each with its reason and fix. */
 export function GapList({ children }: { children: ReactNode }) {
   const [gaps, setGaps] = useState<Record<string, Gap>>({})
   const report = useCallback((key: string, gap?: Gap) => {

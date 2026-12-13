@@ -1,6 +1,5 @@
 import { countryName, playerCountry } from '@/lib/flags'
 
-/** The flag of a player's country before their handle; nothing when unknown or hidden. */
 export function PlayerFlag({ handle, className = '' }: { handle?: string | null; className?: string }) {
   const code = playerCountry(handle)
   if (!code) return null

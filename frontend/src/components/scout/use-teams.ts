@@ -21,7 +21,6 @@ export function useScouting() {
   return { search, list, f, team, window }
 }
 
-/** One team's chooser option (tag, name, sample) by slug. */
 export function useTeamOption(slug?: string): TeamOption | undefined {
   return useTeamList().options.find((t) => t.slug === slug)
 }

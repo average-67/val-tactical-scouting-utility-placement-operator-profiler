@@ -67,10 +67,6 @@ export function usePageMap(against?: string, enabled = true) {
   return { window, map: search.map ?? (ready ? top : undefined), played, met }
 }
 
-/**
- * The filter panel of a page. `map`, `opponent` and the window go to the API; `side`, `player`, `agent`, `ability` narrow the rows the page already has
- * (marked "this page"). `abilities` are the ability options of that page, with their counts; `required` keys have no "all" choice.
- */
 type FilterProps = { keys: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; games?: number; scope?: ScopeOut; extra?: Field[]; defaultWindow?: string; quick?: boolean; yours?: boolean }
 
 export function PageFilters(props: FilterProps) {
@@ -84,13 +80,11 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
   const maps = useMaps()
   const wantsMap = keys.includes('map')
   const teams = useTeams()
-  // the lists count the window the page shows; with a map, the opponents and windows are those met on that map
   const all = useFilterValues(search.team, { window: search.window ?? pageDefault }, { query: { placeholderData: keepPreviousData } })
   const onMap = useFilterValues(search.team, { window: search.window ?? pageDefault, map: search.map }, { query: { enabled: !!search.map, placeholderData: keepPreviousData } })
   const page = usePageMap(keys.includes('against') ? search.against : undefined, wantsMap)
   const f = ok(all.data)
   const g = (search.map ? ok(onMap.data) : undefined) ?? f
-  // opponents for the cut (the maps they met on, when a map is picked); the maps list below reads the window's own
   const listed = new Map(g?.opponent_maps?.map((o) => [o.team, o]))
   const inWindow = new Map(f?.opponent_maps?.map((o) => [o.team, o]))
   const slices = all.data?.status === 200
@@ -98,7 +92,6 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
   const values = ((search.map ? ok(onMap.data) : undefined)?.values ?? f?.values) ?? []
   const against = search.against && keys.includes('against') ? inWindow.get(search.against) : undefined
   const name = (slug?: string) => (slug ? ok(teams.data)?.find((t) => t.slug === slug)?.name ?? slug : undefined)
-  // maps played in the window (against an opponent, the maps met on); the default map is the page's own, the one its requests read
   const played = page.played
   const mapList = ok(maps.data) ?? []
   const map = search.map ?? (required.includes('map') ? page.map : undefined)

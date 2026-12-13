@@ -2,7 +2,6 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open, watch } from './helpers'
 
-/** Shared by both apps: byte-identical. The fixes of the 2026-12-12 review that live in shared code. */
 
 const q = `team=${APP.team}`
 
@@ -32,7 +31,6 @@ test('Start links carry its all-games window, so the page they open counts the s
 test('a new team shows loading, never the last team\'s numbers under the new name', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/?${q}`)
-  // the next team's answers arrive late, as from a cold server
   await page.route(
     (u) => u.pathname.startsWith('/api/teams/') && !u.pathname.startsWith(`/api/teams/${APP.team}/`),
     async (route) => {

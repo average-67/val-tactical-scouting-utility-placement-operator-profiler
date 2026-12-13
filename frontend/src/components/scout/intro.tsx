@@ -1,8 +1,6 @@
 import { useIsFetching } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
-// One brand moment per browser session, on the first load only: a full-screen pixel field with the game map assembling in the middle,
-// the stripe running while the first data loads; then the cover lifts. Any click or key skips.
 const KEY = 'intro-seen'
 const MIN = 900 // ms on screen at least, so the moment reads
 const MAX = 2600 // never hold the data back longer than this
@@ -20,7 +18,6 @@ const play = (() => {
 
 type Px = { x: number; y: number; map: boolean; d: number; tw: number }
 
-/** Every grid cell of the screen; cells on the map image are marked and assemble from the centre outwards. */
 function field(W: number, H: number, img: HTMLImageElement): Px[] {
   const side = Math.round(Math.min(W, H) * 0.86)
   const left = Math.round((W - side) / 2)
@@ -63,7 +60,6 @@ export function Intro({ name, logo, onDone }: { name: string; logo: string; onDo
     }
   }, [phase])
 
-  // lift as soon as the first data is in (and the moment has had its minimum time)
   useEffect(() => {
     if (phase === 'in' && minDone && fetching === 0) setPhase('out')
   }, [phase, minDone, fetching])
@@ -93,7 +89,7 @@ export function Intro({ name, logo, onDone }: { name: string; logo: string; onDo
     const t0 = performance.now()
     const draw = (now: number) => {
       const t = now - t0
-      const scan = ((t / 1400) % 1) * (H + 200) - 100 // a soft band sweeping down while loading
+      const scan = ((t / 1400) % 1) * (H + 200) - 100
       ctx.clearRect(0, 0, W, H)
       for (const c of cells) {
         const a = Math.min(1, (t - c.d) / 180)

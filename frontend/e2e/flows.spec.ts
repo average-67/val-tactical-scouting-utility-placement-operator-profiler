@@ -40,14 +40,11 @@ for (const f of APP.filters) {
   })
 }
 
-// A tooltip's sample: "9/19 games", or a count over its games ("120 wards in 57 games").
 const SAMPLE = /\d+\/\d+|\d+ [^\n]*?in \d+ (games|maps|rounds)/
 
-/** Moves over the map until a tooltip with a sample shows; returns the point. */
 async function hoverMap(page: Page) {
   const map = page.locator('[role=group][aria-label*="Zoom with the buttons"]').first()
   await map.scrollIntoViewIfNeeded()
-  // dots are small targets; the heat view answers anywhere
   const heat = page.getByRole('button', { name: 'Heat', exact: true })
   if (await heat.count()) await heat.first().click()
   const box = (await map.boundingBox())!
@@ -120,7 +117,6 @@ test('report editor: hide a section and edit a sentence, the draft survives a re
   await expect(page.getByLabel('Report editor')).toBeHidden()
   await expect(page.locator('aside nav')).toBeHidden()
   await expect(page.getByText(sentence)).toBeVisible()
-  // the printed report carries Riot's notice and the data licence
   await expect(page.locator('.rp-foot')).toContainText(`${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games`)
   await expect(page.locator('.rp-foot')).toContainText('© 2026 Cloud9 Esports')
   // put the saved draft back so the next run starts clean

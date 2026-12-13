@@ -84,10 +84,8 @@ export function PageHead({ games, scope, children, filters, abilities, required,
   )
 }
 
-/** The `scope` echo of a successful team answer, for the page head and the filter bar. */
 export const scopeOf = (res?: { status: number; data: unknown }) => (res?.status === 200 ? (res.data as { scope?: ScopeOut }).scope : undefined)
 
-/** Loading and error in one place, from the API's ErrorOut codes and params; `res` is the query's data (status and body). */
 export function Status({ pending, res }: { pending: boolean; res?: { status: number; data: unknown } }) {
   if (pending) return <div role="status" className="late-in mt-4 h-[520px] animate-pulse rounded-lg bg-track" aria-label="Loading" />
   if (res && res.status !== 200) {

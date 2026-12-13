@@ -31,7 +31,6 @@ const useStart = () => {
   return { ...s, window: s.window ?? 'all' }
 }
 
-/** The minimap cut around one cell, with a dot on it: where exactly, without naming more than the callouts we have. */
 function Crop({ map, u, v, size = 72, zoom = 3 }: { map: string; u: number; v: number; size?: number; zoom?: number }) {
   if (!MAPS.has(map)) return null
   const full = size * zoom
@@ -47,7 +46,6 @@ function Crop({ map, u, v, size = 72, zoom = 3 }: { map: string; u: number; v: n
 const tested = (notes: HabitNote[] | undefined, key: HabitNote['key']) => notes?.find((n) => n.key === key && n.repeats)
 const heldLine = (n: HabitNote, what: string) => `${what} Tested on ${n.maps.toLocaleString('en')} maps of ${n.teams} teams.`
 
-/** The Operator card: who holds it, on the side they hold it most, and where on their busiest Operator map. */
 function useOperatorCard(team: string, window: string, o: OperatorOut | undefined, note: HabitNote | undefined): Sure | undefined {
   const map = [...(o?.by_map ?? [])].filter((m) => solid(m.hold)).sort((a, b) => b.hold.x - a.hold.x)[0]?.map
   const t = ok(useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!map } as never }).data)
@@ -148,7 +146,6 @@ function Start() {
   )
 }
 
-/** No tested finding is strong enough: that goes to the end, with the way to widen the window. */
 function NoCards({ empty }: { empty: boolean }) {
   const { window } = Route.useSearch()
   const navigate = Route.useNavigate()
@@ -169,7 +166,6 @@ function OperatorTile() {
   const { team, window } = useStart()
   const q = useOperator(team, { window })
   const o = ok(q.data)
-  // the side the card names too: the higher published rate
   const side = o && (['defender', 'attacker'] as const).filter((s) => solid(o.hold[s])).sort((a, b) => percent(o.hold[b]) - percent(o.hold[a]))[0]
   return (
     <FeatureTile to="/operator" name="Operator" line="Who holds the Operator and the other big guns, where they stand and when." lead empty={!q.isPending && !side}>

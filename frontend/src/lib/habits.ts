@@ -11,7 +11,6 @@ export const LABEL: Record<HabitKey, string> = {
   comp: 'Top agent comp',
 }
 
-/** Short names for bar labels. */
 export const SHORT: Record<HabitKey, string> = {
   pace: 'Early first kill',
   trade: 'Deaths traded',

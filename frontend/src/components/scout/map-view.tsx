@@ -16,23 +16,16 @@ export type MapPoint = {
   id: string
   u: number
   v: number
-  /** What the size and the density count: casts, rounds, positions. */
   weight: number
   side?: string
   agent?: string
   ability?: string
-  /** One line naming the mark. */
   label: string
-  /** The number as the tooltip states it, with its sample size. */
   rate?: Rate
-  /** Total the weight is a part of, when there is no Rate: shown as weight/of. */
   of?: number
-  /** Extra tooltip lines. */
   tip?: ReactNode
-  /** Number drawn on the dot, to match a list beside the map. */
   badge?: number
   ring?: boolean
-  /** Short note drawn on the map when the mark is one of the three biggest, e.g. "13 casts · 0:02". Default: its count with sample size. */
   tag?: string
 }
 
@@ -42,7 +35,6 @@ export type MapSide = 'both' | 'attacker' | 'defender'
 const MODES = [['dots', 'Dots'], ['icons', 'Icons'], ['heat', 'Heat']] as const
 const SIDES = [['both', 'Both sides'], ['attacker', 'Attack'], ['defender', 'Defence']] as const
 
-/** Element width in px, so labels can be placed without overlap. */
 function useWidth(ref: RefObject<HTMLDivElement | null>) {
   const [w, setW] = useState(520)
   useEffect(() => {
@@ -96,13 +88,11 @@ export function MapView({
   /** Cells per side of the layer: sets the blur radius of the heat view. */
   grid?: number
   hint?: ReactNode
-  /** No side or view controls: for the small maps of the report. */
   bare?: boolean
   className?: string
 }) {
   const outline = useOutline(map, { query: { staleTime: Infinity } })
   const o = ok(outline.data)
-  // the callouts (sites and spawns) are the places to zoom to, sites first
   const areas = useMemo<MapArea[]>(
     () => (o ? [...o.callouts].sort((a, b) => Number(/spawn/i.test(a.name)) - Number(/spawn/i.test(b.name))).map((c) => ({ name: c.name, u: ((c.cell % o.callout_grid) + 0.5) / o.callout_grid, v: (Math.floor(c.cell / o.callout_grid) + 0.5) / o.callout_grid })) : []),
     [o],

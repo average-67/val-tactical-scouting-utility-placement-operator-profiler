@@ -15,7 +15,6 @@ export function TeamTag({ tag, name, current, className }: { tag: string; name?:
   )
 }
 
-/** Two teams side by side for Head to head: the scouted team, then the team it meets. */
 export function TeamPair({ team, opponent }: { team?: { tag: string; name: string }; opponent?: { tag: string; name: string } }) {
   if (!team || !opponent) return null
   return (

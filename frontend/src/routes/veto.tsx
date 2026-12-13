@@ -44,7 +44,6 @@ const VERDICT: Record<VetoVerdict, string> = {
   no_data: 'No veto on record',
 }
 
-/** "Usually" for half or more, else "Most often". */
 const often = (r: Rate) => (percent(r) >= 50 ? 'Usually' : 'Most often')
 
 const top = (maps: VetoMap[], f: (m: VetoMap) => Rate, min = 2) =>
@@ -57,7 +56,6 @@ function Body({ v, p, planPending, planFailed, opponent, team, off }: { v: VetoO
   const pick = top(v.maps, (m) => m.picks)
   const decider = top(v.maps, (m) => m.decider)
   const lines: Line[] = []
-  // "usually" only for a majority; below half the map is just their most frequent choice
   if (ban) lines.push({ lead: `${often(ban.first_bans)} bans ${mapTitle(ban.map)} first.`, rest: <>First ban in <RateText rate={ban.first_bans} />.</> })
   if (pick) lines.push({ lead: `${often(pick.picks)} picks ${mapTitle(pick.map)}.`, rest: <>Picked in <RateText rate={pick.picks} />.</> })
   for (const a of v.after.filter((a) => solid(a.rate)).slice(0, 3 - lines.length))

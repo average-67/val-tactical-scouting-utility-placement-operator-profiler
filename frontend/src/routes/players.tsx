@@ -19,7 +19,6 @@ export const Route = createFileRoute('/players')({ component: Players })
 
 const pick = 'cursor-pointer rounded-sm text-left hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-ring'
 
-/** Adds a value to a comma list in the URL, or takes it out when it is there. */
 const toggle = (list: string | undefined, v: string) => {
   const now = csv(list)
   const next = now.includes(v) ? now.filter((x) => x !== v) : [...now, v]
@@ -59,12 +58,10 @@ function Body({ p }: { p: PlayersOut }) {
       </>
     ),
   }))
-  // Columns: the agents played by anyone, most maps first.
   const total = new Map<string, number>()
   p.players.forEach((pl) => pl.agents.forEach((a) => total.set(a.agent, (total.get(a.agent) ?? 0) + a.maps.x)))
   const cols = [...total.entries()].sort((a, b) => b[1] - a[1]).map(([a]) => a).slice(0, 10)
   const rate = (pl: PlayersOut['players'][number], agent: string): Rate | undefined => pl.agents.find((a) => a.agent === agent)?.maps
-  // Role share: player-maps on agents of the role, out of every player-map.
   const roles = (['duelist', 'initiator', 'controller', 'sentinel'] as Role[]).map((r) => ({
     role: r,
     rate: sumRate(

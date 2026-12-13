@@ -2,10 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 
 const CELL = 8
 
-// Pixel snow is part of the look all year (user choice, 2026-12-11); it lies still.
 export const SNOW = true
 
-/** Pixel squares in the game's colours, drawn once behind a band (header, page head). */
 export function PixelField({ density = 0.035, fade = true }: { density?: number; fade?: boolean }) {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme)
   useEffect(() => {
@@ -26,7 +24,6 @@ export function PixelField({ density = 0.035, fade = true }: { density?: number;
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       cells.forEach((p, i) => {
         if (p.a <= 0) return
-        // fade towards the right so text on the left stays clear
         ctx.globalAlpha = p.a * 0.5 * (fade ? (i % cols) / cols : 1)
         ctx.fillStyle = p.c
         ctx.fillRect((i % cols) * CELL, Math.floor(i / cols) * CELL, CELL - 2, CELL - 2)

@@ -2,7 +2,6 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open } from './helpers'
 
-/** Shared by both apps: byte-identical. Start is the one overview; the same concept has the same name and address in both apps. */
 
 const q = `team=${APP.team}&opponent=${APP.opponent}`
 

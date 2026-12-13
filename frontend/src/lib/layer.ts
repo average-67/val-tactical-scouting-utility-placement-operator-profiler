@@ -2,7 +2,6 @@ import type { MapLayer } from '@/api/generated'
 
 export type Cell = { u: number; v: number; count: number; side: string; ability?: string }
 
-/** Rows of a map layer as cells: u across and v down the minimap, 0..1, with string columns looked up. */
 export function cells(layer: MapLayer): Cell[] {
   const col = (c: string) => layer.columns.indexOf(c)
   const [side, ability, count] = [col('side'), col('ability'), col('count')]
@@ -17,7 +16,6 @@ export function cells(layer: MapLayer): Cell[] {
 
 export const abilityTitle = (a: string) => a.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())
 
-/** "Trapwire: 73 of 110 casts drawn" for the chosen ability, else the sum over abilities whose total is published; undefined when no total is known. */
 export function drawnLine(abilities: { ability: string; casts_drawn: number; casts_total: number | null }[], ability?: string) {
   const rows = ability ? abilities.filter((a) => a.ability === ability) : abilities.filter((a) => a.casts_total !== null)
   if (rows.length === 0 || rows.some((a) => a.casts_total === null)) return undefined

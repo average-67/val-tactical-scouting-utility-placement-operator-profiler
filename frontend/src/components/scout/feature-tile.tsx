@@ -4,7 +4,6 @@ import { cn } from '@/lib/utils'
 import { Hint } from './hint'
 import { useGap, useStartSearch } from './start-blocks'
 
-/** The start page's key tools: one column on phones, a row as tall as its tallest tile. `three` puts three side by side from 1280; a last tile alone in its row spans it. */
 export function Showcase({ children, three }: { children: ReactNode; three?: boolean }) {
   return (
     <div
@@ -18,7 +17,6 @@ export function Showcase({ children, three }: { children: ReactNode; three?: boo
   )
 }
 
-/** The other pages as tiles: one column on phones, three from 768; a last row with one or two tiles fills its width. */
 export function TileGrid({ children }: { children: ReactNode }) {
   return <div className="mt-3 grid gap-4 md:grid-cols-3 md:[&>:last-child:nth-child(3n+1)]:col-span-3 md:[&>:last-child:nth-child(3n+2)]:col-span-2">{children}</div>
 }
@@ -55,7 +53,6 @@ export function FeatureTile({ to, name, line, lead, empty, children }: { to: Com
   )
 }
 
-/** A tile's preview from one API answer: a skeleton while it loads, a plain line when there is none, else the preview. */
 export function Peek<T>({ pending, data, children }: { pending: boolean; data: T | undefined; children: (d: T) => ReactNode }) {
   if (pending)
     return (

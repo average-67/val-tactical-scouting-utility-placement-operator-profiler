@@ -6,7 +6,6 @@ const eventLabel = (value: string) =>
     .map((w) => (/^\d/.test(w) ? w : /^(br|na|latam|emea|vct|gc)$/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(' ')
 
-/** A window value from /filters in words: "Patches 10.05–11.00", "Season 2025", "VCT Americas Stage 2 2025, Patch 11.00", "Last 10 maps". */
 export function windowLabel(value: string, _filters?: Filters) {
   if (value === 'all') return 'All games'
   if (/^\d{4}$/.test(value)) return `Season ${value}`

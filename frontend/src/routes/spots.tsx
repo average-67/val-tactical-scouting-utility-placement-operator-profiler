@@ -79,7 +79,6 @@ function Spots() {
       tip: <div className="text-muted-foreground">League <RateText rate={s.league} compact />, {s.players.join(', ')}</div>,
     }))
   const habits = (d?.spots ?? []).filter((s) => s.habit === 'theirs')
-  // no habit yet: lead with the spots that do repeat most, and say what a habit still needs
   const repeated = [...(d?.spots ?? [])].filter((s) => solid(s.rounds)).sort((a, b) => share(b) - share(a))
   const lines: Line[] = habits.length
     ? habits.slice(0, 3).map((s) => ({

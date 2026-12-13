@@ -10,19 +10,16 @@ import { Select } from './filter-panel'
 
 export { draftKey } from '@/lib/report-store'
 
-/** Same file in both apps: the report editor. Routes list their sections; the editor hides, orders, edits and adds around them. */
 
 export type SectionDef = { id: string; title: string; group: Group; render: () => ReactNode }
 export type Entity = { name: string; icon: ReactNode }
 export type MapChoice = { id: string; label: string; node: ReactNode }
-/** The game's planning board: its starting rows and what the coach can search, champions or agents (`entity`) and maps. */
 export type BoardDef = { title: string; rows: BoardRow[]; entity: Entity[]; map?: Entity[]; noun: string }
 
 type Api = {
   editing: boolean
   draft: Draft
   update: (fn: (d: Draft) => Draft) => void
-  /** Tells screen readers what a move did, in the editor's live region. */
   say: (s: string) => void
   setText: (id: string, value?: string, orig?: string) => void
   toggleItem: (section: string, key: string) => void
@@ -37,7 +34,6 @@ type Api = {
 const EditorCtx = createContext<Api | null>(null)
 const SectionCtx = createContext('cover')
 const OrderCtx = createContext<{ order: (g: Group) => string[]; defs: Record<string, SectionDef> }>({ order: () => [], defs: {} })
-/** The tile list a data tile sits in: its drag id and its keys in data order. */
 const ListCtx = createContext<{ id: string; keys: string[] } | null>(null)
 
 type Kind = BoardRow['kind']
@@ -108,7 +104,6 @@ function useDragSensors(keys: KeyboardCoordinateGetter) {
   return useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 4 } }), useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }), useSensor(KeyboardSensor, { coordinateGetter: keys }))
 }
 
-/** Move a token and say what happened: where it landed, or why it cannot go there. */
 function tokenMove(rows: BoardRow[], from: Place, to: Place): [BoardRow[], string] {
   const next = moveToken(rows, from, to)
   if (next === rows) return [rows, 'Cannot move there: the row is full, holds it already or takes another kind.']
@@ -129,7 +124,6 @@ export function EditToggle() {
   )
 }
 
-/** For lists that must know which items are switched off (for example to number the rest). */
 export function useKept() {
   const ed = useContext(EditorCtx)
   const sec = useContext(SectionCtx)
@@ -169,7 +163,6 @@ function Editable({ as: Tag = 'span', value, onCommit, className, multiline, lab
   )
 }
 
-/** A generated sentence or heading. On screen in edit mode it is editable; the data text is the fallback and can be restored. */
 export function Ed({ k, text, as = 'span', className }: { k: string; text: string; as?: ElementType; className?: string }) {
   const ed = useContext(EditorCtx)
   const sec = useContext(SectionCtx)
@@ -190,7 +183,6 @@ export function Ed({ k, text, as = 'span', className }: { k: string; text: strin
   )
 }
 
-/** The keep checkbox of one item; rows of a table place it by hand in their first cell. */
 export function PickBox({ k }: { k: string }) {
   const ed = useContext(EditorCtx)
   const sec = useContext(SectionCtx)
@@ -202,7 +194,6 @@ export function PickBox({ k }: { k: string }) {
   )
 }
 
-/** One item of a list: gone from the report when switched off, dimmed with a checkbox while editing. */
 export function Kept({ k, as: Tag = 'li', box = true, corner, className, children }: { k: string; as?: 'li' | 'tr' | 'div'; box?: boolean; corner?: boolean; className?: string; children: ReactNode }) {
   const { editing, off } = useKept()
   const isOff = off(k)
@@ -218,7 +209,6 @@ export function Kept({ k, as: Tag = 'li', box = true, corner, className, childre
 
 const rateBadge = (r?: { x: number; n: number; hidden?: boolean; unit?: string }) => (r && !r.hidden && r.n > 0 ? `${r.x}/${r.n}${r.unit ? ` ${r.unit}` : ''}` : undefined)
 
-/** A data tile: kept or not like `Kept`; while editing, its grip reorders it in its list or copies its champion, agent or map (`drag`) onto a board row with its x/n. */
 export function KeptTile({ k, label, drag, rate, className, children }: { k: string; label: string; drag?: { name: string; kind?: Kind }; rate?: { x: number; n: number; hidden?: boolean; unit?: string }; className?: string; children: ReactNode }) {
   const { editing, off } = useKept()
   const ed = useContext(EditorCtx)
@@ -262,7 +252,6 @@ function earlier(ed: Api, section: string, keys: string[], k: string, label: str
   ed.say(`${label}: place ${next.indexOf(k) + 1} of ${next.length}.`)
 }
 
-/** The tiles of one list in the coach's order (`draft.order[section]`), data order when nothing was moved. */
 export function TileList({ children }: { children: ReactNode }) {
   const ed = useContext(EditorCtx)
   const section = useContext(SectionCtx)
@@ -281,7 +270,6 @@ export function TileList({ children }: { children: ReactNode }) {
   )
 }
 
-/** A champion or agent icon in a data section that copies onto a board row or a map while editing. */
 export function DragChip({ name, kind = 'entity', children }: { name: string; kind?: Kind; children: ReactNode }) {
   const ed = useContext(EditorCtx)
   const d = useDraggable({ id: `chip:${useId()}`, data: { type: 'copy', label: name, name, kind } satisfies Spot, disabled: !ed?.editing })
@@ -293,7 +281,6 @@ export function DragChip({ name, kind = 'entity', children }: { name: string; ki
   )
 }
 
-/** The sections of one group, in the coach's order; goes inside the cover and after it. */
 export function Sections({ group }: { group: Group }) {
   const ed = useContext(EditorCtx)
   const { order, defs } = useContext(OrderCtx)
@@ -368,7 +355,6 @@ function OwnView({ id, b }: { id: string; b: OwnBlock }) {
   )
 }
 
-/** Items to tick at the desk; the boxes print empty or ticked as left on screen. */
 function Checklist({ b, patch, editing }: { b: OwnBlock; patch: (p: Partial<OwnBlock>) => void; editing: boolean }) {
   const [next, setNext] = useState('')
   const checked = b.checked ?? []
@@ -420,7 +406,6 @@ function Checklist({ b, patch, editing }: { b: OwnBlock; patch: (p: Partial<OwnB
   )
 }
 
-/** A map block's image: champions or agents dropped on it stay where they land, as x and y from 0 to 1. */
 function MapDrop({ block, pins, setPins, editing, children }: { block: string; pins: Pin[]; setPins: (p: Pin[]) => void; editing: boolean; children: ReactNode }) {
   const ed = useContext(EditorCtx)!
   const { setNodeRef, isOver } = useDroppable({ id: `mini:${block}`, data: { type: 'mini', block, label: 'the map' } satisfies Spot, disabled: !editing })
@@ -429,7 +414,6 @@ function MapDrop({ block, pins, setPins, editing, children }: { block: string; p
     <div
       ref={setNodeRef}
       className={cn('ed-mini mt-2', (isOver || tap) && 'ed-target')}
-      // a tap on the map places the icon picked in the tray; dragging does the same
       onClick={(e) => {
         if (!tap || (e.target as Element).closest('.ed-pin')) return
         const r = e.currentTarget.getBoundingClientRect()
@@ -489,7 +473,6 @@ function PinIcon({ block, pin, index, pins, setPins, editing }: { block: string;
 
 const reorderRows = (rows: BoardRow[], id: string, by: number) => moveBy(rows.map((r) => r.id), id, by).map((x) => rows.find((r) => r.id === x)!)
 
-/** The planning board: rows of champions, agents or maps the coach fills, orders and moves between rows. */
 function Board({ id, rows, setRows, editing }: { id: string; rows: BoardRow[]; setRows: (rows: BoardRow[]) => void; editing: boolean }) {
   const ed = useContext(EditorCtx)!
   const def = ed.board
@@ -561,7 +544,6 @@ function Board({ id, rows, setRows, editing }: { id: string; rows: BoardRow[]; s
 
 const focusToken = (block: string, row: string, name: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-token="${CSS.escape(`${block}:${row}:${name}`)}"]`)?.focus())
 
-/** One board row: a drop target, its tokens sortable inside it, its empty slots drawn to fill by hand. */
 function TokenRow({ block, r, editing, icon, onKey, onRemove }: { block: string; r: BoardRow; editing: boolean; icon: (name: string) => ReactNode; onKey: (e: React.KeyboardEvent, i: number) => void; onRemove: (i: number) => void }) {
   const { setNodeRef, isOver } = useDroppable({ id: `row:${block}:${r.id}`, data: { type: 'row', block, row: r.id, label: r.label, kind: r.kind } satisfies Spot, disabled: !editing })
   return (
@@ -618,7 +600,6 @@ function Token({ block, r, index, name, editing, icon, onKey, onRemove }: { bloc
   )
 }
 
-/** Search box over the game's list: a full name adds it, Enter takes the first name that starts with the text. */
 function AddToken({ listId, label, options, onAdd }: { listId: string; label: string; options: Entity[]; onAdd: (name: string) => void }) {
   const [q, setQ] = useState('')
   // first: Enter, takes the first name starting with the text; false: a choice from the list, exact name only; null: typing
@@ -658,7 +639,6 @@ function AddToken({ listId, label, options, onAdd }: { listId: string; label: st
 
 type Props = { game: string; team: string; opponent: string; window?: string; sections: SectionDef[]; pool?: Entity[]; poolLabel?: string; maps?: MapChoice[]; board?: BoardDef; children: ReactNode }
 
-/** Wraps the Paper: the draft store, the outline panel while editing, and the section list the routes render with `Sections`. */
 export function ReportEditor(props: Props) {
   const key = makeDraftKey(props.game, props.team, props.opponent, props.window)
   return <Inner key={key} storeKey={key} {...props} />
@@ -868,7 +848,6 @@ const sectionAnnouncements = (titleOf: (id: string) => string): Announcements =>
   onDragCancel: ({ active }) => `${titleOf(String(active.id))} put back where it was.`,
 })
 
-/** One section in the outline: its grip drags it, its arrows move it one step. */
 function SectionRow({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   const s = useSortable({ id })
   return (
@@ -881,7 +860,6 @@ function SectionRow({ id, title, children }: { id: string; title: string; childr
   )
 }
 
-/** Champions or agents to drag onto the sheet: their pool first; a search reaches every one the app knows. */
 function Tray({ label, hasMaps }: { label: string; hasMaps: boolean }) {
   const ed = useContext(EditorCtx)!
   const [q, setQ] = useState('')

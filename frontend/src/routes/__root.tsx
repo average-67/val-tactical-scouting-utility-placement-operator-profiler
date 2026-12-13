@@ -5,7 +5,6 @@ import { AppShell } from '@/components/scout/shell'
 import { OPEN_PATHS } from '@/lib/nav'
 import { getSavedTeam } from '@/lib/saved-team'
 
-/** Every page reads the scouted team, the window and (for matchup pages) our own team from the URL. */
 export type Search = { team: string; window?: string; opponent?: string; against?: string; map?: string; side?: 'attacker' | 'defender'; player?: string; agent?: string; ability?: string; weapon?: Weapon }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({

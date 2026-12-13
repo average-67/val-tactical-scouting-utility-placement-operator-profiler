@@ -13,7 +13,6 @@ import { isApi, ScoutClient } from './lib/query'
 import { routeTree } from './routeTree.gen'
 import { FEATURED } from './lib/nav'
 
-// Keep the last answer on screen while a new filter loads (ScoutClient: not across teams), and don't refetch what was just read.
 // A thrown fetch to this app's API means the data server did not answer; the banner in the shell shows it until an answer arrives.
 const queryClient = new ScoutClient({
   queryCache: new QueryCache({ onError: (_, q) => isApi(q.queryKey) && setApiDown(true), onSuccess: (_, q) => isApi(q.queryKey) && setApiDown(false) }),

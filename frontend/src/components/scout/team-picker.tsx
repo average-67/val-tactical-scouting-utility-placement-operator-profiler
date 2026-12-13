@@ -12,7 +12,6 @@ import { useMedia } from '@/lib/use-media'
 /** One team to choose: `tag` its short name, `sub` its sample (games or maps, record), `tags` plain text facts (league, latest event); `off` is the reason it cannot be chosen now (shown, never hidden). */
 export type TeamOption = { slug: string; name: string; tag: string; sub: string; group: string; tags?: string[]; off?: string }
 
-/** Search, league chips and one page of team cards, the current team first; pages instead of a scrolling list. */
 export function TeamGrid({ teams, current, onPick, autoFocus }: { teams: TeamOption[]; current?: string; onPick: (slug: string) => void; autoFocus?: boolean }) {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState('All')
@@ -87,7 +86,6 @@ export function TeamGrid({ teams, current, onPick, autoFocus }: { teams: TeamOpt
   )
 }
 
-/** Modal team chooser: the same grid in a dialog. */
 export function TeamPicker({ open, title, hint, teams, current, onPick, onClose }: {
   open: boolean
   title: string
@@ -107,7 +105,6 @@ export function TeamPicker({ open, title, hint, teams, current, onPick, onClose 
     }
     if (!open && d?.open) d.close()
     if (!open) return
-    // the page behind the window stays put while it is open
     const root = document.documentElement
     const was = root.style.overflow
     root.style.overflow = 'hidden'
@@ -137,13 +134,11 @@ export function TeamPicker({ open, title, hint, teams, current, onPick, onClose 
   )
 }
 
-/** Every team but `scouted`, the scouted team's league first: the likeliest opponents. One order for the dialog and the inline grid. */
 function leagueFirst(teams: TeamOption[], scouted?: string) {
   const group = teams.find((t) => t.slug === scouted)?.group
   return teams.filter((t) => t.slug !== scouted).sort((a, b) => Number(b.group === group) - Number(a.group === group))
 }
 
-/** The one team dialog of the app: every place that chooses a team calls `ask` and the same window opens. */
 export const useTeamDialog = () => ({ teams: useTeamList().options, ask: useTeamAsk((s) => s.ask) })
 
 export function TeamDialog() {
@@ -166,7 +161,6 @@ export function TeamDialog() {
   )
 }
 
-/** One team of a pair, chosen in the team dialog: a labelled button; `reason` is the visible text of why it cannot change now. */
 export function TeamField({ label, value, onPick, exclude, disabled, reason }: { label: string; value: string; onPick: (slug: string) => void; exclude?: string; disabled?: boolean; reason?: string }) {
   const { teams, ask } = useTeamDialog()
   const now = teams.find((t) => t.slug === value)
@@ -198,10 +192,8 @@ export function TeamField({ label, value, onPick, exclude, disabled, reason }: {
   )
 }
 
-/** A reason a team cannot be the opponent now (no games in the window), or undefined: greys it in the dialog and the grid, with the reason shown. */
 export type OffReason = (slug: string) => string | undefined
 
-/** The question both apps ask on Match report and Head to head. */
 export const YOURS = 'Which team are you?'
 /** Stored instead of a slug when the coach's own team is not in the data. */
 export const NOT_IN_DATA = 'none'
@@ -226,7 +218,6 @@ export function rememberMyTeam(slug: string) {
   listeners.forEach((l) => l())
 }
 
-/** The coach's own team as remembered on this device, or undefined. */
 export function useMyTeam() {
   return useSyncExternalStore((cb) => (listeners.add(cb), () => listeners.delete(cb)), readMine, () => undefined)
 }
@@ -244,7 +235,6 @@ export function useVersus() {
   return { missing, title: search.opponent ? `${name(search.team)} vs ${name(search.opponent)}` : missing ? `${name(search.team)} vs your team` : undefined }
 }
 
-/** Shown when the coach's team is not in the data: the page works without it, and a team can still be picked. */
 export function NotInData({ what }: { what: string }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
@@ -263,7 +253,6 @@ export function NotInData({ what }: { what: string }) {
   )
 }
 
-/** The "against" team of pages that compare two teams, in the URL as `opponent`: a button that opens the team dialog. */
 export function OpponentField({ label = 'Your team', title = YOURS, required, off }: { label?: string; title?: string; required?: boolean; off?: OffReason }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
@@ -294,7 +283,6 @@ export function OpponentField({ label = 'Your team', title = YOURS, required, of
   )
 }
 
-/** A page that needs an opponent and has none: what it is, the teams as a wide grid to pick from (greyed with `off`), and the same choice in the team dialog. */
 export function NeedOpponent({ what, title = YOURS, off, met = [], missing }: { what?: string; title?: string; off?: OffReason; met?: string[]; missing?: string }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
@@ -316,7 +304,6 @@ export function NeedOpponent({ what, title = YOURS, off, met = [], missing }: { 
     }
   }
   const scouted = teams.find((t) => t.slug === search.team)
-  // the scouted team's league first: the likeliest opponents
   const rank = (t: TeamOption) => 2 * Number(met.includes(t.slug)) + Number(t.group === scouted?.group)
   const shown = teams.filter((t) => t.slug !== search.team).map((t) => ({ ...t, off: off?.(t.slug) })).sort((a, b) => rank(b) - rank(a))
   return (

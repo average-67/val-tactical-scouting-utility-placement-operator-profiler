@@ -4,14 +4,12 @@ import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-route
 import { type ReactNode, useState, useSyncExternalStore } from 'react'
 import { useTeamDialog } from './team-picker'
 
-/** Shared by both apps: 404, route error, "data server not answering", and the words for every API error code. */
 
 const button = 'rounded-md border border-border bg-card px-3 py-1.5 text-label font-medium hover:border-brand focus-visible:outline-2 focus-visible:outline-ring'
 const primary = 'rounded-md bg-primary px-3 py-1.5 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring'
 
 type Fix = 'wider' | 'reset' | 'retry' | 'start' | 'none'
 
-/** Every code in both contracts: what happened, what to do next, and the button that does it. */
 const CODES: Record<string, { text: string; fix: Fix }> = {
   no_games_in_window: { text: 'No games for this filter. Try Season or All.', fix: 'wider' },
   below_privacy_floor: { text: 'Too few games to show for this filter. Try Season or All.', fix: 'wider' },
@@ -38,8 +36,6 @@ const CODES: Record<string, { text: string; fix: Fix }> = {
   unauthorized: { text: 'The data server refused access. Check that you opened the right address.', fix: 'none' },
 }
 
-/** The filters an error can name in its params, with the URL key that carries each. */
-/** `key` lists the URL keys that can carry it: Operator and Utility call the opponent `against`. */
 const CUTS: { param: string; key: string[]; label: string; team?: boolean }[] = [
   { param: 'opponent', key: ['opponent', 'against'], label: 'Opponent', team: true },
   { param: 'game_number', key: ['game'], label: 'Game in series' },
@@ -55,7 +51,6 @@ const REASONS: Record<string, string> = {
 }
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1)
 
-/** A short message for one API error code, with the button that fixes it. `params` names the filters that emptied the answer: each gets its own "Remove" button. */
 export function ErrorNotice({ code, params }: { code?: string; params?: Record<string, string | number> }) {
   const known = code ? CODES[code] : undefined
   const { text, fix } = known ?? { text: 'Could not load this page. Try again.', fix: 'retry' as Fix }
@@ -104,7 +99,6 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** Router notFoundComponent: unknown address, with links to the start page and the headline tools. */
 export function NotFound({ tools }: { tools: readonly { to: string; label: string }[] }) {
   const search = useSearch({ from: '__root__' })
   return (
@@ -120,7 +114,6 @@ export function NotFound({ tools }: { tools: readonly { to: string; label: strin
   )
 }
 
-/** Router errorComponent: a render error on one page. */
 export function RouteError({ error, reset }: ErrorComponentProps) {
   const search = useSearch({ from: '__root__' })
   const [copied, setCopied] = useState(false)
@@ -146,7 +139,6 @@ export function setApiDown(value: boolean) {
   listeners.forEach((l) => l())
 }
 
-/** Shown above the page while the data server is not answering. */
 export function ApiDownBanner() {
   const isDown = useSyncExternalStore((cb) => (listeners.add(cb), () => void listeners.delete(cb)), () => down)
   const queryClient = useQueryClient()

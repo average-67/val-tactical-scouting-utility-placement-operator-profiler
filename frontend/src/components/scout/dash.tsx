@@ -85,7 +85,6 @@ export function Seg<T extends string>({ label, value, options, onChange }: { lab
   )
 }
 
-/** The first `limit` items, with a toggle for the rest. */
 export function useTop<T>(items: T[], limit = 10) {
   const [all, setAll] = useState(false)
   return {

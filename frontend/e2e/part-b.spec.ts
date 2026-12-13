@@ -3,7 +3,6 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open } from './helpers'
 
-/** Part B: click a value to filter by it, the Utility table and casts line, empty states, the veto windows. */
 
 const main = (p: Page) => p.locator('main')
 const chips = (p: Page) => p.getByRole('list', { name: 'Active filters' })
@@ -54,12 +53,10 @@ test('utility table: player under the ability, no "By" column, numbers in their 
   await open(page, `/maps/utility?team=${APP.team}&window=all`)
   const table = main(page).locator('table').first()
   expect(await table.locator('th').allInnerTexts()).not.toContain('By')
-  // a gap before every numeric cell, so "51% 146/289" never runs into the next column
   const pads = await table.locator('tbody tr td:not(:first-child)').evaluateAll((tds) => tds.map((td) => parseFloat(getComputedStyle(td).paddingLeft)))
   expect(pads.length).toBeGreaterThan(0)
   expect(Math.min(...pads)).toBeGreaterThanOrEqual(8)
   await expect(main(page)).toContainText(/\d+ of \d+ casts drawn on the map\./)
-  // each numeric cell keeps its x/n inside its own box: no cell's text spills into the next
   const spill = await table.locator('tbody tr td').evaluateAll((tds) => tds.filter((td) => td.scrollWidth > td.clientWidth + 1).length)
   expect(spill).toBe(0)
 })

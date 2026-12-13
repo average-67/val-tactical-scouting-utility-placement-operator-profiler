@@ -12,7 +12,6 @@ test('Operator weapon switch: weapons with images, thin weapons greyed with a re
   await expect(group.getByRole('img', { name: 'Odin' })).toBeHidden()
   const odin = group.getByRole('button', { name: 'Odin' })
   await expect(odin).toHaveAttribute('aria-disabled', 'true')
-  // the reason is text in the page, tied to the weapon
   await expect(group.getByText(/Odin.*: Held in .+; 8\+ needed/)).toBeVisible()
   await expect(odin).toHaveAttribute('aria-describedby', 'flt-weapon-why')
   await odin.click({ force: true })

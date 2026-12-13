@@ -37,7 +37,6 @@ const CLASSES = [
 const CLS_OPTIONS = [['all', 'All classes'], ...CLASSES.map(([k, l]) => [k, l] as const)] as const
 const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
 
-/** Casts counted in the marked cells: a share of all casts in those cells. */
 const casts = (x: number, n: number) => rate(x, n, 'casts')
 
 function Utility() {

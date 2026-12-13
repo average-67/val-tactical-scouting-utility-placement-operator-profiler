@@ -18,7 +18,6 @@ import { ok } from '@/lib/api'
 import { useGap } from './start-blocks'
 
 
-/** The nearest named callout to a cell, for "at A Main". */
 export function callout(o: OutlineOut | undefined, cell: number, grid: number) {
   if (!o) return undefined
   const at = (c: number, g: number) => [(c % g) / g, Math.floor(c / g) / g]
@@ -29,7 +28,6 @@ export function callout(o: OutlineOut | undefined, cell: number, grid: number) {
 
 const STANCE = { forward: 'forward', held_back: 'held back', none: 'no position' } as const
 
-/** The two answers with their maps and league comparison, and the record: what the old Summary page showed, now under Start's key calls. */
 export function Answers({ window: shown }: { window?: string } = {}) {
   const { team, window: asked, map: mapParam, side } = useSearch({ from: '__root__' })
   const window = asked ?? shown
@@ -41,7 +39,6 @@ export function Answers({ window: shown }: { window?: string } = {}) {
   const playedMap = useMapOrDefault(team, window, mapParam)
   // One map for both answers: the one where they hold the Operator most, unless a map is chosen.
   const heldMap = mapParam ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map ?? playedMap
-  // With "All maps" the cards say which map they show and why.
   const why = mapParam ? '' : ', their most played Operator map'
   const sentinelTeam = name(team)
   return (
@@ -76,7 +73,6 @@ function UtilityAnswer({ team, window, map, why, side, who }: { team: string; wi
   const rows = (d?.spots ?? []).filter((s) => !side || s.side === side)
   const solids = rows.filter((s) => solid(s.rounds))
   const pool = (f: (s: Spot) => boolean) => solids.filter(f).sort((a, b) => b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
-  // The lead: a Sentinel's habit first, then any habit, then the most repeated spot.
   const lead = pool((s) => s.habit === 'theirs' && roleOf(s.agent) === 'sentinel')[0] ?? pool((s) => s.habit === 'theirs')[0] ?? pool(() => true)[0]
   const g = d?.grid ?? 20
   const top = [...rows].sort((a, b) => b.rounds.x / (b.rounds.n || 1) - a.rounds.x / (a.rounds.n || 1)).slice(0, 10)

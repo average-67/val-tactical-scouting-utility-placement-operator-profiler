@@ -69,7 +69,6 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
     .sort((a, b) => Number(b.habit === 'theirs') - Number(a.habit === 'theirs') || b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
   const top = setups[0]
   const operators = maps
-    // the main call names a holder only where they held it in 8+ rounds
     .filter((m) => m.operator.hold && solid(m.operator.hold) && m.operator.hold.x >= MIN_HELD)
     .sort((a, b) => b.operator.hold!.x / b.operator.hold!.n - a.operator.hold!.x / a.operator.hold!.n)
   const hit = maps.flatMap((m) => m.counters.map((c) => ({ ...c, map: m.map }))).filter((c) => c.near.length > 0 && solid(c.hit))[0]
@@ -129,7 +128,6 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
       ),
     },
   ]
-  // The veto and a comp row for every map of their pool; the coach searches the whole map and agent catalog.
   const board: BoardDef = {
     title: 'Veto and comps',
     noun: 'agent',
@@ -178,11 +176,9 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
 }
 
 
-/** One map: a mini map with our setup dots and the Operator ring, the top comp, the setups and the holder. */
 function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: string }) {
   const timing = useOperatorTiming(team, { map: m.map, window }, { query: { enabled: true } as never })
   const layer = ok(timing.data)?.layer
-  // the cell where the Operator holder stood most seconds
   const spot = (() => {
     if (!layer) return undefined
     const at = layer.columns.indexOf('cell')

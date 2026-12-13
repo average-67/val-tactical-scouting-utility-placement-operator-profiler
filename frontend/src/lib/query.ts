@@ -1,6 +1,5 @@
 import { type DefaultError, type DefaultedQueryObserverOptions, type QueryKey, QueryClient, type QueryObserverOptions } from '@tanstack/react-query'
 
-/** Same file in both apps. Who an answer is about: the team in the path and the opponent in the query; for any other answer (a champion, a map), its whole key but the filters. */
 export function teamsOf(key: QueryKey) {
   const [path, params] = key as [unknown, Record<string, unknown> | undefined]
   const team = typeof path === 'string' ? path.match(/\/teams\/([^/]+)/)?.[1] : undefined
@@ -8,7 +7,6 @@ export function teamsOf(key: QueryKey) {
   return `${team}|${params?.opponent ?? ''}|${params?.against ?? ''}`
 }
 
-/** A request to this app's API, as opposed to Data Dragon or another outside host. */
 export const isApi = (key: QueryKey) => typeof key[0] === 'string' && key[0].startsWith('/api/')
 
 /**

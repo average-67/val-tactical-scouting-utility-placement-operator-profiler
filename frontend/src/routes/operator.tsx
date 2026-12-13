@@ -39,7 +39,6 @@ function Operator() {
   )
 }
 
-/** One card for a weapon the team hardly held: what is missing, the cut that says so, a way back to the weapon they hold most, and a button for each filter that emptied it. */
 function NoWeapon({ o, team, window, map, weapon, opponent }: { o: OperatorOut; team: string; window?: string; map?: string; weapon: Weapon; opponent?: string }) {
   const navigate = useNavigate()
   const rounds = useWeaponRounds(team, { window, map, opponent })
@@ -177,7 +176,6 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
           </div>
         </div>
       </div>
-      {/* two tiles fill the row on their own; the strip spreads three or four */}
       {(() => {
         const tiles = kpis.filter((k) => !k.rate.hidden).map((k) => <Kpi key={k.label} {...k} />)
         return tiles.length > 2 ? <KpiStrip>{tiles}</KpiStrip> : <div className="mt-4 grid grid-cols-2 gap-4">{tiles}</div>

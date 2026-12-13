@@ -3,20 +3,17 @@ import { cn } from '@/lib/utils'
 
 /** The view of a map, in fractions of the frame: a map point (u, v) sits at (u * s + tx, v * s + ty). */
 export type ZoomView = { s: number; tx: number; ty: number }
-/** A named place to zoom to: its centre in map units (0..1, u across, v down). */
 export type MapArea = { name: string; u: number; v: number }
 export const AREA_ZOOM = 2
 const HOME: ZoomView = { s: 1, tx: 0, ty: 0 }
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
 
-/** The view that centres an area at AREA_ZOOM, held inside the map; no area, the whole map. */
 export function viewOf(area?: MapArea): ZoomView {
   if (!area) return HOME
   const s = AREA_ZOOM
   return { s, tx: clamp(0.5 - area.u * s, 1 - s, 0), ty: clamp(0.5 - area.v * s, 1 - s, 0) }
 }
 
-/** Counter-scale for a mark inside the zoomed layer: it keeps its screen size while the map grows. Spread into `style`. */
 export const KEEP_SIZE: CSSProperties = { scale: 'calc(1 / var(--s, 1))' }
 
 /** Zoom by named area. `shared` is a [name, set] pair from the page, so maps side by side zoom together. */
@@ -38,11 +35,8 @@ export function useMapZoom(areas: MapArea[] = [], shared?: [string | undefined, 
     areas,
     area: areas.some((a) => a.name === area) ? area : undefined,
     setArea,
-    /** Screen fractions (0..1 of the frame) to map u, v. */
     toMap: (fx: number, fy: number) => ({ u: (fx - view.tx) / view.s, v: (fy - view.ty) / view.s }),
-    /** Map u, v to screen fractions of the frame. */
     toScreen: (u: number, v: number) => ({ fx: u * view.s + view.tx, fy: v * view.s + view.ty }),
-    /** The map u, v under a pointer event. */
     at(e: { clientX: number; clientY: number }) {
       const r = frame.current!.getBoundingClientRect()
       return this.toMap((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
@@ -51,7 +45,6 @@ export function useMapZoom(areas: MapArea[] = [], shared?: [string | undefined, 
 }
 export type MapZoom = ReturnType<typeof useMapZoom>
 
-/** "Whole map" and one button per named area; the pressed one is the view shown. */
 export function AreaButtons({ zoom, className }: { zoom: Pick<MapZoom, 'areas' | 'area' | 'setArea'>; className?: string }) {
   if (zoom.areas.length === 0) return null
   const btn = (on: boolean) =>
@@ -103,7 +96,6 @@ export function ZoomFrame({ zoom, label, ui = 'always', overlay, children, class
   )
 }
 
-/** A tooltip at a screen point (fractions of the frame, from `toScreen`): opens to the right, flips left, and is held inside the frame. Put it in `overlay`. */
 export function MapTip({ fx, fy, children, className }: { fx: number; fy: number; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState<{ l: number; t: number }>()

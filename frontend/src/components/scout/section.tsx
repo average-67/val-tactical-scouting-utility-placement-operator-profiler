@@ -14,7 +14,6 @@ export function Panel({ children }: { children: ReactNode }) {
   return <div className="rounded-lg border border-border bg-card shadow-1 p-5">{children}</div>
 }
 
-/** A chart panel: a title that asks the question, one line of basis, then the visual. */
 export function Card({ title, sub, children, className, attn }: { title: string; sub?: string; children: ReactNode; className?: string; attn?: string }) {
   return (
     <div data-attn={attn} className={`min-w-0 rounded-lg border border-border bg-card shadow-1 p-5 ${className ?? ''}`}>
@@ -25,7 +24,6 @@ export function Card({ title, sub, children, className, attn }: { title: string;
   )
 }
 
-/** Main visuals: 2 columns from 1280, 1 below. */
 export function Grid2({ children }: { children: ReactNode }) {
   return <div className="mt-4 grid grid-cols-1 items-start gap-4 xl:grid-cols-2">{children}</div>
 }

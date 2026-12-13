@@ -3,10 +3,6 @@ import { type Choice, Control, type Field, type PanelProps, Pick, Reasons } from
 
 const lastN = (v: string) => Number(v.slice(5))
 
-/**
- * The Recent chips: Last N with the games it keeps. A window that would differ from another by a single game is greyed (privacy floor);
- * "Last 10, 8 kept" when games alone in their event were dropped.
- */
 function lastChoices(p: PanelProps): Choice[] {
   const one = p.unit.replace(/s$/, '')
   return [
@@ -29,7 +25,6 @@ function lastChoices(p: PanelProps): Choice[] {
   ].sort((a, b) => lastN(a.value) - lastN(b.value))
 }
 
-/** All games and the Recent chips, in the bar: the simple choices a coach makes first. */
 export function QuickWindows({ p }: { p: PanelProps }) {
   const all = p.windows.find((w) => w.kind === 'all')
   const last = lastChoices(p).filter((c) => lastN(c.value) >= 10 || c.off)
@@ -49,10 +44,6 @@ export function QuickWindows({ p }: { p: PanelProps }) {
   )
 }
 
-/**
- * The window as exact fields: Season or Event (the scope), then a patch range From and To inside it. Each field can be combined with the others;
- * a range that is not served (too few games, or one game away from another published count) is greyed with its reason, never hidden.
- */
 export function WindowFields({ p }: { p: PanelProps }) {
   const served = new Map(p.windows.flatMap((w) => [[w.value, w] as const, ...(w.also ?? []).map((a) => [a, w] as const)]))
   const cur = splitWindow(p.window)
@@ -67,7 +58,6 @@ export function WindowFields({ p }: { p: PanelProps }) {
     any: 'Any',
     choices: p.windows.filter((w) => w.kind === kind),
     values: p.windows.some((w) => w.kind === kind && w.value === cur.scope) ? [cur.scope] : [],
-    // keep the patch range when it is served inside the new scope
     onChange: (v) => {
       const scope = v[0] ?? 'all'
       const keep = cur.from && cur.to && served.has(rangeKey(scope, cur.from, cur.to))

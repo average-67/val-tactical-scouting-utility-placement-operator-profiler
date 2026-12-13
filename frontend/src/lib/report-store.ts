@@ -1,17 +1,13 @@
 import { create } from 'zustand'
 
-/** Same file in both apps: what a coach changed in the match report, kept in this browser. Nothing here touches the data. */
 
 export type Group = 'cover' | 'later'
 /** A row of a planning board: champions or agents (`entity`), or maps, up to `max`; `badges` keeps the x/n of a name copied from a data tile. */
 export type BoardRow = { id: string; label: string; kind: 'entity' | 'map'; max: number; items: string[]; badges?: Record<string, string> }
-/** An icon placed on a map block, at `x` and `y` from 0 to 1 across the image. */
 export type Pin = { name: string; x: number; y: number }
-/** A coach's own block: a note, a list, a map (with `pins`), a checklist (`items` with `checked`) or a planning board (`rows`). */
 export type OwnBlock = { kind: 'note' | 'list' | 'map' | 'check' | 'board'; title: string; text: string; items: string[]; map: string; checked?: string[]; rows?: BoardRow[]; pins?: Pin[] }
 /** The shape of a report: saved in templates. `order` holds the coach's tile order per section; absent means the data order. */
 export type Layout = { cover: string[]; later: string[]; hidden: string[]; off: Record<string, string[]>; own: Record<string, OwnBlock>; order?: Record<string, string[]> }
-/** A layout plus the edited sentences, which belong to one report only. */
 export type Draft = Layout & { text: Record<string, string> }
 export type Template = { name: string; layout: Layout }
 
@@ -151,17 +147,14 @@ export function dropSection(lists: { cover: string[]; later: string[] }, id: str
   return { ...lists, [from]: lists[from].filter((x) => x !== id), [to]: dest } as { cover: string[]; later: string[] }
 }
 
-/** The keys of one list in the coach's order: stored keys first, new ones after in data order. */
 export const ordered = (keys: string[], stored: string[] = []) => reconcile(stored, keys, {})
 
-/** Move `id` onto `target` inside one list; the section's stored order keeps the keys of its other lists. */
 export function reorderIn(stored: string[] = [], keys: string[], id: string, target: string) {
   return [...stored.filter((k) => !keys.includes(k)), ...moveOnto(ordered(keys, stored), id, target)]
 }
 
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0.5))
 
-/** Place a new pin, or move pin `index`, kept inside the image. */
 export function placePin(pins: Pin[] = [], name: string, x: number, y: number, index?: number) {
   const pin = { name, x: clamp01(x), y: clamp01(y) }
   return index === undefined ? [...pins, pin] : pins.map((p, i) => (i === index ? pin : p))
@@ -193,7 +186,6 @@ export function moveToken(rows: BoardRow[], from: Place, to: Place) {
   return rows.map((r) => (r === a || r === b ? { ...r, items: items(r), ...carry(r) } : r))
 }
 
-/** Add a name at `index` (the end by default), with the x/n `badge` of the tile it was copied from. */
 export function addToken(rows: BoardRow[], row: string, name: string, index?: number, value?: string) {
   const r = rows.find((x) => x.id === row)
   if (!r || r.items.includes(name) || r.items.length >= r.max) return rows

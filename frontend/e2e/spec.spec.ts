@@ -10,7 +10,6 @@ const main = (p: Page) => p.locator('main')
 const has = (l: Locator, re: RegExp) => expect.poll(() => l.innerText()).toMatch(re)
 const XN_ROUNDS = /\d+\/\d+ rounds/g
 const pick = async (p: Page, field: RegExp, option: number | string) => {
-  // a page's own switch is in the page; the other filters are in the Filters panel
   if (!(await p.getByRole('button', { name: field }).first().isVisible())) await openFilters(p)
   await p.getByRole('button', { name: field }).first().click()
   const list = p.getByRole('listbox').last()
@@ -50,7 +49,6 @@ test('placeable utility: the Utility page lists abilities in the brief order, pl
   const at = ['PLACED', 'RECON', 'SMOKES', 'STALLS', 'FLASHES'].map((k) => text.indexOf(k))
   expect(at.every((i) => i >= 0), `all five classes present: ${at}`).toBe(true)
   expect(at).toEqual([...at].sort((a, b) => a - b))
-  // placed rows name the trap, camera, wall or sensor and carry x/n rounds
   await expect(main(page).locator('table').first()).toContainText(/\d+% \d+\/\d+/)
   await page.getByRole('button', { name: 'About: Which abilities do they use?' }).click()
   await expect(page.getByRole('dialog')).toContainText(/Placed utility first/)
@@ -111,7 +109,6 @@ test('utility filter: side switches the casts shown', async ({ page }) => {
 
 test('utility filter: map changes the page to that map', async ({ page }) => {
   await open(page, `/maps/utility?${q}`)
-  // the page head names the map the answer was cut to
   const heading = main(page).locator('h1 + p')
   const before = await heading.textContent()
   await pick(page, /^Map/, 2)
