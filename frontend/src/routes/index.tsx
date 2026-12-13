@@ -188,14 +188,22 @@ function OperatorTile() {
   )
 }
 
-function UtilityTile() {
+function useTileMap() {
   const { team, window, map: mapParam } = useStart()
+  const overview = useOverview(team, { window })
   const map = useMapOrDefault(team, window, mapParam)
+  const lost = !map && !overview.isPending
+  const why = lost ? (overview.data && overview.data.status !== 200 ? 'No map to show: their overview could not load.' : 'No map to show: they have no maps in this window.') : undefined
+  return { team, window, map, waiting: !map && overview.isPending, why }
+}
+
+function UtilityTile() {
+  const { team, window, map, waiting, why } = useTileMap()
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
   const lead = ok(q.data)?.abilities.filter((r) => r.cls === 'placeable' && solid(r.rounds)).sort((a, b) => b.rounds.x - a.rounds.x)[0]
-  const pending = !map || q.isPending
+  const pending = waiting || (!!map && q.isPending)
   return (
-    <FeatureTile to="/maps/utility" name="Utility" line="Where their abilities are cast from, and which come down every round." lead empty={!pending && !lead}>
+    <FeatureTile to="/maps/utility" name="Utility" line="Where their abilities are cast from, and which come down every round." lead empty={!pending && !lead} why={why}>
       <Peek pending={pending} data={lead && map ? { lead, map } : undefined}>
         {({ lead, map }) => (
           <>
@@ -326,13 +334,12 @@ function VetoTile() {
 }
 
 function SpotsTile() {
-  const { team, window, map: mapParam } = useStart()
-  const map = useMapOrDefault(team, window, mapParam)
+  const { team, window, map, waiting, why } = useTileMap()
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
   const d = ok(q.data)
-  const pending = !map || q.isPending
+  const pending = waiting || (!!map && q.isPending)
   return (
-    <FeatureTile to="/spots" name="Spots" line="Where each ability is cast from, round after round." empty={!pending && !d?.spots.length}>
+    <FeatureTile to="/spots" name="Spots" line="Where each ability is cast from, round after round." empty={!pending && !d?.spots.length} why={why}>
       <Peek pending={pending} data={d?.spots.length ? d : undefined}>
         {(s) => (
           <div className="flex flex-wrap items-baseline gap-2">

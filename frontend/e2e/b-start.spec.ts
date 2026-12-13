@@ -1,8 +1,23 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open } from './helpers'
 
 const team = APP.team
+
+async function patch(page: Page, pattern: RegExp, edit: (body: any) => void) {
+  await page.route(pattern, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    let res = await route.fetch()
+    for (let i = 0; i < 6 && res.status() === 429; i += 1) {
+      await new Promise((r) => setTimeout(r, 5000))
+      res = await route.fetch()
+    }
+    const body = await res.json()
+    edit(body)
+    await route.fulfill({ response: res, json: body })
+  })
+}
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[1])
@@ -26,13 +41,10 @@ test('Start says nothing about "no finding" while the Operator timing is still l
 })
 
 test('Start says which maps its Maps won and Rounds won leave out when the privacy floor hides some', async ({ page }) => {
-  await page.route(/\/api\/teams\/[^/]+\/overview/, async (route) => {
-    const res = await route.fetch()
-    const body = await res.json()
+  await patch(page, /\/api\/teams\/[^/]+\/overview/, (body) => {
     const first = body.maps[0]
     first.maps = { ...first.maps, x: 0, n: 0, hidden: true }
     first.rounds = { ...first.rounds, x: 0, n: 0, hidden: true }
-    await route.fulfill({ response: res, json: body })
   })
   await open(page, `/?team=${team}`)
   const main = page.locator('main')
@@ -43,11 +55,8 @@ test('Start says which maps its Maps won and Rounds won leave out when the priva
 })
 
 test('the utility answer names the rounds its rate counts and gives the after 20 s rate its own range', async ({ page }) => {
-  await page.route(/\/api\/teams\/[^/]+\/spots/, async (route) => {
-    const res = await route.fetch()
-    const body = await res.json()
+  await patch(page, /\/api\/teams\/[^/]+\/spots/, (body) => {
     for (const s of body.spots) s.early = { ...s.early, x: 10, n: 40, low: 0.15, high: 0.38, hidden: false, thin: false }
-    await route.fulfill({ response: res, json: body })
   })
   await open(page, `/?team=${team}`)
   const answer = page.locator('[data-attn=utility-answer]')
@@ -78,4 +87,15 @@ test('a Start card link keeps the map the card was built on', async ({ page }) =
   await open(page, `/?team=${team}`)
   const link = page.locator('main [data-attn=sure-card]').filter({ hasText: /Operator/ }).getByRole('link')
   await expect(link).toHaveAttribute('href', /[?&]map=[a-z]+/)
+})
+
+test('Start tiles that need a map stop loading and say why when the team has no map in the window', async ({ page }) => {
+  await patch(page, /\/api\/teams\/[^/]+\/overview/, (body) => {
+    body.maps = []
+  })
+  await open(page, `/?team=${team}`)
+  await expect(page.getByLabel('Loading')).toHaveCount(0)
+  const gaps = page.locator('main [data-attn=not-enough]')
+  await gaps.locator('summary').click()
+  for (const name of ['Utility', 'Spots']) await expect(gaps.locator('li').filter({ hasText: new RegExp(`^${name}`) })).toContainText('no maps in this window')
 })
