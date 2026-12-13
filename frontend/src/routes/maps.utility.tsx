@@ -59,16 +59,29 @@ function Utility() {
   const setPin = (v?: string) => setPinState(v ? { at, id: v } : undefined)
   const [dot, setDot] = useState<string>()
   const all = layer ? cells(layer) : []
-  // Row filters: the API has none of these, so they narrow the rows the page already has.
-  const rows = rowsAll
-    .filter((r) => matchesAgent(r.agent, agent) && (!player.length || player.includes(r.top_player ?? '')) && (!ability || r.ability === ability) && (cls === 'all' || r.cls === cls))
-    .sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.x - a.rounds.x)
+  const spots = ok(sp.data)?.spots
+  const onSide = (() => {
+    const seen = new Set<string>()
+    const here = new Set<string>()
+    for (const c of all) {
+      seen.add(c.ability ?? '')
+      if (!side || c.side === side) here.add(c.ability ?? '')
+    }
+    for (const x of spots ?? []) {
+      seen.add(x.ability)
+      if (!side || x.side === side) here.add(x.ability)
+    }
+    return (a: string) => !side || here.has(a) || !seen.has(a)
+  })()
+  const base = rowsAll.filter((r) => matchesAgent(r.agent, agent) && (!player.length || player.includes(r.top_player ?? '')) && (!ability || r.ability === ability) && onSide(r.ability))
+  const rows = base.filter((r) => cls === 'all' || r.cls === cls).sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.x - a.rounds.x)
   const allowed = new Set(rows.map((r) => r.ability))
   const inCell = (c: (typeof all)[number]) => (side ? c.side === side : true) && allowed.has(c.ability ?? '')
   const pinned = pin ? new Set(all.filter((c) => markId(c) === pin).map((c) => c.ability)) : undefined
   const on = hover ?? (ability && allowed.has(ability) ? ability : undefined)
   const visible = rows.filter((r) => !pinned || pinned.has(r.ability))
-  const sideTotal = all.filter((c) => !side || c.side === side).reduce((t, c) => t + c.count, 0)
+  const drawnCells = all.filter(inCell)
+  const total = drawnCells.reduce((t, c) => t + c.count, 0)
   const agentOf = (a: string) => rowsAll.find((r) => r.ability === a)?.agent
   const points: MapPoint[] = utilityMarks(all.filter((c) => inCell(c) && (!on || c.ability === on))).map(({ abilities: best, ...m }) => {
     return {
@@ -76,21 +89,20 @@ function Utility() {
       agent: agentOf(best[0][0]) && title(agentOf(best[0][0])!),
       ability: best[0][0],
       label: best.length > 1 ? `${abilityTitle(best[0][0])} and ${best.length - 1} more` : abilityTitle(best[0][0]),
-      rate: casts(m.weight, sideTotal),
+      rate: casts(m.weight, total),
       tip: best.length > 1 && (
         <ul className="mt-1 space-y-0.5">
           {best.slice(0, 4).map(([a, n]) => (
-            <li key={a} className="flex items-center gap-1.5 text-muted-foreground"><AbilityIcon ability={a} size={14} />{abilityTitle(a)} <span className="xn">{n}/{sideTotal}</span></li>
+            <li key={a} className="flex items-center gap-1.5 text-muted-foreground"><AbilityIcon ability={a} size={14} />{abilityTitle(a)} <span className="xn">{n}/{total}</span></li>
           ))}
         </ul>
       ),
     }
   })
-  const total = all.reduce((t, c) => t + c.count, 0)
-  const sum = (f: (c: (typeof all)[number]) => boolean) => all.filter(f).reduce((t, c) => t + c.count, 0)
-  const placed = rowsAll.filter((r) => r.cls === 'placeable' && solid(r.rounds)).sort((a, b) => b.rounds.x - a.rounds.x)
+  const sum = (f: (c: (typeof all)[number]) => boolean) => drawnCells.filter(f).reduce((t, c) => t + c.count, 0)
+  const placed = base.filter((r) => r.cls === 'placeable' && solid(r.rounds)).sort((a, b) => b.rounds.x - a.rounds.x)
   const lines: Line[] = placed.slice(0, 3).map((r) => ({
-    lead: `${title(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()} goes down in ${percent(r.rounds)}% of rounds.`,
+    lead: `${title(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()} goes down in ${percent(r.rounds)}% of rounds${side ? ' on both sides' : ''}.`,
     rest: (
       <>
         <RateText rate={r.rounds} />
@@ -106,6 +118,15 @@ function Utility() {
   const against = opponent && ok(teams.data)?.find((t) => t.slug === opponent)?.name || opponent
   const setAbility = (a?: string) => navigate({ to: '.', search: (x) => ({ ...x, ability: x.ability === a ? undefined : a }) })
   const drawn = drawnLine(layer?.abilities ?? [], ability)
+  const clear = (k: 'side' | 'agent' | 'player' | 'ability') => {
+    void navigate({ to: '.', search: (x) => ({ ...x, [k]: undefined }) })
+  }
+  const active = [
+    side && { label: `Remove Side: ${side === 'attacker' ? 'Attack' : 'Defence'}`, run: () => clear('side') },
+    agent.length > 0 && { label: `Remove Agent: ${agent.map(title).join(', ')}`, run: () => clear('agent') },
+    player.length > 0 && { label: `Remove Player: ${player.join(', ')}`, run: () => clear('player') },
+    ability && { label: `Remove Ability: ${abilityTitle(ability)}`, run: () => clear('ability') },
+  ].filter((x): x is { label: string; run: () => void } => !!x)
   return (
     <>
       <PageHead
@@ -116,20 +137,32 @@ function Utility() {
         abilities={rowsAll.map((r) => ({ value: r.ability, label: abilityTitle(r.ability), count: r.rounds.x })).sort((a, b) => a.label.localeCompare(b.label))}
       />
       <Status pending={false} res={q.data?.status === 200 ? sp.data : q.data} />
-      {layer && map && (
+      {layer && map && base.length === 0 && (
+        <EmptyState
+          what={ability && !rowsAll.some((r) => r.ability === ability) ? `No ${abilityTitle(ability)} cell to draw` : 'No ability for these filters'}
+          why={
+            ability && !rowsAll.some((r) => r.ability === ability)
+              ? `${drawn ?? `${abilityTitle(ability)}: no cast in these maps.`} A cell needs 8 casts to show${against ? `, here over the maps against ${against}` : ''}.`
+              : `${base.length}/${rowsAll.length} abilities on ${mapTitle(map)} match every filter above.`
+          }
+          remove={active}
+        />
+      )}
+      {layer && map && base.length > 0 && (
         <>
-                      <Verdict
-          compact
-              lines={lines}
-              empty="Too few casts in the marked cells to name a favourite ability."
-              image={top && <img src={`/val/portrait/${norm(top.agent)}.webp`} alt="" className="h-full max-h-40 object-contain" />}
-            />
+          <Verdict
+            compact
+            lines={lines}
+            empty={`0/${base.length} abilities here are placed often enough to name a favourite.`}
+            image={top && <img src={`/val/portrait/${norm(top.agent)}.webp`} alt="" className="h-full max-h-40 object-contain" />}
+          />
           <KpiStrip>
             {placed.slice(0, 2).map((r) => (
               <Kpi key={r.ability} label={`${title(r.agent)} ${abilityTitle(r.ability).toLowerCase()}: rounds with a cast`} rate={r.rounds} note={r.buy_phase.n ? `${r.buy_phase.x}/${r.buy_phase.n} casts in the buy phase` : undefined} />
             ))}
-            <Kpi label="Attack casts in marked cells" rate={casts(sum((c) => c.side === 'attacker'), total)} />
-            <Kpi label="Defence casts in marked cells" rate={casts(sum((c) => c.side === 'defender'), total)} />
+            {!side && (['attacker', 'defender'] as const).map((sd) => (
+              <Kpi key={sd} label={`${sd === 'attacker' ? 'Attack' : 'Defence'} casts in marked cells`} rate={casts(sum((c) => c.side === sd), total)} />
+            ))}
           </KpiStrip>
           <p className="mt-2 text-label text-faint">
             {[scope ? `${scope.maps} maps on ${mapTitle(map)}` : mapTitle(map), against && `against ${against}`].filter(Boolean).join(', ')}: the map and the list count the same casts.

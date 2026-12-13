@@ -70,3 +70,62 @@ test('Operator: a pin does not survive a map change', async ({ page }) => {
   await expect(page.locator('[data-attn="operator-map"] [data-mark]').first()).toBeAttached()
   await expect(page.getByText('Pinned: click to unpin')).toHaveCount(0)
 })
+
+test('Spots: the verdict and KPIs follow the side filter', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `/spots?${q}&side=attacker`)
+  const verdict = page.locator('[data-attn="verdict"]')
+  await expect(verdict).toBeVisible()
+  await expect(verdict).not.toContainText(/on defence/)
+  await expect(page.locator('[data-attn="verdict"] ~ *').first()).not.toContainText(/, defence/)
+})
+
+test('Utility: both side KPIs show without a side filter and none under one', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `/maps/utility?${q}`)
+  await expect(page.getByText('Attack casts in marked cells')).toBeVisible()
+  await expect(page.getByText('Defence casts in marked cells')).toBeVisible()
+  await open(page, `/maps/utility?${q}&side=attacker`)
+  await expect(page.getByText('Attack casts in marked cells')).toHaveCount(0)
+  await expect(page.getByText('Defence casts in marked cells')).toHaveCount(0)
+})
+
+test('Utility: every mark counts casts out of the casts that are drawn, under a side and a class filter', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `/maps/utility?${q}&side=attacker`)
+  const counts = async () => {
+    const names = await page.locator('[data-attn="utility-map"] [data-mark]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''))
+    const parsed = names.map((n) => n.match(/(\d+) of (\d+) casts/)!.slice(1).map(Number))
+    return { n: new Set(parsed.map(([, n]) => n)), x: parsed.reduce((t, [x]) => t + x, 0) }
+  }
+  const all = await counts()
+  expect([...all.n]).toEqual([all.x])
+  await page.getByRole('group', { name: 'Class' }).getByRole('button', { name: 'Smokes' }).click()
+  const smokes = await counts()
+  expect([...smokes.n]).toEqual([smokes.x])
+  expect(smokes.x).toBeLessThan(all.x)
+})
+
+test('Utility: the verdict says its rate counts both sides under a side filter', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `/maps/utility?${q}`)
+  await expect(page.locator('[data-attn="verdict"]')).not.toContainText('on both sides')
+  await open(page, `/maps/utility?${q}&side=attacker`)
+  await expect(page.locator('[data-attn="verdict"]')).toContainText(/of rounds on both sides\./)
+})
+
+test('Spots: filters that empty the list show one card with the x/n of spots and Remove', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `/spots?${q}&agent=nobody`)
+  const card = page.getByRole('status').filter({ hasText: 'No spot for these filters' })
+  await expect(card).toContainText(/0\/\d+ spots on [A-Z][a-z]+ match every filter above\./)
+  await expect(card.getByRole('button', { name: /^Remove Agent/ })).toBeVisible()
+  await expect(page.locator('[data-attn="spots-map"]')).toHaveCount(0)
+})
+
+test('Utility: no ability for the filters hides the verdict and KPIs', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `/maps/utility?${q}&agent=nobody`)
+  await expect(page.getByText('No ability for these filters')).toBeVisible()
+  await expect(page.locator('[data-attn="verdict"]')).toHaveCount(0)
+})

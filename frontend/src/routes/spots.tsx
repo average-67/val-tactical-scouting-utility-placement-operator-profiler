@@ -62,8 +62,8 @@ function Spots() {
   const shown = useTop(list, 10)
   const g = d?.grid ?? 20
   const rank = new Map(shown.rows.map((s, i) => [id(s), i + 1]))
-  const points: MapPoint[] = (d?.spots ?? [])
-    .filter(keep)
+  const kept = (d?.spots ?? []).filter(keep)
+  const points: MapPoint[] = kept
     .map((s) => ({
       id: id(s),
       u: ((s.cell % g) + 0.5) / g,
@@ -78,8 +78,8 @@ function Spots() {
       ring: s.habit === 'theirs',
       tip: <div className="text-muted-foreground">League <RateText rate={s.league} compact />, {s.players.join(', ')}</div>,
     }))
-  const habits = (d?.spots ?? []).filter((s) => s.habit === 'theirs')
-  const repeated = [...(d?.spots ?? [])].filter((s) => solid(s.rounds)).sort((a, b) => share(b) - share(a))
+  const habits = kept.filter((s) => s.habit === 'theirs')
+  const repeated = [...kept].filter((s) => solid(s.rounds)).sort((a, b) => share(b) - share(a))
   const lines: Line[] = habits.length
     ? habits.slice(0, 3).map((s) => ({
         lead: `Expect ${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideName(s.side)}.`,
@@ -89,7 +89,7 @@ function Spots() {
         lead: `${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} repeats on ${sideName(s.side)}.`,
         rest: <>Same place in <RateText rate={s.rounds} />, league <RateText rate={s.league} />.{i === 0 && ' Not yet their habit: that takes a setup in 4 or more maps, well above the league.'}</>,
       }))
-  const kpiSpots = (habits.length ? habits : [...(d?.spots ?? [])].sort((a, b) => share(b) - share(a))).slice(0, 4)
+  const kpiSpots = (habits.length ? habits : [...kept].sort((a, b) => share(b) - share(a))).slice(0, 4)
   return (
     <>
       <PageHead
@@ -106,12 +106,15 @@ function Spots() {
           why="A spot needs the same cast within 3.5 m in 3 or more rounds, and none has that here. A wider window or another map may have enough."
         />
       )}
-      {d && map && d.spots.length > 0 && (
+      {d && map && d.spots.length > 0 && kept.length === 0 && (
+        <EmptyState what="No spot for these filters" why={`0/${d.spots.length} spots on ${mapTitle(map)} match every filter above.`} remove={active} />
+      )}
+      {d && map && kept.length > 0 && (
         <>
-                    <Verdict
-          compact
+          <Verdict
+            compact
             lines={lines}
-            empty="No spot is a clear habit: none is a setup in 4 or more maps, well above the league."
+            empty={`0/${kept.length} spots on this map are habits. A habit is a setup in 4 or more maps, well above the league.`}
             image={habits[0] && <img src={`/val/portrait/${habits[0].agent.replace(/[^a-z]/g, '')}.webp`} alt="" className="h-full max-h-40 object-contain" />}
           />
           <KpiStrip>
