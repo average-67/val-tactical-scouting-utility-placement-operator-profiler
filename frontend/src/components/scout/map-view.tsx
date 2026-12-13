@@ -20,6 +20,7 @@ export type MapPoint = {
   side?: string
   agent?: string
   ability?: string
+  abilities?: string[]
   label: string
   rate?: Rate
   of?: number
@@ -65,6 +66,7 @@ export function MapView({
   side,
   onSide,
   hover,
+  lit,
   onHover,
   selected,
   onSelect,
@@ -82,6 +84,7 @@ export function MapView({
   side?: MapSide
   onSide?: (s: MapSide) => void
   hover?: string
+  lit?: string
   onHover?: (id?: string) => void
   selected?: string
   onSelect?: (id?: string) => void
@@ -127,6 +130,7 @@ export function MapView({
     const { u, v } = zoom.at(e)
     return nearestPoint(shown, u, v, 1.1 / grid)
   }
+  const isLit = (p: MapPoint) => !!lit && (p.abilities ?? [p.ability]).includes(lit)
   const ordered = [...shown].sort((a, b) => a.v - b.v || a.u - b.u)
   const rovingId = ordered.some((p) => p.id === roving) ? roving : ordered[0]?.id
   const set = (id?: string) => {
@@ -184,6 +188,10 @@ export function MapView({
                 {t.text}
               </span>
             ))}
+            {mode === 'heat' && lit && shown.filter(isLit).map((p) => {
+              const w = zoom.toScreen(p.u, p.v)
+              return <span key={p.id} aria-hidden className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-foreground" style={{ left: `${w.fx * 100}%`, top: `${w.fy * 100}%`, width: `${(100 / grid) * zoom.view.s}%`, height: `${(100 / grid) * zoom.view.s}%` }} />
+            })}
             {mode === 'heat' && active && (() => {
               const w = zoom.toScreen(active.u, active.v)
               return <span aria-hidden className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-foreground" style={{ left: `${w.fx * 100}%`, top: `${w.fy * 100}%`, width: `${(100 / grid) * zoom.view.s}%`, height: `${(100 / grid) * zoom.view.s}%` }} />
@@ -232,7 +240,7 @@ export function MapView({
         <div role="group" aria-label={`${mapTitle(map)} marks`} className="pointer-events-none absolute inset-0">
           {ordered.map((p) => {
             const d = size(p)
-            const on = hovered === p.id || selected === p.id
+            const on = hovered === p.id || selected === p.id || isLit(p)
             return (
               <button
                 key={p.id}
@@ -242,7 +250,7 @@ export function MapView({
                   mode === 'heat' && '!pointer-events-none border-transparent opacity-0 focus-visible:opacity-100',
                   on && 'z-10 ring-2 ring-foreground',
                   p.ring && !on && 'ring-2 ring-foreground/60',
-                  mode !== 'heat' && selected && !on && selected !== p.id && 'opacity-45',
+                  mode !== 'heat' && (selected || lit) && !on && selected !== p.id && 'opacity-45',
                 )}
                 type="button"
                 aria-label={`${mode === 'dots' && p.badge !== undefined && d >= 18 ? `${p.badge}. ` : ''}${p.label}${p.side ? `, ${sideWord(p.side)}` : ''}${p.rate ? `, ${p.rate.x} of ${p.rate.n} ${p.rate.unit}` : ''}`}

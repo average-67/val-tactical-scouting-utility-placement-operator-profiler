@@ -88,11 +88,12 @@ function Utility() {
   const drawnCells = all.filter(inCell)
   const total = drawnCells.reduce((t, c) => t + c.count, 0)
   const agentOf = (a: string) => rowsAll.find((r) => r.ability === a)?.agent
-  const points: MapPoint[] = utilityMarks(all.filter((c) => inCell(c) && (!on || c.ability === on))).map(({ abilities: best, ...m }) => {
+  const points: MapPoint[] = utilityMarks(all.filter(inCell)).map(({ abilities: best, ...m }) => {
     return {
       ...m,
       agent: agentOf(best[0][0]) && title(agentOf(best[0][0])!),
       ability: best[0][0],
+      abilities: best.map(([a]) => a),
       label: best.length > 1 ? `${abilityTitle(best[0][0])} and ${best.length - 1} more` : abilityTitle(best[0][0]),
       rate: casts(m.weight, total),
       tip: best.length > 1 && (
@@ -176,7 +177,7 @@ function Utility() {
           </p>
           <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <div data-attn="utility-map" className="min-w-0 [&>section]:h-full">
-              <Block title="Where do they cast from?" sub="Where the caster stood, not where the ability landed; cells with 8 or more casts. Size is the casts there, hover a row of the list to see only its casts">
+              <Block title="Where do they cast from?" sub="Where the caster stood, not where the ability landed; cells with 8 or more casts. Size is the casts there, hover or focus a row of the list to light its casts; tap one to keep only its casts">
                 {ability && points.length === 0 ? (
                   <EmptyState
                     what={`No ${abilityTitle(ability)} cell to draw`}
@@ -192,6 +193,7 @@ function Utility() {
                   side={side ?? 'both'}
                   onSide={(s) => navigate({ to: '.', search: (x) => ({ ...x, side: s === 'both' ? undefined : s }) })}
                   hover={dot}
+                  lit={on}
                   onHover={setDot}
                   selected={pin}
                   onSelect={setPin}

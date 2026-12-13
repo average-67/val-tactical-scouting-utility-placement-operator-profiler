@@ -163,3 +163,27 @@ test('Utility: a player who is a second caster of an ability keeps it in the lis
   await expect(page.getByRole('button', { name: `Filter by ${name}` })).toBeVisible()
   await expect(page.locator('[data-attn="utility-map"]')).toContainText('The map still draws every cast of those abilities, because the map data does not record who cast.')
 })
+
+test('Utility: hovering a row does not repaint the heat map', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `/maps/utility?${q}`)
+  await expect(page.locator('[data-attn="utility-map"] canvas')).toBeVisible()
+  await page.getByRole('button', { name: 'About: Where do they cast from?' }).click()
+  await expect(page.getByRole('dialog')).toContainText('hover or focus a row of the list to light its casts; tap one to keep only its casts')
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => {
+    const w = window as unknown as { __puts: number }
+    w.__puts = 0
+    const orig = CanvasRenderingContext2D.prototype.putImageData
+    CanvasRenderingContext2D.prototype.putImageData = function (...a: Parameters<typeof orig>) {
+      w.__puts++
+      return orig.apply(this, a)
+    }
+  })
+  const rows = page.locator('[data-attn="utility-list"] tbody button')
+  await rows.first().hover()
+  await rows.nth(1).hover()
+  await expect(page.locator('[data-attn="utility-map"] span.ring-foreground').first()).toBeAttached()
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => (window as unknown as { __puts: number }).__puts)).toBe(0)
+})
