@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useFilterValues, useMatchup, useSpots } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
 import { AbilityIcon, Block, Grid2, KpiStrip, Note, PairBars, Seg, useTop, Verdict } from '@/components/scout/dash'
@@ -18,7 +18,7 @@ import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { useChooseTeam } from '@/components/scout/use-teams'
 import { TeamPair } from '@/components/scout/team-tag'
 import { Kpi } from '@/components/scout/viz'
-import { mapTitle, title } from '@/lib/format'
+import { mapTitle, sideWord, title } from '@/lib/format'
 import { apart, LABEL, SHORT } from '@/lib/habits'
 import { abilityTitle } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
@@ -32,7 +32,8 @@ function Matchup() {
   const { off, ready, window } = useYourTeamOff()
   const q = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent && !!window } as never })
   const m = ok(q.data)
-  const noMaps = q.data?.status === 422 && (q.data.data as { code?: string }).code === 'invalid_opponent'
+  const err = q.data?.status === 422 ? (q.data.data as { code?: string; params?: { reason?: string } }) : undefined
+  const noMaps = err?.code === 'invalid_opponent' && !err.params?.reason && opponent !== team
   const { missing, title } = useVersus()
   const choose = useChooseTeam()
   const met = ok(useFilterValues(team, { window }).data)?.opponent_maps?.map((o) => o.team)
@@ -76,7 +77,7 @@ function NoMaps({ team, opponent, window }: { team: string; opponent: string; wi
 }
 
 /** Both teams' repeated spots on one map, drawn on the same size scale so the two maps compare by eye. */
-function SideBySide({ team, opponent, map, names }: { team: string; opponent: string; map: string; names: [string, string] }) {
+function SideBySide({ team, opponent, map, names, children }: { team: string; opponent: string; map: string; names: [string, string]; children?: ReactNode }) {
   const window = usePageWindow()
   const a = useSpots(team, { map, window })
   const b = useSpots(opponent, { map, window })
@@ -104,6 +105,7 @@ function SideBySide({ team, opponent, map, names }: { team: string; opponent: st
         <h2 className="text-base font-bold">{`Where do both teams put utility on ${mapTitle(map)}?`}</h2>
         <Hint label={`Where do both teams put utility on ${mapTitle(map)}?`}>The 25 most repeated spots in the chosen window, same size scale (biggest mark: {max} rounds)</Hint>
       </div>
+      {children && <div className="mt-3">{children}</div>}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         {([[names[0], sa, a], [names[1], sb, b]] as const).map(([n, d, res]) => (
           <div key={n}>
@@ -146,10 +148,10 @@ function Holders({ m, names }: { m: MatchupOut; names: [string, string] }) {
 function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: string }) {
   const { name } = useTeamList()
   const [them, us] = [name(team), name(opponent)]
-  const label = (h: MatchupOut['habits'][number]) => `${SHORT[h.key]}${h.side ? `, ${h.side === 'attacker' ? 'attack' : 'defence'}` : ''}`
+  const label = (h: MatchupOut['habits'][number]) => `${SHORT[h.key]}${h.side ? `, ${sideWord(h.side)}` : ''}`
   const diffs = m.habits.filter((h) => apart(h.team, h.opponent) !== 0 && h.repeats)
   const lines: Line[] = diffs.slice(0, 3).map((h) => ({
-    lead: `${LABEL[h.key]}${h.side ? ` on ${h.side === 'attacker' ? 'attack' : 'defence'}` : ''}: ${apart(h.team, h.opponent) > 0 ? them : us} more.`,
+    lead: `${LABEL[h.key]}${h.side ? ` on ${sideWord(h.side)}` : ''}: ${apart(h.team, h.opponent) > 0 ? them : us} more.`,
     rest: <>{them} <RateText rate={h.team} />, {us} <RateText rate={h.opponent} />.</>,
   }))
   const maps = m.team.maps.map((t) => ({ map: t.map, t, o: m.opponent.maps.find((x) => x.map === t.map) }))
@@ -157,6 +159,9 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
   const kpis = [...diffs, ...m.habits.filter((h) => !diffs.includes(h))].slice(0, 4)
   const hits = m.counters.filter((c) => c.near.length > 0)
   const hitMaps = [...new Set(hits.map((c) => c.map))]
+  const sideMaps = maps.filter((x) => x.o).map((x) => x.map)
+  const [pickedSide, setPickedSide] = useState<string>()
+  const sideMap = pickedSide && sideMaps.includes(pickedSide) ? pickedSide : hitMaps.find((x) => sideMaps.includes(x)) ?? sideMaps[0]
   const [pickedMap, setPickedMap] = useState<string>()
   const [hover, setHover] = useState<string>()
   const [pin, setPin] = useState<string>()
@@ -213,7 +218,11 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
           {(m.team.operator?.main_holder || m.opponent.operator?.main_holder) && <Holders m={m} names={[them, us]} />}
         </Block>
       </Grid2>
-      {shownMap && <SideBySide team={team} opponent={opponent} map={shownMap} names={[them, us]} />}
+      {sideMap && (
+        <SideBySide team={team} opponent={opponent} map={sideMap} names={[them, us]}>
+          {sideMaps.length > 1 && <Seg label="Map for both teams" value={sideMap} options={sideMaps.map((x) => [x, mapTitle(x)] as const)} onChange={setPickedSide} />}
+        </SideBySide>
+      )}
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
         <div className="flex items-start gap-1.5">
           <h2 className="text-base font-bold">{`Where ${us} already plays into ${them}`}</h2>
