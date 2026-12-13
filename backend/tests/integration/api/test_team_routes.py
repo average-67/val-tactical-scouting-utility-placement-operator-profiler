@@ -68,9 +68,13 @@ def test_the_weapon_picks_its_own_answer(local: TestClient) -> None:
 
 def test_nothing_stored_is_404_no_games_in_window(local: TestClient) -> None:
     assert "alpha" in {team["slug"] for team in local.get("/api/teams").json()}
-    r = local.get(f"{T}/veto")  # no veto in the fixture
+    # alpha has an overview but no veto in the fixture: the data never recorded one
+    r = local.get(f"{T}/veto")
     assert r.status_code == 404
-    assert r.json() == {"code": "no_games_in_window", "params": {"team": "alpha", "window": "2025"}}
+    assert r.json() == {
+        "code": "not_recorded",
+        "params": {"team": "alpha", "window": "2025", "feature": "veto"},
+    }
     # Ascent is a unit of one map: nothing of it is stored, so it is no map of the app
     assert local.get(f"{T}/habits?map=ascent").status_code == 404
     assert local.get(f"{T}/overview?window=nope").json()["code"] == "window_not_found"
@@ -88,7 +92,16 @@ def test_a_floored_answer_is_404_below_privacy_floor(app_db: Path, tmp_path: Pat
     floored = client_of(copy).get(f"{T}/veto", params={"window": "all"})
     assert (floored.status_code, floored.json()["code"]) == (404, "below_privacy_floor")
     assert floored.json()["params"] == {"team": "alpha", "window": "all", "feature": "veto"}
-    none = client_of(copy).get(f"{T}/veto", params={"window": "cup"})
+    unrecorded = client_of(copy).get(f"{T}/veto", params={"window": "cup"})
+    assert (unrecorded.status_code, unrecorded.json()["code"]) == (404, "not_recorded")
+    bare = tmp_path / "bare.duckdb"
+    shutil.copy(app_db, bare)
+    con = duckdb.connect(str(bare))
+    con.execute(
+        "DELETE FROM answers WHERE feature = 'overview' AND team = 'alpha' AND \"window\" = 'cup'"
+    )
+    con.close()
+    none = client_of(bare).get(f"{T}/veto", params={"window": "cup"})
     assert (none.status_code, none.json()["code"]) == (404, "no_games_in_window")
 
 

@@ -114,8 +114,25 @@ class AnswerDao:
                     feature=key.feature,
                     **named,
                 )
+            if self._recorded_nothing(key):
+                raise NotFound(
+                    ErrorCode.not_recorded,
+                    team=key.team,
+                    window=key.window,
+                    feature=key.feature,
+                    **{k: v for k, v in named.items() if k != "map"},
+                )
             raise NotFound(ErrorCode.no_games_in_window, team=key.team, window=key.window, **named)
         return found
+
+    # the team has games here (its overview is stored) but the data never recorded this feature
+    def _recorded_nothing(self, key: AnswerKey) -> bool:
+        if key.map or key.feature == Feature.overview:
+            return False
+        has = AnswerKey.of(
+            Feature.overview, team=key.team, window=key.window, opponent=key.opponent
+        )
+        return self.fetch(has) is not None
 
     def page(self, features: Iterable[str], team: str, window: str) -> Page:
         wanted = frozenset(features)

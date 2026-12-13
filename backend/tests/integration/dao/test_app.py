@@ -151,6 +151,31 @@ def test_read_returns_the_answer_or_a_404_naming_the_cut(app: Engine) -> None:
     ]
 
 
+# floor first, then a feature the data never recorded (the team has an overview), then none
+def test_read_tells_floor_from_not_recorded_from_no_games(app: Engine) -> None:
+    with app.begin() as db:
+        db.execute(
+            insert(answers).values(feature="overview", team="alpha", window="all", payload=[3])
+        )
+        db.execute(insert(suppressed).values(feature="players", team="alpha", window="all"))
+    dao = AnswerDao(app)
+
+    def outcome(feature: str, team: str = "alpha", **cut: str) -> tuple[str, list]:
+        with pytest.raises(NotFound) as e:
+            dao.read(AnswerKey.of(feature, team=team, window="all", **cut))
+        return e.value.code, list(e.value.params.items())
+
+    base = [("team", "alpha"), ("window", "all"), ("feature", "veto")]
+    assert outcome("veto") == (ErrorCode.not_recorded, base)
+    # no overview is stored for an opponent slice: nothing to say the team has games there
+    assert outcome("veto", opponent="beta")[0] == ErrorCode.no_games_in_window
+    assert outcome("players")[0] == ErrorCode.below_privacy_floor
+    assert outcome("veto", team="gamma") == (
+        ErrorCode.no_games_in_window,
+        [("team", "gamma"), ("window", "all")],
+    )
+
+
 def test_a_page_reads_its_team_and_window_and_refuses_what_it_did_not_ask_for(
     app: Engine,
 ) -> None:

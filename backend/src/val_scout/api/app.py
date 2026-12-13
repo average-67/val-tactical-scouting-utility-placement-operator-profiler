@@ -55,7 +55,8 @@ history only (show as what they did, never as a forecast): `docs/decisions.md`.
 spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the \
 matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is \
 the team's latest season, only maps of a team on a map in an event with 2+ maps count, and \
-nothing stored for the request is 404 `no_games_in_window`.
+nothing stored for the request is 404 `no_games_in_window`, or `not_recorded` when the team has \
+games there but the data never recorded the feature (map vetoes).
 
 **Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map \
 outline's box (`/api/maps/{map_name}/outline`, in centimetres). A utility position is the \

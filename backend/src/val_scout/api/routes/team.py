@@ -45,11 +45,14 @@ NOT_FOUND = problem(
     404,
     "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or "
     "too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, "
-    "feature); both also name the `map`, `opponent` and `weapon` (not the Operator) asked",
+    "feature) or the data records no such feature for this team in this window "
+    "(`not_recorded`: map vetoes exist only for some events; params team, window, feature); all "
+    "also name the `map`, `opponent` and `weapon` (not the Operator) asked",
     ErrorCode.team_not_found,
     ErrorCode.window_not_found,
     ErrorCode.no_games_in_window,
     ErrorCode.below_privacy_floor,
+    ErrorCode.not_recorded,
 )
 ERRORS = NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
 MAP_NOT_FOUND = problem(
@@ -178,7 +181,8 @@ def router() -> APIRouter:
         "out, they pick Y' rules (history only), never one series' veto. Read from the recorded "
         "veto steps. Within one event a team's top ban repeats; across events it "
         "does not: an event window is the habit, a wider one history. Under 2 vetoed series in "
-        "the window: 404 (`below_privacy_floor` for one, `no_games_in_window` for none).",
+        "the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no "
+        "veto for the team in the window, `no_games_in_window` when it has no games).",
         responses=ERRORS,
     )
     def veto(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:

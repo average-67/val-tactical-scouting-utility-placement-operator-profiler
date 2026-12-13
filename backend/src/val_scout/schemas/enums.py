@@ -6,6 +6,7 @@ class ErrorCode(StrEnum):
     window_not_found = "window_not_found"
     no_games_in_window = "no_games_in_window"
     below_privacy_floor = "below_privacy_floor"
+    not_recorded = "not_recorded"
     map_not_found = "map_not_found"
     invalid_opponent = "invalid_opponent"
     invalid_request = "invalid_request"
