@@ -159,6 +159,26 @@ Each step is one pull request, checked by `tsc -b`, `npm run lint` (warnings onl
 1. Reveal observer out of `main.tsx`; delete `OpponentSelect`, `Minimap`, `CellDots`, `frameUV`; unused `_filters`.
 1. LoL drift decision.
 
+## Screenshots per step
+
+Each step keeps a short visual record of how it was done: the diff, the debugging, and the choice made. Files go in `docs/img/` as `YYYY-MM-DD-tool-topic.png`; each one gets a row in the `docs/jetbrains.md` Log and a link in the step's pull request.
+
+| Step | Tool | Capture |
+| -- | -- | -- |
+| Plan reviews (done) | Junie CLI | The terminal with a review's final answer; the plan diff between two versions in WebStorm's Compare Files |
+| 0. Comments (done) | WebStorm | Local Changes diff of one file (`page-filters.tsx`) with comments gone and code untouched |
+| 1. Stale e2e | WebStorm test runner | The failing Playwright test, then green |
+| 2. Bugs | WebStorm debugger, Junie | For one bug (B1, role share): a breakpoint in `players.tsx` with the wrong denominator in the Variables view; the failing unit test; Junie's fix diff; the passing test |
+| 2. Bugs | WebStorm, browser | B12 veto copy and B11 focus ring: before and after on the page |
+| 3. Shared helpers | WebStorm | Find Usages of the old side-word copies, then the Rename or Extract refactoring preview |
+| 4. Default window | WebStorm HTTP client | `/filters` and `/spots` requests with and without `window`, showing `scope.window` in the answer |
+| 5. Team in the path | WebStorm, Junie | The new route tree (`routeTree.gen.ts` structure view); an old link redirecting in the browser address bar; Junie's review of the pull request |
+| 6. Split files | WebStorm | Move refactoring dialog for one component out of `report-editor.tsx`; the file list before and after |
+| 7. Performance | WebStorm, Chrome | Build output before and after P1 (entry chunk size); the network panel request count on Start before and after P7 and P8; a performance trace of the backdrop before and after P4 |
+| Every pull request | Air or Junie review, Qodana | The review comments and the Qodana result on the pull request |
+
+Decisions get one screenshot each where they were made: the navigation choice (options A to D in this plan, with Junie's comments), `?vs` over `/matchup/$vs`, and which performance fixes went first.
+
 ## Known issues to fix (from the team, 2026-12-13)
 
 Frontend:
