@@ -93,8 +93,13 @@ def test_an_answer_key_has_the_columns_in_order_and_empty_parts() -> None:
     assert AnswerKey._fields == ANSWER_KEY
     key = AnswerKey.of("spots", team="alpha", window="all", map=None)
     assert tuple(key) == ("spots", "alpha", "all", "", "")
-    assert key.slice_window == "all"
-    assert AnswerKey.of("spots", window="all", opponent="beta").slice_window == "all>beta"
+    assert AnswerKey.of_row({"feature": "veto", "team": "alpha", "map": None, "payload": b""}) == (
+        "veto",
+        "alpha",
+        "",
+        "",
+        None,
+    )
     assert AnswerKey.of("spots", map="lotus", opponent="beta").cut() == {
         "map": "lotus",
         "opponent": "beta",
@@ -128,6 +133,16 @@ def test_read_returns_the_answer_or_a_404_naming_the_cut(app: Engine) -> None:
     with pytest.raises(NotFound) as floor:
         dao.read(few, weapon=Weapon.operator)
     assert floor.value.code == ErrorCode.below_privacy_floor
+    assert "weapon" not in floor.value.params
+    with pytest.raises(NotFound) as outlaw:
+        dao.read(few, weapon=Weapon.outlaw)
+    assert list(outlaw.value.params.items()) == [
+        ("team", "alpha"),
+        ("window", "all"),
+        ("feature", "veto"),
+        ("map", "lotus"),
+        ("weapon", Weapon.outlaw),
+    ]
     assert list(floor.value.params.items()) == [
         ("team", "alpha"),
         ("window", "all"),
@@ -150,3 +165,7 @@ def test_a_page_reads_its_team_and_window_and_refuses_what_it_did_not_ask_for(
     assert page.get(Feature.spots, "lotus") is None
     with pytest.raises(ValueError, match="not read for this page"):
         page.get(Feature.veto, None)
+    # a page over a whole snapshot (the claim check) reads any feature, missing ones as None
+    whole = AnswerDao(app).snapshot(["spots"]).page("alpha", "all")
+    assert whole.get(Feature.spots, "bind") == [2]
+    assert whole.get(Feature.veto, None) is None

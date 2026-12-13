@@ -1,10 +1,9 @@
 import json
-from typing import TYPE_CHECKING, Any, NamedTuple, Self, cast
+from typing import TYPE_CHECKING, Any, NamedTuple, Self
 
 from sqlalchemy import LargeBinary, select, type_coerce
 
 from val_scout.core.errors import NotFound
-from val_scout.core.windows import opponent_key
 from val_scout.dao.app_schema import ANSWER_KEY, answers, manifest, suppressed, unpack
 from val_scout.schemas.enums import ErrorCode, Feature, Weapon
 
@@ -19,7 +18,7 @@ type Read = Callable[[Feature, str | None], object]  # one answer of a page, by 
 
 
 # What one stored answer is looked up by, in the order of `ANSWER_KEY`; "" is a part that does not
-# apply (no map, no opponent).
+# apply (no map, no opponent). Build it with `of` or `of_row`: positional parts are easy to swap.
 class AnswerKey(NamedTuple):
     feature: str
     team: str = ""
@@ -37,11 +36,6 @@ class AnswerKey(NamedTuple):
     @classmethod
     def of_row(cls, row: Mapping[str, Any]) -> Self:
         return cls(*(row.get(k, "") for k in cls._fields))
-
-    # the window an answer against an opponent is counted in
-    @property
-    def slice_window(self) -> str:
-        return opponent_key(self.window, self.opponent) if self.opponent else self.window
 
     # the cut a 404 names, so the client can offer to remove it
     def cut(self) -> dict[str, str]:
@@ -100,7 +94,7 @@ class AnswerDao:
 
     # the stored answer, or a 404 that tells "too few games to publish" from "none"; it names the
     # cut that emptied it (and the weapon, unless it is the Operator)
-    def read(self, key: AnswerKey, *, weapon: Weapon | None = None) -> dict:
+    def read(self, key: AnswerKey, *, weapon: Weapon | None = None) -> object:
         found = self.fetch(key)
         if found is None:
             named = key.cut()
@@ -115,7 +109,7 @@ class AnswerDao:
                     **named,
                 )
             raise NotFound(ErrorCode.no_games_in_window, team=key.team, window=key.window, **named)
-        return cast("dict", found)
+        return found
 
     def page(self, features: Iterable[str], team: str, window: str) -> Page:
         wanted = frozenset(features)
@@ -139,10 +133,6 @@ class AnswerDao:
         with self.engine.connect() as db:
             found: dict[tuple[str, ...], object] = {(f, *k): p for f, *k, p in db.execute(query)}
         return AnswerSnapshot(found, lambda p: json.loads(unpack(p)))
-
-    # True when the export left this key out because of the privacy floor
-    def below_floor(self, feature: str, **key: str | None) -> bool:
-        return self._suppressed(AnswerKey.of(feature, **key))
 
     def _suppressed(self, key: AnswerKey) -> bool:
         where = [suppressed.c[k] == v for k, v in key._asdict().items()]
