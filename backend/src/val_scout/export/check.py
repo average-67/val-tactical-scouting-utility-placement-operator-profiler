@@ -78,7 +78,7 @@ class Known:
     kept: KeptUnits | None = None  # None: the unit and sum rules are skipped
 
     # `conn`: the export's open build connection, whose kept reads are already cached; they stay
-    # cached until the run ends (`reads.clear`), as the claim check reuses them
+    # cached until the run ends (`run_cache.clear`), as the claim check reuses them
     @classmethod
     def of(cls, build: Engine, conn: Connection | None = None) -> Known:
         if conn is None:

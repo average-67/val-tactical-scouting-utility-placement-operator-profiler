@@ -13,10 +13,10 @@ from val_scout.core.order import ranked
 from val_scout.core.rules import EARLY, GUN_BUYS, HISTORY_ONLY, TRADE_WINDOW
 from val_scout.core.windows import ALL
 from val_scout.dao.build_schema import comps, kills, plants, team_round
+from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.services import rows
-from val_scout.services.reads import per_run
 
 if TYPE_CHECKING:
     from sqlalchemy import ColumnElement, Connection, FromClause, Select

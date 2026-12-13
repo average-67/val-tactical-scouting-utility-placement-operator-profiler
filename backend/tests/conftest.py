@@ -4,10 +4,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 from support.grid import G, build_db, make_grid
+from val_scout.dao import run_cache
 from val_scout.dao.engine import connect
 from val_scout.export.build import run
 from val_scout.export.check import Known
-from val_scout.services import reads
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -28,7 +28,7 @@ def no_real_app_db(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
 @pytest.fixture(autouse=True)
 def fresh_reads() -> Iterator[None]:
     yield
-    reads.clear()
+    run_cache.clear()
 
 
 @pytest.fixture

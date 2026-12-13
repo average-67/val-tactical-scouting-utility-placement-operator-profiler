@@ -11,11 +11,11 @@ from val_scout.core.evidence import Rate
 from val_scout.core.floor import keep_group, one_game
 from val_scout.core.order import ranked
 from val_scout.dao.build_schema import kills, loadouts, team_round
+from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import BuyKind, Feature, Unit, Weapon, weapon_feature
 from val_scout.schemas.operator import AgentHold, BySide, MapHold, OperatorOut, WeaponHeld
 from val_scout.services import rows
 from val_scout.services.players import Pools, pools
-from val_scout.services.reads import per_run
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -11,8 +11,8 @@ from sqlalchemy import and_, select
 from val_scout.core.floor import MIN_GAMES
 from val_scout.core.windows import ALL, OPPONENT
 from val_scout.dao.build_schema import game_team, games, loadouts, rosters, series_team
+from val_scout.dao.run_cache import per_run
 from val_scout.services import rows
-from val_scout.services.reads import per_run
 
 if TYPE_CHECKING:
     from datetime import datetime

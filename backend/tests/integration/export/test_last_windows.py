@@ -6,10 +6,11 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from support import build_db
+from val_scout.dao import run_cache
 from val_scout.export import answers, keep
 from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.relations import nested
-from val_scout.services import reads, rows
+from val_scout.services import rows
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -46,7 +47,7 @@ def test_the_windows_hold_the_newest_maps_by_series_then_map(tmp_path: Path) -> 
             kept = KeptUnits.of(c)
     finally:
         engine.dispose()
-        reads.clear()
+        run_cache.clear()
     assert found["last-5", "last"] == {f"g{i:02}" for i in range(9, 14)}
     assert found["last-10", "last"] == {f"g{i:02}" for i in range(4, 14)}
     assert ("last-20", "last") not in found  # the team has 14 maps
@@ -67,7 +68,7 @@ def test_filters_list_the_last_windows(tmp_path: Path) -> None:
             found = answers.filters(c, groups)
     finally:
         engine.dispose()
-        reads.clear()
+        run_cache.clear()
     body = next(r["payload"] for r in found if not r.get("map"))
     kinds = {w["value"]: w["kind"] for w in body["windows"]}
     assert kinds["last-10"] == "last"
@@ -89,7 +90,7 @@ def test_a_cut_the_remainder_rule_blocks_is_listed_as_unavailable(tmp_path: Path
             found = answers.filters(c, groups)
     finally:
         engine.dispose()
-        reads.clear()
+        run_cache.clear()
     body = next(r["payload"] for r in found if not r.get("map"))
     assert {"value": "last-10", "games": 10, "kind": "last"} in body["unavailable"]
     assert "last-5" in {w["value"] for w in body["windows"]}
@@ -104,4 +105,4 @@ def test_the_league_of_a_last_window_is_read_in_its_season(tmp_path: Path) -> No
             assert rows.league_window(c, "2", "last-10") == "last-10"  # no such team
     finally:
         engine.dispose()
-        reads.clear()
+        run_cache.clear()

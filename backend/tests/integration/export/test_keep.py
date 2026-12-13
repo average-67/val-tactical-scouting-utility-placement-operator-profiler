@@ -6,9 +6,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 from support import build_db
+from val_scout.dao import run_cache
 from val_scout.dao.engine import connect
 from val_scout.export import answers, catalog_rows, keep
-from val_scout.services import maps, reads
+from val_scout.services import maps
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -23,7 +24,7 @@ def conn(db2: Path) -> Iterator[Connection]:
     with engine.connect() as c:
         yield c
     engine.dispose()
-    reads.clear()
+    run_cache.clear()
 
 
 def test_the_catalog_of_the_kept_teams(conn: Connection) -> None:
@@ -85,7 +86,7 @@ def test_windows_are_all_the_season_and_the_event(tmp_path: Path) -> None:
     with engine.connect() as c:
         found = {(k.game, k.window, k.label) for k in keep.windows(c) if k.game.endswith("1")}
     engine.dispose()
-    reads.clear()
+    run_cache.clear()
     assert found == {
         ("a1", "all", "All games"),
         ("a1", "2025", "2025"),
@@ -119,7 +120,7 @@ def test_colliding_event_slugs_get_unique_keys_per_team(tmp_path: Path) -> None:
             found = keep.windows(conn)
     finally:
         engine.dispose()
-        reads.clear()
+        run_cache.clear()
 
     event_rows = [row for row in found if row.kind == "event"]
     assert {(row.game, row.window, row.label) for row in event_rows} == {
@@ -142,7 +143,7 @@ def test_outlines_skip_maps_without_kept_units(
     with engine.connect() as c:
         cells, _ = catalog_rows.outlines(c)
     engine.dispose()
-    reads.clear()
+    run_cache.clear()
     assert {r[0] for r in cells} == {"lotus"}
 
 
@@ -171,7 +172,7 @@ def _meta_windows(
     with engine.connect() as c:
         found = [k.window for k in keep.windows(c) if k.kind == "meta"]
     engine.dispose()
-    reads.clear()
+    run_cache.clear()
     return {w: found.count(w) for w in found}
 
 

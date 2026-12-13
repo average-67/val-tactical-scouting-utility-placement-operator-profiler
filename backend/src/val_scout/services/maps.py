@@ -23,6 +23,7 @@ from val_scout.core.floor import GRID, MIN_CELL
 from val_scout.core.minimaps import MINIMAPS, frame_image
 from val_scout.core.points import Point
 from val_scout.dao.build_schema import abilities, casts, kills, plants
+from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import ErrorCode, OutlineLabel
 from val_scout.schemas.maps import (
     AbilityCasts,
@@ -33,7 +34,6 @@ from val_scout.schemas.maps import (
     OutlineOut,
 )
 from val_scout.services import rows
-from val_scout.services.reads import per_run
 
 if TYPE_CHECKING:
     from sqlalchemy import ColumnElement, Connection, FromClause, Select

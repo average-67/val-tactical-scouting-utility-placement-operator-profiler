@@ -1,7 +1,7 @@
 # Keep MIN_GAMES maps per team x map x event, counted within one level, so windows nest and no
 # window minus another exposes one game.
 # Every cached read here and in the feature modules is kept per connection for one export run
-# (`services/reads.py`).
+# (`dao/run_cache.py`).
 
 import re
 from datetime import UTC, datetime
@@ -28,7 +28,7 @@ from val_scout.core.last import LASTS, LastGame, LastRanges, last_key, plan_last
 from val_scout.core.ranges import RangeGame, TeamRanges, plan
 from val_scout.core.windows import ALL, OPP, OPPONENT, OPPONENT_BASES
 from val_scout.dao.build_schema import game_team, games, loadouts, rosters
-from val_scout.services.reads import per_run, stored
+from val_scout.dao.run_cache import per_run, stored
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence

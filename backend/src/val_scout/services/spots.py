@@ -20,12 +20,12 @@ from val_scout.core.points import Point
 from val_scout.core.rules import SETUP_T, habit
 from val_scout.core.windows import split_opponent
 from val_scout.dao.build_schema import casts, loadouts, team_round
+from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import Side, SpotHabit, Unit
 from val_scout.schemas.maps import Frame
 from val_scout.schemas.spots import AbilityRow, Spot, SpotsOut
 from val_scout.services import rows
 from val_scout.services.players import Pools, pools
-from val_scout.services.reads import per_run
 from val_scout.services.spot_cluster import (
     UTILITY_RADIUS,
     AbilityPoint,

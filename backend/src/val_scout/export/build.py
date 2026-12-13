@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 from val_scout.core.floor import GRID_CM, MIN_CELL, MIN_GAMES
 from val_scout.core.rules import EXPORT_VERSION
 from val_scout.core.windows import OPP, opponent_key, split_opponent
-from val_scout.dao import app_schema
+from val_scout.dao import app_schema, run_cache
 from val_scout.dao.answers import AnswerKey
 from val_scout.dao.app_schema import pack
 from val_scout.dao.build_store import write
@@ -40,7 +40,6 @@ from val_scout.services import (
     operator_timing,
     overview,
     players,
-    reads,
     reference,
     rows,
     spots,
@@ -98,7 +97,7 @@ def run(
                 finally:
                     app.dispose()
             finally:
-                reads.clear()
+                run_cache.clear()
         if not issues:
             tmp.replace(out)
         return Manifest(answers=counts["answers"], rows=counts, issues=tuple(issues))
