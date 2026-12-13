@@ -186,14 +186,18 @@ def across_windows(
 ) -> list[Relation]:
     found = {w: cells(b, league=league) for w, b in bodies.items()}
     out = []
+    fields = ("n",) if feature == "habits" else ("n", "x")
     for parent, kids in tree:
+        kid_cells = [found[k] for k in kids if k in found]
+        if not kid_cells:
+            continue
         for path, rate in found.get(parent, {}).items():
             if rate.get("hidden") or rate["n"] == 0:
                 continue
-            parts = [found[k][path] for k in kids if path in found.get(k, {})]
+            parts = [c[path] for c in kid_cells if path in c]
             if not any(p["n"] > 0 for p in parts):
                 continue
-            for field in ("n",) if feature == "habits" else ("n", "x"):
+            for field in fields:
                 name = f"{parent}/{'/'.join(map(str, path))}/{field}"
                 out.append(Relation(name, rate[field], parts, field))
     return out

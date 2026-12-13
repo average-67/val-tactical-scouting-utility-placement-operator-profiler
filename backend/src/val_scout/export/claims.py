@@ -107,14 +107,10 @@ def recount(
     conn: Connection, ids: dict[str, str], window: str, teams: list[str], shown: Settled
 ) -> dict[str, Recount]:
     found = {t: r for t in teams if (r := _start(shown, t, window)) is not None}
-    kept = defaultdict(set)
-    for k in keep.windows(conn):
-        if k.window == window:
-            kept[k.team].add(k.map)
-    habit_maps = {
-        t: {m: b for (tt, w, f, m), b in shown.items() if (tt, w, f) == (t, window, Feature.habits)}
-        for t in found
-    }
+    habit_maps: dict[str, dict[str, dict]] = {t: {} for t in found}
+    for (t, w, f, m), b in shown.items():
+        if t in habit_maps and (w, f) == (window, Feature.habits):
+            habit_maps[t][m] = b
     for m in sorted({m for r in found.values() for m in r.pool}):
         for team, r in found.items():
             if m not in r.pool:
