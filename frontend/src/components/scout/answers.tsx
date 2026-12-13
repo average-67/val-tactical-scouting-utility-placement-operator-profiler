@@ -1,8 +1,9 @@
 import { Link, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useOperator, useOperatorTiming, useOutline, useOverview, useSpots } from '@/api/generated'
-import type { OperatorOut, OutlineOut, OverviewOut, Spot } from '@/api/generated'
-import { BarList, Block, KpiStrip, publishedTotals } from '@/components/scout/dash'
+import type { OutlineOut, Spot } from '@/api/generated'
+import { BarList, Block, KpiStrip } from '@/components/scout/dash'
+import { publishedTotals } from '@/components/scout/totals'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useMapOrDefault } from '@/components/scout/pickers'
@@ -43,6 +44,7 @@ export function Answers({ window: shown }: { window?: string } = {}) {
   const heldMap = mapParam ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map ?? playedMap
   const why = mapParam ? '' : ', their most played Operator map'
   const sentinelTeam = name(team)
+  const totals = publishedTotals(ov?.maps ?? [], ov?.scope.maps ?? 0)
   return (
     <>
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
@@ -53,20 +55,15 @@ export function Answers({ window: shown }: { window?: string } = {}) {
           <OperatorAnswer team={team} window={window} map={heldMap} why={why} side={side} who={sentinelTeam} />
         </div>
       </div>
-      {ov && <Totals ov={ov} o={o} />}
+      {ov && (
+        <KpiStrip>
+          {ov.record && <Kpi label="Series won" rate={ov.record} />}
+          <Kpi label={`Maps won${totals.suffix}`} rate={totals.maps} note={totals.note} />
+          <Kpi label={`Rounds won${totals.suffix}`} rate={totals.rounds} note={totals.note} />
+          {o && <Kpi label="Rounds won with the Operator" rate={o.won_with} league={o.won_without} against="rounds without" />}
+        </KpiStrip>
+      )}
     </>
-  )
-}
-
-function Totals({ ov, o }: { ov: OverviewOut; o: OperatorOut | undefined }) {
-  const t = publishedTotals(ov.maps, ov.scope.maps)
-  return (
-    <KpiStrip>
-      {ov.record && <Kpi label="Series won" rate={ov.record} />}
-      <Kpi label={`Maps won${t.suffix}`} rate={t.maps} note={t.note} />
-      <Kpi label={`Rounds won${t.suffix}`} rate={t.rounds} note={t.note} />
-      {o && <Kpi label="Rounds won with the Operator" rate={o.won_with} league={o.won_without} against="rounds without" />}
-    </KpiStrip>
   )
 }
 
