@@ -46,6 +46,7 @@ class Jobs[K: Hashable, T]:
         workers: int,
     ) -> None:
         self.conn, self.cost, self.work, self.context = conn, cost, work, context
+        self.workers = workers
         self.pool: ProcessPoolExecutor | None = None
         self.futures: dict[K, Future] = {}
         self.started = time.perf_counter()
@@ -80,6 +81,7 @@ class Jobs[K: Hashable, T]:
             len(found),
             max(self.done) - self.started,
         )
+        self.pool.shutdown()  # every result is in: the workers' memory goes back
         return found
 
 

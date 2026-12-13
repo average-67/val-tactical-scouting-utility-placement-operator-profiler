@@ -216,7 +216,7 @@ def _features(
         out += map_jobs.assemble(conn, jobs.results())
     with phase("settle spots"):
         kept = KeptUnits.of(conn)
-        passes.settle_windows(kept, [r for r in out if r["feature"] == Feature.spots])
+        passes.settle_windows(kept, [r for r in out if r["feature"] == Feature.spots], jobs.workers)
     with phase("reference"):
         out.append(
             answer_rows.row(Feature.reference, passes.dump(reference.build(conn, evaluation)))
