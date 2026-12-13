@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { Rate } from '@/api/generated'
 import { useTeams } from '@/api/generated'
+import { LICENCE, riotNotice } from '@/lib/notices'
 import { useSheetTheme } from '@/lib/report-store'
 import { cn } from '@/lib/utils'
 import { windowLabel } from '@/lib/window'
@@ -51,7 +52,6 @@ function SheetThemePicker() {
 
 /** Riot's required notice, word for word, with the app's name; and the data licence sentence, on screen and on paper. */
 export { LICENCE, riotNotice } from '@/lib/notices'
-import { LICENCE, riotNotice } from '@/lib/notices'
 
 /** Running header and footer of every printed page as @page margin boxes: the only place a repeating, dynamic text fits on paper. */
 /** The page colour of a dark sheet: each game's ink, the same as .paper[data-sheet="dark"] in report-editor.css. */
