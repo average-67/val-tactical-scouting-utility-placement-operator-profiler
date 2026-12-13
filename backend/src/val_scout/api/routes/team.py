@@ -42,8 +42,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from val_scout.api.policy import VetoPair
-    from val_scout.dao.answers import AnswerDao
-    from val_scout.dao.catalog import Catalog
 
 NOT_FOUND = problem(
     404,
@@ -106,7 +104,7 @@ def cut(f: Filters | Matchup) -> tuple[str | None, str | None]:
 
 
 def stored(
-    answers: AnswerDao, feature: Feature, f: Filters | Matchup, weapon: Weapon = Weapon.operator
+    answers: Answers, feature: Feature, f: Filters | Matchup, weapon: Weapon = Weapon.operator
 ) -> object:
     map_name, opponent = cut(f)
     found = answers.get(feature, team=f.team, window=f.window, map=map_name, opponent=opponent)
@@ -129,7 +127,7 @@ def stored(
     return found
 
 
-def scope(catalog: Catalog, f: Filters | Matchup) -> ScopeOut:
+def scope(catalog: CatalogDep, f: Filters | Matchup) -> ScopeOut:
     m, opponent = cut(f)
     return ScopeOut(
         window=f.window,
@@ -140,14 +138,16 @@ def scope(catalog: Catalog, f: Filters | Matchup) -> ScopeOut:
 
 
 # a stored answer (or one composed from them) with what it counted
-def scoped(model: type[Scoped], body: object, catalog: Catalog, f: Filters | Matchup) -> Response:
+def scoped(
+    model: type[Scoped], body: object, catalog: CatalogDep, f: Filters | Matchup
+) -> Response:
     found = body if isinstance(body, Scoped) else model.model_validate(body)
     return reply(found.model_copy(update={"scope": scope(catalog, f)}))
 
 
 # the stored answers of a page, read at once; one may be missing (no veto under 2 vetoed series)
 def reader(
-    answers: AnswerDao, features: Iterable[Feature], f: Filters | Matchup
+    answers: Answers, features: Iterable[Feature], f: Filters | Matchup
 ) -> Callable[[Feature, str | None], object]:
     wanted = frozenset(features)
     found = answers.of_team(wanted, f.team, f.window)
@@ -162,7 +162,7 @@ def reader(
 
 
 # the weapon's answer with every weapon's held rounds under the same key
-def _operator(answers: AnswerDao, f: Filters, weapon: Weapon) -> OperatorOut:
+def _operator(answers: Answers, f: Filters, weapon: Weapon) -> OperatorOut:
     found = stored(answers, weapon_feature(Feature.operator, weapon), f, weapon)
 
     def read(other: Feature) -> object:
@@ -172,7 +172,7 @@ def _operator(answers: AnswerDao, f: Filters, weapon: Weapon) -> OperatorOut:
     return OperatorOut.model_validate(found).model_copy(update={"weapons": held})
 
 
-def _matchup(answers: AnswerDao, f: Matchup) -> MatchupOut:
+def _matchup(answers: Answers, f: Matchup) -> MatchupOut:
     def get(feature: Feature, team: str, opponent: str | None) -> object:
         return answers.get(feature, team=team, window=f.window, opponent=opponent)
 
@@ -183,7 +183,7 @@ def _matchup(answers: AnswerDao, f: Matchup) -> MatchupOut:
 
 
 # no stored veto for a team is `no_data` in the plan, not a 404
-def _veto_plan(answers: AnswerDao, f: VetoPair) -> VetoPlanOut:
+def _veto_plan(answers: Answers, f: VetoPair) -> VetoPlanOut:
     def read(team: str, window: str) -> VetoOut | None:
         found = answers.get(Feature.veto, team=team, window=window, map=None)
         return VetoOut.model_validate(found) if found else None
@@ -197,7 +197,7 @@ def _veto_plan(answers: AnswerDao, f: VetoPair) -> VetoPlanOut:
 
 
 # without an opponent the sheet leaves out the counters, the one part aimed at it
-def _sheet(answers: AnswerDao, f: Filters | Matchup) -> SheetOut:
+def _sheet(answers: Answers, f: Filters | Matchup) -> SheetOut:
     counters = _matchup(answers, f).counters if isinstance(f, Matchup) else []
     overview = OverviewOut.model_validate(stored(answers, Feature.overview, f))
     read = reader(answers, sheet_service.READS, f)
