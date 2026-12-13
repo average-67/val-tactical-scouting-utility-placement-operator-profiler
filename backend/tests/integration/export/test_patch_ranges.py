@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from support import build_db
 from val_scout.export import answers, keep
-from val_scout.export.privacy.kept import Kept
+from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.relations import nested
 from val_scout.services import reads, rows
 
@@ -81,7 +81,7 @@ def test_every_pair_of_nested_windows_differs_by_nothing_or_two_maps(tmp_path: P
     engine = _league(tmp_path)
     try:
         with engine.connect() as c:
-            kept = Kept.of(c)
+            kept = KeptUnits.of(c)
     finally:
         engine.dispose()
         reads.clear()

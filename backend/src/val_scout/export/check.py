@@ -25,7 +25,7 @@ from val_scout.dao.app import AppDao
 from val_scout.dao.app_schema import ANSWER_KEY
 from val_scout.dao.build_store import grid_ids
 from val_scout.export import keep
-from val_scout.export.privacy.kept import Kept
+from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.relations import (
     SLICED,
     WINDOWED,
@@ -75,7 +75,7 @@ class Finding:
 class Known:
     ids: set[str]  # every GRID ID in the build tables
     handles: frozenset[str]  # public player handles; some are all digits ("113")
-    kept: Kept | None = None  # None: the unit and sum rules are skipped
+    kept: KeptUnits | None = None  # None: the unit and sum rules are skipped
 
     # `conn`: the export's open build connection, whose kept reads are already cached; they stay
     # cached until the run ends (`reads.clear`), as the claim check reuses them
@@ -85,7 +85,7 @@ class Known:
             with build.connect() as fresh:
                 return cls.of(build, fresh)
         handles = frozenset(r.player for r in keep.team_rosters(conn))
-        return cls(grid_ids(build), handles, Kept.of(conn))
+        return cls(grid_ids(build), handles, KeptUnits.of(conn))
 
 
 NOTHING = Known(ids=set(), handles=frozenset())
@@ -176,7 +176,7 @@ def _counter(table: str, columns: dict[str, str], found: list[Row]) -> Iterator[
             yield Finding(table, c, "fine_grid")
 
 
-def _catalog_windows(found: list[Row], kept: Kept) -> Iterator[Finding]:
+def _catalog_windows(found: list[Row], kept: KeptUnits) -> Iterator[Finding]:
     expected: Counter[tuple[str, str]] = Counter()
     for (team, _, window), games in kept.games.items():
         if OPP not in window:
@@ -186,7 +186,7 @@ def _catalog_windows(found: list[Row], kept: Kept) -> Iterator[Finding]:
         yield Finding("catalog_windows", "games", "catalog_counts")
 
 
-def _catalog_teams(found: list[Row], kept: Kept) -> Iterator[Finding]:
+def _catalog_teams(found: list[Row], kept: KeptUnits) -> Iterator[Finding]:
     expected = {team: counts[:4] for team, counts in kept.catalog_teams.items()}
     actual = {r["team"]: (r["maps"], r["wins"], r["series"], r["series_won"]) for r in found}
     if expected != actual:
@@ -197,7 +197,7 @@ def _catalog_teams(found: list[Row], kept: Kept) -> Iterator[Finding]:
 
 
 class Units:
-    def __init__(self, kept: Kept) -> None:
+    def __init__(self, kept: KeptUnits) -> None:
         self.kept = kept
 
     # A (team, map, window) must come from kept games only: a unit of fewer maps is never shown.
@@ -250,7 +250,7 @@ def _remainders(table: str, at: str, relations: list[Relation]) -> Iterator[Find
             yield Finding(table, f"{at}/{relation.name}", "one_game_remainder")
 
 
-def window_remainders(found: list[Row], kept: Kept | None = None) -> Iterator[Finding]:
+def window_remainders(found: list[Row], kept: KeptUnits | None = None) -> Iterator[Finding]:
     if kept is None:
         for row in found:
             if one_game(row["games"]):
@@ -310,7 +310,7 @@ def _filters_row(
 
 
 # the opponents' maps in a window must not leave one map of it, nor of each opponent's maps
-def _opponent_maps_left(r: dict, kept: Kept) -> bool:
+def _opponent_maps_left(r: dict, kept: KeptUnits) -> bool:
     def total(m: str) -> int:
         return sum(
             n

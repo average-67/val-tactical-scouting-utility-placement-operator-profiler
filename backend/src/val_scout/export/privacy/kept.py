@@ -1,5 +1,4 @@
-# The kept units as the build database holds them: what the writer and the leak scan both read
-# to build their relations.
+# The kept units of the build database, read by the writer and the leak scan.
 
 from collections import Counter
 from dataclasses import dataclass, field
@@ -14,7 +13,7 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True)
-class Kept:
+class KeptUnits:
     windows: set[str]
     games: dict[tuple[str, str, str], int]  # kept maps per (team, map, window)
     player_maps: dict[tuple[str, str, str, str], int]  # (team, map or "", window, player)
@@ -26,7 +25,7 @@ class Kept:
         default_factory=dict, init=False, compare=False, repr=False
     )
 
-    # one team's window tree, built once: the writer and the scan ask for it per feature
+    # one team's window tree, built once; a KeptUnits is not mutated after construction
     def tree(self, team: str) -> WindowTree:
         if (found := self._trees.get(team)) is None:
             found = self._trees[team] = window_tree(
@@ -35,7 +34,7 @@ class Kept:
         return found
 
     @classmethod
-    def of(cls, conn: Connection) -> Kept:
+    def of(cls, conn: Connection) -> KeptUnits:
         found = [*keep.windows(conn), *keep.opponent_windows(conn)]
         games = Counter((k.team, k.map, k.window) for k in found)
         played: dict[tuple[str, str, str, str], set[str]] = {}

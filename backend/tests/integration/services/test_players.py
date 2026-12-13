@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 from support import build_db
 from support.build_db import TANGO
 from val_scout.export import answers
-from val_scout.export.privacy.kept import Kept
+from val_scout.export.privacy.kept import KeptUnits
 from val_scout.schemas.enums import Unit
 from val_scout.services import players
 
@@ -67,7 +67,7 @@ def test_one_map_per_event_is_kept_out_of_every_window(tmp_path: Path) -> None:
             all_players = players.build(conn, TANGO, "all")
             season_players = players.build(conn, TANGO, "2025")
             event_players = players.build(conn, TANGO, "cup-a-2025")
-            kept = Kept.of(conn)
+            kept = KeptUnits.of(conn)
             filters = answers.filters(
                 conn,
                 {

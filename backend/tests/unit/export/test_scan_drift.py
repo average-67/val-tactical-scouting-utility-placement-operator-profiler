@@ -40,6 +40,7 @@ def has_path(model: type[BaseModel], path: str) -> bool:
     return any(has_path(m, rest) for m in _models(model.model_fields[head].annotation))
 
 
+# hand-kept: the paths the scan reads
 # model -> the dotted fields the scan indexes (lists and dicts are stepped through)
 READ: dict[type[BaseModel], list[str]] = {
     OverviewOut: [
@@ -142,4 +143,4 @@ def test_a_planted_one_game_remainder_is_found_inside_the_answer() -> None:
     # 3 maps played, 2 + 1 shown: one map left by subtraction
     body = planted()
     body["maps"][1]["maps"] = rate(0, 0)
-    assert any(one_game_left(r) for r in inside("overview", body))
+    assert [r.name for r in inside("overview", body) if one_game_left(r)] == ["maps"]

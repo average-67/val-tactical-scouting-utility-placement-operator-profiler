@@ -26,7 +26,7 @@ from val_scout.export.check import Finding, Known, scan
 from val_scout.export.evaluation import evaluate
 from val_scout.export.near import near_casts
 from val_scout.export.pool import Jobs
-from val_scout.export.privacy.kept import Kept
+from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.relations import WINDOWED
 from val_scout.export.privacy.settle import publish, publish_habits, settle_cells
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
@@ -272,7 +272,7 @@ def _opponent_answers(conn: Connection, opponents: dict) -> list[dict[str, objec
 # must differ by 0 or 2+, or subtracting the shown ones gives one map back: hide the smallest part
 # still shown.
 def _settle_windows(conn: Connection, out: list[dict[str, object]]) -> None:
-    kept = Kept.of(conn)
+    kept = KeptUnits.of(conn)
     cells: dict[tuple, dict[tuple[str, str], dict[str, object]]] = defaultdict(dict)
     for r in out:
         if r["feature"] in WINDOWED and r["payload"]:

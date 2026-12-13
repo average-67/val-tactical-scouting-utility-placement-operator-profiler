@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from support import build_db
 from val_scout.export import answers, keep
-from val_scout.export.privacy.kept import Kept
+from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.relations import nested
 from val_scout.services import reads, rows
 
@@ -43,7 +43,7 @@ def test_the_windows_hold_the_newest_maps_by_series_then_map(tmp_path: Path) -> 
             found = defaultdict(set)
             for k in keep.windows(c):
                 found[k.window, k.kind].add(k.game)
-            kept = Kept.of(c)
+            kept = KeptUnits.of(c)
     finally:
         engine.dispose()
         reads.clear()

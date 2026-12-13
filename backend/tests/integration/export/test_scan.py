@@ -20,7 +20,7 @@ from val_scout.dao.app_schema import (
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
 from val_scout.export.check import NOTHING, Known, scan
-from val_scout.export.privacy.kept import Kept
+from val_scout.export.privacy.kept import KeptUnits
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -52,7 +52,7 @@ def test_scan_of_an_empty_db_is_clean(tmp_app_db: Engine) -> None:
 
 
 def test_catalog_window_counts_match_the_kept_units(tmp_app_db: Engine) -> None:
-    known = Known(set(), frozenset(), Kept({"all"}, {("alpha", "lotus", "all"): 2}, {}))
+    known = Known(set(), frozenset(), KeptUnits({"all"}, {("alpha", "lotus", "all"): 2}, {}))
     with tmp_app_db.begin() as db:
         db.execute(insert(catalog_windows).values(team="alpha", window="all", games=3))
 
@@ -325,7 +325,7 @@ SPOT_SUB = {"spots": [{"players": ["sub"], "maps": M}], "abilities": []}
 def test_scan_catches_a_handle_under_the_player_floor(
     tmp_app_db: Engine, feature: str, body: dict, found: list[str]
 ) -> None:
-    known = Known(set(), frozenset(), Kept({"all"}, {}, {("alpha", "", "all", "known"): 2}))
+    known = Known(set(), frozenset(), KeptUnits({"all"}, {}, {("alpha", "", "all", "known"): 2}))
     with tmp_app_db.begin() as db:
         db.execute(
             insert(answers).values(feature=feature, team="alpha", window="all", payload=body)
@@ -373,7 +373,7 @@ def test_a_cell_shown_for_a_season_and_one_event_but_not_the_other_is_found(
         ]
         return {"players": found if n else []}
 
-    kept = Kept(
+    kept = KeptUnits(
         {"2025", "a", "b"},
         {},
         {},
@@ -400,7 +400,7 @@ HIDDEN = {"x": 0, "n": 0, "unit": "maps", "hidden": True}
 
 
 def test_a_hidden_player_cell_and_a_hidden_usual_veto_are_not_leaks(tmp_app_db: Engine) -> None:
-    kept = Kept({"2025"}, {}, {("alpha", "", "2025", "cid"): 3})
+    kept = KeptUnits({"2025"}, {}, {("alpha", "", "2025", "cid"): 3})
     player = {"name": "cid", "maps": HIDDEN, "agents": []}
     usual = {"action": "ban", "map": "bind", "rate": HIDDEN}
     with tmp_app_db.begin() as db:

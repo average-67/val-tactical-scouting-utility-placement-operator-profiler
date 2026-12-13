@@ -1,6 +1,4 @@
-# A total minus its published parts must be 0 or 2+, or subtraction reveals one game. Pure: the
-# writer (settle.py) hides the smallest visible part of a relation that leaves one game, and the
-# leak scan (export/check.py) checks the same relations. A hidden part counts 0.
+# Pure relations (a total over its parts): the writer settles them, the scan only checks them.
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -12,7 +10,7 @@ from val_scout.schemas.enums import OPERATOR_FEATURES, Feature
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from val_scout.export.privacy.kept import Kept
+    from val_scout.export.privacy.kept import KeptUnits
 
 type Json = dict[str, Any]
 type WindowTree = list[tuple[str, list[str]]]  # (parent window, windows under it)
@@ -223,7 +221,7 @@ type Cell = tuple[str, str]  # a window and a map ("" for all maps)
 
 # The window's games in the catalog (`games`: window -> maps, of one team) as relations: all over
 # its seasons, a season over its events, a window over each range inside it.
-def catalog_relations(team: str, games: dict[str, int], kept: Kept) -> list[Relation]:
+def catalog_relations(team: str, games: dict[str, int], kept: KeptUnits) -> list[Relation]:
     seasons = [
         window
         for (mapped_team, window), kind in kept.window_kinds.items()

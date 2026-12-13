@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from val_scout.dao.answers import AnswerDao, AnswerSnapshot
 from val_scout.export import keep
 from val_scout.export.check import Finding
-from val_scout.export.privacy.kept import Kept
+from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.settle import publish, publish_habits, settle_cells
 from val_scout.schemas.enums import Feature
 from val_scout.schemas.habits import HabitsOut
@@ -53,7 +53,7 @@ type Settled = dict[tuple[str, str, str, str], dict]  # (team, window, feature, 
 # The answers as the export publishes them: hidden by the one-game rule, then settled across
 # maps (habits) and across windows, as `export/build.py` does.
 def settled(conn: Connection, ids: dict[str, str]) -> Settled:
-    kept = Kept.of(conn)
+    kept = KeptUnits.of(conn)
     played: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     for k in keep.windows(conn):
         played[k.team][k.window].add(k.map)

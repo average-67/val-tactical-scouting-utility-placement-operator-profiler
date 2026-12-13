@@ -3,7 +3,8 @@ from typing import Any
 from support.relations import KINDS, MEMBERS
 from val_scout.core.floor import GRID
 from val_scout.export.check import Known, _filter_sums, payload, window_remainders
-from val_scout.export.privacy.kept import Kept
+from val_scout.export.privacy.kept import KeptUnits
+from val_scout.export.privacy.relations import window_tree
 
 KNOWN = Known(ids={"79"}, handles=frozenset({"113"}))
 
@@ -61,7 +62,7 @@ def test_a_season_against_its_events_and_all_against_its_seasons() -> None:
         return [{"team": "t", "window": w, "games": g} for w, g in by_window.items()]
 
     def remainders(found: list[Any]) -> list[Any]:
-        kept = Kept(
+        kept = KeptUnits(
             set(),
             {},
             {},
@@ -85,9 +86,16 @@ def test_a_season_against_its_events_and_all_against_its_seasons() -> None:
 
 
 def test_window_counts_of_nested_ranges_follow_the_same_rule() -> None:
-    kept = Kept(set(), {}, {}, window_kinds=KINDS, members=MEMBERS)
+    kept = KeptUnits(set(), {}, {}, window_kinds=KINDS, members=MEMBERS)
     found: Any = [
         {"team": "t", "window": w, "games": g}
         for w, g in (("all", 6), ("patches-1-3", 5), ("patches-1-2", 4), ("patches-3-3", 2))
     ]
     assert [f.rule for f in window_remainders(found, kept)] == ["one_game_remainder"] * 2
+
+
+def test_the_kept_tree_is_built_once_and_equals_the_window_tree() -> None:
+    kept = KeptUnits(set(), {}, {}, window_kinds=KINDS, members=MEMBERS)
+    tree = kept.tree("t")
+    assert kept.tree("t") is tree
+    assert tree == window_tree("t", kept.window_kinds, kept.season_events, kept.members)
