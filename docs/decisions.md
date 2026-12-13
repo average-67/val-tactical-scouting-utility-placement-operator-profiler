@@ -81,7 +81,7 @@ Accepted 2026-12-10. Comps and map bans follow the patch, so those answers read 
 - Operator holds: the season stayed best (patch windows 0.6 to 0.8 thousandths of Brier worse), so the Operator answers keep the season default.
 - The filters list the meta window as `patches-<first>-<last>` with its maps, and as `meta`; no meta window under 5 maps.
 - Players, veto, habits (whose comp figure drove the test; pistol and post-plant were not tested), matchup and sheet default to it; matchup and sheet fall back to the season when the opponent has no maps in the team's meta window. Overview, Operator, Operator timing, utility and spots keep the latest season.
-- Privacy: a patch range cuts across events. Since 2026-12-11 the meta window is one of the block-aligned patch ranges of section 11 (the latest blocks until 5 maps), so it differs from every other window by 0 or 2+ maps in every unit and every player in a unit (section 4). It is a level of `services/rows.py` `windows`, so the kept-unit rules and the leak scan cover it as they cover the others.
+- Privacy: a patch range cuts across events. Since 2026-12-11 the meta window is one of the block-aligned patch ranges of section 11 (the latest blocks until 5 maps), so it differs from every other window by 0 or 2+ maps in every unit and every player in a unit (section 4). It is a level of `dao/build_reads/units.py` `windows`, so the kept-unit rules and the leak scan cover it as they cover the others.
 
 ## 8. Data checks on every ingest
 
@@ -165,7 +165,7 @@ Keys `last-5`, `last-10`, `last-20` (`core/last.py`, kind `last`): the team's mo
 
 ## 14. The opponent filter on the Operator, its timing and the utility map (2026-12-11)
 
-`GET /api/teams/{team}/{operator, operator/timing, maps/utility}` take an optional `opponent`: the answer counts only the maps the team played against that team. The slice is counted in an inner window `<window>><opponent slug>` (`core/windows.py` `OPP`, kind `opponent`, built in `services/rows.py` `_opponent_level` from `all`, each season and the meta window) so every service, the floor and the remainder rules run unchanged; the export stores it under the window with the opponent in the answer key (`answers.opponent`), and the leak scan reads it in its own window. Events, patch ranges and last-N windows are not sliced (404 `no_games_in_window`).
+`GET /api/teams/{team}/{operator, operator/timing, maps/utility}` take an optional `opponent`: the answer counts only the maps the team played against that team. The slice is counted in an inner window `<window>><opponent slug>` (`core/windows.py` `OPP`, kind `opponent`, built in `dao/build_reads/units.py` `_opponent_level` from `all`, each season and the meta window) so every service, the floor and the remainder rules run unchanged; the export stores it under the window with the opponent in the answer key (`answers.opponent`), and the leak scan reads it in its own window. Events, patch ranges and last-N windows are not sliced (404 `no_games_in_window`).
 
 - Floor: the unit rule applies inside the slice, so a map counts only when the team met the opponent on it 2+ times in one event. Of 3,966 team-maps there are 296 such team x opponent x map x event units; that is why only 67 of 146 teams have any slice.
 - Remainders: `window_tree` pairs a window with the slices of its opponents; a total minus the published slices must be 0 or 2+ in every cell, and the writer hides the smallest part still shown.
