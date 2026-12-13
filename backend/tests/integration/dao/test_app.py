@@ -171,6 +171,8 @@ def test_read_tells_floor_from_not_recorded_from_no_games(app: Engine) -> None:
     # no overview is stored for an opponent slice: nothing to say the team has games there
     assert outcome("veto", opponent="beta")[0] == ErrorCode.no_games_in_window
     assert outcome("players")[0] == ErrorCode.below_privacy_floor
+    # an answer that can be legitimately absent (a weapon never held) is not "never recorded"
+    assert outcome("operator_outlaw")[0] == ErrorCode.no_games_in_window
     assert outcome("veto", team="gamma") == (
         ErrorCode.no_games_in_window,
         [("team", "gamma"), ("window", "all")],

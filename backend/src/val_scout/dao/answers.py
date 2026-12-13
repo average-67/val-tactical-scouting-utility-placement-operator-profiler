@@ -86,6 +86,9 @@ class AnswerSnapshot:
         return Page(self, team, window, None if wanted is None else frozenset(wanted))
 
 
+UNRECORDED_FEATURES = frozenset({Feature.veto})
+
+
 class AnswerDao:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
@@ -125,9 +128,11 @@ class AnswerDao:
             raise NotFound(ErrorCode.no_games_in_window, team=key.team, window=key.window, **named)
         return found
 
-    # the team has games here (its overview is stored) but the data never recorded this feature
+    # the team has games here (its overview is stored) but the data never recorded this feature;
+    # only features whose data GRID records for few series qualify, other answers are absent
+    # legitimately (a weapon never held)
     def _recorded_nothing(self, key: AnswerKey) -> bool:
-        if key.map or key.feature == Feature.overview:
+        if key.map or key.feature not in UNRECORDED_FEATURES:
             return False
         has = AnswerKey.of(
             Feature.overview, team=key.team, window=key.window, opponent=key.opponent
