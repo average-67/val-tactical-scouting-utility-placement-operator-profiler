@@ -4,7 +4,6 @@
 import contextlib
 import json
 import logging
-import os
 import time
 from typing import TYPE_CHECKING
 
@@ -26,10 +25,6 @@ if TYPE_CHECKING:
 log = logging.getLogger("val_scout")
 
 
-def worker_count(asked: int | None) -> int:
-    return asked or max(1, (os.cpu_count() or 2) - 2)
-
-
 def run_ingest(args: argparse.Namespace) -> int:
     if args.out.resolve().is_relative_to((BACKEND / "data").resolve()):
         log.error("ingest output must not be inside backend/data")
@@ -47,7 +42,7 @@ def run_export(args: argparse.Namespace) -> int:
         log.error("export output must not replace the build database")
         return 1
     start = time.perf_counter()
-    workers = worker_count(args.workers)
+    workers = args.workers
     build = connect(args.build, read_only=True)
     try:
         manifest = run(build, args.out, cached_evaluation(args.build, build, workers), workers)
@@ -74,7 +69,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
     build = connect(args.build, read_only=True)
     try:
         with build.connect() as conn:
-            evaluation = evaluate(conn, worker_count(args.workers))
+            evaluation = evaluate(conn, args.workers)
     finally:
         build.dispose()
     evaluation_path(args.build).write_text(evaluation.model_dump_json())

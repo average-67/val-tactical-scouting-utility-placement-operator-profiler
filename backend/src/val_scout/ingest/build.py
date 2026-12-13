@@ -2,7 +2,6 @@
 
 import csv
 import hashlib
-import os
 import pickle
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
@@ -294,7 +293,7 @@ def table_rows(name: str, rows: list[Row]) -> Iterator[tuple]:
         )
 
 
-def ingest(data: Path, db: Path, workers: int | None = None) -> IngestReport:
+def ingest(data: Path, db: Path, workers: int = 1) -> IngestReport:
     meta = catalog(data)
     games = meta["games"]
     report = IngestReport()
@@ -312,7 +311,7 @@ def ingest(data: Path, db: Path, workers: int | None = None) -> IngestReport:
         job = SeriesJob(sid, data / row["file"], supplement, frozenset(counted[sid]), cache, code)
         jobs.setdefault(sid, job)
     parts: Tables = {t: [] for t in TABLES}
-    with ProcessPoolExecutor(workers or max(1, (os.cpu_count() or 2) - 2)) as pool:
+    with ProcessPoolExecutor(workers) as pool:
         for part, stats in _in_order(pool, list(jobs.values())):
             report.add_series(stats)
             for t in TABLES:
