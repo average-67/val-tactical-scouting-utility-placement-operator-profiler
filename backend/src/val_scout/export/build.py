@@ -2,6 +2,7 @@
 # Move into place only after the leak scan, so a deploy cannot pick up a leak.
 
 
+import gc
 import logging
 import os
 import pickle
@@ -98,11 +99,23 @@ def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> M
         tmp.unlink(missing_ok=True)
 
 
+# A share builds millions of objects and frees them without cycles; the collector, run again and
+# again over the growing heap, made unpickling a seed 4 times slower, so it is off for a share.
+@contextmanager
+def _no_gc() -> Generator[None]:
+    gc.disable()
+    try:
+        yield
+    finally:
+        gc.enable()
+
+
 def _scan_file(path: Path, known: Known, share: tuple[int, int]) -> tuple[list[Finding], float]:
     start = time.perf_counter()
     app = connect(path, read_only=True)
     try:
-        return scan(app, known, share), time.perf_counter() - start
+        with _no_gc():
+            return scan(app, known, share), time.perf_counter() - start
     finally:
         app.dispose()
 
@@ -112,15 +125,17 @@ def _scan_file(path: Path, known: Known, share: tuple[int, int]) -> tuple[list[F
 # findings are the same either way; with workers they come share by share.
 def _claim_share(
     written: Path, build_path: str, seed: list[bytes], share: tuple[int, int]
-) -> tuple[list[Finding], float]:
+) -> tuple[list[Finding], float, float, int]:
     start = time.perf_counter()
     app = connect(written, read_only=True)
     build = connect(Path(build_path), read_only=True)
     try:
-        with build.connect() as conn:
+        with build.connect() as conn, _no_gc():
             for blob in seed:
                 spots.located.seed(conn, pickle.loads(blob))  # noqa: S301 - our own bytes
-            return claims.check(app, build, conn, share), time.perf_counter() - start
+            seeded = time.perf_counter() - start
+            found = claims.check(app, build, conn, share)
+            return found, time.perf_counter() - start, seeded, spots.located.computed
     finally:
         app.dispose()
         build.dispose()
@@ -161,9 +176,15 @@ def _checks(
         found: list[Finding] = []
         for name, group in (("scan", shares), ("claim", claimed)):
             for k, future in enumerate(group):
-                part, seconds = future.result()
+                part, seconds, *seeding = future.result()
                 found += part
                 log.info("%s share %d of %d: %.1f s", name, k, workers, seconds)
+                if seeding:
+                    log.info(
+                        "claim share %d: seed unpickled in %.1f s, %d located recomputed",
+                        k,
+                        *seeding,
+                    )
         log.info(
             "phase checks: last claim share %.1f s, last scan share %.1f s (overlapped)",
             max(ends["claim"]) - start,

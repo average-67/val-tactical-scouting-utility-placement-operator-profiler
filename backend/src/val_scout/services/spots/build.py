@@ -231,10 +231,12 @@ class LocatedCache:
         # a worker's located, pickled there by claim share: the export forwards the bytes to the
         # claim shares, so this process neither unpickles nor pickles them again
         self.packed: dict[int, list[bytes]] = defaultdict(list)
+        self.computed = 0  # entries this process worked out itself rather than being handed
 
     def __call__(self, conn: Connection, team: str, window: str, map_name: str) -> Located:
         key = (conn, team, window, map_name)
         if key not in self.found:
+            self.computed += 1
             self.found[key] = self.compute(conn, team, window, map_name)
         return self.found[key]
 
