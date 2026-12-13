@@ -7,7 +7,7 @@ import pytest
 
 from support import build_db
 from val_scout.dao.engine import connect
-from val_scout.export import answers, counters, keep
+from val_scout.export import answers, catalog_rows, keep
 from val_scout.services import maps, reads
 
 if TYPE_CHECKING:
@@ -27,7 +27,7 @@ def conn(db2: Path) -> Iterator[Connection]:
 
 
 def test_the_catalog_of_the_kept_teams(conn: Connection) -> None:
-    assert counters.teams(conn) == [
+    assert catalog_rows.teams(conn) == [
         ("alpha", "Alpha", "ALP", "Cup", 2, 1, 2, 1, False),
         ("beta", "Beta", "BET", "Cup", 2, 1, 2, 1, False),
     ]
@@ -137,10 +137,10 @@ def test_colliding_event_slugs_get_unique_keys_per_team(tmp_path: Path) -> None:
 def test_outlines_skip_maps_without_kept_units(
     shared_db3: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(counters, "MIN_CELL", 1)  # the fixture's cells hold 2 positions
+    monkeypatch.setattr(catalog_rows, "MIN_CELL", 1)  # the fixture's cells hold 2 positions
     engine = connect(shared_db3, read_only=True)
     with engine.connect() as c:
-        cells, _ = counters.outlines(c)
+        cells, _ = catalog_rows.outlines(c)
     engine.dispose()
     reads.clear()
     assert {r[0] for r in cells} == {"lotus"}
