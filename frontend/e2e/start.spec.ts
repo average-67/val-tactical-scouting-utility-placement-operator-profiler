@@ -13,8 +13,8 @@ test('Start has no inline team grid; the team card opens the team page and a pic
   await expect(page).toHaveURL((u) => u.pathname === '/teams' && u.searchParams.get('team') === APP.team)
   await expect(page.getByRole('heading', { name: 'Choose your team' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('searchbox', { name: 'Search teams' }).fill('a')
-  await page.getByRole('main').getByRole('listitem').getByRole('button').first().click()
+  await page.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
+  await page.getByRole('main').getByRole('listitem').getByRole('button', { name: /Sentinels/ }).click()
   await expect(page).toHaveURL((u) => u.pathname === '/' && !!u.searchParams.get('team'))
 })
 
@@ -38,8 +38,8 @@ test('Start without a team opens the team page; a pick opens Start for that team
   await expect(page).toHaveURL((u) => u.pathname === '/teams')
   await expect(page.getByRole('heading', { name: 'Choose your team' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('searchbox', { name: 'Search teams' }).fill('a')
-  const pick = page.getByRole('main').getByRole('listitem').getByRole('button').first()
+  await page.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
+  const pick = page.getByRole('main').getByRole('listitem').getByRole('button', { name: /Sentinels/ })
   await pick.click()
   await expect(page).toHaveURL((u) => u.pathname === '/' && !!u.searchParams.get('team'))
 })
@@ -73,12 +73,13 @@ test('Match report without an opponent explains itself and opens the dialog "Whi
   await expect(page.getByRole('region', { name: 'Pick your team' })).toHaveCount(0)
 })
 
-test('Head to head without your team asks "Which team are you?" in the same words', async ({ page }) => {
+test('Head to head without your team lists the teams inline, and a pick sets your team', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/matchup?${q}`)
   const empty = page.getByRole('region', { name: 'Pick your team' })
-  await empty.getByRole('button', { name: 'Which team are you?' }).click()
-  await expect(page.getByRole('dialog', { name: 'Which team are you?' })).toBeVisible()
+  await expect(empty.getByRole('searchbox', { name: 'Search teams' })).toBeVisible()
+  await empty.getByRole('button', { name: /Sentinels/ }).click()
+  await expect(page).toHaveURL(/opponent=sentinels/)
 })
 
 test('your team is remembered on this device and fills in Match report and Head to head; the head reads "<them> vs <you>"', async ({ page }) => {
@@ -94,7 +95,7 @@ test('your team is remembered on this device and fills in Match report and Head 
 test('a pick in the prompt is remembered for the next page', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `${APP.report.path}?${q}`)
-  await page.getByRole('region', { name: 'Pick your team' }).getByRole('button').filter({ hasText: /\d+ (games|maps)/ }).first().click()
+  await page.getByRole('region', { name: 'Pick your team' }).getByRole('button', { name: /Sentinels/ }).click()
   await expect(page).toHaveURL(/opponent=/)
   const picked = new URL(page.url()).searchParams.get('opponent')
   await open(page, `/matchup?${q}`)
