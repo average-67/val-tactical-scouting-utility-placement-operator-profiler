@@ -227,10 +227,10 @@ def holder_cells(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     return conn.execute(query)
 
 
-# defender positions of a weapon holder, read whole
-def defender_positions(conn: Connection, k: Table, weapon: Weapon) -> Sequence[Row]:
+# defender positions of a weapon holder on one map, read whole
+def defender_positions(conn: Connection, k: Table, weapon: Weapon, map_name: str) -> Sequence[Row]:
     sp = sniper_positions.c
     query = _positions(k, weapon, sp.game_id, sp.round, sp.t, sp.x, sp.y).where(
-        team_round.c.side == "defender", sp.t >= 0, sp.x.is_not(None)
+        team_round.c.side == "defender", sp.t >= 0, sp.x.is_not(None), k.c.map == map_name
     )
     return conn.execute(query).all()

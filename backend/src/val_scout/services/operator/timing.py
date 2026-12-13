@@ -30,43 +30,56 @@ def holder_cells(
     return out
 
 
-# Forward means past the nearest site toward attackers by FORWARD of the spawn-to-spawn distance.
-def _forward(m: str, conn: Connection, x: float, y: float) -> bool | None:
+type Geometry = tuple[float, float, float, float, float, list[tuple[float, float, float]]]
+
+
+# The spawn-to-spawn axis of a map and each site's progress along it, worked out once per map:
+# a position is placed against the sites millions of times.
+@per_run
+@cache
+def _geometry(conn: Connection, m: str) -> Geometry | None:
     spawns, sites = maps.landmarks(conn, m)
     if not sites or set(SIDES) - spawns.keys():
         return None
     (ox, oy), (ex, ey) = spawns["defender"], spawns["attacker"]
     ax, ay = ex - ox, ey - oy
     length = max(ax * ax + ay * ay, 1.0)
+    return (
+        ox,
+        oy,
+        ax,
+        ay,
+        length,
+        [(sx, sy, ((sx - ox) * ax + (sy - oy) * ay) / length) for sx, sy in sites],
+    )
 
-    def progress(px: float, py: float) -> float:
-        return ((px - ox) * ax + (py - oy) * ay) / length
 
-    sx, sy = min(sites, key=lambda s: (s[0] - x) ** 2 + (s[1] - y) ** 2)
-    return progress(x, y) - progress(sx, sy) > FORWARD
+# Forward means past the nearest site toward attackers by FORWARD of the spawn-to-spawn distance.
+def _forward(geometry: Geometry, x: float, y: float) -> bool:
+    ox, oy, ax, ay, length, sites = geometry
+    _, _, site = min(sites, key=lambda s: (s[0] - x) ** 2 + (s[1] - y) ** 2)
+    return ((x - ox) * ax + (y - oy) * ay) / length - site > FORWARD
 
 
+# one map at a time: a map's job needs only its own positions
 @per_run
 @cache
 def stances(
-    conn: Connection, weapon: Weapon = Weapon.operator
+    conn: Connection, map_name: str, weapon: Weapon = Weapon.operator
 ) -> dict[Key, dict[int, tuple[int, int]]]:
+    geometry = _geometry(conn, map_name)
+    if geometry is None:
+        return {}
     rounds: dict[tuple, bool] = {}
-    unknown: set[str] = set()
-    # read whole first: the landmarks query below would end a streamed result on this connection
+    # read whole first: the landmarks query above would end a streamed result on this connection
     for team, window, m, game, rnd, t, x, y in position_reads.defender_positions(
-        conn, rows.kept(conn), weapon
+        conn, rows.kept(conn), weapon, map_name
     ):
         i = next(i for i, (_, end) in enumerate(WINDOWS) if t < end or end == ROUND_SECONDS)
-        ahead = _forward(m, conn, x, y)
-        if ahead is None:
-            unknown.add(m)
         key = (team, window, m, i, game, rnd)
-        rounds[key] = rounds.get(key, False) or bool(ahead)
+        rounds[key] = rounds.get(key, False) or _forward(geometry, x, y)
     out: dict[Key, dict[int, tuple[int, int]]] = defaultdict(dict)
     for (team, window, m, i, _, _), ahead in rounds.items():
-        if m in unknown:
-            continue
         x, n = out[team, window, m].get(i, (0, 0))
         out[team, window, m][i] = (x + ahead, n + 1)
     return out
@@ -91,7 +104,7 @@ def build(
     conn: Connection, team: str, window: str, map_name: str, weapon: Weapon = Weapon.operator
 ) -> OperatorTimingOut:
     key = (team, window, map_name)
-    found = stances(conn, weapon).get(key, {})
+    found = stances(conn, map_name, weapon).get(key, {})
     cells = holder_cells(conn, weapon).get(key, []) if weapon in LAYERED else []
     return OperatorTimingOut(
         windows=[_window(i, *found.get(i, (0, 0))) for i in range(len(WINDOWS))],
