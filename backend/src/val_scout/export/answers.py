@@ -3,11 +3,9 @@
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
-from sqlalchemy import select
-
 from val_scout.core.floor import MIN_GAMES
 from val_scout.core.windows import ALL, patch_version, split_opponent
-from val_scout.dao.build_schema import game_team
+from val_scout.dao.build_reads import kept as kept_reads
 from val_scout.export import keep
 from val_scout.export.privacy.relations import map_relations
 from val_scout.export.privacy.settle import settle_opponent_maps
@@ -90,7 +88,7 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
         if r.agent is not None:
             played[r.team, r.map]["agent"][r.agent].add(r.game)
         played[r.team, r.map]["player"][r.player].add(r.game)
-    patch_of = {g: p for g, p in conn.execute(select(game_team.c.game_id, game_team.c.patch)) if p}
+    patch_of = {g: p for g, p in kept_reads.game_patches(conn) if p}
     ids, plan, last = rows.team_ids(conn), rows.range_plan(conn), rows.last_plan(conn)
     out: list[dict] = []
     for team, by_window in groups.items():
