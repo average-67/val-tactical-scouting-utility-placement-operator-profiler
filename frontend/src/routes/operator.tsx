@@ -1,5 +1,4 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
 import { useOperator, useOperatorTiming } from '@/api/generated'
 import type { OperatorOut, Weapon } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
@@ -14,6 +13,7 @@ import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { useTeamOption } from '@/components/scout/use-teams'
 import { Kpi } from '@/components/scout/viz'
 import { mapTitle, title } from '@/lib/format'
+import { usePin } from '@/lib/use-pin'
 import { apart } from '@/lib/habits'
 import { cells } from '@/lib/layer'
 import { ok } from '@/lib/api'
@@ -219,8 +219,8 @@ function Timing({ team, window, map, side, weapon, opponent, mode }: { team: str
   const fwd = weapon === 'odin' ? 'set-up spot' : 'forward'
   const t = ok(q.data)
   const navigate = useNavigate()
-  const [hover, setHover] = useState<string>()
-  const [pin, setPin] = useState<string>()
+  const [hover, setHover] = usePin([team, window, map, weapon, opponent])
+  const [pin, setPin] = usePin([team, window, map, weapon, opponent])
   const all = t ? cells(t.layer) : []
   const total = all.reduce((n, c) => n + c.count, 0)
   const points: MapPoint[] = all.map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, of: total, side: c.side, label: `${gun} holder` }))

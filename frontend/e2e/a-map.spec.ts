@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { VIEWPORTS, open } from './helpers'
+import { VIEWPORTS, open, openFilters } from './helpers'
 
 const q = `team=${APP.team}`
 
@@ -48,4 +48,25 @@ test('Spots: a table row pins by keyboard with a 44 px target named after the ab
   await pin.focus()
   await page.keyboard.press('Enter')
   await expect(pin).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('Operator: a pin does not survive a map change', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `/operator?${q}&map=haven&window=all`)
+  const mark = page.locator('[data-attn="operator-map"] [data-mark]').first()
+  await mark.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Pinned: click to unpin')).toBeVisible()
+  const pick = async (name: string) => {
+    await openFilters(page)
+    await page.getByRole('button', { name: /^Map:/ }).click()
+    await page.getByRole('listbox', { name: 'Map' }).getByRole('option', { name: new RegExp(`^${name}`) }).click()
+    await page.keyboard.press('Escape')
+  }
+  await pick('Pearl')
+  await expect(page).toHaveURL(/map=pearl/)
+  await pick('Haven')
+  await expect(page).toHaveURL(/map=haven/)
+  await expect(page.locator('[data-attn="operator-map"] [data-mark]').first()).toBeAttached()
+  await expect(page.getByText('Pinned: click to unpin')).toHaveCount(0)
 })
