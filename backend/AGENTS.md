@@ -22,7 +22,7 @@ The same layout as the League of Legends app; these files are the same text in b
 | `ingest/` | GRID feeds to the build database (`stream.py`, `game.py`, `metrics.py`, `build.py`, `report.py`) | `STL_DATA_DIR` |
 | `dao/` | table definitions (`build_schema.py`, `app_schema.py`), `engine.py`, writer `build_store.py`, readers `Catalog`, `AnswerDao`, `CounterDao`, `AppDao` | DuckDB |
 | `services/` | feature logic, `build(conn, team, window, ...)` per area; `rows.py`, `common.py`, `reference.py` | `dao`, `schemas`, `core` |
-| `schemas/` | Pydantic models per area, `enums.py` (every code a `StrEnum`), `base.py` (`Out`, `In`), `common.py`, `errors.py` | `core` |
+| `schemas/` | Pydantic models per area, `enums.py` (every code a `StrEnum`), `base.py` (`Out`), `common.py`, `errors.py` | `core` |
 | `core/` | `evidence`, `order`, `floor`, `rules`, `windows`, `abilities`, `callouts`, `settings`, `errors` | nothing above it |
 | `export/` | app database writer (`build.py`, `keep.py`, `answers.py`, `counters.py`, `near.py`), one-game remainders `remainder.py`, leak scan `check.py`, claim check `claims.py`, habit repeat tests `evaluation.py`, worker processes `pool.py` | build database, `services` |
 | `api/` | `create_app`, `contract`, `cache`, `routes/` (`catalog`, `team`), `deps`, `policy`, `errors`, `vercel` | app database |
@@ -59,7 +59,7 @@ The same layout as the League of Legends app; these files are the same text in b
 ### FastAPI and Pydantic
 
 - One `APIRouter` per area in `api/routes/`, shared parameters and dependencies in `api/deps.py`; tests use `dependency_overrides`. Domain errors live in `core/errors.py`, one handler maps them to `ErrorOut`.
-- Every code is a `StrEnum` in `schemas/enums.py` (a named `$ref` in the contract), never an inline `Literal` in a model. Response models extend `Out` (frozen); request bodies extend `In` (`extra="forbid"`). Nullable fields have an explicit `= None`. No anonymous nested dicts: use a named model.
+- Every code is a `StrEnum` in `schemas/enums.py` (a named `$ref` in the contract), never an inline `Literal` in a model. Response models extend `Out` (frozen). Nullable fields have an explicit `= None`. No anonymous nested dicts: use a named model.
 - `/docs` and `/openapi.json` stay on; the demo is mounted at `/` after every API route.
 
 ### Storage and tools

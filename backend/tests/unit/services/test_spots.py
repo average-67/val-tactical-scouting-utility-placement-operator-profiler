@@ -41,8 +41,8 @@ def casts(rows: list[tuple], sides: list[str] | None = None) -> list[Cast]:
 def test_peaks_take_the_busiest_cast_and_suppress_its_neighbours() -> None:
     xy = [(0.0, 0.0), (300.0, 0.0), (600.0, 0.0), (5000.0, 0.0), (5000.0, 10.0), (5000.0, 20.0)]
     # the middle cast reaches both ends
-    assert sp.peaks(xy, [1, 2, 3, 4, 5, 6], 3) == [1, 3]
-    assert sp.peaks(xy, [1, 1, 1, 4, 5, 6], 3) == [3]  # one round only near 0
+    assert sp.select_peaks(sp.neighbours(xy), [1, 2, 3, 4, 5, 6], 3) == [1, 3]
+    assert sp.select_peaks(sp.neighbours(xy), [1, 1, 1, 4, 5, 6], 3) == [3]  # one round only near 0
 
 
 def test_candidates_are_per_ability_and_order_free() -> None:
@@ -121,7 +121,9 @@ def test_describe_reads_casts_within_the_radius() -> None:
 
 
 def test_peaks_break_ties_by_the_first_cast() -> None:
-    assert sp.peaks([(0.0, 0.0), (100.0, 0.0), (200.0, 0.0)], [1, 2, 3], 3) == [0]
+    assert sp.select_peaks(
+        sp.neighbours([(0.0, 0.0), (100.0, 0.0), (200.0, 0.0)]), [1, 2, 3], 3
+    ) == [0]
 
 
 def test_grid_neighbours_equal_all_pairs() -> None:

@@ -3,8 +3,6 @@
 
 import re
 
-from val_scout.core.last import last_count
-
 ALL = "all"
 
 # The comps and the veto follow the patch: the team's latest patches until 5 maps predicted its
@@ -59,17 +57,3 @@ def split_key(key: str) -> tuple[str, str, str] | None:
     first, _, last = rest.removeprefix(PATCHES).partition("-")
     ok = rest.startswith(PATCHES) and PATCH.fullmatch(first) and PATCH.fullmatch(last)
     return (base, first, last) if ok else None
-
-
-# a window key in words for the sheet: "patch 16.2", "patches 16.2 to 16.10", "all games"
-def window_label(key: str) -> str:
-    if key == ALL:
-        return "all games"
-    if (count := last_count(key)) is not None:
-        return f"last {count} maps"
-    found = split_key(key)
-    if found is None:
-        return key
-    base, first, last = found
-    span = f"patch {first}" if first == last else f"patches {first} to {last}"
-    return f"{base}, {span}" if base else span

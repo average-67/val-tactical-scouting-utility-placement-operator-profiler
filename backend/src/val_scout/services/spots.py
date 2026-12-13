@@ -47,11 +47,7 @@ type Xy = tuple[float, float]
 
 
 # Non-maximum suppression selects real casts as centres; each needs `min_rounds` distinct rounds.
-def peaks(xy: Sequence[Xy], rid: Sequence[Hashable], min_rounds: int) -> list[int]:
-    return _select(neighbours(xy), rid, min_rounds)
-
-
-def _select(near: list[list[int]], rid: Sequence[Hashable], min_rounds: int) -> list[int]:
+def select_peaks(near: list[list[int]], rid: Sequence[Hashable], min_rounds: int) -> list[int]:
     taken = [False] * len(near)
     out = []
     for i in sorted(range(len(near)), key=lambda idx: -len(near[idx])):  # ties: the first cast
@@ -201,7 +197,7 @@ def candidates(found: Iterable[Cast], min_rounds: int = 3) -> list[dict]:
         run = run[:: -(-len(run) // PEAK_CAP)]
         pts = [(r[5], r[6]) for r in run]
         near = neighbours(pts)  # each cast's casts within the radius, itself included
-        for best in _select(near, [(r[1], r[2]) for r in run], min_rounds):
+        for best in select_peaks(near, [(r[1], r[2]) for r in run], min_rounds):
             counts = Counter(run[j][7] for j in near[best])
             # ties go to the first name in name order
             agent = min(counts, key=lambda a: (-counts[a], a))
