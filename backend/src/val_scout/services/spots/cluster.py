@@ -132,15 +132,26 @@ def spot_hits(
         squares[ability, math.floor(x / radius), math.floor(y / radius)].append(Indexed(i, x, y))
     r2 = radius * radius
     out = set()
+    around: dict[tuple[str | None, int, int], list[Indexed]] = {}  # the nine squares, merged
     for c in found:
         if c.x is None or c.y is None:
             continue
-        sx, sy = math.floor(c.x / radius), math.floor(c.y / radius)
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                for i, x, y in squares.get((c.ability, sx + dx, sy + dy), ()):
-                    if (c.x - x) * (c.x - x) + (c.y - y) * (c.y - y) < r2:
-                        out.add((i, c.game_id, c.round, c.team_id))
+        key = (c.ability, math.floor(c.x / radius), math.floor(c.y / radius))
+        near = around.get(key)
+        if near is None:
+            ability, sx, sy = key
+            near = around[key] = [
+                s
+                for dx in (-1, 0, 1)
+                for dy in (-1, 0, 1)
+                for s in squares.get((ability, sx + dx, sy + dy), ())
+            ]
+        cx, cy = c.x, c.y
+        out.update(
+            (i, c.game_id, c.round, c.team_id)
+            for i, x, y in near
+            if (cx - x) * (cx - x) + (cy - y) * (cy - y) < r2
+        )
     return out
 
 
