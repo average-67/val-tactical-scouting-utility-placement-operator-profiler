@@ -13,7 +13,6 @@ from val_scout.dao import app_schema, run_cache
 from val_scout.dao.answers import AnswerKey
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
-from val_scout.evaluate.evaluation import evaluate
 from val_scout.export import answers, claims, keep, layout, map_jobs, passes
 from val_scout.export.catalog_rows import outlines, teams
 from val_scout.export.leak.payload import Finding, Known
@@ -29,7 +28,7 @@ if TYPE_CHECKING:
     from pydantic import BaseModel
     from sqlalchemy import Connection, Engine
 
-    from val_scout.export.pool import Jobs
+    from val_scout.dao.build_pool import Jobs
     from val_scout.schemas.reference import Evaluation
 
 
@@ -50,10 +49,7 @@ def same_output(build: Path, out: Path) -> bool:
     )
 
 
-# Without a cached evaluation the export runs the repeat tests itself.
-def run(
-    build: Engine, out: Path, evaluation: Evaluation | None = None, workers: int = 1
-) -> Manifest:
+def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> Manifest:
     if build.url.database and same_output(Path(build.url.database), out):
         msg = "export output must not replace the build database"
         raise ValueError(msg)
@@ -66,7 +62,7 @@ def run(
         # one build connection for the export and the claims check: the check reuses its counts
         with build.connect() as conn:
             try:
-                tables = _tables(conn, evaluation or evaluate(conn, workers), workers)
+                tables = _tables(conn, evaluation, workers)
                 counts = write(tables, tmp, app_schema.metadata)
                 app = connect(tmp, read_only=True)
                 try:

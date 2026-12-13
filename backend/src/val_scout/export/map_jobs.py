@@ -8,10 +8,10 @@ from operator import itemgetter
 from typing import TYPE_CHECKING
 
 from val_scout.core.windows import OPP, split_opponent
+from val_scout.dao.build_pool import Jobs
 from val_scout.export import answers
 from val_scout.export.near import near_casts
 from val_scout.export.passes import dump
-from val_scout.export.pool import Jobs
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.schemas.matchup import CountersOut
 from val_scout.services import maps, matchup, rows

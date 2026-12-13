@@ -3,10 +3,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from support.export_run import run_export
 from support.grid import G, build_db, make_grid
 from val_scout.dao import run_cache
 from val_scout.dao.engine import connect
-from val_scout.export.build import run
 from val_scout.export.leak.payload import Known
 
 if TYPE_CHECKING:
@@ -63,7 +63,7 @@ def export(build_path: Path) -> Path:
     out = build_path.parent / "data" / "app.duckdb"
     build = connect(build_path, read_only=True)
     try:
-        manifest = run(build, out)
+        manifest = run_export(build, out)
     finally:
         build.dispose()
     assert manifest.issues == ()

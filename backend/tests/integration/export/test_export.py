@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 from sqlalchemy import select, text
 
+from support.export_run import run_export
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.app import AppDao
 from val_scout.dao.app_schema import answers as answers_table
@@ -51,9 +52,9 @@ def test_failed_export_cleans_its_temp_and_preserves_existing_files(
     try:
         if failure == "exception":
             with pytest.raises(RuntimeError, match="scan failed"):
-                export_build.run(build, out)
+                run_export(build, out)
         else:
-            assert export_build.run(build, out).findings == 1
+            assert run_export(build, out).findings == 1
     finally:
         build.dispose()
     assert out.read_text() == "existing app"

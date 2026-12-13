@@ -17,7 +17,7 @@ The same layout as the League of Legends app; these files are the same text in b
 
 ## Commands and shared code
 
-Code is grouped by command; a command package never imports another (`tests/unit/test_layers.py` lists the two exceptions) and the shared packages import no command package.
+Code is grouped by command; a command package never imports another (`tests/unit/test_layers.py`) and the shared packages import no command package.
 
 | Command | Package | Entry |
 | -- | -- | -- |
@@ -27,19 +27,19 @@ Code is grouped by command; a command package never imports another (`tests/unit
 | `serve`, `openapi` | `api/` | `cli.py` |
 | all | `core/`, `dao/`, `schemas/`, `services/` | shared |
 
-Exceptions: `export/build.py` runs `evaluate` when no cached evaluation is given; `evaluate/evaluation.py` reads `export/pool.py` (the worker processes both use).
+No exceptions: `export/build.py` takes the evaluation as an argument and the worker pool is shared in `dao/build_pool.py`.
 
 ## Module map
 
 | Path | Holds | Reads from |
 | -- | -- | -- |
 | `ingest/` | GRID feeds to the build database (`stream.py`, `game.py`, `metrics.py`, `build.py`, `report.py`) | `STL_DATA_DIR` |
-| `dao/` | table definitions (`build_schema.py`, `app_schema.py`), `engine.py`, writer `build_store.py`, build reads `build_reads/`, run cache `run_cache.py`, readers `Catalog`, `AnswerDao`, `CounterDao`, `AppDao` | DuckDB |
+| `dao/` | table definitions (`build_schema.py`, `app_schema.py`), `engine.py`, writer `build_store.py`, build reads `build_reads/`, run cache `run_cache.py`, worker pool `build_pool.py`, readers `Catalog`, `AnswerDao`, `CounterDao`, `AppDao` | DuckDB |
 | `services/` | feature logic, `build(conn, team, window, ...)` per area; `rows.py`, `common.py`, `reference.py`; packages `spots/` (`spots.py` builds on `cluster.py` casts, indexes, centres, and `shares.py` share counting), `operator/` (`operator.py`, `timing.py`), `veto/` (`veto.py`, `plan.py`) | `dao`, `schemas`, `core` |
 | `schemas/` | Pydantic models per area, `enums.py` (every code a `StrEnum`), `base.py` (`Out`), `common.py`, `errors.py` | `core` |
 | `core/` | `evidence`, `order`, `floor`, `rules`, `windows`, `points`, `abilities`, `callouts`, `settings`, `errors` | nothing above it |
-| `export/` | app database writer (`build.py` wiring, `map_jobs.py` worker side, `passes.py` pure passes, `layout.py` stored grain, `keep.py`, `answers.py`, `catalog_rows.py`, `near.py`), one-game remainders `privacy/` (`kept.py` the kept-unit index, `relations.py` the pure relations the writer and the scan both read, `settle.py` the writer-only hiding), leak scan `leak/`, claim check `claims.py`, worker processes `pool.py` | build database, `services` |
-| `evaluate/` | habit repeat tests `evaluation.py`, veto plan held out in time `veto_holdout.py`, `bootstrap.py`, report `markdown.py` | build database, `services`, `export/pool.py` |
+| `export/` | app database writer (`build.py` wiring, `map_jobs.py` worker side, `passes.py` pure passes, `layout.py` stored grain, `keep.py`, `answers.py`, `catalog_rows.py`, `near.py`), one-game remainders `privacy/` (`kept.py` the kept-unit index, `relations.py` the pure relations the writer and the scan both read, `settle.py` the writer-only hiding), leak scan `leak/`, claim check `claims.py` | build database, `services` |
+| `evaluate/` | habit repeat tests `evaluation.py`, veto plan held out in time `veto_holdout.py`, `bootstrap.py`, report `markdown.py` | build database, `services` |
 | `api/` | `create_app`, `contract`, `cache`, `routes/` (`catalog`, `team`, `composed`), `deps`, `policy`, `errors`, `vercel` | app database |
 | `jobs.py` | `ingest`, `export` and `evaluate` entry points; the evaluation cache beside the build database | all of the above |
 | `cli.py` | `ingest`, `export`, `evaluate`, `serve`, `openapi` | `jobs` (lazily), `api` |

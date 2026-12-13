@@ -2,9 +2,9 @@ import hashlib
 import json
 from typing import TYPE_CHECKING
 
+from support.export_run import run_export
 from val_scout.dao.app import AppDao
 from val_scout.dao.engine import connect
-from val_scout.export import build
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -30,7 +30,7 @@ def digest(app_path: Path) -> str:
 def test_the_synthetic_export_is_unchanged(shared_db3: Path, tmp_path: Path) -> None:
     engine = connect(shared_db3, read_only=True)
     try:
-        assert build.run(engine, tmp_path / "app.duckdb", workers=1).findings == 0
+        assert run_export(engine, tmp_path / "app.duckdb", workers=1).findings == 0
     finally:
         engine.dispose()
     assert digest(tmp_path / "app.duckdb") == GOLDEN

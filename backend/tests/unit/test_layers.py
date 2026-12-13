@@ -8,12 +8,6 @@ import val_scout
 ROOT = Path(val_scout.__file__).parent
 COMMANDS = {"ingest", "export", "evaluate", "api"}
 SHARED = {"core", "dao", "schemas", "services"}
-EXCEPTIONS = {
-    # an export without a cached evaluation runs the repeat tests itself
-    ("export/build.py", "evaluate"),
-    # the repeat tests spread over the export's worker processes
-    ("evaluate/evaluation.py", "export"),
-}
 
 
 def targets(path: Path) -> set[str]:
@@ -41,7 +35,7 @@ def crossings(owners: set[str], imported: set[str]) -> set[tuple[str, str]]:
 
 
 def test_command_packages_import_each_other_only_by_the_listed_exceptions() -> None:
-    assert crossings(COMMANDS, COMMANDS) == EXCEPTIONS
+    assert crossings(COMMANDS, COMMANDS) == set()
 
 
 def test_shared_packages_import_no_command_package() -> None:
