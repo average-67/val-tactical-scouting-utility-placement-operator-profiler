@@ -60,6 +60,21 @@ describe('startReveal', () => {
     expect(watched.has(a)).toBe(false)
   })
 
+  it('unobserves cards inside a removed subtree without walking every node', async () => {
+    startReveal({ isFetching: () => 0, subscribe: () => {} })
+    const wrap = document.createElement('section')
+    const inner = card()
+    wrap.append(inner)
+    document.body.append(wrap)
+    await tick()
+    expect(watched.has(inner)).toBe(true)
+    const spy = vi.spyOn(wrap, 'querySelectorAll')
+    wrap.remove()
+    await tick()
+    expect(watched.has(inner)).toBe(false)
+    expect(spy.mock.calls.every(([q]) => q !== '*')).toBe(true)
+  })
+
   it('picks up a node that becomes a card by a class change', async () => {
     startReveal({ isFetching: () => 0, subscribe: () => {} })
     const el = document.createElement('div')

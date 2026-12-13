@@ -36,7 +36,8 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
     if (held.size > 0 && busy.isFetching() === 0) queueMicrotask(() => busy.isFetching() === 0 && release())
   })
   const cardsIn = (n: Node) => (n instanceof HTMLElement ? [...(n.matches(CARD) ? [n] : []), ...n.querySelectorAll<HTMLElement>(CARD)] : [])
-  const anyIn = (n: Node) => (n instanceof HTMLElement ? [n, ...n.querySelectorAll<HTMLElement>('*')] : [])
+  const OBSERVABLE = ':is(.bg-card.rounded-lg, .reveal)'
+  const anyIn = (n: Node) => (n instanceof HTMLElement ? [n, ...n.querySelectorAll<HTMLElement>(OBSERVABLE)] : [])
   cardsIn(root).forEach((c) => io.observe(c))
   new MutationObserver((records) => {
     for (const r of records) {
