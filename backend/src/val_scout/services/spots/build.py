@@ -2,7 +2,6 @@
 # within 3.5 m, out of rounds where its agent was played; the league uses the same denominator rule.
 
 
-import copy
 import statistics
 from collections import Counter, defaultdict
 from functools import lru_cache
@@ -255,7 +254,7 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     allowed = {h for pid, h in rows.handles(conn).items() if pid in named}
     # only the team's own casts name a player; the league's are counted by position alone
     mine = [
-        copy.replace(c, player=c.player if c.player in allowed else None)
+        c if c.player is None or c.player in allowed else c._replace(player=None)
         for c in casts_by_team(p.casts).get(team, [])
     ]
     table = _abilities([c for c in mine if c.ability is not None], p.rounds.get(team, 0))
