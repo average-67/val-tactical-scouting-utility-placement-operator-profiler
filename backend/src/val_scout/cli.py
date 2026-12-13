@@ -7,7 +7,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from val_scout.api.app import contract, create_app
+from val_scout.api.app import contract, create_app, warm
 from val_scout.core.settings import CONTRACT, REPO, Settings
 from val_scout.dao.catalog import Catalog
 from val_scout.dao.engine import connect
@@ -54,7 +54,9 @@ def run_serve(args: argparse.Namespace) -> int:
         engine.dispose()
     import uvicorn  # only `serve` needs it: the other commands start without it
 
-    uvicorn.run(create_app(settings), host=args.host, port=args.port)
+    app = create_app(settings)
+    warm(app)
+    uvicorn.run(app, host=args.host, port=args.port)
     return 0
 
 

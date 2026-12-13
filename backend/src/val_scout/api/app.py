@@ -106,6 +106,11 @@ def _base() -> FastAPI:
     return app
 
 
+# what the first request would read, read before the server takes requests
+def warm(app: FastAPI) -> None:
+    app.state.catalog.warm()
+
+
 # the routes read the app database only through dependencies, so the schema needs none
 def contract() -> dict[str, Any]:
     return _base().openapi()
