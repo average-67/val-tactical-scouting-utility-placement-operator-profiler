@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
-import type { HabitNote, OperatorOut } from '@/api/generated'
+import type { EvalKind, EvalRow, HabitNote, OperatorOut } from '@/api/generated'
 import { useCounters, useHabits, useOperator, useOperatorTiming, useOutline, useOverview, usePlayers, useReference, useSpots, useVeto } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { Answers, callout } from '@/components/scout/answers'
 import { icon as counterIcon, words as counterWords } from '@/components/scout/counter-lines'
-import { publishedTotals } from '@/components/scout/dash'
+import { AbilityIcon, publishedTotals } from '@/components/scout/dash'
 import { FeatureTile, Peek, TileGrid } from '@/components/scout/feature-tile'
 import { MapImage } from '@/components/scout/map-image'
 import { useMapOrDefault } from '@/components/scout/pickers'
@@ -43,11 +43,21 @@ function Crop({ map, u, v, size = 72, zoom = 3 }: { map: string; u: number; v: n
   )
 }
 
+const HELD_LABEL: Partial<Record<EvalKind, string>> = { veto_first_ban: 'First ban, from the veto plan', comp: 'Top comp on a map', spots_own: 'Their habit spots' }
+
 const tested = (notes: HabitNote[] | undefined, key: HabitNote['key']) => notes?.find((n) => n.key === key && n.repeats)
 const heldLine = (n: HabitNote, what: string) => `${what} Tested on ${n.maps.toLocaleString('en')} maps of ${n.teams} teams.`
 
 const strongestSide = (o: OperatorOut | undefined) =>
   o && (['defender', 'attacker'] as const).filter((s) => solid(o.hold[s])).sort((a, b) => percent(o.hold[b]) - percent(o.hold[a]))[0]
+
+const evalRow = (rows: EvalRow[] | undefined, kind: EvalKind) => rows?.find((e) => e.kind === kind && e.beats_league && solid(e.hit))
+
+const testedLine = (e: EvalRow, what: string) => (
+  <>
+    {what} <RateText rate={e.hit} />, the league's plain pick <RateText rate={e.league} />.
+  </>
+)
 
 function useOperatorCard(team: string, window: string, o: OperatorOut | undefined, note: HabitNote | undefined): { card?: Sure; pending: boolean } {
   const map = [...(o?.by_map ?? [])].filter((m) => solid(m.hold)).sort((a, b) => b.hold.x - a.hold.x)[0]?.map
@@ -108,10 +118,41 @@ function Start() {
     })
   const operatorCard = useOperatorCard(team, window, o, tested(r?.habit_notes, 'operator'))
   if (operatorCard.card) cards.push(operatorCard.card)
+  const vq = useVeto(team, { window })
+  const ban = ok(vq.data)?.usual.find((u) => u.action === 'ban' && solid(u.rate))
+  const banTest = evalRow(r?.evaluation, 'veto_first_ban')
+  if (ban && banTest)
+    cards.push({
+      key: 'first-ban',
+      visual: <MapImage map={ban.map} width={44} height={20} />,
+      sentence: <>They ban {mapTitle(ban.map)} first.</>,
+      rate: ban.rate,
+      held: testedLine(banTest, "Tested on later series: a team's earlier first ban named its next one in"),
+      to: '/veto',
+      more: 'Open Map veto',
+    })
+  const sq = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
+  const spot = ok(sq.data)?.spots.filter((x) => x.habit === 'theirs' && solid(x.rounds) && solid(x.league)).sort((a, b) => b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)[0]
+  const spotTest = evalRow(r?.evaluation, 'spots_own')
+  if (spot && spotTest && map)
+    cards.push({
+      key: 'spot',
+      visual: <AbilityIcon ability={spot.ability} size={34} />,
+      sentence: <>On {mapTitle(map)} they put {title(spot.agent)}'s {abilityTitle(spot.ability).toLowerCase()} on the same spot, on {sideWord(spot.side)}.</>,
+      rate: spot.rounds,
+      held: (
+        <>
+          Other teams, same map and side: <RateText rate={spot.league} />. {testedLine(spotTest, 'Their habit spots came back in later maps in')}
+        </>
+      ),
+      to: '/spots',
+      map,
+      more: 'Open Spots',
+    })
   const held = r?.habit_notes.filter((n) => n.repeats) ?? []
   const choose = useChooseTeam()
   const name = useTeamList().name(team)
-  const pending = ovq.isPending || op.isPending || ref.isPending || (!!map && hq.isPending) || operatorCard.pending
+  const pending = ovq.isPending || op.isPending || ref.isPending || (!!map && (hq.isPending || sq.isPending)) || vq.isPending || operatorCard.pending
   return (
     <>
       <PageHead title={`Scouting ${name}`} scope={scopeOf(ovq.data)}>
@@ -144,7 +185,12 @@ function Start() {
         </TileGrid>
         {r && r.habit_notes.length > 0 && (
           <HeldStrip
-            items={[{ key: 'habits', label: 'Habits that held up in later maps', ours: <span className="xn">{held.length}/{r.habit_notes.length} habits</span> }]}
+            items={[
+              { key: 'habits', label: 'Habits that held up in later maps', ours: <span className="xn">{held.length}/{r.habit_notes.length} habits</span> },
+              ...(r.evaluation ?? [])
+                .filter((e) => e.kind in HELD_LABEL && !e.hit.hidden && e.hit.n > 0)
+                .map((e) => ({ key: e.kind, label: HELD_LABEL[e.kind]!, ours: <RateText rate={e.hit} />, league: <RateText rate={e.league} /> })),
+            ]}
             note={`Each habit was read on every team's earlier maps, then checked on its later ones. ${held.length ? `Held: ${held.map((n) => `${LABEL[n.key].toLowerCase()}${n.side ? ` on ${sideWord(n.side)}` : ''}`).join(', ')}.` : 'None held.'}`}
           />
         )}

@@ -99,3 +99,31 @@ test('Start tiles that need a map stop loading and say why when the team has no 
   await gaps.locator('summary').click()
   for (const name of ['Utility', 'Spots']) await expect(gaps.locator('li').filter({ hasText: new RegExp(`^${name}`) })).toContainText('no maps in this window')
 })
+
+test('Start cards for the first ban and the repeated spot set their x/n against the league x/n', async ({ page }) => {
+  await patch(page, /\/api\/teams\/[^/]+\/habits/, (body) => {
+    body.habits = body.habits.filter((h: { key: string }) => h.key !== 'comp')
+  })
+  await open(page, `/?team=${team}`)
+  const cards = page.locator('main [data-attn=sure-card]')
+  const ban = cards.filter({ hasText: /first/i }).filter({ hasText: /ban/i })
+  await expect(ban).toHaveCount(1)
+  await expect(ban).toContainText(/\d+\/\d+ series/)
+  await expect(ban).toContainText(/\d+\/\d+ steps?/)
+  await expect(ban).toContainText(/league.*\d+\/\d+/i)
+  const spot = cards.filter({ hasText: /same spot/i })
+  await expect(spot).toHaveCount(1)
+  await expect(spot).toContainText(/\d+\/\d+ rounds/)
+  await expect(spot).toContainText(/other teams.*\d+\/\d+ rounds/i)
+  await expect(spot.getByRole('link')).toHaveAttribute('href', /map=[a-z]+/)
+})
+
+test('How often these held lists the first ban, comp and spot tests with the league x/n beside ours', async ({ page }) => {
+  await open(page, `/?team=${team}`)
+  const strip = page.locator('main section[aria-labelledby=held-h]')
+  for (const row of ['First ban', 'Top comp', 'habit spots']) {
+    const li = strip.locator('li').filter({ hasText: row })
+    await expect(li).toHaveCount(1)
+    await expect(li).toContainText(/\d+\/\d+ [a-z]+.*league \d+% \d+\/\d+ [a-z]+/s)
+  }
+})
