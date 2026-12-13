@@ -48,9 +48,22 @@ export const draftKey = (game: string, team: string, opponent: string, window?: 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
 const KINDS: OwnBlock['kind'][] = ['note', 'list', 'map', 'check', 'board']
+const row = (r: unknown): BoardRow[] =>
+  isObj(r) && typeof r.id === 'string' && typeof r.label === 'string' && (r.kind === 'entity' || r.kind === 'map') && typeof r.max === 'number'
+    ? [{ id: r.id, label: r.label, kind: r.kind, max: r.max, items: strings(r.items), ...(isObj(r.badges) && { badges: entries(r.badges, (x) => (typeof x === 'string' ? x : undefined)) }) }]
+    : []
 const block = (v: unknown): OwnBlock | undefined =>
   isObj(v) && KINDS.includes(v.kind as OwnBlock['kind'])
-    ? ({ ...v, title: typeof v.title === 'string' ? v.title : '', text: typeof v.text === 'string' ? v.text : '', items: strings(v.items), map: typeof v.map === 'string' ? v.map : '' } as OwnBlock)
+    ? {
+        kind: v.kind as OwnBlock['kind'],
+        title: typeof v.title === 'string' ? v.title : '',
+        text: typeof v.text === 'string' ? v.text : '',
+        items: strings(v.items),
+        map: typeof v.map === 'string' ? v.map : '',
+        ...('checked' in v && { checked: strings(v.checked) }),
+        ...(Array.isArray(v.rows) && { rows: v.rows.flatMap(row) }),
+        ...(Array.isArray(v.pins) && { pins: v.pins.filter((p): p is Pin => isObj(p) && typeof p.name === 'string' && typeof p.x === 'number' && typeof p.y === 'number') }),
+      }
     : undefined
 const entries = <T>(v: unknown, keep: (x: unknown) => T | undefined) =>
   Object.fromEntries(Object.entries(isObj(v) ? v : {}).flatMap(([k, x]) => {

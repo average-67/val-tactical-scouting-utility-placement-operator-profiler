@@ -6,6 +6,11 @@ describe('teamsOf', () => {
     expect(teamsOf(['/api/teams/a/draft-habits', { window: 'all', opponent: 'b' }])).toBe('a|b|')
     expect(teamsOf(['/api/teams/a/draft-habits', { window: '2026' }])).toBe('a||')
   })
+
+  it('tells two champions or two outside answers apart', () => {
+    expect(teamsOf(['/api/champions/Ahri/lanes', { role: 'mid' }])).not.toBe(teamsOf(['/api/champions/Azir/lanes', { role: 'mid' }]))
+    expect(teamsOf(['ddragon-champion', 'Ahri'])).not.toBe(teamsOf(['ddragon-champion', 'Azir']))
+  })
 })
 
 describe('isApi', () => {
