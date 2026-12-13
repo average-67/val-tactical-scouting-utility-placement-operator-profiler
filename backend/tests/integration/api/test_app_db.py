@@ -6,7 +6,7 @@ import pytest
 from support.client import client_of
 from support.urls import REFUSED, SERVED, WINDOW_OFF
 from val_scout.core.settings import RATE, Settings
-from val_scout.export.check import Known, payload
+from val_scout.export.leak.payload import Known, payload
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -7,12 +7,12 @@ from typing import TYPE_CHECKING
 from sqlalchemy import text
 
 from val_scout.dao.engine import connect
-from val_scout.export.check import scan
+from val_scout.export.leak.scan import scan
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from val_scout.export.check import Known
+    from val_scout.export.leak.payload import Known
 
 
 def _rows(app_db: Path) -> list[tuple[str, str, str, str, str, dict]]:

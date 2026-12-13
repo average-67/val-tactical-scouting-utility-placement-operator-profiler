@@ -6,7 +6,8 @@ import pytest
 import val_scout
 from val_scout.api.routes import routers
 from val_scout.dao.answers import AnswerKey
-from val_scout.export import answers, check, layout
+from val_scout.export import answers, layout
+from val_scout.export.leak import answers as leak
 from val_scout.schemas.enums import OPERATOR_FEATURES, TIMING_FEATURES, Feature
 
 SRC = Path(val_scout.__file__).parent
@@ -106,9 +107,9 @@ def opponent_by_map() -> set[Feature]:
 
 # the leak scan keeps its own copy of these facts (it never imports the writer's layout)
 def test_the_scan_and_the_writer_agree_on_the_grain() -> None:
-    assert opponent_by_map() == check.OPPONENT_FEATURES
+    assert opponent_by_map() == leak.OPPONENT_FEATURES
     mapped = {f for f, s in layout.LAYOUT.items() if ("team", "window", "map") in s.shapes}
-    assert mapped >= check.SLICED | {Feature.habits}
+    assert mapped >= leak.SLICED | {Feature.habits}
 
 
 # the answers a listed opponent must have stored per map: the base features of those with an

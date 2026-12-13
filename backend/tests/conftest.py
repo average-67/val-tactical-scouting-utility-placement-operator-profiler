@@ -7,7 +7,7 @@ from support.grid import G, build_db, make_grid
 from val_scout.dao import run_cache
 from val_scout.dao.engine import connect
 from val_scout.export.build import run
-from val_scout.export.check import Known
+from val_scout.export.leak.payload import Known
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.dao.answers import AnswerDao, AnswerSnapshot
 from val_scout.export import keep
-from val_scout.export.check import Finding
+from val_scout.export.leak.payload import Finding
 from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.settle import publish, publish_habits, settle_cells
 from val_scout.schemas.enums import Feature

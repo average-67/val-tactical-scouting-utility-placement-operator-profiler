@@ -1,4 +1,4 @@
-# The scan reads stored JSON by key (export/check.py, export/privacy/relations.py) and swallows
+# The scan reads stored JSON by key (export/leak/, export/privacy/relations.py) and swallows
 # a missing key in `_relations`. A schema rename would switch a rule off without a failure, so
 # every field the scan reads is pinned here to the model that stores it.
 
@@ -10,7 +10,8 @@ from pydantic import BaseModel
 
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import FORBIDDEN_COLUMNS
-from val_scout.export.check import FORBIDDEN_KEYS, VETO_KEYS, payload
+from val_scout.export.leak.answers import VETO_KEYS
+from val_scout.export.leak.payload import FORBIDDEN_KEYS, payload
 from val_scout.export.privacy.relations import ID_FIELDS, inside, one_game_left
 from val_scout.export.privacy.settle import REQUEST_FIELDS
 from val_scout.schemas.habits import Habit, HabitsOut

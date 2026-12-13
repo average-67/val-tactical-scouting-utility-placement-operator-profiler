@@ -1,6 +1,6 @@
 # The writer's repairs of what the relations (relations.py) find: hide the smallest shown part
 # until no total minus its shown parts leaves one game. Only the export writes; the leak scan
-# (export/check.py) reads relations and never settles.
+# (export/leak/) reads relations and never settles.
 
 from typing import TYPE_CHECKING
 

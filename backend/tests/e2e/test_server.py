@@ -11,7 +11,7 @@ import pytest
 from support.server import CONTRACT, server
 from support.urls import FEATURE_URLS, REFUSED, SERVED
 from support.urls import URLS as CATALOG_URLS
-from val_scout.export.check import Known, payload
+from val_scout.export.leak.payload import Known, payload
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

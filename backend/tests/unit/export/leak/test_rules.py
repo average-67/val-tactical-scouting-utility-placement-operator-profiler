@@ -2,7 +2,8 @@ from typing import Any
 
 from support.relations import KINDS, MEMBERS
 from val_scout.core.floor import GRID
-from val_scout.export.check import Known, _filter_sums, payload, window_remainders
+from val_scout.export.leak.payload import Known, payload
+from val_scout.export.leak.remainders import filter_sums, window_remainders
 from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.relations import window_tree
 
@@ -53,8 +54,8 @@ def test_the_scan_finds_all_maps_filter_values_that_are_not_the_sum_of_the_maps(
     def values(n: int) -> dict:
         return {"values": [{"kind": "player", "value": "p", "games": n}], "windows": []}
 
-    assert _filter_sums({"": values(5), "ascent": values(2), "bind": values(3)})
-    assert not _filter_sums({"": values(6), "ascent": values(2), "bind": values(3)})
+    assert filter_sums({"": values(5), "ascent": values(2), "bind": values(3)})
+    assert not filter_sums({"": values(6), "ascent": values(2), "bind": values(3)})
 
 
 def test_a_season_against_its_events_and_all_against_its_seasons() -> None:

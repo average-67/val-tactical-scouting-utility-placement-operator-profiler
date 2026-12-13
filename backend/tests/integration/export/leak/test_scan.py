@@ -19,7 +19,8 @@ from val_scout.dao.app_schema import (
 )
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
-from val_scout.export.check import NOTHING, Known, scan
+from val_scout.export.leak.payload import NOTHING, Known
+from val_scout.export.leak.scan import scan
 from val_scout.export.privacy.kept import KeptUnits
 
 if TYPE_CHECKING:

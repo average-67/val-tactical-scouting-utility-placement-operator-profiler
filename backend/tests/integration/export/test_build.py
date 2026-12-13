@@ -8,7 +8,7 @@ from support import build_db as support_build
 from val_scout.dao.engine import connect
 from val_scout.evaluate.evaluation import evaluate
 from val_scout.export import build
-from val_scout.export.check import Finding
+from val_scout.export.leak.payload import Finding
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

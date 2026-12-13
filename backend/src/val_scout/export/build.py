@@ -16,7 +16,8 @@ from val_scout.dao.engine import connect
 from val_scout.evaluate.evaluation import evaluate
 from val_scout.export import answers, claims, keep, layout, map_jobs, passes
 from val_scout.export.catalog_rows import outlines, teams
-from val_scout.export.check import Finding, Known, scan
+from val_scout.export.leak.payload import Finding, Known
+from val_scout.export.leak.scan import scan
 from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.settle import publish_habits
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature

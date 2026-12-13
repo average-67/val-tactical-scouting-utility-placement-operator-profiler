@@ -11,9 +11,9 @@ import val_scout
 ROOT = Path(val_scout.__file__).parent
 EXPORT = ROOT / "export"
 PRIVACY = EXPORT / "privacy"
+LEAK = EXPORT / "leak"
 MODULES = [
-    EXPORT / f"{name}.py"
-    for name in ("check", "build", "claims", "answers", "layout", "map_jobs", "passes")
+    EXPORT / f"{name}.py" for name in ("build", "claims", "answers", "layout", "map_jobs", "passes")
 ]
 SETTLE = "val_scout.export.privacy.settle"
 
@@ -34,20 +34,20 @@ def modules_of(path: Path) -> set[str]:
 
 
 def test_the_scan_never_imports_the_writers_repairs() -> None:
-    for path in (EXPORT / "check.py", PRIVACY / "kept.py"):
+    for path in (*LEAK.glob("*.py"), PRIVACY / "kept.py"):
         assert SETTLE not in modules_of(path), path.name
 
 
 # whatever the scan reaches, directly or not
 def test_importing_the_scan_never_loads_the_writers_repairs() -> None:
-    code = f"import sys, val_scout.export.check; sys.exit({SETTLE!r} in sys.modules)"
+    code = f"import sys, val_scout.export.leak.scan; sys.exit({SETTLE!r} in sys.modules)"
     done = subprocess.run([sys.executable, "-I", "-c", code], check=False)  # noqa: S603
     assert done.returncode == 0
 
 
 def test_the_privacy_package_never_imports_the_scan() -> None:
     for path in PRIVACY.glob("*.py"):
-        assert "val_scout.export.check" not in modules_of(path), path.name
+        assert not any(m.startswith("val_scout.export.leak") for m in modules_of(path)), path.name
 
 
 def test_the_relations_never_import_the_writers_repairs() -> None:
@@ -55,7 +55,7 @@ def test_the_relations_never_import_the_writers_repairs() -> None:
 
 
 def test_no_private_name_is_imported_across_these_modules() -> None:
-    for path in [*MODULES, *PRIVACY.glob("*.py")]:
+    for path in [*MODULES, *LEAK.glob("*.py"), *PRIVACY.glob("*.py")]:
         for module, name in imports(path):
             if module.startswith("val_scout.export"):
                 assert not name.startswith("_"), f"{path.name} imports {module}.{name}"

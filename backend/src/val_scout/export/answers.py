@@ -1,4 +1,4 @@
-# Only filter values and windows of 2+ maps pass the privacy floor; `export/check.py` verifies it.
+# Only filter values and windows of 2+ maps pass the privacy floor; `export/leak/` verifies it.
 
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING

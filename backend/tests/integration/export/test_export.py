@@ -12,7 +12,8 @@ from val_scout.dao.app_schema import pack
 from val_scout.dao.catalog import Catalog
 from val_scout.dao.engine import connect
 from val_scout.export import build as export_build
-from val_scout.export.check import Finding, Known, scan
+from val_scout.export.leak.payload import Finding, Known
+from val_scout.export.leak.scan import scan
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 
 if TYPE_CHECKING:
