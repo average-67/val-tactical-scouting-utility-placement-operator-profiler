@@ -1,3 +1,4 @@
+import '../../report-editor.css'
 import { type Announcements, type CollisionDetection, DndContext, type DragEndEvent, DragOverlay, KeyboardSensor, type KeyboardCoordinateGetter, MouseSensor, TouchSensor, closestCenter, pointerWithin, rectIntersection, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS as Css, getEventCoordinates } from '@dnd-kit/utilities'
