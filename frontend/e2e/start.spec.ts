@@ -6,35 +6,30 @@ import { VIEWPORTS, open, seriousAxe, setTheme } from './helpers'
 
 const q = `team=${APP.team}`
 
-test('Start has no inline team grid; the team card opens the one dialog and a pick switches the team', async ({ page }) => {
+test('Start has no inline team grid; the team card opens the team page and a pick switches the team', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/?${q}`)
   await expect(page.getByRole('main').getByRole('textbox', { name: 'Search teams' })).toHaveCount(0)
-  await page.locator('aside, header').getByRole('button', { name: new RegExp(`^${APP.team.slice(0, 2)}`, 'i') }).filter({ visible: true }).first().click()
-  const dialog = page.getByRole('dialog', { name: 'Who are you scouting?' })
-  await expect(dialog).toBeVisible()
-  await dialog.getByRole('textbox', { name: 'Search teams' }).fill('a')
-  const cards = dialog.getByRole('button').filter({ hasText: /\d+ (games|maps)/ })
-  await cards.nth(1).click()
-  await expect(dialog).toBeHidden()
-  await expect(page).toHaveURL((u) => u.pathname === '/' && u.searchParams.get('team') !== APP.team)
-})
-
-test('the sidebar team card opens the same dialog', async ({ page }) => {
-  await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/?${q}`)
-  await page.locator('aside').getByRole('button', { name: new RegExp(`^${APP.team.slice(0, 2)}`, 'i') }).first().click()
-  await expect(page.getByRole('dialog', { name: 'Who are you scouting?' })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await page.locator('aside, header').getByRole('link', { name: new RegExp(`^${APP.team.slice(0, 2)}`, 'i') }).filter({ visible: true }).first().click()
+  await expect(page).toHaveURL((u) => u.pathname === '/teams' && u.searchParams.get('team') === APP.team)
+  await expect(page.getByRole('heading', { name: 'Choose your team' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('searchbox', { name: 'Search teams' }).fill('a')
+  await page.getByRole('main').getByRole('listitem').getByRole('button').first().click()
+  await expect(page).toHaveURL((u) => u.pathname === '/' && !!u.searchParams.get('team'))
 })
 
-test('the dialog has no serious accessibility issue', async ({ page }) => {
+test('the team page has the same filter bar as Head to head', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `/teams?${q}`)
+  await expect(page.getByRole('main').getByRole('group', { name: 'Filters' })).toBeVisible()
+})
+
+test('the team page has no serious accessibility issue', async ({ page }) => {
   await setTheme(page, 'light')
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/?${q}`)
-  await page.locator('aside, header').getByRole('button', { name: new RegExp(`^${APP.team.slice(0, 2)}`, 'i') }).filter({ visible: true }).first().click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  await open(page, `/teams?${q}`)
+  await expect(page.getByRole('heading', { name: 'Choose your team' })).toBeVisible()
   expect(await seriousAxe(page)).toEqual([])
 })
 

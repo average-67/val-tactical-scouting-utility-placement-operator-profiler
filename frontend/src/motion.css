@@ -4,10 +4,14 @@
 @media screen and (prefers-reduced-motion: no-preference) {
   .nav-item { transition: color 150ms; }
   .chip-in { animation: chip-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
-  html.rv .bg-card.rounded-lg:not(.chip-in) { transition: opacity var(--reveal-fade, 600ms) cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms)), translate var(--reveal-rise, 700ms) cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms)), box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
-  html.rv .bg-card.rounded-lg:not(.chip-in):not(.in) { opacity: 0; translate: 0 28px; }
+  .title-in { animation: title-in 1700ms cubic-bezier(0.22, 1, 0.36, 1); }
+  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal) { transition: opacity var(--reveal-fade, 600ms) cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms)), translate var(--reveal-rise, 700ms) cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms)), box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
+  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in) { opacity: 0; translate: 0 28px; }
 }
 @keyframes chip-in { from { transform: scale(0.94); } }
+.late-in { animation-name: late-in, pulse; animation-duration: 0s, 2s; animation-delay: 400ms, 400ms; animation-fill-mode: backwards, none; animation-iteration-count: 1, infinite; animation-timing-function: linear, cubic-bezier(0.4, 0, 0.6, 1); }
+@keyframes late-in { from { visibility: hidden; } }
+@keyframes title-in { from { clip-path: inset(0 100% 0 0); transform: translateX(-16px); } to { clip-path: inset(0 0 0 0); transform: none; } }
 .nav-ind { position: absolute; inset: 0; border-radius: var(--radius-md); background: var(--accent-tint); }
 
 .intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--background); transition: transform 500ms cubic-bezier(0.7, 0, 0.2, 1), opacity 500ms; }

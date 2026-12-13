@@ -1,5 +1,5 @@
-import { useLocation } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { useMatch } from '@tanstack/react-router'
+import { type ReactNode, useEffect, useState } from 'react'
 import type { ScopeOut } from '@/api/generated'
 import { mapTitle } from '@/lib/format'
 import { TABS } from '@/lib/nav'
@@ -15,11 +15,22 @@ import { useScouting } from './use-teams'
 const ART = 'url(/val/splash-ascent.webp)'
 const FADE = 'linear-gradient(90deg, transparent 10%, black 70%)'
 
+let lastHeading: string | undefined
+
+function Heading({ text }: { text?: string }) {
+  const [slide] = useState(() => lastHeading !== undefined && lastHeading !== text)
+  useEffect(() => {
+    lastHeading = text
+  }, [text])
+  return <span className={slide ? 'title-in inline-block' : undefined}>{text}</span>
+}
+
 export function PageHead({ games, scope, children, filters, abilities, required, labels, title, art = true }: { games?: number; scope?: ScopeOut; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string; art?: boolean }) {
   const { search, f, team, window } = useScouting()
   const { teams } = useTeamDialog()
-  const path = useLocation({ select: (l) => l.pathname })
+  const path: string = useMatch({ strict: false }).fullPath
   const tab = TABS.find((t) => t.to === path)
+  const [shownBefore] = useState(() => lastHeading !== undefined)
   const scouted = !!search.team
   const name = team?.name ?? search.team
   const used = scope?.window ?? window
@@ -28,7 +39,7 @@ export function PageHead({ games, scope, children, filters, abilities, required,
   const kpis = team ? [...(team.series.hidden || team.series.n === 0 ? [] : [{ label: 'Series won', x: team.series.x, n: team.series.n }]), { label: 'Maps won', x: team.wins, n: team.games }] : []
   return (
     <>
-    <div className="relative overflow-hidden rounded-lg border border-border bg-card px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:pb-18">
+    <div className={`${shownBefore ? 'in ' : ''}relative overflow-hidden rounded-lg border border-border bg-card px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:pb-18`}>
       {art && <div aria-hidden className="pointer-events-none absolute inset-0 bg-cover opacity-28 print:hidden" style={{ backgroundImage: ART, backgroundPosition: 'center 22%', maskImage: FADE, WebkitMaskImage: FADE }} />}
       <Horizon />
       <div className="relative flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
@@ -39,7 +50,9 @@ export function PageHead({ games, scope, children, filters, abilities, required,
               {team?.league && `, ${team.league}`} <span className="text-brand">{'}'}</span>
             </p>
           )}
-          <h1 className="text-[35px] leading-[0.95] font-bold break-words lg:text-[56px]">{title ?? tab?.label}</h1>
+          <h1 className="text-[35px] leading-[0.95] font-bold break-words lg:text-[56px]">
+            <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
+          </h1>
           {scouted && (
             <p className="mt-2.5 text-muted-foreground">
               {[title ? undefined : name, windowLabel(used, f), count === undefined ? undefined : `${count} maps`, against ? `against ${against}` : undefined, scope?.map ? mapTitle(scope.map) : undefined].filter(Boolean).join(', ')}
@@ -76,7 +89,7 @@ export const scopeOf = (res?: { status: number; data: unknown }) => (res?.status
 
 /** Loading and error in one place, from the API's ErrorOut codes and params; `res` is the query's data (status and body). */
 export function Status({ pending, res }: { pending: boolean; res?: { status: number; data: unknown } }) {
-  if (pending) return <div className="mt-10 h-24 animate-pulse rounded-lg bg-accent-tint" aria-label="Loading" />
+  if (pending) return <div className="late-in mt-10 h-24 animate-pulse rounded-lg bg-track" aria-label="Loading" />
   if (res && res.status !== 200) {
     const e = res.data as { code?: string; params?: Record<string, string | number> }
     return <ErrorNotice code={e.code} params={e.params} />

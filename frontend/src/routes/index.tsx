@@ -75,7 +75,7 @@ function Start() {
       <PageHead title={`Prepare against ${name}`} scope={scopeOf(ovq.data)} />
       <PageFilters keys={['map', 'side']} scope={scopeOf(ovq.data)} />
       <Verdict lines={lines} empty={a.pending ? 'Reading their rounds…' : 'No utility spot or Operator position repeats in this window.'} />
-      <h2 className="mt-8 text-section font-semibold">Main tools</h2>
+      <h2 className="reveal mt-8 text-section font-semibold">Main tools</h2>
       <Showcase>
         <OperatorTile />
         <UtilityTile />
@@ -86,7 +86,7 @@ function Start() {
         <summary className="cursor-pointer text-section font-semibold">More on their utility and Operator: league comparison, timing, record</summary>
         <Answers />
       </details>
-      <h2 className="mt-8 text-section font-semibold">More to scout</h2>
+      <h2 className="reveal mt-8 text-section font-semibold">More to scout</h2>
       <TileGrid>
         <MapsTile />
         <PlayersTile />

@@ -2,7 +2,7 @@ import type { Rgb, Scene, SceneContext } from '../scene'
 import { contour, INK, LIT } from './contour'
 
 const GLYPHS = ['111100111101111', '111001001010010']
-const AREA = 20000
+const AREA = 30000
 const PIXEL = [6, 9]
 const SPEED = [10, 28]
 

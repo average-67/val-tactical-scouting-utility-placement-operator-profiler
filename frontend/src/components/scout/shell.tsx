@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { Link, Outlet, useLocation, useSearch } from '@tanstack/react-router'
+import { Link, Outlet, useSearch } from '@tanstack/react-router'
 import { ChevronsUpDown } from 'lucide-react'
 import { useEffect } from 'react'
 import { useHealth } from '@/api/generated'
@@ -13,7 +13,7 @@ import { LICENCE, riotNotice } from './report'
 import { TeamDialog } from './team-picker'
 import { TeamTag } from './team-tag'
 import { ThemeToggle } from './theme-toggle'
-import { useChooseTeam, useScouting, useTeamList } from './use-teams'
+import { useScouting, useTeamList } from './use-teams'
 
 const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT and its images (Public Content Catalog) belong to Riot Games.' }
 
@@ -30,16 +30,15 @@ function Brand() {
 
 function TeamCard() {
   const { search } = useScouting()
-  const choose = useChooseTeam()
   const { options } = useTeamList()
   const current = options.find((t) => t.slug === search.team)
   return (
     <div className="rounded-lg border border-border bg-raised p-3">
       <div className="font-label text-label font-medium text-faint">Scouting</div>
-      <button type="button" onClick={choose} className="mt-1 flex w-full items-center justify-between gap-2 text-left hover:text-brand-2">
+      <Link to="/teams" search={search} className="mt-1 flex w-full items-center justify-between gap-2 text-left hover:text-brand-2">
         <TeamTag tag={current?.tag ?? search.team} name={current?.name ?? search.team} current className="text-section font-semibold" />
         <ChevronsUpDown className="size-4 shrink-0 text-faint" />
-      </button>
+      </Link>
     </div>
   )
 }
@@ -47,9 +46,8 @@ function TeamCard() {
 const GLIDE = { type: 'spring', stiffness: 520, damping: 42 } as const
 
 function Page() {
-  const path = useLocation({ select: (l) => l.pathname })
   return (
-    <div key={path} className="page-in">
+    <div className="page-in">
       <Outlet />
     </div>
   )
@@ -145,7 +143,7 @@ export function AppShell() {
           <Page />
         </main>
         <footer className="border-t border-border px-6 py-5 text-label text-muted-foreground lg:px-10 print:hidden">
-        <div className="mx-auto max-w-[1300px] space-y-1.5 [&_p]:max-w-[65ch]">
+        <div className="mx-auto max-w-[1300px] space-y-1.5">
           <p>{riotNotice(APP.name)}</p>
           <p>
             {APP.credit} {LICENCE}

@@ -25,7 +25,7 @@ export function TileGrid({ children }: { children: ReactNode }) {
 export function FeatureTile({ to, name, line, lead, children }: { to: ComponentProps<typeof Link>['to']; name: string; line: string; lead?: boolean; children: ReactNode }) {
   const search = useSearch({ from: '__root__' })
   return (
-    <div className="relative flex min-w-0">
+    <div className="reveal relative flex min-w-0">
       <Link
         to={to}
         search={search as never}
@@ -41,7 +41,7 @@ export function FeatureTile({ to, name, line, lead, children }: { to: ComponentP
 
 /** A tile's preview from one API answer: a skeleton while it loads, a plain line when there is none, else the preview. */
 export function Peek<T>({ pending, data, children }: { pending: boolean; data: T | undefined; children: (d: T) => ReactNode }) {
-  if (pending) return <div aria-label="Loading" className="h-16 animate-pulse rounded-md bg-accent-tint" />
+  if (pending) return <div aria-label="Loading" className="h-16 animate-pulse rounded-md bg-track" />
   if (data === undefined) return <p className="text-label text-muted-foreground">Nothing to show for this window.</p>
   return <>{children(data)}</>
 }

@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useMatchup, useSpots } from '@/api/generated'
+import { useFilterValues, useMatchup, useSpots } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
 import { AbilityIcon, Block, Grid2, KpiStrip, Note, PairBars, Seg, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
@@ -27,11 +27,12 @@ function Matchup() {
   const { team, window, opponent } = Route.useSearch()
   const q = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } as never })
   const m = ok(q.data)
+  const met = ok(useFilterValues(team, { window }).data)?.opponent_maps?.map((o) => o.team)
   return (
     <>
-      <PageHead art={false} scope={scopeOf(q.data)} filters={['opponent']} required={['opponent']} labels={{ opponent: 'Our team' }} />
+      <PageHead art={false} scope={scopeOf(q.data)} filters={opponent ? ['opponent'] : []} required={['opponent']} labels={{ opponent: 'Our team' }} />
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
-      {!opponent && <NeedOpponent off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} title="Which team is yours?" what="Head to head puts their repeated spots next to your team's on one map, so you see where you meet." />}
+      {!opponent && <NeedOpponent met={met} off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} />}
       {opponent && <Status pending={q.isPending} res={q.data} />}
       {m && <Body m={m} team={team} opponent={opponent!} />}
     </>

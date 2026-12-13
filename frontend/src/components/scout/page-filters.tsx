@@ -18,13 +18,13 @@ export type FilterKey = 'map' | 'opponent' | 'against' | 'side' | 'player' | 'ag
  * The filter panel of a page. `map`, `opponent` and the window go to the API; `side`, `player`, `agent`, `ability` narrow the rows the page already has
  * (marked "this page"). `abilities` are the ability options of that page, with their counts; `required` keys have no "all" choice.
  */
-type FilterProps = { keys: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; games?: number; scope?: ScopeOut }
+type FilterProps = { keys: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; games?: number; scope?: ScopeOut; extra?: Field[] }
 
 export function PageFilters(props: FilterProps) {
   return <FilterPanel {...useFilterFields(props)} total={props.games ?? props.scope?.maps} unit="maps" />
 }
 
-function useFilterFields({ keys, abilities, required = [], labels = {}, scope }: FilterProps) {
+function useFilterFields({ keys, abilities, required = [], labels = {}, scope, extra = [] }: FilterProps) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const maps = useMaps()
@@ -141,7 +141,7 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope }:
       onChange: (v) => set({ ability: v[0] }),
     },
   }
-  const fields = keys.map((k) => out[k])
+  const fields = [...keys.map((k) => out[k]), ...extra]
   // the window's own size; `scope.maps` counts the cut inside it (against an opponent, on a map)
   const winCount = (f?.windows ?? []).find((w) => w.value === used || (w as { also?: string[] }).also?.includes(used))?.games
   return {
@@ -155,6 +155,9 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope }:
     defaultWindow,
     onWindow: (w: string) => set({ window: w === defaultWindow ? undefined : w }),
     fields,
-    onClear: () => navigate({ to: '.', search: { team: search.team } }),
+    onClear: () => {
+      extra.forEach((x) => x.onChange([]))
+      navigate({ to: '.', search: { team: search.team } })
+    },
   }
 }

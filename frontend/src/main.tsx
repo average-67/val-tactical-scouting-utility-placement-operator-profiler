@@ -20,17 +20,37 @@ const queryClient = new QueryClient({
 
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches && 'IntersectionObserver' in window) {
   document.documentElement.classList.add('rv')
+  const MAX_HOLD_MS = 1500
+  const held = new Set<HTMLElement>()
+  const heldOnce = new WeakSet<HTMLElement>()
+  let holdTimer: number | undefined
+  const release = () => {
+    clearTimeout(holdTimer)
+    holdTimer = undefined
+    const cards = [...held].filter((c) => c.isConnected).sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+    held.clear()
+    cards.forEach((c) => io.observe(c))
+  }
   const io = new IntersectionObserver((entries) => {
     let batch = 0
     for (const e of entries) {
       if (!e.isIntersecting) continue
       const card = e.target as HTMLElement
+      io.unobserve(card)
+      if (queryClient.isFetching() > 0 && !heldOnce.has(card)) {
+        held.add(card)
+        heldOnce.add(card)
+        holdTimer ??= window.setTimeout(release, MAX_HOLD_MS)
+        continue
+      }
       card.style.setProperty('--i', String(Math.min(batch++, 5)))
       card.classList.add('in')
-      io.unobserve(card)
     }
   }, { rootMargin: '0px 0px -8% 0px' })
-  new MutationObserver(() => document.querySelectorAll('.bg-card.rounded-lg:not(.chip-in):not(.in)').forEach((c) => io.observe(c))).observe(document.body, { childList: true, subtree: true })
+  queryClient.getQueryCache().subscribe(() => {
+    if (held.size > 0 && queryClient.isFetching() === 0) queueMicrotask(() => queryClient.isFetching() === 0 && release())
+  })
+  new MutationObserver(() => document.querySelectorAll(':is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in)').forEach((c) => held.has(c as HTMLElement) || io.observe(c))).observe(document.body, { childList: true, subtree: true })
 }
 
 const router = createRouter({

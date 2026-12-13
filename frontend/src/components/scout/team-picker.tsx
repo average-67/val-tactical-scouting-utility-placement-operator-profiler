@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTeamAsk } from '@/lib/team-dialog'
 import { cn } from '@/lib/utils'
 import { Select } from './filter-panel'
+import { TeamList } from './team-list'
 import { TeamTag } from './team-tag'
 import { useTeamList } from './use-teams'
 import { useMedia } from '@/lib/use-media'
@@ -212,7 +213,7 @@ export function OpponentField({ label = 'Against', title = 'Who do you play next
 }
 
 /** A page that needs an opponent and has none: what it is, the teams as a wide grid to pick from (greyed with `off`), and the same choice in the team dialog. */
-export function NeedOpponent({ what, title = 'Who do you play next?', off }: { what: string; title?: string; off?: OffReason }) {
+export function NeedOpponent({ what, title, off, met = [] }: { what?: string; title?: string; off?: OffReason; met?: string[] }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const { teams, ask } = useTeamDialog()
@@ -227,25 +228,28 @@ export function NeedOpponent({ what, title = 'Who do you play next?', off }: { w
   }
   const mine = teams.find((t) => t.slug === search.team)
   // the scouted team's league first: the likeliest opponents
-  const shown = teams.filter((t) => t.slug !== search.team).map((t) => ({ ...t, off: off?.(t.slug) })).sort((a, b) => Number(b.group === mine?.group) - Number(a.group === mine?.group))
+  const rank = (t: TeamOption) => 2 * Number(met.includes(t.slug)) + Number(t.group === mine?.group)
+  const shown = teams.filter((t) => t.slug !== search.team).map((t) => ({ ...t, off: off?.(t.slug) })).sort((a, b) => rank(b) - rank(a))
   return (
-    <section aria-label="Pick the opponent" className="mt-8 rounded-lg border border-border bg-card p-5 shadow-1">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="max-w-[65ch]">
-          <h2 className="text-section font-semibold">No opponent picked yet</h2>
-          <p className="mt-1 text-muted-foreground">{what}</p>
+    <section aria-label="Pick the opponent" className={what ? 'mt-8' : undefined}>
+      {what && (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="max-w-[65ch]">
+            <h2 className="text-section font-semibold">No opponent picked yet</h2>
+            <p className="mt-1 text-muted-foreground">{what}</p>
+          </div>
+          {title && (
+            <button
+              type="button"
+              onClick={() => ask({ title, current: search.opponent, exclude: search.team, off, onPick: set })}
+              className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {title}
+            </button>
+          )}
         </div>
-        <button
-          type="button"
-          onClick={() => ask({ title, current: search.opponent, exclude: search.team, off, onPick: set })}
-          className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          {title}
-        </button>
-      </div>
-      <div className="mt-5">
-        <TeamGrid teams={shown} onPick={set} />
-      </div>
+      )}
+      <TeamList teams={shown} onPick={set} />
     </section>
   )
 }
