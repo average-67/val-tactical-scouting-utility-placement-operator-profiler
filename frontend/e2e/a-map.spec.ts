@@ -149,3 +149,17 @@ for (const [route, name] of [['/spots', 'Spots'], ['/maps/utility', 'Utility']] 
     }
   })
 }
+
+test('Utility: a player who is a second caster of an ability keeps it in the list, and the map says it draws every cast', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  const first = page.waitForResponse((r) => /\/api\/teams\/[^/]+\/spots\?/.test(r.url()) && r.status() === 200)
+  await open(page, `/maps/utility?${q}&map=icebox&window=all`)
+  const d = await (await first).json()
+  const tops = new Map<string, string>(d.abilities.map((a: { ability: string; top_player: string | null }) => [a.ability, a.top_player ?? '']))
+  const second = d.spots.flatMap((s: { ability: string; players: string[] }) => s.players.filter((p) => p !== tops.get(s.ability)).map((p) => ({ p, ability: s.ability })))[0]
+  expect(second).toBeTruthy()
+  await open(page, `/maps/utility?${q}&map=icebox&window=all&player=${second.p}`)
+  const name = second.ability.replace(/-/g, ' ').replace(/^./, (c: string) => c.toUpperCase())
+  await expect(page.getByRole('button', { name: `Filter by ${name}` })).toBeVisible()
+  await expect(page.locator('[data-attn="utility-map"]')).toContainText('The map still draws every cast of those abilities, because the map data does not record who cast.')
+})

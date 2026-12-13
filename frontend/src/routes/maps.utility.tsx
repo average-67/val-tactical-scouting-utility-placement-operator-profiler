@@ -62,6 +62,9 @@ function Utility() {
   const [dot, setDot] = useState<string>()
   const all = layer ? cells(layer) : []
   const spots = ok(sp.data)?.spots
+  const casters = new Map<string, Set<string>>()
+  for (const r of rowsAll) if (r.top_player) casters.set(r.ability, new Set([r.top_player]))
+  for (const x of spots ?? []) x.players.forEach((p) => (casters.get(x.ability) ?? casters.set(x.ability, new Set()).get(x.ability)!).add(p))
   const onSide = (() => {
     const seen = new Set<string>()
     const here = new Set<string>()
@@ -75,7 +78,7 @@ function Utility() {
     }
     return (a: string) => !side || here.has(a) || !seen.has(a)
   })()
-  const base = rowsAll.filter((r) => matchesAgent(r.agent, agent) && (!player.length || player.includes(r.top_player ?? '')) && (!ability || r.ability === ability) && onSide(r.ability))
+  const base = rowsAll.filter((r) => matchesAgent(r.agent, agent) && (!player.length || player.some((p) => casters.get(r.ability)?.has(p))) && (!ability || r.ability === ability) && onSide(r.ability))
   const rows = base.filter((r) => cls === 'all' || r.cls === cls).sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.x - a.rounds.x)
   const allowed = new Set(rows.map((r) => r.ability))
   const inCell = (c: (typeof all)[number]) => (side ? c.side === side : true) && allowed.has(c.ability ?? '')
@@ -196,6 +199,11 @@ function Utility() {
                   defaultMode="heat"
                   className="max-w-[720px]"
                 />
+                )}
+                {player.length > 0 && (
+                  <p className="mt-3 text-label text-faint">
+                    With a player chosen, the list keeps abilities that player has cast at a listed spot, so it can miss some. The map still draws every cast of those abilities, because the map data does not record who cast.
+                  </p>
                 )}
               </Block>
             </div>
