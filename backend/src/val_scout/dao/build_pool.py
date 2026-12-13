@@ -26,8 +26,10 @@ def _open(path: str, work: JobWork, context: object) -> None:
     _STATE["work"], _STATE["context"] = work, context
 
 
-def _run(job: Hashable) -> object:
-    return _STATE["work"](_STATE["conn"], job, _STATE["context"])
+def _run(job: Hashable) -> tuple[object, float]:
+    start = time.perf_counter()
+    found = _STATE["work"](_STATE["conn"], job, _STATE["context"])
+    return found, time.perf_counter() - start
 
 
 # `work(conn, job, context)` for each job of `cost` (its relative cost), keyed in that order. The
@@ -68,9 +70,13 @@ class Jobs[K: Hashable, T]:
     def results(self) -> dict[K, T]:
         if self.pool is None:
             return {job: self.work(self.conn, job, self.context) for job in self.cost}
-        found = {job: typing_cast("T", self.futures[job].result()) for job in self.cost}
+        found: dict[K, T] = {}
+        for job in self.cost:
+            result, seconds = self.futures[job].result()
+            found[job] = typing_cast("T", result)
+            log.info("job %s cost %d: %.1f s", job, self.cost[job], seconds)
         log.info(
-            "phase map jobs: last of %d finished %.1f s after start",
+            "phase pool jobs: last of %d finished %.1f s after start",
             len(found),
             max(self.done) - self.started,
         )

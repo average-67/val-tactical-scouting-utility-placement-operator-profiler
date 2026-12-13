@@ -97,10 +97,11 @@ def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> M
         tmp.unlink(missing_ok=True)
 
 
-def _scan_file(path: Path, known: Known, share: tuple[int, int]) -> list[Finding]:
+def _scan_file(path: Path, known: Known, share: tuple[int, int]) -> tuple[list[Finding], float]:
+    start = time.perf_counter()
     app = connect(path, read_only=True)
     try:
-        return scan(app, known, share)
+        return scan(app, known, share), time.perf_counter() - start
     finally:
         app.dispose()
 
@@ -110,13 +111,14 @@ def _scan_file(path: Path, known: Known, share: tuple[int, int]) -> list[Finding
 # findings are the same either way; with workers they come share by share.
 def _claim_share(
     written: Path, build_path: str, seed: dict, share: tuple[int, int]
-) -> list[Finding]:
+) -> tuple[list[Finding], float]:
+    start = time.perf_counter()
     app = connect(written, read_only=True)
     build = connect(Path(build_path), read_only=True)
     try:
         with build.connect() as conn:
             spots.located.seed(conn, seed)
-            return claims.check(app, build, conn, share)
+            return claims.check(app, build, conn, share), time.perf_counter() - start
     finally:
         app.dispose()
         build.dispose()
@@ -154,10 +156,12 @@ def _checks(
                 future.add_done_callback(
                     lambda _, name=name: ends[name].append(time.perf_counter())
                 )
-        found = [
-            *(f for share in shares for f in share.result()),
-            *(f for c in claimed for f in c.result()),
-        ]
+        found: list[Finding] = []
+        for name, group in (("scan", shares), ("claim", claimed)):
+            for k, future in enumerate(group):
+                part, seconds = future.result()
+                found += part
+                log.info("%s share %d of %d: %.1f s", name, k, workers, seconds)
         log.info(
             "phase checks: last claim share %.1f s, last scan share %.1f s (overlapped)",
             max(ends["claim"]) - start,
