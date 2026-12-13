@@ -8,6 +8,7 @@ import './report-editor.css'
 import './motion.css'
 import { NotFound, RouteError, setApiDown } from './components/scout/error-screens'
 import { Backdrop } from './components/scout/backdrop/backdrop'
+import { KeyCast } from './components/scout/key-cast'
 import { routeTree } from './routeTree.gen'
 import { FEATURED } from './lib/nav'
 
@@ -51,6 +52,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <Backdrop />
+      <KeyCast />
       <MotionConfig reducedMotion="user">
         <RouterProvider router={router} />
       </MotionConfig>
