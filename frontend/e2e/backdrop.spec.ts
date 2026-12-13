@@ -27,7 +27,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 
 test('typing the Konami code into a search box does nothing', async ({ page }) => {
   await open(page, `/?team=${APP.team}`)
-  await page.getByRole('button', { name: 'Change team' }).click()
+  await page.locator('aside, header').getByRole('button', { name: new RegExp(`^${APP.team.slice(0, 2)}`, 'i') }).filter({ visible: true }).first().click()
   await page.getByRole('dialog', { name: 'Who are you scouting?' }).getByRole('textbox', { name: 'Search teams' }).focus()
   await enter(page)
   await expect(page.locator('canvas[data-scene]')).toHaveAttribute('data-scene', 'contour')

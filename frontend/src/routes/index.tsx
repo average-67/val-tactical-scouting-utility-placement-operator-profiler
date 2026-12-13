@@ -13,9 +13,8 @@ import type { MapPoint } from '@/components/scout/map-view'
 import { useMapOrDefault } from '@/components/scout/pickers'
 import { PageFilters } from '@/components/scout/page-filters'
 import { RateText } from '@/components/scout/rate'
-import { ScoutedTeam } from '@/components/scout/team-picker'
 import { PageHead, scopeOf } from '@/components/scout/page-head'
-import { useChooseTeam, useTeamList } from '@/components/scout/use-teams'
+import { useTeamList } from '@/components/scout/use-teams'
 import { mapTitle, title } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
@@ -70,12 +69,10 @@ function Start() {
       lead: `They won ${percent(ov.record)}% of their series.`,
       rest: <>Series won <RateText rate={ov.record} />{a.o && <>; rounds won with the Operator <RateText rate={a.o.won_with} /></>}.<More to="/overview">Maps and buys</More></>,
     })
-  const choose = useChooseTeam()
   const name = useTeamList().name(team)
   return (
     <>
       <PageHead title={`Prepare against ${name}`} scope={scopeOf(ovq.data)} />
-      <ScoutedTeam onChange={choose} />
       <PageFilters keys={['map', 'side']} scope={scopeOf(ovq.data)} />
       <Verdict lines={lines} empty={a.pending ? 'Reading their rounds…' : 'No utility spot or Operator position repeats in this window.'} />
       <h2 className="mt-8 text-section font-semibold">Main tools</h2>

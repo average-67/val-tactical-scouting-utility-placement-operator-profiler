@@ -249,24 +249,3 @@ export function NeedOpponent({ what, title = 'Who do you play next?', off }: { w
     </section>
   )
 }
-
-/** Start's answer to "which team is this?": the scouted team large, with its record and league, and the one way to change it. */
-export function ScoutedTeam({ onChange }: { onChange: () => void }) {
-  const search = useSearch({ from: '__root__' })
-  const { teams } = useTeamDialog()
-  const t = teams.find((x) => x.slug === search.team)
-  if (!t) return null
-  return (
-    <section key={t.slug} aria-label="Scouted team" className="chip-in mt-6 flex flex-wrap items-center gap-4 rounded-lg border border-brand bg-card p-4 shadow-1 sm:p-5">
-      <span className="grid h-12 min-w-16 place-items-center rounded-md border border-brand px-2 text-section font-semibold">{t.tag}</span>
-      <div className="min-w-0 flex-1">
-        <p className="text-label text-muted-foreground">You are scouting</p>
-        <p className="text-section font-semibold break-words">{t.name}</p>
-        <p className="text-label text-muted-foreground">{[t.sub, ...(t.tags ?? [])].join(', ')}</p>
-      </div>
-      <button type="button" onClick={onChange} className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring max-sm:w-full">
-        Change team
-      </button>
-    </section>
-  )
-}

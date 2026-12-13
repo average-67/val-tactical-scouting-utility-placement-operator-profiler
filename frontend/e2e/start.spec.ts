@@ -6,11 +6,11 @@ import { VIEWPORTS, open, seriousAxe, setTheme } from './helpers'
 
 const q = `team=${APP.team}`
 
-test('Start has no inline team grid; Change team opens the one dialog and a pick switches the team', async ({ page }) => {
+test('Start has no inline team grid; the team card opens the one dialog and a pick switches the team', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/?${q}`)
   await expect(page.getByRole('main').getByRole('textbox', { name: 'Search teams' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Change team' }).click()
+  await page.locator('aside, header').getByRole('button', { name: new RegExp(`^${APP.team.slice(0, 2)}`, 'i') }).filter({ visible: true }).first().click()
   const dialog = page.getByRole('dialog', { name: 'Who are you scouting?' })
   await expect(dialog).toBeVisible()
   await dialog.getByRole('textbox', { name: 'Search teams' }).fill('a')
@@ -33,7 +33,7 @@ test('the dialog has no serious accessibility issue', async ({ page }) => {
   await setTheme(page, 'light')
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/?${q}`)
-  await page.getByRole('button', { name: 'Change team' }).click()
+  await page.locator('aside, header').getByRole('button', { name: new RegExp(`^${APP.team.slice(0, 2)}`, 'i') }).filter({ visible: true }).first().click()
   await expect(page.getByRole('dialog')).toBeVisible()
   expect(await seriousAxe(page)).toEqual([])
 })
