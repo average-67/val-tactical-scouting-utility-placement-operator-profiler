@@ -11,7 +11,7 @@ from val_scout.schemas.veto import VetoOut
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from val_scout.schemas.matchup import MatchupOut
+    from val_scout.schemas.matchup import Counter
     from val_scout.schemas.overview import OverviewOut
     from val_scout.schemas.spots import Spot
 
@@ -43,7 +43,7 @@ def compose(
     maps: dict[str, tuple[HabitsOut, SpotsOut | None]],
     veto: VetoOut | None,
     operator: OperatorOut | None,
-    matchup: MatchupOut,
+    counters: list[Counter],
 ) -> SheetOut:
     vetoes = {v.map: v for v in veto.maps} if veto else {}
     out = []
@@ -60,13 +60,14 @@ def compose(
                 comp=(comp.comp or []) if comp else [],
                 operator=_operator(operator, m),
                 defaults=defaults(spots),
-                counters=[c for c in matchup.counters if c.map == m],
+                counters=[c for c in counters if c.map == m],
             )
         )
     return SheetOut(maps=out)
 
 
-def from_answers(read: Read, overview: OverviewOut, matchup: MatchupOut) -> SheetOut:
+# counters: the matchup's, aimed at one opponent; empty without one
+def from_answers(read: Read, overview: OverviewOut, counters: list[Counter]) -> SheetOut:
     found = read(Feature.veto, None)
     veto = VetoOut.model_validate(found) if found else None
     found = read(Feature.operator, None)
@@ -79,4 +80,4 @@ def from_answers(read: Read, overview: OverviewOut, matchup: MatchupOut) -> Shee
                 HabitsOut.model_validate(habits),
                 SpotsOut.model_validate(spots) if spots else None,
             )
-    return compose(maps, veto, operator, matchup)
+    return compose(maps, veto, operator, counters)

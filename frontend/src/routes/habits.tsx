@@ -2,12 +2,15 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useHabits } from '@/api/generated'
 import type { Habit, HabitKey, HabitsOut } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
-import { BarList, Block, Grid2, KpiStrip, Note, RoleIcon, SideDot, useTop, Verdict } from '@/components/scout/dash'
+import { BarList, Block, Grid2, KpiStrip, RoleIcon, SideDot, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
 import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { mapTitle, title } from '@/lib/format'
+import { usePageMap } from '@/components/scout/page-filters'
+import { useTeamList } from '@/components/scout/use-teams'
+import { MapImage } from '@/components/scout/map-image'
 import { Kpi } from '@/components/scout/viz'
 import { LABEL, SHORT } from '@/lib/habits'
 import { solid } from '@/lib/rate'
@@ -64,12 +67,34 @@ function Habits() {
   )
 }
 
+/** No map picked: a comp is defined on one map, so the maps they played in the window are the buttons. */
+function MapChoice() {
+  const { played } = usePageMap()
+  const navigate = useNavigate()
+  const maps = [...played.keys()]
+  return (
+    <div role="group" aria-label="Choose a map">
+      <p className="text-muted-foreground">A comp is defined on one map. Choose one:</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {maps.map((m) => (
+          <button key={m} type="button" onClick={() => navigate({ to: '.', search: (x) => ({ ...x, map: m }) })} className="flex items-center gap-2 rounded-md border border-border bg-card px-2 py-1 text-label hover:border-brand focus-visible:outline-2 focus-visible:outline-ring">
+            <MapImage map={m} width={44} height={20} />
+            {mapTitle(m)}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Body({ h }: { h: HabitsOut }) {
+  // each finding names the team: a sentence without a subject reads as a fragment
+  const who = useTeamList().name(Route.useSearch().team)
   const comp = h.habits.find((x) => x.key === 'comp')
   const rows = h.habits.filter((x) => x.key !== 'comp')
   const plan = rows.filter((x) => gap(x) !== 0 && x.repeats)
   const lines: Line[] = plan.slice(0, 3).map((x) => ({
-    lead: `${MORE[x.key][gap(x) === 1 ? 0 : 1]}${x.side ? ` on ${x.side === 'attacker' ? 'attack' : 'defence'}` : ''}.`,
+    lead: `${who} ${MORE[x.key][gap(x) === 1 ? 0 : 1].replace(/^./, (c) => c.toLowerCase())}${x.side ? ` on ${x.side === 'attacker' ? 'attack' : 'defence'}` : ''}.`,
     rest: (
       <>
         <RateText rate={x.rate} /> against <RateText rate={x.league} /> for the league.
@@ -99,7 +124,7 @@ function Body({ h }: { h: HabitsOut }) {
           />
         </Block>
         <div className="space-y-6">
-          <Block title="Which agents do they field here?" sub={comp?.comp ? LABEL.comp : 'Choose a map to see its top comp'}>
+          <Block title="Which agents do they field here?" sub={comp?.comp ? LABEL.comp : 'Their top comp on one map'}>
             {comp?.comp ? (
               <>
                 <ul className="flex flex-wrap gap-3">
@@ -118,7 +143,7 @@ function Body({ h }: { h: HabitsOut }) {
                 </p>
               </>
             ) : (
-              <Note>Pick a map above: a comp is only defined on one map.</Note>
+              <MapChoice />
             )}
           </Block>
           <Block title="Which habits carry to later games?" sub="Tested on every team in the league: does the habit in early games predict the same habit later?">

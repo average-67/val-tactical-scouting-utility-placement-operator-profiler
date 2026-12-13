@@ -13,7 +13,11 @@ export function ThemeToggle() {
       className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
       onClick={() => {
         document.documentElement.dataset.theme = next
-        localStorage.setItem('theme', next)
+        try {
+          localStorage.setItem('theme', next)
+        } catch {
+          // storage blocked: the theme holds for this visit
+        }
         setTheme(next)
       }}
     >

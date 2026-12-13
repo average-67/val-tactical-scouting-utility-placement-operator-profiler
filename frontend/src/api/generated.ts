@@ -62,6 +62,7 @@ export const Unit = {
   deaths: 'deaths',
   attackers: 'attackers',
   duels: 'duels',
+  steps: 'steps',
 } as const;
 
 /**
@@ -277,6 +278,39 @@ export interface ErrorOut {
   params: ErrorOutParams;
 }
 
+export type EvalKind = typeof EvalKind[keyof typeof EvalKind];
+
+
+export const EvalKind = {
+  veto_first_ban: 'veto_first_ban',
+  veto_pick: 'veto_pick',
+  veto_decider: 'veto_decider',
+  first_ban_in_event: 'first_ban_in_event',
+  comp: 'comp',
+  spots_own: 'spots_own',
+  spots_standard: 'spots_standard',
+} as const;
+
+/**
+ * One held-out test with counts: how often the team's earlier habit named what came next.
+ */
+export interface EvalRow {
+  /** True when the gain's 95% interval is above 0: only then the habit beat the league; false when the interval touches 0 or there is none. */
+  beats_league: boolean;
+  /** hit x/n minus league x/n; null: nothing to test. */
+  gain: number | null;
+  /** 95% interval of the gain, high end. */
+  gain_high: number | null;
+  /** 95% interval of the gain, low end (bootstrap). */
+  gain_low: number | null;
+  /** x = later units the team's earlier habit named right; n = units. */
+  hit: Rate;
+  /** veto_first_ban, veto_pick, veto_decider: the veto plan's step from the meta window, on the later series (unit steps); first_ban_in_event: the team's earlier first ban within one event (unit series); comp: the earlier top comp on the map (unit maps); spots_own: utility spots in 4+ maps and 80%+ of them; spots_standard: spots in under 40% of maps (unit maps, with the agent on the map and side). */
+  kind: EvalKind;
+  /** x = units the league's plain pick named right (the most common map, comp or first ban, on the team's own later units, so n equals hit's n; spots: other teams' maps with the agent on the map and side, so n differs); n = those units. */
+  league: Rate;
+}
+
 /**
  * One value a filter can take, with the games behind it.
  */
@@ -355,6 +389,16 @@ export interface PatchEntry {
 }
 
 /**
+ * Another team with maps in the window: one the head to head accepts as `opponent`.
+ */
+export interface TeamMapsEntry {
+  /** Its maps in the window (2 or more, as its own /filters lists them); null when hidden. */
+  maps: number | null;
+  /** The team's slug: send it back as `opponent`. */
+  team: string;
+}
+
+/**
  * The values the team's filters can take, with the games behind each.
  */
 export interface Filters {
@@ -370,6 +414,8 @@ export interface Filters {
   patches?: PatchEntry[];
   /** the season windows with their maps */
   seasons?: WindowEntry[];
+  /** Head to head: every other team with maps in the window asked (else the default one), most maps first; /matchup, /sheet and /veto/plan accept these as `opponent` there and refuse the others (422). Grey out a team not listed. Empty in a Last N window. */
+  teams_with_maps?: TeamMapsEntry[];
   /** patch ranges between two patches the team played that have 2+ maps but are not served (their ends would let two answers differ by one map), and last-N windows (`kind` last, `games` is N) the floor drops; a request for one is a 404 `window_not_found`. Empty on a map. */
   unavailable?: WindowEntry[];
   /** patch, comp, agent and player values, by kind then most maps */
@@ -451,8 +497,12 @@ export interface HabitNote {
   baseline: number | null;
   /** 95% interval of the value, high end. */
   high: number | null;
+  /** share_gain only: x = later units where the team's earlier favourite returned; n = later units, every team in the test; null for the other tests. */
+  hit?: Rate | null;
   /** The habit, as in /habits. */
   key: HabitKey;
+  /** share_gain only: x = baseline units where the baseline's favourite returned; n = baseline units (the team's later units, except spots: other teams' maps with the agent on the map and side); null for the other tests. */
+  league?: Rate | null;
   /** 95% interval of the value, low end, from a bootstrap over teams. */
   low: number | null;
   /** Maps of the teams in the test, the whole kept data. */
@@ -819,6 +869,8 @@ export interface WeaponLeague {
 export interface ReferenceOut {
   /** The league figure behind the Operator answers. */
   buy_league: BuyLeague;
+  /** The held-out tests with counts (docs/evaluation.md), team x/n beside the league's (on the same units except the spot tests); a kind without counts is left out. */
+  evaluation?: EvalRow[];
   /** One per habit key and tested side, computed by `val-scout evaluate`. */
   habit_notes: HabitNote[];
   /** The label codes of /api/maps/{map_name}/outline; the client words them. */
@@ -890,7 +942,7 @@ export interface SheetMap {
   chips: Chip[];
   /** The five agents of the team's top comp; empty if none. */
   comp: string[];
-  /** Up to 3 defense spots with our casts near them. */
+  /** Up to 3 defense spots with the opponent's casts near them; empty without `opponent`. */
   counters: Counter[];
   /** Up to 3 setups: spots with most casts before 20 s, most rounds first. */
   defaults: Spot[];
@@ -907,7 +959,7 @@ export interface SheetMap {
 }
 
 /**
- * The one-page sheet on a team against one opponent, put together from stored answers.
+ * The one-page sheet on a team, against one opponent when given, from stored answers.
  */
 export interface SheetOut {
   /** The predicted pool: the team's maps in the window, most played first, without a map it bans in most of its vetoed series. */
@@ -1186,13 +1238,10 @@ export type PlayersParams = {
 };
 
 export type SheetParams = {
-  /**
-   * The other team's slug from /api/teams, usually our own team: required. Unknown: 404; the team itself or a team without the window: 422.
-   * @maxLength 40
-   */
-  opponent: string;
   /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
+  /** The other team's slug from /api/teams: adds the counters aimed at it. Unset: the sheet without them. Unknown: 404; the team itself, a team without the window or a Last N window: 422. */
+  opponent?: string | null;
 };
 
 export type SpotsParams = {
@@ -3704,7 +3753,7 @@ export type sheetResponseError = (sheetResponse401 | sheetResponse404 | sheetRes
 export type sheetResponse = (sheetResponseSuccess | sheetResponseError)
 
 export const getSheetUrl = (team: string,
-    params: SheetParams,) => {
+    params?: SheetParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -3722,11 +3771,11 @@ export const getSheetUrl = (team: string,
 /**
  * Decision: what to keep on the desk for each map of the series.
  *
- * Per map of the predicted pool (the team's maps in the window, most played first, without one it bans in most vetoed series): its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew.
- * @summary Print the one-page sheet on a team against one opponent
+ * Per map of the predicted pool (the team's maps in the window, most played first, without one it bans in most vetoed series): its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew. Without `opponent` the counters are left out (empty lists), the rest is the same.
+ * @summary Print the one-page sheet on a team
  */
 export const sheet = async (team: string,
-    params: SheetParams, options?: RequestInit): Promise<sheetResponse> => {
+    params?: SheetParams, options?: RequestInit): Promise<sheetResponse> => {
 
   const res = await fetch(getSheetUrl(team,params),
   {
@@ -3757,7 +3806,7 @@ export const getSheetQueryKey = (team: string,
 
 
 export const getSheetQueryOptions = <TData = Awaited<ReturnType<typeof sheet>>, TError = ErrorOut>(team: string,
-    params: SheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData>>, fetch?: RequestInit}
+    params?: SheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
@@ -3782,12 +3831,12 @@ export type SheetQueryError = ErrorOut
 /**
  * Decision: what to keep on the desk for each map of the series.
  *
- * Per map of the predicted pool (the team's maps in the window, most played first, without one it bans in most vetoed series): its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew.
- * @summary Print the one-page sheet on a team against one opponent
+ * Per map of the predicted pool (the team's maps in the window, most played first, without one it bans in most vetoed series): its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew. Without `opponent` the counters are left out (empty lists), the rest is the same.
+ * @summary Print the one-page sheet on a team
  */
 export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = ErrorOut>(
  team: string,
-    params: SheetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData>> & Pick<
+    params: undefined |  SheetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof sheet>>,
           TError,
@@ -3799,12 +3848,12 @@ export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = Err
 /**
  * Decision: what to keep on the desk for each map of the series.
  *
- * Per map of the predicted pool (the team's maps in the window, most played first, without one it bans in most vetoed series): its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew.
- * @summary Print the one-page sheet on a team against one opponent
+ * Per map of the predicted pool (the team's maps in the window, most played first, without one it bans in most vetoed series): its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew. Without `opponent` the counters are left out (empty lists), the rest is the same.
+ * @summary Print the one-page sheet on a team
  */
 export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = ErrorOut>(
  team: string,
-    params: SheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData>> & Pick<
+    params?: SheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof sheet>>,
           TError,
@@ -3816,23 +3865,23 @@ export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = Err
 /**
  * Decision: what to keep on the desk for each map of the series.
  *
- * Per map of the predicted pool (the team's maps in the window, most played first, without one it bans in most vetoed series): its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew.
- * @summary Print the one-page sheet on a team against one opponent
+ * Per map of the predicted pool (the team's maps in the window, most played first, without one it bans in most vetoed series): its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew. Without `opponent` the counters are left out (empty lists), the rest is the same.
+ * @summary Print the one-page sheet on a team
  */
 export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = ErrorOut>(
  team: string,
-    params: SheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData>>, fetch?: RequestInit}
+    params?: SheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: what to keep on the desk for each map of the series.
  *
- * Per map of the predicted pool (the team's maps in the window, most played first, without one it bans in most vetoed series): its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew.
- * @summary Print the one-page sheet on a team against one opponent
+ * Per map of the predicted pool (the team's maps in the window, most played first, without one it bans in most vetoed series): its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew. Without `opponent` the counters are left out (empty lists), the rest is the same.
+ * @summary Print the one-page sheet on a team
  */
 export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = ErrorOut>(
  team: string,
-    params: SheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData>>, fetch?: RequestInit}
+    params?: SheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

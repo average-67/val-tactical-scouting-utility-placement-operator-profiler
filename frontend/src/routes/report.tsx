@@ -4,13 +4,14 @@ import { useFilterValues, useOperatorTiming, useSheet } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { AbilityIcon, SideDot, sumRate } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
-import { OpponentSelect } from '@/components/scout/pickers'
+import { MIN_HELD } from '@/components/scout/pickers'
+import { useYourTeamOff } from '@/components/scout/page-filters'
 import { RateText } from '@/components/scout/rate'
 import { type Meta, Cover, Paper, ReportActions, Tendencies, type Tendency, Tile, Tiles, Topic, useReportMeta } from '@/components/scout/report'
-import { NeedOpponent } from '@/components/scout/team-picker'
+import { NeedOpponent, NOT_IN_DATA, NotInData, OpponentField, useVersus } from '@/components/scout/team-picker'
 import { type BoardDef, DragChip, Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
-import { useTeamOption } from '@/components/scout/use-teams'
+import { useChooseTeam, useTeamOption } from '@/components/scout/use-teams'
 import { mapTitle, title } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
@@ -23,21 +24,31 @@ const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot 
 const GRID = 20 // cells per side of the spot layer, the same frame the other map pages read
 
 function Brief() {
-  const { team, window, opponent } = Route.useSearch()
-  const q = useSheet(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } as never })
-  const s = ok(q.data)
+  const { team, opponent } = Route.useSearch()
+  const { missing, title: head } = useVersus()
+  const choose = useChooseTeam()
+  const { off, ready, window } = useYourTeamOff()
   const filters = useFilterValues(team)
-  const meta = useReportMeta(team, opponent, window, ok(filters.data))
+  const fd = ok(filters.data)
+  // without your team the sheet is read for the scouted team alone (no opponent: no counters)
+  const asked = !!opponent || missing
+  const q = useSheet(team, { opponent, window }, { query: { enabled: asked && !!window } as never })
+  const s = ok(q.data)
+  const meta = useReportMeta(team, opponent, window, fd)
   return (
     <>
-      <PageHead scope={scopeOf(q.data)}>
-        <OpponentSelect label="Our team" />
-        {opponent && <ReportActions ready={!!s} />}
+      <PageHead title={head} scope={scopeOf(q.data)}>
+        <button type="button" onClick={choose} className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+          Change their team
+        </button>
+        <OpponentField off={off} />
+        {asked && <ReportActions ready={!!s} />}
       </PageHead>
-      {!opponent && <NeedOpponent off={window?.startsWith('last-') ? () => 'Not with Last N maps: pick a season, event or patch range first' : undefined} title="Which team is yours?" what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print." />}
-      {opponent && <Status pending={q.isPending} res={q.data} />}
+      {missing && <NotInData what="this report leaves out where your casts meet theirs." />}
+      {!asked && ready && <NeedOpponent off={off} missing="If your team is not in the list, the report still works and leaves out where your casts meet theirs." what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print." />}
+      {asked && <Status pending={q.isPending} res={q.data} />}
       {s && s.maps.length === 0 && <p className="mt-10 text-muted-foreground">No map in the predicted pool.</p>}
-      {s && s.maps.length > 0 && opponent && <Sheet maps={s.maps} meta={meta} team={team} opponent={opponent} window={window} />}
+      {s && s.maps.length > 0 && <Sheet maps={s.maps} meta={opponent ? meta : { ...meta, opponent: 'your team' }} team={team} opponent={opponent ?? NOT_IN_DATA} window={window} />}
     </>
   )
 }
@@ -58,7 +69,8 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
     .sort((a, b) => Number(b.habit === 'theirs') - Number(a.habit === 'theirs') || b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
   const top = setups[0]
   const operators = maps
-    .filter((m) => m.operator.hold && solid(m.operator.hold) && m.operator.hold.x > 0)
+    // the main call names a holder only where they held it in 8+ rounds
+    .filter((m) => m.operator.hold && solid(m.operator.hold) && m.operator.hold.x >= MIN_HELD)
     .sort((a, b) => b.operator.hold!.x / b.operator.hold!.n - a.operator.hold!.x / a.operator.hold!.n)
   const hit = maps.flatMap((m) => m.counters.map((c) => ({ ...c, map: m.map }))).filter((c) => c.near.length > 0 && solid(c.hit))[0]
 
@@ -146,7 +158,6 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
     >
       <Paper meta={meta} credit={CREDIT} app="Roundbook">
         <Cover
-          kicker="Match report · VALORANT"
           team={meta.team}
           forTeam={meta.opponent}
           tag={tag}

@@ -1,6 +1,54 @@
 import { rangeKey, splitWindow } from '@/lib/window'
 import { type Choice, Control, type Field, type PanelProps, Pick, Reasons } from './filter-panel'
 
+const lastN = (v: string) => Number(v.slice(5))
+
+/**
+ * The Recent chips: Last N with the games it keeps. A window that would differ from another by a single game is greyed (privacy floor);
+ * "Last 10, 8 kept" when games alone in their event were dropped.
+ */
+function lastChoices(p: PanelProps): Choice[] {
+  const one = p.unit.replace(/s$/, '')
+  return [
+    ...p.windows
+      .filter((w) => w.kind === 'last')
+      .map((w) => {
+        const dropped = lastN(w.value) - (w.count ?? lastN(w.value))
+        return {
+          ...w,
+          count: dropped > 0 ? undefined : w.count,
+          label: dropped > 0 ? `Last ${lastN(w.value)}, ${w.count} kept` : `Last ${lastN(w.value)}`,
+          note: dropped > 0 ? undefined : `${w.count} ${p.unit}`,
+          hint: dropped > 0 ? `${dropped} ${dropped === 1 ? `${one} was the only one` : `${p.unit} were the only ones`} of their event and ${dropped === 1 ? 'is' : 'are'} never shown alone` : undefined,
+          off: p.lastOff,
+        }
+      }),
+    ...Object.keys(p.hidden ?? {})
+      .filter((v) => v.startsWith('last-'))
+      .map((v) => ({ value: v, label: `Last ${lastN(v)}`, off: p.lastOff ?? `Not offered: it differs from a longer window by one ${one}, which would reveal that ${one}'s numbers` })),
+  ].sort((a, b) => lastN(a.value) - lastN(b.value))
+}
+
+/** All games and the Recent chips, in the bar: the simple choices a coach makes first. */
+export function QuickWindows({ p }: { p: PanelProps }) {
+  const all = p.windows.find((w) => w.kind === 'all')
+  const last = lastChoices(p).filter((c) => lastN(c.value) >= 10 || c.off)
+  if (!all && last.length === 0) return null
+  return (
+    <li className="shrink-0">
+      <div role="group" aria-label="Recent games" className="relative flex items-center gap-1">
+        {all && <Pick c={{ value: all.value, label: 'All games' }} on={p.window === all.value || !!all.also?.includes(p.window)} onPick={() => p.onWindow(all.value)} />}
+        {last.map((w) => (
+          <Pick key={w.value} c={w} on={p.window === w.value} describedBy="flt-quick-why" onPick={() => p.onWindow(w.value)} />
+        ))}
+        <span id="flt-quick-why" className="sr-only">
+          {[...new Set(last.flatMap((c) => c.off ?? []))].join('. ')}
+        </span>
+      </div>
+    </li>
+  )
+}
+
 /**
  * The window as exact fields: Season or Event (the scope), then a patch range From and To inside it. Each field can be combined with the others;
  * a range that is not served (too few games, or one game away from another published count) is greyed with its reason, never hidden.
@@ -55,13 +103,7 @@ export function WindowFields({ p }: { p: PanelProps }) {
     values: cur.to ? [cur.to] : [],
     onChange: (v) => (v[0] ? go(cur.scope, cur.from, v[0]) : go(cur.scope)),
   }
-  const n = (v: string) => Number(v.slice(5))
-  const last: Choice[] = [
-    ...p.windows.filter((w) => w.kind === 'last').map((w) => ({ ...w, label: `Last ${n(w.value)}`, note: `${w.count} ${p.unit}`, off: p.lastOff })),
-    ...Object.entries(p.hidden ?? {})
-      .filter(([v]) => v.startsWith('last-'))
-      .map(([v, c]) => ({ value: v, label: `Last ${n(v)}`, note: `${c} ${p.unit}`, off: p.lastOff ?? why(v) })),
-  ].sort((a, b) => n(a.value) - n(b.value))
+  const last = lastChoices(p)
   const fields = [scopeField('season', 'Season'), scopeField('event', 'Event')].filter((f) => f.choices.length > 0)
   const isDefault = p.window === p.defaultWindow
   return (

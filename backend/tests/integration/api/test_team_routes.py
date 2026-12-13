@@ -177,7 +177,7 @@ def test_sheet_uses_only_answers(local: TestClient) -> None:
     composed = sheet_service.from_answers(
         read,
         OverviewOut.model_validate(local.get(f"{T}/overview", params={"window": "cup"}).json()),
-        MatchupOut.model_validate(local.get(f"{T}/matchup", params=params).json()),
+        MatchupOut.model_validate(local.get(f"{T}/matchup", params=params).json()).counters,
     )
     scope = local.get(f"{T}/overview", params={"window": "cup"}).json()["scope"]
     assert sheet == composed.model_dump(mode="json") | {"scope": scope}
@@ -188,7 +188,8 @@ def test_sheet_uses_only_answers(local: TestClient) -> None:
     ("params", "code"), [({}, "invalid_request"), ({"opponent": "alpha"}, "invalid_opponent")]
 )
 def test_matchup_needs_another_team(local: TestClient, params: dict, code: str) -> None:
-    for path in ("matchup", "sheet"):
+    # the sheet answers without an opponent, so only a wrong one is refused there
+    for path in ("matchup", "sheet") if params else ("matchup",):
         r = local.get(f"{T}/{path}", params=params)
         assert (r.status_code, r.json()["code"]) == (422, code)
 
@@ -204,6 +205,16 @@ def test_reference_has_habit_codes(local: TestClient) -> None:
     assert out["outline_labels"] == ["attacker_spawn", "defender_spawn", "plant_site"]
     held = out["buy_league"]["held"]
     assert (held["x"], held["n"]) == (out["buy_league"]["won_with"]["n"], 4)
+    # each held-out test: team and league x/n (same units but for the spots), the verdict
+    rows = {r["kind"]: r for r in out["evaluation"]}
+    assert "comp" in rows
+    for r in rows.values():
+        assert r["hit"]["unit"] == r["league"]["unit"]
+        if not r["kind"].startswith("spots_"):
+            assert r["hit"]["n"] == r["league"]["n"]
+        assert r["beats_league"] == (r["gain_low"] is not None and r["gain_low"] > 0)
+    comp = next(n for n in out["habit_notes"] if n["key"] == "comp")
+    assert (comp["hit"], comp["league"]) == (rows["comp"]["hit"], rows["comp"]["league"])
 
 
 def test_outline_names_its_places(local: TestClient) -> None:

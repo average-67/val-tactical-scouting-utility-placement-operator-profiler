@@ -8,7 +8,7 @@ import { AbilityIcon, Block, KpiStrip, Note, Seg, Verdict } from '@/components/s
 import type { Line } from '@/components/scout/dash'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
-import { useMapOrDefault } from '@/components/scout/pickers'
+import { usePageMap } from '@/components/scout/page-filters'
 import { RateText } from '@/components/scout/rate'
 import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
@@ -41,18 +41,23 @@ const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
 const casts = (x: number, n: number) => rate(x, n, 'casts')
 
 function Utility() {
-  const { team, window, map: mapParam, side, against: opponent, agent: agentParam, player: playerParam, ability } = Route.useSearch()
+  const { team, side, against: opponent, agent: agentParam, player: playerParam, ability } = Route.useSearch()
   const [agent, player] = [csv(agentParam), csv(playerParam)]
   const navigate = useNavigate()
-  const map = useMapOrDefault(team, window, mapParam)
-  const enabled = { query: { enabled: !!map } as never }
+  const { window, map } = usePageMap(opponent)
+  const enabled = { query: { enabled: !!map && !!window } as never }
   const q = useMapsUtility(team, { map: map ?? '', window, opponent }, enabled)
   const sp = useSpots(team, { map: map ?? '', window, opponent }, enabled)
   const layer = ok(q.data)
   const rowsAll = ok(sp.data)?.abilities ?? []
   const [cls, setCls] = useState<string>('all')
   const [hover, setHover] = useState<string>()
-  const [pin, setPin] = useState<string>()
+  // a pinned cell belongs to the filters it was made under; a filter change drops it
+  const [pinState, setPinState] = useState<{ at: string; id: string }>()
+  const at = [team, window, map, opponent, side, agentParam, playerParam, ability, cls].join('|')
+  const pin = pinState?.at === at ? pinState.id : undefined
+  if (pinState && pinState.at !== at) setPinState(undefined)
+  const setPin = (v?: string) => setPinState(v ? { at, id: v } : undefined)
   const [dot, setDot] = useState<string>()
   const all = layer ? cells(layer) : []
   // Row filters: the API has none of these, so they narrow the rows the page already has.

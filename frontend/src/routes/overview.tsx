@@ -24,7 +24,7 @@ function Overview() {
   const o = ok(q.data)
   return (
     <>
-      <PageHead art={false} scope={scopeOf(q.data)} />
+      <PageHead art={false} scope={scopeOf(q.data)} filters={[]} />
       <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} />}
     </>
@@ -47,6 +47,10 @@ function Body({ o }: { o: OverviewOut }) {
   const shown = useTop(maps, 10)
   const mapsWon = sumRate(maps.map((m) => m.maps), 'maps')
   const roundsWon = sumRate(maps.map((m) => m.rounds), 'rounds')
+  // the floor hides some maps' counts; the totals cover the rest and say which maps they leave out, and how many maps that is
+  const hidden = maps.filter((m) => m.maps.hidden)
+  const left = o.scope.maps - mapsWon.n
+  const leftOut = hidden.length > 0 ? `Leaves out ${hidden.map((m) => mapTitle(m.map)).join(' and ')}${left > 0 ? ` (${left} of ${o.scope.maps} maps)` : ''}: the privacy floor hides their counts` : undefined
   const focus = best ?? maps[0]
   return (
     <>
@@ -57,8 +61,8 @@ function Body({ o }: { o: OverviewOut }) {
       />
       <KpiStrip>
         {o.record && <Kpi label="Series won" rate={o.record} />}
-        <Kpi label="Maps won" rate={mapsWon} />
-        <Kpi label="Rounds won" rate={roundsWon} />
+        <Kpi label={hidden.length ? 'Maps won, published maps' : 'Maps won'} rate={mapsWon} note={leftOut} />
+        <Kpi label={hidden.length ? 'Rounds won, published maps' : 'Rounds won'} rate={roundsWon} note={leftOut} />
         {pistol && <Kpi label="Pistol rounds won" rate={pistol.won} />}
       </KpiStrip>
       <Grid2>

@@ -1,4 +1,4 @@
-import { MutationCache, QueryCache, QueryClient, keepPreviousData, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClientProvider } from '@tanstack/react-query'
 import { createRouter, parseSearchWith, RouterProvider, stringifySearchWith } from '@tanstack/react-router'
 import { MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
@@ -9,13 +9,16 @@ import './motion.css'
 import { NotFound, RouteError, setApiDown } from './components/scout/error-screens'
 import { Backdrop } from './components/scout/backdrop/backdrop'
 import { KeyCast } from './components/scout/key-cast'
+import { isApi, ScoutClient } from './lib/query'
 import { routeTree } from './routeTree.gen'
 import { FEATURED } from './lib/nav'
 
-const queryClient = new QueryClient({
-  queryCache: new QueryCache({ onError: () => setApiDown(true), onSuccess: () => setApiDown(false) }),
+// Keep the last answer on screen while a new filter loads (ScoutClient: not across teams), and don't refetch what was just read.
+// A thrown fetch to this app's API means the data server did not answer; the banner in the shell shows it until an answer arrives.
+const queryClient = new ScoutClient({
+  queryCache: new QueryCache({ onError: (_, q) => isApi(q.queryKey) && setApiDown(true), onSuccess: (_, q) => isApi(q.queryKey) && setApiDown(false) }),
   mutationCache: new MutationCache({ onError: () => setApiDown(true), onSuccess: () => setApiDown(false) }),
-  defaultOptions: { queries: { placeholderData: keepPreviousData, staleTime: 5 * 60_000, refetchOnWindowFocus: false, retry: 1, retryDelay: 400 } },
+  defaultOptions: { queries: { staleTime: 5 * 60_000, refetchOnWindowFocus: false, retry: 1, retryDelay: 400 } },
 })
 
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches && 'IntersectionObserver' in window) {

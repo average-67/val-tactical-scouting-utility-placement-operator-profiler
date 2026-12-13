@@ -1,4 +1,4 @@
-import { useSearch } from '@tanstack/react-router'
+import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { useFilterValues, useTeams } from '@/api/generated'
 import { ok } from '@/lib/api'
 import { teamTag } from '@/lib/team-tag'
@@ -16,11 +16,18 @@ export function useScouting() {
   const filters = useFilterValues(search.team, undefined, { query: { enabled: !!search.team } })
   const f = ok(filters.data)
   const team = list.find((t) => t.slug === search.team)
-  const window = search.window ?? f?.meta?.value ?? 'all'
+  const start = useLocation({ select: (l) => l.pathname === '/' })
+  const window = search.window ?? (start ? 'all' : (f?.meta?.value ?? 'all'))
   return { search, list, f, team, window }
 }
 
 /** One team's chooser option (tag, name, sample) by slug. */
 export function useTeamOption(slug?: string): TeamOption | undefined {
   return useTeamList().options.find((t) => t.slug === slug)
+}
+
+export function useChooseTeam() {
+  const search = useSearch({ from: '__root__' })
+  const navigate = useNavigate()
+  return () => navigate({ to: '/teams', search })
 }

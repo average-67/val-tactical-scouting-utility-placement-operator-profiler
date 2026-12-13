@@ -10,20 +10,21 @@ import { TeamTag } from './team-tag'
 
 /** Same file in both apps: the match report's paper, cover, plan and topic pieces. Game parts live in the route. */
 
-const TODAY = new Date().toISOString().slice(0, 10)
-
-/** Names for the cover and the running header; falls back to the slugs while the lists load. */
-/** `games`: the sample the answer used; without a `window` the API may have fallen back to a season, so the label follows the window that holds that many games. */
 /** `f`: the window list of the scouted team (/filters in LoL, filter values in VALORANT). */
-export type WindowList = { meta?: { value: string; games: number } | null; windows?: { value: string; games: number }[] }
+export type WindowList = { meta?: { value: string } | null }
 
-export function useReportMeta(team: string, opponent: string | undefined, window: string | undefined, f: WindowList | undefined, games?: number) {
+/**
+ * Names for the cover and the running header; falls back to the slugs while the lists load. `used`: the window the answer counted (its echo), so the
+ * sheet names the same window as the page head; without it the asked window, else the team's default. No opponent: "your team".
+ */
+export function useReportMeta(team: string, opponent: string | undefined, window: string | undefined, f: WindowList | undefined, used?: string) {
   const teams = useTeams()
   const list = teams.data?.status === 200 ? teams.data.data : []
   const name = (slug?: string) => list.find((t) => t.slug === slug)?.name ?? slug ?? ''
-  const used = !window && games !== undefined && f?.meta?.games !== games ? f?.windows?.find((w) => w.games === games)?.value : undefined
-  const win = window ?? used ?? f?.meta?.value ?? 'all'
-  return { team: name(team), opponent: name(opponent), window: windowLabel(win), date: TODAY, fellBack: !!used }
+  const win = used ?? window ?? f?.meta?.value ?? 'all'
+  // the local date, read when the sheet renders: a tab left open overnight prints today
+  const date = new Date().toLocaleDateString('en-CA')
+  return { team: name(team), opponent: opponent ? name(opponent) : 'your team', window: windowLabel(win, f as Parameters<typeof windowLabel>[1]), date }
 }
 
 export type Meta = ReturnType<typeof useReportMeta>
@@ -59,7 +60,7 @@ function SheetThemePicker() {
 /** Riot's required notice, word for word, with the app's name; and the data licence sentence, on screen and on paper. */
 export const riotNotice = (app: string) =>
   `${app} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`
-export const LICENCE = 'Match data by GRID (© GRID eSports GmbH, Riot Games; © 2026 Cloud9 Esports), licensed for this hackathon only; aggregated results only.'
+export const LICENCE = 'Match data by GRID (© GRID eSports GmbH, Riot Games; © 2026 Cloud9 Esports), for this hackathon only, aggregates only.'
 
 /** Running header and footer of every printed page as @page margin boxes: the only place a repeating, dynamic text fits on paper. */
 /** The page colour of a dark sheet: each game's ink, the same as .paper[data-sheet="dark"] in report-editor.css. */
@@ -88,7 +89,7 @@ export function Paper({ meta, credit, app, children }: { meta: Meta; credit: str
       {children}
       <div className="rp-foot">
         <p>{riotNotice(app)}</p>
-        <p>{credit} {LICENCE} Every figure is a share with x/n, the games or rounds behind it.</p>
+        <p>{credit} {LICENCE} Every figure is a share with x/n: the count and the sample behind it.</p>
       </div>
     </article>
   )
@@ -96,8 +97,8 @@ export function Paper({ meta, credit, app, children }: { meta: Meta; credit: str
 
 export type Fact = { label: string; value: ReactNode }
 
-/** Page 1: who against whom, over what window; the hero sits at the right, dimmed. */
-export function Cover({ kicker, team, forTeam, tag, forTag, facts, hero, children }: { kicker: string; team: string; forTeam: string; tag?: string; forTag?: string; facts: Fact[]; hero?: ReactNode; children: ReactNode }) {
+/** Page 1: who against whom, over what window; the hero sits at the right, dimmed. No kicker above the title: `kicker` is accepted and not shown. */
+export function Cover({ team, forTeam, tag, forTag, facts, hero, children }: { kicker?: string; team: string; forTeam: string; tag?: string; forTag?: string; facts: Fact[]; hero?: ReactNode; children: ReactNode }) {
   return (
     <section className="rp-cover">
       <header className="rp-head">
@@ -106,7 +107,6 @@ export function Cover({ kicker, team, forTeam, tag, forTag, facts, hero, childre
             {hero}
           </div>
         )}
-        <Ed k="kicker" text={kicker} as="p" className="rp-kicker" />
         <div className="rp-who">
           <div>
             {tag && <TeamTag tag={tag} current />}

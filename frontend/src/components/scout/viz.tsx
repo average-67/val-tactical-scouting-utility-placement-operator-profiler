@@ -34,9 +34,8 @@ export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }
       <div className="mt-2 text-label text-faint">
         {delta !== undefined ? (
           <>
-            <span className={delta >= 0 ? 'text-brand-2' : 'text-side-2'}>
-              {delta >= 0 ? '▲' : '▼'} {Math.abs(delta)} pts
-            </span>{' '}
+            {/* sign and arrow carry the direction in one ink in both apps; zero has no arrow */}
+            <span className="font-medium text-foreground">{delta === 0 ? 'Even' : `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)} pts`}</span>{' '}
             vs {against} {Math.round(lg!)}%
           </>
         ) : rate.thin && !empty ? (
@@ -54,7 +53,7 @@ export function HeatCell({ rate }: { rate: Rate }) {
   if (rate.hidden || rate.n === 0)
     return (
       <td className="p-0.5">
-        <div className="grid h-10 place-items-center rounded-sm text-label text-faint" title={rate.hidden ? 'hidden: too few games to publish' : 'none in this window'}>
+        <div className="grid h-10 place-items-center rounded-sm text-label text-faint" title={rate.hidden ? `too few ${rate.unit} to show` : 'none in this window'}>
           —
         </div>
       </td>

@@ -1,0 +1,180 @@
+import { expect, test } from './fixtures'
+import { APP } from './app'
+import { VIEWPORTS, open, watch } from './helpers'
+
+/** Fixes from the 2026-12-12 review: one test per bug. */
+const main = (p: import('@playwright/test').Page) => p.locator('main')
+
+for (const [path, api] of [['/maps/utility', /\/maps\/utility\?/], ['/spots', /\/spots\?/]] as const) {
+  test(`B1 ${path}: the request sends the window and the map the chip names`, async ({ page }) => {
+    const urls: string[] = []
+    page.on('request', (r) => api.test(r.url()) && urls.push(r.url()))
+    await page.setViewportSize(VIEWPORTS[0])
+    await open(page, `${path}?team=${APP.team}`)
+    const sent = new URL(urls.at(-1)!)
+    expect(sent.searchParams.get('window'), 'window sent').toBeTruthy()
+    const map = sent.searchParams.get('map')!
+    const title = map.replace(/^./, (c) => c.toUpperCase())
+    await expect(page.getByRole('button', { name: new RegExp(`^Map: ${title}`) })).toBeVisible()
+    await expect(page.locator('h1 + p')).toContainText(title)
+  })
+}
+
+test('B1 map picker: a map whose count the floor hides is not greyed as never played', async ({ page }) => {
+  await open(page, `/maps/utility?team=${APP.team}&map=lotus`)
+  await page.getByRole('button', { name: /^Map:/ }).click()
+  await expect(page.getByRole('listbox', { name: 'Map' }).getByText(/No maps on Lotus/)).toHaveCount(0)
+})
+
+test('switching team drops player, agent, ability and against', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `/spots?team=${APP.team}&window=all&player=OXY&agent=jett&ability=x&against=${APP.opponent}`)
+  await page.locator('aside').getByRole('button', { name: /Cloud9/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /Sentinels/ }).first().click()
+  await expect(page).toHaveURL(/team=sentinels/)
+  for (const p of ['player', 'agent', 'ability', 'against']) await expect(page).not.toHaveURL(new RegExp(`[?&]${p}=`))
+})
+
+test('spots: a pin is dropped when a filter changes, and the empty list offers Remove pin', async ({ page }) => {
+  await open(page, `/spots?team=${APP.team}&window=all`)
+  const rows = main(page).locator('table tbody tr')
+  const before = await rows.count()
+  await rows.first().click()
+  await expect(rows).toHaveCount(1)
+  await page.getByRole('group', { name: 'Habits' }).getByRole('button', { name: 'Their habits only' }).click()
+  await page.getByRole('group', { name: 'Habits' }).getByRole('button', { name: 'All spots' }).click()
+  await expect(rows).toHaveCount(before)
+})
+
+test('an empty ?window= does not crash a page', async ({ page }) => {
+  const errors = watch(page)
+  await open(page, `/operator?team=${APP.team}&window=`)
+  await expect(page.locator('h1')).toHaveText('Operator')
+  expect(errors).toEqual([])
+})
+
+test('veto: clearing your team leaves no stale order, and the block offers the team picker', async ({ page }) => {
+  await open(page, `/veto?team=${APP.team}&opponent=${APP.opponent}`)
+  await expect(page.getByTestId('veto-windows')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear all' }).click()
+  await expect(page).not.toHaveURL(/opponent=/)
+  await expect(page.getByTestId('veto-windows')).toHaveCount(0)
+  await expect(main(page)).not.toContainText('undefined')
+  await main(page).getByRole('button', { name: 'Pick a team' }).click()
+  await expect(page.getByRole('dialog', { name: 'Which team are you?' })).toBeVisible()
+})
+
+test('head to head: going back to no team renders nothing stale', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('my-team', 'none'))
+  await open(page, `/matchup?team=${APP.team}`)
+  await main(page).getByRole('button', { name: 'Pick your team' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /Sentinels/ }).first().click()
+  await expect(main(page)).toContainText('Operator holders:')
+  // record every text the page shows while it goes back, so a stale frame cannot slip between two checks
+  await page.evaluate(() => {
+    const w = window as unknown as { seen: string[] }
+    w.seen = []
+    new MutationObserver(() => w.seen.push(document.querySelector('main')?.innerText ?? '')).observe(document.body, { subtree: true, childList: true, characterData: true })
+  })
+  await page.goBack()
+  await page.waitForTimeout(500)
+  const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen)
+  expect(seen.filter((t) => t.includes('undefined'))).toEqual([])
+})
+
+test('veto: below half a first ban is "most often", never "usually"', async ({ page }) => {
+  await page.route(/\/api\/teams\/[^/]+\/veto\?/, async (r) => {
+    const res = await r.fetch()
+    const body = await res.json()
+    const none = { x: 0, n: 8, unit: 'series', hidden: false, low: 0, high: 0.3, thin: false }
+    const maps = body.maps.map((m: object, i: number) => ({ ...m, first_bans: i === 0 ? { ...none, x: 3, low: 0.1, high: 0.7 } : none, picks: none }))
+    await r.fulfill({ response: res, json: { ...body, maps } })
+  })
+  await open(page, `/veto?team=${APP.team}`)
+  await expect(main(page)).toContainText(/Most often bans \w+ first\./)
+  await expect(main(page)).not.toContainText('Usually bans')
+})
+
+test('habits: with no map the comp block lists the maps as buttons', async ({ page }) => {
+  await open(page, `/habits?team=${APP.team}`)
+  const group = page.getByRole('group', { name: 'Choose a map' })
+  await group.getByRole('button').first().click()
+  await expect(page).toHaveURL(/map=/)
+  await expect(group).toHaveCount(0)
+})
+
+test('head to head: a team with no maps in the window says so and widens on one click', async ({ page }) => {
+  await open(page, `/matchup?team=made-in-brazil&opponent=${APP.team}`)
+  const card = main(page).getByRole('status').filter({ hasText: /^Cloud9 has no maps in / })
+  await expect(card).toContainText('do not need to have met')
+  await card.getByRole('button', { name: 'Widen to All games' }).click()
+  await expect(page).toHaveURL(/window=all/)
+  await expect(main(page)).toContainText('How do their habits compare?')
+})
+
+test('head to head: teams with no maps in the window are greyed with the reason', async ({ page }) => {
+  await open(page, `/matchup?team=made-in-brazil`)
+  const grid = page.getByRole('region', { name: 'Pick your team' })
+  await expect(grid.locator('button[aria-disabled=true]').first()).toContainText(/No maps in Patches? /)
+})
+
+for (const path of ['/overview', '/counters']) {
+  test(`${path} has the filter bar`, async ({ page }) => {
+    await open(page, `${path}?team=${APP.team}`)
+    await expect(page.getByRole('button', { name: /^Filters \(/ })).toBeVisible()
+  })
+}
+
+test('maps and buys: totals name the maps the floor hides', async ({ page }) => {
+  await open(page, `/overview?team=${APP.team}`)
+  const hidden = await main(page).locator('table tbody tr').filter({ hasText: 'too few maps to publish' }).count()
+  if (hidden > 0) await expect(main(page)).toContainText(/Leaves out .+ \(\d+ of \d+ maps\): the privacy floor hides their counts/)
+  else await expect(main(page)).toContainText('Maps won')
+})
+
+test('operator: who holds it names the agent from the same cut, no dash; labels are whole; hidden tiles fold into one line', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `/operator?team=${APP.team}`)
+  await expect(main(page)).not.toContainText(/most played .+ —/)
+  const label = main(page).getByText('Known pickup spot', { exact: true })
+  expect(await label.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true)
+  await expect(main(page).getByText(/^hidden: too few/)).toHaveCount(0)
+})
+
+test('head to head: the Operator line names both holders in one sentence', async ({ page }) => {
+  await open(page, `/matchup?team=${APP.team}&opponent=${APP.opponent}`)
+  await expect(main(page)).toContainText(/Operator holders: \w+ \(Cloud9\) and \w+ \(Sentinels\)\./)
+  await expect(main(page)).not.toContainText('held in hidden')
+})
+
+test('match report without your team asks /sheet with no opponent', async ({ page }) => {
+  const sheets: string[] = []
+  page.on('request', (r) => /\/sheet(\?|$)/.test(r.url()) && sheets.push(r.url()))
+  await page.addInitScript(() => localStorage.setItem('my-team', 'none'))
+  await open(page, `/report?team=${APP.team}`)
+  await expect(main(page)).toContainText('Your team is not in the data')
+  expect(sheets.length).toBeGreaterThan(0)
+  expect(sheets.every((u) => !new URL(u).searchParams.has('opponent'))).toBe(true)
+})
+
+test('accuracy: each held-out test shows x/n beside the league', async ({ page }) => {
+  await open(page, '/accuracy?team=cloud9')
+  const table = main(page).locator('section').filter({ hasText: 'How often did the earlier habit name what came next?' }).locator('table')
+  await expect(table.locator('tbody tr').first()).toContainText(/\d+% \d+\/\d+ \w+.*\d+% \d+\/\d+ \w+/)
+})
+
+test('start: the window chip keeps the name of the selected window', async ({ page }) => {
+  await open(page, `/?team=${APP.team}`)
+  await expect(page.locator('h1 + p')).toContainText('All games')
+  await expect(main(page)).not.toContainText(/Season 2025, \d+ maps/)
+})
+
+test('spots: the League column fits at 1440', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `/spots?team=${APP.team}&window=all`)
+  const region = page.getByRole('region', { name: 'Spots table' })
+  expect(await region.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true)
+  // the two number columns keep their x/n inside their own cells
+  const spill = await region.locator('tbody td:nth-last-child(-n+2)').evaluateAll((tds) => tds.filter((td) => td.scrollWidth > td.clientWidth + 1).length)
+  expect(spill).toBe(0)
+})

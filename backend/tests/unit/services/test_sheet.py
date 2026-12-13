@@ -3,7 +3,6 @@ from val_scout.core.evidence import Rate
 from val_scout.schemas.enums import HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.schemas.maps import Frame
-from val_scout.schemas.matchup import MatchupOut
 from val_scout.schemas.overview import MapRecord, OverviewOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoMap, VetoOut
@@ -64,8 +63,7 @@ def test_chips_tag_each_printed_figure() -> None:
             habit(HabitKey.pace, repeats=True),  # not printed on the sheet
         ]
     )
-    matchup = MatchupOut.model_construct(counters=[])
-    out = sheet.compose({"bind": (habits, None)}, None, None, matchup)
+    out = sheet.compose({"bind": (habits, None)}, None, None, [])
     assert [(c.field, c.repeats) for c in out.maps[0].chips] == [
         (HabitKey.pistol, False),
         (HabitKey.post_plant, True),

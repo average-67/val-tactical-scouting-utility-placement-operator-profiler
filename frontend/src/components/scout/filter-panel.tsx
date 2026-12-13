@@ -3,10 +3,10 @@ import { Popover } from 'radix-ui'
 import { createContext, type KeyboardEvent, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useMedia } from '@/lib/use-media'
-import { WindowFields } from './window-fields'
+import { QuickWindows, WindowFields } from './window-fields'
 
 /** One option. `off` is the reason it cannot be picked now; it is shown, never hidden. */
-export type Choice = { value: string; label: string; count?: number; /** A sample with its unit, e.g. "8 games": shown instead of a bare count. */ note?: string; icon?: ReactNode; off?: string }
+export type Choice = { value: string; label: string; count?: number; /** A sample with its unit, e.g. "8 games": shown instead of a bare count. */ note?: string; icon?: ReactNode; off?: string; /** A tooltip that explains the label. */ hint?: string }
 export type WindowKind = 'meta' | 'season' | 'event' | 'all' | 'range' | 'season_range' | 'event_range' | 'last'
 /** `also`: other keys that name exactly the same games, so a season or event with this patch range resolves to this window. */
 export type WindowChoice = Choice & { kind: WindowKind; also?: string[] }
@@ -38,6 +38,8 @@ export type PanelProps = {
   labelOf?: (value: string) => string
   /** Why Last N cannot be picked now (another filter rules it out); unset when it can. */
   lastOff?: string
+  /** All games and the Recent chips sit in the bar itself, one click away; the rest stays behind Filters. */
+  quick?: boolean
   fields: Field[]
   /** The window the answer counted, echoed by the API: the window chip's label and count come from it, never from a guess. */
   answer?: { value: string; games: number } | null
@@ -71,7 +73,7 @@ export function Reasons({ id, choices }: { id: string; choices: Choice[] }) {
 
 export function Pick({ c, on, onPick, describedBy }: { c: Choice; on: boolean; onPick: () => void; describedBy?: string }) {
   return (
-    <button type="button" aria-pressed={on} aria-disabled={!!c.off} aria-describedby={c.off ? describedBy : undefined} onClick={() => !c.off && onPick()} className={cn(chip(on, !!c.off), on && 'chip-in')}>
+    <button type="button" aria-pressed={on} aria-disabled={!!c.off} aria-describedby={c.off ? describedBy : undefined} title={c.off ?? c.hint} onClick={() => !c.off && onPick()} className={cn(chip(on, !!c.off), on && 'chip-in')}>
       {c.icon}
       {c.label}
       {count(c)}
@@ -102,7 +104,7 @@ function Options({ f, done }: { f: Field; done: () => void }) {
   }
   return (
     <div onKeyDown={move}>
-      <label className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1">
+      <label className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 focus-within:outline-2 focus-within:outline-ring">
         <Search className="size-3.5 text-faint" />
         <input
           autoFocus
@@ -304,7 +306,7 @@ export function FilterPanel(p: PanelProps) {
         {trigger}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="start" sideOffset={6} collisionPadding={12} aria-label="All filters" className="z-50 max-h-[75svh] w-[min(46rem,94vw)] overflow-y-auto rounded-lg border border-border bg-popover p-4 text-foreground shadow-3">
+        <Popover.Content align="end" sideOffset={6} collisionPadding={12} aria-label="All filters" className="z-50 max-h-[75svh] w-[min(46rem,94vw)] overflow-y-auto rounded-lg border border-border bg-popover p-4 text-foreground shadow-3">
           {body}
         </Popover.Content>
       </Popover.Portal>
@@ -318,7 +320,7 @@ export function FilterPanel(p: PanelProps) {
         {winText}, {n} {n === 1 ? 'filter' : 'filters'}
       </span>
       {narrow && all}
-      <ul ref={list} aria-label="Active filters" className="flex min-w-0 flex-1 items-center gap-2 max-sm:overflow-x-auto max-sm:py-0.5 sm:flex-wrap">
+      <ul ref={list} aria-label="Active filters" className="flex min-w-0 flex-1 items-center gap-2 max-sm:overflow-x-auto max-sm:py-0.5 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap">
         <FilterChip label="window" text={winText} wide remove={onDefault ? undefined : drop(0, () => p.defaultWindow && p.onWindow(p.defaultWindow))}>
           <WindowFields p={p} />
         </FilterChip>
@@ -332,6 +334,7 @@ export function FilterPanel(p: PanelProps) {
             )
           }),
         )}
+        {p.quick && <QuickWindows p={p} />}
         {!narrow && <li className="shrink-0">{all}</li>}
         {!narrow && clear && <li className="shrink-0">{clear}</li>}
       </ul>

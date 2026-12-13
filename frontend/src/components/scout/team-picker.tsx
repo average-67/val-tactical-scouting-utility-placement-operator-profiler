@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTeamAsk } from '@/lib/team-dialog'
 import { cn } from '@/lib/utils'
 import { Select } from './filter-panel'
@@ -29,7 +29,7 @@ export function TeamGrid({ teams, current, onPick, autoFocus }: { teams: TeamOpt
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex min-w-0 flex-1 basis-60 items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5">
+        <label className="flex min-w-0 flex-1 basis-60 items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 focus-within:outline-2 focus-within:outline-ring">
           <Search aria-hidden className="size-4 shrink-0 text-faint" />
           <input autoFocus={autoFocus} value={q} onChange={(e) => (setQ(e.target.value), setPage(0))} placeholder="Search teams" aria-label="Search teams" className="w-full min-w-0 bg-transparent outline-none" />
         </label>
@@ -100,7 +100,11 @@ export function TeamPicker({ open, title, hint, teams, current, onPick, onClose 
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
-    if (open && d && !d.open) d.showModal()
+    if (open && d && !d.open) {
+      d.showModal()
+      // the search box, not Close, takes focus: a coach opens the window to find a team
+      d.querySelector('input')?.focus()
+    }
     if (!open && d?.open) d.close()
     if (!open) return
     // the page behind the window stays put while it is open
@@ -117,7 +121,7 @@ export function TeamPicker({ open, title, hint, teams, current, onPick, onClose 
       aria-label={title}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-auto max-h-[calc(100svh-2rem)] w-[min(960px,94vw)] lg:left-[252px] lg:w-[min(960px,calc(100vw-252px-3rem))] overscroll-contain rounded-xl border border-border bg-popover p-0 text-foreground shadow-3 backdrop:bg-black/50"
+      className="mx-auto mt-[8svh] mb-auto max-h-[calc(92svh-1rem)] w-[min(960px,94vw)] lg:left-[252px] lg:w-[min(960px,calc(100vw-252px-3rem))] overscroll-contain rounded-xl border border-border bg-popover p-0 text-foreground shadow-3 backdrop:bg-black/50"
     >
       <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
         <div className="min-w-0">
@@ -133,13 +137,19 @@ export function TeamPicker({ open, title, hint, teams, current, onPick, onClose 
   )
 }
 
+/** Every team but `scouted`, the scouted team's league first: the likeliest opponents. One order for the dialog and the inline grid. */
+function leagueFirst(teams: TeamOption[], scouted?: string) {
+  const group = teams.find((t) => t.slug === scouted)?.group
+  return teams.filter((t) => t.slug !== scouted).sort((a, b) => Number(b.group === group) - Number(a.group === group))
+}
+
 /** The one team dialog of the app: every place that chooses a team calls `ask` and the same window opens. */
 export const useTeamDialog = () => ({ teams: useTeamList().options, ask: useTeamAsk((s) => s.ask) })
 
 export function TeamDialog() {
   const teams = useTeamList().options
   const { asked, open, close } = useTeamAsk()
-  const shown = asked ? teams.filter((t) => t.slug !== asked.exclude).map((t) => ({ ...t, off: asked.off?.(t.slug) })) : []
+  const shown = asked ? leagueFirst(teams, asked.exclude).map((t) => ({ ...t, off: asked.off?.(t.slug) })) : []
   return (
     <TeamPicker
       open={open}
@@ -174,8 +184,14 @@ export function TeamField({ label, value, onPick, exclude, disabled, reason }: {
         className={cn('flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 text-foreground focus-visible:outline-2 focus-visible:outline-ring', disabled && 'cursor-not-allowed opacity-60')}
       >
         {/* tag and name stay in the accessible name, so it holds the visible text */}
-        <TeamTag tag={now?.tag ?? value} />
-        <span>{now?.name ?? value}</span>
+        {value ? (
+          <>
+            <TeamTag tag={now?.tag ?? value} />
+            <span>{now?.name ?? value}</span>
+          </>
+        ) : (
+          <span className="text-muted-foreground">Pick a team</span>
+        )}
         <ChevronsUpDown aria-hidden className="size-3.5 text-faint" />
       </button>
     </div>
@@ -185,13 +201,79 @@ export function TeamField({ label, value, onPick, exclude, disabled, reason }: {
 /** A reason a team cannot be the opponent now (no games in the window), or undefined: greys it in the dialog and the grid, with the reason shown. */
 export type OffReason = (slug: string) => string | undefined
 
+/** The question both apps ask on Match report and Head to head. */
+export const YOURS = 'Which team are you?'
+/** Stored instead of a slug when the coach's own team is not in the data. */
+export const NOT_IN_DATA = 'none'
+const MINE = 'my-team'
+const listeners = new Set<() => void>()
+const readMine = () => {
+  try {
+    return localStorage.getItem(MINE) || undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Remembers the coach's own team on this device (a slug, or NOT_IN_DATA; '' forgets it); every reader updates at once. */
+export function rememberMyTeam(slug: string) {
+  try {
+    if (slug) localStorage.setItem(MINE, slug)
+    else localStorage.removeItem(MINE)
+  } catch {
+    // storage off: the URL still carries the choice
+  }
+  listeners.forEach((l) => l())
+}
+
+/** The coach's own team as remembered on this device, or undefined. */
+export function useMyTeam() {
+  return useSyncExternalStore((cb) => (listeners.add(cb), () => listeners.delete(cb)), readMine, () => undefined)
+}
+
+/**
+ * The head of Match report and Head to head: "<scouted> vs <yours>". `missing`: the coach said their team is not in the data, so the page shows the
+ * scouted team alone, without the parts aimed at them.
+ */
+export function useVersus() {
+  const search = useSearch({ from: '__root__' })
+  const { teams } = useTeamDialog()
+  const mine = useMyTeam()
+  const name = (slug: string) => teams.find((t) => t.slug === slug)?.name ?? slug
+  const missing = !search.opponent && mine === NOT_IN_DATA
+  return { missing, title: search.opponent ? `${name(search.team)} vs ${name(search.opponent)}` : missing ? `${name(search.team)} vs your team` : undefined }
+}
+
+/** Shown when the coach's team is not in the data: the page works without it, and a team can still be picked. */
+export function NotInData({ what }: { what: string }) {
+  const search = useSearch({ from: '__root__' })
+  const navigate = useNavigate()
+  const { ask } = useTeamDialog()
+  return (
+    <p role="status" className="no-print mt-4 text-muted-foreground">
+      Your team is not in the data, so {what}{' '}
+      <button
+        type="button"
+        onClick={() => ask({ title: YOURS, exclude: search.team, onPick: (opponent) => (rememberMyTeam(opponent), navigate({ to: '.', search: { ...search, opponent } })) })}
+        className="font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        Pick your team
+      </button>
+    </p>
+  )
+}
+
 /** The "against" team of pages that compare two teams, in the URL as `opponent`: a button that opens the team dialog. */
-export function OpponentField({ label = 'Against', title = 'Who do you play next?', required, off }: { label?: string; title?: string; required?: boolean; off?: OffReason }) {
+export function OpponentField({ label = 'Your team', title = YOURS, required, off }: { label?: string; title?: string; required?: boolean; off?: OffReason }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const { teams, ask } = useTeamDialog()
   const now = teams.find((t) => t.slug === search.opponent)
-  const set = (opponent?: string) => navigate({ to: '.', search: { ...search, opponent } })
+  const set = (opponent?: string) => {
+    // a clear forgets the team too, or the page would fill it straight back in
+    rememberMyTeam(opponent ?? '')
+    navigate({ to: '.', search: { ...search, opponent } })
+  }
   return (
     <div className="flex items-center gap-2 text-label text-muted-foreground">
       <span>{label}</span>
@@ -213,11 +295,18 @@ export function OpponentField({ label = 'Against', title = 'Who do you play next
 }
 
 /** A page that needs an opponent and has none: what it is, the teams as a wide grid to pick from (greyed with `off`), and the same choice in the team dialog. */
-export function NeedOpponent({ what, title, off, met = [] }: { what?: string; title?: string; off?: OffReason; met?: string[] }) {
+export function NeedOpponent({ what, title = YOURS, off, met = [], missing }: { what?: string; title?: string; off?: OffReason; met?: string[]; missing?: string }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const { teams, ask } = useTeamDialog()
+  const mine = useMyTeam()
+  const remembered = teams.find((t) => t.slug === mine && t.slug !== search.team && !off?.(t.slug))
+  // the team remembered on this device fills in by itself; the header's Change still picks another
+  useEffect(() => {
+    if (remembered) navigate({ to: '.', search: { ...search, opponent: remembered.slug }, replace: true })
+  }, [remembered?.slug]) // eslint-disable-line react-hooks/exhaustive-deps
   const set = (opponent: string) => {
+    rememberMyTeam(opponent)
     navigate({ to: '.', search: { ...search, opponent } })
     // this panel disappears with the pick; keep keyboard focus on the page instead of dropping it
     const main = document.querySelector<HTMLElement>('main')
@@ -226,16 +315,16 @@ export function NeedOpponent({ what, title, off, met = [] }: { what?: string; ti
       main.focus({ preventScroll: true })
     }
   }
-  const mine = teams.find((t) => t.slug === search.team)
+  const scouted = teams.find((t) => t.slug === search.team)
   // the scouted team's league first: the likeliest opponents
-  const rank = (t: TeamOption) => 2 * Number(met.includes(t.slug)) + Number(t.group === mine?.group)
+  const rank = (t: TeamOption) => 2 * Number(met.includes(t.slug)) + Number(t.group === scouted?.group)
   const shown = teams.filter((t) => t.slug !== search.team).map((t) => ({ ...t, off: off?.(t.slug) })).sort((a, b) => rank(b) - rank(a))
   return (
-    <section aria-label="Pick the opponent" className={what ? 'mt-8' : undefined}>
+    <section aria-label="Pick your team" className={what ? 'mt-8' : undefined}>
       {what && (
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="max-w-[65ch]">
-            <h2 className="text-section font-semibold">No opponent picked yet</h2>
+            <h2 className="text-section font-semibold">Pick your team</h2>
             <p className="mt-1 text-muted-foreground">{what}</p>
           </div>
           {title && (
@@ -250,6 +339,14 @@ export function NeedOpponent({ what, title, off, met = [] }: { what?: string; ti
         </div>
       )}
       <TeamList teams={shown} onPick={set} />
+      {missing && (
+        <p className="mt-4 text-muted-foreground">
+          {missing}{' '}
+          <button type="button" onClick={() => rememberMyTeam(NOT_IN_DATA)} className="font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+            My team is not in the data
+          </button>
+        </p>
+      )}
     </section>
   )
 }

@@ -7,7 +7,7 @@ import { windowLabel } from '@/lib/window'
 import { ErrorNotice } from './error-screens'
 import type { Choice } from './filter-panel'
 import { Horizon } from './horizon'
-import { PageFilters } from './page-filters'
+import { PageFilters, sameCut } from './page-filters'
 import type { FilterKey } from './page-filters'
 import { useTeamDialog } from './team-picker'
 import { useScouting } from './use-teams'
@@ -25,7 +25,7 @@ function Heading({ text }: { text?: string }) {
   return <span className={slide ? 'title-in inline-block' : undefined}>{text}</span>
 }
 
-export function PageHead({ games, scope, children, filters, abilities, required, labels, title, art = true }: { games?: number; scope?: ScopeOut; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string; art?: boolean }) {
+export function PageHead({ games, scope, children, filters, abilities, required, labels, title, art = true, yours }: { games?: number; scope?: ScopeOut; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string; art?: boolean; yours?: boolean }) {
   const { search, f, team, window } = useScouting()
   const { teams } = useTeamDialog()
   const path: string = useMatch({ strict: false }).fullPath
@@ -33,7 +33,7 @@ export function PageHead({ games, scope, children, filters, abilities, required,
   const [shownBefore] = useState(() => lastHeading !== undefined)
   const scouted = !!search.team
   const name = team?.name ?? search.team
-  const used = scope?.window ?? window
+  const used = sameCut(f, scope?.window, window) ? window : (scope?.window ?? window)
   const count = games ?? scope?.maps
   const against = scope?.opponent ? (teams.find((t) => t.slug === scope.opponent)?.name ?? scope.opponent) : undefined
   const kpis = team ? [...(team.series.hidden || team.series.n === 0 ? [] : [{ label: 'Series won', x: team.series.x, n: team.series.n }]), { label: 'Maps won', x: team.wins, n: team.games }] : []
@@ -79,7 +79,7 @@ export function PageHead({ games, scope, children, filters, abilities, required,
         )}
       </div>
     </div>
-    {filters && <PageFilters keys={filters} abilities={abilities} required={required} labels={labels} games={games} scope={scope} />}
+    {filters && <PageFilters keys={filters} abilities={abilities} required={required} labels={labels} games={games} scope={scope} yours={yours} />}
     </>
   )
 }
@@ -89,7 +89,7 @@ export const scopeOf = (res?: { status: number; data: unknown }) => (res?.status
 
 /** Loading and error in one place, from the API's ErrorOut codes and params; `res` is the query's data (status and body). */
 export function Status({ pending, res }: { pending: boolean; res?: { status: number; data: unknown } }) {
-  if (pending) return <div className="late-in mt-10 h-24 animate-pulse rounded-lg bg-track" aria-label="Loading" />
+  if (pending) return <div role="status" className="late-in mt-4 h-[520px] animate-pulse rounded-lg bg-track" aria-label="Loading" />
   if (res && res.status !== 200) {
     const e = res.data as { code?: string; params?: Record<string, string | number> }
     return <ErrorNotice code={e.code} params={e.params} />

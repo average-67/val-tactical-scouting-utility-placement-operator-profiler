@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useReference } from '@/api/generated'
-import type { HabitNote, HabitTest, ReferenceOut } from '@/api/generated'
+import type { EvalKind, HabitNote, HabitTest, ReferenceOut } from '@/api/generated'
+import { RateText } from '@/components/scout/rate'
 import { BarList, Block, Grid2, SideDot, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { PageHead, Status } from '@/components/scout/page-head'
@@ -14,6 +15,15 @@ const TEST: Record<HabitTest, string> = {
   correlation: 'Teams that did it more early on kept doing it more later',
   brier_skill: "A team's early rate forecast its later games better than the league rate",
   share_gain: "A team's early favourites came back more often than chance",
+}
+const EVAL: Record<EvalKind, string> = {
+  veto_first_ban: 'Veto order: first ban',
+  veto_pick: 'Veto order: pick',
+  veto_decider: 'Veto order: decider',
+  first_ban_in_event: 'First ban, later in the same event',
+  comp: 'Top comp on a map',
+  spots_own: 'Their habit spots',
+  spots_standard: 'League-standard spots',
 }
 const OUTLINE: Record<string, string> = { attacker_spawn: 'Attacker spawn', defender_spawn: 'Defender spawn', plant_site: 'Plant site' }
 const noteName = (n: HabitNote) => `${LABEL[n.key]}${n.side ? `, ${n.side === 'attacker' ? 'attack' : 'defence'}` : ''}`
@@ -77,6 +87,32 @@ function Body({ r }: { r: ReferenceOut }) {
           />
         </Block>
       </Grid2>
+      {!!r.evaluation?.length && (
+        <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card p-5 shadow-1">
+          <h2 className="text-section font-semibold">How often did the earlier habit name what came next?</h2>
+          <p className="mt-0.5 text-label text-faint">Each team's earlier maps against its later ones, next to the league's most common choice on the same later maps</p>
+          <table className="mt-3 w-full min-w-[560px] border-collapse">
+            <thead>
+              <tr className="border-b border-border text-left text-label text-muted-foreground">
+                <th className="py-1.5 font-medium">What the page names</th>
+                <th className="py-1.5 text-right font-medium">Right, from their habit</th>
+                <th className="py-1.5 text-right font-medium">Right, from the league</th>
+                <th className="py-1.5 pl-6 font-medium">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.evaluation.map((e) => (
+                <tr key={e.kind} className="row-live h-9 border-b border-border">
+                  <th scope="row" className="text-left font-normal">{EVAL[e.kind] ?? e.kind}</th>
+                  <td className="text-right"><RateText rate={e.hit} /></td>
+                  <td className="text-right"><RateText rate={e.league} /></td>
+                  <td className={cn('pl-6', e.beats_league ? 'font-medium text-positive' : 'text-faint')}>{e.beats_league ? 'Beats the league' : 'No clear gain'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
       <details className="mt-6 rounded-lg border border-border bg-card shadow-1 p-5">
         <summary className="cursor-pointer text-section font-semibold">Show all tests</summary>
         <div className="mt-3 overflow-x-auto">

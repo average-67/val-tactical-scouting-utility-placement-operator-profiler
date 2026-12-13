@@ -23,7 +23,6 @@
 .rp-hero { position: absolute; inset: 0 0 0 auto; width: 34%; overflow: hidden; pointer-events: none; }
 .rp-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; opacity: .6; }
 .rp-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--background), transparent 60%); }
-.rp-kicker { position: relative; font-size: 9pt; line-height: 1.4; font-weight: 600; color: var(--brand); }
 .rp-who { position: relative; display: flex; flex-direction: column; gap: 2mm; max-width: 66%; margin-top: 2mm; }
 .rp-who > div { display: flex; align-items: center; gap: 3mm; }
 .rp-title { font-size: 22pt; line-height: 1.1; font-weight: 650; letter-spacing: -.02em; }

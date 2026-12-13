@@ -3,13 +3,13 @@ import type { Weapon } from '@/api/generated'
 import { OpponentField } from './team-picker'
 import { ok } from '@/lib/api'
 
-/** "Against" picker: writes the `opponent` search param through the same team dialog as the sidebar. */
-export const OpponentSelect = ({ label = 'Against' }: { label?: string }) => <OpponentField label={label} title={label === 'Against' ? 'Who do you play next?' : 'Which team is yours?'} />
+/** "Your team" picker: writes the `opponent` search param through the same team dialog as the sidebar. */
+export const OpponentSelect = () => <OpponentField />
 
 /** The `map` search param, else the team's most played map in the window. */
 export function useMapOrDefault(team: string, window: string | undefined, map: string | undefined) {
   const overview = useOverview(team, { window })
-  return map ?? ok(overview.data)?.maps[0]?.map
+  return map ?? [...(ok(overview.data)?.maps ?? [])].sort((a, b) => b.rounds.n - a.rounds.n)[0]?.map
 }
 
 export const WEAPONS: Weapon[] = ['operator', 'outlaw', 'odin', 'judge', 'marshal']
