@@ -1,7 +1,5 @@
 import math
 from collections import Counter, defaultdict
-from itertools import groupby
-from operator import attrgetter
 from typing import TYPE_CHECKING, NamedTuple
 from typing import cast as typing_cast
 
@@ -207,20 +205,29 @@ def league_hits(
 
 # A spot uses the agent that cast its ability most often near the centre.
 def candidates(found: Iterable[Cast], min_rounds: int = 3) -> list[dict]:
-    def key(v: object) -> tuple[bool, object]:
-        return v is None, v
-
-    ordered = sorted(
-        (
-            CastRow(c.ability, c.game_id, c.round, c.t, c.player_id, c.x, c.y, c.agent)
-            for c in found
-            if c.x is not None and c.y is not None and c.agent is not None and c.ability is not None
-        ),
-        key=lambda r: (r.ability, r.game_id, r.round, key(r.t), key(r.player_id), r.x, r.y),
-    )
+    # abilities apart, so each sort is small; a flat key is the nested `(v is None, v)` pairs
+    # without the calls: a null is never compared with a number, since the flags differ first
+    by_ability: dict[str, list[CastRow]] = defaultdict(list)
+    for c in found:
+        if c.x is not None and c.y is not None and c.agent is not None and c.ability is not None:
+            by_ability[c.ability].append(
+                CastRow(c.ability, c.game_id, c.round, c.t, c.player_id, c.x, c.y, c.agent)
+            )
     out = []
-    for ability, group in groupby(ordered, key=attrgetter("ability")):
-        run = list(group)
+    for ability in sorted(by_ability):
+        run = by_ability[ability]
+        run.sort(
+            key=lambda r: (
+                r.game_id,
+                r.round,
+                r.t is None,
+                r.t,
+                r.player_id is None,
+                r.player_id,
+                r.x,
+                r.y,
+            )
+        )
         # shortcut: thins an ability to `PEAK_CAP` casts (n^2 step); raise it if spots look thin
         run = run[:: -(-len(run) // PEAK_CAP)]
         pts = [Point(r.x, r.y) for r in run]
