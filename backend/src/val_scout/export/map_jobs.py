@@ -1,6 +1,8 @@
 # The work of one map: runs in worker processes, one build connection each, and in this process
 # without workers.
 
+import collections
+import pickle
 from collections import defaultdict
 from dataclasses import dataclass, field
 from itertools import groupby
@@ -9,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.windows import is_opponent_window, split_opponent
 from val_scout.dao.build_pool import Jobs
-from val_scout.export import answer_rows
+from val_scout.export import answer_rows, claims, kept_rows
 from val_scout.export.near import near_casts
 from val_scout.export.passes import dump
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
@@ -33,6 +35,7 @@ class MapRows:
     base: list[tuple[str, str, list[Counter]]] = field(default_factory=list)  # team, window
     pairs: list[tuple[tuple[str, str, str], list[Counter]]] = field(default_factory=list)
     located: dict[tuple[str, str, str], spots.Located] = field(default_factory=dict)
+    packed: dict[int, bytes] = field(default_factory=dict)  # a worker's located, by claim share
 
 
 # One map, window by window, so spots read the map's casts once; pairs with no nearby casts
@@ -106,13 +109,27 @@ def map_rows(
 type Job = tuple[str, int]  # a map and the number of its run of windows
 
 
-# A map's windows are cut into runs of about equal work so the biggest maps do not set the time.
-def _plan(groups: dict, workers: int) -> dict[Job, list[str]]:
-    teams: dict[tuple[str, str], int] = defaultdict(int)  # (map, window) -> teams
-    for by_window in groups.values():
+# What a unit (team, window, map) costs: its games, since its casts and spot search grow with them.
+# A window of many games (all, a season) weighs far more than a last-5 window, which the count of
+# teams alone missed.
+type Games = dict[tuple[str, str, str], int]
+
+
+def _units(groups: dict, games: Games) -> dict[tuple[str, str], int]:
+    out: dict[tuple[str, str], int] = defaultdict(int)  # (map, window) -> weight over teams
+    for team, by_window in groups.items():
         for window, kept_maps in by_window:
             for m in kept_maps:
-                teams[m, window] += 1
+                out[m, window] += games.get((team, window, m), 1)
+    return out
+
+
+# A run is a set of whole windows of one map: a window's teams are matched against each other, so
+# a window is never cut, and a map needs nothing from another map or another run of it. The map's
+# windows (sorted by name) are cut into runs of about equal weight so the biggest maps do not set
+# the time.
+def _plan(groups: dict, workers: int, games: Games) -> dict[Job, list[str]]:
+    teams = _units(groups, games)
     cap = max(1, sum(teams.values()) // (2 * workers)) if workers > 1 else sum(teams.values())
     plan: dict[Job, list[str]] = {}
     for m in sorted({m for m, _ in teams}):
@@ -128,26 +145,34 @@ def _plan(groups: dict, workers: int) -> dict[Job, list[str]]:
     return plan
 
 
-def _cost(groups: dict, plan: dict[Job, list[str]]) -> dict[Job, int]:
-    return {
-        job: sum(
-            m == job[0] and window in plan[job]
-            for by_window in groups.values()
-            for window, kept_maps in by_window
-            for m in kept_maps
-        )
-        for job in plan
-    }
+def _cost(groups: dict, plan: dict[Job, list[str]], games: Games) -> dict[Job, int]:
+    teams = _units(groups, games)
+    return {job: sum(teams[job[0], window] for window in plan[job]) for job in plan}
 
 
-def _run_of(conn: Connection, job: Job, context: tuple[dict, dict[Job, list[str]]]) -> MapRows:
-    groups, plan = context
-    return map_rows(conn, groups, job[0], plan[job])
+# In a worker the located spots leave as one pickle per claim share (pickling here, in parallel,
+# not in the export process); `packed` is the number of shares, 0 in one process.
+def _run_of(conn: Connection, job: Job, context: tuple[dict, dict[Job, list[str]], int]) -> MapRows:
+    groups, plan, packed = context
+    found = map_rows(conn, groups, job[0], plan[job])
+    if packed:
+        share_of = claims.share_index(rows.team_ids(conn), packed)
+        by_share: dict[int, dict] = defaultdict(dict)
+        for key, located in found.located.items():
+            by_share[share_of[key[0]]][key] = located
+        found.packed = {k: pickle.dumps(v, pickle.HIGHEST_PROTOCOL) for k, v in by_share.items()}
+        found.located = {}
+    return found
 
 
 def jobs(conn: Connection, groups: dict, workers: int) -> Jobs[Job, MapRows]:
-    plan = _plan(groups, workers)
-    return Jobs(conn, _cost(groups, plan), _run_of, (groups, plan), workers)
+    games = collections.Counter(
+        (k.team, k.window, k.map)
+        for k in (*kept_rows.windows(conn), *kept_rows.opponent_windows(conn))
+    )
+    plan = _plan(groups, workers, games)
+    packed = workers if workers >= 2 and conn.engine.url.database else 0  # noqa: PLR2004
+    return Jobs(conn, _cost(groups, plan, games), _run_of, (groups, plan, packed), workers)
 
 
 # the single-process entry, used by tests
@@ -162,6 +187,8 @@ def assemble(conn: Connection, done: dict[Job, MapRows]) -> list[dict[str, objec
     pairs: dict[tuple[str, str, str], list[Counter]] = defaultdict(list)
     for found in done.values():
         spots.located.seed(conn, found.located)
+        for k, blob in found.packed.items():
+            spots.located.packed[k].append(blob)
         out += found.out
         for team, window, counters in found.base:
             base[team, window] += counters

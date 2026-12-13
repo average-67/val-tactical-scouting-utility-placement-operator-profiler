@@ -4,6 +4,7 @@
 
 import logging
 import os
+import pickle
 import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -110,14 +111,15 @@ def _scan_file(path: Path, known: Known, share: tuple[int, int]) -> tuple[list[F
 # scan runs in shares of the teams in other processes while the claims are counted here. The
 # findings are the same either way; with workers they come share by share.
 def _claim_share(
-    written: Path, build_path: str, seed: dict, share: tuple[int, int]
+    written: Path, build_path: str, seed: list[bytes], share: tuple[int, int]
 ) -> tuple[list[Finding], float]:
     start = time.perf_counter()
     app = connect(written, read_only=True)
     build = connect(Path(build_path), read_only=True)
     try:
         with build.connect() as conn:
-            spots.located.seed(conn, seed)
+            for blob in seed:
+                spots.located.seed(conn, pickle.loads(blob))  # noqa: S301 - our own bytes
             return claims.check(app, build, conn, share), time.perf_counter() - start
     finally:
         app.dispose()
@@ -135,17 +137,17 @@ def _checks(
     path = build.url.database
     if workers < 2 or not path:  # noqa: PLR2004
         return [*scan(app, known), *claims.check(app, build, conn)]
-    ids = rows.team_ids(conn)
     start = time.perf_counter()
     ends: dict[str, list[float]] = {"claim": [], "scan": []}
-    with ProcessPoolExecutor(workers) as pool:
-        # the claim shares first: they are the longer work
+    # one process more than shares: the claim shares (the longer work) take `workers` of them and
+    # the short scan shares run one after another in the last, so neither waits for the other
+    with ProcessPoolExecutor(workers + 1) as pool:
         claimed = [
             pool.submit(
                 _claim_share,
                 written,
                 path,
-                claims.share_seed(conn, ids, (k, workers)),
+                spots.located.packed.get(k, []),
                 (k, workers),
             )
             for k in range(workers)

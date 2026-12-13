@@ -160,21 +160,16 @@ def _counters(shown: list[Counter], fresh: Recount) -> bool:
     return _claims(on_sheet) == _claims([c for cs in fresh.counters.values() for c in cs])
 
 
-# The teams of share (k, n): every sheet and counter claim is about one team and reads only that
-# team's recount, so the shares check what one check finds, team by team.
+# The share of each team over n shares (team id -> share): every sheet and counter claim is about
+# one team and reads only that team's recount, so the shares check what one check finds, team by
+# team.
+def share_index(ids: dict[str, str], n: int) -> dict[str, int]:
+    return {ids[team]: i % n for i, team in enumerate(sorted(ids))}
+
+
 def share_teams(ids: dict[str, str], share: tuple[int, int]) -> set[str]:
     k, n = share
     return {team for i, team in enumerate(sorted(ids)) if i % n == k}
-
-
-# What a share's process needs of the export's spot search, so it does not cluster again.
-def share_seed(
-    conn: Connection, ids: dict[str, str], share: tuple[int, int]
-) -> dict[tuple[str, str, str], spots.Located]:
-    tids = {ids[t] for t in share_teams(ids, share)}
-    return {
-        key[1:]: v for key, v in spots.located.found.items() if key[0] is conn and key[1] in tids
-    }
 
 
 # `conn`: the export's open build connection, so the recount reuses the counts the export already

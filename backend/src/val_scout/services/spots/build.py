@@ -228,6 +228,9 @@ class LocatedCache:
     def __init__(self, compute: Callable[[Connection, str, str, str], Located]) -> None:
         self.compute = compute
         self.found: dict[tuple[Connection, str, str, str], Located] = {}
+        # a worker's located, pickled there by claim share: the export forwards the bytes to the
+        # claim shares, so this process neither unpickles nor pickles them again
+        self.packed: dict[int, list[bytes]] = defaultdict(list)
 
     def __call__(self, conn: Connection, team: str, window: str, map_name: str) -> Located:
         key = (conn, team, window, map_name)
@@ -240,6 +243,7 @@ class LocatedCache:
 
     def cache_clear(self) -> None:
         self.found.clear()
+        self.packed.clear()
 
 
 def _located(conn: Connection, team: str, window: str, map_name: str) -> Located:
