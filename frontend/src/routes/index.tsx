@@ -49,17 +49,19 @@ const heldLine = (n: HabitNote, what: string) => `${what} Tested on ${n.maps.toL
 const strongestSide = (o: OperatorOut | undefined) =>
   o && (['defender', 'attacker'] as const).filter((s) => solid(o.hold[s])).sort((a, b) => percent(o.hold[b]) - percent(o.hold[a]))[0]
 
-function useOperatorCard(team: string, window: string, o: OperatorOut | undefined, note: HabitNote | undefined): Sure | undefined {
+function useOperatorCard(team: string, window: string, o: OperatorOut | undefined, note: HabitNote | undefined): { card?: Sure; pending: boolean } {
   const map = [...(o?.by_map ?? [])].filter((m) => solid(m.hold)).sort((a, b) => b.hold.x - a.hold.x)[0]?.map
-  const t = ok(useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!map } as never }).data)
+  const timing = useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
+  const t = ok(timing.data)
   const outline = ok(useOutline(map ?? '', { query: { enabled: !!map, staleTime: staleUnlessOk(Infinity) } as never }).data)
+  const pending = !!map && timing.isPending
   const side = strongestSide(o)
-  if (!o || !note || !map || !t || !side || percent(o.hold[side]) < 10) return undefined
+  if (!o || !note || !map || !t || !side || percent(o.hold[side]) < 10) return { pending }
   const top = cells(t.layer).filter((c) => c.side === side).sort((a, b) => b.count - a.count)[0]
-  if (!top) return undefined
+  if (!top) return { pending }
   const g = t.layer.grid
   const near = callout(outline, Math.floor(top.v * g) * g + Math.floor(top.u * g), g)
-  return {
+  const card: Sure = {
     key: 'operator',
     visual: <Crop map={map} u={top.u} v={top.v} />,
     sentence: (
@@ -72,6 +74,7 @@ function useOperatorCard(team: string, window: string, o: OperatorOut | undefine
     to: '/operator',
     more: 'Open the Operator profile',
   }
+  return { card, pending }
 }
 
 function Start() {
@@ -101,12 +104,12 @@ function Start() {
       to: '/habits',
       more: 'Open Habits',
     })
-  const opCard = useOperatorCard(team, window, o, tested(r?.habit_notes, 'operator'))
-  if (opCard) cards.push(opCard)
+  const operatorCard = useOperatorCard(team, window, o, tested(r?.habit_notes, 'operator'))
+  if (operatorCard.card) cards.push(operatorCard.card)
   const held = r?.habit_notes.filter((n) => n.repeats) ?? []
   const choose = useChooseTeam()
   const name = useTeamList().name(team)
-  const pending = ovq.isPending || op.isPending || ref.isPending || (!!map && hq.isPending)
+  const pending = ovq.isPending || op.isPending || ref.isPending || (!!map && hq.isPending) || operatorCard.pending
   return (
     <>
       <PageHead title={`Scouting ${name}`} scope={scopeOf(ovq.data)}>
