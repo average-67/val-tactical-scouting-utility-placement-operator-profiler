@@ -61,9 +61,9 @@ def settle_windows(kept: KeptUnits, out: list[Row]) -> None:
             cells[key.team, key.feature][key.slice_window, key.map] = r
     for (team, feature), found in cells.items():
         bodies = {cell: json.loads(str(r["payload"])) for cell, r in found.items()}
-        settle_cells(feature, kept.tree(team), bodies)
-        for cell, r in found.items():
-            r["payload"] = json_text(bodies[cell])
+        if settle_cells(feature, kept.tree(team), bodies):  # untouched: the stored text stands
+            for cell, r in found.items():
+                r["payload"] = json_text(bodies[cell])
 
 
 # stored under the window, the opponent in the key

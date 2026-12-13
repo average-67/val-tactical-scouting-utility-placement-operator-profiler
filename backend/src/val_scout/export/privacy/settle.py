@@ -77,7 +77,7 @@ def _settle(relation: Relation) -> bool:
 
 # every relation of one feature of one team, settled together: across the windows on each map and
 # across the maps of each window, since a cell hidden for one can leave one game for the other
-def settle_cells(feature: str, tree: WindowTree, bodies: dict[Cell, Json]) -> None:
+def settle_cells(feature: str, tree: WindowTree, bodies: dict[Cell, Json]) -> bool:
     def relations() -> list[Relation]:
         found: list[Relation] = []
         for m in sorted({m for _, m in bodies}):
@@ -94,8 +94,10 @@ def settle_cells(feature: str, tree: WindowTree, bodies: dict[Cell, Json]) -> No
 
     # a total is read when its relation is built: after a part is hidden for another relation
     # the totals change, so build them again until nothing is hidden
+    changed = False
     while settle(relations()):
-        pass
+        changed = True
+    return changed  # False: no body was touched, so a caller can keep its stored text
 
 
 def settle(relations: list[Relation]) -> bool:
