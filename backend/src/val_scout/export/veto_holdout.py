@@ -9,13 +9,10 @@ from bisect import bisect_left
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
-from sqlalchemy import select
-
 from val_scout.core.floor import keep_group
 from val_scout.core.order import ranked
 from val_scout.core.windows import META_MAPS, PATCHES, patch_version
-from val_scout.dao.build_reads.units import season_sql
-from val_scout.dao.build_schema import game_team, series_team, vetoes
+from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.export.bootstrap import Found, resampled, share_gain
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho, VetoWindow
 from val_scout.schemas.reference import VetoHoldoutNote, VetoVerdictNote, VetoWindowNote
@@ -243,30 +240,17 @@ def summarise(trials: Sequence[Trial], vetoed: int) -> VetoHoldoutNote:
 
 
 def holdout(conn: Connection) -> VetoHoldoutNote:
-    v, st, gt = vetoes.c, series_team.c, game_team.c
     steps: dict[str, Steps] = defaultdict(list)
-    for sid, team, action, m in conn.execute(
-        select(v.series_id, v.team_id, v.action, v.map).order_by(v.series_id, v.seq)
-    ):
+    for sid, team, action, m in veto_reads.steps(conn):
         steps[sid].append((team, action, m))
-    info = conn.execute(
-        select(st.series_id, st.team_id, st.started_at, season_sql(st.event, st.started_at))
-        .where(st.series_id.in_(sorted(steps)))
-        .order_by(st.series_id, st.team_id)
-    ).all()
+    info = veto_reads.series_teams(conn, sorted(steps))
     teams: dict[str, list[str]] = defaultdict(list)
     for sid, team, *_ in info:
         teams[sid].append(team)
     at = {sid: (when, season) for sid, _, when, season in info}
     u = rows.units(conn)
     plays: dict[str, list[Played]] = defaultdict(list)
-    kept = (
-        select(gt.team_id, gt.series_id, st.started_at, gt.patch)
-        .join_from(game_team, u, (gt.game_id == u.c.game_id) & (gt.team_id == u.c.team_id))
-        .join(series_team, (st.series_id == gt.series_id) & (st.team_id == gt.team_id))
-        .order_by(gt.team_id, st.started_at, gt.game_id)
-    )
-    for team, sid, when, patch in conn.execute(kept):
+    for team, sid, when, patch in veto_reads.kept_plays(conn, u):
         plays[team].append(Played(sid, when, patch))
     held = [
         Held(sid, *at[sid], (a, b), steps[sid])

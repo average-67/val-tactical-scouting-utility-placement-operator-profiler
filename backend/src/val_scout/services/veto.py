@@ -4,12 +4,10 @@ from collections import Counter, defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from sqlalchemy import and_, select
-
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import keep_group
 from val_scout.core.stats import shrink_mean
-from val_scout.dao.build_schema import series_team, vetoes
+from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import Unit, VetoAction
 from val_scout.schemas.veto import VetoFollow, VetoMap, VetoOut, VetoUsual
@@ -27,21 +25,9 @@ type Steps = list[tuple[str | None, str, str]]
 @per_run
 @cache
 def series(conn: Connection) -> dict[tuple[str, str], list[Steps]]:
-    k, st, v = rows.kept(conn), series_team.c, vetoes.c
-    on = and_(st.series_id == k.c.series_id, st.team_id == k.c.team_id)
-    query = (
-        select(k.c.team_id, k.c.window, st.series_id)
-        .distinct()
-        .add_columns(st.started_at)
-        .join_from(series_team, k, on)
-        .order_by(k.c.team_id, k.c.window, st.started_at.desc(), st.series_id)
-    )
-    found = conn.execute(query).all()
+    found = veto_reads.window_series(conn, rows.kept(conn))
     steps: dict[str, Steps] = defaultdict(list)
-    order = (v.series_id, v.seq)
-    for sid, team, action, m in conn.execute(
-        select(v.series_id, v.team_id, v.action, v.map).order_by(*order)
-    ):
+    for sid, team, action, m in veto_reads.steps(conn):
         steps[sid].append((team, action, m))
     out: dict[tuple[str, str], list[Steps]] = defaultdict(list)
     for team, window, sid, _ in found:

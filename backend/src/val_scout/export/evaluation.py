@@ -5,17 +5,16 @@ import statistics
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
-from sqlalchemy import and_, select
-
 from val_scout.core.evidence import Rate
 from val_scout.core.order import ranked
 from val_scout.core.rules import HABIT_GAMES, HABIT_SHARE, HISTORY_ONLY, SETUP_T, STANDARD_SHARE
 from val_scout.core.windows import ALL
-from val_scout.dao.build_schema import comps, series_team, vetoes
+from val_scout.dao.build_reads import evaluation as evaluation_reads
+from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.export.bootstrap import DRAWS, SEED, Found, resampled, share_gain
 from val_scout.export.pool import per_map
 from val_scout.export.veto_holdout import holdout
-from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit, VetoAction, VetoWindow
+from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit, VetoWindow
 from val_scout.schemas.reference import (
     Evaluation,
     HabitNote,
@@ -123,13 +122,7 @@ def _cells(found: Iterable[tuple], later: set[tuple[str, str]]) -> dict:
 
 # The later map uses the team's most played earlier comp on that map; the baseline is the league's.
 def _comps(conn: Connection, later: set[tuple[str, str]]) -> dict[str, Shares]:
-    u, c = rows.units(conn), comps.c
-    query = (
-        select(u.c.team_id, u.c.game_id, u.c.map, c.comp)
-        .join_from(comps, u, and_(c.game_id == u.c.game_id, c.team_id == u.c.team_id))
-        .order_by(u.c.team_id, u.c.game_id)
-    )
-    found = conn.execute(query).all()
+    found = evaluation_reads.unit_comps(conn, rows.units(conn))
     team_top: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
     league_top: dict[str, Counter[str]] = defaultdict(Counter)
     for team, game, m, comp in found:
@@ -149,23 +142,12 @@ def _comps(conn: Connection, later: set[tuple[str, str]]) -> dict[str, Shares]:
 
 # Within one event, the team's most frequent earlier first ban against the league's in the event.
 def _first_bans(conn: Connection) -> tuple[dict[str, Shares], dict[str, set[str]]]:
-    u, st, v = rows.units(conn), series_team.c, vetoes.c
-    on = and_(st.series_id == u.c.series_id, st.team_id == u.c.team_id)
-    query = (
-        select(st.team_id, st.event, st.started_at, st.series_id)
-        .distinct()
-        .join_from(series_team, u, on)
-        .order_by(st.team_id, st.event, st.started_at, st.series_id)
-    )
+    u = rows.units(conn)
     first: dict[tuple[str, str], str] = {}
-    for sid, team, m in conn.execute(
-        select(v.series_id, v.team_id, v.map)
-        .where(v.action == VetoAction.ban)
-        .order_by(v.series_id, v.seq)
-    ):
+    for sid, team, m in veto_reads.ban_steps(conn):
         first.setdefault((sid, team), m)
     by_event: dict[tuple[str, str], list[str]] = defaultdict(list)
-    for team, event, _, sid in conn.execute(query):
+    for team, event, _, sid in veto_reads.event_series(conn, u):
         if (sid, team) in first:
             by_event[team, event].append(sid)
     league: dict[str, Counter[str]] = defaultdict(Counter)
@@ -272,7 +254,7 @@ def _habit(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
 
 def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     u = rows.units(conn)
-    units = conn.execute(select(u.c.team_id, u.c.game_id, u.c.started_at, u.c.map)).all()
+    units = evaluation_reads.unit_games(conn, u)
     later = later_games((t, g, at) for t, g, at, _ in units)
     games: dict[str, set[str]] = defaultdict(set)
     for team, game, _, _ in units:
@@ -302,7 +284,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     own, standard = _spots(conn, later, Counter(m for *_, m in units), workers)
     bans, series = _first_bans(conn)
     series_games: dict[str, set[str]] = defaultdict(set)
-    sid_of = dict(conn.execute(select(u.c.game_id, u.c.series_id)).all())
+    sid_of = dict(evaluation_reads.game_series(conn, u))
     for team, sids in series.items():
         series_games[team] = {g for g in games[team] if sid_of.get(g) in sids}
     return Evaluation(
