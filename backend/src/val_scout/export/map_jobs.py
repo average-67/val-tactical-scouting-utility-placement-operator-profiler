@@ -146,6 +146,7 @@ def jobs(conn: Connection, groups: dict, workers: int) -> Jobs[Job, MapRows]:
     return Jobs(conn, _cost(groups, plan), _run_of, (groups, plan), workers)
 
 
+# the single-process entry, used by tests
 def places(conn: Connection, groups: dict, workers: int = 1) -> list[dict[str, object]]:
     with jobs(conn, groups, workers) as running:
         return assemble(conn, running.results())

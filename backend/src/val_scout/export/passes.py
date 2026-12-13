@@ -19,7 +19,9 @@ if TYPE_CHECKING:
     from val_scout.export.privacy.kept import KeptUnits
 
 type Row = dict[str, object]
-type Groups = dict[str, list[tuple[str, list[str]]]]  # team -> (window, its kept maps)
+type Groups = dict[
+    str, list[tuple[str, list[str]]]
+]  # team -> (window, its kept maps); an opponent's slice has the window "<window>><opponent>"
 
 
 def json_text(value: object) -> str:

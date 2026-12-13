@@ -13,7 +13,7 @@ from val_scout.dao import app_schema, run_cache
 from val_scout.dao.answers import AnswerKey
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
-from val_scout.export import answers, claims, keep, layout, maps, passes
+from val_scout.export import answers, claims, keep, layout, map_jobs, passes
 from val_scout.export.catalog_rows import outlines, teams
 from val_scout.export.check import Finding, Known, scan
 from val_scout.export.evaluation import evaluate
@@ -104,10 +104,10 @@ def _checks(
 
 def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str, list[tuple]]:
     groups = _groups(conn)
-    opponents = _opponent_groups(conn, groups)
+    opponents = passes.group(keep.opponent_windows(conn), groups)
     suppressed: list[dict[str, object]] = []
     # the maps run in the workers while this process does the rest
-    with maps.jobs(
+    with map_jobs.jobs(
         conn, {t: [*ws, *opponents.get(t, [])] for t, ws in groups.items()}, workers
     ) as jobs:
         tables: dict[str, list[tuple]] = {"catalog_teams": teams(conn)}
@@ -128,19 +128,15 @@ def _groups(conn: Connection) -> passes.Groups:
     return passes.group(keep.windows(conn))
 
 
-def _opponent_groups(conn: Connection, groups: passes.Groups) -> passes.Groups:
-    return passes.group(keep.opponent_windows(conn), groups)
-
-
 def _features(
     conn: Connection,
-    groups: tuple[dict, dict],
+    groups: tuple[passes.Groups, passes.Groups],
     suppressed: list[dict[str, object]],
     evaluation: Evaluation,
-    jobs: Jobs[maps.Job, maps.MapRows],
+    jobs: Jobs[map_jobs.Job, map_jobs.MapRows],
 ) -> list[dict[str, object]]:
     out = _windows_of_teams(conn, groups[0], suppressed, groups[1])
-    out += maps.assemble(conn, jobs.results())
+    out += map_jobs.assemble(conn, jobs.results())
     passes.settle_windows(KeptUnits.of(conn), [r for r in out if r["feature"] == Feature.spots])
     out.append(answers.row(Feature.reference, passes.dump(reference.build(conn, evaluation))))
     return out

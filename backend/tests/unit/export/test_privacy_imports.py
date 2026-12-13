@@ -13,7 +13,7 @@ EXPORT = ROOT / "export"
 PRIVACY = EXPORT / "privacy"
 MODULES = [
     EXPORT / f"{name}.py"
-    for name in ("check", "build", "claims", "answers", "layout", "maps", "passes")
+    for name in ("check", "build", "claims", "answers", "layout", "map_jobs", "passes")
 ]
 SETTLE = "val_scout.export.privacy.settle"
 

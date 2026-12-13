@@ -1,4 +1,4 @@
-from val_scout.export.maps import _cost, _plan
+from val_scout.export.map_jobs import _cost, _plan
 
 
 def _groups() -> dict:
