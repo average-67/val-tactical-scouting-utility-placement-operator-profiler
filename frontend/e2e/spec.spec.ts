@@ -29,7 +29,7 @@ test('judge sentence 1 (full answer): Start names a utility spot with a percenta
   await expect(page.getByRole('dialog')).toContainText(/On [A-Z][a-z]+, their most played Operator map/)
   const map = section.locator('[role=group][aria-label*="Zoom"]')
   await expect(map).toBeVisible()
-  await expect(section.getByText(/\d+ marks, hover for numbers/)).toBeVisible()
+  await expect(section.getByText(/\d+ marks, tap or focus for numbers/)).toBeVisible()
   expect(await map.locator('button, [role=button]').count()).toBeGreaterThan(1)
 })
 
@@ -39,7 +39,7 @@ test('judge sentence 2 (full answer): Start states the Operator holder, 0-20 s a
   await expect(section).toContainText(/Cloud9's Operator player, holds forward in \d+% of rounds between 0 and 20 s, and in \d+% between 20 and 40 s/)
   await expect(section).toContainText(/0–20 s \d+% \d+\/\d+ rounds; 20–40 s \d+% \d+\/\d+ rounds/)
   await expect(section.locator('[role=group][aria-label*="Zoom"]')).toBeVisible()
-  await expect(section.getByText(/\d+ marks, hover for numbers/)).toBeVisible()
+  await expect(section.getByText(/\d+ marks, tap or focus for numbers/)).toBeVisible()
   await expect(section.getByRole('link', { name: 'Open Operator profile' })).toBeVisible()
 })
 

@@ -152,7 +152,7 @@ function Spots() {
                   <table className="w-full min-w-[420px] table-fixed border-collapse">
                     <thead>
                       <tr className="border-b border-border text-left text-label text-muted-foreground">
-                        <th className="w-7 py-1.5 font-medium">#</th>
+                        <th className="w-11 py-1.5 font-medium">#</th>
                         <th className="py-1.5 font-medium">Ability</th>
                         <th className="w-[7.5rem] py-1.5 text-right font-medium">Their rounds</th>
                         <th className="w-[7.5rem] py-1.5 pl-2 text-right font-medium">League</th>
@@ -160,8 +160,23 @@ function Spots() {
                     </thead>
                     <tbody>
                       {shown.rows.map((s, i) => (
-                        <tr key={id(s)} onMouseEnter={() => setHover(id(s))} onMouseLeave={() => setHover(undefined)} onClick={() => setPin(pin === id(s) ? undefined : id(s))} className={cn('h-10 cursor-pointer border-b border-border', (hover === id(s) || pin === id(s)) && 'bg-accent')}>
-                          <td className="xn">{i + 1}</td>
+                        <tr key={id(s)} onMouseEnter={() => setHover(id(s))} onMouseLeave={() => setHover(undefined)} onClick={() => setPin(pin === id(s) ? undefined : id(s))} className={cn('h-11 cursor-pointer border-b border-border', (hover === id(s) || pin === id(s)) && 'bg-accent')}>
+                          <td className="xn">
+                            <button
+                              type="button"
+                              aria-label={`Pin spot ${i + 1}, ${abilityTitle(s.ability)}`}
+                              aria-pressed={pin === id(s)}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setPin(pin === id(s) ? undefined : id(s))
+                              }}
+                              onFocus={() => setHover(id(s))}
+                              onBlur={() => setHover(undefined)}
+                              className="grid min-h-11 w-full cursor-pointer place-items-center rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+                            >
+                              {i + 1}
+                            </button>
+                          </td>
                           <td className="overflow-hidden">
                             <span className="flex min-w-0 items-center gap-2">
                               <SideDot side={s.side} />

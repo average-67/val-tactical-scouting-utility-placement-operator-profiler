@@ -1,7 +1,7 @@
 import { type ReactNode, type RefObject, useEffect, useMemo, useState } from 'react'
 import { useOutline } from '@/api/generated'
 import type { Rate } from '@/api/generated'
-import { mapTitle } from '@/lib/format'
+import { mapTitle, sideWord } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { MAPS } from '@/lib/val-assets'
 import { AbilityIcon, Seg } from './dash'
@@ -102,6 +102,7 @@ export function MapView({
   const [modeState, setMode] = useState<MapMode>(defaultMode)
   const mode = modeProp ?? modeState
   const [local, setLocal] = useState<string>()
+  const [roving, setRoving] = useState<string>()
   const hovered = hover ?? local
   const hasSides = points.some((p) => p.side)
   const shown = points.filter((p) => !side || side === 'both' || !p.side || p.side === side)
@@ -126,6 +127,8 @@ export function MapView({
     const { u, v } = zoom.at(e)
     return nearestPoint(shown, u, v, 1.1 / grid)
   }
+  const ordered = [...shown].sort((a, b) => a.v - b.v || a.u - b.u)
+  const rovingId = ordered.some((p) => p.id === roving) ? roving : ordered[0]?.id
   const set = (id?: string) => {
     setLocal(id)
     onHover?.(id)
@@ -145,7 +148,7 @@ export function MapView({
             <span>size: {unit}, biggest {top}</span>
           </>
         )}
-        <span>{shown.length} {shown.length === 1 ? 'mark' : 'marks'}, hover for numbers, click to pin</span>
+        <span>{shown.length} {shown.length === 1 ? 'mark' : 'marks'}, tap or focus for numbers, tap to pin, arrow keys move between marks</span>
         {hint}
       </div>
   )
@@ -226,47 +229,68 @@ export function MapView({
           <span className="absolute bottom-2 left-3 text-caption text-faint">No minimap image for {mapTitle(map)}</span>
         )}
         {mode === 'heat' && <HeatLayer points={heatPoints} max={top} radius={1.35 / grid} detail={zoom.detail} />}
-        {mode !== 'heat' && shown.map((p) => {
-          const d = size(p)
-          const on = hovered === p.id || selected === p.id
-          return (
-            <button
-              key={p.id}
-              type="button"
-              aria-label={`${mode === 'dots' && p.badge !== undefined && d >= 18 ? `${p.badge}. ` : ''}${p.label}${p.rate ? `, ${p.rate.x} of ${p.rate.n} ${p.rate.unit}` : ''}`}
-              aria-pressed={selected === p.id}
-              tabIndex={shown.length <= 60 ? 0 : -1}
-              onClick={(e) => {
-                e.stopPropagation()
-                onSelect?.(selected === p.id ? undefined : p.id)
-              }}
-              onMouseEnter={() => set(p.id)}
-              onMouseLeave={() => set(undefined)}
-              onFocus={() => set(p.id)}
-              onBlur={() => set(undefined)}
-              className={cn(
-                'absolute grid -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-2 border-background text-[12px] font-semibold text-primary-foreground transition-[width,height] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                mode === 'icons' && 'bg-card',
-                on && 'z-10 ring-2 ring-foreground',
-                p.ring && !on && 'ring-2 ring-foreground/60',
-                selected && !on && selected !== p.id && 'opacity-45',
-              )}
-              style={{
-                left: `${p.u * 100}%`,
-                top: `${p.v * 100}%`,
-                width: on ? d + 6 : d,
-                height: on ? d + 6 : d,
-                ...KEEP_SIZE,
-                background: mode === 'dots' ? sideColour(p.side) : undefined,
-                opacity: mode === 'dots' ? 0.85 : undefined,
-              }}
-            >
-              {mode === 'dots' && p.badge !== undefined && d >= 18 && <span>{p.badge}</span>}
-              {mode === 'icons' && (p.ability ? <AbilityIcon ability={p.ability} size={d - 8} className="!bg-foreground" /> : p.agent ? <AgentIcon name={p.agent} size={d - 4} /> : null)}
-              {mode === 'icons' && p.side && <span aria-hidden className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full border border-background" style={{ background: sideColour(p.side) }} />}
-            </button>
-          )
-        })}
+        <div role="group" aria-label={`${mapTitle(map)} marks`} className="pointer-events-none absolute inset-0">
+          {ordered.map((p) => {
+            const d = size(p)
+            const on = hovered === p.id || selected === p.id
+            return (
+              <button
+                key={p.id}
+                className={cn(
+                  'absolute grid -translate-x-1/2 -translate-y-1/2 pointer-events-auto cursor-pointer place-items-center rounded-full border-2 border-background text-[12px] font-semibold text-primary-foreground transition-[width,height] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                  mode === 'icons' && 'bg-card',
+                  mode === 'heat' && '!pointer-events-none border-transparent opacity-0 focus-visible:opacity-100',
+                  on && 'z-10 ring-2 ring-foreground',
+                  p.ring && !on && 'ring-2 ring-foreground/60',
+                  mode !== 'heat' && selected && !on && selected !== p.id && 'opacity-45',
+                )}
+                type="button"
+                aria-label={`${mode === 'dots' && p.badge !== undefined && d >= 18 ? `${p.badge}. ` : ''}${p.label}${p.side ? `, ${sideWord(p.side)}` : ''}${p.rate ? `, ${p.rate.x} of ${p.rate.n} ${p.rate.unit}` : ''}`}
+                aria-pressed={selected === p.id}
+                data-mark=""
+                tabIndex={mode !== 'heat' && shown.length <= 60 ? 0 : p.id === rovingId ? 0 : -1}
+                onKeyDown={(e) => {
+                  if (e.altKey || e.ctrlKey || e.metaKey) return
+                  if (e.key === 'Escape' && selected) {
+                    e.preventDefault()
+                    onSelect?.(undefined)
+                    return
+                  }
+                  const marks = [...e.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>('[data-mark]')]
+                  const at = marks.indexOf(e.currentTarget)
+                  const next = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: marks.length - 1 }[e.key]
+                  if (next === undefined || next === at || !marks[next]) return
+                  marks[next].focus()
+                  e.preventDefault()
+                }}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onSelect?.(selected === p.id ? undefined : p.id)
+                }}
+                onMouseEnter={() => set(p.id)}
+                onMouseLeave={() => set(undefined)}
+                onFocus={() => {
+                  setRoving(p.id)
+                  set(p.id)
+                }}
+                onBlur={() => set(undefined)}
+                style={{
+                  left: `${p.u * 100}%`,
+                  top: `${p.v * 100}%`,
+                  width: on ? d + 6 : d,
+                  height: on ? d + 6 : d,
+                  ...KEEP_SIZE,
+                  background: mode === 'dots' ? sideColour(p.side) : undefined,
+                  opacity: mode === 'dots' ? 0.85 : undefined,
+                }}
+              >
+                {mode === 'dots' && p.badge !== undefined && d >= 18 && <span>{p.badge}</span>}
+                {mode === 'icons' && (p.ability ? <AbilityIcon ability={p.ability} size={d - 8} className="!bg-foreground" /> : p.agent ? <AgentIcon name={p.agent} size={d - 4} /> : null)}
+                {mode === 'icons' && p.side && <span aria-hidden className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full border border-background" style={{ background: sideColour(p.side) }} />}
+              </button>
+            )
+          })}
+        </div>
       </ZoomFrame>
       {bare && LEGEND}
     </div>
