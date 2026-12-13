@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useOperator, useOperatorTiming, useOutline, useOverview, useSpots } from '@/api/generated'
 import type { OutlineOut, Spot } from '@/api/generated'
 import { BarList, Block, KpiStrip } from '@/components/scout/dash'
+import { noMapWhy } from '@/components/scout/no-map'
 import { publishedTotals } from '@/components/scout/totals'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
@@ -29,6 +30,12 @@ export function callout(o: OutlineOut | undefined, cell: number, grid: number) {
 
 const failed = (r: { status: number } | undefined) => !!r && r.status !== 200 && r.status !== 404
 
+const REFUSAL: Record<string, string> = { no_games_in_window: 'no games for this filter', below_privacy_floor: 'too few games to show' }
+const refusal = (r: { status: number; data: unknown } | undefined) => (r?.status === 404 ? REFUSAL[(r.data as { code?: string } | null)?.code ?? ''] : undefined)
+const broke = (q: { isError: boolean; data?: { status: number } }) => q.isError || failed(q.data)
+
+type NoMap = { waiting: boolean; why: string }
+
 const STANCE = { forward: 'forward', held_back: 'held back', none: 'no position' } as const
 
 export function Answers({ window: shown }: { window?: string } = {}) {
@@ -44,15 +51,16 @@ export function Answers({ window: shown }: { window?: string } = {}) {
   const heldMap = mapParam ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map ?? playedMap
   const why = mapParam ? '' : ', their most played Operator map'
   const sentinelTeam = name(team)
+  const noMap: NoMap = { waiting: !heldMap && overview.isPending, why: noMapWhy(overview) }
   const totals = publishedTotals(ov?.maps ?? [], ov?.scope.maps ?? 0)
   return (
     <>
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
         <div data-attn="utility-answer" className="min-w-0 [&>section]:h-full">
-          <UtilityAnswer team={team} window={window} map={heldMap} why={why} side={side} who={sentinelTeam} />
+          <UtilityAnswer team={team} window={window} map={heldMap} why={why} side={side} who={sentinelTeam} noMap={noMap} />
         </div>
         <div data-attn="operator-answer" className="min-w-0 [&>section]:h-full">
-          <OperatorAnswer team={team} window={window} map={heldMap} why={why} side={side} who={sentinelTeam} />
+          <OperatorAnswer team={team} window={window} map={heldMap} why={why} side={side} who={sentinelTeam} noMap={noMap} />
         </div>
       </div>
       {ov && (
@@ -67,7 +75,7 @@ export function Answers({ window: shown }: { window?: string } = {}) {
   )
 }
 
-function UtilityAnswer({ team, window, map, why, side, who }: { team: string; window?: string; map?: string; why: string; side?: Spot['side']; who: string }) {
+function UtilityAnswer({ team, window, map, why, side, who, noMap }: { team: string; window?: string; map?: string; why: string; side?: Spot['side']; who: string; noMap: NoMap }) {
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
   const outline = useOutline(map ?? '', { query: { enabled: !!map, staleTime: staleUnlessOk(Infinity) } as never })
   const o = ok(outline.data)
@@ -95,15 +103,20 @@ function UtilityAnswer({ team, window, map, why, side, who }: { team: string; wi
     ring: lead && id(s) === id(lead),
   }))
   const where = lead && callout(o, lead.cell, g)
-  const empty = !q.isPending && (!lead || !map)
+  const waiting = map ? q.isPending : noMap.waiting
+  const empty = !waiting && (!lead || !map)
   const on = `${map ? mapTitle(map) : 'any map'}${side ? ` on ${sideWord(side)}` : ''}`
-  const reason = q.isPending
+  const reason = waiting
     ? 'Loading their utility spots.'
-    : failed(q.data)
-      ? `Could not load their utility spots on ${on}. Try again in a moment.`
-      : rows.length > 0 && solids.length === 0
-        ? `${rows.length} spots on ${on}, none with 8 or more rounds: too few to show.`
-        : `No spot repeats on ${on} in this window.`
+    : !map
+      ? noMap.why
+      : broke(q)
+        ? `Their utility spots on ${on} could not load. Try again in a moment.`
+        : refusal(q.data)
+          ? `Their utility spots on ${on}: ${refusal(q.data)}.`
+          : rows.length > 0 && solids.length === 0
+            ? `${rows.length} spots on ${on}, none with 8 or more rounds: too few to show.`
+            : `No spot repeats on ${on} in this window.`
   useGap('utility-answer', empty ? { title: 'Where their utility goes', reason } : undefined)
   if (empty) return null
   return (
@@ -136,7 +149,7 @@ function UtilityAnswer({ team, window, map, why, side, who }: { team: string; wi
   )
 }
 
-function OperatorAnswer({ team, window, map, why, side, who }: { team: string; window?: string; map?: string; why: string; side?: 'attacker' | 'defender'; who: string }) {
+function OperatorAnswer({ team, window, map, why, side, who, noMap }: { team: string; window?: string; map?: string; why: string; side?: 'attacker' | 'defender'; who: string; noMap: NoMap }) {
   const q = useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
   const t = ok(q.data)
   const [hover, setHover] = useState<string>()
@@ -145,12 +158,17 @@ function OperatorAnswer({ team, window, map, why, side, who }: { team: string; w
   const points: MapPoint[] = all.map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, of: total, side: c.side, label: 'Operator holder' }))
   const [w0, w1] = [t?.windows.find((w) => w.start_s === 0), t?.windows.find((w) => w.start_s === 20)]
   const pct = (r?: { x: number; n: number }) => (r && r.n ? `${Math.round((100 * r.x) / r.n)}%` : '–')
-  const empty = !q.isPending && (!t || !map || !w0 || !w1)
-  const reason = q.isPending
+  const waiting = map ? q.isPending : noMap.waiting
+  const empty = !waiting && (!t || !map || !w0 || !w1)
+  const reason = waiting
     ? 'Loading their Operator positions.'
-    : failed(q.data)
-      ? `Could not load their Operator positions ${map ? `on ${mapTitle(map)}. ` : '. '}Try again in a moment.`
-      : `No Operator positions ${map ? `on ${mapTitle(map)} ` : ''}in this window.`
+    : !map
+      ? noMap.why
+      : broke(q)
+        ? `Their Operator positions on ${mapTitle(map)} could not load. Try again in a moment.`
+        : refusal(q.data)
+          ? `Their Operator positions on ${mapTitle(map)}: ${refusal(q.data)}.`
+          : `No Operator positions on ${mapTitle(map)} in this window.`
   const thin = !!w0 && !!w1 && (w0.rate.thin || w1.rate.thin)
   useGap('operator-answer', empty ? { title: 'How the Operator player holds', reason } : undefined)
   if (empty) return null

@@ -127,3 +127,55 @@ test('How often these held lists the first ban, comp and spot tests with the lea
     await expect(li).toContainText(/\d+\/\d+ [a-z]+.*league \d+% \d+\/\d+ [a-z]+/s)
   }
 })
+
+test('with no map the Start answers say there is no map instead of loading forever', async ({ page }) => {
+  await patch(page, /\/api\/teams\/[^/]+\/overview/, (body) => {
+    body.maps = []
+  })
+  await patch(page, /\/api\/teams\/[^/]+\/operator(\?|$)/, (body) => {
+    body.by_map = []
+  })
+  await open(page, `/?team=${team}`)
+  await expect(page.locator('main')).not.toContainText(/Loading their/)
+  const gaps = page.locator('main [data-attn=not-enough]')
+  await gaps.locator('summary').click()
+  for (const name of ['Where their utility goes', 'How the Operator player holds']) await expect(gaps.locator('li').filter({ hasText: name })).toContainText('no maps in this window')
+})
+
+test('a 404 from the spots request reads as too few games, and a failed Operator timing does not leave a stray full stop', async ({ page }) => {
+  await page.route(/\/api\/teams\/[^/]+\/spots/, (route) => route.fulfill({ status: 404, json: { code: 'below_privacy_floor', params: { team, window: 'all', feature: 'spots' } } }))
+  await page.route(/\/api\/teams\/[^/]+\/operator\/timing/, (route) => route.fulfill({ status: 500, json: { code: 'internal', params: {} } }))
+  await open(page, `/?team=${team}`)
+  const gaps = page.locator('main [data-attn=not-enough]')
+  await gaps.locator('summary').click()
+  const utility = gaps.locator('li').filter({ hasText: 'Where their utility goes' })
+  await expect(utility).toContainText('too few games to show')
+  await expect(utility).not.toContainText(/could not load/i)
+  const operator = gaps.locator('li').filter({ hasText: 'How the Operator player holds' })
+  await expect(operator).toContainText(/could not load\. Try again in a moment\./)
+  await expect(operator).not.toContainText(/ \./)
+})
+
+test('when the overview request fails on the network the map-less blocks say it could not load, not that there are no maps', async ({ page }) => {
+  await page.route(/\/api\/teams\/[^/]+\/overview/, (route) => route.abort())
+  await patch(page, /\/api\/teams\/[^/]+\/operator(\?|$)/, (body) => {
+    body.by_map = []
+  })
+  await open(page, `/?team=${team}`)
+  const gaps = page.locator('main [data-attn=not-enough]')
+  await gaps.locator('summary').click()
+  for (const name of ['Where their utility goes', 'How the Operator player holds', 'Utility', 'Spots']) {
+    const row = gaps.locator('li').filter({ hasText: new RegExp(`^${name}`) })
+    await expect(row).toContainText('Their overview could not load. Try again in a moment.')
+    await expect(row).not.toContainText('no maps in this window')
+  }
+})
+
+test('a 404 with a null body from the spots request does not break the page', async ({ page }) => {
+  await page.route(/\/api\/teams\/[^/]+\/spots/, (route) => route.fulfill({ status: 404, contentType: 'application/json', body: 'null' }))
+  await open(page, `/?team=${team}`)
+  await expect(page.locator('h1').first()).toHaveText(/^Scouting /)
+  const gaps = page.locator('main [data-attn=not-enough]')
+  await gaps.locator('summary').click()
+  await expect(gaps.locator('li').filter({ hasText: 'Where their utility goes' })).toBeVisible()
+})

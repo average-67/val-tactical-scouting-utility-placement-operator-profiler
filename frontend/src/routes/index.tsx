@@ -3,6 +3,7 @@ import type { EvalKind, EvalRow, HabitNote, OperatorOut } from '@/api/generated'
 import { useCounters, useHabits, useOperator, useOperatorTiming, useOutline, useOverview, usePlayers, useReference, useSpots, useVeto } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { Answers, callout } from '@/components/scout/answers'
+import { noMapWhy } from '@/components/scout/no-map'
 import { icon as counterIcon, words as counterWords } from '@/components/scout/counter-lines'
 import { AbilityIcon } from '@/components/scout/dash'
 import { publishedTotals } from '@/components/scout/totals'
@@ -240,7 +241,7 @@ function useTileMap() {
   const overview = useOverview(team, { window })
   const map = useMapOrDefault(team, window, mapParam)
   const lost = !map && !overview.isPending
-  const why = lost ? (overview.data && overview.data.status !== 200 ? 'No map to show: their overview could not load.' : 'No map to show: they have no maps in this window.') : undefined
+  const why = lost ? noMapWhy(overview) : undefined
   return { team, window, map, waiting: !map && overview.isPending, why }
 }
 
