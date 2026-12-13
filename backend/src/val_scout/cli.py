@@ -52,7 +52,7 @@ def run_serve(args: argparse.Namespace) -> int:
         return 1
     finally:
         engine.dispose()
-    import uvicorn  # the optional `local` extra: not installed on Vercel
+    import uvicorn  # only `serve` needs it: the other commands start without it
 
     uvicorn.run(create_app(settings), host=args.host, port=args.port)
     return 0

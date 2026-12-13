@@ -12,7 +12,7 @@ The first backend read Parquet tables through Polars and had two read paths: a l
 - `val-scout export` reads it through the services and writes the app database `backend/data/app.duckdb`: aggregates only, under the privacy floor (section 2), then the leak scan fails the export on any finding.
 - The API reads only the app database (`dao/catalog.py`, `dao/answers.py`, `dao/counters.py`). There is no local mode and no hosted mode: `serve` and Vercel run the same app, and `serve` refuses to start without the app database.
 - One endpoint per feature, values and codes only (no prose from the API).
-- No polars, numpy, pandas or pyarrow anywhere: ingest and export use plain rows and DuckDB SQL (`jobs.py`, loaded by `cli.py` only when one of them runs). The API import never touches a dataframe library (`tests/unit/test_slim_import.py`), and `serve` and `openapi` run without the `local` extra, which is uvicorn only (`tests/unit/test_cli_without_extra.py`).
+- No polars, numpy, pandas or pyarrow anywhere: ingest and export use plain rows and DuckDB SQL (`jobs.py`, loaded by `cli.py` only when one of them runs). The API import never touches a dataframe library (`tests/unit/test_slim_import.py`).
 
 Options, measured 2026-12-09 (Linux, Python 3.14), installed runtime dependencies of the API:
 
@@ -22,9 +22,9 @@ Options, measured 2026-12-09 (Linux, Python 3.14), installed runtime dependencie
 | DuckDB with SQLAlchemy Core | 66 MB for DuckDB, 97 MB in all | chosen |
 | Standard library only (`json`, `gzip`) | 0 MB | rejected: smallest, but every filter and sum is hand-written Python over files |
 
-Bundle, measured 2026-12-09: runtime dependencies from `uv export --no-dev --package val-scout --no-emit-project` (no dev group, no `local` extra) 97 MB, `val_scout` source 0.2 MB, `app.duckdb` 19.8 MiB, about 117 MB. Vercel's limits, checked 2026-12-09 at https://vercel.com/docs/functions/limitations: 250 MB uncompressed, 500 MB for Python functions, large functions (beta) up to 5 GB. The bundle is under both.
+Bundle, measured 2026-12-09: runtime dependencies from `uv export --no-dev --package val-scout --no-emit-project` (no dev group) 97 MB, `val_scout` source 0.2 MB, `app.duckdb` 19.8 MiB, about 117 MB. Vercel's limits, checked 2026-12-09 at https://vercel.com/docs/functions/limitations: 250 MB uncompressed, 500 MB for Python functions, large functions (beta) up to 5 GB. The bundle is under both.
 
-- The deploy is a local `vercel deploy` from `backend/` after `export`; CI has no GRID data. `.vercelignore` keeps tests, HTTP files and `.cache` out of the upload, and the install of the main dependencies leaves the `local` extra out.
+- The deploy is a local `vercel deploy` from `backend/` after `export`; CI has no GRID data. `.vercelignore` keeps tests, HTTP files and `.cache` out of the upload.
 - The app database is replaced by a redeploy. A running server keeps the file it opened until it restarts.
 - Windows, filters and teams are checked once against the catalog in the app database (`api/policy.py`), so an unknown value is a 404 or 422 code, not an empty answer.
 

@@ -11,16 +11,15 @@ maintainers = [
   { name = "bury7" },
 ]
 dependencies = [
-  "duckdb>=2.0",
-  "duckdb-engine>=0.17",
-  "fastapi>=0.165.0",
-  "pydantic>=2.12",
-  "sqlalchemy>=2.0",
-  "tzdata>=2026.2",
+  "duckdb>=2.0.1",
+  "duckdb-engine>=0.17.0",
+  "fastapi>=0.168.0",
+  "starlette>=1.10.0",
+  "uvicorn[standard]>=0.56.0",
+  "pydantic>=2.14.4",
+  "sqlalchemy>=2.1.10",
+  "tzdata>=2026.6",
 ]
-
-[project.optional-dependencies]
-local = ["uvicorn>=0.54.0"]  # `val-scout serve`; not needed on Vercel
 
 [project.scripts]
 val-scout = "val_scout.cli:main"

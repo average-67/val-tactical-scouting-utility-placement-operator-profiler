@@ -46,7 +46,7 @@ The same layout as the League of Legends app; these files are the same text in b
 - Comments are `#` lines above heavy logic only; no docstrings on obvious code (ruff `D` is off).
 - Exception: Pydantic models in `schemas/` (and `Rate`) carry a one-line class docstring and `Field(description=...)`; they are the API docs in `contract/openapi.json`.
 - After changing API models or routes, run `uv run val-scout openapi` to regenerate `contract/openapi.json`.
-- `val-scout ingest` writes sorted tables, the derived tables and an `ingest_report` table (also `ingest_report.json` beside the build database) and logs it. `ingest`, `export` and `evaluate` live in `jobs.py`, which `cli.py` loads only when one of them runs; `serve` and `openapi` work without the `local` extra, which is uvicorn only (`tests/unit/test_cli_without_extra.py`). The CLI is `main(argv) -> int`: status goes to logging, a failed `openapi --check` returns 1.
+- `val-scout ingest` writes sorted tables, the derived tables and an `ingest_report` table (also `ingest_report.json` beside the build database) and logs it. `ingest`, `export` and `evaluate` live in `jobs.py`, which `cli.py` loads only when one of them runs, so `serve` and `openapi` import no ingest or export code. The CLI is `main(argv) -> int`: status goes to logging, a failed `openapi --check` returns 1.
 
 ### REST and API contract
 
@@ -72,7 +72,7 @@ The same layout as the League of Legends app; these files are the same text in b
 
 ### Vercel
 
-- Project root `backend/`; `[tool.vercel] entrypoint = "src.val_scout.api.vercel:app"` (module-level `app`, loaded once per instance; a bare `val_scout...` fails the build: no module file at the project root). Main dependencies only: fastapi, pydantic, duckdb, sqlalchemy, duckdb-engine, tzdata. The `local` extra (uvicorn) is asked for only by the root `dev` group, so `uv sync --no-dev` and a Vercel install leave it out.
+- Project root `backend/`; `[tool.vercel] entrypoint = "src.val_scout.api.vercel:app"` (module-level `app`, loaded once per instance; a bare `val_scout...` fails the build: no module file at the project root). Main dependencies only: fastapi, starlette, uvicorn, pydantic, duckdb, sqlalchemy, duckdb-engine, tzdata; dev tools stay in the root `dev` group.
 - `backend/vercel.json` sets `maxDuration` 10. `backend/.vercelignore` keeps tests, HTTP files, SQL and `.cache` out of the upload and is the licence gate: only `data/app.duckdb` ships from `data/`.
 - Limit 250 MB uncompressed, 500 MB for Python, large functions (beta) up to 5 GB (https://vercel.com/docs/functions/limitations, checked 2026-12-09). Bundle measured 2026-12-09: 97 MB runtime dependencies, 0.2 MB source, 19.8 MiB `app.duckdb`, about 117 MB. The filesystem is read-only except `/tmp`. The in-process cache and rate limit are per instance; a WAF rule is the real limit.
 - `vercel build` (2026-12-10, local, no upload) passed: runtime python3.14, `maxDuration` 10 from the function key, `val_scout` installed into `_vendor/`, no uvicorn.
