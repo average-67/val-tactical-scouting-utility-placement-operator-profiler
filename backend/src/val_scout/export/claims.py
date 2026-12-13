@@ -51,7 +51,7 @@ type Settled = dict[tuple[str, str, str, str], dict]  # (team, window, feature, 
 
 
 # The answers as the export publishes them: hidden by the one-game rule, then settled across
-# maps (habits) and across windows, as `export/build.py` does.
+# maps (habits) and across windows, as `export/passes.py` does.
 def settled(conn: Connection, ids: dict[str, str]) -> Settled:
     kept = KeptUnits.of(conn)
     played: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
