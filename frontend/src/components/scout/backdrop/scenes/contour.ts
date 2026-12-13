@@ -11,7 +11,9 @@ type Rise = { x0: number; y0: number; kw: number; kh: number; k: Float32Array; b
 
 const between = ([a, b]: number[]) => a + Math.random() * (b - a)
 
-export function contour(blob?: { back: number }): Scene & { heatIn: (x0: number, y0: number, x1: number, y1: number) => number } {
+export type Glyphs = { front: (x: number, y: number) => boolean; back: number }
+
+export function contour(glyphs?: Glyphs): Scene {
   let width = 0
   let height = 0
   let w = 0
@@ -128,7 +130,7 @@ export function contour(blob?: { back: number }): Scene & { heatIn: (x0: number,
     const data = img.data
     for (let py = Y0; py < Y1; py++) data.fill(0, (py * W + X0) * 4, (py * W + X1) * 4)
     const front = [brand[0], brand[1], brand[2], 255 * Math.min(1, LIT.fill * boost)]
-    const back = [ink[0], ink[1], ink[2], 255 * Math.min(1, (blob?.back ?? LIT.back) * boost)]
+    const back = [ink[0], ink[1], ink[2], 255 * Math.min(1, (glyphs?.back ?? LIT.back) * boost)]
     const step = CELL * dpr
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
@@ -151,7 +153,7 @@ export function contour(blob?: { back: number }): Scene & { heatIn: (x0: number,
             const near = (h00 * (1 - fx) + h10 * fx) * (1 - fy) + (h01 * (1 - fx) + h11 * fx) * fy
             if (near <= 0) continue
             const v = (f00 * (1 - fx) + f10 * fx) * (1 - fy) + (f01 * (1 - fx) + f11 * fx) * fy
-            const c = !blob && Math.floor(v) % 2 === 0 ? front : back
+            const c = (glyphs ? glyphs.front(px / dpr, py / dpr) : Math.floor(v) % 2 === 0) ? front : back
             const o = (py * W + px) * 4
             data[o] = c[0]
             data[o + 1] = c[1]
@@ -253,19 +255,12 @@ export function contour(blob?: { back: number }): Scene & { heatIn: (x0: number,
     const boost = c.light ? 1.3 : 1
     c.ctx.clearRect(0, 0, c.canvas.width, c.canvas.height)
     fill(c, boost)
-    if (!blob) lines(c, boost)
+    if (!glyphs) lines(c, boost)
     const cool = dt / LIT.fade
     for (let i = 0; i < heat.length; i++) if (heat[i] > -1) heat[i] = Math.max(-1, heat[i] - cool)
   }
 
   return {
-    heatIn(x0, y0, x1, y1) {
-      let most = 0
-      for (let y = Math.max(0, Math.floor(y0 / CELL)); y <= Math.min(h - 1, Math.ceil(y1 / CELL)); y++) {
-        for (let x = Math.max(0, Math.floor(x0 / CELL)); x <= Math.min(w - 1, Math.ceil(x1 / CELL)); x++) most = Math.max(most, heat[y * w + x])
-      }
-      return most
-    },
     layout(c) {
       dpr = c.dpr
       width = c.width
