@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from val_scout.core.evidence import Rate
-from val_scout.core.floor import one_game
+from val_scout.core.floor import is_rate, one_game
 from val_scout.core.windows import ALL, OPPONENT, RANGED, split_opponent
 from val_scout.schemas.enums import OPERATOR_FEATURES, Feature, Stance
 from val_scout.schemas.operator import OperatorOut
@@ -47,7 +47,7 @@ def hide(rate: Json) -> None:
 # 0 of 0
 def no_single_games(value: object) -> object:
     if isinstance(value, dict):
-        if {"x", "n", "unit"} <= value.keys() and one_game(value["n"]):
+        if is_rate(value) and one_game(value["n"]):
             return Rate(x=0, n=0, unit=value["unit"], hidden=True).model_dump(mode="json")
         found = {k: no_single_games(v) for k, v in value.items()}
         rate = found.get("rate")
@@ -164,7 +164,7 @@ ID_FIELDS = ("name", "agent", "map", "buy", "key", "side", "ability", "gone", "t
 def cells(value: object, path: tuple = (), *, league: bool = False) -> dict[tuple, Json]:
     out: dict[tuple, Json] = {}
     if isinstance(value, dict):
-        if {"x", "n", "unit"} <= value.keys():
+        if is_rate(value):
             return {path: value}
         for k, v in value.items():
             if league or "league" not in k:

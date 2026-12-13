@@ -15,6 +15,7 @@ from val_scout.core.floor import (
     GRID_CM,
     MIN_CELL,
     MIN_GAMES,
+    is_rate,
     keep_cell,
     one_game,
 )
@@ -197,7 +198,7 @@ def payload(table: str, at: str, value: object, known: Known = NOTHING) -> list[
 
 def _groups(v: dict) -> list[str]:
     out = []
-    if {"x", "n", "unit"} <= v.keys() and _thin(v["n"]):
+    if is_rate(v) and _thin(v["n"]):
         out.append("one_game_group")
     if v.get("hidden") is True and (v.get("x") or v.get("n")):
         out.append("hidden_with_counts")
