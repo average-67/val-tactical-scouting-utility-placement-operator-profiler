@@ -22,6 +22,7 @@ from val_scout.export.privacy.settle import publish_habits
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.services import habits, overview, players, reference, rows
 from val_scout.services.operator import holds as operator
+from val_scout.services.spots import build as spots
 from val_scout.services.veto import history as veto
 
 if TYPE_CHECKING:
@@ -89,16 +90,49 @@ def _scan_file(path: Path, known: Known, share: tuple[int, int]) -> list[Finding
 # The leak scan and the claim check read the written database independently: with workers the
 # scan runs in shares of the teams in other processes while the claims are counted here. The
 # findings are the same either way; with workers they come share by share.
+def _claim_share(
+    written: Path, build_path: str, seed: dict, share: tuple[int, int]
+) -> list[Finding]:
+    app = connect(written, read_only=True)
+    build = connect(Path(build_path), read_only=True)
+    try:
+        with build.connect() as conn:
+            spots.located.seed(conn, seed)
+            return claims.check(app, build, conn, share)
+    finally:
+        app.dispose()
+        build.dispose()
+
+
+# The leak scan and the claim check read the written database independently: with workers each
+# runs in shares of the teams in other processes (the claim shares get the export's spot search
+# for their teams, so none clusters again). The findings are the same either way; with workers
+# they come share by share.
 def _checks(
     app: Engine, build: Engine, conn: Connection, written: Path, workers: int
 ) -> list[Finding]:
     known = Known.of(build, conn)
-    if workers < 2:  # noqa: PLR2004
+    path = build.url.database
+    if workers < 2 or not path:  # noqa: PLR2004
         return [*scan(app, known), *claims.check(app, build, conn)]
+    ids = rows.team_ids(conn)
     with ProcessPoolExecutor(workers) as pool:
+        # the claim shares first: they are the longer work
+        claimed = [
+            pool.submit(
+                _claim_share,
+                written,
+                path,
+                claims.share_seed(conn, ids, (k, workers)),
+                (k, workers),
+            )
+            for k in range(workers)
+        ]
         shares = [pool.submit(_scan_file, written, known, (k, workers)) for k in range(workers)]
-        claimed = claims.check(app, build, conn)
-        return [*(f for share in shares for f in share.result()), *claimed]
+        return [
+            *(f for share in shares for f in share.result()),
+            *(f for c in claimed for f in c.result()),
+        ]
 
 
 def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str, list[tuple]]:

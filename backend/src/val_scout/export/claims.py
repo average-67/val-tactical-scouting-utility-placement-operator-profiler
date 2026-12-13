@@ -55,13 +55,15 @@ type Settled = dict[tuple[str, str, str, str], dict]  # (team, window, feature, 
 
 # The answers as the export publishes them: hidden by the one-game rule, then settled across
 # maps (habits) and across windows, as `export/passes.py` does.
-def settled(conn: Connection, ids: dict[str, str]) -> Settled:
+def settled(conn: Connection, ids: dict[str, str], only: set[str] | None = None) -> Settled:
     kept = KeptUnits.of(conn)
     played: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     for k in kept_rows.windows(conn):
         played[k.team][k.window].add(k.map)
     out: Settled = {}
     for team, by_window in played.items():
+        if only is not None and team not in only:
+            continue
         group: dict[str, dict[tuple[str, str], dict]] = defaultdict(dict)
         for window, maps in by_window.items():
             for feature, m, model in (
@@ -158,12 +160,31 @@ def _counters(shown: list[Counter], fresh: Recount) -> bool:
     return _claims(on_sheet) == _claims([c for cs in fresh.counters.values() for c in cs])
 
 
+# The teams of share (k, n): every sheet and counter claim is about one team and reads only that
+# team's recount, so the shares check what one check finds, team by team.
+def share_teams(ids: dict[str, str], share: tuple[int, int]) -> set[str]:
+    k, n = share
+    return {team for i, team in enumerate(sorted(ids)) if i % n == k}
+
+
+# What a share's process needs of the export's spot search, so it does not cluster again.
+def share_seed(
+    conn: Connection, ids: dict[str, str], share: tuple[int, int]
+) -> dict[tuple[str, str, str], spots.Located]:
+    tids = {ids[t] for t in share_teams(ids, share)}
+    return {
+        key[1:]: v for key, v in spots.located.found.items() if key[0] is conn and key[1] in tids
+    }
+
+
 # `conn`: the export's open build connection, so the recount reuses the counts the export already
 # cached (the spot search above all) instead of repeating them; the comparison is unchanged
-def check(app: Engine, build: Engine, conn: Connection | None = None) -> list[Finding]:
+def check(
+    app: Engine, build: Engine, conn: Connection | None = None, share: tuple[int, int] = (0, 1)
+) -> list[Finding]:
     if conn is None:
         with build.connect() as fresh:
-            return check(app, build, fresh)
+            return check(app, build, fresh, share)
     dao = AnswerDao(app)
     answers = dao.snapshot(READ)
     windows: dict[str, list[str]] = {}
@@ -175,9 +196,10 @@ def check(app: Engine, build: Engine, conn: Connection | None = None) -> list[Fi
         pairs[team, window].append((opponent, CountersOut.model_validate(payload)))
     out = []
     ids = rows.team_ids(conn)
-    everything = settled(conn, ids)
+    mine = share_teams(ids, share)
+    everything = settled(conn, ids, mine)
     for window, teams in sorted(windows.items()):
-        found = recount(conn, ids, window, teams, everything)
+        found = recount(conn, ids, window, [t for t in teams if t in mine], everything)
         for team, fresh in found.items():
             others = [t for t in teams if t != team]
             if not others:
