@@ -11,8 +11,8 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from val_scout.api.cache import AnswerCache, Next
-from val_scout.api.deps import GATES
 from val_scout.api.errors import error_response, install_handlers
+from val_scout.api.responses import GATES
 from val_scout.api.routes import routers
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.catalog import Catalog

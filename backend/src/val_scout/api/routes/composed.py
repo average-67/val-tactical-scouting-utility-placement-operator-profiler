@@ -5,19 +5,15 @@ from typing import TYPE_CHECKING
 from fastapi import APIRouter, Response
 
 from val_scout.api.deps import (
-    ERRORS,
-    NOT_FOUND,
     Answers,
     CatalogDep,
     MatchupFilters,
     SheetFilters,
     VetoPairFilters,
     WindowFilters,
-    problem,
-    reply,
-    scoped,
 )
 from val_scout.api.policy import Filters, Matchup
+from val_scout.api.responses import ERRORS, NOT_FOUND, problem, reply, scoped
 from val_scout.core.errors import NotFound
 from val_scout.schemas.counters import SuggestionsOut
 from val_scout.schemas.enums import ErrorCode, Feature

@@ -1,8 +1,9 @@
 import pytest
 
 from support.catalog import catalog_of
-from val_scout.api.deps import matchup_filters, place_filters, problem
+from val_scout.api.deps import matchup_filters, place_filters
 from val_scout.api.policy import RequestPolicy
+from val_scout.api.responses import problem
 from val_scout.core.errors import ApiError
 from val_scout.schemas.enums import ErrorCode
 

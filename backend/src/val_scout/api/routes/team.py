@@ -1,18 +1,16 @@
 from fastapi import APIRouter, Response
 
 from val_scout.api.deps import (
-    ERRORS,
     Answers,
     CatalogDep,
     MapFilters,
     OpponentMapFilters,
     OpponentPlaceFilters,
-    WeaponQuery,
     WindowFilters,
-    problem,
-    scoped,
 )
+from val_scout.api.params import WeaponQuery
 from val_scout.api.policy import Filters
+from val_scout.api.responses import ERRORS, problem, scoped
 from val_scout.schemas.enums import ErrorCode, Feature, Weapon, weapon_feature
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.maps import MapLayer, UtilityLayer
