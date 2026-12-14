@@ -12,10 +12,10 @@ import { NeedOpponent, NOT_IN_DATA, NotInData, OpponentField, useVersus } from '
 import { type BoardDef, DragChip, Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { useChooseTeam, useTeamOption } from '@/components/scout/use-teams'
-import { mapTitle, title } from '@/lib/format'
+import { mapTitle, sideWord, title } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
-import { AGENTS, MAPS } from '@/lib/val-assets'
+import { AGENTS, MAPS, portrait } from '@/lib/val-assets'
 import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/report')({ component: Brief })
@@ -76,7 +76,7 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
   const BIG_MAP = { width: 72, height: 44 }
   const items: Tendency[] = []
   if (likelyBan) items.push({ icon: <MapImage map={likelyBan.map} {...BIG_MAP} />, label: 'Likeliest ban', name: mapTitle(likelyBan.map), rate: likelyBan.veto!.bans, drag: { name: mapTitle(likelyBan.map), kind: 'map' } })
-  if (top) items.push({ icon: <AbilityIcon ability={top.ability} size={44} />, label: `${title(top.agent)}, before 20 s`, name: abilityTitle(top.ability), sub: `${mapTitle(top.map)}, ${top.side === 'attacker' ? 'attack' : 'defence'}`, rate: top.rounds })
+  if (top) items.push({ icon: <AbilityIcon ability={top.ability} size={44} />, label: `${title(top.agent)}, before 20 s`, name: abilityTitle(top.ability), sub: `${mapTitle(top.map)}, ${sideWord(top.side)}`, rate: top.rounds })
   if (operators[0]) {
     const m = operators[0]
     items.push({ icon: <img src="/val/operator.webp" alt="Operator" className="rp-opimg h-11 w-auto" />, label: 'Operator holder', name: m.operator.main_holder ?? 'A player', sub: mapTitle(m.map), rate: m.operator.hold! })
@@ -160,7 +160,7 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
           forTeam={meta.opponent}
           tag={tag}
           forTag={forTag}
-          hero={top ? <img src={`/val/portrait/${top.agent}.webp`} alt="" /> : undefined}
+          hero={top ? <img src={portrait(top.agent)} alt="" /> : undefined}
           facts={[
             { label: 'Window', value: meta.window },
             { label: 'Maps in the pool', value: `${maps.length} maps` },

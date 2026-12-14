@@ -5,7 +5,7 @@ import { CSS as Css, getEventCoordinates } from '@dnd-kit/utilities'
 import { ChevronDown, ChevronUp, GripVertical, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { Children, type ElementType, type ReactElement, type ReactNode, createContext, isValidElement, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { type BoardRow, type Draft, type Group, type OwnBlock, type Pin, type Place, type Template, addToken, draftKey as makeDraftKey, dropSection, emptyDraft, insertAfter, loadDraft, loadTemplates, moveAcross, moveBy, moveToken, ordered, placePin, reconcile, removeToken, reorderIn, saveDraft, saveTemplates, useEditMode } from '@/lib/report-store'
+import { type BoardRow, type Draft, type Group, type OwnBlock, type Pin, type Place, type Template, addToken, draftKey as makeDraftKey, dropSection, emptyDraft, insertAfter, loadDraft, loadTemplates, moveAcross, moveBy, moveToken, ordered, placePin, reconcile, removeToken, reorderIn, saveDraft, saveTemplates, useEditMode, withoutBadges } from '@/lib/report-store'
 import { cn } from '@/lib/utils'
 import { Select } from './filter-panel'
 
@@ -22,6 +22,8 @@ type Api = {
   draft: Draft
   update: (fn: (d: Draft) => Draft) => void
   say: (s: string) => void
+  saved: boolean
+  keep: (ok: boolean) => void
   setText: (id: string, value?: string, orig?: string) => void
   toggleItem: (section: string, key: string) => void
   pool: Entity[]
@@ -133,11 +135,31 @@ export function useKept() {
 
 function Editable({ as: Tag = 'span', value, onCommit, className, multiline, label, placeholder }: { as?: ElementType; value: string; onCommit: (v: string) => void; className?: string; multiline?: boolean; label: string; placeholder?: string }) {
   const ref = useRef<HTMLElement>(null)
-  // The text lives in the DOM while typing; React only sets it when the stored value changes.
+  const timer = useRef<number>(undefined)
+  const flush = () => {
+    window.clearTimeout(timer.current)
+    const el = ref.current
+    const t = (el?.textContent ?? '').trim()
+    if (el && (t || placeholder) && t !== value) onCommit(t)
+  }
+  const latest = useRef(flush)
+  useLayoutEffect(() => {
+    latest.current = flush
+  })
   useLayoutEffect(() => {
     const el = ref.current
-    if (el && el.textContent !== value) el.textContent = value
+    if (el && (el.textContent ?? '').trim() !== value) el.textContent = value
   }, [value])
+  useLayoutEffect(() => {
+    const hide = () => latest.current()
+    window.addEventListener('pagehide', hide)
+    document.addEventListener('visibilitychange', hide)
+    return () => {
+      window.removeEventListener('pagehide', hide)
+      document.removeEventListener('visibilitychange', hide)
+      latest.current()
+    }
+  }, [])
   return (
     <Tag
       ref={ref}
@@ -148,7 +170,12 @@ function Editable({ as: Tag = 'span', value, onCommit, className, multiline, lab
       contentEditable="plaintext-only"
       suppressContentEditableWarning
       className={cn(className, 'ed-text')}
+      onInput={() => {
+        window.clearTimeout(timer.current)
+        timer.current = window.setTimeout(() => latest.current(), 600)
+      }}
       onBlur={(e: React.FocusEvent<HTMLElement>) => {
+        window.clearTimeout(timer.current)
         const t = (e.currentTarget.textContent ?? '').trim()
         if ((t || placeholder) && t !== value) onCommit(t)
         else e.currentTarget.textContent = value
@@ -649,6 +676,7 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
   const editing = useEditMode((s) => s.editing)
   const [draft, setDraft] = useState(() => loadDraft(storeKey))
   const [said, say] = useState('')
+  const [saved, keep] = useState(true)
   const [moving, setMoving] = useState<Spot | null>(null)
   const [picked, pick] = useState('')
   const latest = useRef(draft)
@@ -661,7 +689,7 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
   const update = (fn: (d: Draft) => Draft) => {
     latest.current = fn(latest.current)
     setDraft(latest.current)
-    saveDraft(storeKey, latest.current)
+    keep(saveDraft(storeKey, latest.current))
   }
   const defs = Object.fromEntries(sections.map((s) => [s.id, s]))
   const order = (g: Group) =>
@@ -743,6 +771,8 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
     draft,
     update,
     say,
+    saved,
+    keep,
     pool,
     maps,
     board,
@@ -925,6 +955,8 @@ function Panel({ game, sections, poolLabel, hasMaps, board, pages }: { game: str
   const [after, setAfter] = useState('')
   const [templates, setTemplates] = useState(() => loadTemplates(game))
   const [name, setName] = useState('')
+  const heading = useRef<HTMLHeadingElement>(null)
+  const [undo, setUndo] = useState<{ name: string; before: Draft; after: Draft }>()
   const sensors = useDragSensors(sortableKeyboardCoordinates)
   const titleOf = (id: string) => sections.find((s) => s.id === id)?.title ?? draft.own[id]?.title ?? id
   const all = [...order('cover'), ...order('later')]
@@ -959,11 +991,17 @@ function Panel({ game, sections, poolLabel, hasMaps, board, pages }: { game: str
     })
   const keepTemplates = (next: Template[]) => {
     setTemplates(next)
-    saveTemplates(game, next)
+    ed.keep(saveTemplates(game, next))
+  }
+  const apply = (t: Template) => {
+    let after = draft
+    update((d) => (after = { ...d, ...withoutBadges(t.layout) }))
+    setUndo({ name: t.name, before: draft, after })
+    say(`Template ${t.name} applied. Undo puts your report back.`)
   }
   const save = () => {
     const n = name.trim() || `Template ${templates.length + 1}`
-    const layout = { cover: order('cover'), later: order('later'), hidden: draft.hidden, off: draft.off, own: draft.own, order: draft.order }
+    const layout = withoutBadges({ cover: order('cover'), later: order('later'), hidden: draft.hidden, off: draft.off, own: draft.own, order: draft.order })
     keepTemplates([...templates.filter((t) => t.name !== n), { name: n, layout }])
     setName('')
   }
@@ -1027,6 +1065,11 @@ function Panel({ game, sections, poolLabel, hasMaps, board, pages }: { game: str
     <aside className="ed-panel no-print" aria-label="Report editor">
       <h2 className="ed-title-lg">Edit report</h2>
       <p className="ed-help">Click a sentence on the page to change it; its x/n stays. Drag a section by its grip or use the arrows to reorder. Your draft is saved in this browser for this team, opponent and window.</p>
+      {!ed.saved && (
+        <p className="ed-overflow" role="alert">
+          Your draft is not saved: this browser's storage is full or blocked. What you change stays on this page until you close it. Print or save the report before you leave.
+        </p>
+      )}
       {pages.map((p) => (
         <p key={p.name} className="ed-overflow" role="status">
           {p.name} runs about {p.mm} mm past one printed page, so the rest prints on another page. Hide an item or move a block to fix it.
@@ -1068,7 +1111,9 @@ function Panel({ game, sections, poolLabel, hasMaps, board, pages }: { game: str
         </div>
       </section>
       <section aria-label="Templates">
-        <h3 className="ed-h">Templates</h3>
+        <h3 className="ed-h" tabIndex={-1} ref={heading}>
+          Templates
+        </h3>
         <p className="ed-help">A template keeps sections, order, own blocks and kept items, not edited text.</p>
         <form
           className="ed-line"
@@ -1086,7 +1131,7 @@ function Panel({ game, sections, poolLabel, hasMaps, board, pages }: { game: str
           {templates.map((t) => (
             <li key={t.name} className="ed-row">
               <span className="ed-title">{t.name}</span>
-              <button type="button" className="ed-btn" onClick={() => update((d) => ({ ...d, ...t.layout }))}>
+              <button type="button" className="ed-btn" onClick={() => apply(t)}>
                 Apply
               </button>
               <button type="button" className="ed-icon" aria-label={`Delete template ${t.name}`} onClick={() => keepTemplates(templates.filter((x) => x.name !== t.name))}>
@@ -1095,6 +1140,23 @@ function Panel({ game, sections, poolLabel, hasMaps, board, pages }: { game: str
             </li>
           ))}
         </ul>
+        {undo && undo.after === draft && (
+          <p className="ed-help">
+            Template {undo.name} replaced your sections, notes and boards.{' '}
+            <button
+              type="button"
+              className="ed-btn ed-undo"
+              onClick={() => {
+                update(() => undo.before)
+                say(`Template ${undo.name} undone.`)
+                setUndo(undefined)
+                heading.current?.focus()
+              }}
+            >
+              Undo
+            </button>
+          </p>
+        )}
         {templates.length === 0 && <p className="ed-help">No template saved yet.</p>}
       </section>
       <button
