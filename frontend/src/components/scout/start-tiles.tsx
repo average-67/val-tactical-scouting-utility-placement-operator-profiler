@@ -45,7 +45,7 @@ function useTileMap() {
 
 export function UtilityTile() {
   const { team, window, map, waiting, why } = useTileMap()
-  const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
+  const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const lead = ok(q.data)?.abilities.filter((r) => r.cls === 'placeable' && solid(r.rounds)).sort((a, b) => b.rounds.x - a.rounds.x)[0]
   const pending = waiting || (!!map && q.isPending)
   return (
@@ -181,7 +181,7 @@ export function VetoTile() {
 
 export function SpotsTile() {
   const { team, window, map, waiting, why } = useTileMap()
-  const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
+  const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const d = ok(q.data)
   const pending = waiting || (!!map && q.isPending)
   return (

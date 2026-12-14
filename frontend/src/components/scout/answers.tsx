@@ -81,8 +81,8 @@ export function Answers({ window: shown }: { window?: string } = {}) {
 }
 
 function UtilityAnswer({ team, window, map, why, side, who, noMap }: { team: string; window?: string; map?: string; why: string; side?: Spot['side']; who: string; noMap: NoMap }) {
-  const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
-  const outline = useOutline(map ?? '', { query: { enabled: !!map, staleTime: staleUnlessOk(Infinity) } as never })
+  const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
+  const outline = useOutline(map ?? '', { query: { enabled: !!map, staleTime: staleUnlessOk(Infinity) } })
   const o = ok(outline.data)
   const d = ok(q.data)
   const [hover, setHover] = useState<string>()
@@ -155,7 +155,7 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: { team: str
 }
 
 function OperatorAnswer({ team, window, map, why, side, who, noMap }: { team: string; window?: string; map?: string; why: string; side?: 'attacker' | 'defender'; who: string; noMap: NoMap }) {
-  const q = useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
+  const q = useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const t = ok(q.data)
   const [hover, setHover] = useState<string>()
   const all = t ? cells(t.layer).filter((c) => !side || c.side === side) : []

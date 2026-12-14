@@ -39,9 +39,9 @@ const xn = (r: Rate) => <span className="xn">{r.x}/{r.n}</span>
 
 function useOperatorCard(team: string, window: string, o: OperatorOut | undefined, note: HabitNote | undefined): { card?: Sure; pending: boolean } {
   const map = pickOperatorMap(o)
-  const timing = useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
+  const timing = useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const t = ok(timing.data)
-  const outline = ok(useOutline(map ?? '', { query: { enabled: !!map, staleTime: staleUnlessOk(Infinity) } as never }).data)
+  const outline = ok(useOutline(map ?? '', { query: { enabled: !!map, staleTime: staleUnlessOk(Infinity) } }).data)
   const pending = !!map && timing.isPending
   const side = strongestSide(o)
   if (!o || !note || !map || !t || !side || percent(o.hold[side]) < 10) return { pending }
@@ -75,7 +75,7 @@ function Start() {
   const ref = useReference()
   const r = ok(ref.data)
   const { map } = usePageMap(undefined, true, window)
-  const hq = useHabits(team, { window, map: map ?? undefined }, { query: { enabled: !!map } as never })
+  const hq = useHabits(team, { window, map: map ?? undefined }, { query: { enabled: !!team && !!map } })
   const comp = pickComp(ok(hq.data)?.habits)
   const compNote = tested(r?.habit_notes, 'comp')
   const cards: Sure[] = []
@@ -111,7 +111,7 @@ function Start() {
       to: '/teams/$team/veto',
       more: 'Open Map veto',
     })
-  const sq = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
+  const sq = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const spot = pickSpot(ok(sq.data))
   const spotTest = evalRow(r?.evaluation, 'spots_own')
   if (spot && spotTest && map)
