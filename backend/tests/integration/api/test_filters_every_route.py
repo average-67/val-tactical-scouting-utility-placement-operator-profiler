@@ -30,7 +30,7 @@ STORED = {
 }
 
 
-REFUSED = {"players", "habits", "overview", "veto", "counters", "maps/site-read"}
+REFUSED = {"players", "habits", "overview", "veto", "maps/site-read"}
 
 
 @pytest.fixture(scope="module")

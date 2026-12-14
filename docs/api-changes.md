@@ -182,11 +182,11 @@ Rates named `maps` (`/players`, `/spots` `maps`, `/overview` `maps` and `maps_pl
 
 # API changes: `opponent` on every team route
 
-Every team route declares `opponent` (optional on all but `/matchup` and `/veto/plan`, where it is required). Where the export stores an answer per opponent (`/operator`, `/maps/utility`, `/spots`, and `/maps/operator`) it cuts the answer; where it does not, a given `opponent` is refused, never ignored. The privacy floor holds: only opponents listed in `/filters` `opponents` have a slice.
+Every team route declares `opponent` (optional on all but `/matchup` and `/veto/plan`, where it is required). Where the export stores an answer per opponent (`/operator`, `/maps/utility`, `/spots`, `/maps/operator`, and the pair in `/counters`, `/matchup`, `/sheet`, `/veto/plan`) it cuts the answer; where it does not, a given `opponent` is refused, never ignored. The privacy floor holds: only opponents listed in `/filters` `opponents` have a slice.
 
 | Where | Old | New |
 | -- | -- | -- |
-| `/players`, `/habits`, `/overview`, `/veto`, `/counters`, `/site-read` | no `opponent` parameter | `opponent` declared; any value: 422 `invalid_opponent`, params `team` and `reason` = `not_stored` (unknown team: 404 `team_not_found`) |
+| `/players`, `/habits`, `/overview`, `/veto`, `/maps/site-read` | no `opponent` parameter | `opponent` declared; any value: 422 `invalid_opponent`, params `team` and `reason` = `not_stored` (unknown team: 404 `team_not_found`) |
 | `OpponentReason` | `same_team`, `last_window`, `no_games_in_window` | plus `not_stored` |
 
 # API changes: endpoint names
@@ -204,3 +204,14 @@ Same data, new paths; every drawn map layer is under `/maps/`. `operation_id` fo
 | -- | -- | -- |
 | `/maps/utility` `abilities[]` (`ability`, `casts_total`, `casts_drawn`) | per ability, beside the layer | removed; the layer is `grid`, `frame`, `columns`, `rows`, `names`, `u`, `v` and `scope` only |
 | `/spots` `abilities[]` | `uses`, `rounds`, ... | plus `drawn`: the casts of the ability (all its agents) in the cells of `/maps/utility` under the same key; `casts_total` is `uses.x` (hidden when `uses.hidden`) |
+
+# API changes: `/counters` owns the spot counters, `/sheet` carries the rows of the other endpoints
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/counters` | `suggestions` only; no `opponent` | `opponent` optional; plus `counters`: the spot counter rows of `/matchup` (the same `Counter`), `near` filled with `opponent`, empty without |
+| `/sheet` `maps[].pistol`, `post_plant` | `{rate, evidence, test}` | the `/habits` row itself (`Habit`: `key`, `side`, `rate`, `league`, `shrunk`, `strength`, `seen`, `evidence`, `test`) |
+| `/sheet` `maps[].comp` | `{agents, evidence, test}` (empty agents without a comp) | the `/habits` `comp` row (`Habit`, top comp in `comp`), null without a comp |
+| `/sheet` `maps[].veto`, `defaults`, `counters` | `VetoMap`, `Spot`, `Counter` | unchanged: already the rows of `/veto`, `/spots`, `/matchup` |
+
+`/sheet` `maps[].operator` (`OperatorSummary`, as in `/matchup`) stays a summary of `/operator`.

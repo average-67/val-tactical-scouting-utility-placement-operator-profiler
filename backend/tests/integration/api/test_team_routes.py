@@ -367,3 +367,19 @@ def test_counters_are_composed_from_the_stored_answers(local: TestClient) -> Non
     assert local.get("/api/teams/zzz/counters").status_code == 404
     refused = local.get("/api/teams/alpha/counters", params={"window": "nope"})
     assert refused.json()["code"] == "window_not_found"
+
+
+# /counters owns the spot counters: /matchup and the sheet carry its rows unchanged
+def test_counters_own_the_spot_counters_the_matchup_carries(local: TestClient) -> None:
+    params = {"window": "cup", "opponent": "beta"}
+    paired = local.get(f"{T}/counters", params=params).json()
+    assert paired["counters"] == local.get(f"{T}/matchup", params=params).json()["counters"]
+    assert paired["scope"]["opponent"] == "beta"
+    alone = local.get(f"{T}/counters", params={"window": "cup"}).json()
+    assert [(c["map"], c["spot_cell"], c["ability"]) for c in alone["counters"]] == [
+        (c["map"], c["spot_cell"], c["ability"]) for c in paired["counters"]
+    ]
+    assert all(c["near"] == [] for c in alone["counters"])
+    sheet = local.get(f"{T}/sheet", params=params).json()
+    assert [c for m in sheet["maps"] for c in m["counters"]] == paired["counters"]
+    assert local.get(f"{T}/counters", params={"opponent": "alpha"}).status_code == 422

@@ -1,23 +1,11 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.base import Out
+from val_scout.schemas.habits import Habit
 from val_scout.schemas.matchup import Counter, OperatorSummary
 from val_scout.schemas.scope import Scoped
 from val_scout.schemas.spots import Spot
 from val_scout.schemas.veto import VetoMap
-
-
-class SheetRate(Claimed):
-    """One figure of the map's page with its evidence."""
-
-    rate: Rate = Field(description="The figure's count, in the unit given.")
-
-
-class SheetComp(Claimed):
-    """The top comp of the map's page with its evidence."""
-
-    agents: list[str] = Field(description="The five agents of the team's top comp; empty if none.")
 
 
 class SheetMap(Out):
@@ -27,9 +15,11 @@ class SheetMap(Out):
     veto: VetoMap | None = Field(
         description="How often the team bans and picks it; null under 2 vetoed series."
     )
-    pistol: SheetRate = Field(description="x = pistol rounds won; n = pistol rounds.")
-    post_plant: SheetRate = Field(description="x = attack rounds won after planting; n = plants.")
-    comp: SheetComp = Field(description="The team's top comp on the map.")
+    pistol: Habit = Field(description="The `pistol` row of /habits on this map.")
+    post_plant: Habit = Field(description="The `post_plant` row of /habits on this map.")
+    comp: Habit | None = Field(
+        description="The `comp` row of /habits on this map; null with no comp."
+    )
     operator: OperatorSummary = Field(
         description="Rounds with an Operator held on this map; the main holder of the window."
     )

@@ -2,6 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.enums import CounterRule, Side
+from val_scout.schemas.matchup import Counter
 from val_scout.schemas.scope import Scoped
 
 
@@ -25,4 +26,10 @@ class SuggestionsOut(Scoped):
     suggestions: list[Suggestion] = Field(
         description="Strongest share first (ties by rule, map, subject); empty when no habit "
         "clears its threshold and the floor."
+    )
+    counters: list[Counter] = Field(
+        default=[],
+        description="The spot counters, the same rows as `/matchup` `counters` and `/sheet`: per "
+        "map the team's 3 most used defense spots with n >= 8; with `opponent`, the abilities "
+        "it cast near each one (`near`), else `near` is empty.",
     )

@@ -1745,47 +1745,19 @@
         "title": "ScopeOut",
         "type": "object"
       },
-      "SheetComp": {
-        "description": "The top comp of the map's page with its evidence.",
+      "SheetMap": {
+        "description": "One map of the predicted pool, on one page.",
         "properties": {
-          "agents": {
-            "description": "The five agents of the team's top comp; empty if none.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Agents",
-            "type": "array"
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
-          "test": {
+          "comp": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/Habit"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
-            "title": "Test"
-          }
-        },
-        "required": [
-          "evidence",
-          "agents"
-        ],
-        "title": "SheetComp",
-        "type": "object"
-      },
-      "SheetMap": {
-        "description": "One map of the predicted pool, on one page.",
-        "properties": {
-          "comp": {
-            "$ref": "#/components/schemas/SheetComp",
-            "description": "The team's top comp on the map."
+            "description": "The `comp` row of /habits on this map; null with no comp."
           },
           "counters": {
             "description": "Up to 3 defense spots with the opponent's casts near them; empty without `opponent`.",
@@ -1813,12 +1785,12 @@
             "description": "Rounds with an Operator held on this map; the main holder of the window."
           },
           "pistol": {
-            "$ref": "#/components/schemas/SheetRate",
-            "description": "x = pistol rounds won; n = pistol rounds."
+            "$ref": "#/components/schemas/Habit",
+            "description": "The `pistol` row of /habits on this map."
           },
           "post_plant": {
-            "$ref": "#/components/schemas/SheetRate",
-            "description": "x = attack rounds won after planting; n = plants."
+            "$ref": "#/components/schemas/Habit",
+            "description": "The `post_plant` row of /habits on this map."
           },
           "veto": {
             "anyOf": [
@@ -1866,37 +1838,6 @@
           "scope"
         ],
         "title": "SheetOut",
-        "type": "object"
-      },
-      "SheetRate": {
-        "description": "One figure of the map's page with its evidence.",
-        "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
-          "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "The figure's count, in the unit given."
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
-            "title": "Test"
-          }
-        },
-        "required": [
-          "evidence",
-          "rate"
-        ],
-        "title": "SheetRate",
         "type": "object"
       },
       "Side": {
@@ -2276,6 +2217,15 @@
       "SuggestionsOut": {
         "description": "Counter suggestions for a team in a window, composed from its stored answers.",
         "properties": {
+          "counters": {
+            "default": [],
+            "description": "The spot counters, the same rows as `/matchup` `counters` and `/sheet`: per map the team's 3 most used defense spots with n >= 8; with `opponent`, the abilities it cast near each one (`near`), else `near` is empty.",
+            "items": {
+              "$ref": "#/components/schemas/Counter"
+            },
+            "title": "Counters",
+            "type": "array"
+          },
           "scope": {
             "$ref": "#/components/schemas/ScopeOut",
             "description": "What this answer counted; the header and summary print it."
@@ -3363,7 +3313,7 @@
     },
     "/api/teams/{team}/counters": {
       "get": {
-        "description": "Decision: what to prepare against them.\n\nPlain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under the floor or the share is left out, so the list can be empty.",
+        "description": "Decision: what to prepare against them.\n\nPlain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under the floor or the share is left out, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
         "operationId": "counters",
         "parameters": [
           {
@@ -3379,28 +3329,6 @@
               "maxLength": 40,
               "title": "Team",
               "type": "string"
-            }
-          },
-          {
-            "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
-            "in": "query",
-            "name": "opponent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
-              "examples": [
-                "cloud9"
-              ],
-              "title": "Opponent"
             }
           },
           {
@@ -3423,6 +3351,28 @@
                 "2025"
               ],
               "title": "Window"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams: adds the counters aimed at it. Unset: the sheet without them. Unknown: 404; the team itself, a team without the window or a Last N window: 422.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams: adds the counters aimed at it. Unset: the sheet without them. Unknown: 404; the team itself, a team without the window or a Last N window: 422.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
             }
           }
         ],
@@ -3542,7 +3492,7 @@
                 }
               }
             },
-            "description": "invalid input; an opponent where none is stored"
+            "description": "invalid input; opponent is the team, has no game in the window, or the window is Last N"
           },
           "429": {
             "content": {

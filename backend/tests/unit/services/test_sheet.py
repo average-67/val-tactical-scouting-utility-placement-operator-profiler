@@ -55,18 +55,13 @@ def habit(key: HabitKey, *, repeats: bool) -> Habit:
     )
 
 
-# each printed figure carries its habit's own evidence and test key
-def test_figures_carry_the_habits_evidence() -> None:
-    habits = HabitsOut(
-        habits=[
-            habit(HabitKey.pistol, repeats=False),
-            habit(HabitKey.post_plant, repeats=True),
-            habit(HabitKey.pace, repeats=True),  # not printed on the sheet
-        ]
-    )
+# the page carries the /habits rows as they are: same fields, same evidence and test key
+def test_the_page_carries_the_habit_rows_unchanged() -> None:
+    pistol, post = habit(HabitKey.pistol, repeats=False), habit(HabitKey.post_plant, repeats=True)
+    habits = HabitsOut(habits=[pistol, post, habit(HabitKey.pace, repeats=True)])
     out = sheet.compose({"bind": (habits, None)}, None, None, [])
     page = out.maps[0]
-    assert [(f.evidence, f.test) for f in (page.pistol, page.post_plant)] == [
-        (Evidence.history, "habit.pistol"),
-        (Evidence.repeats, "habit.post_plant"),
-    ]
+    assert (page.pistol, page.post_plant, page.comp) == (pistol, post, None)
+    top = habit(HabitKey.comp, repeats=False).model_copy(update={"comp": ["jett", "omen"]})
+    habits = HabitsOut(habits=[pistol, post, top])
+    assert sheet.compose({"bind": (habits, None)}, None, None, []).maps[0].comp == top

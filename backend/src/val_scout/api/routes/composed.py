@@ -8,17 +8,15 @@ from val_scout.api.deps import (
     Answers,
     CatalogDep,
     MatchupFilters,
-    NoOpponent,
     SheetFilters,
     VetoPairFilters,
-    WindowFilters,
 )
 from val_scout.api.policy import Filters, Matchup
-from val_scout.api.responses import ERRORS, NOT_FOUND, problem, reply, scoped
+from val_scout.api.responses import NOT_FOUND, problem, reply, scoped
 from val_scout.core.errors import NotFound
 from val_scout.schemas.counters import SuggestionsOut
 from val_scout.schemas.enums import ErrorCode, Feature
-from val_scout.schemas.matchup import MatchupOut
+from val_scout.schemas.matchup import Counter, CountersOut, MatchupOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.sheet import SheetOut
 from val_scout.schemas.veto import VetoOut, VetoPlanOut
@@ -70,6 +68,14 @@ def _veto_plan(answers: Answers, f: VetoPair) -> VetoPlanOut:
     )
 
 
+# the spot counters: the matchup's rows with an opponent, the team's own spots without
+def _spots(answers: Answers, f: Filters | Matchup) -> list[Counter]:
+    if isinstance(f, Matchup):
+        return _matchup(answers, f).counters
+    stored = answers.get(Feature.counters, team=f.team, window=f.window)
+    return matchup_service.with_near(CountersOut.model_validate(stored) if stored else None, None)
+
+
 # without an opponent the sheet leaves out the counters, the one part aimed at it
 def _sheet(answers: Answers, f: Filters | Matchup) -> SheetOut:
     counters = _matchup(answers, f).counters if isinstance(f, Matchup) else []
@@ -100,7 +106,6 @@ def router() -> APIRouter:
 
     @api.get(
         "/counters",
-        dependencies=[NoOpponent],
         response_model=SuggestionsOut,
         summary="Suggest counters from the team's strongest habits",
         description="Decision: what to prepare against them.\n\n"
@@ -109,15 +114,19 @@ def router() -> APIRouter:
         "those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map "
         "banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence "
         "and the share it had to reach (`threshold`); a habit under the floor or the share is "
-        "left out, so the list can be empty.",
-        responses=ERRORS,
+        "left out, so the list can be empty. `counters` are the spot counters of /matchup (the "
+        "same rows): with `opponent`, the abilities it cast near each of the team's defense "
+        "spots; without, the spots alone.",
+        responses=SHEET_ERRORS,
     )
-    def counters(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
+    def counters(f: SheetFilters, answers: Answers, catalog: CatalogDep) -> Response:
         page = answers.page(counters_service.READS, f.team, f.window)
         found = counters_service.from_answers(page.get, catalog.maps())
         if found is None:
             raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
-        return scoped(SuggestionsOut, found, catalog, f)
+        return scoped(
+            SuggestionsOut, found.model_copy(update={"counters": _spots(answers, f)}), catalog, f
+        )
 
     @api.get(
         "/matchup",
