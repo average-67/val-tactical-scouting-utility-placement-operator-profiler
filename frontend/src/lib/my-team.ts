@@ -3,17 +3,19 @@ import { useSyncExternalStore } from 'react'
 /** Stored instead of a slug when the coach's own team is not in the data. */
 export const NOT_IN_DATA = 'none'
 const MINE = 'my-team'
+let kept: string | undefined
 const listeners = new Set<() => void>()
 const readMine = () => {
   try {
     return localStorage.getItem(MINE) || undefined
   } catch {
-    return undefined
+    return kept
   }
 }
 
 /** Remembers the coach's own team on this device (a slug, or NOT_IN_DATA; '' forgets it); every reader updates at once. */
 export function rememberMyTeam(slug: string) {
+  kept = slug || undefined
   try {
     if (slug) localStorage.setItem(MINE, slug)
     else localStorage.removeItem(MINE)

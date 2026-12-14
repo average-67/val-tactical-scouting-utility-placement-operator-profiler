@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { sameCut } from './page-scope'
+import { renderHook } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { sameCut, useYourTeamOff } from './page-scope'
 
 const f = {
   windows: [
@@ -24,5 +25,25 @@ describe('sameCut', () => {
 
   it('is false without a window name', () => {
     expect(sameCut(f, undefined, '2025')).toBe(false)
+  })
+})
+
+const answer = vi.hoisted(() => ({ value: undefined as unknown }))
+
+vi.mock('@/api/generated', () => ({
+  useFilterValues: () => ({ data: answer.value }),
+  useOverview: () => ({ data: undefined }),
+}))
+vi.mock('@/components/scout/use-teams', () => ({
+  useRouteTeam: () => 'a',
+  usePageSearch: () => ({ window: '2025' }),
+}))
+
+describe('useYourTeamOff', () => {
+  it('is ready on a 200 only, so a 429 never fills the remembered team in', () => {
+    answer.value = { status: 429, data: {} }
+    expect(renderHook(() => useYourTeamOff()).result.current.ready).toBe(false)
+    answer.value = { status: 200, data: { teams_with_maps: [] } }
+    expect(renderHook(() => useYourTeamOff()).result.current.ready).toBe(true)
   })
 })
