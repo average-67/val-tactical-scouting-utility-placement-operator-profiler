@@ -297,3 +297,13 @@ Request-time only: the stored filters answers are unchanged (the export version 
 | `Filters.weapons` | none | `[{value, held, holders}]`: every weapon with a stored answer in the window (and on the map), in `Weapon` order; `held` x/n rounds, `holders` true for the Operator, Outlaw and Judge (the `agent` and `player` cuts of `/operator`) |
 | `Filters.windows`, `opponents`, `meta`, `unavailable`, `teams_with_maps` |  | unchanged; `opponents` here are the stored slices, `teams_with_maps` the head to head list |
 | `/filters` `window` | picked the window of `opponents` | picks the window of `opponents`, `sides`, `slices` and `weapons` |
+
+# API changes: filters not added
+
+| Filter | Why not |
+| -- | -- |
+| `map` on `/overview`, `/veto`, `/counters`, `/veto/plan` | A cut must change every number on the page. `/overview` has map rows but its record, economy and rounds are not per map; `/veto` has per-map rows but `after` and `usual` name two maps or none and `pool` is the latest series; `/counters` rows are mostly map-less (first ban, eco, Operator hold); `/veto/plan` is an ordered sequence a map cut would break. Use `/habits`, `/players`, `/operator`, `/spots` and the layers, which are stored per map |
+| `side` on `/players`, `/overview` | a player's maps have no side; the overview has `sides` rows instead |
+| `opponent` on `/habits`, `/players` | The slice needs 10+ teams past the unit rule (2+ meetings on a map in one event). Not measurable on the synthetic fixture; count it on the real build database before adding (it would also add a stored answer per opponent to two big features) |
+| `agent`, `player` on `/maps/operator` | the layer is too thin per holder (cells of 8+ positions) |
+| `agent`, `player` for the Marshal and Odin | held in too few rounds per holder: the team summary only (422 `not_stored`) |
