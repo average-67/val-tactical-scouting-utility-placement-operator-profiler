@@ -252,24 +252,25 @@ Side lanes, on files N does not touch:
 
 | Lane | Work | Files |
 | -- | -- | -- |
-| [ ] C2: report split | Split `report-editor.tsx` as listed under Overloaded files; `report-editor.tsx` keeps its exports | `components/scout/report-editor.tsx`, new `components/scout/report/**` |
-| [ ] E2: filter panel | One `Segmented` for `Control` and `FieldBody`; `Select` to `select.tsx`, still exported from `filter-panel.tsx` | `components/scout/filter-panel.tsx`, new `components/scout/select.tsx` |
+| [x] C2: report split | Split `report-editor.tsx` as listed under Overloaded files; `report-editor.tsx` keeps its exports | `components/scout/report-editor.tsx`, new `components/scout/report/**` |
+| [x] E2: filter panel | One `Segmented` for `Control` and `FieldBody`; `Select` to `select.tsx`, still exported from `filter-panel.tsx` | `components/scout/filter-panel.tsx`, new `components/scout/select.tsx` |
 | [ ] D | Its contract pull request for this phase | as above |
 
 Merge order: C2, E2, then N's three pull requests, then D.
 
 Status, 2026-12-14 (boxes are ticked when a lane is merged):
 
-- C2: done, pull request open, waiting for the merge. [#51](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/pull/51): `3d755d0` split, `a62f946` puts back the 21 existing comments the split had dropped. Gate on `a62f946`: `tsc -b` clean, lint 72, 85 tests in 23 files, build OK (entry 505.52 kB, report chunk 99.95 kB), full local e2e on 5183 247 passed, 0 failed, 4 skipped; CI green. `report-editor.tsx` keeps every export; the drag (mouse, keyboard, touch) and draft cases ran.
-- E2: done, pull request open, waiting for the merge. [#52](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/pull/52): `c3a6832`. Gate: `tsc -b` clean, lint 72, 85 tests in 23 files, build OK (entry 505.54 kB), full local e2e on 5185 247 passed, 0 failed, 4 skipped; CI green. `Select` is still exported from `filter-panel.tsx`; `Control` and `FieldBody` render one `Segmented`.
-- N1: built, full e2e running, pull request next; merges after C2 and E2. Branch `refactor/phase2-N1` in `../wt-N` (port 5181): `a1946f3` (pages default to the API's window, Start tiles on `usePageMap`), `7c8c575` (the report waits for the team window before it opens a draft; draft keys unchanged), `a8d4eb3` (test). Gate on `a8d4eb3`: `tsc -b` clean, lint 72, 85 tests in 23 files, build OK (entry 505.51 kB); `e2e/n-window.spec.ts` 4 passed, and its draft test fails on `a1946f3`. Also edits `lib/use-no-map.ts` (outside N's list), so Spots and Utility still show their no-map notice without a window.
+- C2: merged in [#51](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/pull/51) (`e102eb5`, squash, no trailer): `3d755d0` split, `a62f946` puts back the 21 existing comments the split had dropped. Gate on `a62f946`: `tsc -b` clean, lint 72, 85 tests in 23 files, build OK (entry 505.52 kB, report chunk 99.95 kB), full local e2e on 5183 247 passed, 0 failed, 4 skipped; CI green. `report-editor.tsx` keeps every export; the drag (mouse, keyboard, touch) and draft cases ran.
+- E2: merged in [#52](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/pull/52) (`a107ce6`, squash, no trailer): `c3a6832`. Gate: `tsc -b` clean, lint 72, 85 tests in 23 files, build OK (entry 505.54 kB), full local e2e on 5185 247 passed, 0 failed, 4 skipped; CI green. `Select` is still exported from `filter-panel.tsx`; `Control` and `FieldBody` render one `Segmented`.
+- N1: pull request open, waiting for the merge: [#53](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/pull/53). Branch `refactor/phase2-N1` in `../wt-N` (port 5181): `a1946f3` (pages default to the API's window, Start tiles on `usePageMap`), `7c8c575` (the report waits for the team window before it opens a draft; draft keys unchanged), `a8d4eb3` (test), `e36b656` (the older B1 test now checks the answer's window instead of a `window` param). Gate on `a8d4eb3`: `tsc -b` clean, lint 72, 85 tests in 23 files, build OK (entry 505.51 kB); `e2e/n-window.spec.ts` 4 passed, and its draft test fails on `a1946f3`; full local e2e on 5181 249 passed, 2 failed (the B1 `window sent` assertions), 4 skipped; on `e36b656`, `fix-review.spec.ts` and `n-window.spec.ts` 25 passed, 0 failed. Also edits `lib/use-no-map.ts` (outside N's list), so Spots and Utility still show their no-map notice without a window.
 - N2, N3: not started. N2 starts after N1 merges; the lead has an inventory of every route, link, search reader and e2e URL it touches.
 - D: queued (owner's choice).
 - Widgets (`widgets-plan.md`) are built after Phase 4: see "After Phase 4: widgets" below (`f0e9f44`).
 
 Notes from this phase:
 
-- Both side lanes' commits carry a `Co-authored-by: Junie` trailer; drop it from the squash message when merging.
+- Both side lanes' commits carry a `Co-authored-by: Junie` trailer; the squash messages of #51 and #52 leave it out.
+- The plans moved to `docs/plans/` with an index (`dd04a45`, 2026-12-14).
 - Run the full e2e suite only before a pull request or after a big change (owner, 2026-12-14), and one suite at a time: three at once made Windows fail to start processes (`0xC0000142`) and timed tests out.
 - The 4 skipped tests are `test.fixme` placeholders in `e2e/spec.spec.ts:195-198`. Two look stale (the weapon switch exists and is tested in `operator.spec.ts`; counter suggestions landed in #33): for N, turn them into checks or delete them.
 
