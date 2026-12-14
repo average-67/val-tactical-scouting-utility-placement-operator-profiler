@@ -1,14 +1,14 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { AbilityRow, Spot } from '@/api/generated'
-import { useMapsUtility, useSpots, useTeams } from '@/api/generated'
-import { usePageMap } from '@/components/scout/page-filters'
+import { useMapsUtility, useSpots } from '@/api/generated'
+import { useTeamList } from '@/components/scout/use-teams'
+import { usePageMap } from '@/lib/page-scope'
 import { matchesAgent } from '@/lib/agents'
 import { ok } from '@/lib/api'
-import { csv, title } from '@/lib/format'
+import { splitCsv, title } from '@/lib/format'
 import { abilityTitle, type Cell, cells, drawnLine } from '@/lib/layer'
-import { percent, solid } from '@/lib/rate'
-import { rate } from '@/lib/rates'
+import { makeRate, percentText, solid } from '@/lib/rate'
 import { useNoMap } from '@/lib/use-no-map'
 import { usePin } from '@/lib/use-pin'
 import { markId, utilityMarks } from '@/lib/utility-marks'
@@ -26,7 +26,7 @@ export const CLS_OPTIONS = [['all', 'All classes'], ...CLASSES.map(([k, l]) => [
 export const classHeading = (c: string) => CLASSES.find(([k]) => k === c)
 const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
 
-export const casts = (x: number, n: number) => rate(x, n, 'casts')
+export const casts = (x: number, n: number) => makeRate(x, n, 'casts')
 
 export const castersOf = (rows: AbilityRow[], spots: Spot[] | undefined) => {
   const casters = new Map<string, Set<string>>()
@@ -76,7 +76,7 @@ export function shapeUtility({ rowsAll, spots, all, side, agent, player, ability
   const placed = base.filter((r) => r.cls === 'placeable' && solid(r.rounds)).sort((a, b) => b.rounds.x - a.rounds.x)
   const lines = placed.slice(0, 3).map((r) => ({
     row: r,
-    lead: `${title(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()} goes down in ${percent(r.rounds)}% of rounds${side ? ' on both sides' : ''}.`,
+    lead: `${title(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()} goes down in ${percentText(r.rounds)} of rounds${side ? ' on both sides' : ''}.`,
   }))
   return { base, rows, allowed, visible, total, points, sum, placed, lines, top: rows[0] ?? placed[0] }
 }
@@ -84,13 +84,13 @@ export function shapeUtility({ rowsAll, spots, all, side, agent, player, ability
 export function useUtilityView() {
   const { team } = useParams({ from: '/teams/$team/utility' })
   const { side, against, agent: agentParam, player: playerParam, ability } = useSearch({ from: '/teams/$team/utility' })
-  const [agent, player] = [csv(agentParam), csv(playerParam)]
+  const [agent, player] = [splitCsv(agentParam), splitCsv(playerParam)]
   const navigate = useNavigate()
   const { window, map } = usePageMap(against)
   const enabled = { query: { enabled: !!team && !!map } }
   const q = useMapsUtility(team, { map: map ?? '', window, opponent: against }, enabled)
   const sp = useSpots(team, { map: map ?? '', window, opponent: against }, enabled)
-  const teams = useTeams()
+  const teamName = useTeamList().name
   const layer = ok(q.data)
   const rowsAll = ok(sp.data)?.abilities ?? []
   const noMap = useNoMap('Utility', team, window, against, map)
@@ -101,7 +101,7 @@ export function useUtilityView() {
   const all = layer ? cells(layer) : []
   const shaped = shapeUtility({ rowsAll, spots: ok(sp.data)?.spots, all, side, agent, player, ability, cls, pin })
   const on = hover ?? (ability && shaped.allowed.has(ability) ? ability : undefined)
-  const againstName = (against && ok(teams.data)?.find((t) => t.slug === against)?.name) || against
+  const againstName = against && teamName(against)
   const drawn = drawnLine(layer?.abilities ?? [], ability)
   return { team, side, against, againstName, agent, player, ability, window, map, q, sp, layer, rowsAll, noMap, cls, setCls, setHover, pin, setPin, dot, setDot, all, on, drawn, navigate, ...shaped }
 }

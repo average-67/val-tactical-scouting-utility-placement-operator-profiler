@@ -9,7 +9,7 @@ import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { HeatCell, HeatCellLegend, Kpi } from '@/components/scout/viz'
-import { csv, title } from '@/lib/format'
+import { splitCsv, title } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
 import { ROLE_NAME } from '@/lib/val-assets'
 import type { Role } from '@/lib/val-assets'
@@ -22,7 +22,7 @@ export const Route = createFileRoute('/teams/$team/players')({ validateSearch: p
 const pick = 'cursor-pointer rounded-sm text-left hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-ring'
 
 const toggle = (list: string | undefined, v: string) => {
-  const now = csv(list)
+  const now = splitCsv(list)
   const next = now.includes(v) ? now.filter((x) => x !== v) : [...now, v]
   return next.join(',') || undefined
 }
@@ -30,7 +30,8 @@ const toggle = (list: string | undefined, v: string) => {
 function Players() {
   const { team } = Route.useParams()
   const { window, map, player: playerParam, agent: agentParam } = Route.useSearch()
-  const [player, agent] = [csv(playerParam), csv(agentParam)]
+  const [player, agent] = [splitCsv(playerParam), splitCsv(agentParam)]
+  const navigate = Route.useNavigate()
   const q = usePlayers(team, { window, map })
   const raw = ok(q.data)
   // Player and agent filters narrow the rows already loaded; the API has no parameter for them.
@@ -39,14 +40,12 @@ function Players() {
     <>
       <PageHead art={false} scope={scopeOf(q.data)} filters={['map', 'player', 'agent']} />
       <Status pending={q.isPending} res={q.data} />
-      {p && <Body p={p} />}
+      {p && <Body p={p} onFilter={(key, v) => navigate({ search: (x) => ({ ...x, [key]: toggle(x[key], v) }) })} />}
     </>
   )
 }
 
-function Body({ p }: { p: PlayersOut }) {
-  const navigate = Route.useNavigate()
-  const by = (key: 'player' | 'agent', v: string) => navigate({ search: (x) => ({ ...x, [key]: toggle(x[key], v) }) })
+function Body({ p, onFilter }: { p: PlayersOut; onFilter: (key: 'player' | 'agent', v: string) => void }) {
   const leans = p.players
     .flatMap((pl) => {
       const top = pl.agents[0]
@@ -134,7 +133,7 @@ function Body({ p }: { p: PlayersOut }) {
             {rows.rows.map((pl) => (
               <tr key={pl.name} className="row-live border-b border-border align-top">
                 <td className="py-2 font-medium">
-                  <button type="button" aria-label={`Filter by ${pl.name}`} onClick={() => by('player', pl.name)} className={pick}>
+                  <button type="button" aria-label={`Filter by ${pl.name}`} onClick={() => onFilter('player', pl.name)} className={pick}>
                     <PlayerFlag handle={pl.name} />
                     {pl.name}
                   </button>
@@ -144,7 +143,7 @@ function Body({ p }: { p: PlayersOut }) {
                   <ul className="space-y-1.5">
                     {pl.agents.map((a) => (
                       <li key={a.agent} className="flex items-center gap-2.5">
-                        <button type="button" aria-label={`Filter by ${title(a.agent)}`} onClick={() => by('agent', a.agent)} className={`flex items-center gap-2.5 ${pick}`}>
+                        <button type="button" aria-label={`Filter by ${title(a.agent)}`} onClick={() => onFilter('agent', a.agent)} className={`flex items-center gap-2.5 ${pick}`}>
                           <AgentIcon name={title(a.agent)} size={22} />
                           <RoleIcon agent={a.agent} size={14} />
                           <span className="w-24 truncate">{title(a.agent)}</span>

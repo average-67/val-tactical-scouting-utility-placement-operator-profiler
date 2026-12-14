@@ -8,10 +8,11 @@ import type { Line } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
-import { MIN_HELD, useWeaponRounds, WEAPONS } from '@/components/scout/pickers'
+import { MIN_HELD, useWeaponRounds, WEAPONS } from '@/lib/weapons'
 import { RateText } from '@/components/scout/rate'
+import { live } from '@/lib/rate'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
-import { useTeamOption } from '@/components/scout/use-teams'
+import { useTeamList } from '@/components/scout/use-teams'
 import { Kpi } from '@/components/scout/viz'
 import { BUY, mapTitle, title } from '@/lib/format'
 import { usePin } from '@/lib/use-pin'
@@ -43,9 +44,10 @@ function Operator() {
 
 function NoWeapon({ o, team, window, map, weapon, against }: { o: OperatorOut; team: string; window?: string; map?: string; weapon: Weapon; against?: string }) {
   const navigate = useNavigate()
-  const rounds = useWeaponRounds(team, { window, map, opponent: against })
-  const name = useTeamOption(team)?.name ?? team
-  const againstName = useTeamOption(against)?.name ?? against
+  const rounds = useWeaponRounds(team, { window, map, against })
+  const teamName = useTeamList().name
+  const name = teamName(team)
+  const againstName = against && teamName(against)
   const gun = title(weapon)
   const best = WEAPONS.filter((w) => w !== weapon).sort((a, b) => (rounds[b]?.held ?? 0) - (rounds[a]?.held ?? 0))[0]
   const bestRounds = rounds[best]
@@ -85,7 +87,7 @@ function Body({ o, team, window, map, side, weapon, against }: { o: OperatorOut;
   const gun = title(weapon)
   const navigate = useNavigate()
   // the agent the weapon was held on most: from the same answer and cut as the rest of the page
-  const holderAgent = (o.by_agent ?? []).filter((a) => !a.held.hidden && a.held.n > 0).sort((a, b) => b.held.x - a.held.x)[0]
+  const holderAgent = (o.by_agent ?? []).filter((a) => live(a.held)).sort((a, b) => b.held.x - a.held.x)[0]
   const byMap = [...o.by_map].sort((a, b) => b.hold.x - a.hold.x)
   const shownMap = map ?? byMap[0]?.map
   const lines: Line[] = []

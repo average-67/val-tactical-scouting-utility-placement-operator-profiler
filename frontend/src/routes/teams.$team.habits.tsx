@@ -9,12 +9,12 @@ import { RateText } from '@/components/scout/rate'
 import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { mapTitle, sideWord, title } from '@/lib/format'
-import { usePageMap } from '@/components/scout/page-filters'
+import { usePageMap } from '@/lib/page-scope'
 import { useTeamList } from '@/components/scout/use-teams'
 import { MapImage } from '@/components/scout/map-image'
 import { Kpi } from '@/components/scout/viz'
 import { LABEL, SHORT } from '@/lib/habits'
-import { solid } from '@/lib/rate'
+import { live, solid } from '@/lib/rate'
 import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/teams/$team/habits')({ validateSearch: pageSearch('window', 'map'), component: Habits })
@@ -51,7 +51,11 @@ function Habits() {
   const q = useHabits(team, { window, map })
   const h = ok(q.data)
   const navigate = useNavigate()
-  const empty = h && h.habits.every((x) => x.rate.n === 0 || x.rate.hidden)
+  const empty = h && h.habits.every((x) => !live(x.rate))
+  const needsMap = !!h && !empty && !h.habits.find((x) => x.key === 'comp')?.comp
+  const { played } = usePageMap(undefined, needsMap)
+  const who = useTeamList().name(team)
+  const pickMap = (m: string) => navigate({ to: '.', search: (x) => ({ ...x, map: m }) })
   return (
     <>
       <PageHead art={false} scope={scopeOf(q.data)} filters={['map']} />
@@ -63,21 +67,18 @@ function Habits() {
           remove={map ? [{ label: `Remove Map: ${mapTitle(map)}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, map: undefined }) }) }] : undefined}
         />
       )}
-      {h && !empty && <Body h={h} />}
+      {h && !empty && <Body h={h} who={who} maps={[...played.keys()]} onPickMap={pickMap} />}
     </>
   )
 }
 
-function MapChoice() {
-  const { played } = usePageMap()
-  const navigate = useNavigate()
-  const maps = [...played.keys()]
+function MapChoice({ maps, onPick }: { maps: string[]; onPick: (map: string) => void }) {
   return (
     <div role="group" aria-label="Choose a map">
       <p className="text-muted-foreground">A comp is defined on one map. Choose one:</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {maps.map((m) => (
-          <button key={m} type="button" onClick={() => navigate({ to: '.', search: (x) => ({ ...x, map: m }) })} className="flex items-center gap-2 rounded-md border border-border bg-card px-2 py-1 text-label hover:border-brand focus-visible:outline-2 focus-visible:outline-ring">
+          <button key={m} type="button" onClick={() => onPick(m)} className="flex items-center gap-2 rounded-md border border-border bg-card px-2 py-1 text-label hover:border-brand focus-visible:outline-2 focus-visible:outline-ring">
             <MapImage map={m} width={44} height={20} />
             {mapTitle(m)}
           </button>
@@ -87,8 +88,7 @@ function MapChoice() {
   )
 }
 
-function Body({ h }: { h: HabitsOut }) {
-  const who = useTeamList().name(Route.useParams().team)
+function Body({ h, who, maps, onPickMap }: { h: HabitsOut; who: string; maps: string[]; onPickMap: (map: string) => void }) {
   const comp = h.habits.find((x) => x.key === 'comp')
   const rows = h.habits.filter((x) => x.key !== 'comp')
   const plan = rows.filter((x) => gap(x) !== 0 && x.repeats)
@@ -142,7 +142,7 @@ function Body({ h }: { h: HabitsOut }) {
                 </p>
               </>
             ) : (
-              <MapChoice />
+              <MapChoice maps={maps} onPick={onPickMap} />
             )}
           </Block>
           <Block title="Which habits carry to later games?" sub="Tested on every team in the league: does the habit in early games predict the same habit later?">

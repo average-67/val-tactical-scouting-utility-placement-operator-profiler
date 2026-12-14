@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { type ComponentProps, createContext, type ReactNode, useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Rate } from '@/api/generated'
 import { RateText } from './rate'
 import { usePageSearch, useRouteTeam } from './use-teams'
 
 
-type To = ComponentProps<typeof Link>['to']
+type To = '/teams/$team/habits' | '/teams/$team/operator' | '/teams/$team/spots' | '/teams/$team/veto'
 
 /** Start reads all games when the URL names no window; its links carry that window, so the page they open counts the same x/n. */
 export function useStartSearch() {
@@ -43,7 +43,7 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
             </div>
             <RateText rate={c.rate} />
             {c.held && <p className="text-label text-muted-foreground">{c.held}</p>}
-            <Link to={c.to} params={{ team } as never} search={{ ...search, ...(c.map ? { map: c.map } : {}) } as never} className="mt-auto inline-flex min-h-11 items-center text-label text-accent-text hover:underline">
+            <Link to={c.to} params={{ team: team ?? "" }} search={{ ...search, ...(c.map ? { map: c.map } : {}) }} className="mt-auto inline-flex min-h-11 items-center text-label text-accent-text hover:underline">
               {c.more}
             </Link>
           </li>

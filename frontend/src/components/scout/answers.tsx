@@ -7,16 +7,16 @@ import { noMapWhy } from '@/components/scout/no-map'
 import { publishedTotals } from '@/components/scout/totals'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
-import { useMapOrDefault } from '@/components/scout/pickers'
+import { useMapOrDefault } from '@/lib/weapons'
 import { RateText } from '@/components/scout/rate'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/components/scout/use-teams'
 import { Kpi } from '@/components/scout/viz'
 import { mapTitle, sideWord, title } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
-import { percent, solid } from '@/lib/rate'
+import { percentText, solid } from '@/lib/rate'
 import { staleUnlessOk } from '@/lib/query'
 import { roleOf } from '@/lib/val-assets'
-import { ok } from '@/lib/api'
+import { errorOf, ok } from '@/lib/api'
 import { useGap } from './start-blocks'
 
 
@@ -31,7 +31,7 @@ export function callout(o: OutlineOut | undefined, cell: number, grid: number) {
 const failed = (r: { status: number } | undefined) => !!r && r.status !== 200 && r.status !== 404
 
 const REFUSAL: Record<string, string> = { no_games_in_window: 'no games for this filter', below_privacy_floor: 'too few games to show' }
-const refusal = (r: { status: number; data: unknown } | undefined) => (r?.status === 404 ? REFUSAL[(r.data as { code?: string } | null)?.code ?? ''] : undefined)
+const refusal = (r: { status: number; data: unknown } | undefined) => (r?.status === 404 ? REFUSAL[errorOf(r)?.code ?? ''] : undefined)
 const broke = (q: { isError: boolean; data?: { status: number } }) => q.isError || failed(q.data)
 
 type NoMap = { waiting: boolean; why: string }
@@ -131,7 +131,7 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: { team: str
       ) : (
         <>
           <p className="text-section leading-snug font-semibold">
-            {who} put {title(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()} {where ? `at ${where}` : 'on the same spot'} in {percent(lead.rounds)}% of their {title(lead.agent)} rounds on {mapTitle(map)}, on {sideWord(lead.side)}.
+            {who} put {title(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()} {where ? `at ${where}` : 'on the same spot'} in {percentText(lead.rounds)} of their {title(lead.agent)} rounds on {mapTitle(map)}, on {sideWord(lead.side)}.
           </p>
           <p className="mt-1 text-muted-foreground">
             <RateText rate={lead.rounds} />; league <RateText rate={lead.league} />.
@@ -162,7 +162,6 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: { team: st
   const total = all.reduce((n, c) => n + c.count, 0)
   const points: MapPoint[] = all.map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, of: total, side: c.side, label: 'Operator holder' }))
   const [w0, w1] = [t?.windows.find((w) => w.start_s === 0), t?.windows.find((w) => w.start_s === 20)]
-  const pct = (r: { x: number; n: number }) => `${Math.round((100 * r.x) / r.n)}%`
   const waiting = map ? q.isPending : noMap.waiting
   const empty = !waiting && (!t || !map || !w0 || !w1)
   const reason = waiting
@@ -186,7 +185,7 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: { team: st
           <p className="text-section leading-snug font-semibold">
             {thin
               ? `${who}'s Operator holders have too few defence rounds on ${mapTitle(map)} to say how they hold.`
-              : `${who}'s Operator holders hold forward in ${pct(w0.rate)} of their defence rounds between 0 and 20 s, and in ${pct(w1.rate)} between 20 and 40 s, on ${mapTitle(map)}.`}
+              : `${who}'s Operator holders hold forward in ${percentText(w0.rate)} of their defence rounds between 0 and 20 s, and in ${percentText(w1.rate)} between 20 and 40 s, on ${mapTitle(map)}.`}
           </p>
           <p className="mt-1 text-muted-foreground">
             0 to 20 s <RateText rate={w0.rate} />; 20 to 40 s <RateText rate={w1.rate} />.

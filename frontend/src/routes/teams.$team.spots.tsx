@@ -8,13 +8,13 @@ import { AbilityIcon, Block, KpiStrip, Seg, SideDot, useTop, Verdict } from '@/c
 import type { Line } from '@/components/scout/dash'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
-import { usePageMap } from '@/components/scout/page-filters'
+import { usePageMap } from '@/lib/page-scope'
 import { RateText } from '@/components/scout/rate'
 import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { Kpi } from '@/components/scout/viz'
 import { abilityTitle } from '@/lib/layer'
-import { csv, mapTitle, sideWord, title } from '@/lib/format'
+import { splitCsv, mapTitle, sideWord, title } from '@/lib/format'
 import { useNoMap } from '@/lib/use-no-map'
 import { usePin } from '@/lib/use-pin'
 import { portrait } from '@/lib/val-assets'
@@ -31,7 +31,7 @@ const share = (s: Spot) => (s.rounds.n ? s.rounds.x / s.rounds.n : 0)
 function Spots() {
   const { team } = Route.useParams()
   const { side: sideParam, agent: agentParam, player: playerParam, ability } = Route.useSearch()
-  const [agent, player] = [csv(agentParam), csv(playerParam)]
+  const [agent, player] = [splitCsv(agentParam), splitCsv(playerParam)]
   const navigate = useNavigate()
   const { window, map } = usePageMap()
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
