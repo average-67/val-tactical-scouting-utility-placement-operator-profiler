@@ -58,20 +58,31 @@ test('Start tiles rank maps in all games, the map pages in the meta window', asy
 })
 
 test('the report waits for the team window before it opens a draft', async ({ page }) => {
-  const opponent = 'sentinels'
+  const opponent = 'low-cortisol'
   const seeded = 'Seeded draft for the meta window'
+  const wrong = 'Draft that belongs to all games'
+  const draft = (text: string) => ({ cover: [], later: [], hidden: [], off: {}, own: {}, text: { 'cover/title': text } })
   await page.addInitScript(
-    ([key, text]) => {
-      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ cover: [], later: [], hidden: [], off: {}, own: {}, text: { title: text } }))
+    ([metaKey, allKey, a, b]) => {
+      if (localStorage.getItem(metaKey)) return
+      localStorage.setItem(metaKey, a)
+      localStorage.setItem(allKey, b)
     },
-    [`report-draft:val:${team}:${opponent}:${meta}`, seeded],
+    [`report-draft:val:${team}:${opponent}:${meta}`, `report-draft:val:${team}:${opponent}:all`, JSON.stringify(draft(seeded)), JSON.stringify(draft(wrong))],
   )
+  let release = () => {}
+  const held = new Promise<void>((r) => (release = r))
   await page.route(new RegExp(`/api/teams/${team}/filters(\\?|$)`), async (route) => {
-    await new Promise((r) => setTimeout(r, 2500))
+    await held
     await route.fallback()
   })
+  const sheet = page.waitForResponse((r) => /\/sheet\?/.test(r.url()) && r.status() === 200)
   await page.goto(`/report?team=${team}&opponent=${opponent}`)
+  await sheet
+  await page.waitForTimeout(1500)
+  await expect(page.getByText(wrong)).toHaveCount(0)
+  await expect(page.getByText(seeded)).toHaveCount(0)
+  release()
   await expect(page.getByText(seeded).first()).toBeVisible({ timeout: 20000 })
-  const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('report-draft:')))
-  expect(keys.filter((k) => k.endsWith(':all'))).toEqual([])
+  await expect(page.getByText(wrong)).toHaveCount(0)
 })
