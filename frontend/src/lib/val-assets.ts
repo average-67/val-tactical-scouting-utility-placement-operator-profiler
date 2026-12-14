@@ -26,6 +26,4 @@ export const roleOf = (agent: string): Role | undefined =>
 
 export const ROLE_NAME: Record<Role, string> = { duelist: 'Duelist', initiator: 'Initiator', controller: 'Controller', sentinel: 'Sentinel' }
 
-export const PORTRAITS = AGENTS
-
 export const portrait = (agent: string) => `/val/portrait/${norm(agent)}.webp`

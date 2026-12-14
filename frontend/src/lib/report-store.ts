@@ -159,7 +159,7 @@ export function reorderIn(stored: string[] = [], keys: string[], id: string, tar
   return [...stored.filter((k) => !keys.includes(k)), ...moveOnto(ordered(keys, stored), id, target)]
 }
 
-export const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0.5))
+const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0.5))
 
 export function placePin(pins: Pin[] = [], name: string, x: number, y: number, index?: number) {
   const pin = { name, x: clamp01(x), y: clamp01(y) }
