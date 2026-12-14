@@ -1,16 +1,15 @@
-import { type ReactNode, type RefObject, useEffect, useMemo, useState } from 'react'
-import { useOutline } from '@/api/generated'
+import type { ReactNode } from 'react'
 import type { Rate } from '@/api/generated'
-import { mapTitle, sideWord } from '@/lib/format'
-import { staleUnlessOk } from '@/lib/query'
+import { mapTitle, sideTone, sideWord } from '@/lib/format'
+import { percentText } from '@/lib/rate'
 import { cn } from '@/lib/utils'
-import { MAPS } from '@/lib/val-assets'
+import { MAPS, mapImage } from '@/lib/val-assets'
 import { AbilityIcon, Seg } from './dash'
 import { AgentIcon } from './agent-icon'
-import { HeatLayer, HeatLegend, nearestPoint } from './heat-layer'
-import { KEEP_SIZE, type MapArea, MapTip, useMapZoom, ZoomFrame } from './map-zoom'
-import { ok } from '@/lib/api'
-import { placeLabels, placeTags } from '@/lib/map-labels'
+import { HeatLayer, HeatLegend } from './heat-layer'
+import { KEEP_SIZE, MapTip, ZoomFrame } from './map-zoom'
+import { biggestText } from './map-legend'
+import { type MapMode, type MapSide, useMapView } from './use-map-view'
 
 /** One mark on the map: a cell where something happened, in the 0..1 frame (u across, v down) of the API. */
 export type MapPoint = {
@@ -31,25 +30,10 @@ export type MapPoint = {
   tag?: string
 }
 
-export type MapMode = 'dots' | 'icons' | 'heat'
-export type MapSide = 'both' | 'attacker' | 'defender'
-
 const MODES = [['dots', 'Dots'], ['icons', 'Icons'], ['heat', 'Heat']] as const
 const SIDES = [['both', 'Both sides'], ['attacker', 'Attack'], ['defender', 'Defence']] as const
 
-function useWidth(ref: RefObject<HTMLDivElement | null>) {
-  const [w, setW] = useState(520)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const ro = new ResizeObserver(() => setW(el.clientWidth || 520))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [ref])
-  return w
-}
-
-const sideColour = (s?: string) => (s === 'attacker' ? 'var(--side-1)' : s === 'defender' ? 'var(--side-2)' : 'var(--chart-1)')
+const sideColour = (s?: string) => `var(--${sideTone(s)})`
 
 /**
  * The one minimap of the app. Calm: nothing moves on its own. Hover a mark for its numbers, click to pin it
@@ -94,53 +78,12 @@ export function MapView({
   bare?: boolean
   className?: string
 }) {
-  const outline = useOutline(map, { query: { staleTime: staleUnlessOk(Infinity) } })
-  const o = ok(outline.data)
-  const areas = useMemo<MapArea[]>(
-    () => (o ? [...o.callouts].sort((a, b) => Number(/spawn/i.test(a.name)) - Number(/spawn/i.test(b.name))).map((c) => ({ name: c.name, u: ((c.cell % o.callout_grid) + 0.5) / o.callout_grid, v: (Math.floor(c.cell / o.callout_grid) + 0.5) / o.callout_grid })) : []),
-    [o],
-  )
-  const zoom = useMapZoom(areas)
-  const width = useWidth(zoom.frame)
-  const [modeState, setMode] = useState<MapMode>(defaultMode)
-  const mode = modeProp ?? modeState
-  const [local, setLocal] = useState<string>()
-  const [roving, setRoving] = useState<string>()
-  const hovered = hover ?? local
-  const hasSides = points.some((p) => p.side)
-  const shown = points.filter((p) => !side || side === 'both' || !p.side || p.side === side)
-  const top = max ?? Math.max(1, ...shown.map((p) => p.weight))
-  const active = shown.find((p) => p.id === hovered) ?? shown.find((p) => p.id === selected)
-  const labels = o ? placeLabels(o.callouts, o.callout_grid, width, zoom.view) : []
-  // the three biggest clusters, at least 0.12 of the map apart, named like a coach's sheet: "9/20 rounds"
-  const tags = bare ? [] : (() => {
-    const picked: MapPoint[] = []
-    for (const p of [...shown].sort((a, b) => b.weight - a.weight)) {
-      if (picked.length < 3 && p.weight > 0 && picked.every((q) => Math.hypot(q.u - p.u, q.v - p.v) > 0.12)) picked.push(p)
-    }
-    const text = (p: MapPoint) => p.tag ?? (p.rate ? `${p.rate.x}/${p.rate.n} ${p.rate.unit}` : `${p.weight}${p.of ? `/${p.of}` : ''} ${unit}`)
-    const seen = picked.map((p) => ({ ...zoom.toScreen(p.u, p.v), text: text(p) })).filter((p) => p.fx >= 0 && p.fx <= 1 && p.fy >= 0 && p.fy <= 1)
-    return placeTags(seen.map((p) => ({ u: p.fx, v: p.fy, text: p.text })), labels.map((l) => ({ x: l.x, y: l.y, hw: (l.name.length * 6.6 + 10) / 2 })), width)
-  })()
-  const size = (p: MapPoint) => Math.round((mode === 'icons' ? 22 : 10) + (mode === 'icons' ? 8 : 18) * Math.sqrt(p.weight / top))
-  // keyed by content: callers rebuild `points` every render and the layer must not repaint on hover
-  const heatKey = mode === 'heat' ? shown.map((p) => `${p.u},${p.v},${p.weight}`).join(';') : ''
-  const heatPoints = useMemo(() => (heatKey ? heatKey.split(';').map((t) => { const [u, v, w] = t.split(',').map(Number); return { u, v, w } }) : []), [heatKey])
-  const nearest = (e: React.MouseEvent<HTMLElement>) => {
-    const { u, v } = zoom.at(e)
-    return nearestPoint(shown, u, v, 1.1 / grid)
-  }
+  const { zoom, mode, setMode, hovered, hasSides, shown, top, active, labels, tags, size, heatPoints, nearest, ordered, rovingId, setRoving, set } = useMapView({ map, points, max, unit, mode: modeProp, defaultMode, side, hover, onHover, selected, grid, bare })
   const isLit = (p: MapPoint) => !!lit && (p.abilities ?? [p.ability]).includes(lit)
-  const ordered = [...shown].sort((a, b) => a.v - b.v || a.u - b.u)
-  const rovingId = ordered.some((p) => p.id === roving) ? roving : ordered[0]?.id
-  const set = (id?: string) => {
-    setLocal(id)
-    onHover?.(id)
-  }
   const LEGEND = (
       <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-faint', bare ? 'mt-3' : 'mb-3')}>
         {mode === 'heat' ? (
-          <HeatLegend max={String(top)} unit={`${unit} in one cell`} />
+          <HeatLegend max={biggestText(shown, top)} unit={`${unit} in one cell`} />
         ) : (
           <>
             {hasSides && (
@@ -149,7 +92,7 @@ export function MapView({
                 <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-side-2" />defence</span>
               </>
             )}
-            <span>size: {unit}, biggest {top}</span>
+            <span>size: {unit}, biggest {biggestText(shown, top)}</span>
           </>
         )}
         <span>{shown.length} {shown.length === 1 ? 'mark' : 'marks'}, tap or focus for numbers, tap to pin, arrow keys move between marks</span>
@@ -208,7 +151,7 @@ export function MapView({
                 <div className="mt-1 text-muted-foreground">
                   {active.rate ? (
                     <>
-                      <span className="font-medium text-foreground">{active.rate.hidden || !active.rate.n ? '–' : `${Math.round((100 * active.rate.x) / active.rate.n)}%`}</span> <span className="xn">{active.rate.x}/{active.rate.n} {active.rate.unit}</span>
+                      <span className="font-medium text-foreground">{percentText(active.rate)}</span> <span className="xn">{active.rate.x}/{active.rate.n} {active.rate.unit}</span>
                       {active.rate.thin && ', few games'}
                     </>
                   ) : (
@@ -232,7 +175,7 @@ export function MapView({
         onMouseLeave={mode === 'heat' ? () => set(undefined) : undefined}
       >
         {MAPS.has(map) ? (
-          <img src={`/val/map-${map}.webp`} alt={`${mapTitle(map)} minimap`} className={cn('absolute inset-0 size-full opacity-80', mode === 'heat' && 'opacity-60 saturate-50 [[data-theme=light]_&]:opacity-50')} />
+          <img src={mapImage(map)} alt={`${mapTitle(map)} minimap`} className={cn('absolute inset-0 size-full opacity-80', mode === 'heat' && 'opacity-60 saturate-50 [[data-theme=light]_&]:opacity-50')} />
         ) : (
           <span className="absolute bottom-2 left-3 text-caption text-faint">No minimap image for {mapTitle(map)}</span>
         )}
