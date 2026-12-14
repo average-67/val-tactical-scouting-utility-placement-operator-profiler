@@ -12,11 +12,10 @@ export function usePageWindow() {
   return search.window ?? (base.data?.status === 200 ? base.data.data.meta?.value : undefined)
 }
 
-/** Two window names for the same maps: equal, or the same count in the team's window list. */
-export const sameCut = (f: { windows?: { value: string; games: number }[] } | undefined, a?: string, b?: string) => {
+/** Two window names for the same maps: equal, or listed together under one window (`also`). */
+export const sameCut = (f: { windows?: { value: string; also?: string[] }[] } | undefined, a?: string, b?: string) => {
   if (!a || !b) return false
-  const games = (v: string) => f?.windows?.find((w) => w.value === v)?.games
-  return a === b || (games(a) !== undefined && games(a) === games(b))
+  return a === b || !!f?.windows?.some((w) => [w.value, ...(w.also ?? [])].includes(a) && [w.value, ...(w.also ?? [])].includes(b))
 }
 
 export const LAST_N_OFF = 'Not with Last N maps: pick a season, event or patch range first'
