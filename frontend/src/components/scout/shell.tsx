@@ -1,10 +1,9 @@
-import { Link, Outlet, useSearch } from '@tanstack/react-router'
+import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { ChevronsUpDown } from 'lucide-react'
-import { useEffect } from 'react'
 import { useHealth } from '@/api/generated'
 import { ok } from '@/lib/api'
-import { FEATURED, NAV, UNSCOUTED } from '@/lib/nav'
-import { saveTeam } from '@/lib/saved-team'
+import { chooseTarget, FEATURED, NAV, pageOf, UNSCOUTED } from '@/lib/nav'
+import { getSavedTeam } from '@/lib/saved-team'
 import { ApiDownBanner } from './error-screens'
 import { Hint } from './hint'
 import { Intro } from './intro'
@@ -12,14 +11,21 @@ import { LICENCE, riotNotice } from '@/lib/notices'
 import { TeamDialog } from './team-picker'
 import { TeamTag } from './team-tag'
 import { ThemeToggle } from './theme-toggle'
-import { useScouting, useTeamList } from './use-teams'
+import { usePageSearch, useRouteTeam, useTeamList } from './use-teams'
 
 const APP = { name: 'Roundbook', logo: 'val', credit: 'VALORANT and its images (Public Content Catalog) belong to Riot Games.' }
 
+function useNavTeam() {
+  const slug = useRouteTeam()
+  const choosing = useLocation({ select: (l) => l.pathname === '/teams' })
+  return slug ?? (choosing ? undefined : (getSavedTeam() ?? undefined))
+}
+
 function Brand() {
-  const search = useSearch({ from: '__root__' })
+  const team = useNavTeam()
+  const search = usePageSearch()
   return (
-    <Link to="/" search={search} className="flex items-center gap-2.5 text-[15px] font-semibold">
+    <Link to={(team ? '/teams/$team' : '/') as never} params={(team ? { team } : {}) as never} search={(team ? search : {}) as never} className="flex items-center gap-2.5 text-[15px] font-semibold">
       <img src={`/logo-${APP.logo}.png`} alt="" className="logo-dark h-[30px]" />
       <img src={`/logo-${APP.logo}-light.png`} alt="" className="logo-light h-[30px]" />
       <span>{APP.name}</span>
@@ -27,15 +33,16 @@ function Brand() {
   )
 }
 
-function TeamCard() {
-  const { search } = useScouting()
+function TeamCard({ team }: { team: string }) {
   const { options } = useTeamList()
-  const current = options.find((t) => t.slug === search.team)
+  const { window } = usePageSearch()
+  const page = useLocation({ select: (l) => pageOf(l.pathname) })
+  const current = options.find((t) => t.slug === team)
   return (
     <div className="rounded-lg border border-border bg-raised p-3">
       <div className="font-label text-label font-medium text-faint">Scouting</div>
-      <Link to="/teams" search={search} className="mt-1 flex w-full items-center justify-between gap-2 text-left hover:text-brand-2">
-        <TeamTag tag={current?.tag ?? search.team} name={current?.name ?? search.team} current className="text-section font-semibold" />
+      <Link {...chooseTarget(page, { window })} className="mt-1 flex w-full items-center justify-between gap-2 text-left hover:text-brand-2">
+        <TeamTag tag={current?.tag ?? team} name={current?.name ?? team} current className="text-section font-semibold" />
         <ChevronsUpDown className="size-4 shrink-0 text-faint" />
       </Link>
     </div>
@@ -51,17 +58,20 @@ function Page() {
 }
 
 function NavLinks({ row }: { row?: boolean }) {
-  const search = useSearch({ from: '__root__' })
-  const groups = search.team ? NAV : UNSCOUTED
+  const team = useNavTeam()
+  const search = usePageSearch()
+  const groups = team ? NAV : UNSCOUTED
+  const scoped = (to: string) => to.includes('$team')
   return (
     <nav className={row ? 'flex gap-1 overflow-x-auto whitespace-nowrap' : 'space-y-[14px]'}>
-      {search.team && (
+      {team && (
       <div className={row ? 'contents' : 'space-y-2'}>
         {FEATURED.map((t) => (
           <div key={t.to} className={row ? 'contents' : 'relative'}>
             <Link
               to={t.to}
-              search={search}
+              params={{ team }}
+              search={search as never}
               className={row ? 'lift flex min-h-11 items-center gap-1.5 rounded-md border border-border px-2.5 font-medium text-foreground' : 'lift flex items-center gap-3 rounded-lg border border-border py-2.5 pr-10 pl-3'}
               activeProps={{ className: 'border-brand bg-accent-tint' }}
               inactiveProps={{ className: 'bg-raised' }}
@@ -80,8 +90,9 @@ function NavLinks({ row }: { row?: boolean }) {
           {g.items.map((t) => (
             <Link
               key={t.to}
-              to={t.to}
-              search={search}
+              to={t.to as never}
+              params={(scoped(t.to) ? { team } : {}) as never}
+              search={(scoped(t.to) ? search : {}) as never}
               className={`nav-item relative flex items-center rounded-md px-2.5 font-label font-medium text-muted-foreground hover:text-foreground ${row ? 'min-h-11' : 'py-[9px]'}`}
               activeProps={{ className: 'text-foreground' }}
               activeOptions={{ exact: true, includeSearch: false }}
@@ -103,18 +114,14 @@ function NavLinks({ row }: { row?: boolean }) {
 export function AppShell() {
   const health = useHealth({ query: { staleTime: Infinity } })
   const cut = ok(health.data)
-  const search = useSearch({ from: '__root__' })
-  const chosen = !!search.team
-  useEffect(() => {
-    if (chosen) saveTeam(search.team)
-  }, [chosen, search.team])
+  const team = useNavTeam()
   return (
     <>
     <div className="flex min-h-svh">
       <Intro name={APP.name} logo={APP.logo} />
       <aside className="sticky top-0 hidden h-svh w-[252px] shrink-0 flex-col gap-[14px] overflow-y-auto border-r border-border bg-card px-4 py-5 lg:flex print:hidden">
         <Brand />
-        {chosen && <TeamCard />}
+        {team && <TeamCard team={team} />}
         <NavLinks />
         <div className="mt-auto flex justify-end">
           <ThemeToggle />
@@ -126,9 +133,9 @@ export function AppShell() {
             <Brand />
             <ThemeToggle />
           </div>
-          {chosen && (
+          {team && (
             <div className="px-4 pb-2">
-              <TeamCard />
+              <TeamCard team={team} />
             </div>
           )}
           <div className="px-2 pb-2">

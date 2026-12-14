@@ -7,8 +7,10 @@ let search: Record<string, unknown> = {}
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: unknown }) => <a>{children as never}</a>,
-  useLocation: () => false,
+  useMatch: () => undefined,
   useNavigate: () => navigate,
+  useParams: () => ({}),
+  useRouter: () => ({}),
   useSearch: () => search,
 }))
 vi.mock('./team-picker', () => ({ useTeamDialog: () => ({ teams: [{ slug: 'a', name: 'Alpha' }, { slug: 'b', name: 'Beta' }] }) }))

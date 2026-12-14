@@ -1,4 +1,4 @@
-import { Link, useSearch } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useOperator, useOperatorTiming, useOutline, useOverview, useSpots } from '@/api/generated'
 import type { OutlineOut, Spot } from '@/api/generated'
@@ -9,7 +9,7 @@ import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useMapOrDefault } from '@/components/scout/pickers'
 import { RateText } from '@/components/scout/rate'
-import { useTeamList } from '@/components/scout/use-teams'
+import { usePageSearch, useRouteTeam, useTeamList } from '@/components/scout/use-teams'
 import { Kpi } from '@/components/scout/viz'
 import { mapTitle, sideWord, title } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
@@ -39,7 +39,8 @@ type NoMap = { waiting: boolean; why: string }
 const STANCE = { forward: 'forward', held_back: 'held back', none: 'no position' } as const
 
 export function Answers({ window: shown }: { window?: string } = {}) {
-  const { team, window: asked, map: mapParam, side } = useSearch({ from: '__root__' })
+  const team = useRouteTeam() ?? ''
+  const { window: asked, map: mapParam, side } = usePageSearch()
   const window = asked ?? shown
   const { name } = useTeamList()
   const overview = useOverview(team, { window })
@@ -146,7 +147,7 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: { team: str
               refName="league"
             />
           </div>
-          <Link to="/maps/utility" search={{ team, window, map, side }} className="mt-3 inline-block text-label text-accent-text hover:underline">Open utility</Link>
+          <Link to="/teams/$team/utility" params={{ team }} search={{ window, map, side }} className="mt-3 inline-block text-label text-accent-text hover:underline">Open utility</Link>
         </>
       )}
     </Block>
@@ -203,7 +204,7 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: { team: st
               }))}
             />
           </div>
-          <Link to="/operator" search={{ team, window, map, side }} className="mt-3 inline-block text-label text-accent-text hover:underline">Open Operator profile</Link>
+          <Link to="/teams/$team/operator" params={{ team }} search={{ window, map, side }} className="mt-3 inline-block text-label text-accent-text hover:underline">Open Operator profile</Link>
         </>
       )}
     </Block>

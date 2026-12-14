@@ -30,7 +30,7 @@ test('Start says nothing about "no finding" while the Operator timing is still l
     await held
     await route.fallback()
   })
-  await page.goto(`/?team=${team}`)
+  await page.goto(`/teams/${team}`)
   await page.locator('h1').first().waitFor()
   await expect(page.locator('main [data-attn=sure-card]')).toHaveCount(0)
   await page.waitForTimeout(1500)
@@ -46,7 +46,7 @@ test('Start says which maps its Maps won and Rounds won leave out when the priva
     first.maps = { ...first.maps, x: 0, n: 0, hidden: true }
     first.rounds = { ...first.rounds, x: 0, n: 0, hidden: true }
   })
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   const main = page.locator('main')
   await expect(main.getByText('Maps won (published only)')).toHaveCount(2)
   await expect(main.getByText('Rounds won (published only)')).toBeVisible()
@@ -58,7 +58,7 @@ test('Start labels only the total that lost rows: hidden rounds do not make Maps
   await patch(page, /\/api\/teams\/[^/]+\/overview/, (body) => {
     for (const m of body.maps.slice(0, 3)) m.rounds = { ...m.rounds, x: 0, n: 0, hidden: true }
   })
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   const main = page.locator('main')
   await expect(main.getByText('Rounds won (published only)')).toBeVisible()
   await expect(main.getByText(/^Maps won \(published only\)/)).toHaveCount(0)
@@ -73,7 +73,7 @@ test('when every map is hidden the totals read hidden, not none', async ({ page 
       m.rounds = { ...m.rounds, x: 0, n: 0, hidden: true }
     }
   })
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   const strip = page.locator('main').getByText('Maps won (published only)').first().locator('xpath=ancestor::*[contains(@class,"kpi") or self::section or self::div][1]')
   await expect(page.locator('main')).toContainText(/Maps won \(published only\)\s*too few maps to publish/)
   await expect(page.locator('main')).toContainText(/Rounds won \(published only\)\s*too few rounds to publish/)
@@ -84,7 +84,7 @@ test('the utility answer names the rounds its rate counts and gives the after 20
   await patch(page, /\/api\/teams\/[^/]+\/spots/, (body) => {
     for (const s of body.spots) s.early = { ...s.early, x: 10, n: 40, low: 0.15, high: 0.38, hidden: false, thin: false }
   })
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   const answer = page.locator('[data-attn=utility-answer]')
   await expect(answer.locator('p').first()).toContainText(/% of their [A-Za-z]+ rounds on [A-Za-z ]+, on (attack|defence)\./)
   await expect(answer.locator('li').filter({ hasText: 'Cast before 20 s' }).locator('[title^="Likely"]')).toHaveAttribute('title', 'Likely between 15% and 38%')
@@ -92,7 +92,7 @@ test('the utility answer names the rounds its rate counts and gives the after 20
 })
 
 test('the Operator timing answer says it counts defence rounds of the team, not one player on both sides', async ({ page }) => {
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   const answer = page.locator('[data-attn=operator-answer]')
   await expect(answer.locator('p').first()).toContainText(/Operator holders hold forward in \d+% of their defence rounds between 0 and 20 s/)
   await expect(answer.locator('p').first()).not.toContainText(/Operator player/)
@@ -101,7 +101,7 @@ test('the Operator timing answer says it counts defence rounds of the team, not 
 
 test('a failed utility request says it could not load instead of saying no spot repeats', async ({ page }) => {
   await page.route(/\/api\/teams\/[^/]+\/spots/, (route) => route.fulfill({ status: 500, json: { code: 'internal', params: {} } }))
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   const gaps = page.locator('main [data-attn=not-enough]')
   await gaps.locator('summary').click()
   await expect(gaps).toContainText(/Where their utility goes/)
@@ -110,7 +110,7 @@ test('a failed utility request says it could not load instead of saying no spot 
 })
 
 test('a Start card link keeps the map the card was built on', async ({ page }) => {
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   const link = page.locator('main [data-attn=sure-card]').filter({ hasText: /they play/ }).getByRole('link')
   await expect(link).toHaveAttribute('href', /[?&]map=[a-z]+/)
 })
@@ -119,7 +119,7 @@ test('Start tiles that need a map stop loading and say why when the team has no 
   await patch(page, /\/api\/teams\/[^/]+\/overview/, (body) => {
     body.maps = []
   })
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   await expect(page.getByLabel('Loading')).toHaveCount(0)
   const gaps = page.locator('main [data-attn=not-enough]')
   await gaps.locator('summary').click()
@@ -130,7 +130,7 @@ test('Start cards for the first ban and the repeated spot set their x/n against 
   await patch(page, /\/api\/teams\/[^/]+\/habits/, (body) => {
     body.habits = body.habits.filter((h: { key: string }) => h.key !== 'comp')
   })
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   const cards = page.locator('main [data-attn=sure-card]')
   const ban = cards.filter({ hasText: /usual first ban/ })
   await expect(ban).toHaveCount(1)
@@ -151,7 +151,7 @@ test('when four findings held up, the three shown are the measured ones with the
     const gain: Record<string, number> = { veto_first_ban: 0.9, spots_own: 0.5, comp: 0.4 }
     for (const e of body.evaluation) if (e.kind in gain) e.gain = gain[e.kind]
   })
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   const cards = page.locator('main [data-attn=sure-card]')
   await expect(cards).toHaveCount(3)
   await expect(cards.nth(0)).toContainText(/usual first ban/)
@@ -161,7 +161,7 @@ test('when four findings held up, the three shown are the measured ones with the
 })
 
 test('How often these held lists the first ban, comp and spot tests with the league x/n beside ours', async ({ page }) => {
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   const strip = page.locator('main section[aria-labelledby=held-h]')
   for (const [row, unit] of [['First ban repeats in later series', 'series'], ['Top comp repeats on the same map', 'maps'], ['Habit spots repeat in later maps', 'maps']]) {
     const li = strip.locator('li').filter({ hasText: row })
@@ -177,7 +177,7 @@ test('with no map the Start answers say there is no map instead of loading forev
   await patch(page, /\/api\/teams\/[^/]+\/operator(\?|$)/, (body) => {
     body.by_map = []
   })
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   await expect(page.locator('main')).not.toContainText(/Loading their/)
   const gaps = page.locator('main [data-attn=not-enough]')
   await gaps.locator('summary').click()
@@ -187,7 +187,7 @@ test('with no map the Start answers say there is no map instead of loading forev
 test('a 404 from the spots request reads as too few games, and a failed Operator timing does not leave a stray full stop', async ({ page }) => {
   await page.route(/\/api\/teams\/[^/]+\/spots/, (route) => route.fulfill({ status: 404, json: { code: 'below_privacy_floor', params: { team, window: 'all', feature: 'spots' } } }))
   await page.route(/\/api\/teams\/[^/]+\/operator\/timing/, (route) => route.fulfill({ status: 500, json: { code: 'internal', params: {} } }))
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   const gaps = page.locator('main [data-attn=not-enough]')
   await gaps.locator('summary').click()
   const utility = gaps.locator('li').filter({ hasText: 'Where their utility goes' })
@@ -203,7 +203,7 @@ test('when the overview request fails on the network the map-less blocks say it 
   await patch(page, /\/api\/teams\/[^/]+\/operator(\?|$)/, (body) => {
     body.by_map = []
   })
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   const gaps = page.locator('main [data-attn=not-enough]')
   await gaps.locator('summary').click()
   for (const name of ['Where their utility goes', 'How the Operator player holds', 'Utility', 'Spots']) {
@@ -215,7 +215,7 @@ test('when the overview request fails on the network the map-less blocks say it 
 
 test('a 404 with a null body from the spots request does not break the page', async ({ page }) => {
   await page.route(/\/api\/teams\/[^/]+\/spots/, (route) => route.fulfill({ status: 404, contentType: 'application/json', body: 'null' }))
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   await expect(page.locator('h1').first()).toHaveText(/^Scouting /)
   const gaps = page.locator('main [data-attn=not-enough]')
   await gaps.locator('summary').click()
@@ -227,7 +227,7 @@ test('Start writes 0 to 20 s with no dashes and one spot in the singular', async
     body.spots = body.spots.slice(0, 1)
     body.spots[0].rounds = { ...body.spots[0].rounds, x: 1, n: 3, thin: true }
   })
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   const operator = page.locator('[data-attn=operator-answer]')
   await expect(operator).toContainText(/0 to 20 s \d+% \d+\/\d+ rounds; 20 to 40 s \d+% \d+\/\d+ rounds/)
   await expect(operator).toContainText(/\d+ to \d+ s/)
@@ -245,7 +245,7 @@ test('the Counters tile and the none of their habits line read as whole sentence
     body.habit_notes = []
     body.evaluation = []
   })
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   await expect(page.locator('main a.lift').filter({ hasText: /^Counters/ })).toContainText('Expect an Operator.')
   const gaps = page.locator('main [data-attn=not-enough]')
   await gaps.locator('summary').click()
@@ -256,7 +256,7 @@ test('an Operator window with no defence rounds is worded as too few rounds, not
   await patch(page, /\/api\/teams\/[^/]+\/operator\/timing/, (body) => {
     body.windows[0].rate = { ...body.windows[0].rate, x: 0, n: 0, hidden: true, thin: false }
   })
-  await open(page, `/?team=${team}`)
+  await open(page, `/teams/${team}`)
   const first = page.locator('[data-attn=operator-answer] p').first()
   await expect(first).toContainText(/too few defence rounds/)
   await expect(first).not.toContainText(/none|0%/)

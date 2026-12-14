@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { pageSearch } from '@/lib/page-search'
 import type { SheetMap } from '@/api/generated'
 import { useFilterValues, useOperatorTiming, useSheet } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
@@ -18,13 +19,14 @@ import { percent, solid } from '@/lib/rate'
 import { AGENTS, MAPS, portrait } from '@/lib/val-assets'
 import { ok } from '@/lib/api'
 
-export const Route = createFileRoute('/report')({ component: Brief })
+export const Route = createFileRoute('/teams/$team/report')({ validateSearch: pageSearch('window', 'opponent'), component: Brief })
 
 const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
 const GRID = 20 // cells per side of the spot layer, the same frame the other map pages read
 
 function Brief() {
-  const { team, opponent, window: asked } = Route.useSearch()
+  const { team } = Route.useParams()
+  const { opponent, window: asked } = Route.useSearch()
   const { missing, title: head } = useVersus()
   const choose = useChooseTeam()
   const { off, ready } = useYourTeamOff()

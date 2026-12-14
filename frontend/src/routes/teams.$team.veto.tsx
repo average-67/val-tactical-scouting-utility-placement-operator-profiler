@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { pageSearch } from '@/lib/page-search'
 import { useVeto, useVetoPlan } from '@/api/generated'
 import type { Rate, VetoMap, VetoOut, VetoPlanOut, VetoStep, VetoVerdict } from '@/api/generated'
 import { Block, Grid2, KpiStrip, Note, useTop, Verdict } from '@/components/scout/dash'
@@ -17,10 +18,11 @@ import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
 
-export const Route = createFileRoute('/veto')({ component: Veto })
+export const Route = createFileRoute('/teams/$team/veto')({ validateSearch: pageSearch('window', 'opponent'), component: Veto })
 
 function Veto() {
-  const { team, opponent, window: asked } = Route.useSearch()
+  const { team } = Route.useParams()
+  const { opponent, window: asked } = Route.useSearch()
   // with no window asked, the plan reads each team in its own window (any team works); a window asked holds both teams to it
   const { off } = useYourTeamOff()
   const veto = useVeto(team, { window: asked })

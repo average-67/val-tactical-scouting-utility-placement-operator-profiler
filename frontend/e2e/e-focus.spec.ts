@@ -19,7 +19,7 @@ for (const theme of ['dark', 'light']) {
     test(`the team list search shows a focus ring, ${theme}, ${size.width}px`, async ({ page }) => {
       await setTheme(page, theme)
       await page.setViewportSize(size)
-      await open(page, `/teams?team=${APP.team}`)
+      await open(page, '/teams')
       const input = page.getByRole('searchbox', { name: 'Search teams' })
       await page.keyboard.press('Tab')
       await input.focus()
@@ -29,7 +29,7 @@ for (const theme of ['dark', 'light']) {
     test(`the filter search shows a focus ring, ${theme}, ${size.width}px`, async ({ page }) => {
       await setTheme(page, theme)
       await page.setViewportSize(size)
-      await open(page, `/spots?team=${APP.team}`)
+      await open(page, `/teams/${APP.team}/spots`)
       await page.getByRole('button', { name: /^Map:/ }).click()
       const input = page.getByRole('textbox', { name: 'Search map' })
       await expect(input).toBeFocused()

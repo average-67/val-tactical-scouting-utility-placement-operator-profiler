@@ -1,4 +1,4 @@
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTeamAsk } from '@/lib/team-dialog'
@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { Select } from './filter-panel'
 import { TeamList } from './team-list'
 import { TeamTag } from './team-tag'
-import { useTeamList } from './use-teams'
+import { usePageSearch, useRouteTeam, useTeamList } from './use-teams'
 import { useMedia } from '@/lib/use-media'
 
 /** One team to choose: `tag` its short name, `sub` its sample (games or maps, record), `tags` plain text facts (league, latest event); `off` is the reason it cannot be chosen now (shown, never hidden). */
@@ -227,16 +227,18 @@ export function useMyTeam() {
  * scouted team alone, without the parts aimed at them.
  */
 export function useVersus() {
-  const search = useSearch({ from: '__root__' })
+  const team = useRouteTeam() ?? ''
+  const search = usePageSearch()
   const { teams } = useTeamDialog()
   const mine = useMyTeam()
   const name = (slug: string) => teams.find((t) => t.slug === slug)?.name ?? slug
   const missing = !search.opponent && mine === NOT_IN_DATA
-  return { missing, title: search.opponent ? `${name(search.team)} vs ${name(search.opponent)}` : missing ? `${name(search.team)} vs your team` : undefined }
+  return { missing, title: search.opponent ? `${name(team)} vs ${name(search.opponent)}` : missing ? `${name(team)} vs your team` : undefined }
 }
 
 export function NotInData({ what }: { what: string }) {
-  const search = useSearch({ from: '__root__' })
+  const team = useRouteTeam() ?? ''
+  const search = usePageSearch()
   const navigate = useNavigate()
   const { ask } = useTeamDialog()
   return (
@@ -244,7 +246,7 @@ export function NotInData({ what }: { what: string }) {
       Your team is not in the data, so {what}{' '}
       <button
         type="button"
-        onClick={() => ask({ title: YOURS, exclude: search.team, onPick: (opponent) => (rememberMyTeam(opponent), navigate({ to: '.', search: { ...search, opponent } })) })}
+        onClick={() => ask({ title: YOURS, exclude: team, onPick: (opponent) => (rememberMyTeam(opponent), navigate({ to: '.', search: { ...search, opponent } })) })}
         className="font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
       >
         Pick your team
@@ -254,7 +256,8 @@ export function NotInData({ what }: { what: string }) {
 }
 
 export function OpponentField({ label = 'Your team', title = YOURS, required, off }: { label?: string; title?: string; required?: boolean; off?: OffReason }) {
-  const search = useSearch({ from: '__root__' })
+  const team = useRouteTeam() ?? ''
+  const search = usePageSearch()
   const navigate = useNavigate()
   const { teams, ask } = useTeamDialog()
   const now = teams.find((t) => t.slug === search.opponent)
@@ -268,7 +271,7 @@ export function OpponentField({ label = 'Your team', title = YOURS, required, of
       <span>{label}</span>
       <button
         type="button"
-        onClick={() => ask({ title, current: search.opponent, exclude: search.team, off, onPick: set })}
+        onClick={() => ask({ title, current: search.opponent, exclude: team, off, onPick: set })}
         className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 text-foreground"
       >
         {now ? <TeamTag tag={now.tag} name={now.name} /> : <span className="text-muted-foreground">Pick a team</span>}
@@ -284,11 +287,12 @@ export function OpponentField({ label = 'Your team', title = YOURS, required, of
 }
 
 export function NeedOpponent({ what, title = YOURS, off, met = [], missing }: { what?: string; title?: string; off?: OffReason; met?: string[]; missing?: string }) {
-  const search = useSearch({ from: '__root__' })
+  const team = useRouteTeam() ?? ''
+  const search = usePageSearch()
   const navigate = useNavigate()
   const { teams, ask } = useTeamDialog()
   const mine = useMyTeam()
-  const remembered = teams.find((t) => t.slug === mine && t.slug !== search.team && !off?.(t.slug))
+  const remembered = teams.find((t) => t.slug === mine && t.slug !== team && !off?.(t.slug))
   // the team remembered on this device fills in by itself; the header's Change still picks another
   useEffect(() => {
     if (remembered) navigate({ to: '.', search: { ...search, opponent: remembered.slug }, replace: true })
@@ -303,9 +307,9 @@ export function NeedOpponent({ what, title = YOURS, off, met = [], missing }: { 
       main.focus({ preventScroll: true })
     }
   }
-  const scouted = teams.find((t) => t.slug === search.team)
+  const scouted = teams.find((t) => t.slug === team)
   const rank = (t: TeamOption) => 2 * Number(met.includes(t.slug)) + Number(t.group === scouted?.group)
-  const shown = teams.filter((t) => t.slug !== search.team).map((t) => ({ ...t, off: off?.(t.slug) })).sort((a, b) => rank(b) - rank(a))
+  const shown = teams.filter((t) => t.slug !== team).map((t) => ({ ...t, off: off?.(t.slug) })).sort((a, b) => rank(b) - rank(a))
   return (
     <section aria-label="Pick your team" className={what ? 'mt-8' : undefined}>
       {what && (
@@ -317,7 +321,7 @@ export function NeedOpponent({ what, title = YOURS, off, met = [], missing }: { 
           {title && (
             <button
               type="button"
-              onClick={() => ask({ title, current: search.opponent, exclude: search.team, off, onPick: set })}
+              onClick={() => ask({ title, current: search.opponent, exclude: team, off, onPick: set })}
               className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
             >
               {title}

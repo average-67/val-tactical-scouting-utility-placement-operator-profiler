@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { pageSearch } from '@/lib/page-search'
 import { useState } from 'react'
 import { useOverview } from '@/api/generated'
 import type { BuyRecord, OverviewOut } from '@/api/generated'
@@ -12,13 +13,14 @@ import { BUY, mapTitle } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
 import { ok } from '@/lib/api'
 
-export const Route = createFileRoute('/overview')({ component: Overview })
+export const Route = createFileRoute('/teams/$team/overview')({ validateSearch: pageSearch('window'), component: Overview })
 
 const credits = (b: BuyRecord) =>
   b.loadout_from === null ? 'first round of each half' : b.loadout_below === null ? `${b.loadout_from.toLocaleString('en')}+ credits` : `${b.loadout_from.toLocaleString('en')}–${b.loadout_below.toLocaleString('en')} credits`
 
 function Overview() {
-  const { team, window } = Route.useSearch()
+  const { team } = Route.useParams()
+  const { window } = Route.useSearch()
   const q = useOverview(team, { window })
   const o = ok(q.data)
   return (

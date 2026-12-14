@@ -1,6 +1,8 @@
-import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
+import { useLocation, useMatch, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useFilterValues, useTeams } from '@/api/generated'
 import { ok } from '@/lib/api'
+import { chooseTarget, pageOf } from '@/lib/nav'
+import type { PageSearch } from '@/lib/page-search'
 import { teamTag } from '@/lib/team-tag'
 import type { TeamOption } from './team-picker'
 
@@ -10,15 +12,24 @@ export function useTeamList() {
   return { list, options, name: (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug }
 }
 
+export function useRouteTeam() {
+  return useParams({ strict: false }).team
+}
+
+export function usePageSearch() {
+  return useSearch({ strict: false }) as PageSearch
+}
+
 export function useScouting() {
-  const search = useSearch({ from: '__root__' })
+  const slug = useRouteTeam()
+  const search = usePageSearch()
   const { list } = useTeamList()
-  const filters = useFilterValues(search.team, undefined, { query: { enabled: !!search.team } })
+  const filters = useFilterValues(slug ?? '', undefined, { query: { enabled: !!slug } })
   const f = ok(filters.data)
-  const team = list.find((t) => t.slug === search.team)
-  const start = useLocation({ select: (l) => l.pathname === '/' })
+  const team = list.find((t) => t.slug === slug)
+  const start = !!useMatch({ from: '/teams/$team/', shouldThrow: false })
   const window = search.window ?? (start ? 'all' : f?.meta?.value)
-  return { search, list, f, team, window }
+  return { slug, search, list, f, team, window }
 }
 
 export function useTeamOption(slug?: string): TeamOption | undefined {
@@ -26,7 +37,8 @@ export function useTeamOption(slug?: string): TeamOption | undefined {
 }
 
 export function useChooseTeam() {
-  const search = useSearch({ from: '__root__' })
+  const { window } = usePageSearch()
+  const page = useLocation({ select: (l) => pageOf(l.pathname) })
   const navigate = useNavigate()
-  return () => navigate({ to: '/teams', search })
+  return () => navigate(chooseTarget(page, { window }))
 }

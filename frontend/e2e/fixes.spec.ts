@@ -2,9 +2,6 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open, watch } from './helpers'
 
-
-const q = `team=${APP.team}`
-
 test('the clear button on your team stays cleared: the remembered team does not fill straight back in', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await page.addInitScript((t) => {
@@ -13,7 +10,7 @@ test('the clear button on your team stays cleared: the remembered team does not 
       sessionStorage.setItem('seeded', '1')
     }
   }, APP.opponent)
-  await open(page, `${APP.report.path}?${q}`)
+  await open(page, `${APP.report.url}`)
   await expect(page).toHaveURL(new RegExp(`opponent=${APP.opponent}`))
   await page.getByRole('button', { name: 'Clear your team' }).click()
   await expect(page.getByRole('region', { name: 'Pick your team' })).toBeVisible()
@@ -22,7 +19,7 @@ test('the clear button on your team stays cleared: the remembered team does not 
 })
 
 test('Start links carry its all-games window, so the page they open counts the same games', async ({ page }) => {
-  await open(page, `/?${q}`)
+  await open(page, `/teams/${APP.team}`)
   const hrefs = await page.locator('main a.lift, main [data-attn=sure-card] a').evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).href))
   expect(hrefs.length).toBeGreaterThan(3)
   for (const h of hrefs) expect(new URL(h).searchParams.get('window')).toBe('all')
@@ -30,7 +27,7 @@ test('Start links carry its all-games window, so the page they open counts the s
 
 test('a new team shows loading, never the last team\'s numbers under the new name', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/?${q}`)
+  await open(page, `/teams/${APP.team}`)
   await page.route(
     (u) => u.pathname.startsWith('/api/teams/') && !u.pathname.startsWith(`/api/teams/${APP.team}/`),
     async (route) => {
@@ -42,16 +39,16 @@ test('a new team shows loading, never the last team\'s numbers under the new nam
   await expect(page).toHaveURL((u) => u.pathname === '/teams')
   await page.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
   await page.getByRole('main').getByRole('listitem').getByRole('button', { name: /Sentinels/ }).click()
-  await expect(page).not.toHaveURL(new RegExp(`team=${APP.team}(&|$)`))
+  await expect(page).toHaveURL((u) => u.pathname === '/teams/sentinels')
   await expect(page.getByLabel('Loading').first()).toBeVisible()
 })
 
 test('report sheet: no kicker above the title, and the printed head names your team when it is not in the data', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `${APP.report.path}?${q}&opponent=${APP.opponent}`)
+  await open(page, `${APP.report.url}?opponent=${APP.opponent}`)
   await expect(page.locator('.paper')).toBeVisible()
   await expect(page.locator('.paper')).not.toContainText('Match report ·')
-  await open(page, `${APP.report.path}?${q}`)
+  await open(page, `${APP.report.url}`)
   await page.getByRole('button', { name: 'My team is not in the data' }).click()
   await expect(page.locator('.paper')).toBeVisible()
   const head = await page.locator('.paper style').textContent()
@@ -68,7 +65,7 @@ test('blocked storage: the page still gets a theme, and the theme button still s
       },
     })
   })
-  await page.goto(`/?${q}`)
+  await page.goto(`/teams/${APP.team}`)
   await page.locator('h1').first().waitFor()
   const theme = await page.evaluate(() => document.documentElement.dataset.theme)
   expect(theme).toMatch(/^(dark|light)$/)
@@ -79,7 +76,7 @@ test('blocked storage: the page still gets a theme, and the theme button still s
 
 test('the team search box takes focus when the team window opens', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/veto?${q}`)
+  await open(page, `/teams/${APP.team}/veto`)
   await page.getByRole('main').getByRole('button', { name: 'Pick a team' }).first().click()
   await expect(page.getByRole('dialog', { name: 'Which team are you?' }).getByRole('textbox', { name: 'Search teams' })).toBeFocused()
 })
