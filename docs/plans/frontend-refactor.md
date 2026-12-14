@@ -294,6 +294,10 @@ Notes from this phase:
 
 Merge order: S, R, M, then D.
 
+Status, 2026-12-14:
+
+- S: started in `../wt-S` on `refactor/phase3-S` off `f25ee56`, dev server 5182, API at `EXPORT_VERSION` 35 on 8202 from `../wt-lead` (an untracked `frontend/vite.local.config.ts` points the proxy there; it is in `.git/info/exclude`). Baseline: `tsc -b` clean, lint 72.
+
 ### Phase 4: cross-cutting cleanup (1 lane)
 
 One agent, alone, because each change edits many importers: the `dash.tsx` split (16 importers), importers moved to the split files from Phases 2 and 3, `windowLabel` without `_filters`, and the remaining performance items measured before and after (request counts from the network panel, a performance trace for P4, P6 and P10). Then the LoL drift decision, which is a choice for the team, not code.
