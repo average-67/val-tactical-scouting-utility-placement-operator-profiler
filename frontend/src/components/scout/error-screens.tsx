@@ -9,6 +9,9 @@ import { useTeamDialog } from './team-picker'
 import { usePageSearch, useRouteTeam } from './use-teams'
 
 
+const API_DOWN_TITLE = 'API not reachable'
+const API_DOWN_TEXT = "The data server isn't answering. In local development, check that the API is running on localhost, then try again."
+
 const button = 'rounded-md border border-border bg-card px-3 py-1.5 text-label font-medium hover:border-brand focus-visible:outline-2 focus-visible:outline-ring'
 const primary = 'rounded-md bg-primary px-3 py-1.5 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring'
 
@@ -165,9 +168,9 @@ function TeamListDown() {
   const router = useRouter()
   useEffect(() => setApiDown(false), [])
   return (
-    <div role="alert" className="mt-6 rounded-lg border border-border bg-card shadow-1 p-5">
-      <h2 className="text-section font-semibold">API not reachable</h2>
-      <p className="mt-1 text-muted-foreground">The data server isn't answering. In local development, check that the API is running on localhost, then try again.</p>
+    <div role="alert" className="mt-6 rounded-lg border border-border bg-card p-5">
+      <h1 className="text-section font-semibold">{API_DOWN_TITLE}</h1>
+      <p className="mt-1 text-muted-foreground">{API_DOWN_TEXT}</p>
       <button
         type="button"
         className={`${primary} mt-3`}
@@ -194,8 +197,8 @@ export function ApiDownBanner() {
   if (!isDown) return null
   return (
     <div role="alert" className="mt-6 rounded-lg border border-border bg-card shadow-1 p-5">
-      <h2 className="text-section font-semibold">API not reachable</h2>
-      <p className="mt-1 text-muted-foreground">The data server isn't answering. In local development, check that the API is running on localhost, then try again.</p>
+      <h2 className="text-section font-semibold">{API_DOWN_TITLE}</h2>
+      <p className="mt-1 text-muted-foreground">{API_DOWN_TEXT}</p>
       <button type="button" className={`${primary} mt-3`} onClick={() => queryClient.refetchQueries({ type: 'active' })}>Try again</button>
     </div>
   )
