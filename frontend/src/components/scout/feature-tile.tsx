@@ -5,19 +5,6 @@ import { Hint } from './hint'
 import { useGap, useStartSearch } from './start-blocks'
 import { usePageSearch, useRouteTeam } from './use-teams'
 
-export function Showcase({ children, three }: { children: ReactNode; three?: boolean }) {
-  return (
-    <div
-      className={cn(
-        'mt-3 grid gap-4 md:grid-cols-2',
-        three ? 'md:max-xl:[&>:last-child:nth-child(odd)]:col-span-2 xl:grid-cols-3 xl:[&>:last-child:nth-child(3n+1)]:col-span-3 xl:[&>:last-child:nth-child(3n+2)]:col-span-2' : 'md:[&>:last-child:nth-child(odd)]:col-span-2',
-      )}
-    >
-      {children}
-    </div>
-  )
-}
-
 export function TileGrid({ children }: { children: ReactNode }) {
   return <div className="mt-3 grid gap-4 md:grid-cols-3 md:[&>:last-child:nth-child(3n+1)]:col-span-3 md:[&>:last-child:nth-child(3n+2)]:col-span-2">{children}</div>
 }

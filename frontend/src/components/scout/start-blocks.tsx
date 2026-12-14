@@ -79,7 +79,7 @@ export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) 
   )
 }
 
-export type Gap = { title: string; reason: string; fix?: { label: string; run: () => void } }
+type Gap = { title: string; reason: string; fix?: { label: string; run: () => void } }
 const Gaps = createContext<(key: string, gap?: Gap) => void>(() => {})
 
 /** Reports a block as empty (or, with no gap, as filled): it then leaves its place and is listed under "Not enough data yet". */
