@@ -27,12 +27,6 @@ export function Body({ o }: { o: OverviewOut }) {
   if (eco && solid(eco.won) && percent(eco.won) >= 35) lines.push({ lead: 'Dangerous on eco rounds.', rest: <><RateText rate={eco.won} /> won.</> })
   const shown = useTop(maps, 10)
   const totals = publishedTotals(maps, o.scope.maps)
-  const mapsWon = totals.maps.rate
-  const roundsWon = totals.rounds.rate
-  // the floor hides some maps' counts; the totals cover the rest and say which maps they leave out, and how many maps that is
-  const hidden = maps.filter((m) => m.maps.hidden)
-  const left = o.scope.maps - mapsWon.n
-  const leftOut = hidden.length > 0 ? `Leaves out ${hidden.map((m) => mapTitle(m.map)).join(' and ')}${left > 0 ? ` (${left} of ${o.scope.maps} maps)` : ''}: the privacy floor hides their counts` : undefined
   const focus = best ?? maps[0]
   return (
     <>
@@ -43,8 +37,8 @@ export function Body({ o }: { o: OverviewOut }) {
       />
       <KpiStrip>
         {o.record && <Kpi label="Series won" rate={o.record} />}
-        <Kpi label={hidden.length ? 'Maps won, published maps' : 'Maps won'} rate={mapsWon} note={leftOut} />
-        <Kpi label={hidden.length ? 'Rounds won, published maps' : 'Rounds won'} rate={roundsWon} note={leftOut} />
+        <Kpi label={`Maps won${totals.maps.suffix}`} rate={totals.maps.rate} note={totals.maps.note} />
+        <Kpi label={`Rounds won${totals.rounds.suffix}`} rate={totals.rounds.rate} note={totals.rounds.note} />
         {pistol && <Kpi label="Pistol rounds won" rate={pistol.won} />}
       </KpiStrip>
       <Grid2>

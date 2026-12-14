@@ -18,4 +18,14 @@ describe('Overview totals', () => {
     expect(screen.queryAllByText('none in this window')).toHaveLength(0)
     expect(screen.getAllByText(/too few maps to publish/).length).toBeGreaterThan(0)
   })
+
+  it('labels each total by its own hidden rows', () => {
+    const shown = (unit: string, n: number): Rate => ({ x: n - 1, n, unit, hidden: false, low: 0.2, high: 0.8, thin: false }) as Rate
+    const ascent = { map: 'ascent', maps: shown('maps', 10), rounds: shown('rounds', 100) } as unknown as MapRecord
+    const bind = { map: 'bind', maps: shown('maps', 10), rounds: hiddenRate('rounds') } as unknown as MapRecord
+    const o = { economy: [], maps: [ascent, bind], maps_played: 20, record: null, rounds: 100, scope: { maps: 20 } } as unknown as OverviewOut
+    render(<Body o={o} />)
+    expect(screen.getByText('Maps won')).toBeTruthy()
+    expect(screen.getByText('Rounds won (published only)')).toBeTruthy()
+  })
 })
