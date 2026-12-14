@@ -13,7 +13,10 @@ import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { Kpi } from '@/components/scout/viz'
 import { abilityTitle } from '@/lib/layer'
-import { csv, mapTitle, title } from '@/lib/format'
+import { csv, mapTitle, sideWord, title } from '@/lib/format'
+import { useNoMap } from '@/lib/use-no-map'
+import { usePin } from '@/lib/use-pin'
+import { portrait } from '@/lib/val-assets'
 import { solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
@@ -23,7 +26,6 @@ export const Route = createFileRoute('/spots')({ component: Spots })
 
 const id = (s: Spot) => `${s.cell}|${s.agent}|${s.ability}|${s.side}|${s.rounds.x}`
 const share = (s: Spot) => (s.rounds.n ? s.rounds.x / s.rounds.n : 0)
-const sideName = (s: string) => (s === 'attacker' ? 'attack' : 'defence')
 
 function Spots() {
   const { team, side: sideParam, agent: agentParam, player: playerParam, ability } = Route.useSearch()
@@ -32,18 +34,14 @@ function Spots() {
   const { window, map } = usePageMap()
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map && !!window } as never })
   const side = sideParam ?? 'both'
+  const noMap = useNoMap('Spots', team, window, undefined, map)
   const [theirs, setTheirs] = useState(false)
   const [hover, setHover] = useState<string>()
-  // a pin belongs to the filters it was made under: any filter change drops it, so the list never stays empty on a stale pin
-  const [pinned, setPinned] = useState<{ at: string; id: string }>()
-  const at = [team, window, map, sideParam, agentParam, playerParam, ability, theirs].join('|')
-  const pin = pinned?.at === at ? pinned.id : undefined
-  if (pinned && pinned.at !== at) setPinned(undefined)
-  const setPin = (v?: string) => setPinned(v ? { at, id: v } : undefined)
+  const [pin, setPin] = usePin([team, window, map, sideParam, agentParam, playerParam, ability, theirs])
   const d = ok(q.data)
   const setAgent = (a: string) => navigate({ to: '.', search: (x) => ({ ...x, agent: agent.includes(a) ? undefined : a }) })
   const active = [
-    sideParam && { label: `Remove Side: ${sideParam === 'attacker' ? 'Attack' : 'Defence'}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, side: undefined }) }) },
+    sideParam && { label: `Remove Side: ${title(sideWord(sideParam))}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, side: undefined }) }) },
     agent.length > 0 && { label: `Remove Agent: ${agent.map(title).join(', ')}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, agent: undefined }) }) },
     player.length > 0 && { label: `Remove Player: ${player.join(', ')}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, player: undefined }) }) },
     ability && { label: `Remove Ability: ${abilityTitle(ability)}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, ability: undefined }) }) },
@@ -62,8 +60,8 @@ function Spots() {
   const shown = useTop(list, 10)
   const g = d?.grid ?? 20
   const rank = new Map(shown.rows.map((s, i) => [id(s), i + 1]))
-  const points: MapPoint[] = (d?.spots ?? [])
-    .filter(keep)
+  const kept = (d?.spots ?? []).filter(keep)
+  const points: MapPoint[] = kept
     .map((s) => ({
       id: id(s),
       u: ((s.cell % g) + 0.5) / g,
@@ -78,18 +76,18 @@ function Spots() {
       ring: s.habit === 'theirs',
       tip: <div className="text-muted-foreground">League <RateText rate={s.league} compact />, {s.players.join(', ')}</div>,
     }))
-  const habits = (d?.spots ?? []).filter((s) => s.habit === 'theirs')
-  const repeated = [...(d?.spots ?? [])].filter((s) => solid(s.rounds)).sort((a, b) => share(b) - share(a))
+  const habits = kept.filter((s) => s.habit === 'theirs')
+  const repeated = [...kept].filter((s) => solid(s.rounds)).sort((a, b) => share(b) - share(a))
   const lines: Line[] = habits.length
     ? habits.slice(0, 3).map((s) => ({
-        lead: `Expect ${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideName(s.side)}.`,
+        lead: `Expect ${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideWord(s.side)}.`,
         rest: <>Same place in <RateText rate={s.rounds} />, league <RateText rate={s.league} />.</>,
       }))
     : repeated.slice(0, 2).map((s, i) => ({
-        lead: `${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} repeats on ${sideName(s.side)}.`,
+        lead: `${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} repeats on ${sideWord(s.side)}.`,
         rest: <>Same place in <RateText rate={s.rounds} />, league <RateText rate={s.league} />.{i === 0 && ' Not yet their habit: that takes a setup in 4 or more maps, well above the league.'}</>,
       }))
-  const kpiSpots = (habits.length ? habits : [...(d?.spots ?? [])].sort((a, b) => share(b) - share(a))).slice(0, 4)
+  const kpiSpots = (habits.length ? habits : [...kept].sort((a, b) => share(b) - share(a))).slice(0, 4)
   return (
     <>
       <PageHead
@@ -100,25 +98,29 @@ function Spots() {
         abilities={(d?.abilities ?? []).map((a) => ({ value: a.ability, label: abilityTitle(a.ability), note: `${a.rounds.x}/${a.rounds.n} rounds` })).sort((a, b) => a.label.localeCompare(b.label))}
       />
       <Status pending={false} res={q.data} />
+      {noMap && <EmptyState {...noMap} />}
       {d && map && d.spots.length === 0 && (
         <EmptyState
           what={`No repeated spot on ${mapTitle(map)}`}
           why="A spot needs the same cast within 3.5 m in 3 or more rounds, and none has that here. A wider window or another map may have enough."
         />
       )}
-      {d && map && d.spots.length > 0 && (
+      {d && map && d.spots.length > 0 && kept.length === 0 && (
+        <EmptyState what="No spot for these filters" why={`0/${d.spots.length} spots on ${mapTitle(map)} match every filter above.`} remove={active} />
+      )}
+      {d && map && kept.length > 0 && (
         <>
-                    <Verdict
-          compact
+          <Verdict
+            compact
             lines={lines}
-            empty="No spot is a clear habit: none is a setup in 4 or more maps, well above the league."
-            image={habits[0] && <img src={`/val/portrait/${habits[0].agent.replace(/[^a-z]/g, '')}.webp`} alt="" className="h-full max-h-40 object-contain" />}
+            empty={`0/${kept.length} spots on this map are habits. A habit is a setup in 4 or more maps, well above the league.`}
+            image={habits[0] && <img src={portrait(habits[0].agent)} alt="" className="h-full max-h-40 object-contain" />}
           />
           <KpiStrip>
             {kpiSpots.map((s) => (
               <Kpi
                 key={`${s.cell}${s.ability}${s.side}`}
-                label={`${title(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideName(s.side)}`}
+                label={`${title(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideWord(s.side)}`}
                 rate={s.rounds}
                 league={s.league}
                 note={`rounds with this cast, ${s.habit === 'theirs' ? 'their habit' : s.habit === 'standard' ? 'league standard' : 'repeated spot'}`}
@@ -152,7 +154,7 @@ function Spots() {
                   <table className="w-full min-w-[420px] table-fixed border-collapse">
                     <thead>
                       <tr className="border-b border-border text-left text-label text-muted-foreground">
-                        <th className="w-7 py-1.5 font-medium">#</th>
+                        <th className="w-11 py-1.5 font-medium">#</th>
                         <th className="py-1.5 font-medium">Ability</th>
                         <th className="w-[7.5rem] py-1.5 text-right font-medium">Their rounds</th>
                         <th className="w-[7.5rem] py-1.5 pl-2 text-right font-medium">League</th>
@@ -160,8 +162,23 @@ function Spots() {
                     </thead>
                     <tbody>
                       {shown.rows.map((s, i) => (
-                        <tr key={id(s)} onMouseEnter={() => setHover(id(s))} onMouseLeave={() => setHover(undefined)} onClick={() => setPin(pin === id(s) ? undefined : id(s))} className={cn('h-10 cursor-pointer border-b border-border', (hover === id(s) || pin === id(s)) && 'bg-accent')}>
-                          <td className="xn">{i + 1}</td>
+                        <tr key={id(s)} onMouseEnter={() => setHover(id(s))} onMouseLeave={() => setHover(undefined)} onClick={() => setPin(pin === id(s) ? undefined : id(s))} className={cn('h-11 cursor-pointer border-b border-border', (hover === id(s) || pin === id(s)) && 'bg-accent')}>
+                          <td className="xn">
+                            <button
+                              type="button"
+                              aria-label={`Pin spot ${i + 1}, ${abilityTitle(s.ability)}`}
+                              aria-pressed={pin === id(s)}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setPin(pin === id(s) ? undefined : id(s))
+                              }}
+                              onFocus={() => setHover(id(s))}
+                              onBlur={() => setHover(undefined)}
+                              className="grid min-h-11 w-full cursor-pointer place-items-center rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+                            >
+                              {i + 1}
+                            </button>
+                          </td>
                           <td className="overflow-hidden">
                             <span className="flex min-w-0 items-center gap-2">
                               <SideDot side={s.side} />
