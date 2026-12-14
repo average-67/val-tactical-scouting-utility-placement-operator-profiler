@@ -29,7 +29,10 @@ def _open(path: str, work: JobWork, context: object) -> None:
 
 def _run(job: Hashable) -> tuple[object, float]:
     start = time.perf_counter()
-    found = _STATE["work"](_STATE["conn"], job, _STATE["context"])
+    try:
+        found = _STATE["work"](_STATE["conn"], job, _STATE["context"])
+    finally:
+        run_cache.clear()  # a job's reads would stay in this worker for every later job
     return found, time.perf_counter() - start
 
 

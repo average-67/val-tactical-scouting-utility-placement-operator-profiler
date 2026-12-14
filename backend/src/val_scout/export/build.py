@@ -193,7 +193,6 @@ def _checks(
 def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str, list[tuple]]:
     groups = _groups(conn)
     opponents = passes.group(kept_rows.opponent_windows(conn), groups)
-
     # the maps run in the workers while this process does the rest
     with map_jobs.jobs(
         conn, {t: [*ws, *opponents.get(t, [])] for t, ws in groups.items()}, workers
@@ -282,12 +281,11 @@ def _windows_of_teams(
                     )
                 )
     out += _opponent_answers(conn, opponents or {})
-
     passes.split_slices(out)
     return out
 
 
-# the Operator against each opponent, by window name "<window>><opponent>" until it is settled
+# the Operator against each opponent, by window name "<window>><opponent>" until `split_slices`
 def _opponent_answers(conn: Connection, opponents: dict) -> list[dict[str, object]]:
     ids = rows.team_ids(conn)
     return [

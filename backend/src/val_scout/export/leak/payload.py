@@ -16,7 +16,9 @@ if TYPE_CHECKING:
 
 # payload keys that name one round or moment of the event data, beyond the forbidden columns; a key
 # with no value (null, empty) carries nothing
-FORBIDDEN_KEYS = FORBIDDEN_COLUMNS | {"round", "t", "file", "session"}
+FORBIDDEN_KEYS = FORBIDDEN_COLUMNS | {"round", "t", "evidence", "file", "session"}
+# `/counters` serves `Suggestion.evidence` (composed at request time): allowed in served responses
+SERVED_KEYS = frozenset({"evidence"})
 FRAMES = frozenset(frame_image(m) for m in MINIMAPS)  # the minimap ids are public catalog ids
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 NUMBER = re.compile(r"^\d{3,}$")
@@ -38,8 +40,8 @@ class Known:
     ids: set[str]  # every GRID ID in the build tables
     handles: frozenset[str]  # public player handles; some are all digits ("113")
 
-    # `conn`: the export's open build connection, whose kept reads are already cached; they stay
-    # cached until the run ends (`run_cache.clear`), as the claim check reuses them
+    # `conn`: the export's open build connection, whose kept reads are already cached in this
+    # process; `run_cache.clear` at the end of the run empties them, as the claim check reuses them
     @classmethod
     def of(cls, build: Engine, conn: Connection | None = None) -> Known:
         if conn is None:
@@ -96,7 +98,11 @@ def _walk_dict(out: list[Finding], table: str, at: str, value: dict, known: Know
     out += [Finding(table, at, rule) for rule in _groups(value)]
     for key, v in value.items():
         name = str(key)
-        if name in FORBIDDEN_KEYS and v not in (None, [], {}, ""):
+        if (
+            name in FORBIDDEN_KEYS
+            and not (table == "served" and name in SERVED_KEYS)
+            and v not in (None, [], {}, "")
+        ):
             out.append(Finding(table, at, "forbidden_column"))
         rule = text_verdict(name, known)
         if rule:

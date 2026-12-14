@@ -1,10 +1,9 @@
-# The players and Operator answers on one map. The maps of a window add up to the window, so a
-# slice that leaves one round or map by subtraction (from the all-maps answer or the other maps)
-# must be hidden, like a season minus its events.
+# The players and Operator answers on one map. The maps of a window add up to the window, so the
+# slices of one window must add up to its all-maps answer.
 #
 # Lotus: g1-g3 (s1: g1 and g2, s2: g3); Bind: g5 and g6 (s4), copies of g1 and g2. Cid plays g2
 # and g3 on Lotus, and g5 on Bind only. g6 has no first duel: Tango's holder duels are 3 on Lotus,
-# 1 on Bind (hidden as one game), 4 in all.
+# 1 on Bind (shown, with its sample), 4 in all.
 
 import json
 from copy import deepcopy

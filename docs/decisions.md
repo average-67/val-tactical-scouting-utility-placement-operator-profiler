@@ -39,19 +39,19 @@ Dropped on 2026-12-14, because they hid data and had no statistical reason: the 
 Kept, because they are statistical or protect the licence:
 
 1. **Thin marks.** Every rate is `x/n` with its unit and the thin flag (n < 8). A thin rate is shown, with the mark.
-1. **Own statistical floors.** The outline and labels need 8 positions in a cell (`OUTLINE_MIN`), counters need 8 rounds and near casts 8 casts (`core/counters.MIN_ROUNDS`, `export/near.NEAR_MIN_CASTS`), the usual-pick and decider rules need 2 series, the meta window needs 5 maps, spots 4 maps. A figure under them is noise, not a secret.
+1. **Own statistical floors.** The outline and labels need 8 positions in a cell (`OUTLINE_MIN` stays as a statistical floor: a shape drawn from fewer is noise, not a privacy rule), counters need 8 rounds and near casts 8 casts (`core/counters.MIN_ROUNDS`, `export/near.NEAR_MIN_CASTS`), the usual-pick and decider rules need 2 series, the meta window needs 5 maps, a spot habit 4 maps (`HABIT_GAMES`), a spot centre 3 distinct rounds of casts. A figure under them is noise, not a secret.
 1. **Map cells.** Positions become 500 cm cells, snapped to the cell centre; the layer grid is 20 per side and sits on the catalog minimap of the map (`core/minimaps.py`, the only catalog part kept). A stray position off the image has no cell and is dropped.
-1. **Range planner.** `core/ranges.py` still cuts the team's patches into blocks of 2+ maps. It no longer protects anyone; it bounds the number of served ranges and so the export size.
+1. **Range planner.** `core/ranges.py` still cuts the team's patches into blocks of `MIN_RANGE_MAPS` (2) maps. It no longer protects anyone; it bounds the number of served ranges and so the export size.
 1. **No identifiers.** No GRID IDs or UUIDs. Teams are slugs, players public handles.
 1. **No raw event data.** No game, series, round or time columns.
 
-The leak scan is the last step of `export` and runs in the tests. It fails on a forbidden column or JSON key (`game_id`, `series_id`, `player_id`, `team_id`, `round`, `t`, `file`, `session`), a GRID ID, UUID or long number that is not a season or a known handle, a map grid finer than 20 or a coordinate that is not a cell centre, a counter or near count under 8, and a veto answer with a key other than the shares. An e2e test serves the app database, calls every documented route and runs the same JSON checks on each answer.
+The leak scan is the last step of `export` and runs in the tests. It fails on a forbidden column or JSON key (`game_id`, `series_id`, `player_id`, `team_id`, `round`, `t`, `evidence`, `file`, `session`; `evidence` is allowed only in a served response, since `/counters` serves `Suggestion.evidence`), a GRID ID, UUID or long number that is not a season or a known handle, a map grid finer than 20 or a coordinate that is not a cell centre, a counter or near count under 8 (`MIN_ROUNDS`, `NEAR_MIN_CASTS`), an outline or label cell under `OUTLINE_MIN`, and a veto answer with a key other than the shares. An e2e test serves the app database, calls every documented route and runs the same JSON checks on each answer.
 
 ## 3. App database shape: answers, manifest, version
 
 Accepted 2026-12-09. Written the same way in the League of Legends app.
 
-- One `answers` table keyed by `ANSWER_KEY = (feature, team, window, opponent, map)`, `""` where a part does not apply. The filters (per team and map) and the league-wide reference (empty key) are answers rows too; `AnswerKey` (`dao/answers.py`, fields in that order) builds every key and refuses a part it does not know; `AnswerDao.get(feature, **key)` and `AnswerDao.read(key)` (the 404s) go through it. A `suppressed` table marks keys the floor removed (404 `below_privacy_floor`).
+- One `answers` table keyed by `ANSWER_KEY = (feature, team, window, opponent, map)`, `""` where a part does not apply. The filters (per team and map) and the league-wide reference (empty key) are answers rows too; `AnswerKey` (`dao/answers.py`, fields in that order) builds every key and refuses a part it does not know; `AnswerDao.get(feature, **key)` and `AnswerDao.read(key)` (the 404s) go through it.
 - `catalog_windows` holds each team's kept maps per window (`team`, `window`, `games`); the request policy reads it, not an answer.
 - Health comes from the `manifest` table (`version`, `data_cut`, `maps`, `teams`), not from an answer row.
 - `core/rules.py` holds `EXPORT_VERSION`, bumped when an exported table or answer changes. `Catalog` compares it with the manifest on the first read and raises a `RuntimeError` naming `val-scout export`; `serve` runs that read before it starts and exits 1, so a stale file is never served silently.
@@ -98,7 +98,7 @@ Added 2026-12-11. `val-scout evaluate` forecasts every series with recorded veto
 - Split: forward in time, no refit. The meta window is cut as of the series (the team's latest patches until 5 earlier kept maps), without the export's block widening, which does not change a forecast. One orientation per series: the team with the lower ID is the plan's team.
 - Baseline: the league's most common first ban, pick or decider over all earlier series, skipping a map already named earlier in the order; the all-history window of the team is the second baseline.
 - Result (2026-12-11, intervals in evaluation.md): first bans in the meta window (verdict `habit`) hit 47/96 steps against the league's 10/96, +38.5 points [+27.1, +49.5]. Against the team's all-history first bans on the same steps the meta window gains +10.3 points [+3.2, +17.5] (47/97 against 37/97): the meta window helps for bans. Picks (`history`) hit 24/84 against the league's 13/84, +13.1 points [+1.2, +25.3], but the meta window over all history is +3.6 points \[-2.5, +9.8\]: no difference shown. Deciders (`history`) hit 12/46 against 5/46, +15.2 points [+4.3, +28.3]; the meta window over all history is +10.9 points [0.0, +21.7], at the edge.
-- What this does not settle: `habit` and `history` cannot be compared as verdict groups, because the meta window exists for nearly every team with a veto (1 `history` ban series in the scored data); the window table does it on the same steps instead. Each interval rests on 46 to 67 series; no interval is shown under 10 series. The recorded vetoes cover one season, so nothing here tests a change of season.
+- What this does not decide: `habit` and `history` cannot be compared as verdict groups, because the meta window exists for nearly every team with a veto (1 `history` ban series in the scored data); the window table does it on the same steps instead. Each interval rests on 46 to 67 series; no interval is shown under 10 series. The recorded vetoes cover one season, so nothing here tests a change of season.
 - Fixed 2026-12-11: the app used to read both teams' vetoes under one window key, and meta keys are per team (shared by 12 teams on `patches-11.00-11.00`, 4 on `patches-10.10-10.10`), so most pairs fell back to the season and lost the meta-window first ban. With no `window`, `veto/plan` now reads each team in its own default meta window (else its latest season), as this test does, and reports them as `team_window` and `opponent_window`; an explicit `window` still reads both in it. `val-scout evaluate` output is unchanged.
 - Not done: a top-k or whole-set measure (a team bans 2 maps and picks 1 per series; the sets would repeat the first-ban result on fewer steps).
 
@@ -133,7 +133,7 @@ Keys (`core/windows.py`; old keys unchanged, the meta window is a patch range):
 Which ranges are served (`core/ranges.py`, pure rows in, no database):
 
 - Ranges are planned in blocks (`core/ranges.py`). Since 2026-12-14 the blocks no longer protect a single game (the one-game rule is dropped, section 4); the planner stays only to bound the number of served ranges and the export size. The team's patches are cut into blocks of at least 2 maps (greedy from the oldest patch; a rest with one map joins the blocks before it). A range starts at the first patch of a block and ends at the last patch of a block.
-- What is listed but not served: a range between two patches the team played with 2+ maps whose ends cut a block. `/filters` lists it as `unavailable` with its maps; a request for it is 404 `window_not_found`, like an unknown key. A range under 2 maps is not listed at all.
+- What is listed but not served: a range between two patches the team played with `MIN_RANGE_MAPS`+ maps whose ends cut a block. `/filters` lists it as `unavailable` with its maps; a request for it is 404 `window_not_found`, like an unknown key. A range under 2 maps is not listed at all.
 - Equal sets are one window: a range with the maps of `all`, of a season or an event, or of an earlier range is not a second key. A combined key's ends are patches the team played in that season or event; blocks are the team's, so a season or event with a range is the same unit-wise cut.
 - The meta window is the latest blocks until 5 maps (the old rule widened by a patch per unit; the new one widens by blocks, so a team's meta can span a little more).
 - Answers over ranges: no remainder relations since 2026-12-14; each range is stored like any other window.
@@ -143,7 +143,7 @@ Measured on the real data (2026-12-11, 3,966 team-maps, 160 teams, 12 cores, sha
 
 Cap and map slices. No cap on range length was needed: the export stayed under 1.4x because the blocks leave few windows, so `MAX_SPAN` in `core/ranges.py` is `None` (set it to cap the span in blocks; windows over it are then listed as unavailable). Map slices stay on for every window: the per-map answers (players, Operator, habits, spots, utility, timing, counters and the matchup per window) multiply by the new windows too, which is the part counted in that time, so no window has fewer answers than another. If the count grows (more teams, more patches), serve only the all-maps answers for ranges first.
 
-What this does not do: a patch whose maps are too few to end a block stays unselectable as an end (it is listed with its maps under `unavailable` when the range has 2+ maps); the coach reads the count in the grey entry and moves one patch.
+What this does not do: a patch whose maps are too few to end a block stays unselectable as an end (it is listed with its maps under `unavailable` when the range has `MIN_RANGE_MAPS`+ maps); the coach reads the count in the grey entry and moves one patch.
 
 ## 12. Weapons beside the Operator: the Odin layer (2026-12-11)
 
@@ -159,7 +159,7 @@ Keys `last-5`, `last-10`, `last-20` (`core/last.py`, kind `last`): the team's mo
 - Served for every team with more than N maps (else it is `all`). Since 2026-12-14 no pair check holds a last window back, and `unavailable` no longer lists last-N windows.
 - Team only: the opponent side takes no last-N key (`RequestPolicy.filters` with an opponent, hence the matchup, the veto plan and the sheet, answer 404 `window_not_found`).
 - League figures (habits, the Operator's opening duels, the spots' league share) of a last-N answer are read in the latest season the team's newest map falls in (`rows.league_window`), minus the team's own maps there; other teams' last N maps are not the same stretch of games.
-- The window is paired in the writer and the leak scan like a patch range (`RANGED` holds `last`): cells settle against all, seasons, events and every window inside it.
+- A last-N window is stored like any other window; nothing is settled against other windows.
 
 ## 14. The opponent filter on the Operator, its timing and the utility map (2026-12-11)
 
@@ -168,21 +168,21 @@ Keys `last-5`, `last-10`, `last-20` (`core/last.py`, kind `last`): the team's mo
 - No unit floor inside the slice since 2026-12-14: a map counts when the team met the opponent on it at all.
 - No remainder relations since 2026-12-14.
 - Measured (2026-12-11, 12 cores shared, `--workers 4`): 93,581 to 101,687 answers (+8,106 slice answers: 1,129 per Operator weapon, 718 per timing weapon and for the utility map; 411 team x opponent x window slices, 67 teams), app database 41.7 MB to 43.0 MB, export 280 s to 353 s (1.26x). No cap was needed; the rows that would explode (opponent x every patch range x map) are the ones left out, the three base windows keep the extra work to one more level.
-- Known limit (found by Junie, verified): the timing answers (`operator/timing`, and the utility map) are not settled across windows (`WINDOWED` leaves them out) and come from the map jobs after the writer's settlement, so a window and its slice can differ by one round in a timing rate. The same holds for a season against all; closing it needs stable time-window identities in `cells`.
+- Since 2026-12-14 no answer is settled across windows, so a window and its slice are counted independently from the same maps.
 
 ## 15. Who holds the Operator, by agent (2026-12-11)
 
-`OperatorOut.by_agent` (per weapon, per map slice, and per opponent slice): for each agent whose player held the weapon on 2+ kept maps of the window, `held` = x rounds held by that agent over n rounds the team held one (`services/operator/holds.py` `holder_agents`). Agents held on one map are left out, not hidden. The rounds left by the listed agents (total minus the shown parts, counted by x) must be 0 or 2+: `inside()` has the relation `by_agent`, and the writer hides the part with the smallest sample, of those the smallest x (the tie rule in `_settle` now takes the smaller x when samples tie). Across windows and map slices the agent entries are cells like any other (`agent` is an identity field).
+`OperatorOut.by_agent` (per weapon, per map slice, and per opponent slice): for each agent whose player held the weapon in the window, `held` = x rounds held by that agent over n rounds the team held one (`services/operator/holds.py` `holder_agents`). Every agent is listed with its sample; the rounds left by the listed agents are not checked against the total (the relation rule is dropped, section 4). Across windows and map slices the agent entries are counted like any other.
 
 ## 16. Counter suggestions from strong habits (2026-12-11)
 
-`GET /api/teams/{team}/counters` (`services/counters.py`, thresholds in `core/counters.py`) is composed at request time from the stored overview, Operator, veto and per-map spots answers of the window (the meta window when unset); no new raw data and no new stored answer. A rule fires only when its rate is not hidden, has the sample minimum (8 rounds, 4 series) and reaches its share:
+`GET /api/teams/{team}/counters` (`services/counters.py`, thresholds in `core/counters.py`) is composed at request time from the stored overview, Operator, veto and per-map spots answers of the window (the meta window when unset); no new raw data and no new stored answer. A rule fires only when its rate has the sample minimum (8 rounds, 4 series) and reaches its share:
 
 | Rule | Habit | Share | Minimum |
 | -- | -- | -- | -- |
 | `operator_hold` | Operator held in a side's rounds | 40% | 8 rounds |
 | `operator_agent` | one agent's player held it, of the rounds held | 50% | 8 rounds |
-| `spot` | one ability cast from one place, of the rounds on its agent (2+ maps, and 10 points above the league's share) | 60% | 8 rounds |
+| `spot` | one ability cast from one place, of the rounds on its agent (10 points above the league's share) | 60% | 8 rounds |
 | `first_ban` | one map banned first | 50% | 4 series |
 | `eco_threat` | eco rounds won | 30% | 8 rounds |
 
@@ -199,7 +199,7 @@ Each suggestion has `rule`, `side`, `map`, `subject`, the `evidence` Rate (x/n w
 
 Test (scratch script, aggregates only, build database of 2026-12-11): every weapon in the loadouts at the end of the buy phase, counted per team-round (a player of the team held it) over the kept maps of the `all` window (67,780 team-rounds, 3,301 team-maps, 146 teams), then the 2026 season (22,891 team-rounds, 67 teams) and the meta window (5,603 team-rounds, 11 teams). Four questions per weapon:
 
-- Data on the page: team pages (teams with 8+ rounds held over 2+ maps, `MIN_CELL` and `MIN_GAMES`), team x map pages (the same over the kept team x map units with 2+ maps), players with 8+ rounds over 2+ maps.
+- Data on the page: team pages (teams with 8+ rounds held), team x map pages (the same over the team x map units), players with 8+ rounds held.
 - Signature: teams with 4+ maps whose own rate lies outside the league rate (95% Wilson interval), and the spread between the 10th and 90th team.
 - Repeats: each team with 6+ maps split into its earlier and later half of maps; the rank correlation of the two halves across teams (and how many teams sit on the same side of the league rate in both halves; that count flatters rare weapons, where most teams sit below in both).
 - Side: full-buy rounds held on attack against defense, to tell a hold from a spare-credit buy.

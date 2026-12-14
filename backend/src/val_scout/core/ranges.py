@@ -2,9 +2,9 @@
 # only listed with their maps. docs/decisions.md, section 7.
 #
 # The team's patches are cut into blocks in which every unit (map x event x season) and every
-# player in a unit has 0 or 2+ maps. A range starts at the first patch of a block and ends at the
-# last patch of a block. The blocks only bound how many ranges are served (the export's size);
-# no answer is hidden by them.
+# player in a unit has 0 or `MIN_RANGE_MAPS`+ maps. A range starts at the first patch of a block
+# and ends at the last patch of a block. The blocks only bound how many ranges are served (the
+# export's size); no answer is hidden by them.
 
 from collections import Counter
 from dataclasses import dataclass, field
