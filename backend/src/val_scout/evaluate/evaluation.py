@@ -34,6 +34,7 @@ from val_scout.schemas.reference import (
     RepeatNote,
 )
 from val_scout.services import habits, rows
+from val_scout.services.operator import timing as operator_timing
 from val_scout.services.spots import build as spots
 from val_scout.services.spots.cluster import UTILITY_RADIUS, AbilityPoint, candidates, spot_hits
 from val_scout.services.spots.shares import shares
@@ -44,7 +45,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 9  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 10  # part of the cache file name in jobs.py
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 PRIOR = 30  # rounds: a team's earlier rate is shrunk towards the league's before it forecasts
@@ -354,6 +355,9 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     return Evaluation(
         habit_notes=notes,
         follow_up=_follow_up(conn, u),
+        operator_curve=[
+            Rate(x=x, n=n, unit=Unit.rounds) for x, n in operator_timing.league_curve(conn)
+        ],
         agent_pool=_tested(player_holdout.pool_test(played), Unit.maps),
         spots_player=player_spots[SPOT_PLAYER_TEST],
         spots_player_placeable=player_spots[SPOT_PLACEABLE_TEST],

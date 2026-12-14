@@ -72,6 +72,23 @@ def _windows(out: operator_timing.OperatorTimingOut) -> list[tuple]:
     return [(w.start_s, w.end_s, w.stance, w.rate.x, w.rate.n) for w in out.windows]
 
 
+def test_the_league_is_every_other_teams_rounds(timed: Connection) -> None:
+    def league(team: str) -> list[tuple]:
+        out = operator_timing.build(timed, team, "all", "lotus")
+        return [(w.stance, w.rate.x, w.rate.n) for w in out.league]
+
+    # only Tango holds an Operator: Oscar's league is Tango's rounds, Tango's league is empty
+    assert league(OSCAR) == [
+        (Stance.forward, 3, 3),
+        (Stance.held_back, 0, 3),
+        (Stance.none, 0, 0),
+        (Stance.none, 0, 0),
+    ]
+    assert league(TANGO) == [(Stance.none, 0, 0)] * 4
+    # the evaluation's curve is the same figure over every map
+    assert operator_timing.league_curve(timed) == [(3, 3), (0, 3), (0, 0), (0, 0)]
+
+
 def test_each_window_has_its_stance_and_an_empty_one_is_none(timed: Connection) -> None:
     out = operator_timing.build(timed, TANGO, "all", "lotus")
     assert _windows(out) == [

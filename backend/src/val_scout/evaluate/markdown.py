@@ -13,9 +13,12 @@ from val_scout.schemas.reference import (
     VetoScoreNote,
     VetoWindowNote,
 )
+from val_scout.services.operator.timing import WINDOWS
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from val_scout.core.evidence import Rate
 
 LIGHT_PRIOR = SHRINK[HabitKey.light_buy, None]
 
@@ -150,6 +153,22 @@ def _veto_markdown(held: VetoHoldoutNote) -> list[str]:
     ]
 
 
+CURVE_INTRO = (
+    "The league's Operator timing curve, served as `league` in the operator timing answer: of "
+    "the defense rounds with an Operator holder position in the window, the share where a holder "
+    "stood forward (past the nearest site toward the attackers). Every kept map, all window; a "
+    "count, no forecast test."
+)
+
+
+def _curve_markdown(curve: list[Rate]) -> list[str]:
+    out = ["| Window | Forward rounds | Share |", "| -- | -: | -: |"]
+    for (start, end), rate in zip(WINDOWS, curve, strict=True):
+        share = _share(rate.x / rate.n) if rate.n else "-"
+        out.append(f"| {start}-{end} s | {rate.x}/{rate.n} | {share} |")
+    return ["", "## Operator timing, the league curve", "", CURVE_INTRO, "", *out]
+
+
 def to_markdown(evaluation: Evaluation) -> str:
     entries: list[tuple[str, str, str, RepeatNote]] = [
         (n.key.value, n.side or "-", n.evidence.value, n) for n in evaluation.habit_notes
@@ -178,5 +197,6 @@ def to_markdown(evaluation: Evaluation) -> str:
             f"| {name} | {side} | {label} | {n.statistic.value} | {n.teams} | {n.maps} | "
             f"{hits} | {_number(n.value)} | {interval} | {_share(n.baseline)} |"
         )
+    out += _curve_markdown(evaluation.operator_curve)
     out += _veto_markdown(evaluation.veto_holdout)
     return "\n".join(out).rstrip("\n") + "\n"

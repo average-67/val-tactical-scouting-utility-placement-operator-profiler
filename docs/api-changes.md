@@ -140,3 +140,11 @@ Held out by event with the latest agent known, the agent rule tied the most-roun
 | -- | -- | -- |
 | `/players` `players[].follow_ups` | none | `[FollowUp]`: `ability`, `rate` (x casts followed up by a teammate's kill within 5 s and 20 m of the caster, n casts), `league`, `shrunk`, `evidence` history, `test` `utility_follow_up`; abilities cast 50+ times; the same names as the other rates |
 | `/api/reference` `tests` | no key for it | `utility_follow_up`: held out by event, Brier skill +0.000 [-0.001, +0.001], so `evidence` history and `strength` none |
+
+# API changes: the league curve on the Operator timing (EXPORT_VERSION 51)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/operator/timing` `league` | none | `[TimingWindow]`, the same four windows over every other team in the window and map: stance and `rate` (x/n defense rounds with a holder forward); `evidence` stays history, no `test` |
+
+The evaluation recounts the all-map league curve (`val-scout evaluate`, `docs/evaluation.md`).

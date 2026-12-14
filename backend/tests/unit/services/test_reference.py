@@ -71,6 +71,7 @@ def evaluation() -> Evaluation:
         spots_standard=note(3, 10, 2, Unit.maps, -0.02),
         first_ban=note(4, 8, 2, Unit.series, 0.01),
         agent_pool=note(34, 100, 25, Unit.maps, 0.07),
+        operator_curve=[],
         follow_up=plain,
         spots_player=note(33, 44, 22, Unit.maps, 0.26),
         spots_player_placeable=note(11, 16, 8, Unit.maps, 0.16),

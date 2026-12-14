@@ -1312,6 +1312,14 @@
             "$ref": "#/components/schemas/MapLayer",
             "description": "Holder positions (one a second per holder, first 100 s): columns \"cell\", \"side\" (index into names.side), \"count\"; cells with 8+ positions only."
           },
+          "league": {
+            "description": "The same four windows over every other team in the same window and map: the league curve to read the team's stance against: a count, no test.",
+            "items": {
+              "$ref": "#/components/schemas/TimingWindow"
+            },
+            "title": "League",
+            "type": "array"
+          },
           "scope": {
             "$ref": "#/components/schemas/ScopeOut",
             "description": "What this answer counted; the header and summary print it."
@@ -1340,6 +1348,7 @@
         "required": [
           "evidence",
           "windows",
+          "league",
           "layer",
           "scope"
         ],

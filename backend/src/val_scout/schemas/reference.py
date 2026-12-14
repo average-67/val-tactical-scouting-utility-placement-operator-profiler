@@ -143,6 +143,11 @@ class Evaluation(Out):
         "and 20 m, per ability, forecast by event from the games before it (unit: player x "
         "ability, in `teams`; casts)."
     )
+    operator_curve: list[Rate] = Field(
+        description="The league's defense rounds with an Operator holder forward, in the four "
+        "windows of /operator/timing (0-20, 20-40, 40-60, 60-100 s), every map, all window: the "
+        "curve served as `league` there, recounted."
+    )
     agent_pool: RepeatNote = Field(
         description="A player's next agent from his last 20 maps ranked on the map, against his "
         "most played agent over all earlier maps (unit maps), rolling by event."

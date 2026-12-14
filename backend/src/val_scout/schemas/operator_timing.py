@@ -27,6 +27,10 @@ class OperatorTimingOut(Scoped, Claimed):
     """The team's Operator holders on one map in the window: stance by time and where they stand."""
 
     windows: list[TimingWindow] = Field(description="0-20, 20-40, 40-60 and 60-100 s, in order.")
+    league: list[TimingWindow] = Field(
+        description="The same four windows over every other team in the same window and map: the "
+        "league curve to read the team's stance against: a count, no test."
+    )
     layer: MapLayer = Field(
         description='Holder positions (one a second per holder, first 100 s): columns "cell", '
         '"side" (index into names.side), "count"; cells with 8+ positions only.'
