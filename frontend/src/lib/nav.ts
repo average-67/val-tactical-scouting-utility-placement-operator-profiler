@@ -41,6 +41,8 @@ export const NAV = [
 export const TABS: readonly { to: string; label: string }[] = [...FEATURED, ...NAV.flatMap((g) => [...g.items])]
 export const UNSCOUTED = [{ group: 'Help', items: [{ to: '/teams', label: 'Choose team' }, ...NAV[2].items] }] as const
 
+export const teamFromPath = (path: string) => path.match(/^(?:\/api)?\/teams\/([^/]+)/)?.[1]
+
 export const pageOf = (pathname: string) => {
   const leaf = pathname.match(/^\/teams\/[^/]+\/([^/]+)\/?$/)?.[1]
   return isPage(leaf) ? leaf : undefined
