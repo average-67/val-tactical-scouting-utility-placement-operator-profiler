@@ -28,24 +28,24 @@ const LAYERED: Weapon[] = ['operator', 'outlaw', 'judge']
 
 function Operator() {
   const { team } = Route.useParams()
-  const { window, map, side, against: opponent, weapon = 'operator' } = Route.useSearch()
-  const q = useOperator(team, { window, map, weapon, opponent })
+  const { window, map, side, against, weapon = 'operator' } = Route.useSearch()
+  const q = useOperator(team, { window, map, weapon, opponent: against })
   const o = ok(q.data)
   return (
     <>
       <PageHead art={false} scope={scopeOf(q.data)} filters={['weapon', 'against', 'map', 'side']} />
       <Status pending={q.isPending} res={q.data} />
-      {o && o.hold.attacker.x + o.hold.defender.x < MIN_HELD && <NoWeapon o={o} team={team} window={window} map={map} weapon={weapon} opponent={opponent} />}
-      {o && o.hold.attacker.x + o.hold.defender.x >= MIN_HELD && <Body o={o} team={team} window={window} map={map} side={side} weapon={weapon} opponent={opponent} />}
+      {o && o.hold.attacker.x + o.hold.defender.x < MIN_HELD && <NoWeapon o={o} team={team} window={window} map={map} weapon={weapon} against={against} />}
+      {o && o.hold.attacker.x + o.hold.defender.x >= MIN_HELD && <Body o={o} team={team} window={window} map={map} side={side} weapon={weapon} against={against} />}
     </>
   )
 }
 
-function NoWeapon({ o, team, window, map, weapon, opponent }: { o: OperatorOut; team: string; window?: string; map?: string; weapon: Weapon; opponent?: string }) {
+function NoWeapon({ o, team, window, map, weapon, against }: { o: OperatorOut; team: string; window?: string; map?: string; weapon: Weapon; against?: string }) {
   const navigate = useNavigate()
-  const rounds = useWeaponRounds(team, { window, map, opponent })
+  const rounds = useWeaponRounds(team, { window, map, opponent: against })
   const name = useTeamOption(team)?.name ?? team
-  const against = useTeamOption(opponent)?.name ?? opponent
+  const againstName = useTeamOption(against)?.name ?? against
   const gun = title(weapon)
   const best = WEAPONS.filter((w) => w !== weapon).sort((a, b) => (rounds[b]?.held ?? 0) - (rounds[a]?.held ?? 0))[0]
   const bestRounds = rounds[best]
@@ -57,7 +57,7 @@ function NoWeapon({ o, team, window, map, weapon, opponent }: { o: OperatorOut; 
       <h2 className="mt-3 text-section font-semibold">Too few {gun} rounds for {name}</h2>
       <p className="mt-1 text-muted-foreground">
         Held in {held}
-        {opponent ? ` against ${against}` : ''}
+        {against ? ` against ${againstName}` : ''}
         {map ? ` on ${mapTitle(map)}` : ''} ({o.scope.maps} {o.scope.maps === 1 ? 'map' : 'maps'}). The page needs {MIN_HELD}+ held rounds to say who holds it and where.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -66,9 +66,9 @@ function NoWeapon({ o, team, window, map, weapon, opponent }: { o: OperatorOut; 
             Show the {title(best)}: held in {bestRounds.held}/{bestRounds.of} rounds
           </button>
         )}
-        {opponent && (
+        {against && (
           <button type="button" onClick={() => go({ against: undefined })} className="rounded-md border border-border bg-card px-4 py-2 font-medium hover:border-brand focus-visible:outline-2 focus-visible:outline-ring">
-            Remove Against: {against}
+            Remove Against: {againstName}
           </button>
         )}
         {map && (
@@ -81,7 +81,7 @@ function NoWeapon({ o, team, window, map, weapon, opponent }: { o: OperatorOut; 
   )
 }
 
-function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut; team: string; window?: string; map?: string; side?: 'attacker' | 'defender'; weapon: Weapon; opponent?: string }) {
+function Body({ o, team, window, map, side, weapon, against }: { o: OperatorOut; team: string; window?: string; map?: string; side?: 'attacker' | 'defender'; weapon: Weapon; against?: string }) {
   const gun = title(weapon)
   const navigate = useNavigate()
   // the agent the weapon was held on most: from the same answer and cut as the rest of the page
@@ -138,7 +138,7 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
         />
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div data-attn="operator-map" className="min-w-0">
-          <Timing team={team} window={window} map={shownMap} side={side} weapon={weapon} opponent={opponent} mode="map" />
+          <Timing team={team} window={window} map={shownMap} side={side} weapon={weapon} against={against} mode="map" />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <Block title="Who holds it?" sub="Main holder over the window, from the buy phase of each round">
@@ -174,7 +174,7 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
             )}
           </Block>
           <div data-attn="operator-timing" className="min-w-0 flex-1 [&>section]:h-full">
-            <Timing team={team} window={window} map={shownMap} side={side} weapon={weapon} opponent={opponent} mode="timing" />
+            <Timing team={team} window={window} map={shownMap} side={side} weapon={weapon} against={against} mode="timing" />
           </div>
         </div>
       </div>
@@ -214,15 +214,15 @@ function Body({ o, team, window, map, side, weapon, opponent }: { o: OperatorOut
 }
 
 /** The positions API feeds both visuals: the map with the holder's positions, and the timing bars, so it is called once per map. */
-function Timing({ team, window, map, side, weapon, opponent, mode }: { team: string; window?: string; map?: string; side?: 'attacker' | 'defender'; weapon: Weapon; opponent?: string; mode: 'map' | 'timing' }) {
-  const q = useOperatorTiming(team, { map: map ?? '', window, weapon, opponent }, { query: { enabled: !!map } as never })
+function Timing({ team, window, map, side, weapon, against, mode }: { team: string; window?: string; map?: string; side?: 'attacker' | 'defender'; weapon: Weapon; against?: string; mode: 'map' | 'timing' }) {
+  const q = useOperatorTiming(team, { map: map ?? '', window, weapon, opponent: against }, { query: { enabled: !!team && !!map } })
   const gun = title(weapon)
   // The Odin is set up on a spot rather than pushed forward, so its stance reads as set-up spots.
   const fwd = weapon === 'odin' ? 'set-up spot' : 'forward'
   const t = ok(q.data)
   const navigate = useNavigate()
-  const [hover, setHover] = usePin([team, window, map, weapon, opponent])
-  const [pin, setPin] = usePin([team, window, map, weapon, opponent])
+  const [hover, setHover] = usePin([team, window, map, weapon, against])
+  const [pin, setPin] = usePin([team, window, map, weapon, against])
   const all = t ? cells(t.layer) : []
   const total = all.reduce((n, c) => n + c.count, 0)
   const points: MapPoint[] = all.map((c) => ({ id: `${c.u},${c.v},${c.side}`, u: c.u, v: c.v, weight: c.count, of: total, side: c.side, label: `${gun} holder` }))
