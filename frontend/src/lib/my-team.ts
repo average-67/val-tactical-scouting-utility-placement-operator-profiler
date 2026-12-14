@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+export const YOURS = 'Which team are you?'
+
 /** Stored instead of a slug when the coach's own team is not in the data. */
 export const NOT_IN_DATA = 'none'
 const MINE = 'my-team'
