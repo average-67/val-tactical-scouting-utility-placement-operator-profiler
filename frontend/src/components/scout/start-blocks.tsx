@@ -9,8 +9,8 @@ type To = ComponentProps<typeof Link>['to']
 
 /** Start reads all games when the URL names no window; its links carry that window, so the page they open counts the same x/n. */
 export function useStartSearch() {
-  const { window } = usePageSearch()
-  return { window: window ?? 'all' }
+  const search = usePageSearch()
+  return { ...search, window: search.window ?? 'all' }
 }
 
 const COLS = ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3']

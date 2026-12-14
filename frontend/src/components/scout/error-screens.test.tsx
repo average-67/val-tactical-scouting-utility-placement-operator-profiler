@@ -7,6 +7,7 @@ let search: Record<string, unknown> = {}
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: unknown }) => <a>{children as never}</a>,
+  useLocation: () => undefined,
   useMatch: () => undefined,
   useNavigate: () => navigate,
   useParams: () => ({}),

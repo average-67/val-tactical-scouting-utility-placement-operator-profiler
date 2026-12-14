@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import type { ErrorComponentProps } from '@tanstack/react-router'
-import { Link, useMatch, useNavigate, useRouter } from '@tanstack/react-router'
+import { Link, useLocation, useMatch, useNavigate, useRouter } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
 import { getTeamsQueryKey } from '@/api/generated'
 import { TeamListFailed } from '@/lib/load-teams'
@@ -115,7 +115,8 @@ function StartLink({ className, children }: { className: string; children: React
 }
 
 export function NotFound({ tools }: { tools: readonly { to: string; label: string }[] }) {
-  const team = useRouteTeam() ?? getSavedTeam()
+  const inPath = useLocation({ select: (l) => l.pathname.match(/^\/teams\/([^/]+)/)?.[1] })
+  const team = useRouteTeam() ?? inPath ?? getSavedTeam()
   return (
     <Panel title="Page not found">
       <p className="mt-2 text-muted-foreground">There is no page at this address. Go to Start or open one of the tools.</p>
