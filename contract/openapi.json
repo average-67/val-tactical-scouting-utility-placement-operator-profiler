@@ -2896,6 +2896,15 @@
       "VetoPlanOut": {
         "description": "A suggested veto order for the team against the opponent, history first; every step carries\nits own `evidence` and `test`.",
         "properties": {
+          "gone": {
+            "default": [],
+            "description": "The maps asked as already out of the pool (`gone`), in the order given; no step names one.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Gone",
+            "type": "array"
+          },
           "opponent_window": {
             "description": "As `team_window`, for the opponent.",
             "title": "Opponent Window",
@@ -6371,7 +6380,7 @@
     },
     "/api/teams/{team}/veto/plan": {
       "get": {
-        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, x/n series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`evidence` repeats); the rest is history. A step with no map is history; a team without a stored veto has no step. Opponent required; the team banning first is `team`.",
+        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, x/n series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`evidence` repeats); the rest is history. A step with no map is history; a team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names maps already out of the pool: no step names them (the what-if of /veto `after`).",
         "operationId": "veto_plan",
         "parameters": [
           {
@@ -6387,6 +6396,33 @@
               "maxLength": 40,
               "title": "Team",
               "type": "string"
+            }
+          },
+          {
+            "description": "Maps already out of the pool, repeated: `gone=bind&gone=haven`; the plan names none of them (the what-if of /veto `after[].gone`). Map names from /api/maps; unknown: 404 `map_not_found`.",
+            "in": "query",
+            "name": "gone",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 20,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Maps already out of the pool, repeated: `gone=bind&gone=haven`; the plan names none of them (the what-if of /veto `after[].gone`). Map names from /api/maps; unknown: 404 `map_not_found`.",
+              "examples": [
+                [
+                  "bind"
+                ]
+              ],
+              "title": "Gone"
             }
           },
           {

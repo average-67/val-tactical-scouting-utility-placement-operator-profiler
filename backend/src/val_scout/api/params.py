@@ -97,3 +97,13 @@ PlayerQuery = Annotated[
     str | None,
     Query(max_length=40, description="Keep the rows this player handle cast. Unset: all."),
 ]
+GoneQuery = Annotated[
+    list[str] | None,
+    Query(
+        max_length=20,
+        description="Maps already out of the pool, repeated: `gone=bind&gone=haven`; the plan "
+        "names none of them (the what-if of /veto `after[].gone`). Map names from /api/maps; "
+        "unknown: 404 `map_not_found`.",
+        examples=[["bind"]],
+    ),
+]

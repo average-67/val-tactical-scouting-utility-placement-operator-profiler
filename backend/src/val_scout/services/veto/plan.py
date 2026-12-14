@@ -78,6 +78,8 @@ def _ban(*, meta: bool) -> Claim:
     return Claim(Evidence.repeats, VETO_TEST) if meta else Claim(Evidence.history)
 
 
+# `gone`: maps already out of the pool (taken in the veto so far), as `VetoFollow.gone` names them;
+# no step names one
 # each team's habit or history is decided by the window its own answer was read in
 def compose(
     team: VetoOut | None,
@@ -85,6 +87,7 @@ def compose(
     *,
     team_window: str,
     opponent_window: str,
+    gone: tuple[str, ...] = (),
 ) -> VetoPlanOut:
     tm, om = is_patch_window(team_window), is_patch_window(opponent_window)
     tv, ov = claim(team, meta=tm), claim(opponent, meta=om)
@@ -96,10 +99,11 @@ def compose(
     ]
     pool = _pool(team, opponent)
     order: list[VetoStep] = []
+    out_of_pool = set(gone)
     for who, action, veto, state, shown in wanted:
         if state is None:
             continue
-        found = _next(veto, action, {s.map for s in order if s.map}, pool)
+        found = _next(veto, action, out_of_pool | {s.map for s in order if s.map}, pool)
         order.append(
             VetoStep(
                 step=len(order) + 1,
@@ -111,7 +115,7 @@ def compose(
                 test=shown.test if found else None,
             )
         )
-    if found := _decider(team, opponent, {s.map for s in order if s.map}, pool):
+    if found := _decider(team, opponent, out_of_pool | {s.map for s in order if s.map}, pool):
         order.append(
             VetoStep(
                 step=len(order) + 1,
@@ -125,5 +129,6 @@ def compose(
     return VetoPlanOut(
         team_window=team_window,
         opponent_window=opponent_window,
+        gone=list(dict.fromkeys(gone)),
         order=order,
     )

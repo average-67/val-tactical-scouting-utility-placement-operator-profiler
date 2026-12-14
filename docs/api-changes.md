@@ -277,3 +277,10 @@ Composition and patch stay as they were: patch is a `window` key, composition is
 | `/habits?side=` | not declared | `attacker` or `defender`: row-subset, keeps the habits whose `side` is that side; the habits of both sides (`pistol`, `light_buy`, `comp`, `side` null) are dropped, so every number left is counted on that side |
 | `OverviewOut.sides[]` (`SideRecord`) | none | `side` (`attacker`, `defender`), `rounds`: x rounds won of n played on the side (x/n rounds); the n of the two add up to `rounds`, the leak relations `sides` and `sides_won` check the remainder |
 | `/overview`, `/players` | no `side` | still none: the overview's record, maps and economy are not counted per side, and a player's maps have no side; the side rows are read as they are |
+
+# API changes: `gone` on `/veto/plan`
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/veto/plan?gone=` | not declared | repeated map names already out of the pool (`gone=bind&gone=haven`): no step names one; the what-if of `VetoFollow.gone`. Composed from the same stored answers, nothing stored changes (the export version stays). An unknown map: 404 `map_not_found` |
+| `VetoPlanOut.gone` | none | the maps asked, in order, without repeats; `[]` when none |

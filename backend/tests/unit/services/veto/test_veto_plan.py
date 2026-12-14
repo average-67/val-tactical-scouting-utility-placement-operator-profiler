@@ -231,3 +231,14 @@ def test_a_summary_carries_the_pool_of_the_latest_series() -> None:
     found = history.summarise("a", [newest, older])
     assert found is not None
     assert found.pool == ["bind", "haven", "split"]
+
+
+def test_a_map_already_gone_is_named_by_no_step() -> None:
+    out = veto_plan.compose(
+        MINE, THEIRS, team_window=META, opponent_window=META, gone=("bind", "split", "bind")
+    )
+    assert out.gone == ["bind", "split"]
+    named = {s.map for s in out.order}
+    assert not named & {"bind", "split"}
+    # the team's first ban falls to its next map; the decider is nobody's left
+    assert [s.map for s in out.order if s.action == VetoAction.decider] == []

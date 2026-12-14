@@ -267,6 +267,7 @@ def test_veto_plan_without_stored_vetoes_has_no_steps(local: TestClient) -> None
     assert r.json() == {
         "team_window": "cup",
         "opponent_window": "cup",
+        "gone": [],
         "order": [],
     }
     assert local.get(f"{T}/veto/plan").status_code == 422
@@ -348,6 +349,19 @@ def test_veto_plan_stays_in_the_active_pool(app_db: Path, tmp_path: Path) -> Non
         ("opponent", "lotus"),
     ]
     assert (out["order"][0]["rate"]["x"], out["order"][0]["rate"]["n"]) == (1, 3)
+    # lotus already out: the opponent has no other map, the team's first ban stays
+    got = client_of(copy).get(
+        f"{T}/veto/plan", params={"opponent": "beta", "window": "cup", "gone": ["lotus"]}
+    )
+    assert got.json()["gone"] == ["lotus"]
+    assert [(s["who"], s["map"]) for s in got.json()["order"][:2]] == [
+        ("team", "haven"),
+        ("opponent", None),
+    ]
+    refused = client_of(copy).get(
+        f"{T}/veto/plan", params={"opponent": "beta", "window": "cup", "gone": ["atlantis"]}
+    )
+    assert (refused.status_code, refused.json()["code"]) == (404, "map_not_found")
 
 
 def test_veto_plan_unknown_team_repeated_as_opponent_is_404(local: TestClient) -> None:

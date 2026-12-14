@@ -89,6 +89,11 @@ class VetoPlanOut(Out):
         "season, or the `window` asked for. Every x/n of its steps is of that window."
     )
     opponent_window: str = Field(description="As `team_window`, for the opponent.")
+    gone: list[str] = Field(
+        default=[],
+        description="The maps asked as already out of the pool (`gone`), in the order given; no "
+        "step names one.",
+    )
     order: list[VetoStep] = Field(
         description="Best-of-three order with `team` banning first: its ban, the opponent's ban, "
         "its pick, the opponent's pick, then the likely decider. Sides and the forced second "

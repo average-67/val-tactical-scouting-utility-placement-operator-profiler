@@ -11,6 +11,7 @@ from val_scout.api.deps import (
     SheetFilters,
     VetoPairFilters,
 )
+from val_scout.api.params import GoneQuery
 from val_scout.api.policy import Filters, Matchup
 from val_scout.api.responses import NOT_FOUND, problem, reply, scoped
 from val_scout.core.errors import NotFound
@@ -55,7 +56,7 @@ def _matchup(answers: Answers, f: Matchup) -> MatchupOut:
 
 
 # no stored veto for a team is `no_data` in the plan, not a 404
-def _veto_plan(answers: Answers, f: VetoPair) -> VetoPlanOut:
+def _veto_plan(answers: Answers, f: VetoPair, gone: tuple[str, ...]) -> VetoPlanOut:
     def read(team: str, window: str) -> VetoOut | None:
         found = answers.get(Feature.veto, team=team, window=window, map=None)
         return VetoOut.model_validate(found) if found else None
@@ -65,6 +66,7 @@ def _veto_plan(answers: Answers, f: VetoPair) -> VetoPlanOut:
         read(f.opponent, f.opponent_window),
         team_window=f.team_window,
         opponent_window=f.opponent_window,
+        gone=gone,
     )
 
 
@@ -98,11 +100,17 @@ def router() -> APIRouter:
         "ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a "
         "first ban in the meta window was tested to repeat (`evidence` repeats); the rest is "
         "history. A step with no map is history; a team without a stored veto has no step. "
-        "Opponent required; the team banning first is `team`.",
+        "Opponent required; the team banning first is `team`. `gone` (repeated) names maps already "
+        "out of the pool: no step names them (the what-if of /veto `after`).",
         responses=PAIR_ERRORS,
     )
-    def veto_plan(f: VetoPairFilters, answers: Answers) -> Response:
-        return reply(_veto_plan(answers, f))
+    def veto_plan(
+        f: VetoPairFilters, answers: Answers, catalog: CatalogDep, gone: GoneQuery = None
+    ) -> Response:
+        for name in gone or []:
+            if name not in catalog.maps():
+                raise NotFound(ErrorCode.map_not_found, map=name)
+        return reply(_veto_plan(answers, f, tuple(gone or [])))
 
     @api.get(
         "/counters",
