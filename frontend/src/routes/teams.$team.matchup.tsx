@@ -11,8 +11,10 @@ import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { useTeamList, useTeamOption } from '@/components/scout/use-teams'
 import { RateText } from '@/components/scout/rate'
-import { NeedOpponent, NotInData, rememberMyTeam, useTeamDialog, useVersus, YOURS } from '@/components/scout/team-picker'
-import { usePageWindow, useYourTeamOff } from '@/components/scout/page-filters'
+import { NeedOpponent } from '@/components/scout/need-opponent'
+import { NotInData, useTeamDialog, useVersus } from '@/components/scout/team-picker'
+import { rememberMyTeam, YOURS } from '@/lib/my-team'
+import { usePageWindow, useYourTeamOff } from '@/lib/page-scope'
 import { EmptyState } from '@/components/scout/section'
 import { windowLabel } from '@/lib/window'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
@@ -32,7 +34,7 @@ function Matchup() {
   const { team } = Route.useParams()
   const { vs: opponent, window: asked } = Route.useSearch()
   const { off, ready, window } = useYourTeamOff()
-  const q = useMatchup(team, { opponent: opponent ?? '', window: asked }, { query: { enabled: !!opponent } as never })
+  const q = useMatchup(team, { opponent: opponent ?? '', window: asked }, { query: { enabled: !!team && !!opponent } })
   const m = ok(q.data)
   const err = q.data?.status === 422 ? (q.data.data as { code?: string; params?: { reason?: string } }) : undefined
   const noMaps = err?.code === 'invalid_opponent' && !err.params?.reason && opponent !== team
