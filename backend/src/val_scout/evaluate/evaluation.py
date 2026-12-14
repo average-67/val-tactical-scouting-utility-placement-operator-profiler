@@ -7,12 +7,20 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Rate
 from val_scout.core.order import ranked
-from val_scout.core.rules import HABIT_GAMES, HABIT_SHARE, SETUP_T, STANDARD_SHARE, habit_evidence
+from val_scout.core.rules import (
+    HABIT_GAMES,
+    HABIT_SHARE,
+    SETUP_T,
+    SPOT_PLACEABLE_TEST,
+    SPOT_PLAYER_TEST,
+    STANDARD_SHARE,
+    habit_evidence,
+)
 from val_scout.core.windows import ALL
 from val_scout.dao.build_pool import per_map
 from val_scout.dao.build_reads import evaluation as evaluation_reads
 from val_scout.dao.build_reads import vetoes as veto_reads
-from val_scout.evaluate import player_holdout
+from val_scout.evaluate import player_holdout, spots_player
 from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.evaluate.veto_holdout import holdout
 from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit
@@ -32,7 +40,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection
 
-EVALUATION_VERSION = 6  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 7  # part of the cache file name in jobs.py
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 PRIOR = 30  # rounds: a team's earlier rate is shrunk towards the league's before it forecasts
 
@@ -252,6 +260,25 @@ def _tested(tested: player_holdout.Tested, unit: Unit) -> RepeatNote:
     return note.model_copy(update={"maps": tested.games, "teams": 0})  # series are the clusters
 
 
+# the served player tier, held out by event: one note per test key
+def _player_spots(
+    conn: Connection, played: list[player_holdout.Played], cost: Mapping[str, int], workers: int
+) -> dict[str, RepeatNote]:
+    counts: dict[str, dict[str, list[int]]] = defaultdict(dict)
+    maps: dict[str, set[str]] = defaultdict(set)
+    for found, seen in per_map(conn, cost, spots_player.of_map, played, workers).values():
+        for test, by_series in found.items():
+            for series, row in by_series.items():
+                total = counts[test].setdefault(series, [0, 0, 0, 0])
+                counts[test][series] = [a + b for a, b in zip(total, row, strict=True)]
+        for test, games in seen.items():
+            maps[test] |= games
+    return {
+        test: _tested(player_holdout.Tested(share_gain(counts[test]), len(maps[test])), Unit.maps)
+        for test in (SPOT_PLAYER_TEST, SPOT_PLACEABLE_TEST)
+    }
+
+
 def _habit(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
     return HabitNote(key=key, side=side, evidence=habit_evidence(key), **note.model_dump())
 
@@ -292,9 +319,12 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     for team, sids in series.items():
         series_games[team] = {g for g in games[team] if sid_of.get(g) in sids}
     played = player_holdout.from_rows(evaluation_reads.player_maps(conn, u))
+    player_spots = _player_spots(conn, played, Counter(m for *_, m in units), workers)
     return Evaluation(
         habit_notes=notes,
         agent_pool=_tested(player_holdout.pool_test(played), Unit.maps),
+        spots_player=player_spots[SPOT_PLAYER_TEST],
+        spots_player_placeable=player_spots[SPOT_PLACEABLE_TEST],
         spots_own=_note(share_gain(own), HabitTest.share_gain, games),
         spots_standard=_note(share_gain(standard), HabitTest.share_gain, games),
         first_ban=_note(share_gain(bans), HabitTest.share_gain, series_games, Unit.series),

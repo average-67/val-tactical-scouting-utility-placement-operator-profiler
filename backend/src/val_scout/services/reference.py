@@ -15,7 +15,6 @@ from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.schemas.enums import (
     EvalKind,
     HabitKey,
-    HabitTest,
     LeagueWeapon,
     Unit,
     VetoAction,
@@ -124,42 +123,14 @@ def held_out(evaluation: Evaluation) -> list[EvalRow]:
     return out
 
 
-# Tests run on the GRID data outside this repo (research archive), rolling event hold-out, 2025 and
-# after, counted per series; the league given as a share has no count of its own (spots: other
-# teams' maps, a different n).
-def _archived(
-    key: str, hit: tuple[int, int], baseline: float, gain: tuple[float, float, float]
-) -> TestNote:
-    x, n = hit
-    return TestNote(
-        key=key,
-        evidence=Evidence.repeats,
-        strength=strength_of(HabitTest.share_gain, gain[0], gain[1]),
-        statistic=HabitTest.share_gain,
-        maps=0,
-        teams=0,
-        value=gain[0],
-        low=gain[1],
-        high=gain[2],
-        baseline=baseline,
-        hit=Rate(x=x, n=n, unit=Unit.maps),
-        league=None,
-    )
-
-
-# a spot owned by one player, in the player's later maps on the agent; the league: other teams'
-ARCHIVED_TESTS = [
-    _archived(SPOT_PLAYER_TEST, (332, 442), 0.52, (0.266, 0.176, 0.291)),
-    _archived(SPOT_PLACEABLE_TEST, (111, 163), 0.519, (0.162, 0.085, 0.241)),
-]
-
-
 # every test a `test` field can name: the habit tests, the spot tests, the first ban in an event
 def reference_tests(evaluation: Evaluation) -> list[TestNote]:
     spots = [
         (EvalKind.spots_own.value, evaluation.spots_own),
         (EvalKind.spots_standard.value, evaluation.spots_standard),
         (EvalKind.first_ban_in_event.value, evaluation.first_ban),
+        (SPOT_PLAYER_TEST, evaluation.spots_player),
+        (SPOT_PLACEABLE_TEST, evaluation.spots_player_placeable),
         (AGENT_POOL_TEST, evaluation.agent_pool),
     ]
     out = [
@@ -171,19 +142,15 @@ def reference_tests(evaluation: Evaluation) -> list[TestNote]:
         )
         for n in evaluation.habit_notes
     ]
-    return (
-        out
-        + [
-            TestNote(
-                key=key,
-                evidence=_evidence(n.low),
-                strength=strength_of(n.statistic, n.value, n.low),
-                **n.model_dump(),
-            )
-            for key, n in spots
-        ]
-        + ARCHIVED_TESTS
-    )
+    return out + [
+        TestNote(
+            key=key,
+            evidence=_evidence(n.low),
+            strength=strength_of(n.statistic, n.value, n.low),
+            **n.model_dump(),
+        )
+        for key, n in spots
+    ]
 
 
 # The habit notes come from `val-scout evaluate` (evaluate/evaluation.py), cached beside the build.

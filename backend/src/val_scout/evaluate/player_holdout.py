@@ -33,7 +33,7 @@ class Tested(NamedTuple):
     games: int  # distinct maps in the test
 
 
-def _starts(played: Sequence[Played]) -> dict[str, datetime]:
+def starts(played: Sequence[Played]) -> dict[str, datetime]:
     out: dict[str, datetime] = {}
     for p in played:
         out[p.event] = min(out.get(p.event, p.at), p.at)
@@ -46,13 +46,13 @@ def pool_test(played: Sequence[Played]) -> Tested:
     by_player: dict[str, list[Played]] = defaultdict(list)
     for p in sorted(played, key=lambda p: (p.at, p.game)):
         by_player[p.player].append(p)
-    starts = _starts(played)
+    first = starts(played)
     out: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     games: set[str] = set()
     for mine in by_player.values():
         times = [p.at for p in mine]
         for p in mine:
-            cut = starts[p.event]
+            cut = first[p.event]
             earlier = mine[: bisect_left(times, cut)]
             if len(earlier) < MIN_MAPS:
                 continue

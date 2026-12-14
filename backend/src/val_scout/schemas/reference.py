@@ -129,6 +129,13 @@ class Evaluation(Out):
     habit_notes: list[HabitNote] = Field(description="The habit tests.")
     spots_own: RepeatNote = Field(description="Utility spots in 4+ maps and 80%+ of them.")
     spots_standard: RepeatNote = Field(description="Utility spots in under 40% of maps.")
+    spots_player: RepeatNote = Field(
+        description="The served player tier: a setup habit cast by one named player, forecast by "
+        "event from the games before it, in the later maps of the player on the agent."
+    )
+    spots_player_placeable: RepeatNote = Field(
+        description="The same for a placeable on defense (trapwire, wall and the rest)."
+    )
     first_ban: RepeatNote = Field(description="The first map ban within one event, by series.")
     veto_holdout: VetoHoldoutNote = Field(description="The veto plan against later series.")
     agent_pool: RepeatNote = Field(

@@ -270,6 +270,24 @@ class LocatedCache:
         self.packed.clear()
 
 
+# The team's casts with a handle only for a player on the players answer (the same `MIN_GAMES`
+# maps floor), and the class of each of its abilities; only the team's own casts name a player,
+# the league's are counted by position alone.
+def own_casts(
+    conn: Connection, team: str, window: str, casts: list[Cast], league: Place | None = None
+) -> Own:
+    named = pools(conn).get((team, window, ""), Pools()).maps
+    allowed = {h for pid, h in rows.handles(conn).items() if pid in named}
+    mine = [
+        c if c.player is None or c.player in allowed else c._replace(player=None) for c in casts
+    ]
+    cls: dict[str, str] = {}
+    for c in mine:
+        if c.ability is not None:
+            cls[c.ability] = max(cls.get(c.ability, c.cls), c.cls)
+    return Own(mine, cls, league)
+
+
 def _located(conn: Connection, team: str, window: str, map_name: str) -> Located:
     if map_name not in MINIMAPS:
         return None
@@ -277,20 +295,9 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     # against one opponent the league is still every other team in the base window
     base = split_opponent(window)[0]
     league_place = place(conn, rows.league_window(conn, team, base), map_name)
-    # a handle is named only for a player on the players answer: the same `MIN_GAMES` maps floor
-    named = pools(conn).get((team, window, ""), Pools()).maps
-    allowed = {h for pid, h in rows.handles(conn).items() if pid in named}
-    # only the team's own casts name a player; the league's are counted by position alone
-    mine = [
-        c if c.player is None or c.player in allowed else c._replace(player=None)
-        for c in casts_by_team(p.casts).get(team, [])
-    ]
+    own = own_casts(conn, team, window, casts_by_team(p.casts).get(team, []), league_place)
+    mine = own.casts
     table = _abilities([c for c in mine if c.ability is not None], p.rounds.get(team, 0))
-    cls: dict[str, str] = {}
-    for c in mine:
-        if c.ability is not None:
-            cls[c.ability] = max(cls.get(c.ability, c.cls), c.cls)
-    own = Own(mine, cls, league_place)
     sides = (Side.attacker, Side.defender)
     return table, [found for side in sides for found in side_spots(p, team, side, map_name, own)]
 

@@ -39,10 +39,12 @@ INTRO = " ".join(
         "most played comp on the map; spots: other teams' maps with the same agent, map and side;",
         "first ban: the league's most frequent earlier first ban in the event). The interval is",
         f"95%, from {DRAWS} bootstrap draws over teams (seed {SEED}), over whole series for the",
-        "last row. Side -: sides pooled. The last row is forecast event by event from the games",
-        "before the event's first game: the next agent is the first of his last 20 maps ranked on",
-        "the map, against his most played agent over all earlier maps (player-maps, 3+ earlier",
-        "maps).",
+        "last three rows. Side -: sides pooled. The last three rows are forecast event by event",
+        "from the games before the event's first game. Owned spots: the served rule (a setup habit",
+        "cast by one named player) on the earlier games; a hit is the owner casting it again in a",
+        "later map of the event where he plays the agent, against other teams' maps with the agent",
+        "(maps in the Maps column). Next agent: the first of his last 20 maps ranked on the map,",
+        "against his most played agent over all earlier maps (player-maps, 3+ earlier maps).",
     ]
 )
 
@@ -143,6 +145,8 @@ def to_markdown(evaluation: Evaluation) -> str:
         ("utility spot in 4+ maps and 80%+ of them", "", "", evaluation.spots_own),
         ("utility spot in under 40% of maps", "", "", evaluation.spots_standard),
         ("first map ban within one event", "", "", evaluation.first_ban),
+        ("owned utility spot, by event (player tier)", "", "", evaluation.spots_player),
+        ("owned placeable on defense, by event", "", "", evaluation.spots_player_placeable),
         ("next agent from the last 20 maps on the map", "", "", evaluation.agent_pool),
     ]
     out = [

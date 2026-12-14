@@ -71,6 +71,8 @@ def evaluation() -> Evaluation:
         spots_standard=note(3, 10, 2, Unit.maps, -0.02),
         first_ban=note(4, 8, 2, Unit.series, 0.01),
         agent_pool=note(34, 100, 25, Unit.maps, 0.07),
+        spots_player=note(33, 44, 22, Unit.maps, 0.26),
+        spots_player_placeable=note(11, 16, 8, Unit.maps, 0.16),
         veto_holdout=VetoHoldoutNote(
             vetoed_series=30,
             scored_series=30,
@@ -135,9 +137,9 @@ def test_test_notes_carry_their_key_and_evidence() -> None:
         "spots_own",
         "spots_standard",
         "first_ban_in_event",
-        "agent_pool_last20_on_map",
         "spots_player",
         "spots_player_placeable",
+        "agent_pool_last20_on_map",
     ]
     assert notes["habit.trade"].evidence == Evidence.repeats
     assert notes["spots_own"].evidence == Evidence.repeats
@@ -159,15 +161,12 @@ def test_the_pool_test_carries_the_evaluation_counts() -> None:
     assert (pool.low, pool.evidence, pool.strength) == (0.07, Evidence.repeats, Strength.weak)
 
 
-# the player spot tests are listed with their held-out counts and the league's share
-def test_the_player_spot_tests_carry_their_held_out_numbers() -> None:
+# the player spot tests come from the evaluation, with its counts and the league's
+def test_the_player_spot_tests_carry_the_evaluation_counts() -> None:
     notes = {n.key: n for n in reference_tests(evaluation())}
     own, placeable = notes["spots_player"], notes["spots_player_placeable"]
     assert own.hit is not None
-    assert placeable.hit is not None
-    assert (own.hit.x, own.hit.n, own.hit.unit) == (332, 442, Unit.maps)
-    assert (own.value, own.low, own.high, own.baseline) == (0.266, 0.176, 0.291, 0.52)
-    assert (placeable.hit.x, placeable.hit.n) == (111, 163)
-    assert (placeable.value, placeable.baseline) == (0.162, 0.519)
+    assert placeable.league is not None
+    assert (own.hit.x, own.hit.n, own.hit.unit) == (33, 44, Unit.maps)
+    assert (placeable.league.x, placeable.low) == (8, 0.16)
     assert (own.evidence, placeable.evidence) == (Evidence.repeats, Evidence.repeats)
-    assert (own.strength, placeable.strength) == (Strength.strong, Strength.moderate)

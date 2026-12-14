@@ -120,3 +120,9 @@ Held out by event with the latest agent known, the agent rule tied the most-roun
 | `OperatorOut.main_holder` (`weapon=operator` and `outlaw`) | the player whose latest agent holds the weapon most league-wide | the player who held it in most rounds (ties by handle), as for every other weapon |
 | `OperatorOut.holder_evidence`, `OperatorOut.holder_test`, `OperatorSummary.holder_evidence`, `OperatorSummary.holder_test` | served | removed |
 | `/api/reference` `tests` | `operator_holder_agent`, `outlaw_holder_agent` | removed; `agent_pool_last20_on_map` stays |
+
+# API changes: the player spot tests are counted, not copied (EXPORT_VERSION 48)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/api/reference` `tests` `spots_player`, `spots_player_placeable` | constants from the research archive (332/442 over 52%, 111/163 over 51.9%) | counted by `val-scout evaluate` on the served rule, held out by event: 518/670 over 46.5% (+0.308 [+0.264, +0.360]) and 93/139 over 47.2% (+0.197 [+0.103, +0.293]), unit maps, with the league's count; both hold, so `Spot.evidence` stays `repeats` |
