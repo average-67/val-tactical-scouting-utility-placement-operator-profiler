@@ -3,9 +3,11 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS as Css } from '@dnd-kit/utilities'
 import { ChevronDown, ChevronUp, GripVertical, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { type ReactNode, useContext, useRef, useState } from 'react'
-import { type Draft, type Group, type OwnBlock, type Template, dropSection, emptyDraft, insertAfter, loadTemplates, moveAcross, moveBy, saveTemplates, withoutBadges } from '@/lib/report-store'
+import { type Group, type OwnBlock, dropSection, emptyDraft, insertAfter, moveAcross, moveBy } from '@/lib/report-store'
+import { capitalise } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Select } from '../filter-panel'
+import { useTemplates } from './use-templates'
 import { EditorCtx, OrderCtx, type BoardDef, type Entity, type SectionDef, type Spot, screenReaderInstructions, sectionAnnouncements, useDragSensors } from './dnd'
 
 function SectionRow({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -27,7 +29,7 @@ function Tray({ label, hasMaps }: { label: string; hasMaps: boolean }) {
   const seen = new Set<string>()
   const all = [...ed.pool, ...(ed.board?.entity ?? [])].filter((e) => !seen.has(e.name) && seen.add(e.name))
   const shown = t ? all.filter((e) => e.name.toLowerCase().includes(t)) : ed.pool.length ? ed.pool : all
-  const Label = label.replace(/^./, (c) => c.toUpperCase())
+  const Label = capitalise(label)
   return (
     <section aria-label={`${Label} to drag`}>
       <h3 className="ed-h">{Label} to drag</h3>
@@ -76,10 +78,8 @@ export function Panel({ game, sections, poolLabel, hasMaps, board, pages }: { ga
   const { order } = useContext(OrderCtx)
   const { draft, update, say } = ed
   const [after, setAfter] = useState('')
-  const [templates, setTemplates] = useState(() => loadTemplates(game))
-  const [name, setName] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)
-  const [undo, setUndo] = useState<{ name: string; before: Draft; after: Draft }>()
+  const { templates, name, setName, save, apply, remove: removeTemplate, undoApply, applied } = useTemplates({ game, draft, update, say, keep: ed.keep, order })
   const sensors = useDragSensors(sortableKeyboardCoordinates)
   const titleOf = (id: string) => sections.find((s) => s.id === id)?.title ?? draft.own[id]?.title ?? id
   const all = [...order('cover'), ...order('later')]
@@ -112,22 +112,6 @@ export function Panel({ game, sections, poolLabel, hasMaps, board, pages }: { ga
       delete own[id]
       return { ...d, own, cover: d.cover.filter((x) => x !== id), later: d.later.filter((x) => x !== id) }
     })
-  const keepTemplates = (next: Template[]) => {
-    setTemplates(next)
-    ed.keep(saveTemplates(game, next))
-  }
-  const apply = (t: Template) => {
-    let after = draft
-    update((d) => (after = { ...d, ...withoutBadges(t.layout) }))
-    setUndo({ name: t.name, before: draft, after })
-    say(`Template ${t.name} applied. Undo puts your report back.`)
-  }
-  const save = () => {
-    const n = name.trim() || `Template ${templates.length + 1}`
-    const layout = withoutBadges({ cover: order('cover'), later: order('later'), hidden: draft.hidden, off: draft.off, own: draft.own, order: draft.order })
-    keepTemplates([...templates.filter((t) => t.name !== n), { name: n, layout }])
-    setName('')
-  }
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     const id = String(active.id)
     if (!over || over.id === active.id) return say(`${titleOf(id)} stays where it was.`)
@@ -227,14 +211,14 @@ export function Panel({ game, sections, poolLabel, hasMaps, board, pages }: { ga
             <li key={t.name} className="ed-row">
               <span className="ed-title">{t.name}</span>
               <button type="button" className="ed-btn" onClick={() => apply(t)}>Apply</button>
-              <button type="button" className="ed-icon" aria-label={`Delete template ${t.name}`} onClick={() => keepTemplates(templates.filter((x) => x.name !== t.name))}><Trash2 className="size-3.5" aria-hidden /></button>
+              <button type="button" className="ed-icon" aria-label={`Delete template ${t.name}`} onClick={() => removeTemplate(t)}><Trash2 className="size-3.5" aria-hidden /></button>
             </li>
           ))}
         </ul>
-        {undo && undo.after === draft && (
+        {applied && (
           <p className="ed-help">
-            Template {undo.name} replaced your sections, notes and boards.{' '}
-            <button type="button" className="ed-btn ed-undo" onClick={() => { update(() => undo.before); say(`Template ${undo.name} undone.`); setUndo(undefined); heading.current?.focus() }}>Undo</button>
+            Template {applied} replaced your sections, notes and boards.{' '}
+            <button type="button" className="ed-btn ed-undo" onClick={() => { undoApply(); heading.current?.focus() }}>Undo</button>
           </p>
         )}
         {templates.length === 0 && <p className="ed-help">No template saved yet.</p>}

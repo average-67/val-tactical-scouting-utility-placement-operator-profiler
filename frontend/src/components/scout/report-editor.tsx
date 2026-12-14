@@ -6,6 +6,7 @@ import { GripVertical, Pencil, RotateCcw } from 'lucide-react'
 import { Children, type ElementType, type ReactElement, type ReactNode, isValidElement, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { type Draft, type Group, type OwnBlock, addToken, draftKey as makeDraftKey, loadDraft, ordered, placePin, reconcile, removeToken, reorderIn, saveDraft, useEditMode } from '@/lib/report-store'
+import { live } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { Board, MapDrop } from './report/board'
 import { collide, EditorCtx, focusToken, keyboardSlots, ListCtx, OrderCtx, SectionCtx, spot, type Api, type BoardDef, type Entity, type Kind, type MapChoice, type SectionDef, type Spot, announcements, screenReaderInstructions, tokenMove, useDragSensors } from './report/dnd'
@@ -77,7 +78,7 @@ export function Kept({ k, as: Tag = 'li', box = true, corner, className, childre
   )
 }
 
-const rateBadge = (r?: { x: number; n: number; hidden?: boolean; unit?: string }) => (r && !r.hidden && r.n > 0 ? `${r.x}/${r.n}${r.unit ? ` ${r.unit}` : ''}` : undefined)
+const rateBadge = (r?: { x: number; n: number; hidden?: boolean; unit?: string }) => (r && live({ hidden: false, ...r }) ? `${r.x}/${r.n}${r.unit ? ` ${r.unit}` : ''}` : undefined)
 
 export function KeptTile({ k, label, drag, rate, className, children }: { k: string; label: string; drag?: { name: string; kind?: Kind }; rate?: { x: number; n: number; hidden?: boolean; unit?: string }; className?: string; children: ReactNode }) {
   const { editing, off } = useKept()

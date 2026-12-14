@@ -14,7 +14,7 @@ import { type OffReason, useYourTeamOff } from '@/lib/page-scope'
 import { HeatCell, HeatCellLegend, Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
 import { windowLabel } from '@/lib/window'
-import { percent, solid } from '@/lib/rate'
+import { live, percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
 
@@ -61,7 +61,7 @@ function Body({ v, p, planPending, planFailed, opponent, team, off }: { v: VetoO
   if (pick) lines.push({ lead: `${often(pick.picks)} picks ${mapTitle(pick.map)}.`, rest: <>Picked in <RateText rate={pick.picks} />.</> })
   for (const a of v.after.filter((a) => solid(a.rate)).slice(0, 3 - lines.length))
     lines.push({ lead: `With ${mapTitle(a.gone)} gone, picks ${mapTitle(a.then)}.`, rest: <RateText rate={a.rate} /> })
-  const after = useTop(v.after.filter((a) => !a.rate.hidden && a.rate.n > 0), 10)
+  const after = useTop(v.after.filter((a) => live(a.rate)), 10)
   const focus = ban ?? pick ?? anyBan
   return (
     <>

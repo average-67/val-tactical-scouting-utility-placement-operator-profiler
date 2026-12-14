@@ -1,11 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { Rate } from '@/api/generated'
-import { useTeams } from '@/api/generated'
 import { LICENCE, riotNotice } from '@/lib/notices'
 import { useSheetTheme } from '@/lib/report-store'
 import { cn } from '@/lib/utils'
 import { windowLabel } from '@/lib/window'
 import { RateText } from './rate'
+import { useTeamList } from './use-teams'
 import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
 import { TeamTag } from './team-tag'
 
@@ -13,13 +13,11 @@ import { TeamTag } from './team-tag'
 type WindowList = { meta?: { value: string } | null }
 
 export function useReportMeta(team: string, opponent: string | undefined, window: string | undefined, f: WindowList | undefined, used?: string) {
-  const teams = useTeams()
-  const list = teams.data?.status === 200 ? teams.data.data : []
-  const name = (slug?: string) => list.find((t) => t.slug === slug)?.name ?? slug ?? ''
+  const { name } = useTeamList()
   const win = used ?? window ?? f?.meta?.value
   // the local date, read when the sheet renders: a tab left open overnight prints today
   const date = new Date().toLocaleDateString('en-CA')
-  return { team: name(team), opponent: opponent ? name(opponent) : 'your team', window: win ? windowLabel(win, f as Parameters<typeof windowLabel>[1]) : '', date }
+  return { team: name(team), opponent: opponent ? name(opponent) : 'your team', window: win ? windowLabel(win) : '', date }
 }
 
 export type Meta = ReturnType<typeof useReportMeta>
