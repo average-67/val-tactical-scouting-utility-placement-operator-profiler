@@ -82,6 +82,7 @@ def window_counts(kept: list[Kept]) -> list[tuple]:
 # `workers` the groups are settled in other processes; the texts come back the same.
 def settle_windows(kept: KeptUnits, out: list[Row], workers: int = 1) -> None:
     cells: dict[tuple, dict[tuple[str, str], Row]] = defaultdict(dict)
+    league_windows = getattr(kept, "league_windows", {})
     for r in out:
         if r["feature"] in WINDOWED and r["payload"]:
             key = AnswerKey.of_row(r)
@@ -91,7 +92,7 @@ def settle_windows(kept: KeptUnits, out: list[Row], workers: int = 1) -> None:
             group[1],
             kept.tree(group[0]),
             {cell: str(r["payload"]) for cell, r in found.items()},
-            {window: kept.league_windows.get((group[0], window), window) for window, _ in found},
+            {window: league_windows.get((group[0], window), window) for window, _ in found},
         )
         for group, found in cells.items()
     }
