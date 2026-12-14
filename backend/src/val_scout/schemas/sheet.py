@@ -2,8 +2,8 @@ from pydantic import Field
 
 from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.base import Out
-from val_scout.schemas.common import Scoped
 from val_scout.schemas.matchup import Counter, OperatorSummary
+from val_scout.schemas.scope import Scoped
 from val_scout.schemas.spots import Spot
 from val_scout.schemas.veto import VetoMap
 

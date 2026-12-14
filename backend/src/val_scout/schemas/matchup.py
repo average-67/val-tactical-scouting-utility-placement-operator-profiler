@@ -2,9 +2,9 @@ from pydantic import Field
 
 from val_scout.core.evidence import Claimed, Evidence, Rate
 from val_scout.schemas.base import Out
-from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import HabitKey, Side
 from val_scout.schemas.overview import MapRecord
+from val_scout.schemas.scope import Scoped
 
 
 class OperatorSummary(Out):

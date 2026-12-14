@@ -64,7 +64,7 @@ def test_filters_list_patches_ranges_and_the_unserved(tmp_path: Path) -> None:
         engine.dispose()
         run_cache.clear()
     body = next(r["payload"] for r in found if not r.get("map"))
-    assert [(p["patch"], p["games"]) for p in body["patches"]] == [
+    assert [(p["patch"], p["maps"]) for p in body["patches"]] == [
         ("1.0", 2),
         ("1.1", 2),
         ("1.2", 3),

@@ -3,7 +3,7 @@ from typing import Literal, Self
 from pydantic import Field, model_validator
 
 from val_scout.schemas.base import Out
-from val_scout.schemas.common import Scoped
+from val_scout.schemas.scope import Scoped
 
 
 class Frame(Out):

@@ -1,8 +1,8 @@
 from pydantic import Field
 
 from val_scout.core.evidence import Claimed, Rate
-from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import HabitKey, Side, Strength
+from val_scout.schemas.scope import Scoped
 
 
 class Habit(Claimed):

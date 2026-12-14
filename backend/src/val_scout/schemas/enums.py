@@ -19,7 +19,9 @@ class ErrorCode(StrEnum):
 
 # why a 422 `invalid_opponent` names a `reason` param
 class OpponentReason(StrEnum):
+    same_team = "same_team"
     last_window = "last_window"
+    no_games_in_window = "no_games_in_window"
 
 
 class Unit(StrEnum):

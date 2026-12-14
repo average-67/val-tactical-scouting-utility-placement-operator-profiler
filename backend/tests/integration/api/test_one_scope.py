@@ -49,7 +49,7 @@ def meta_client(app_db: Path, tmp_path_factory: pytest.TempPathFactory) -> TestC
     where = "feature = 'filters' AND team = 'alpha' AND \"window\" = '' AND map = ''"
     found = con.execute(f"SELECT payload FROM answers WHERE {where}").fetchone()  # noqa: S608 (fixed text)
     assert found is not None
-    body = json.loads(unpack(found[0])) | {"meta": {"value": "cup", "games": 2, "kind": "meta"}}
+    body = json.loads(unpack(found[0])) | {"meta": {"value": "cup", "maps": 2, "kind": "meta"}}
     con.execute(f"UPDATE answers SET payload = ? WHERE {where}", [pack(json.dumps(body))])  # noqa: S608 (fixed text)
     con.close()
     return client_of(copy)
@@ -76,19 +76,19 @@ def test_every_answer_says_what_it_counted(
         assert got.status_code == 404  # no veto in the fixture
         return
     assert got.status_code == 200, path
-    windows = {w["value"]: w["games"] for w in client.get(f"{T}/filters").json()["windows"]}
+    windows = {w["value"]: w["maps"] for w in client.get(f"{T}/filters").json()["windows"]}
     on_map = client.get(f"{T}/filters", params=MAPPED).json()["windows"]
-    maps = next(w["games"] for w in on_map if w["value"] == "all") if params == MAPPED else None
+    maps = next(w["maps"] for w in on_map if w["value"] == "all") if params == MAPPED else None
     assert got.json()["scope"] == {
         "window": "all",
         "maps": maps or windows["all"],
         "map": params.get("map"),
-        "opponent": None,
+        "opponent": params.get("opponent"),
     }
 
 
 def test_a_sliced_answer_counts_the_maps_against_the_opponent(client: TestClient) -> None:
-    listed = client.get(f"{T}/filters", params={"window": "all"}).json()["opponent_maps"]
+    listed = client.get(f"{T}/filters", params={"window": "all"}).json()["opponents"]
     beta = next(o for o in listed if o["team"] == "beta")
     got = client.get(f"{T}/operator", params={"window": "all", "opponent": "beta"}).json()
     assert got["scope"] == {"window": "all", "maps": beta["maps"], "map": None, "opponent": "beta"}
@@ -109,8 +109,7 @@ def test_the_contract_marks_the_scope_required_on_every_team_answer(client: Test
 def test_every_listed_opponent_and_map_answers(client: TestClient, window: str | None) -> None:
     asked = {"window": window} if window else {}
     body = client.get(f"{T}/filters", params=asked).json()
-    assert body["opponents"] == [o["team"] for o in body["opponent_maps"]]
-    for o in body["opponent_maps"]:
+    for o in body["opponents"]:
         sliced = asked | {"opponent": o["team"]}
         assert client.get(f"{T}/operator", params=sliced).status_code == 200
         for m in o["by_map"]:
@@ -118,14 +117,14 @@ def test_every_listed_opponent_and_map_answers(client: TestClient, window: str |
                 got = client.get(f"{T}/{path}", params=sliced | {"map": m["map"]})
                 assert got.status_code == 200, (path, o["team"], m["map"])
                 assert got.json()["scope"]["maps"] == (m["maps"] or 0)
-    unlisted = {"beta", "gamma"} - set(body["opponents"])
+    unlisted = {"beta", "gamma"} - {o["team"] for o in body["opponents"]}
     for team in unlisted & {t["slug"] for t in client.get("/api/teams").json()}:
         got = client.get(f"{T}/operator", params=asked | {"opponent": team})
         assert got.status_code in {404, 422}
 
 
 def test_filters_on_a_map_list_the_maps_against_each_opponent_there(client: TestClient) -> None:
-    whole = client.get(f"{T}/filters", params={"window": "all"}).json()["opponent_maps"]
+    whole = client.get(f"{T}/filters", params={"window": "all"}).json()["opponents"]
     on_map = client.get(f"{T}/filters", params={"window": "all"} | MAPPED).json()
     expected = [
         {"team": o["team"], "maps": m["maps"], "by_map": o["by_map"]}
@@ -133,7 +132,7 @@ def test_filters_on_a_map_list_the_maps_against_each_opponent_there(client: Test
         for m in o["by_map"]
         if m["map"] == MAPPED["map"]
     ]
-    assert on_map["opponent_maps"] == expected
+    assert on_map["opponents"] == expected
     assert expected  # the fixture's two teams meet on Lotus
 
 
@@ -236,7 +235,7 @@ def test_filters_list_every_team_with_maps_in_the_window(
     assert "alpha" not in listed
     for team in {t["slug"] for t in client.get("/api/teams").json()} - {"alpha"}:
         theirs = client.get(f"/api/teams/{team}/filters").json()["windows"]
-        maps = next((w["games"] for w in theirs if w["value"] == chosen), 0)
+        maps = next((w["maps"] for w in theirs if w["value"] == chosen), 0)
         assert listed.get(team, 0) == maps, team
         got = client.get(f"{T}/matchup", params={"window": chosen, "opponent": team})
         assert (got.status_code == 422) == (team not in listed), team
@@ -251,5 +250,11 @@ def test_the_sheet_without_an_opponent_drops_only_the_counters(client: TestClien
     body = alone.json()
     assert all(m["counters"] == [] for m in body["maps"])
     without = [m | {"counters": []} for m in paired["maps"]]
-    assert body == paired | {"maps": without}
+    assert body | {"scope": 0} == paired | {"maps": without, "scope": 0}
     assert body["scope"]["opponent"] is None
+
+
+def test_filters_say_what_they_counted(client: TestClient) -> None:
+    got = client.get(f"{T}/filters", params={"window": "all"} | MAPPED).json()
+    on_map = next(w["maps"] for w in got["windows"] if w["value"] == "all")
+    assert got["scope"] == {"window": "all", "maps": on_map, "map": "lotus", "opponent": None}

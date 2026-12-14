@@ -84,8 +84,8 @@ def filter_sums(by_map: dict[str, object]) -> bool:
     def counts(body: object) -> Counter[tuple[str, str]]:
         row_values = body["values"] if isinstance(body, dict) else []
         found = body["windows"] if isinstance(body, dict) else []
-        return Counter({(r["kind"], r["value"]): r["games"] for r in row_values}) + Counter(
-            {("window", w["value"]): w["games"] for w in found}
+        return Counter({(r["kind"], r["value"]): r["maps"] for r in row_values}) + Counter(
+            {("window", w["value"]): w["maps"] for w in found}
         )
 
     per_map = sum((counts(b) for m, b in by_map.items() if m), Counter())

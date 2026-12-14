@@ -9,6 +9,7 @@ from val_scout.api.responses import problem, reply
 from val_scout.core.errors import NotFound
 from val_scout.schemas.enums import ErrorCode, Feature
 from val_scout.schemas.reference import ReferenceOut
+from val_scout.schemas.scope import ScopeOut
 from val_scout.schemas.team import Filters, HealthOut, TeamEntry
 
 NO_DATA = problem(404, "the export stored no reference", ErrorCode.not_found)
@@ -89,7 +90,7 @@ def scoped() -> APIRouter:
         "without published data gives empty lists.\n\n"
         "Show the maps next to each value so a coach does not pick a window of 1 map.\n\n"
         "`window` (default: the meta window, else the latest season, as every team route) only "
-        "picks the window `opponents` and `opponent_maps` are listed for; with `map`, the "
+        "picks the window `opponents` are listed for; with `map`, the "
         "opponents the team met on that map, with their maps there.",
         responses=problem(
             404,
@@ -120,11 +121,12 @@ def scoped() -> APIRouter:
         # only the opponents the request check accepts in this window
         listed = [o for o in listed if catalog.shares_window(team, o.team, chosen)]
         met = catalog.teams_with_maps(team, chosen) if chosen else []
-        update = {
-            "opponents": [o.team for o in listed],
-            "opponent_maps": listed,
-            "teams_with_maps": met,
-        }
+        counted = ScopeOut(
+            window=chosen,
+            maps=catalog.maps_in(team, chosen, map_name or None),
+            map=map_name or None,
+        )
+        update = {"opponents": listed, "teams_with_maps": met, "scope": counted}
         return reply(found.model_copy(update=update))
 
     return api

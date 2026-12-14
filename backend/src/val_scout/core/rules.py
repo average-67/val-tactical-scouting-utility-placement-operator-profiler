@@ -53,7 +53,9 @@ from val_scout.schemas.enums import (
 # 44: the Operator holder reads each player's latest agent and the league rates before the
 # window's end; the holder and agent pool tests come from `val-scout evaluate`
 # 43: a spot cast by one player carries `owner` and the player spot tests
-EXPORT_VERSION = 44
+# 45: aligned with the League app: `maps` on every filters count, `opponents` with their maps
+# in /filters, `competition` on a team, `scope` on /filters, `reason` on every invalid opponent
+EXPORT_VERSION = 45
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%

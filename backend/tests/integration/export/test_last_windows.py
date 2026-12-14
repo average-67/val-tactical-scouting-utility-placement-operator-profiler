@@ -92,7 +92,7 @@ def test_a_cut_the_remainder_rule_blocks_is_listed_as_unavailable(tmp_path: Path
         engine.dispose()
         run_cache.clear()
     body = next(r["payload"] for r in found if not r.get("map"))
-    assert {"value": "last-10", "games": 10, "kind": "last"} in body["unavailable"]
+    assert {"value": "last-10", "maps": 10, "kind": "last"} in body["unavailable"]
     assert "last-5" in {w["value"] for w in body["windows"]}
 
 

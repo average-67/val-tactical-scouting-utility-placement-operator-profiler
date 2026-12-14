@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Rate
-from val_scout.core.floor import is_rate, one_game
+from val_scout.core.floor import is_rate, one_game, without_remainder
 from val_scout.export.privacy.relations import (
     SLICED,
     Cell,
@@ -157,4 +157,8 @@ def publish_habits(models: dict[str, HabitsOut]) -> dict[str, Json]:
 # hide the smallest shown part of a relation that leaves one map, until none does
 def settle_opponent_maps(relations: list[MapRelation]) -> None:
     while bad := next((r for r in relations if one_map_left(r)), None):
-        min((p for p in bad[1] if p["maps"] is not None), key=lambda p: p["maps"])["maps"] = None
+        total, parts = bad
+        whole = total["maps"] if isinstance(total, dict) else total
+        sizes = {i: p["maps"] for i, p in enumerate(parts) if p["maps"] is not None}
+        for i in sizes.keys() - without_remainder(sizes, whole).keys():
+            parts[i]["maps"] = None

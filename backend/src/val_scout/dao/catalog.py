@@ -68,8 +68,8 @@ class Catalog:
                 slug=r["team"],
                 name=r["name"],
                 tag=r["tag"],
-                league=r["league"],
-                games=r["maps"],
+                competition=r["league"],
+                maps=r["maps"],
                 wins=r["wins"],
                 series=Rate(
                     x=r["series_won"], n=r["series"], unit=Unit.series, hidden=r["series_hidden"]
@@ -176,9 +176,6 @@ class Catalog:
             if m.map == map_name
         ]
 
-    def opponents(self, team: str, window: str, map_name: str | None) -> list[str]:
-        return [e.team for e in self.opponent_maps(team, window, map_name)]
-
     # the team's maps behind an answer: in the window, on the map and against the opponent when set
     def maps_in(
         self, team: str, window: str, map_name: str | None = None, opponent: str | None = None
@@ -189,7 +186,7 @@ class Catalog:
         if not map_name:
             return self.games(team, window)
         on_map = self.filter_values(team, map_name).windows
-        return next((w.games for w in on_map if w.value == window), 0)
+        return next((w.maps for w in on_map if w.value == window), 0)
 
     def filter_values(self, team: str, map_name: str | None) -> Filters:
         if team not in self.slugs:

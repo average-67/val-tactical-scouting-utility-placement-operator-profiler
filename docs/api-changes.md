@@ -88,3 +88,15 @@ Every `test` in an answer is a `key` in `/api/reference` `tests`, or an `evaluat
 | `OperatorOut.main_holder` (`/operator`, Operator and Outlaw) | the player whose agent with most maps in the window holds the weapon most league-wide; league rates over every kept game | the player whose agent in his latest map of the slice holds it most; league rates from kept games strictly before the slice's last map |
 | `OperatorOut.holder_evidence` | `repeats` for Operator and Outlaw | `history`: held out as served the rule only ties the team's earlier holder (+0.016 [-0.007, +0.038]); `holder_test` still names the test |
 | `/api/reference` `tests` (`operator_holder_agent`, `outlaw_holder_agent`, `agent_pool_last20_on_map`) | constants copied from the research archive | read from the evaluation cache, counted by `val-scout evaluate` (`Evaluation.operator_holder`, `outlaw_holder`, `agent_pool`); `evidence` and `strength` follow the interval |
+
+# API changes: aligned with the League app (EXPORT_VERSION 45)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `ScopeOut`, `Scoped` | in `schemas/common.py` | `schemas/scope.py`, the same text as the League app apart from the count field (`maps`) and the cuts (`map`) |
+| `scope.opponent` on `/matchup` and `/sheet` | null | the opponent asked; `maps` stays the team's maps in the window |
+| `Filters` | no scope | `scope` (window, maps in it or on `map`, `map`) |
+| `Filters.opponents`, `Filters.opponent_maps` | slugs, and `[{team, maps, by_map}]` | one list `opponents`: `[{team, maps, by_map}]`; `opponent_maps` removed |
+| `TeamEntry.games`, `FilterEntry.games`, `WindowEntry.games`, `PatchEntry.games` | `games` | `maps` (the field is named by the unit) |
+| `TeamEntry.league` (a league name) | `league` | `competition`; `league_<field>` stays for baselines |
+| `ErrorOut` `invalid_opponent` params | `reason` only for a Last N window | `reason` always: `same_team`, `last_window`, `no_games_in_window` (enum `OpponentReason`) |

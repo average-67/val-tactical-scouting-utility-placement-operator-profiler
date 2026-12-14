@@ -92,7 +92,7 @@ def test_a_map_layer_finer_than_the_floor_grid_is_found() -> None:
 
 def test_the_scan_finds_all_maps_filter_values_that_are_not_the_sum_of_the_maps() -> None:
     def values(n: int) -> dict:
-        return {"values": [{"kind": "player", "value": "p", "games": n}], "windows": []}
+        return {"values": [{"kind": "player", "value": "p", "maps": n}], "windows": []}
 
     assert filter_sums({"": values(5), "ascent": values(2), "bind": values(3)})
     assert not filter_sums({"": values(6), "ascent": values(2), "bind": values(3)})

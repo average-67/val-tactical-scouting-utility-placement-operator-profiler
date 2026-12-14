@@ -142,7 +142,7 @@ def _groups(v: dict) -> list[str]:
     shown = [v.get(k) for k in ("rate", "league")]
     if v.get("shrunk") is not None and any(isinstance(r, dict) and r.get("hidden") for r in shown):
         out.append("hidden_with_counts")  # a habit's shrunk rate over a hidden count
-    if is_thin(v.get("games")):
+    if is_thin(v.get("maps")):
         out.append("one_game_group")
     if {"rows", "grid", "columns"} <= v.keys() and any(not keep_cell(r[-1]) for r in v["rows"]):
         out.append("thin_cell")

@@ -461,17 +461,17 @@
         "type": "string"
       },
       "FilterEntry": {
-        "description": "One value a filter can take, with the games behind it.",
+        "description": "One value a filter can take, with the maps behind it.",
         "properties": {
-          "games": {
-            "description": "the team's maps with this value: 2 or more",
-            "title": "Games",
-            "type": "integer"
-          },
           "kind": {
             "description": "agent | player",
             "title": "Kind",
             "type": "string"
+          },
+          "maps": {
+            "description": "the team's maps with this value: 2 or more",
+            "title": "Maps",
+            "type": "integer"
           },
           "value": {
             "description": "send it back as the query parameter named by `kind`",
@@ -482,33 +482,33 @@
         "required": [
           "kind",
           "value",
-          "games"
+          "maps"
         ],
         "title": "FilterEntry",
         "type": "object"
       },
       "Filters": {
-        "description": "The values the team's filters can take, with the games behind each.",
+        "description": "The values the team's filters can take, with the maps behind each.",
         "examples": [
           {
             "values": [
               {
-                "games": 12,
                 "kind": "agent",
+                "maps": 12,
                 "value": "omen"
               }
             ],
             "windows": [
               {
-                "games": 30,
+                "maps": 30,
                 "value": "all"
               },
               {
-                "games": 30,
+                "maps": 30,
                 "value": "2025"
               },
               {
-                "games": 9,
+                "maps": 9,
                 "value": "example-event-2025"
               }
             ]
@@ -535,20 +535,11 @@
             ],
             "description": "the meta window, e.g. \"patches-12.07-12.09\": the team's latest patches until 5 maps, every team's maps on those patches; the default window of every team route; none under 5 maps"
           },
-          "opponent_maps": {
-            "default": [],
-            "description": "The opponents of `opponents` with the team's maps against each, in the window asked (else the default one) and on `map` when given: every one listed answers 200 on /operator with that `opponent`, an opponent not listed answers 404 or 422.",
-            "items": {
-              "$ref": "#/components/schemas/OpponentEntry"
-            },
-            "title": "Opponent Maps",
-            "type": "array"
-          },
           "opponents": {
             "default": [],
-            "description": "slugs of the opponents that have a stored slice of the Operator, its timing and the utility map in the window asked (`window`, else the default one); grey out the others. The same opponents as `opponent_maps`, as slugs.",
+            "description": "The opponents that have a stored slice of the Operator, its timing and the utility map in the window asked (else the default one), with the team's maps against each (on `map` when given): every one listed answers 200 on /operator with that `opponent`, one not listed answers 404 or 422. Grey out the others.",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/OpponentEntry"
             },
             "title": "Opponents",
             "type": "array"
@@ -561,6 +552,14 @@
             },
             "title": "Patches",
             "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "default": {
+              "maps": 0,
+              "window": ""
+            },
+            "description": "What this answer counted; the header and summary print it."
           },
           "seasons": {
             "default": [],
@@ -582,7 +581,7 @@
           },
           "unavailable": {
             "default": [],
-            "description": "patch ranges between two patches the team played that have 2+ maps but are not served (their ends would let two answers differ by one map), and last-N windows (`kind` last, `games` is N) the floor drops; a request for one is a 404 `window_not_found`. Empty on a map.",
+            "description": "patch ranges between two patches the team played that have 2+ maps but are not served (their ends would let two answers differ by one map), and last-N windows (`kind` last, `maps` is N) the floor drops; a request for one is a 404 `window_not_found`. Empty on a map.",
             "items": {
               "$ref": "#/components/schemas/WindowEntry"
             },
@@ -1487,9 +1486,9 @@
             "title": "Events",
             "type": "array"
           },
-          "games": {
+          "maps": {
             "description": "the team's maps on this patch (on the map, when given): 2+",
-            "title": "Games",
+            "title": "Maps",
             "type": "integer"
           },
           "patch": {
@@ -1509,7 +1508,7 @@
         },
         "required": [
           "patch",
-          "games"
+          "maps"
         ],
         "title": "PatchEntry",
         "type": "object"
@@ -1702,7 +1701,7 @@
         "type": "object"
       },
       "ScopeOut": {
-        "description": "What a team answer counted: its window, the team's maps in the cut and the cut itself.",
+        "description": "What a team answer counted: its window, the team's maps in it and the cut itself.",
         "properties": {
           "map": {
             "anyOf": [
@@ -1717,7 +1716,7 @@
             "title": "Map"
           },
           "maps": {
-            "description": "The team's maps behind the answer: in the window, on `map` and against `opponent` when set. Print it as the header count; 0 when the cut stores no count.",
+            "description": "The team's maps behind the answer: in the window, on `map` when set. Print it as the header count; 0 when the cut stores no count.",
             "title": "Maps",
             "type": "integer"
           },
@@ -1730,7 +1729,7 @@
                 "type": "null"
               }
             ],
-            "description": "The opponent the answer is cut to; null: every opponent.",
+            "description": "The opponent the answer is for (matchup, sheet) or cut to; null: no opponent.",
             "title": "Opponent"
           },
           "window": {
@@ -2203,8 +2202,8 @@
         "description": "One team with a published unit: the slug every other route takes, and its record.",
         "examples": [
           {
-            "games": 30,
-            "league": "VCT Americas",
+            "competition": "VCT Americas",
+            "maps": 30,
             "name": "Cloud9",
             "series": {
               "hidden": false,
@@ -2221,15 +2220,15 @@
           }
         ],
         "properties": {
-          "games": {
-            "description": "maps played in published units",
-            "title": "Games",
-            "type": "integer"
-          },
-          "league": {
+          "competition": {
             "description": "league of its latest event, e.g. \"VCT Americas\"",
-            "title": "League",
+            "title": "Competition",
             "type": "string"
+          },
+          "maps": {
+            "description": "maps played in published units",
+            "title": "Maps",
+            "type": "integer"
           },
           "name": {
             "description": "team display name",
@@ -2251,7 +2250,7 @@
             "type": "string"
           },
           "wins": {
-            "description": "maps won, of `games`",
+            "description": "maps won, of `maps`",
             "title": "Wins",
             "type": "integer"
           }
@@ -2260,8 +2259,8 @@
           "slug",
           "name",
           "tag",
-          "league",
-          "games",
+          "competition",
+          "maps",
           "wins",
           "series"
         ],
@@ -2949,14 +2948,14 @@
             "title": "Also",
             "type": "array"
           },
-          "games": {
-            "description": "the team's maps in the window (on the map, when given): 2 or more",
-            "title": "Games",
-            "type": "integer"
-          },
           "kind": {
             "$ref": "#/components/schemas/WindowKind",
             "description": "what the window is; `meta` is the default patch range"
+          },
+          "maps": {
+            "description": "the team's maps in the window (on the map, when given): 2 or more",
+            "title": "Maps",
+            "type": "integer"
           },
           "value": {
             "description": "send it back as `window`",
@@ -2966,7 +2965,7 @@
         },
         "required": [
           "value",
-          "games",
+          "maps",
           "kind"
         ],
         "title": "WindowEntry",
@@ -3501,7 +3500,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` (default: the meta window, else the latest season, as every team route) only picks the window `opponents` and `opponent_maps` are listed for; with `map`, the opponents the team met on that map, with their maps there.",
+        "description": "Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` (default: the meta window, else the latest season, as every team route) only picks the window `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there.",
         "operationId": "filter_values",
         "parameters": [
           {

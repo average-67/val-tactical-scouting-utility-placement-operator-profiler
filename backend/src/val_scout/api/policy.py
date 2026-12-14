@@ -64,7 +64,9 @@ class RequestPolicy:
         self.team(team)
         if opponent is not None:
             if opponent == team:
-                raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
+                raise InvalidInput(
+                    ErrorCode.invalid_opponent, team=opponent, reason=OpponentReason.same_team
+                )
             self.team(opponent)
         keys = [w.key for w in self.catalog.windows(team)]
         chosen = self.catalog.canonical(
@@ -82,7 +84,12 @@ class RequestPolicy:
                 reason=OpponentReason.last_window,
             )
         if opponent and not self.catalog.shares_window(team, opponent, chosen):
-            raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
+            raise InvalidInput(
+                ErrorCode.invalid_opponent,
+                team=opponent,
+                window=chosen,
+                reason=OpponentReason.no_games_in_window,
+            )
         return Filters(team, chosen, opponent, map_name)
 
     # with no window: the latest season, or with `meta` (patch-driven answers) the meta window when
@@ -100,7 +107,9 @@ class RequestPolicy:
             return VetoPair(team, opponent, f.window, f.window)
         self.team(team)
         if opponent == team:
-            raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
+            raise InvalidInput(
+                ErrorCode.invalid_opponent, team=opponent, reason=OpponentReason.same_team
+            )
         mine = self.filters(team, None, None, meta=True)
         theirs = self.filters(opponent, None, None, meta=True)
         return VetoPair(team, opponent, mine.window, theirs.window)

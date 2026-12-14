@@ -57,8 +57,8 @@ def test_a_team_without_the_range_is_unknown_too(policy: RequestPolicy) -> None:
 def test_filters_list_windows_patches_and_unavailable_ranges(app_db: Path) -> None:
     body = client_of(app_db).get("/api/teams/alpha/filters").json()
     assert {"values", "windows", "meta", "seasons", "events", "patches", "unavailable"} <= set(body)
-    assert all({"value", "games", "kind"} <= set(w) for w in body["windows"])
-    assert all({"patch", "games", "seasons", "events"} <= set(p) for p in body["patches"])
+    assert all({"value", "maps", "kind"} <= set(w) for w in body["windows"])
+    assert all({"patch", "maps", "seasons", "events"} <= set(p) for p in body["patches"])
     served = {w["value"] for w in body["windows"]}
     assert not served & {u["value"] for u in body["unavailable"]}
     on_map = client_of(app_db).get("/api/teams/alpha/filters", params={"map": "lotus"}).json()
@@ -135,13 +135,14 @@ def test_an_alias_key_is_served_as_its_window(tmp_path: Path) -> None:
 def test_filters_list_the_opponents_with_a_slice_in_the_window(app_db: Path) -> None:
     client = client_of(app_db)
     got = client.get("/api/teams/alpha/filters", params={"window": "all"}).json()
-    assert got["opponents"] == ["beta"]
+    assert [o["team"] for o in got["opponents"]] == ["beta"]
     on_map = client.get("/api/teams/alpha/filters", params={"window": "all", "map": "lotus"})
-    assert on_map.json()["opponents"] == ["beta"]
+    assert [o["team"] for o in on_map.json()["opponents"]] == ["beta"]
     assert (
         client.get("/api/teams/alpha/filters", params={"window": "cup"}).json()["opponents"] == []
     )
-    assert client.get("/api/teams/alpha/filters").json()["opponents"] == ["beta"]
+    default = client.get("/api/teams/alpha/filters").json()
+    assert [o["team"] for o in default["opponents"]] == ["beta"]
     refused = client.get("/api/teams/alpha/filters", params={"window": "nope"})
     assert (refused.status_code, refused.json()["code"]) == (404, "window_not_found")
 

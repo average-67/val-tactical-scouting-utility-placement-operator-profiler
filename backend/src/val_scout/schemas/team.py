@@ -4,6 +4,7 @@ from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.common import example, rated
 from val_scout.schemas.enums import HealthStatus, Unit, WindowKind
+from val_scout.schemas.scope import Scoped
 
 
 class HealthOut(Out):
@@ -49,8 +50,8 @@ class TeamEntry(Out):
                     "slug": "cloud9",
                     "name": "Cloud9",
                     "tag": "CLO",
-                    "league": "VCT Americas",
-                    "games": 30,
+                    "competition": "VCT Americas",
+                    "maps": 30,
                     "wins": 17,
                     "series": example(7, 9, Unit.series),
                 }
@@ -61,18 +62,18 @@ class TeamEntry(Out):
     slug: str = Field(description="team slug, e.g. cloud9: send it back as {team}")
     name: str = Field(description="team display name")
     tag: str = Field(description="initials for the badge")
-    league: str = Field(description='league of its latest event, e.g. "VCT Americas"')
-    games: int = Field(description="maps played in published units")
-    wins: int = Field(description="maps won, of `games`")
+    competition: str = Field(description='league of its latest event, e.g. "VCT Americas"')
+    maps: int = Field(description="maps played in published units")
+    wins: int = Field(description="maps won, of `maps`")
     series: Rate = Field(description=rated("x of n series: series won, of series played"))
 
 
 class FilterEntry(Out):
-    """One value a filter can take, with the games behind it."""
+    """One value a filter can take, with the maps behind it."""
 
     kind: str = Field(description="agent | player")
     value: str = Field(description="send it back as the query parameter named by `kind`")
-    games: int = Field(description="the team's maps with this value: 2 or more")
+    maps: int = Field(description="the team's maps with this value: 2 or more")
 
 
 class WindowEntry(Out):
@@ -80,7 +81,7 @@ class WindowEntry(Out):
     maps in it."""
 
     value: str = Field(description="send it back as `window`")
-    games: int = Field(
+    maps: int = Field(
         description="the team's maps in the window (on the map, when given): 2 or more"
     )
     kind: WindowKind = Field(description="what the window is; `meta` is the default patch range")
@@ -96,7 +97,7 @@ class PatchEntry(Out):
     """One patch the team played, with its maps."""
 
     patch: str = Field(description="the patch, e.g. 11.04: a start or end of a patch range")
-    games: int = Field(description="the team's maps on this patch (on the map, when given): 2+")
+    maps: int = Field(description="the team's maps on this patch (on the map, when given): 2+")
     seasons: list[str] = Field(
         default=[],
         description="the season window keys the team has maps on this patch in (on the map, when "
@@ -141,18 +142,18 @@ class TeamMapsEntry(Out):
     )
 
 
-class Filters(Out):
-    """The values the team's filters can take, with the games behind each."""
+class Filters(Scoped):
+    """The values the team's filters can take, with the maps behind each."""
 
     model_config = ConfigDict(
         json_schema_extra={
             "examples": [
                 {
-                    "values": [{"kind": "agent", "value": "omen", "games": 12}],
+                    "values": [{"kind": "agent", "value": "omen", "maps": 12}],
                     "windows": [
-                        {"value": "all", "games": 30},
-                        {"value": "2025", "games": 30},
-                        {"value": "example-event-2025", "games": 9},
+                        {"value": "all", "maps": 30},
+                        {"value": "2025", "maps": 30},
+                        {"value": "example-event-2025", "maps": 9},
                     ],
                 }
             ]
@@ -177,20 +178,15 @@ class Filters(Out):
         default=[],
         description="patch ranges between two patches the team played that have 2+ maps but are "
         "not served (their ends would let two answers differ by one map), and last-N windows "
-        "(`kind` last, `games` is N) the floor drops; a request for one is a 404 "
+        "(`kind` last, `maps` is N) the floor drops; a request for one is a 404 "
         "`window_not_found`. Empty on a map.",
     )
-    opponents: list[str] = Field(
+    opponents: list[OpponentEntry] = Field(
         default=[],
-        description="slugs of the opponents that have a stored slice of the Operator, its timing "
-        "and the utility map in the window asked (`window`, else the default one); grey out the "
-        "others. The same opponents as `opponent_maps`, as slugs.",
-    )
-    opponent_maps: list[OpponentEntry] = Field(
-        default=[],
-        description="The opponents of `opponents` with the team's maps against each, in the window "
-        "asked (else the default one) and on `map` when given: every one listed answers 200 on "
-        "/operator with that `opponent`, an opponent not listed answers 404 or 422.",
+        description="The opponents that have a stored slice of the Operator, its timing and the "
+        "utility map in the window asked (else the default one), with the team's maps against "
+        "each (on `map` when given): every one listed answers 200 on /operator with that "
+        "`opponent`, one not listed answers 404 or 422. Grey out the others.",
     )
     teams_with_maps: list[TeamMapsEntry] = Field(
         default=[],

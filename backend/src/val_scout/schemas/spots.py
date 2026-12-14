@@ -2,9 +2,9 @@ from pydantic import Field
 
 from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.base import Out
-from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import Side
 from val_scout.schemas.maps import Frame
+from val_scout.schemas.scope import Scoped
 
 
 class Spot(Claimed):

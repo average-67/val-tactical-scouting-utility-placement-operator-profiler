@@ -5,9 +5,9 @@ from pydantic_core import to_json
 
 from val_scout.api.policy import Filters as Scope
 from val_scout.api.policy import Matchup
-from val_scout.schemas.common import Scoped, ScopeOut
 from val_scout.schemas.enums import ErrorCode
 from val_scout.schemas.errors import ErrorOut
+from val_scout.schemas.scope import Scoped, ScopeOut
 
 if TYPE_CHECKING:
     from val_scout.api.deps import CatalogDep
@@ -71,12 +71,12 @@ ERRORS = NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
 
 
 def scope(catalog: CatalogDep, f: Scope | Matchup) -> ScopeOut:
-    m, opponent = (f.map, f.opponent) if isinstance(f, Scope) else (None, None)
+    m = f.map if isinstance(f, Scope) else None
     return ScopeOut(
         window=f.window,
-        maps=catalog.maps_in(f.team, f.window, m, opponent),
+        maps=catalog.maps_in(f.team, f.window, m, f.opponent if isinstance(f, Scope) else None),
         map=m,
-        opponent=opponent,
+        opponent=f.opponent,
     )
 
 
