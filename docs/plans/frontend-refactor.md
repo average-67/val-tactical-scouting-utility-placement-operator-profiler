@@ -1,6 +1,6 @@
 # Frontend refactor plan (VALORANT)
 
-Scope: `frontend/` of this repo, plus the backend changes the frontend waits on. Plan v6, 2026-12-13, after three Junie reviews (the first ran two passes; the third on performance) (log in `docs/jetbrains.md`) and a Claude Code review of v5. Only change made so far: unneeded comments removed (step 0). Every other step is a proposal. Line numbers are after step 0.
+Scope: `frontend/` of this repo: refactoring, splitting overloaded files and fixing bugs, plus the backend fixes those bugs wait on. New features (new report logic, contract additions, widgets) are not part of this plan (owner, 2026-12-14). Plan v6, 2026-12-13, after three Junie reviews (the first ran two passes; the third on performance) (log in `docs/jetbrains.md`) and a Claude Code review of v5. Only change made so far: unneeded comments removed (step 0). Every other step is a proposal. Line numbers are after step 0.
 
 Baseline: `tsc -b` clean, `npm test` 49 tests in 14 files pass, `npm run lint` 76 warnings (71 `only-export-components`), `npm run build` passes.
 
@@ -49,7 +49,6 @@ Measured with `vite build --sourcemap` (sizes per module in the entry chunk) on 
 | [x] P6 | `main.tsx` reveal MutationObserver runs `querySelectorAll` over the whole document on every DOM change (tooltips, hover rows) | A full scan per mutation batch | Move it to `lib/reveal.ts`; observe added nodes only; unobserve removed ones. |
 | [ ] P7 | `/filters` is asked with three keys for the same answer: no params (`usePageWindow`, `useScouting`), `{ window: undefined }` (hashes as `{}`, not as no params) and `{ window: meta }` | Extra requests per page | One key: drop undefined params before calling the hooks |
 | [ ] P8 | Request waterfall on map pages: `/filters` then overview then the page answer then the map outline | Four round trips before the map draws | Prefetch overview and outline in the `$team` layout loader (needs the team in the path) |
-| [ ] P9 | Report asks for Operator timing once per map after the sheet arrives | One extra request per map | Put the holder's main cell in the sheet answer (backend) |
 | [x] P10 | Utility row hover rebuilds the marks and repaints the heat canvas | ~68k pixels per hover on a 520 px map | Hover changes highlight only; repaint on data change |
 | [x] P12 | Flag SVGs: `public/flags/mx.svg` 85 kB, `es.svg` 81 kB, drawn at 16 x 12 px | 166 kB for two tiny flags | Optimise with svgo or use small PNGs. Phase 0 used 64 x 48 renders of the original flags, about 1.5 kB each. |
 | [x] P13 | The generated client resolves a 429 or 5xx as a value, so it is cached as a success: for the 5-minute default `staleTime`, and for good on the outline, which asks with `staleTime: Infinity` (`map-view.tsx:94`, `minimap.tsx:22`, `answers.tsx:68`, `routes/index.tsx:52`). `retry: 1` never fires, since nothing throws | Recovery waits 5 minutes, or a reload for the outline | `staleTime` as a function in `main.tsx`: the default for a 200, `0` otherwise. One exported `staleUnlessOk(ms)` in `lib/query.ts`, used by the outline calls with `Infinity`. Phase 0 (lane P) added `staleUnlessOk` and the `main.tsx` default; the four outline callers move in Phase 1. |
@@ -67,7 +66,6 @@ Starting request counts with a cold cache, from Junie round 3 (estimates): Start
 | [x] Default map | `useMapOrDefault` (`pickers.tsx:8`), `usePageMap` (`page-filters.tsx:54`) | Same ranking without an opponent; `usePageMap` also handles `against`. Start tiles move to `usePageMap` with Start's window (`all`) passed in, or they pick the meta window's busiest map. Answers keeps its own rule (busiest Operator map) on purpose. |
 | [ ] Side words | `SIDE` (`routes/index.tsx:26`, `counter-lines.tsx:10`), `sideName` (`spots.tsx:26`, `map-view.tsx:51`), `noteName` (`accuracy.tsx:29`), 12 inline ternaries | `sideWord(side)` in `lib/format.ts`. Helper added in Phase 0 (lane P); callers move in Phase 1. |
 | [x] Agent portrait path | `maps.utility.tsx:125` (`norm`), `spots.tsx:115` (regex), `operator.tsx:135`, `report.tsx:163` (raw key) | `portrait(agent)` in `lib/val-assets.ts`. Helper added in Phase 0 (lane P); callers move in Phase 1. |
-| [ ] Spot grid 20 | `matchup.tsx:168`, `report.tsx:24` | Matchup and Sheet answers carry no `grid`; add it to the contract (lane D) before dropping the constants |
 | [x] Pin reset during render | `spots.tsx:41`, `maps.utility.tsx:58` | One `usePin(deps)` hook in `lib/use-pin.ts`, keyed by the filters: no extra render per filter change. Helper added in Phase 0 (lane P); callers move in Phase 1. |
 | [x] Buy labels | `operator.tsx:23`, `overview.tsx:17` | One `BUY` in `lib/format.ts`. Helper added in Phase 0 (lane P); callers move in Phase 1. |
 | [x] Strongest side | `routes/index.tsx` `useOperatorCard` and `OperatorTile` | One helper, local to Start |
@@ -190,7 +188,7 @@ The work runs in phases. Inside a phase, lanes run in parallel, one agent per la
 | [x] T: tests | Fix the stale e2e tests (`flows.spec.ts` and `fix-review.spec.ts` expect a sidebar team dialog, now a link to `/teams`; `team-picker.spec.ts` expects another dialog title). Add a unit test that loads a report draft saved under today's key; it guards Phases 1 and 2 | `e2e/**`, `src/lib/report-store.test.ts` |
 | [x] P: platform | P1, P3, P12, P13, P14, P6 (with the reveal observer moved to `lib/reveal.ts`), P2 if the CSS indicator is quick, else Phase 3. New helpers with no callers moved yet: `sideWord` and `BUY` in `lib/format.ts`, `portrait` in `lib/val-assets.ts`, `usePin` in `lib/use-pin.ts`, `staleUnlessOk` in `lib/query.ts`. Measure the entry chunk before and after | `package.json`, `package-lock.json`, `src/main.tsx`, `src/motion.css`, `src/index.css`, `src/lib/{notices,reveal,use-pin,format,val-assets,query}.ts`, `src/components/scout/shell.tsx`, `src/components/scout/team-list.tsx`, `src/components/scout/report.tsx` (only the two strings out), the first line of `src/components/scout/report-editor.tsx` (CSS import), `public/flags/**` |
 
-Lane D (backend, owner bury7) starts here and runs through Phase 2: the Habits privacy rule (Habits publishes "Operator rounds, attack 1/186" while Operator hides it), `grid` on the Matchup and Sheet answers, the holder's main cell in the Sheet answer (P9), and a check whether B3's verdict and B9's totals are built on the server (if so, the fix is D's and the frontend part moves to Phase 3). Then `override.query` in `orval.config.ts` so callers need no `as never`. One contract pull request at the end of each phase, merged last in that phase.
+Lane D (backend, owner bury7) starts here and runs through Phase 2: the Habits privacy rule (Habits publishes "Operator rounds, attack 1/186" while Operator hides it), and a check whether B3's verdict and B9's totals are built on the server (if so, the fix is D's and the frontend part moves to Phase 3). Then `override.query` in `orval.config.ts` so callers need no `as never`. One contract pull request at the end of each phase, merged last in that phase.
 
 Merge order: T, then P, then D.
 
@@ -237,7 +235,7 @@ Open questions for the Phase 1 checkpoint:
 1. The nav indicator fades in on the new tab instead of gliding (Phase 0 P2). Keep?
 1. Rule breaks nobody owns: intro gradient and glow (`motion.css` about lines 20 to 23), `.late-in` pulse loops under reduced motion.
 1. The repo copies of `.claude/agents/*.md` and `rules.md` have broken frontmatter (mdformat turned `---` into `____`).
-1. Rank the Start Operator card some other way, or add an Operator evaluation row in the backend (lane D)?
+1. Rank the Start Operator card some other way?
 1. Qodana (`pr-mode: false`) reports old backend notices as new on frontend pull requests; switch `code_quality.yml` to `pr-mode: true`?
 
 ### Phase 2: default window and team in the path (lane N + side lanes)
@@ -272,7 +270,6 @@ Status, 2026-12-14 (boxes are ticked when a lane is merged):
 - Owner decision 2026-12-14: after N3 and the Phase 2 gate, one sync pull request merges `main` (#44, #45) into `refactor/frontend-quality`: regenerated client, `not_recorded` on Veto, app database re-exported at `EXPORT_VERSION` 35, full e2e. Phase 3 waits until bury7's `feat/winning-features` lands on `main`, then a second sync. Lane D stays with bury7.
 - Owner decision 2026-12-14 (later): Phase 3 starts now without waiting for bury7's `feat/winning-features`; the second sync with `main` comes after it merges.
 - D: queued (owner's choice).
-- Widgets (`widgets-plan.md`) are built after Phase 4: see "After Phase 4: widgets" below (`f0e9f44`).
 
 Notes from this phase:
 
@@ -289,7 +286,7 @@ Notes from this phase:
 | Lane | Work | Files |
 | -- | -- | -- |
 | [ ] S: scope | Hooks out of `page-filters.tsx` into `lib/page-scope.ts`; B4 (if confirmed), B10, B17 with B20 (one placeholder rule), P7, B11 (team picker), the `team-picker.tsx` split and its `eslint-disable` | `components/scout/{page-filters,team-picker,use-teams,page-head}.tsx`, new `lib/page-scope.ts`, new `components/scout/{team-grid,need-opponent}.tsx`, `lib/my-team.ts`, `lib/query.ts` (+ test) |
-| [ ] R: report and matchup | B9 (report part), P9 and the spot grid from the contract, `as never` on its routes, `Brief` rename | `routes/teams.$team.{report,matchup,veto}.tsx`, `components/scout/report.tsx`, `components/scout/report/**` |
+| [ ] R: report and matchup | B9 (report part), `as never` on its routes, `Brief` rename | `routes/teams.$team.{report,matchup,veto}.tsx`, `components/scout/report.tsx`, `components/scout/report/**` |
 | [ ] M: pages | P8 (prefetch in the `$team` layout), `as never` on the other routes and components, the `start-blocks.tsx` and `intro.tsx` `eslint-disable`s, Start tiles to `start-tiles.tsx`, `Method` rename, P2 if Phase 0 left it | `routes/teams.$team.tsx` and every other `routes/teams.$team.*.tsx` not in R, `routes/accuracy.tsx`, `components/scout/{answers,start-blocks,feature-tile,error-screens,intro,shell}.tsx`, new `components/scout/start-tiles.tsx`, `package.json` (only if P2 drops `motion`) |
 
 Merge order: S, R, M, then D.
@@ -301,10 +298,6 @@ Status, 2026-12-14:
 ### Phase 4: cross-cutting cleanup (1 lane)
 
 One agent, alone, because each change edits many importers: the `dash.tsx` split (16 importers), importers moved to the split files from Phases 2 and 3, `windowLabel` without `_filters`, and the remaining performance items measured before and after (request counts from the network panel, a performance trace for P4, P6 and P10). Then the LoL drift decision, which is a choice for the team, not code.
-
-### After Phase 4: widgets
-
-The widgets in `widgets-plan.md` (W1 to W9) are built on the refactored frontend after Phase 4, in the waves listed there under "Fitting the widgets into the refactored frontend". Their backend lands on `main` before that.
 
 ## Screenshots per step
 
