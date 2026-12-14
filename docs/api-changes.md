@@ -241,3 +241,9 @@ Not moved to the row: `/veto` `after[]` (`gone` and `then` are two subjects), `/
 | `/operator` | `agent` on `by_agent[]` | `side` (one stored pair of sides), `player` (one holder), `ability` |
 
 Composition and patch stay as they were: patch is a `window` key, composition is the top comp row of `/habits`.
+
+# API changes: what to clear a spot with (EXPORT_VERSION 57)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `Counter.near` (`/matchup`, `/sheet`, `/counters` `counters[]`) | abilities `opponent` cast near the spot, most casts first | `clear_with`: the same `[{ability, count: Rate}]`, ranked by `count` as a rate (x/n: the share of the opponent's casts of the ability on the map that fall within 8 m of the spot), then x, then name. The opponent is usually our own team: these are the abilities we would clear that defense spot with |

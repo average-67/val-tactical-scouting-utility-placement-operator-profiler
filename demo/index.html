@@ -439,7 +439,7 @@ async function renderVeto() {
   const pair = [...v.after].sort((a, b) => b.rate.x - a.rate.x)[0];
   return [
     v.thin ? hint("No map was banned first or picked in 2 series or more.")
-      : v.usual.map((u) => L`${WORDS.action[u.action]} by ${name()}: ${nice(u.map)}, ${rate(u.rate)}.`),
+      : v.usual.map((u) => L`${WORDS.action[u.action]} by ${name()}: ${nice(u.subject)}, ${rate(u.rate)}.`),
     pair && L`Once ${nice(pair.gone)} is out, they pick ${nice(pair.then)} in ${rate(pair.rate)}.`,
     table(["Map", "Banned", "Banned first", "Picked"], v.maps.map((m) => [nice(m.map), heat(m.bans), heat(m.first_bans), heat(m.picks)])),
     h("h3", null, "Once X is out they pick Y"),
@@ -467,7 +467,7 @@ async function renderMatchup() {
     h("h3", null, "Habits side by side"),
     m.habits.length ? table(["Habit", us, them, "Tag"], m.habits.map((x) => [habitLabel(x), rate(x.team), rate(x.opponent), WORDS.repeats[x.repeats]])) : hint("No habits."),
     h("h3", null, `Our defense spots near ${them} attack casts${S.map ? ` on ${onMap()}` : ""}`),
-    near.length ? [table(["Map", "Our ability", "Our defense rounds with it there", `${them} casts near it`], near.map((c) => [nice(c.map), nice(c.ability), rate(c.hit), c.near.length ? c.near.map((n, i) => h("span", null, i ? ", " : "", `${nice(n.ability)} `, ev(n.count))) : "none near"])),
+    near.length ? [table(["Map", "Our ability", "Our defense rounds with it there", `${them} casts near it`], near.map((c) => [nice(c.map), nice(c.ability), rate(c.hit), c.clear_with.length ? c.clear_with.map((n, i) => h("span", null, i ? ", " : "", `${nice(n.ability)} `, ev(n.count))) : "none near"])),
       ly && await mapView(S.map, { layer: ly, marks: near.map((c, i) => ({ cell: c.spot_cell, label: i + 1 })), caption: `Our defense spots on ${onMap()}, numbered as in the table.` })]
       : hint("No defense spot of ours has enough rounds to compare."),
   ];
@@ -483,9 +483,9 @@ async function renderSheet() {
   return s.maps.map((m) => h("article", { className: "page" }, h("h3", null, nice(m.map)),
     table(["Figure", "Value", "Tag"], [
       ["Our veto", v(m.veto), ""],
-      [WORDS.habitKey.pistol[""], rate(m.pistol), tag(m, "pistol")],
-      [WORDS.habitKey.post_plant.attacker, rate(m.post_plant), tag(m, "post_plant")],
-      [WORDS.habitKey.comp[""], m.comp.length ? m.comp.map(nice).join(", ") : "-", tag(m, "comp")],
+      [WORDS.habitKey.pistol[""], rate(m.pistol.rate), tag(m, "pistol")],
+      [WORDS.habitKey.post_plant.attacker, rate(m.post_plant.rate), tag(m, "post_plant")],
+      [WORDS.habitKey.comp[""], m.comp?.comp?.length ? m.comp.comp.map(nice).join(", ") : "-", tag(m, "comp")],
       ["Operator hold", h("span", null, m.operator.hold ? rate(m.operator.hold) : "no sample", m.operator.main_holder ? ` (${m.operator.main_holder})` : ""), ""],
       ["Defense spots", m.defaults.length ? m.defaults.map((d) => h("div", null, `${nice(d.ability)} `, ev(d.rounds))) : "-", ""],
       ["Counters", m.counters.length ? m.counters.map((c) => h("div", null, `${nice(c.ability)} `, ev(c.hit))) : "-", ""]])));
@@ -555,7 +555,7 @@ async function connect() {
     return;
   }
   if (gen !== S.gen) return;
-  $("health").textContent = `${health.maps.toLocaleString("en")} maps, ${health.teams} teams, up to ${health.data_cut}. ${teams.length ? WORDS.status[health.status] || "" : "No teams available."}`.trim();
+  $("health").textContent = `${health.played.toLocaleString("en")} maps, ${health.teams} teams, up to ${health.data_cut}. ${teams.length ? WORDS.status[health.status] || "" : "No teams available."}`.trim();
   if (!teams.length) return;
   S.names = Object.fromEntries(teams.map((t) => [t.slug, t.name]));
   const ours = OURS.filter((t) => S.names[t]);

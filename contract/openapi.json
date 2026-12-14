@@ -226,6 +226,14 @@
             "title": "Ability",
             "type": "string"
           },
+          "clear_with": {
+            "description": "What to clear the spot with: up to 3 abilities `opponent` cast 8+ times within 8 m of it on attack, ranked by its cast rate `count` (x/n, the share of its casts of the ability on the map that fall there), then by x, then by name; empty when none.",
+            "items": {
+              "$ref": "#/components/schemas/NearCast"
+            },
+            "title": "Clear With",
+            "type": "array"
+          },
           "evidence": {
             "$ref": "#/components/schemas/Evidence",
             "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
@@ -238,14 +246,6 @@
             "description": "Map name; `spot_cell` is on its minimap frame.",
             "title": "Map",
             "type": "string"
-          },
-          "near": {
-            "description": "Up to 3 abilities `opponent` cast 8+ times within 8 m of it on attack, most first (ties by name); empty when none.",
-            "items": {
-              "$ref": "#/components/schemas/NearCast"
-            },
-            "title": "Near",
-            "type": "array"
           },
           "spot_cell": {
             "description": "Cell of the spot's centre: row * grid + col (`/spots` grid) on the map minimap's 0..1 frame.",
@@ -270,7 +270,7 @@
           "map",
           "spot_cell",
           "ability",
-          "near",
+          "clear_with",
           "hit"
         ],
         "title": "Counter",
@@ -1114,7 +1114,7 @@
         "type": "object"
       },
       "NearCast": {
-        "description": "One ability the opponent cast near a spot on attack.",
+        "description": "One ability the opponent casts near a spot on attack: a way to clear it.",
         "properties": {
           "ability": {
             "description": "Ability name.",
@@ -2243,7 +2243,7 @@
         "properties": {
           "counters": {
             "default": [],
-            "description": "The spot counters, the same rows as `/matchup` `counters` and `/sheet`: per map the team's 3 most used defense spots with n >= 8; with `opponent`, the abilities it cast near each one (`near`), else `near` is empty.",
+            "description": "The spot counters, the same rows as `/matchup` `counters` and `/sheet`: per map the team's 3 most used defense spots with n >= 8; with `opponent`, the abilities it cast near each one (`clear_with`), else `clear_with` is empty.",
             "items": {
               "$ref": "#/components/schemas/Counter"
             },

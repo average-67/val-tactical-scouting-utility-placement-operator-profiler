@@ -156,7 +156,7 @@ test("reconnecting with no teams clears selection and the old report", async () 
     context.document.getElementById(id).querySelector(".body").append("stale report");
   }
   context.document.getElementById("evidence").textContent = "stale evidence";
-  context.api.health = { maps: 0, teams: 0, data_cut: "", status: "no_data" };
+  context.api.health = { played: 0, teams: 0, data_cut: "", status: "no_data" };
   context.api.teams = [];
   context.api.reference = { fresh: true };
 
@@ -206,7 +206,7 @@ test("nearby cast rates render as nodes with x/n", async () => {
         map: "lotus",
         ability: "tripwire",
         hit: { x: 2, n: 3, unit: "rounds" },
-        near: [{ ability: "smoke", count: { x: 3, n: 4, unit: "casts" } }],
+        clear_with: [{ ability: "smoke", count: { x: 3, n: 4, unit: "casts" } }],
       },
     ],
   };

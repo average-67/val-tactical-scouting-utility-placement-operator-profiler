@@ -36,7 +36,7 @@ def counters(
             map=map_name,
             spot_cell=s.cell,
             ability=s.ability,
-            near=near[i] if near else [],
+            clear_with=near[i] if near else [],
             hit=s.rounds,
         )
         for i, (s, _) in enumerate(spots)

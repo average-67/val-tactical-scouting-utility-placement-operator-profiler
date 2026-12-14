@@ -32,7 +32,7 @@ def test_with_near_keeps_every_counter_and_fills_the_pairs() -> None:
     base = CountersOut(counters=matchup.counters("lotus", found, None))
     flash = [NearCast(ability="flash", count=Rate(x=8, n=20, unit=Unit.casts))]
     pair = CountersOut(counters=matchup.counters("lotus", found[1:], [flash]))
-    assert [c.near for c in matchup.with_near(base, pair)] == [[], flash]
+    assert [c.clear_with for c in matchup.with_near(base, pair)] == [[], flash]
     assert matchup.with_near(base, None) == base.counters
     assert matchup.with_near(None, pair) == []
 

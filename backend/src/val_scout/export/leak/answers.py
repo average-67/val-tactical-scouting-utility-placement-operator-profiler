@@ -138,7 +138,7 @@ def _answer(r: dict, units: Units | None) -> Iterator[str]:
         found = body["counters"]
         if any(c["hit"]["n"] < MIN_CELL for c in found):
             yield "thin_counter"
-        if any(n["count"]["x"] < MIN_CELL for c in found for n in c["near"]):
+        if any(n["count"]["x"] < MIN_CELL for c in found for n in c["clear_with"]):
             yield "thin_near"
     if feature == "veto" and (
         set(body) - VETO_KEYS

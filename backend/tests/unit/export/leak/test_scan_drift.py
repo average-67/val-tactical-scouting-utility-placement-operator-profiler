@@ -71,7 +71,7 @@ READ: dict[type[BaseModel], list[str]] = {
     HabitsOut: ["habits.key", "habits.side", "habits.rate", "habits.league", "habits.seen"],
     PlayersOut: ["players.name", "players.maps"],
     SpotsOut: ["spots.maps", "spots.players", "abilities.top_player"],
-    CountersOut: ["counters.hit", "counters.near.count"],
+    CountersOut: ["counters.hit", "counters.clear_with.count"],
     MapLayer: ["rows", "grid", "columns"],
     Rate: ["x", "n", "unit", "hidden"],
 }

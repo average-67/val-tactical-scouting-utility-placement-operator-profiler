@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import MIN_CELL, MIN_GAMES
-from val_scout.core.order import ranked
 from val_scout.schemas.enums import Unit
 from val_scout.schemas.matchup import NearCast
 
@@ -33,6 +32,15 @@ def _nearby(
                 if other != team and (cx - x) ** 2 + (cy - y) ** 2 < NEAR * NEAR:
                     found.append((other, ability, game))
     return found
+
+
+# the abilities to clear a spot with: the highest share of the opponent's casts of the ability that
+# fall near it (x/n), then the most casts, then by name
+def _clear_with(
+    counts: dict[str, int], opponent: str, every: Counter[tuple[str, str]]
+) -> list[tuple[str, int]]:
+    by_rate = sorted(counts.items(), key=lambda p: (-p[1] / every[opponent, p[0]], -p[1], p[0]))
+    return by_rate[:NEAR_SHOWN]
 
 
 # Require `MIN_CELL` casts per ability so a count never points at one round.
@@ -63,6 +71,6 @@ def near_casts(p: Place, spots: dict[str, list[Point]]) -> dict[tuple[str, str],
                 rows = out.setdefault((team, opponent), [[] for _ in points])
                 rows[i] = [
                     NearCast(ability=a, count=Rate(x=n, n=every[opponent, a], unit=Unit.casts))
-                    for a, n in ranked(c, NEAR_SHOWN)
+                    for a, n in _clear_with(c, opponent, every)
                 ]
     return out

@@ -270,7 +270,7 @@ def test_scan_catches_a_spot_under_two_maps(tmp_app_db: Engine) -> None:
 def counter(n: int, near: int) -> dict[str, object]:
     hit = {"x": 3, "n": n, "unit": "rounds"}
     found = [{"ability": "flash", "count": {"x": near, "n": 40, "unit": "casts"}}]
-    return {"map": "lotus", "spot_cell": 7, "ability": "smoke", "near": found, "hit": hit}
+    return {"map": "lotus", "spot_cell": 7, "ability": "smoke", "clear_with": found, "hit": hit}
 
 
 @pytest.mark.parametrize(

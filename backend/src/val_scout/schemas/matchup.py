@@ -37,7 +37,7 @@ class HabitDiff(Claimed):
 
 
 class NearCast(Out):
-    """One ability the opponent cast near a spot on attack."""
+    """One ability the opponent casts near a spot on attack: a way to clear it."""
 
     ability: str = Field(description="Ability name.")
     count: Rate = Field(
@@ -55,9 +55,11 @@ class Counter(Claimed):
         "minimap's 0..1 frame."
     )
     ability: str = Field(description="The ability `team` casts there.")
-    near: list[NearCast] = Field(
-        description="Up to 3 abilities `opponent` cast 8+ times within 8 m of it on attack, "
-        "most first (ties by name); empty when none."
+    clear_with: list[NearCast] = Field(
+        description="What to clear the spot with: up to 3 abilities `opponent` cast 8+ times "
+        "within 8 m of it on attack, ranked by its cast rate `count` (x/n, the share of its "
+        "casts of the ability on the map that fall there), then by x, then by name; empty "
+        "when none."
     )
     hit: Rate = Field(
         description="x = `team`'s defense rounds with the ability cast within 3.5 m of the spot; "

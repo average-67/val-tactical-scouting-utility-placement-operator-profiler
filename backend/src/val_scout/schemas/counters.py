@@ -16,5 +16,5 @@ class SuggestionsOut(Scoped):
         default=[],
         description="The spot counters, the same rows as `/matchup` `counters` and `/sheet`: per "
         "map the team's 3 most used defense spots with n >= 8; with `opponent`, the abilities "
-        "it cast near each one (`near`), else `near` is empty.",
+        "it cast near each one (`clear_with`), else `clear_with` is empty.",
     )

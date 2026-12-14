@@ -104,7 +104,7 @@ def map_rows(
             team, opponent = names[tid], names.get(oid)
             if opponent is not None and any(w == window for w, _ in groups[opponent]):
                 found = matchup.counters(m, targets[team], near)
-                result.pairs.append(((team, opponent, window), [c for c in found if c.near]))
+                result.pairs.append(((team, opponent, window), [c for c in found if c.clear_with]))
     return result
 
 

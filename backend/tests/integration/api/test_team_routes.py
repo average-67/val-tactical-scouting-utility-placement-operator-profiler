@@ -379,7 +379,7 @@ def test_counters_own_the_spot_counters_the_matchup_carries(local: TestClient) -
     assert [(c["map"], c["spot_cell"], c["ability"]) for c in alone["counters"]] == [
         (c["map"], c["spot_cell"], c["ability"]) for c in paired["counters"]
     ]
-    assert all(c["near"] == [] for c in alone["counters"])
+    assert all(c["clear_with"] == [] for c in alone["counters"])
     sheet = local.get(f"{T}/sheet", params=params).json()
     assert [c for m in sheet["maps"] for c in m["counters"]] == paired["counters"]
     assert local.get(f"{T}/counters", params={"opponent": "alpha"}).status_code == 422

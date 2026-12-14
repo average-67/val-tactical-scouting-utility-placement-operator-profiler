@@ -69,7 +69,9 @@ from val_scout.schemas.enums import (
 # utility layer has no `abilities`
 # 56: the veto `usual` rows are suggestion rows (`subject`, `action`, `rate`, `league`, `map`,
 # `side`, `why`)
-EXPORT_VERSION = 56
+# 57: a counter's `near` is `clear_with`, ranked by the share of the opponent's casts of the
+# ability near the spot (x/n)
+EXPORT_VERSION = 57
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
