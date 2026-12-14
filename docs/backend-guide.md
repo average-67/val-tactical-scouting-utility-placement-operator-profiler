@@ -65,7 +65,7 @@ Serving (`api/app.py`): `create_app(settings)` over `settings.app_db` (`VAL_SCOU
 - `VAL_SCOUT_APP_DB`: the app database (default `backend/data/app.duckdb`). Paths and settings live in `core/settings.py`.
 - `VAL_SCOUT_PASSWORD`: when set, HTTP Basic (any user name) in front of every page and answer.
 - `VAL_SCOUT_CORS_ORIGINS`: comma-separated browser origins allowed to call the API. Unset: local pages only.
-- `VAL_SCOUT_RATE_LIMIT`: requests per minute per client (default 300, kept in the process, so per instance).
+- `VAL_SCOUT_RATE_LIMIT`: requests per minute per client (default 1200, so automated crawlers do not hit 429; kept in the process, so per instance).
 
 ### 4.3 Vercel ([backend/vercel.json](../backend/vercel.json))
 

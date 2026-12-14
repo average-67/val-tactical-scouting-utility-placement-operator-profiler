@@ -2,7 +2,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-RATE = 300  # requests per client a minute
+RATE = 1200  # requests per client a minute
 # On Vercel the project root is backend/, at /var/task, and this file runs from the installed copy
 # in /var/task/_vendor/: parents[3] is /var/task either way.
 BACKEND = Path(__file__).resolve().parents[3]
