@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open, watch } from './helpers'
+import { windowLabel } from '../src/lib/window'
 
 const main = (p: import('@playwright/test').Page) => p.locator('main')
 
@@ -8,10 +9,13 @@ for (const [path, api] of [['/maps/utility', /\/maps\/utility\?/], ['/spots', /\
   test(`B1 ${path}: the request sends the window and the map the chip names`, async ({ page }) => {
     const urls: string[] = []
     page.on('request', (r) => api.test(r.url()) && urls.push(r.url()))
+    const answered = page.waitForResponse((r) => r.url().includes('/api/') && api.test(r.url()) && r.status() === 200)
     await page.setViewportSize(VIEWPORTS[0])
     await open(page, `${path}?team=${APP.team}`)
+    const scope = (await (await answered).json()).scope
     const sent = new URL(urls.at(-1)!)
-    expect(sent.searchParams.get('window'), 'window sent').toBeTruthy()
+    expect(sent.searchParams.get('window'), 'no window sent when the URL has none').toBeNull()
+    await expect(page.locator('h1 + p')).toContainText(windowLabel(scope.window))
     const map = sent.searchParams.get('map')!
     const title = map.replace(/^./, (c) => c.toUpperCase())
     await expect(page.getByRole('button', { name: new RegExp(`^Map: ${title}`) })).toBeVisible()
