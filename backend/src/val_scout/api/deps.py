@@ -3,9 +3,13 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from val_scout.api.params import (  # noqa: TC001 - FastAPI reads these annotations at runtime
+    AbilityQuery,
+    AgentQuery,
     MapQuery,
     Opponent,
+    PlayerQuery,
     SheetOpponent,
+    SideQuery,
     SliceOpponent,
     StoredOpponent,
     Team,
@@ -17,6 +21,7 @@ from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.catalog import Catalog
 from val_scout.schemas.enums import ErrorCode, OpponentReason
+from val_scout.services.cuts import RowCut
 
 
 def check_map(request: Request, name: str | None) -> None:
@@ -114,6 +119,17 @@ def place_filters(scope: Scope) -> Scope:
     return scope
 
 
+# the row-subset query: which stored rows a route keeps
+def row_cut(
+    side: SideQuery = None,
+    agent: AgentQuery = None,
+    ability: AbilityQuery = None,
+    player: PlayerQuery = None,
+) -> RowCut:
+    return RowCut(side=side, agent=agent, ability=ability, player=player)
+
+
+Cut = Annotated[RowCut, Depends(row_cut)]
 NoOpponent = Depends(refuse_opponent)
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 SheetFilters = Annotated[Scope | Matchup, Depends(sheet_filters)]

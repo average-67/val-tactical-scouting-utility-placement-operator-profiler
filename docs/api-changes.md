@@ -227,3 +227,17 @@ Same data, new paths; every drawn map layer is under `/maps/`. `operation_id` fo
 | `SuggestionAction` | none | `ban`, `pick`, `hold`, `cast` |
 
 Not moved to the row: `/veto` `after[]` (`gone` and `then` are two subjects), `/veto/plan` `order[]` (ordered steps with `who`, a decider with a nullable rate), `/matchup` `counters[]` (a grid cell and a `near` list), `/spots` `spots[]` (a map-grid row: `cell`, `callout`, `owner`, `median_t`). Their baseline field is already `league` where they have one.
+
+# API changes: row-subset query filters
+
+`side` (`attacker`/`defender`), `agent`, `ability` and `player` keep stored rows of an answer; nothing is counted anew, so no new slice is published. A cut a route has no rows for is refused: 422 `invalid_request`, params `field` and `reason` = `not_stored`.
+
+| Route | Kept | Refused |
+| -- | -- | -- |
+| `/spots` | `side`, `agent`, `ability` on `spots[]`; `agent`, `ability`, `player` on `abilities[]` (no side there); `player` on `spots[]` matches `players` or `owner` | none |
+| `/maps/utility` | `side`, `ability` on `rows` (with `u` and `v`); `agent` through the abilities of `/spots` under the same key | `player` |
+| `/maps/operator` | `side` on the layer rows; the stances (`windows`, `league`, defense rows) only for `defender` | `agent`, `ability`, `player` |
+| `/maps/site-read` | `side`: `attacker` or unset keeps the read; `defender` empties `cells` and `league` (the read is of attackers) | `agent`, `ability`, `player` |
+| `/operator` | `agent` on `by_agent[]` | `side` (one stored pair of sides), `player` (one holder), `ability` |
+
+Composition and patch stay as they were: patch is a `window` key, composition is the top comp row of `/habits`.
