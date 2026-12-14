@@ -69,3 +69,14 @@ def test_economy_is_the_round_win_rate_per_buy_with_its_rule(league: Connection)
         BuyKind.half: (ECO_LOADOUT, HALF_LOADOUT),
         BuyKind.full: (HALF_LOADOUT, None),
     }
+
+
+def test_sides_split_the_rounds_of_the_window(league: Connection) -> None:
+    out = overview.build(league, TANGO, "all")
+    assert out is not None
+    # three kept maps: rounds 1-2 on attack (a won pistol, a lost full buy), 3-4 on defense
+    assert [(s.side, s.rounds.x, s.rounds.n, s.rounds.unit) for s in out.sides] == [
+        ("attacker", 3, 6, Unit.rounds),
+        ("defender", 3, 6, Unit.rounds),
+    ]
+    assert sum(s.rounds.n for s in out.sides) == out.rounds

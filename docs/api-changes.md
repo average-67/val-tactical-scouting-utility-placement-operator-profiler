@@ -269,3 +269,11 @@ Composition and patch stay as they were: patch is a `window` key, composition is
 | `/operator?agent=` | kept the agent's row of `by_agent`, the rest of the page unchanged | `agent` or `player` (not both): `hold`, `by_buy`, `won_with`, `won_without` and `opening_duels` are the holder's, `main_holder` the player (null for an agent), `by_agent` or `by_player` his row alone; `by_map` and `weapons` empty, `changes_hands`, `pickups`, `pickups_precise` null; `league_opening_duels` stays the league's |
 | `/operator` errors | none for the cut | Marshal or Odin with `agent` or `player`: 422 `invalid_request` (`reason` `not_stored`); both together: 422 (`reason` `with_agent`); a holder not listed: 404 `no_games_in_window` |
 | `/maps/operator` | `side`, `map`, `opponent` | unchanged: no `agent` or `player` (the layer is too thin per holder) |
+
+# API changes: `side` on `/habits`, side rows on `/overview` (EXPORT_VERSION 60)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/habits?side=` | not declared | `attacker` or `defender`: row-subset, keeps the habits whose `side` is that side; the habits of both sides (`pistol`, `light_buy`, `comp`, `side` null) are dropped, so every number left is counted on that side |
+| `OverviewOut.sides[]` (`SideRecord`) | none | `side` (`attacker`, `defender`), `rounds`: x rounds won of n played on the side (x/n rounds); the n of the two add up to `rounds`, the leak relations `sides` and `sides_won` check the remainder |
+| `/overview`, `/players` | no `side` | still none: the overview's record, maps and economy are not counted per side, and a player's maps have no side; the side rows are read as they are |

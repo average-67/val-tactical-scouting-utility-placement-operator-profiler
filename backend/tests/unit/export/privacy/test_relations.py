@@ -42,9 +42,21 @@ def test_an_overview_against_its_buys() -> None:
 def test_an_overview_against_the_wins_of_its_buys() -> None:
     maps = [{"maps": rate(1), "rounds": rate(9, x=5, unit="rounds")}]
     economy = [{"won": rate(n, x=x, unit="rounds")} for n, x in ((4, 2), (0, 0), (5, 2))]
-    body = {"maps_played": 1, "rounds": 9, "maps": maps, "economy": economy}
+    body = {"maps_played": 1, "rounds": 9, "maps": maps, "economy": economy, "sides": []}
     relation = {r.name: r for r in inside("overview", body)}["economy_won"]
     assert (relation.left, one_game_left(relation)) == (1, True)
+
+
+# the two sides are the window's rounds and wins: a side hidden leaves the other's one round
+def test_an_overview_against_its_sides() -> None:
+    maps = [{"maps": rate(1), "rounds": rate(9, x=5, unit="rounds")}]
+    sides = [{"rounds": rate(n, x=x, unit="rounds")} for n, x in ((4, 2), (4, 3))]
+    body = {"maps_played": 1, "rounds": 9, "maps": maps, "economy": [], "sides": sides}
+    found = {r.name: r for r in inside("overview", body)}
+    assert [(found[k].left, one_game_left(found[k])) for k in ("sides", "sides_won")] == [
+        (1, True),
+        (0, False),
+    ]
 
 
 def test_an_operator_answer_against_its_buys() -> None:

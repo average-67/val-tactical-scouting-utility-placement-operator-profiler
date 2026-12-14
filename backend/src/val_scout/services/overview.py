@@ -8,8 +8,8 @@ from val_scout.core.floor import keep_group
 from val_scout.core.rules import ECO_LOADOUT, HALF_LOADOUT
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import BuyKind, Unit
-from val_scout.schemas.overview import BuyRecord, MapRecord, OverviewOut
+from val_scout.schemas.enums import BuyKind, Side, Unit
+from val_scout.schemas.overview import BuyRecord, MapRecord, OverviewOut, SideRecord
 from val_scout.services import rows
 
 if TYPE_CHECKING:
@@ -22,6 +22,7 @@ class Record:
     rounds: dict[str, tuple[int, int]] = field(default_factory=dict)  # map -> (won, played)
     series: tuple[int, int] = (0, 0)  # (won, played)
     buys: dict[str, tuple[int, int]] = field(default_factory=dict)  # buy -> (won, played)
+    sides: dict[str, tuple[int, int]] = field(default_factory=dict)  # side -> (won, played)
 
 
 def _pair(won_played: list) -> tuple[int, int]:
@@ -39,6 +40,8 @@ def records(conn: Connection) -> dict[tuple[str, str], Record]:
         out[team, window].rounds[m] = _pair(won_played)
     for team, window, buy, *won_played in round_reads.buy_records(conn, k):
         out[team, window].buys[buy] = _pair(won_played)
+    for team, window, side, *won_played in round_reads.side_records(conn, k):
+        out[team, window].sides[side] = _pair(won_played)
     for team, window, x, n in round_reads.series_records(conn, k):
         out[team, window].series = (x, n)
     return out
@@ -89,6 +92,9 @@ def build(conn: Connection, team: str, window: str) -> OverviewOut | None:
                 loadout_below=hi,
             )
             for b, (lo, hi) in BOUNDS.items()
+        ],
+        sides=[
+            SideRecord(side=sd, rounds=_rate(r.sides.get(sd, (0, 0)), Unit.rounds)) for sd in Side
         ],
         rounds=sum(n for _, n in r.rounds.values()),
         maps_played=sum(n for _, n in r.maps.values()),

@@ -50,6 +50,7 @@ READ: dict[type[BaseModel], list[str]] = {
         "maps.maps",
         "maps.rounds",
         "economy.won",
+        "sides.rounds",
     ],
     OperatorOut: [
         "hold.attacker.n",
@@ -126,6 +127,7 @@ def planted() -> dict[str, Any]:
             {"map": "ascent", "maps": rate(1, 1), "rounds": rate(5, 40)},
         ],
         "economy": [{"buy": "full", "won": rate(3, 8, hidden=True)}],
+        "sides": [],
         "nested": {"round": 4, "list": [{"game_id": "a-game"}]},
     }
 

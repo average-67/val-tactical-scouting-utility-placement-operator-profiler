@@ -113,11 +113,13 @@ def router() -> APIRouter:
         "Per side: pace, trades and Operator rounds; on attack: rounds won after planting and "
         "spacing at the plant; pistol rounds won; with a map, the top comp. Each "
         "with the team's x/n, every other team's x/n in the same window and map, and whether it "
-        "repeats in later games (`evidence`, `test`). What each counts: /api/reference.",
+        "repeats in later games (`evidence`, `test`). What each counts: /api/reference. `side` "
+        "keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
         responses=MAP_ERRORS,
     )
-    def habits(f: MapFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(HabitsOut, answers.read(f.key(Feature.habits)), catalog, f)
+    def habits(f: MapFilters, answers: Answers, catalog: CatalogDep, cut: SideCut) -> Response:
+        found = HabitsOut.model_validate(answers.read(f.key(Feature.habits)))
+        return scoped(HabitsOut, cuts.habits(found, cut), catalog, f)
 
     @api.get(
         "/overview",
@@ -125,7 +127,8 @@ def router() -> APIRouter:
         summary="Show a team's record and map pool",
         description="Decision: how strong the team is and on which maps.\n\n"
         "The series record (null under 2 series), maps and rounds won per map, and the maps and "
-        "rounds analysed: the sample behind every other answer in the window.",
+        "rounds analysed: the sample behind every other answer in the window; `sides` the round "
+        "win rate per side (x/n rounds).",
         responses=ERRORS,
     )
     def overview(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:

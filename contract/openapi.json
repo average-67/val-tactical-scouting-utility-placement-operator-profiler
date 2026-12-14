@@ -1509,6 +1509,14 @@
             "$ref": "#/components/schemas/ScopeOut",
             "description": "What this answer counted; the header and summary print it."
           },
+          "sides": {
+            "description": "Round win rate per side (attacker, defender), in that order; the n of the two add up to `rounds`.",
+            "items": {
+              "$ref": "#/components/schemas/SideRecord"
+            },
+            "title": "Sides",
+            "type": "array"
+          },
           "test": {
             "anyOf": [
               {
@@ -1527,6 +1535,7 @@
           "record",
           "maps",
           "economy",
+          "sides",
           "rounds",
           "maps_played",
           "scope"
@@ -1968,6 +1977,25 @@
         ],
         "title": "Side",
         "type": "string"
+      },
+      "SideRecord": {
+        "description": "The team's round win rate on one side.",
+        "properties": {
+          "rounds": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds won on this side; n = rounds played on it."
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "attacker or defender."
+          }
+        },
+        "required": [
+          "side",
+          "rounds"
+        ],
+        "title": "SideRecord",
+        "type": "object"
       },
       "SiteHit": {
         "description": "How often the round ended on one site.",
@@ -3883,7 +3911,7 @@
     },
     "/api/teams/{team}/habits": {
       "get": {
-        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace, trades and Operator rounds; on attack: rounds won after planting and spacing at the plant; pistol rounds won; with a map, the top comp. Each with the team's x/n, every other team's x/n in the same window and map, and whether it repeats in later games (`evidence`, `test`). What each counts: /api/reference.",
+        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace, trades and Operator rounds; on attack: rounds won after planting and spacing at the plant; pistol rounds won; with a map, the top comp. Each with the team's x/n, every other team's x/n in the same window and map, and whether it repeats in later games (`evidence`, `test`). What each counts: /api/reference. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
         "operationId": "habits",
         "parameters": [
           {
@@ -3943,6 +3971,24 @@
                 "lotus"
               ],
               "title": "Map"
+            }
+          },
+          {
+            "description": "Keep the rows on this side (attacker or defender). Unset: both.",
+            "in": "query",
+            "name": "side",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Side"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep the rows on this side (attacker or defender). Unset: both.",
+              "title": "Side"
             }
           }
         ],
@@ -5280,7 +5326,7 @@
     },
     "/api/teams/{team}/overview": {
       "get": {
-        "description": "Decision: how strong the team is and on which maps.\n\nThe series record (null under 2 series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window.",
+        "description": "Decision: how strong the team is and on which maps.\n\nThe series record (null under 2 series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window; `sides` the round win rate per side (x/n rounds).",
         "operationId": "overview",
         "parameters": [
           {

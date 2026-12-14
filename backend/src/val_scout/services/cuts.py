@@ -9,6 +9,7 @@ from val_scout.schemas.enums import ErrorCode, Side, Weapon
 from val_scout.services.operator.holds import BLOCK_WEAPONS
 
 if TYPE_CHECKING:
+    from val_scout.schemas.habits import HabitsOut
     from val_scout.schemas.maps import MapLayer
     from val_scout.schemas.operator import OperatorOut
     from val_scout.schemas.operator_timing import OperatorTimingOut
@@ -24,6 +25,13 @@ class RowCut:
     agent: str | None = None
     ability: str | None = None
     player: str | None = None
+
+
+# the habits of one side: a habit of both sides (pistol, comp) is not on a side, so it goes
+def habits(out: HabitsOut, cut: RowCut) -> HabitsOut:
+    if cut.side is None:
+        return out
+    return out.model_copy(update={"habits": [h for h in out.habits if h.side == cut.side]})
 
 
 def spots(out: SpotsOut, cut: RowCut) -> SpotsOut:

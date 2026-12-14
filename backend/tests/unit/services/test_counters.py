@@ -87,6 +87,7 @@ def overview_out(won: Rate) -> OverviewOut:
         economy=[BuyRecord(buy=BuyKind.eco, won=won, loadout_from=None, loadout_below=None)],
         rounds=won.n,
         maps_played=0,
+        sides=[],
     )
 
 

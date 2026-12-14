@@ -185,6 +185,18 @@ def round_records(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
+def side_records(conn: Connection, k: Table) -> CursorResult:
+    tr = team_round.c
+    on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
+    keys = (k.c.team_id, k.c.window, tr.side)
+    query = (
+        select(*keys, func.sum(cast(tr.won, Integer)), func.count())
+        .join_from(team_round, k, on)
+        .group_by(*keys)
+    )
+    return conn.execute(query)
+
+
 def buy_records(conn: Connection, k: Table) -> CursorResult:
     tr = team_round.c
     on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)

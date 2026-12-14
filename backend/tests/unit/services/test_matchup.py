@@ -56,7 +56,13 @@ def test_operator_summary_hides_total_when_a_side_is_hidden() -> None:
     )
 
     overview = OverviewOut(
-        evidence=Evidence.history, record=None, economy=[], maps=[], rounds=0, maps_played=0
+        evidence=Evidence.history,
+        record=None,
+        economy=[],
+        maps=[],
+        rounds=0,
+        maps_played=0,
+        sides=[],
     )
     summary = matchup.side(overview, op).operator
 

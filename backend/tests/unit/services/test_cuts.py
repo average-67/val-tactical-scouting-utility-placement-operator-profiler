@@ -5,8 +5,9 @@ import pytest
 from support.holders import block
 from support.spots import spot
 from val_scout.core.errors import InvalidInput, NotFound
-from val_scout.core.evidence import Rate
-from val_scout.schemas.enums import ErrorCode, Side, Unit, Weapon
+from val_scout.core.evidence import Evidence, Rate
+from val_scout.schemas.enums import ErrorCode, HabitKey, Side, Strength, Unit, Weapon
+from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.schemas.maps import Frame, MapLayer
 from val_scout.schemas.operator import (
     AgentHold,
@@ -146,3 +147,31 @@ def test_a_holder_cut_is_refused_where_it_is_not_stored_or_not_alone() -> None:
         cuts.operator(holders(), RowCut(player="ann", agent="jett"))
     with pytest.raises(NotFound):
         cuts.operator(holders(), RowCut(player="nobody"))
+
+
+def test_a_habits_side_cut_drops_the_habits_with_no_side() -> None:
+    def habit(key: HabitKey, side: Side | None) -> Habit:
+        zero = Rate(x=0, n=0, unit=Unit.rounds)
+        return Habit(
+            key=key,
+            side=side,
+            rate=zero,
+            league=zero,
+            shrunk=None,
+            strength=Strength.none,
+            seen=zero,
+            comp=None,
+            evidence=Evidence.history,
+            test=None,
+        )
+
+    found = HabitsOut(
+        habits=[
+            habit(HabitKey.pace, Side.attacker),
+            habit(HabitKey.pace, Side.defender),
+            habit(HabitKey.pistol, None),
+        ]
+    )
+    got = cuts.habits(found, RowCut(side=Side.defender))
+    assert [(h.key, h.side) for h in got.habits] == [(HabitKey.pace, Side.defender)]
+    assert cuts.habits(found, RowCut()) == found

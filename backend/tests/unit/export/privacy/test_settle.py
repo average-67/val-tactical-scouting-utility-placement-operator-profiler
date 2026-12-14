@@ -141,6 +141,7 @@ def test_a_rounds_rate_hidden_by_the_remainder_rule_keeps_its_unit() -> None:
         ],
         rounds=5,
         maps_played=2,
+        sides=[],
     )
     result = publish(model)
     assert isinstance(result, dict)

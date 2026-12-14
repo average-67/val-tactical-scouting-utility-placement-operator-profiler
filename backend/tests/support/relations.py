@@ -10,6 +10,7 @@ def rate(n: int, *, x: int = 0, unit: str = "maps") -> dict[str, Any]:
 def overview(total: int, *parts: int) -> dict[str, Any]:
     return {
         "economy": [],
+        "sides": [],
         "maps_played": total,
         "rounds": 0,
         "maps": [{"map": f"m{i}", "maps": rate(n), "rounds": rate(0)} for i, n in enumerate(parts)],

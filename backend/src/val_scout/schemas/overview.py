@@ -2,7 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.base import Out
-from val_scout.schemas.enums import BuyKind
+from val_scout.schemas.enums import BuyKind, Side
 from val_scout.schemas.scope import Scoped
 
 
@@ -30,6 +30,13 @@ class BuyRecord(Out):
     )
 
 
+class SideRecord(Out):
+    """The team's round win rate on one side."""
+
+    side: Side = Field(description="attacker or defender.")
+    rounds: Rate = Field(description="x = rounds won on this side; n = rounds played on it.")
+
+
 class OverviewOut(Scoped, Claimed):
     """The team's record, maps played and buy-type win rates: counted history, no strength claim."""
 
@@ -41,6 +48,10 @@ class OverviewOut(Scoped, Claimed):
     economy: list[BuyRecord] = Field(
         description="Round win rate per buy kind (pistol, eco, half, full), in that order; "
         "the n of the four add up to `rounds`."
+    )
+    sides: list[SideRecord] = Field(
+        description="Round win rate per side (attacker, defender), in that order; the n of the "
+        "two add up to `rounds`."
     )
     rounds: int = Field(description="Rounds analysed in the window.")
     maps_played: int = Field(description="Maps analysed in the window.")

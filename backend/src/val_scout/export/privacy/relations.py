@@ -51,6 +51,14 @@ def inside(feature: str, body: Json) -> list[Relation]:
                 [e["won"] for e in body["economy"]],
                 "x",
             ),
+            # the rounds and the wins of the two sides are the window's
+            Relation("sides", body["rounds"], [s["rounds"] for s in body["sides"]]),
+            Relation(
+                "sides_won",
+                sum(m["rounds"]["x"] for m in found),
+                [s["rounds"] for s in body["sides"]],
+                "x",
+            ),
         ]
     if feature in OPERATOR_FEATURES:
         rounds = body["hold"]["attacker"]["n"] + body["hold"]["defender"]["n"]

@@ -39,7 +39,7 @@ DECLARED = {
     "maps/site-read": {"side"},
     "operator": {"agent", "player"},
     "players": set(),
-    "habits": set(),
+    "habits": {"side"},
     "overview": set(),
     "veto": set(),
 }
@@ -101,6 +101,15 @@ def test_a_holder_cut_is_refused_without_a_block_and_when_unknown(client: TestCl
     assert got.status_code == 422
     got = client.get(f"{T}/operator", params={"window": "all", "player": "nobody"})
     assert (got.status_code, got.json()["code"]) == (404, "no_games_in_window")
+
+
+def test_habits_are_cut_by_side(client: TestClient) -> None:
+    whole = client.get(f"{T}/habits", params={"window": "all"}).json()["habits"]
+    assert {h["side"] for h in whole} >= {"attacker", "defender", None}
+    for side in ("attacker", "defender"):
+        got = client.get(f"{T}/habits", params={"window": "all", "side": side}).json()["habits"]
+        assert got == [h for h in whole if h["side"] == side]
+        assert got
 
 
 def test_the_site_read_is_of_attackers(client: TestClient) -> None:
