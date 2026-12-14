@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { sameCut, useYourTeamOff } from './page-scope'
+import type { MapRecord } from '@/api/generated'
+import { sameCut, topMap, topOverviewMap, useYourTeamOff } from './page-scope'
 
 const f = {
   windows: [
@@ -47,5 +48,25 @@ describe('useYourTeamOff', () => {
     answer.value = { status: 200, data: { teams_with_maps: [] } }
     const good = renderHook(() => useYourTeamOff()).result.current
     expect([good.ready, good.verified]).toEqual([true, true])
+  })
+})
+
+const record = (map: string, rounds: number, maps: number, hidden = false) => ({ map, rounds: { n: rounds }, maps: { n: maps, hidden } }) as unknown as MapRecord
+
+describe('topMap', () => {
+  it('ranks the overview maps by rounds', () => {
+    expect(topOverviewMap([record('a', 100, 9), record('b', 300, 3), record('c', 200, 5)])).toBe('b')
+  })
+
+  it('ranks a map whose count the floor hides by its rounds', () => {
+    expect(topOverviewMap([record('a', 100, 9), record('b', 300, 0, true)])).toBe('b')
+  })
+
+  it('falls back to the played count when no rounds are known', () => {
+    expect(topMap(new Map([['a', 2], ['b', 7], ['c', null]]), new Map())).toBe('b')
+  })
+
+  it('is undefined with no maps', () => {
+    expect(topOverviewMap([])).toBeUndefined()
   })
 })
