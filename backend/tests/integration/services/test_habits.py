@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from support import build_db
-from support.build_db import TANGO
+from support.build_db import OSCAR, TANGO
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.rules import SHRINK
 from val_scout.schemas.enums import HabitKey, Side, Strength, Unit
@@ -33,6 +33,9 @@ def test_habits_against_the_other_teams(league: Connection) -> None:
     assert got["post_plant", "attacker"] == (0, 3, 0, 0)
     assert got["spacing", "attacker"] == (3, 12, 0, 0)
     assert got["pistol", None] == (3, 3, 0, 3)
+    # Oscar lost the pistol of each kept map and bought 6,000, 6,000 and 2,000 in the next round
+    assert got["light_buy", None] == (0, 0, 2, 3)
+    assert _values(habits.build(league, OSCAR, "all"))["light_buy", None] == (2, 3, 0, 0)
     assert [(h.evidence, h.test) for h in out.habits if h.key == HabitKey.pistol] == [
         (Evidence.history, "habit.pistol")
     ]

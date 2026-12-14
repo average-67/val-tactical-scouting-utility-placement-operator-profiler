@@ -59,7 +59,8 @@ from val_scout.schemas.enums import (
 # `holder_test`
 # 48: the player spot tests are counted by `val-scout evaluate` on the served rule, held out by
 # event
-EXPORT_VERSION = 48
+# 49: habit `light_buy`, the light buy in the round after a lost pistol, held out by event
+EXPORT_VERSION = 49
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -69,6 +70,7 @@ DECIDER_LEAST = 2
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy
+LIGHT_LOADOUT = 4_000  # credits: from this loadout, the round after a lost pistol is a light buy
 GUN_BUYS = ("half", "full")  # gun rounds: neither pistol nor eco
 EARLY = 20.0  # s after the buy phase: a first kill before this is an early first kill
 TRADE_WINDOW = 5.0  # s: a death is traded when a teammate kills the killer within this time
@@ -96,6 +98,7 @@ SHRINK: dict[tuple[HabitKey, Side | None], int] = {
     (HabitKey.post_plant, Side.attacker): 100,
     (HabitKey.spacing, Side.attacker): 300,
     (HabitKey.pistol, None): 300,
+    (HabitKey.light_buy, None): 100,
 }
 
 # the lowest value of a held-out statistic for strong, moderate and weak (research archive: rank
@@ -132,6 +135,7 @@ HABIT_STRENGTH: dict[tuple[HabitKey, Side | None], Strength] = {
     (HabitKey.operator_gun_buys, Side.defender): Strength.weak,
     (HabitKey.spacing, Side.attacker): Strength.weak,
     (HabitKey.pistol, None): Strength.none,
+    (HabitKey.light_buy, None): Strength.weak,
 }
 
 

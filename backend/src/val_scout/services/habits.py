@@ -30,6 +30,7 @@ UNITS = {
     HabitKey.post_plant: Unit.rounds,
     HabitKey.spacing: Unit.attackers,
     HabitKey.pistol: Unit.rounds,
+    HabitKey.light_buy: Unit.rounds,
 }
 
 
@@ -167,7 +168,7 @@ def build(conn: Connection, team: str, window: str, map_name: str | None = None)
     both = [_sums(conn, team, window, map_name, side) for side in SIDES]
     mine, league = sum((m for m, _ in both), Counter()), sum((lg for _, lg in both), Counter())
     seen = _sums(conn, team, window, map_name, "both")  # the sides merged per game
-    out.append(_habit(HabitKey.pistol, None, mine, league, seen))
+    out += [_habit(k, None, mine, league, seen) for k in (HabitKey.pistol, HabitKey.light_buy)]
     if map_name:
         out.append(_comp(*_sums(conn, team, window, map_name, "")))
     # strongest repeat first; the order above breaks ties, so pace on attack leads

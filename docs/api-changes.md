@@ -126,3 +126,10 @@ Held out by event with the latest agent known, the agent rule tied the most-roun
 | Where | Old | New |
 | -- | -- | -- |
 | `/api/reference` `tests` `spots_player`, `spots_player_placeable` | constants from the research archive (332/442 over 52%, 111/163 over 51.9%) | counted by `val-scout evaluate` on the served rule, held out by event: 518/670 over 46.5% (+0.308 [+0.264, +0.360]) and 93/139 over 47.2% (+0.197 [+0.103, +0.293]), unit maps, with the league's count; both hold, so `Spot.evidence` stays `repeats` |
+
+# API changes: the light buy after a lost pistol (EXPORT_VERSION 49)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/habits` `habits[]` | six habits (and comp with a map) | `light_buy` too: x/n rounds after a lost pistol with a loadout of 4,000 credits or more, the league beside it, `shrunk`, `strength` weak, `evidence` repeats, `test` `habit.light_buy` |
+| `/api/reference` `tests` | no key for it | `habit.light_buy`, counted by `val-scout evaluate` held out by event (Brier skill, intervals over whole series) |

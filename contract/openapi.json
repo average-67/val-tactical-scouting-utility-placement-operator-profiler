@@ -793,6 +793,7 @@
           "post_plant",
           "spacing",
           "pistol",
+          "light_buy",
           "comp"
         ],
         "title": "HabitKey",

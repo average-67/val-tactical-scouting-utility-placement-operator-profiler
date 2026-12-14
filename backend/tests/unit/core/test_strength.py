@@ -37,6 +37,7 @@ def test_habit_strengths_match_the_evaluation_values() -> None:
         (HabitKey.spacing, Side.attacker): (HabitTest.correlation, 0.223, 0.024),
         (HabitKey.operator_gun_buys, Side.attacker): (HabitTest.brier_skill, 0.021, 0.004),
         (HabitKey.pistol, None): (HabitTest.brier_skill, 0.0, -0.003),
+        (HabitKey.light_buy, None): (HabitTest.brier_skill, 0.021, 0.014),
         (HabitKey.comp, None): (HabitTest.share_gain, 0.175, 0.119),
     }
     for (key, side), args in tests.items():

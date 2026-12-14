@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import Integer, and_, cast, distinct, exists, func, or_, select
 
-from val_scout.core.rules import EARLY, GUN_BUYS, TRADE_WINDOW
+from val_scout.core.rules import EARLY, GUN_BUYS, LIGHT_LOADOUT, TRADE_WINDOW
 from val_scout.core.windows import ALL
 from val_scout.dao.build_schema import (
     comps,
@@ -95,6 +95,24 @@ def _pistol(r: _Rounds) -> Select:
     return r.grouped(r.base, _count(tr.won), func.count(), where=(tr.buy == "pistol",))
 
 
+# the round after a lost pistol (the team's pistol round, one round earlier): a loadout of
+# LIGHT_LOADOUT or more is a light buy, the team does not save
+def _light_buy(r: _Rounds) -> Select:
+    tr, earlier = team_round.c, team_round.alias("lost")
+    lost = earlier.c
+    on = and_(
+        lost.game_id == tr.game_id,
+        lost.team_id == tr.team_id,
+        lost.round == tr.round - 1,
+        lost.buy == "pistol",
+        lost.won.is_(False),
+    )
+    joined = r.base.join(earlier, on)
+    return r.grouped(
+        joined, _count(tr.loadout >= LIGHT_LOADOUT), func.count(), where=(tr.loadout.is_not(None),)
+    )
+
+
 def _queries(r: _Rounds) -> list[tuple[Select, tuple[HabitKey, ...]]]:
     return [
         (_pace(r), (HabitKey.pace,)),
@@ -102,6 +120,7 @@ def _queries(r: _Rounds) -> list[tuple[Select, tuple[HabitKey, ...]]]:
         (_operator(r), (HabitKey.operator_gun_buys,)),
         (_post_plant(r), (HabitKey.post_plant, HabitKey.spacing)),
         (_pistol(r), (HabitKey.pistol,)),
+        (_light_buy(r), (HabitKey.light_buy,)),
     ]
 
 

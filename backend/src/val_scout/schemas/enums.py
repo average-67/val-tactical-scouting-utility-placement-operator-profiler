@@ -118,6 +118,7 @@ class HabitKey(StrEnum):
     post_plant = "post_plant"
     spacing = "spacing"
     pistol = "pistol"
+    light_buy = "light_buy"  # the round after a lost pistol: a loadout of 4,000 credits or more
     comp = "comp"
 
 

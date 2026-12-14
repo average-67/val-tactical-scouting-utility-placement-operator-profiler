@@ -20,7 +20,7 @@ from val_scout.core.windows import ALL
 from val_scout.dao.build_pool import per_map
 from val_scout.dao.build_reads import evaluation as evaluation_reads
 from val_scout.dao.build_reads import vetoes as veto_reads
-from val_scout.evaluate import player_holdout, spots_player
+from val_scout.evaluate import light_holdout, player_holdout, spots_player
 from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.evaluate.veto_holdout import holdout
 from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit
@@ -38,9 +38,9 @@ if TYPE_CHECKING:
     from collections.abc import Hashable, Iterable, Mapping
     from datetime import datetime
 
-    from sqlalchemy import Connection
+    from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 7  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 8  # part of the cache file name in jobs.py
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 PRIOR = 30  # rounds: a team's earlier rate is shrunk towards the league's before it forecasts
 
@@ -279,6 +279,16 @@ def _player_spots(
     }
 
 
+# the served light-buy rule held out by event (evaluate/light_holdout.py)
+def _light_buy(conn: Connection, u: Subquery, per_game: Mapping) -> RepeatNote:
+    counts: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
+    for team, game, _, _, x, n in per_game[HabitKey.light_buy]:
+        counts[team, game][0] += x
+        counts[team, game][1] += n
+    games = [light_holdout.Game(*r) for r in evaluation_reads.team_games(conn, u)]
+    return light_holdout.holdout(games, {k: (x, n) for k, (x, n) in counts.items()})
+
+
 def _habit(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
     return HabitNote(key=key, side=side, evidence=habit_evidence(key), **note.model_dump())
 
@@ -311,6 +321,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
         halves(HabitKey.spacing, Side.attacker),
         skill(HabitKey.pistol),
         _habit(HabitKey.comp, None, comp),
+        _habit(HabitKey.light_buy, None, _light_buy(conn, u, per_game)),
     ]
     own, standard = _spots(conn, later, Counter(m for *_, m in units), workers)
     bans, series = _first_bans(conn)

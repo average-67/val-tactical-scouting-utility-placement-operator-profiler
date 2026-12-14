@@ -4,6 +4,8 @@ from typing import TYPE_CHECKING
 
 from val_scout.evaluate.bootstrap import DRAWS, SEED
 from val_scout.evaluate.evaluation import LEAST, PRIOR
+from val_scout.evaluate.light_holdout import LEAST_ROUNDS as LIGHT_LEAST
+from val_scout.evaluate.light_holdout import PRIOR as LIGHT_PRIOR
 from val_scout.schemas.enums import VetoWindow
 from val_scout.schemas.reference import (
     Evaluation,
@@ -45,6 +47,12 @@ INTRO = " ".join(
         "later map of the event where he plays the agent, against other teams' maps with the agent",
         "(maps in the Maps column). Next agent: the first of his last 20 maps ranked on the map,",
         "against his most played agent over all earlier maps (player-maps, 3+ earlier maps).",
+        "light_buy: the round after a lost pistol with a loadout of 4,000 credits or more,",
+        "forecast event by event from the games before the event's first game for teams with",
+        f"{LIGHT_LEAST}+ earlier such rounds (the team's rate shrunk with {LIGHT_PRIOR} rounds",
+        "against the league's earlier rate), Brier skill over those rounds; the interval",
+        "resamples",
+        "whole series; Hits: the light buys in the rounds forecast, x/n.",
     ]
 )
 
@@ -154,14 +162,15 @@ def to_markdown(evaluation: Evaluation) -> str:
         "",
         INTRO,
         "",
-        "| Habit | Side | Label | Test | Teams | Maps | Value | 95% interval | Baseline |",
-        "| -- | -- | -- | -- | -: | -: | -: | -- | -: |",
+        "| Habit | Side | Label | Test | Teams | Maps | Hits | Value | 95% interval | Baseline |",
+        "| -- | -- | -- | -- | -: | -: | -: | -: | -- | -: |",
     ]
     for name, side, label, n in entries:
         interval = f"{_number(n.low)} to {_number(n.high)}" if n.low is not None else "-"
+        hits = f"{n.hit.x}/{n.hit.n}" if n.hit else "-"
         out.append(
             f"| {name} | {side} | {label} | {n.statistic.value} | {n.teams} | {n.maps} | "
-            f"{_number(n.value)} | {interval} | {_share(n.baseline)} |"
+            f"{hits} | {_number(n.value)} | {interval} | {_share(n.baseline)} |"
         )
     out += _veto_markdown(evaluation.veto_holdout)
     return "\n".join(out).rstrip("\n") + "\n"

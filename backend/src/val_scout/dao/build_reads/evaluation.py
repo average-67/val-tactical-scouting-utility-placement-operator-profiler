@@ -50,3 +50,12 @@ def player_maps(conn: Connection, u: Subquery) -> Sequence[Row]:
         .order_by(u.c.started_at, u.c.game_id, u.c.team_id, lo.player_id)
     )
     return conn.execute(query).all()
+
+
+# every kept team-game with its series, event and start: what the by-event tests cut on
+def team_games(conn: Connection, u: Subquery) -> Sequence[Row]:
+    return conn.execute(
+        select(u.c.game_id, u.c.team_id, u.c.series_id, u.c.event, u.c.started_at).order_by(
+            u.c.started_at, u.c.game_id, u.c.team_id
+        )
+    ).all()
