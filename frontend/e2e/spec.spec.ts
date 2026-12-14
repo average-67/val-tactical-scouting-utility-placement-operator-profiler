@@ -191,7 +191,17 @@ test('evidence: every tendency on Start carries rounds analysed', async ({ page 
   expect((await main(page).innerText()).match(XN_ROUNDS)?.length ?? 0).toBeGreaterThanOrEqual(5)
 })
 
-test.fixme('Operator weapon switch Operator / Outlaw / Marshal / Odin: blocked by backend, in progress', async () => {})
-test.fixme('Patch range from-to: blocked by backend, in progress', async () => {})
+test('window filter: a patch range from-to puts both patches in the URL', async ({ page }) => {
+  await open(page, `/teams/${APP.team}/operator?window=all`)
+  await pick(page, /^Patches from/, 1)
+  await expect(page).toHaveURL(/window=(?:[^&]+~)?patches-[\d.]+-[\d.]+/)
+  await expect(page.getByRole('button', { name: /^to/ }).first()).toBeVisible()
+})
+
 test.fixme('Composition filter: no page filters or shows compositions', async () => {})
-test.fixme('Anti-strat suggestions for Cloud9: no page gives them', async () => {})
+
+test('anti-strat suggestions: the Counters page lists a counter with its x/n rounds', async ({ page }) => {
+  await open(page, `/teams/${APP.team}/counters?window=all`)
+  await expect(main(page).locator('li').first()).toBeVisible()
+  await has(main(page), XN_ROUNDS)
+})
