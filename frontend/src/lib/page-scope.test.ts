@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { MapRecord } from '@/api/generated'
-import { sameCut, topMap, topOverviewMap, useYourTeamOff } from './page-scope'
+import { rankPageMaps, sameCut, topMap, topOverviewMap, useYourTeamOff } from './page-scope'
 
 const f = {
   windows: [
@@ -68,5 +68,16 @@ describe('topMap', () => {
 
   it('is undefined with no maps', () => {
     expect(topOverviewMap([])).toBeUndefined()
+  })
+})
+
+describe('rankPageMaps', () => {
+  it('ranks the maps met against an opponent by their counts', () => {
+    const met = { by_map: [{ map: 'ascent', maps: 2 }, { map: 'lotus', maps: 5 }] }
+    expect(rankPageMaps('x', met, undefined).top).toBe('lotus')
+  })
+
+  it('reads nothing without an opponent or an overview', () => {
+    expect(rankPageMaps(undefined, undefined, undefined)).toEqual({ played: new Map(), top: undefined })
   })
 })

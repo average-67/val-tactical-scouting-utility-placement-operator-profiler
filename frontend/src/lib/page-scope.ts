@@ -50,6 +50,13 @@ export const topMap = (played: Map<string, number | null>, rounds: Map<string, n
 
 export const topOverviewMap = (maps: MapRecord[]) => topMap(playedOf(maps), roundsOf(maps))
 
+export function rankPageMaps(against: string | undefined, met: { by_map: { map: string; maps: number | null }[] } | undefined, maps: MapRecord[] | undefined) {
+  const played = new Map<string, number | null>(met ? met.by_map.map((m) => [m.map, m.maps]) : !against && maps ? [...playedOf(maps)] : [])
+  // most played first; a map count the floor hides still has its rounds, so rank the window's maps by rounds
+  const rounds = !against && maps ? roundsOf(maps) : new Map<string, number>()
+  return { played, top: topMap(played, rounds) }
+}
+
 export function usePageMap(against?: string, enabled = true, startWindow?: string) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
@@ -57,12 +64,7 @@ export function usePageMap(against?: string, enabled = true, startWindow?: strin
   const f = useFilterValues(team, { window }, { query: { enabled: enabled && !!team && !!against } })
   const overview = useOverview(team, { window }, { query: { enabled: enabled && !!team && !against } })
   const met = against && f.data?.status === 200 ? f.data.data.opponent_maps?.find((o) => o.team === against) : undefined
-  const played = new Map<string, number | null>(
-    met ? met.by_map.map((m) => [m.map, m.maps]) : !against && overview.data?.status === 200 ? [...playedOf(overview.data.data.maps)] : [],
-  )
+  const { played, top } = rankPageMaps(against, met, overview.data?.status === 200 ? overview.data.data.maps : undefined)
   const ready = against ? f.data !== undefined : overview.data !== undefined
-  // most played first; a map count the floor hides still has its rounds, so rank the window's maps by rounds
-  const rounds = !against && overview.data?.status === 200 ? roundsOf(overview.data.data.maps) : new Map<string, number>()
-  const top = topMap(played, rounds)
   return { window, map: search.map ?? (ready ? top : undefined), played, met }
 }

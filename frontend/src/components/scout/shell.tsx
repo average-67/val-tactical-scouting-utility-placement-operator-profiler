@@ -4,7 +4,7 @@ import { useHealth } from '@/api/generated'
 import { ok } from '@/lib/api'
 import { chooseTarget, FEATURED, NAV, pageOf, UNSCOUTED } from '@/lib/nav'
 import { getSavedTeam } from '@/lib/saved-team'
-import { ApiDownBanner } from './error-screens'
+import { ApiDownBanner } from './api-down'
 import { Hint } from './hint'
 import { Intro } from './intro'
 import { LICENCE, riotNotice } from '@/lib/notices'
@@ -24,12 +24,18 @@ function useNavTeam() {
 function Brand() {
   const team = useNavTeam()
   const search = usePageSearch()
-  return (
-    <Link to={(team ? '/teams/$team' : '/') as never} params={(team ? { team } : {}) as never} search={(team ? search : {}) as never} className="flex items-center gap-2.5 text-[15px] font-semibold">
+  const className = 'flex items-center gap-2.5 text-[15px] font-semibold'
+  const mark = (
+    <>
       <img src={`/logo-${APP.logo}.png`} alt="" className="logo-dark h-[30px]" />
       <img src={`/logo-${APP.logo}-light.png`} alt="" className="logo-light h-[30px]" />
       <span>{APP.name}</span>
-    </Link>
+    </>
+  )
+  return team ? (
+    <Link to="/teams/$team" params={{ team }} search={search} className={className}>{mark}</Link>
+  ) : (
+    <Link to="/" className={className}>{mark}</Link>
   )
 }
 
@@ -71,7 +77,7 @@ function NavLinks({ row }: { row?: boolean }) {
             <Link
               to={t.to}
               params={{ team }}
-              search={search as never}
+              search={search}
               className={row ? 'lift flex min-h-11 items-center gap-1.5 rounded-md border border-border px-2.5 font-medium text-foreground' : 'lift flex items-center gap-3 rounded-lg border border-border py-2.5 pr-10 pl-3'}
               activeProps={{ className: 'border-brand bg-accent-tint' }}
               inactiveProps={{ className: 'bg-raised' }}
@@ -87,24 +93,21 @@ function NavLinks({ row }: { row?: boolean }) {
       {groups.map((g) => (
         <div key={g.group} className={row ? 'contents' : ''}>
           {!row && <div className="mb-1 px-2.5 font-label text-label font-medium text-faint">{g.group}</div>}
-          {g.items.map((t) => (
-            <Link
-              key={t.to}
-              to={t.to as never}
-              params={(scoped(t.to) ? { team } : {}) as never}
-              search={(scoped(t.to) ? search : {}) as never}
-              className={`nav-item relative flex items-center rounded-md px-2.5 font-label font-medium text-muted-foreground hover:text-foreground ${row ? 'min-h-11' : 'py-[9px]'}`}
-              activeProps={{ className: 'text-foreground' }}
-              activeOptions={{ exact: true, includeSearch: false }}
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && <span className="nav-ind" />}
-                  <span className="relative">{t.label}</span>
-                </>
-              )}
-            </Link>
-          ))}
+          {g.items.map((t) => {
+            const className = `nav-item relative flex items-center rounded-md px-2.5 font-label font-medium text-muted-foreground hover:text-foreground ${row ? 'min-h-11' : 'py-[9px]'}`
+            const children = ({ isActive }: { isActive: boolean }) => (
+              <>
+                {isActive && <span className="nav-ind" />}
+                <span className="relative">{t.label}</span>
+              </>
+            )
+            const common = { className, activeProps: { className: 'text-foreground' }, activeOptions: { exact: true, includeSearch: false } }
+            return scoped(t.to) && team ? (
+              <Link key={t.to} {...common} to={t.to} params={{ team }} search={search}>{children}</Link>
+            ) : (
+              <Link key={t.to} {...common} to={t.to}>{children}</Link>
+            )
+          })}
         </div>
       ))}
     </nav>
