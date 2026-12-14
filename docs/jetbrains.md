@@ -101,6 +101,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-14 | zdtexus | Junie CLI (Junie Lite, read-only) | Review lane X (#60): dead code and new shared helpers | One finding: `capitalise` repeats `title` word for word | Intended: Phase 4 moves the callers and makes `title` use it | #60 |
 | 2026-12-14 | zdtexus | Junie CLI (Junie Lite, read-only) | Review lane M (#61): page splits, P8 prefetch, tap targets | Flagged a comment in `api-down.tsx` and a map count on Start without x/n; ran the `utility-view` tests | No change: the comment was moved, not added, and a count of maps is not a rate | #61 |
 | 2026-12-14 | zdtexus | Junie CLI (Junie Lite, read-only) | Audit the frontend files the first audit skipped (report panel, backdrop, map view, filters, four routes) by DRY, SRP, coupling, naming, dead code and x/n | Seven findings: two numbers without x/n, `map-view.tsx` as a god object, template handling inside the report panel, a duplicated random helper, child components reading the router, five unused exported types | Added to the refactor plan as B24, B25 and Phase 4 rows | `docs/plans/frontend-refactor.md` |
+| 2026-12-14 | zdtexus | Junie CLI (Junie Lite, read-only) | Review Phase 4 Wave 0 (#62): new helper names beside the old ones | One note: `percentText` returns a bare percent with no x/n; ran the `rate` tests | Kept as a percent fragment; callers keep x/n beside it | #62 |
 
 ## Air review findings and their fixes
 

@@ -390,6 +390,11 @@ Wave 1, four lanes in parallel, one owner per file:
 
 Wave 2, one lane after Wave 1: delete the old names and re-exports (`pickers.tsx`, `rates.ts`, `map-labels.ts`, `title`/`norm`/`csv`, `windowLabel`'s second parameter, and the `page-filters`, `team-picker`, `error-screens` and `dash` re-exports), each gated on a grep that finds no importer; then the performance items measured before and after (request counts from the network panel, a performance trace for P4, P6 and P10).
 
+Status, 2026-12-14:
+
+- Wave 0 merged in [#62](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/pull/62) (`188eb7b`): `lib/weapons.ts` (`pickers.ts` re-exports it), `makeRate`, `useTeamAsker`, `agentImage`, `agentKey`, `splitCsv`, `lib/label-layout.ts`, `sideTone`, `percentText` (a percent fragment; x/n stays beside it); `windowLabel`'s second parameter was already optional; no import cycle, so `TeamOption` stays. Gate: lint 59, 138 tests, full local e2e (5186) 314 passed, 0 failed, 1 skipped. Junie Lite: one note (`percentText` carries no x/n), kept as a fragment. The lead merged it before CI finished by mistake; CI then passed.
+- Wave 1 started: 4P (`../wt-4P`, 5182), 4S (`../wt-4S`, 5183), 4G (`../wt-4G`, 5184), 4R (`../wt-4R`, 5185), all off `188eb7b`. Shared lane rules: `../lane-rules.md` (outside the repo).
+
 After Phase 4: the shared logic is copied into the LoL app (owner decision, see "LoL drift").
 
 ## Screenshots per step
