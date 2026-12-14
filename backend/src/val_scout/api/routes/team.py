@@ -13,14 +13,13 @@ from val_scout.api.policy import Filters
 from val_scout.api.responses import ERRORS, problem, scoped
 from val_scout.schemas.enums import ErrorCode, Feature, Weapon, weapon_feature
 from val_scout.schemas.habits import HabitsOut
-from val_scout.schemas.maps import MapLayer, UtilityLayer
+from val_scout.schemas.maps import UtilityLayer
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.operator_timing import OperatorTimingOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.players import PlayersOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
-from val_scout.services import maps as maps_service
 from val_scout.services.operator import holds as operator_service
 
 MAP_NOT_FOUND = problem(
@@ -174,12 +173,7 @@ def router() -> APIRouter:
         responses=OPPONENT_PLACE_ERRORS,
     )
     def maps_utility(f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        layer = MapLayer.model_validate(answers.read(f.key(Feature.maps_utility)))
-        found = answers.fetch(f.key(Feature.spots))
-        spots = SpotsOut.model_validate(found) if found else None
-        abilities = maps_service.ability_casts(layer, spots)
-        body = UtilityLayer(**dict(layer), abilities=abilities)
-        return scoped(UtilityLayer, body, catalog, f)
+        return scoped(UtilityLayer, answers.read(f.key(Feature.maps_utility)), catalog, f)
 
     @api.get(
         "/spots",

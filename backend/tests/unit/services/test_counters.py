@@ -269,7 +269,7 @@ def _read(stored: dict[tuple[Feature, str | None], object]):  # noqa: ANN202
 
 def test_from_answers_needs_the_overview() -> None:
     read, _ = _read({(Feature.operator, None): operator_out(rate(8, 10)).model_dump()})
-    assert counters.from_answers(read, ["lotus"], "all") is None
+    assert counters.from_answers(read, ["lotus"]) is None
 
 
 def test_from_answers_reads_only_the_stored_answers_and_skips_the_missing() -> None:
@@ -278,9 +278,8 @@ def test_from_answers_reads_only_the_stored_answers_and_skips_the_missing() -> N
         (Feature.spots, "lotus"): spot_out(rate(6, 8)).model_dump(),
     }
     read, seen = _read(stored)
-    out = counters.from_answers(read, ["lotus", "bind"], "meta")
+    out = counters.from_answers(read, ["lotus", "bind"])
     assert out is not None
-    assert out.window == "meta"
     assert [(s.rule, s.map) for s in out.suggestions] == [
         (CounterRule.spot, "lotus"),
     ]

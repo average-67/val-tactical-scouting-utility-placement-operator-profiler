@@ -46,6 +46,6 @@ class SheetOut(Scoped):
     """The one-page sheet on a team, against one opponent when given, from stored answers."""
 
     maps: list[SheetMap] = Field(
-        description="The predicted pool: the team's maps in the window, most played first, "
-        "without a map it bans in most of its vetoed series."
+        description="The team's maps in the window that are in the active pool (`pool` of /veto), "
+        "most played first; every map it played when no veto is stored."
     )

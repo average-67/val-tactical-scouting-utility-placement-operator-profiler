@@ -19,6 +19,7 @@ from val_scout.schemas.matchup import CountersOut
 from val_scout.services import maps, matchup, rows
 from val_scout.services.operator import timing as operator_timing
 from val_scout.services.spots import build as spots
+from val_scout.services.spots import picks
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -94,7 +95,7 @@ def map_rows(
                 )
             located = spots.located(conn, tid, window, m)
             result.located[tid, window, m] = located
-            targets[team] = matchup.counter_spots(located[1]) if located else []
+            targets[team] = picks.counter_spots(located[1]) if located else []
         at = {ids[t]: [centre for _, centre in found] for t, found in targets.items() if found}
         for team, found in targets.items():
             result.base.append((team, window, matchup.counters(m, found, None)))

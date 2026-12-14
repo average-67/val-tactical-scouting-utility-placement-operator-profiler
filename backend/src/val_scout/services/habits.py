@@ -26,7 +26,7 @@ type Counts = dict[Key, Counter[tuple[str, ...]]]
 UNITS = {
     HabitKey.pace: Unit.rounds,
     HabitKey.trade: Unit.deaths,
-    HabitKey.operator: Unit.rounds,
+    HabitKey.operator_gun_buys: Unit.rounds,
     HabitKey.post_plant: Unit.rounds,
     HabitKey.spacing: Unit.attackers,
     HabitKey.pistol: Unit.rounds,
@@ -161,7 +161,7 @@ def build(conn: Connection, team: str, window: str, map_name: str | None = None)
     for side in SIDES:
         mine, league = _sums(conn, team, window, map_name, side)
         out += [_habit(k, side, mine, league) for k in (HabitKey.pace, HabitKey.trade)]
-        out.append(_habit(HabitKey.operator, side, mine, league))
+        out.append(_habit(HabitKey.operator_gun_buys, side, mine, league))
     mine, league = _sums(conn, team, window, map_name, "attacker")
     out += [_habit(k, Side.attacker, mine, league) for k in (HabitKey.post_plant, HabitKey.spacing)]
     both = [_sums(conn, team, window, map_name, side) for side in SIDES]

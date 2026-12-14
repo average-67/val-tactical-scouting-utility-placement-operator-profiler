@@ -41,6 +41,7 @@ from val_scout.services.spots.cluster import (
     side_index,
     spot_hits_by_spot,
 )
+from val_scout.services.spots.picks import is_setup
 from val_scout.services.spots.shares import AgentRounds, TeamRounds, played_index, shares_of
 
 if TYPE_CHECKING:
@@ -172,7 +173,7 @@ def side_spots(
         r, lg = team_shares[j]["rounds"], league[i]["rounds"]
         gap = round(100 * r["x"] / max(r["n"], 1) - 100 * lg["x"] / max(lg["n"], 1))
         # no league sample on the agent: nothing to be above, so never "theirs"
-        kind = habit(games["x"], games["n"], gap, setup=2 * early["x"] > early["n"])
+        kind = habit(games["x"], games["n"], gap, setup=is_setup(early["x"], early["n"]))
         claim = SPOT_CLAIMS[kind if lg["n"] else SpotHabit.seen]
         owner = None
         if claim[1] == "spots_own" and seen[i]["owner"] and 2 * seen[i]["fast"] > early["n"]:

@@ -19,6 +19,7 @@ from val_scout.schemas.veto import VetoOut
 from val_scout.services import habits, matchup, overview, rows, sheet
 from val_scout.services.operator import holds as operator
 from val_scout.services.spots import build as spots
+from val_scout.services.spots import picks
 from val_scout.services.veto import history as veto
 
 if TYPE_CHECKING:
@@ -120,7 +121,7 @@ def recount(
                 _shown(spots.build(conn, ids[team], window, m)),
             )
             located = spots.located(conn, ids[team], window, m)
-            spots_here = matchup.counter_spots(located[1]) if located else []
+            spots_here = picks.counter_spots(located[1]) if located else []
             r.counters[m] = matchup.counters(m, spots_here, None)
     for r in found.values():  # the sheet lists its maps in pool order, most played first
         r.maps = {m: r.maps[m] for m in r.pool if m in r.maps}

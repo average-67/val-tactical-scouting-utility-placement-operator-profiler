@@ -12,6 +12,10 @@ from val_scout.dao.answers import AnswerKey
 from val_scout.dao.app_schema import pack
 from val_scout.export.privacy.relations import WINDOWED
 from val_scout.export.privacy.settle import publish, settle_cells
+from val_scout.schemas.enums import Feature
+from val_scout.schemas.maps import MapLayer
+from val_scout.schemas.spots import SpotsOut
+from val_scout.services.maps import ability_casts
 
 if TYPE_CHECKING:
     from pydantic import BaseModel
@@ -34,6 +38,25 @@ def json_text(value: object) -> str:
 # memory as Python objects
 def dump(model: BaseModel | None) -> str | None:
     return None if model is None else json_text(publish(model))
+
+
+# a layer's `abilities` count against the settled spots answer of the same key, so the route reads
+# one answer and the hidden totals stay hidden
+def attach_casts(out: list[Row]) -> None:
+    def where(r: Row) -> tuple:
+        key = AnswerKey.of_row(r)
+        return key.team, key.window, key.opponent, key.map
+
+    spots = {where(r): r["payload"] for r in out if r["feature"] == Feature.spots and r["payload"]}
+    for r in out:
+        if r["feature"] == Feature.maps_utility and r["payload"]:
+            body = json.loads(str(r["payload"]))
+            found = spots.get(where(r))
+            table = SpotsOut.model_validate_json(str(found)) if found else None
+            casts = ability_casts(MapLayer.model_validate(body), table)
+            r["payload"] = json_text(
+                body | {"abilities": [a.model_dump(mode="json") for a in casts]}
+            )
 
 
 def group(kept: list[Kept], teams: Groups | None = None) -> Groups:

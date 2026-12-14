@@ -100,3 +100,13 @@ Every `test` in an answer is a `key` in `/api/reference` `tests`, or an `evaluat
 | `TeamEntry.games`, `FilterEntry.games`, `WindowEntry.games`, `PatchEntry.games` | `games` | `maps` (the field is named by the unit) |
 | `TeamEntry.league` (a league name) | `league` | `competition`; `league_<field>` stays for baselines |
 | `ErrorOut` `invalid_opponent` params | `reason` only for a Last N window | `reason` always: `same_team`, `last_window`, `no_games_in_window` (enum `OpponentReason`) |
+
+# API changes: one owner per fact (EXPORT_VERSION 46)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/sheet` `maps` | the team's maps minus those it bans in most vetoed series | the team's maps in `VetoOut.pool` (the maps of its latest vetoed series), most played first; every map it played without a stored veto |
+| `/sheet` `maps[].defaults`, `/matchup` `counters`, `/counters` rule `spot` | three selections in three services | unchanged results, one module `services/spots/picks.py` |
+| `/maps/utility` `abilities` | composed per request from the layer and the `/spots` answer | stored in the layer at export, after the spots are settled; same fields |
+| `HabitKey.operator`, `/habits` and `/api/reference` key `habit.operator[.side]` | `operator`: Operators held in half and full buys | `operator_gun_buys`, `habit.operator_gun_buys[.side]`: the same count under a name that says its rounds; `/operator` `hold` counts every buy |
+| `SuggestionsOut.window` (`/counters`) | the window | removed: `scope.window` carries it |

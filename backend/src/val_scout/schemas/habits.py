@@ -9,8 +9,9 @@ class Habit(Claimed):
     """One habit of the team with the league figure beside it, and the evidence behind it."""
 
     key: HabitKey = Field(
-        description="The habit; pace, trade and operator come once per side. What each counts "
-        "and the test behind `test`: /api/reference."
+        description="The habit; pace, trade and operator_gun_buys come once per side. What each "
+        "counts and the test behind `test`: /api/reference. operator_gun_buys counts rounds in "
+        "half and full buys only, not the rounds of /operator `hold`."
     )
     side: Side | None = Field(description="The side it is counted on; null for both.")
     rate: Rate = Field(description="The team's count, in the unit given.")
@@ -41,5 +42,5 @@ class HabitsOut(Scoped):
 
     habits: list[Habit] = Field(
         description="Strongest repeat first (pace on attack leads), then in the order pace, trade, "
-        "operator on defense, post_plant, comp, spacing, pistol; comp only with a map."
+        "operator_gun_buys on defense, post_plant, comp, spacing, pistol; comp only with a map."
     )

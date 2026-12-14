@@ -22,7 +22,6 @@ class Suggestion(Claimed):
 class SuggestionsOut(Scoped):
     """Counter suggestions for a team in a window, composed from its stored answers."""
 
-    window: str = Field(description="The window the answers were read in.")
     suggestions: list[Suggestion] = Field(
         description="Strongest share first (ties by rule, map, subject); empty when no habit "
         "clears its threshold and the floor."

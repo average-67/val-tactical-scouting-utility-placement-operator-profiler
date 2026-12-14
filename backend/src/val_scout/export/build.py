@@ -239,6 +239,7 @@ def _features(
     with phase("settle spots"):
         kept = KeptUnits.of(conn)
         passes.settle_windows(kept, [r for r in out if r["feature"] == Feature.spots], jobs.workers)
+        passes.attach_casts(out)
     with phase("reference"):
         out.append(
             answer_rows.row(Feature.reference, passes.dump(reference.build(conn, evaluation)))

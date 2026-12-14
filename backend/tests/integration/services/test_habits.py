@@ -28,8 +28,8 @@ def test_habits_against_the_other_teams(league: Connection) -> None:
     assert got["pace", "defender"] == (3, 3, 3, 6)
     assert got["trade", "attacker"] == (3, 6, 0, 3)
     assert got["trade", "defender"] == (0, 0, 0, 3)
-    assert got["operator", "attacker"] == (3, 3, 0, 6)
-    assert got["operator", "defender"] == (3, 6, 0, 3)
+    assert got["operator_gun_buys", "attacker"] == (3, 3, 0, 6)
+    assert got["operator_gun_buys", "defender"] == (3, 6, 0, 3)
     assert got["post_plant", "attacker"] == (0, 3, 0, 0)
     assert got["spacing", "attacker"] == (3, 12, 0, 0)
     assert got["pistol", None] == (3, 3, 0, 3)
@@ -88,7 +88,7 @@ def test_rates_hide_one_contributing_map_for_each_team(tmp_path: Path) -> None:
     pace = found[HabitKey.pace, Side.attacker]
     assert pace.rate == Rate(x=0, n=0, unit=Unit.rounds, hidden=True)
     assert pace.league == Rate(x=0, n=0, unit=Unit.rounds, hidden=True)
-    operator = found[HabitKey.operator, Side.attacker]
+    operator = found[HabitKey.operator_gun_buys, Side.attacker]
     assert operator.rate == Rate(x=0, n=0, unit=Unit.rounds, hidden=True)
     assert operator.league == Rate(x=0, n=5, unit=Unit.rounds)
     pistol = found[HabitKey.pistol, None]
@@ -115,5 +115,5 @@ def test_habits_lead_with_the_strongest_repeat_and_pace_on_attack(league: Connec
     assert ranks == sorted(ranks)
     by_key = {h.key: h.strength for h in out.habits}
     assert by_key[HabitKey.spacing] == Strength.weak
-    assert by_key[HabitKey.operator] == Strength.weak
+    assert by_key[HabitKey.operator_gun_buys] == Strength.weak
     assert by_key[HabitKey.pistol] == Strength.none

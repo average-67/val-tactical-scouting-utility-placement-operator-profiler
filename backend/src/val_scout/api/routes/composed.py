@@ -112,7 +112,7 @@ def router() -> APIRouter:
     )
     def counters(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
         page = answers.page(counters_service.READS, f.team, f.window)
-        found = counters_service.from_answers(page.get, catalog.maps(), f.window)
+        found = counters_service.from_answers(page.get, catalog.maps())
         if found is None:
             raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
         return scoped(SuggestionsOut, found, catalog, f)
@@ -137,8 +137,8 @@ def router() -> APIRouter:
         response_model=SheetOut,
         summary="Print the one-page sheet on a team",
         description="Decision: what to keep on the desk for each map of the series.\n\n"
-        "Per map of the predicted pool (the team's maps in the window, most played first, "
-        "without one it bans in most vetoed series): its veto shares, pistol and post-plant "
+        "Per map of the active pool (`pool` of /veto) the team played in the window, most played "
+        "first: its veto shares, pistol and post-plant "
         "rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before "
         "20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, "
         "spots and matchup answers on one page, nothing counted anew. Without `opponent` the "

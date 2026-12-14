@@ -81,5 +81,5 @@ class UtilityLayer(MapLayer, Scoped):
     abilities: list[AbilityCasts] = Field(
         default=[],
         description="Per ability cast (drawn or not), most casts first (ties by ability); "
-        "composed per request from this layer and the /spots answer of the same key.",
+        "counted at export from this layer and the /spots answer of the same key.",
     )

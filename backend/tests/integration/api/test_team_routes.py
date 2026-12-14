@@ -213,7 +213,7 @@ def test_reference_has_habit_codes(local: TestClient) -> None:
     out = local.get("/api/reference").json()
     notes = [n["key"] for n in out["tests"]]
     assert notes[:2] == ["habit.pace.attacker", "habit.pace.defender"]
-    assert notes[2:8] == [f"habit.{k}" for k in ("trade", "operator")] + [
+    assert notes[2:8] == [f"habit.{k}" for k in ("trade", "operator_gun_buys")] + [
         "habit.post_plant.attacker",
         "habit.spacing.attacker",
         "habit.pistol",
@@ -363,7 +363,7 @@ def test_counters_are_composed_from_the_stored_answers(local: TestClient) -> Non
     got = local.get("/api/teams/alpha/counters", params={"window": "all"})
     assert got.status_code == 200
     body = got.json()
-    assert body["window"] == "all"
+    assert body["scope"]["window"] == "all"
     assert isinstance(body["suggestions"], list)
     for s in body["suggestions"]:
         assert not s["sample"]["hidden"]

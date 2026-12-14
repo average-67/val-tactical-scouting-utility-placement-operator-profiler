@@ -99,7 +99,7 @@ def _queries(r: _Rounds) -> list[tuple[Select, tuple[HabitKey, ...]]]:
     return [
         (_pace(r), (HabitKey.pace,)),
         (_trade(r), (HabitKey.trade,)),
-        (_operator(r), (HabitKey.operator,)),
+        (_operator(r), (HabitKey.operator_gun_buys,)),
         (_post_plant(r), (HabitKey.post_plant, HabitKey.spacing)),
         (_pistol(r), (HabitKey.pistol,)),
     ]

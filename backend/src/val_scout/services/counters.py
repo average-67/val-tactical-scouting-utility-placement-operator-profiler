@@ -6,33 +6,21 @@ from val_scout.core.counters import (
     MIN_SERIES,
     OPERATOR_AGENT_SHARE,
     OPERATOR_HOLD_SHARE,
-    SPOT_LEAGUE_GAP,
     SPOT_SHARE,
+    qualifies,
 )
-from val_scout.core.floor import MIN_GAMES
 from val_scout.core.rules import COUNTER_CLAIMS
 from val_scout.schemas.counters import Suggestion, SuggestionsOut
 from val_scout.schemas.enums import CounterRule, Feature, Side
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
+from val_scout.services.spots.picks import is_strong
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from val_scout.core.evidence import Rate
     from val_scout.dao.answers import Read
-
-
-def _qualifies(sample: Rate, minimum: int, threshold: float) -> bool:
-    return not sample.hidden and sample.n >= minimum and sample.x / sample.n >= threshold
-
-
-# no league sample: nothing to be above (the spots answer never calls it a habit either)
-def _above_league(own: Rate, league: Rate) -> bool:
-    if league.hidden or league.n == 0:
-        return False
-    return round(own.x / own.n - league.x / league.n, 9) >= SPOT_LEAGUE_GAP
 
 
 def suggest(rule: CounterRule, **fields: object) -> Suggestion:
@@ -46,7 +34,7 @@ def operator_rules(out: OperatorOut) -> list[Suggestion]:
         (Side.attacker, out.hold.attacker),
         (Side.defender, out.hold.defender),
     ):
-        if _qualifies(sample, MIN_ROUNDS, OPERATOR_HOLD_SHARE):
+        if qualifies(sample, MIN_ROUNDS, OPERATOR_HOLD_SHARE):
             found.append(
                 suggest(
                     CounterRule.operator_hold,
@@ -68,7 +56,7 @@ def operator_rules(out: OperatorOut) -> list[Suggestion]:
             threshold=OPERATOR_AGENT_SHARE,
         )
         for agent in out.by_agent
-        if _qualifies(agent.held, MIN_ROUNDS, OPERATOR_AGENT_SHARE)
+        if qualifies(agent.held, MIN_ROUNDS, OPERATOR_AGENT_SHARE)
     )
     return found
 
@@ -84,9 +72,7 @@ def spot_rules(map_name: str, out: SpotsOut) -> list[Suggestion]:
             threshold=SPOT_SHARE,
         )
         for spot in out.spots
-        if _qualifies(spot.rounds, MIN_ROUNDS, SPOT_SHARE)
-        and spot.maps.x >= MIN_GAMES
-        and _above_league(spot.rounds, spot.league)
+        if is_strong(spot)
     ]
 
 
@@ -101,7 +87,7 @@ def veto_rules(out: VetoOut) -> list[Suggestion]:
             threshold=FIRST_BAN_SHARE,
         )
         for map_entry in out.maps
-        if _qualifies(map_entry.first_bans, MIN_SERIES, FIRST_BAN_SHARE)
+        if qualifies(map_entry.first_bans, MIN_SERIES, FIRST_BAN_SHARE)
     ]
 
 
@@ -119,7 +105,7 @@ READS = (Feature.overview, Feature.operator, Feature.veto, Feature.spots)
 
 # Composed at request time from the stored answers of the window: nothing is counted anew. None
 # when the window has no stored overview.
-def from_answers(read: Read, maps: Iterable[str], window: str) -> SuggestionsOut | None:
+def from_answers(read: Read, maps: Iterable[str]) -> SuggestionsOut | None:
     overview = read(Feature.overview, None)
     if overview is None:
         return None
@@ -131,4 +117,4 @@ def from_answers(read: Read, maps: Iterable[str], window: str) -> SuggestionsOut
     for m in maps:
         if (body := read(Feature.spots, m)) is not None:
             found += spot_rules(m, SpotsOut.model_validate(body))
-    return SuggestionsOut(window=window, suggestions=compose(found))
+    return SuggestionsOut(suggestions=compose(found))

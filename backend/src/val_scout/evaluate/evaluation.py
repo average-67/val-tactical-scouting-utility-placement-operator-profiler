@@ -292,7 +292,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
         halves(HabitKey.pace, Side.attacker),
         halves(HabitKey.pace, Side.defender),
         halves(HabitKey.trade),
-        skill(HabitKey.operator),
+        skill(HabitKey.operator_gun_buys),
         halves(HabitKey.post_plant, Side.attacker),
         halves(HabitKey.spacing, Side.attacker),
         skill(HabitKey.pistol),

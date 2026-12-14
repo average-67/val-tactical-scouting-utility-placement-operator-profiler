@@ -55,7 +55,9 @@ from val_scout.schemas.enums import (
 # 43: a spot cast by one player carries `owner` and the player spot tests
 # 45: aligned with the League app: `maps` on every filters count, `opponents` with their maps
 # in /filters, `competition` on a team, `scope` on /filters, `reason` on every invalid opponent
-EXPORT_VERSION = 45
+# 46: one spot-selection module, the sheet pool is `VetoOut.pool`, `abilities` of the utility layer
+# stored at export, habit `operator` named `operator_gun_buys`, no `window` on /counters
+EXPORT_VERSION = 46
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -87,8 +89,8 @@ SHRINK: dict[tuple[HabitKey, Side | None], int] = {
     (HabitKey.pace, Side.defender): 300,
     (HabitKey.trade, Side.attacker): 300,
     (HabitKey.trade, Side.defender): 300,
-    (HabitKey.operator, Side.attacker): 100,
-    (HabitKey.operator, Side.defender): 100,
+    (HabitKey.operator_gun_buys, Side.attacker): 100,
+    (HabitKey.operator_gun_buys, Side.defender): 100,
     (HabitKey.post_plant, Side.attacker): 100,
     (HabitKey.spacing, Side.attacker): 300,
     (HabitKey.pistol, None): 300,
@@ -124,8 +126,8 @@ HABIT_STRENGTH: dict[tuple[HabitKey, Side | None], Strength] = {
     (HabitKey.trade, Side.defender): Strength.moderate,
     (HabitKey.post_plant, Side.attacker): Strength.moderate,
     (HabitKey.comp, None): Strength.moderate,
-    (HabitKey.operator, Side.attacker): Strength.weak,
-    (HabitKey.operator, Side.defender): Strength.weak,
+    (HabitKey.operator_gun_buys, Side.attacker): Strength.weak,
+    (HabitKey.operator_gun_buys, Side.defender): Strength.weak,
     (HabitKey.spacing, Side.attacker): Strength.weak,
     (HabitKey.pistol, None): Strength.none,
 }

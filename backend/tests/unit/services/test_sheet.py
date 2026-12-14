@@ -2,18 +2,17 @@ from support.spots import spot
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.schemas.enums import HabitKey, Side, Strength, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
-from val_scout.schemas.maps import Frame
 from val_scout.schemas.overview import MapRecord, OverviewOut
-from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoMap, VetoOut
 from val_scout.services import sheet
+from val_scout.services.spots import picks
 
 
 def r(x: int, n: int, unit: Unit = Unit.series) -> Rate:
     return Rate(x=x, n=n, unit=unit)
 
 
-def test_the_pool_leaves_out_a_map_banned_in_most_series() -> None:
+def test_the_pool_is_the_veto_pool_the_team_played() -> None:
     maps = [MapRecord(map=m, maps=r(1, 2, Unit.maps), rounds=r(5, 9)) for m in ("a", "b", "c")]
     overview = OverviewOut(
         evidence=Evidence.history, record=None, economy=[], maps=maps, rounds=27, maps_played=6
@@ -28,6 +27,7 @@ def test_the_pool_leaves_out_a_map_banned_in_most_series() -> None:
         after=[],
         usual=[],
         thin=True,
+        pool=["c", "a", "z"],  # `z` was never played: not on the sheet
     )
     assert sheet.pool(overview, veto) == ["a", "c"]
     assert sheet.pool(overview, None) == ["a", "b", "c"]
@@ -37,11 +37,7 @@ def test_the_pool_leaves_out_a_map_banned_in_most_series() -> None:
 def test_defaults_are_the_busiest_setups() -> None:
     late = spot(9, 20, 30).model_copy(update={"early": r(1, 20, Unit.casts)})
     found = [spot(1, 4, 9), late, spot(2, 8, 9, Side.attacker), spot(3, 6, 9), spot(4, 5, 9)]
-    out = sheet.defaults(
-        SpotsOut(grid=20, frame=Frame(image="val-catalog:x", grid=20), spots=found, abilities=[])
-    )
-    assert [s.cell for s in out] == [2, 3, 4]
-    assert sheet.defaults(None) == []
+    assert [s.cell for s in picks.defaults(found)] == [2, 3, 4]
 
 
 def habit(key: HabitKey, *, repeats: bool) -> Habit:

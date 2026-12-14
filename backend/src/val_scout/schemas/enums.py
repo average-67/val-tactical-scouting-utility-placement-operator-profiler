@@ -114,7 +114,7 @@ OPPONENT_FEATURES = OPERATOR_FEATURES | TIMING_FEATURES | {Feature.maps_utility,
 class HabitKey(StrEnum):
     pace = "pace"
     trade = "trade"
-    operator = "operator"
+    operator_gun_buys = "operator_gun_buys"  # Operators held in half and full buys only
     post_plant = "post_plant"
     spacing = "spacing"
     pistol = "pistol"

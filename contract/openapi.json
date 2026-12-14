@@ -664,7 +664,7 @@
           },
           "key": {
             "$ref": "#/components/schemas/HabitKey",
-            "description": "The habit; pace, trade and operator come once per side. What each counts and the test behind `test`: /api/reference."
+            "description": "The habit; pace, trade and operator_gun_buys come once per side. What each counts and the test behind `test`: /api/reference. operator_gun_buys counts rounds in half and full buys only, not the rounds of /operator `hold`."
           },
           "league": {
             "$ref": "#/components/schemas/Rate",
@@ -789,7 +789,7 @@
         "enum": [
           "pace",
           "trade",
-          "operator",
+          "operator_gun_buys",
           "post_plant",
           "spacing",
           "pistol",
@@ -811,7 +811,7 @@
         "description": "The team's habits on one map, or on all maps, in the window.",
         "properties": {
           "habits": {
-            "description": "Strongest repeat first (pace on attack leads), then in the order pace, trade, operator on defense, post_plant, comp, spacing, pistol; comp only with a map.",
+            "description": "Strongest repeat first (pace on attack leads), then in the order pace, trade, operator_gun_buys on defense, post_plant, comp, spacing, pistol; comp only with a map.",
             "items": {
               "$ref": "#/components/schemas/Habit"
             },
@@ -1849,7 +1849,7 @@
         "description": "The one-page sheet on a team, against one opponent when given, from stored answers.",
         "properties": {
           "maps": {
-            "description": "The predicted pool: the team's maps in the window, most played first, without a map it bans in most of its vetoed series.",
+            "description": "The team's maps in the window that are in the active pool (`pool` of /veto), most played first; every map it played when no veto is stored.",
             "items": {
               "$ref": "#/components/schemas/SheetMap"
             },
@@ -2183,15 +2183,9 @@
             },
             "title": "Suggestions",
             "type": "array"
-          },
-          "window": {
-            "description": "The window the answers were read in.",
-            "title": "Window",
-            "type": "string"
           }
         },
         "required": [
-          "window",
           "suggestions",
           "scope"
         ],
@@ -2461,7 +2455,7 @@
         "properties": {
           "abilities": {
             "default": [],
-            "description": "Per ability cast (drawn or not), most casts first (ties by ability); composed per request from this layer and the /spots answer of the same key.",
+            "description": "Per ability cast (drawn or not), most casts first (ties by ability); counted at export from this layer and the /spots answer of the same key.",
             "items": {
               "$ref": "#/components/schemas/AbilityCasts"
             },
@@ -5102,7 +5096,7 @@
     },
     "/api/teams/{team}/sheet": {
       "get": {
-        "description": "Decision: what to keep on the desk for each map of the series.\n\nPer map of the predicted pool (the team's maps in the window, most played first, without one it bans in most vetoed series): its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew. Without `opponent` the counters are left out (empty lists), the rest is the same.",
+        "description": "Decision: what to keep on the desk for each map of the series.\n\nPer map of the active pool (`pool` of /veto) the team played in the window, most played first: its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew. Without `opponent` the counters are left out (empty lists), the rest is the same.",
         "operationId": "sheet",
         "parameters": [
           {
