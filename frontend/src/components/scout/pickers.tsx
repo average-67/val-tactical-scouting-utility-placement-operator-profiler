@@ -1,9 +1,6 @@
 import { useOperator, useOverview } from '@/api/generated'
 import type { Weapon } from '@/api/generated'
-import { OpponentField } from './team-picker'
 import { ok } from '@/lib/api'
-
-export const OpponentSelect = () => <OpponentField />
 
 export function useMapOrDefault(team: string, window: string | undefined, map: string | undefined) {
   const overview = useOverview(team, { window })

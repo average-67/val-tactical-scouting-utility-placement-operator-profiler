@@ -5,6 +5,7 @@ import { RateText } from '@/components/scout/rate'
 import { BarList, Block, Grid2, SideDot, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { PageHead, Status } from '@/components/scout/page-head'
+import { sideWord } from '@/lib/format'
 import { LABEL } from '@/lib/habits'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
@@ -26,7 +27,7 @@ const EVAL: Record<EvalKind, string> = {
   spots_standard: 'League-standard spots',
 }
 const OUTLINE: Record<string, string> = { attacker_spawn: 'Attacker spawn', defender_spawn: 'Defender spawn', plant_site: 'Plant site' }
-const noteName = (n: HabitNote) => `${LABEL[n.key]}${n.side ? `, ${n.side === 'attacker' ? 'attack' : 'defence'}` : ''}`
+const noteName = (n: HabitNote) => [LABEL[n.key], sideWord(n.side ?? undefined)].filter(Boolean).join(', ')
 const num = (v: number | null) => (v === null ? '—' : v.toFixed(2))
 const sample = (n: HabitNote) => `${n.maps.toLocaleString('en')} maps, ${n.teams} teams`
 

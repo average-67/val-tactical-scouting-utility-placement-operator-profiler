@@ -46,6 +46,7 @@ export function Intro({ name, logo, onDone }: { name: string; logo: string; onDo
   const [minDone, setMinDone] = useState(false)
   const fetching = useIsFetching()
   const canvas = useRef<HTMLCanvasElement>(null)
+  const live = phase !== 'done'
 
   useEffect(() => {
     if (phase !== 'in') return
@@ -77,7 +78,8 @@ export function Intro({ name, logo, onDone }: { name: string; logo: string; onDo
   useEffect(() => {
     const cv = canvas.current
     const ctx = cv?.getContext('2d')
-    if (!cv || !ctx || !play) return
+    if (!cv || !ctx || !play || !live) return
+    let gone = false
     const { innerWidth: W, innerHeight: H } = window
     cv.width = W
     cv.height = H
@@ -110,11 +112,14 @@ export function Intro({ name, logo, onDone }: { name: string; logo: string; onDo
     const img = new Image()
     img.onload = () => {
       cells = field(W, H, img)
-      frame = requestAnimationFrame(draw)
+      if (!gone) frame = requestAnimationFrame(draw)
     }
     img.src = '/bg-map.png'
-    return () => cancelAnimationFrame(frame)
-  }, [])
+    return () => {
+      gone = true
+      cancelAnimationFrame(frame)
+    }
+  }, [live])
 
   if (phase === 'done') return null
   return (

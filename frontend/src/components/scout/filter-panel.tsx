@@ -96,7 +96,7 @@ function Options({ f, done }: { f: Field; done: () => void }) {
   }
   return (
     <div onKeyDown={move}>
-      <label className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 focus-within:outline-2 focus-within:outline-ring">
+      <label className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
         <Search className="size-3.5 text-faint" />
         <input
           autoFocus

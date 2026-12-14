@@ -94,8 +94,8 @@ export function contour(glyphs?: Glyphs): Scene {
   }
 
   const trail = () => {
-    const steps = Math.max(1, Math.ceil(Math.hypot(pointer.bx - pointer.lx, pointer.by - pointer.ly) / LIT.step))
     const from = pointer.lx < -1e3 ? { x: pointer.bx, y: pointer.by } : { x: pointer.lx, y: pointer.ly }
+    const steps = Math.max(1, Math.ceil(Math.hypot(pointer.bx - from.x, pointer.by - from.y) / LIT.step))
     for (let k = 1; k <= steps; k++) stamp(from.x + ((pointer.bx - from.x) * k) / steps, from.y + ((pointer.by - from.y) * k) / steps)
     pointer.lx = pointer.bx
     pointer.ly = pointer.by
