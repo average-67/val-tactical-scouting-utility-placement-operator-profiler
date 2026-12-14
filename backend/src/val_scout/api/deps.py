@@ -11,7 +11,6 @@ from val_scout.api.params import (  # noqa: TC001 - FastAPI reads these annotati
     SheetOpponent,
     SideQuery,
     SliceOpponent,
-    StoredOpponent,
     Team,
     WindowKey,
 )
@@ -20,7 +19,7 @@ from val_scout.api.policy import Matchup, RequestPolicy, VetoPair
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.catalog import Catalog
-from val_scout.schemas.enums import ErrorCode, OpponentReason
+from val_scout.schemas.enums import ErrorCode
 from val_scout.services.cuts import RowCut
 
 
@@ -44,15 +43,6 @@ def get_answers(request: Request) -> AnswerDao:
 Policy = Annotated[RequestPolicy, Depends(get_policy)]
 CatalogDep = Annotated[Catalog, Depends(get_catalog)]
 Answers = Annotated[AnswerDao, Depends(get_answers)]
-
-
-# a route with no answer stored per opponent: a given opponent is refused, not ignored
-def refuse_opponent(team: Team, policy: Policy, opponent: StoredOpponent = None) -> None:
-    if opponent is None:
-        return
-    policy.team(team)
-    policy.team(opponent)
-    raise InvalidInput(ErrorCode.invalid_opponent, team=opponent, reason=OpponentReason.not_stored)
 
 
 # every team route has one default window: the meta window, as /filters names it
@@ -119,8 +109,8 @@ def place_filters(scope: Scope) -> Scope:
     return scope
 
 
-# the row-subset query: which stored rows a route keeps
-def row_cut(
+# the row-subset queries: each route declares only the cuts it has rows for
+def spots_cut(
     side: SideQuery = None,
     agent: AgentQuery = None,
     ability: AbilityQuery = None,
@@ -129,8 +119,24 @@ def row_cut(
     return RowCut(side=side, agent=agent, ability=ability, player=player)
 
 
-Cut = Annotated[RowCut, Depends(row_cut)]
-NoOpponent = Depends(refuse_opponent)
+def utility_cut(
+    side: SideQuery = None, agent: AgentQuery = None, ability: AbilityQuery = None
+) -> RowCut:
+    return RowCut(side=side, agent=agent, ability=ability)
+
+
+def side_cut(side: SideQuery = None) -> RowCut:
+    return RowCut(side=side)
+
+
+def agent_cut(agent: AgentQuery = None) -> RowCut:
+    return RowCut(agent=agent)
+
+
+SpotsCut = Annotated[RowCut, Depends(spots_cut)]
+UtilityCut = Annotated[RowCut, Depends(utility_cut)]
+SideCut = Annotated[RowCut, Depends(side_cut)]
+AgentCut = Annotated[RowCut, Depends(agent_cut)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 SheetFilters = Annotated[Scope | Matchup, Depends(sheet_filters)]
 VetoPairFilters = Annotated[VetoPair, Depends(veto_pair_filters)]

@@ -180,14 +180,9 @@ Rates named `maps` (`/players`, `/spots` `maps`, `/overview` `maps` and `maps_pl
 | -- | -- | -- |
 | `/veto/plan` `team_evidence`, `team_test`, `opponent_evidence`, `opponent_test` | a block marker beside the per-step one | removed; read `evidence` and `test` on each `order[]` step (a team without a stored veto has no step) |
 
-# API changes: `opponent` on every team route
+# API changes: `opponent` where the export stores an answer per opponent
 
-Every team route declares `opponent` (optional on all but `/matchup` and `/veto/plan`, where it is required). Where the export stores an answer per opponent (`/operator`, `/maps/utility`, `/spots`, `/maps/operator`, and the pair in `/counters`, `/matchup`, `/sheet`, `/veto/plan`) it cuts the answer; where it does not, a given `opponent` is refused, never ignored. The privacy floor holds: only opponents listed in `/filters` `opponents` have a slice.
-
-| Where | Old | New |
-| -- | -- | -- |
-| `/players`, `/habits`, `/overview`, `/veto`, `/maps/site-read` | no `opponent` parameter | `opponent` declared; any value: 422 `invalid_opponent`, params `team` and `reason` = `not_stored` (unknown team: 404 `team_not_found`) |
-| `OpponentReason` | `same_team`, `last_window`, `no_games_in_window` | plus `not_stored` |
+`opponent` is declared only on the routes that serve it: `/operator`, `/maps/operator`, `/maps/utility`, `/spots` (optional, the stored slice of the maps against it) and the pair routes `/counters` (optional), `/sheet` (optional), `/matchup` and `/veto/plan` (required). `/players`, `/habits`, `/overview`, `/veto` and `/maps/site-read` do not take it. The privacy floor holds: only opponents listed in `/filters` `opponents` have a slice.
 
 # API changes: endpoint names
 
@@ -230,15 +225,15 @@ Not moved to the row: `/veto` `after[]` (`gone` and `then` are two subjects), `/
 
 # API changes: row-subset query filters
 
-`side` (`attacker`/`defender`), `agent`, `ability` and `player` keep stored rows of an answer; nothing is counted anew, so no new slice is published. A cut a route has no rows for is refused: 422 `invalid_request`, params `field` and `reason` = `not_stored`.
+`side` (`attacker`/`defender`), `agent`, `ability` and `player` keep stored rows of an answer; nothing is counted anew, so no new slice is published. Each route declares only the cuts it has rows for; a value that matches no row gives the answer with empty lists.
 
-| Route | Kept | Refused |
+| Route | Params | Keeps |
 | -- | -- | -- |
-| `/spots` | `side`, `agent`, `ability` on `spots[]`; `agent`, `ability`, `player` on `abilities[]` (no side there); `player` on `spots[]` matches `players` or `owner` | none |
-| `/maps/utility` | `side`, `ability` on `rows` (with `u` and `v`); `agent` through the abilities of `/spots` under the same key | `player` |
-| `/maps/operator` | `side` on the layer rows; the stances (`windows`, `league`, defense rows) only for `defender` | `agent`, `ability`, `player` |
-| `/maps/site-read` | `side`: `attacker` or unset keeps the read; `defender` empties `cells` and `league` (the read is of attackers) | `agent`, `ability`, `player` |
-| `/operator` | `agent` on `by_agent[]` | `side` (one stored pair of sides), `player` (one holder), `ability` |
+| `/spots` | `side`, `agent`, `ability`, `player` | `spots[]` by all four (`player` matches `players` or `owner`); `abilities[]` by `agent`, `ability`, `player` (no side there) |
+| `/maps/utility` | `side`, `agent`, `ability` | cell `rows` with `u` and `v`; `agent` through the abilities of `/spots` under the same key |
+| `/maps/operator` | `side` | the layer rows on that side; the stances (`windows`, `league`, defense rows) only for `defender` |
+| `/maps/site-read` | `side` | `attacker` or unset keeps the read; `defender` empties `cells` and `league` |
+| `/operator` | `agent` | `by_agent[]` |
 
 Composition and patch stay as they were: patch is a `window` key, composition is the top comp row of `/habits`.
 

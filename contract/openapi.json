@@ -3788,28 +3788,6 @@
             }
           },
           {
-            "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
-            "in": "query",
-            "name": "opponent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
-              "examples": [
-                "cloud9"
-              ],
-              "title": "Opponent"
-            }
-          },
-          {
             "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
@@ -3933,16 +3911,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "invalid_opponent": {
-                    "value": {
-                      "code": "invalid_opponent",
-                      "params": {
-                        "reason": "last_window",
-                        "team": "team-slug",
-                        "window": "last-10"
-                      }
-                    }
-                  },
                   "invalid_request": {
                     "value": {
                       "code": "invalid_request",
@@ -3958,7 +3926,7 @@
                 }
               }
             },
-            "description": "invalid input; an opponent where none is stored"
+            "description": "invalid input"
           },
           "429": {
             "content": {
@@ -3987,7 +3955,7 @@
     },
     "/api/teams/{team}/maps/operator": {
       "get": {
-        "description": "Decision: when to expect their Operator forward on defense.\n\nPer time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`; `agent`, `ability` and `player` are refused (422, `not_stored`).",
+        "description": "Decision: when to expect their Operator forward on defense.\n\nPer time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.",
         "operationId": "maps_operator",
         "parameters": [
           {
@@ -4098,63 +4066,6 @@
               ],
               "description": "Keep the rows on this side (attacker or defender). Unset: both.",
               "title": "Side"
-            }
-          },
-          {
-            "description": "Keep the rows of this agent (lower case). Unset: all.",
-            "in": "query",
-            "name": "agent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Keep the rows of this agent (lower case). Unset: all.",
-              "title": "Agent"
-            }
-          },
-          {
-            "description": "Keep the rows of this ability (as in /spots). Unset: all.",
-            "in": "query",
-            "name": "ability",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Keep the rows of this ability (as in /spots). Unset: all.",
-              "title": "Ability"
-            }
-          },
-          {
-            "description": "Keep the rows this player handle cast. Unset: all.",
-            "in": "query",
-            "name": "player",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Keep the rows this player handle cast. Unset: all.",
-              "title": "Player"
             }
           }
         ],
@@ -4297,7 +4208,7 @@
     },
     "/api/teams/{team}/maps/site-read": {
       "get": {
-        "description": "Decision: which site to hold when their attackers have taken position.\n\nAt 20, 40, 60 and 100 s after the buy phase, the area where 3 or more alive attackers stood (a site, the attacker spawn, or `mixed`), and the site each of those rounds was then planted on (x/n rounds, only rounds planted after that time; a round without a plant is not counted). `league` is every other team's read in the same window and map. Map required. `evidence` and `test` say whether the team's own history beat the league's. `side` `defender` empties the read (attackers only); `agent`, `ability` and `player` are refused (422, `not_stored`).",
+        "description": "Decision: which site to hold when their attackers have taken position.\n\nAt 20, 40, 60 and 100 s after the buy phase, the area where 3 or more alive attackers stood (a site, the attacker spawn, or `mixed`), and the site each of those rounds was then planted on (x/n rounds, only rounds planted after that time; a round without a plant is not counted). `league` is every other team's read in the same window and map. Map required. `evidence` and `test` say whether the team's own history beat the league's. `side` `defender` empties the read (attackers only).",
         "operationId": "maps_site_read",
         "parameters": [
           {
@@ -4313,28 +4224,6 @@
               "maxLength": 40,
               "title": "Team",
               "type": "string"
-            }
-          },
-          {
-            "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
-            "in": "query",
-            "name": "opponent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
-              "examples": [
-                "cloud9"
-              ],
-              "title": "Opponent"
             }
           },
           {
@@ -4397,63 +4286,6 @@
               ],
               "description": "Keep the rows on this side (attacker or defender). Unset: both.",
               "title": "Side"
-            }
-          },
-          {
-            "description": "Keep the rows of this agent (lower case). Unset: all.",
-            "in": "query",
-            "name": "agent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Keep the rows of this agent (lower case). Unset: all.",
-              "title": "Agent"
-            }
-          },
-          {
-            "description": "Keep the rows of this ability (as in /spots). Unset: all.",
-            "in": "query",
-            "name": "ability",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Keep the rows of this ability (as in /spots). Unset: all.",
-              "title": "Ability"
-            }
-          },
-          {
-            "description": "Keep the rows this player handle cast. Unset: all.",
-            "in": "query",
-            "name": "player",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Keep the rows this player handle cast. Unset: all.",
-              "title": "Player"
             }
           }
         ],
@@ -4536,16 +4368,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "invalid_opponent": {
-                    "value": {
-                      "code": "invalid_opponent",
-                      "params": {
-                        "reason": "last_window",
-                        "team": "team-slug",
-                        "window": "last-10"
-                      }
-                    }
-                  },
                   "invalid_request": {
                     "value": {
                       "code": "invalid_request",
@@ -4567,7 +4389,7 @@
                 }
               }
             },
-            "description": "invalid input; no map; an opponent where none is stored"
+            "description": "invalid input; no map"
           },
           "429": {
             "content": {
@@ -4596,7 +4418,7 @@
     },
     "/api/teams/{team}/maps/utility": {
       "get": {
-        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; cells with 8+ casts only; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots); `player` is refused (422, `not_stored`).",
+        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; cells with 8+ casts only; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).",
         "operationId": "maps_utility",
         "parameters": [
           {
@@ -4734,25 +4556,6 @@
               ],
               "description": "Keep the rows of this ability (as in /spots). Unset: all.",
               "title": "Ability"
-            }
-          },
-          {
-            "description": "Keep the rows this player handle cast. Unset: all.",
-            "in": "query",
-            "name": "player",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Keep the rows this player handle cast. Unset: all.",
-              "title": "Player"
             }
           }
         ],
@@ -5096,7 +4899,7 @@
     },
     "/api/teams/{team}/operator": {
       "get": {
-        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter). `agent` keeps that agent's row of `by_agent`; `side`, `ability` and `player` are refused (422 `invalid_request`, `reason` `not_stored`): the answer stores one pair of sides and one holder, not rows.",
+        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter). `agent` keeps that agent's row of `by_agent`.",
         "operationId": "operator",
         "parameters": [
           {
@@ -5192,24 +4995,6 @@
             }
           },
           {
-            "description": "Keep the rows on this side (attacker or defender). Unset: both.",
-            "in": "query",
-            "name": "side",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/Side"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Keep the rows on this side (attacker or defender). Unset: both.",
-              "title": "Side"
-            }
-          },
-          {
             "description": "Keep the rows of this agent (lower case). Unset: all.",
             "in": "query",
             "name": "agent",
@@ -5226,44 +5011,6 @@
               ],
               "description": "Keep the rows of this agent (lower case). Unset: all.",
               "title": "Agent"
-            }
-          },
-          {
-            "description": "Keep the rows of this ability (as in /spots). Unset: all.",
-            "in": "query",
-            "name": "ability",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Keep the rows of this ability (as in /spots). Unset: all.",
-              "title": "Ability"
-            }
-          },
-          {
-            "description": "Keep the rows this player handle cast. Unset: all.",
-            "in": "query",
-            "name": "player",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Keep the rows this player handle cast. Unset: all.",
-              "title": "Player"
             }
           }
         ],
@@ -5419,28 +5166,6 @@
             }
           },
           {
-            "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
-            "in": "query",
-            "name": "opponent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
-              "examples": [
-                "cloud9"
-              ],
-              "title": "Opponent"
-            }
-          },
-          {
             "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
@@ -5554,16 +5279,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "invalid_opponent": {
-                    "value": {
-                      "code": "invalid_opponent",
-                      "params": {
-                        "reason": "last_window",
-                        "team": "team-slug",
-                        "window": "last-10"
-                      }
-                    }
-                  },
                   "invalid_request": {
                     "value": {
                       "code": "invalid_request",
@@ -5579,7 +5294,7 @@
                 }
               }
             },
-            "description": "invalid input; an opponent where none is stored"
+            "description": "invalid input"
           },
           "429": {
             "content": {
@@ -5624,28 +5339,6 @@
               "maxLength": 40,
               "title": "Team",
               "type": "string"
-            }
-          },
-          {
-            "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
-            "in": "query",
-            "name": "opponent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
-              "examples": [
-                "cloud9"
-              ],
-              "title": "Opponent"
             }
           },
           {
@@ -5772,16 +5465,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "invalid_opponent": {
-                    "value": {
-                      "code": "invalid_opponent",
-                      "params": {
-                        "reason": "last_window",
-                        "team": "team-slug",
-                        "window": "last-10"
-                      }
-                    }
-                  },
                   "invalid_request": {
                     "value": {
                       "code": "invalid_request",
@@ -5797,7 +5480,7 @@
                 }
               }
             },
-            "description": "invalid input; an opponent where none is stored"
+            "description": "invalid input"
           },
           "429": {
             "content": {
@@ -6352,28 +6035,6 @@
             }
           },
           {
-            "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
-            "in": "query",
-            "name": "opponent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
-              "examples": [
-                "cloud9"
-              ],
-              "title": "Opponent"
-            }
-          },
-          {
             "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
@@ -6487,16 +6148,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "invalid_opponent": {
-                    "value": {
-                      "code": "invalid_opponent",
-                      "params": {
-                        "reason": "last_window",
-                        "team": "team-slug",
-                        "window": "last-10"
-                      }
-                    }
-                  },
                   "invalid_request": {
                     "value": {
                       "code": "invalid_request",
@@ -6512,7 +6163,7 @@
                 }
               }
             },
-            "description": "invalid input; an opponent where none is stored"
+            "description": "invalid input"
           },
           "429": {
             "content": {

@@ -8,8 +8,6 @@ from val_scout.core.errors import InvalidInput
 from val_scout.schemas.enums import ErrorCode, Side
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
-
     from val_scout.schemas.maps import MapLayer
     from val_scout.schemas.operator import OperatorOut
     from val_scout.schemas.operator_timing import OperatorTimingOut
@@ -25,12 +23,6 @@ class RowCut:
     agent: str | None = None
     ability: str | None = None
     player: str | None = None
-
-    # the cuts a route has no rows for are refused, not ignored
-    def allow(self, fields: Collection[str]) -> None:
-        for name in ("side", "agent", "ability", "player"):
-            if getattr(self, name) is not None and name not in fields:
-                raise InvalidInput(ErrorCode.invalid_request, field=name, reason=NOT_STORED)
 
 
 def spots(out: SpotsOut, cut: RowCut) -> SpotsOut:

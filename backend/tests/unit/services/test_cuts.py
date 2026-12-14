@@ -75,13 +75,6 @@ def test_an_agent_cut_keeps_the_abilities_that_agent_casts() -> None:
     assert [r[0] for r in got.rows] == [1, 3]
 
 
-def test_the_cuts_a_route_does_not_store_are_refused() -> None:
-    with pytest.raises(InvalidInput) as refused:
-        RowCut(player="ann", agent="omen").allow({"agent"})
-    assert refused.value.params == {"field": "player", "reason": "not_stored"}
-    RowCut(agent="omen").allow({"agent"})
-
-
 def test_the_timing_windows_are_defense_rows() -> None:
     timing = OperatorTimingOut.model_construct(windows=[1], league=[2], layer=layer())
     got = cuts.timing(timing, RowCut(side=Side.attacker))

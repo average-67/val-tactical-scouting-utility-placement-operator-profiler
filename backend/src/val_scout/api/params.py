@@ -81,18 +81,6 @@ SliceOpponent = Annotated[
 ]
 
 
-StoredOpponent = Annotated[
-    str | None,
-    Query(
-        max_length=40,
-        description="The other team's slug from /api/teams. This route stores no answer per "
-        "opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown "
-        "team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
-        examples=["cloud9"],
-    ),
-]
-
-
 SideQuery = Annotated[
     Side | None,
     Query(description="Keep the rows on this side (attacker or defender). Unset: both."),
