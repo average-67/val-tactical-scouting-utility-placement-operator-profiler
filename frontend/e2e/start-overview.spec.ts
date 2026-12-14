@@ -9,13 +9,13 @@ test.beforeEach(async ({ page }) => {
 for (const [from, to] of APP.redirects) {
   test(`the old address ${from} redirects to ${to} without team in the query`, async ({ page }) => {
     await page.goto(`${from}?team=${APP.team}&opponent=${APP.opponent}&window=all`)
-    await expect(page).toHaveURL((u) => u.pathname === to && !u.searchParams.has('team') && (to === '/accuracy' || (u.searchParams.get('opponent') === APP.opponent && u.searchParams.get('window') === 'all')))
+    await expect(page).toHaveURL((u) => u.pathname === to && !u.searchParams.has('team') && (to === '/accuracy' || (u.searchParams.get('vs') === APP.opponent && u.searchParams.get('window') === 'all')))
     await expect(page.locator('h1').first()).toBeVisible()
   })
 }
 
 test('Start leads with 0 to 3 tested findings, each with its x/n sample, the held line and a link to the page behind it', async ({ page }) => {
-  await open(page, `/teams/${APP.team}?opponent=${APP.opponent}`)
+  await open(page, `/teams/${APP.team}?vs=${APP.opponent}`)
   const cards = page.locator('main [data-attn=sure-card]')
   const n = await cards.count()
   expect(n).toBeLessThanOrEqual(3)
@@ -49,7 +49,7 @@ test('Start lists a block with no data under "Not enough data yet", collapsed an
 })
 
 test('the side navigation has no Summary and the shared pages carry the same name and address in both apps', async ({ page }) => {
-  await open(page, `/teams/${APP.team}?opponent=${APP.opponent}`)
+  await open(page, `/teams/${APP.team}?vs=${APP.opponent}`)
   const nav = page.locator('aside nav')
   await expect(nav.getByRole('link', { name: 'Summary' })).toHaveCount(0)
   for (const [label, path] of [['Start', APP.teamPath], ['Players', `${APP.teamPath}/players`], ['Head to head', `${APP.teamPath}/matchup`], ['Match report', `${APP.teamPath}/report`], ['Accuracy', '/accuracy'], ['About', '/about']]) {

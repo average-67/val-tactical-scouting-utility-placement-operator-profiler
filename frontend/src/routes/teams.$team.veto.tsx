@@ -18,11 +18,11 @@ import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
 
-export const Route = createFileRoute('/teams/$team/veto')({ validateSearch: pageSearch('window', 'opponent'), component: Veto })
+export const Route = createFileRoute('/teams/$team/veto')({ validateSearch: pageSearch('window', 'vs'), component: Veto })
 
 function Veto() {
   const { team } = Route.useParams()
-  const { opponent, window: asked } = Route.useSearch()
+  const { vs: opponent, window: asked } = Route.useSearch()
   // with no window asked, the plan reads each team in its own window (any team works); a window asked holds both teams to it
   const { off } = useYourTeamOff()
   const veto = useVeto(team, { window: asked })
@@ -31,7 +31,7 @@ function Veto() {
   const p = ok(plan.data)
   return (
     <>
-      <PageHead art={false} scope={scopeOf(veto.data)} filters={['opponent']} labels={{ opponent: 'Your team' }} yours={!!asked} />
+      <PageHead art={false} scope={scopeOf(veto.data)} filters={['vs']} labels={{ vs: 'Your team' }} yours={!!asked} />
       <Status pending={veto.isPending} res={veto.data} />
       {v && <Body v={v} p={p} planPending={!!opponent && plan.isPending} planFailed={!!opponent && !!plan.data && plan.data.status !== 200} opponent={opponent} team={team} off={asked ? off : undefined} />}
     </>

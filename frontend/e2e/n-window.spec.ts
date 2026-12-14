@@ -77,7 +77,7 @@ test('the report waits for the team window before it opens a draft', async ({ pa
     await route.fallback()
   })
   const sheet = page.waitForResponse((r) => /\/sheet\?/.test(r.url()) && r.status() === 200)
-  await page.goto(`/teams/${team}/report?opponent=${opponent}`)
+  await page.goto(`/teams/${team}/report?vs=${opponent}`)
   await sheet
   await page.waitForTimeout(1500)
   await expect(page.getByText(wrong)).toHaveCount(0)

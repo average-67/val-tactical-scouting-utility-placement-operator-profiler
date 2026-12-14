@@ -25,17 +25,17 @@ const show = (code: string, params: Record<string, string>) =>
     </QueryClientProvider>,
   )
 
-it('removes the against team when the error names it and opponent is also set', () => {
-  search = { opponent: 'a', against: 'b' }
+it('removes the against team when the error names it and vs is also set', () => {
+  search = { vs: 'a', against: 'b' }
   show('invalid_opponent', { team: 'b' })
   fireEvent.click(screen.getByRole('button', { name: /Remove/ }))
-  expect(navigate.mock.calls[0][0].search).toEqual({ opponent: 'a', against: undefined })
+  expect(navigate.mock.calls[0][0].search).toEqual({ vs: 'a', against: undefined })
 })
 
-it('removes the opponent when the error names it and against is also set', () => {
+it('removes vs when the error names it and against is also set', () => {
   navigate.mockClear()
-  search = { opponent: 'a', against: 'b' }
+  search = { vs: 'a', against: 'b' }
   show('invalid_opponent', { team: 'a' })
   fireEvent.click(screen.getAllByRole('button', { name: /Remove/ })[0])
-  expect(navigate.mock.calls[0][0].search).toEqual({ opponent: undefined, against: 'b' })
+  expect(navigate.mock.calls[0][0].search).toEqual({ vs: undefined, against: 'b' })
 })

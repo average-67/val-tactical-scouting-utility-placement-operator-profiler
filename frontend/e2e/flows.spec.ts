@@ -18,7 +18,7 @@ test('every sidebar link navigates and keeps the window in the URL', async ({ pa
 
 test('the team list changes the team in the URL and keeps the page', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `${APP.anyPage}?opponent=${APP.opponent}`)
+  await open(page, `${APP.anyPage}?vs=${APP.opponent}`)
   await page.locator('aside a[href^="/teams?"]').click()
   await expect(page).toHaveURL((u) => u.pathname === '/teams')
   await page.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
@@ -29,7 +29,7 @@ test('the team list changes the team in the URL and keeps the page', async ({ pa
 for (const f of APP.filters) {
   test(`the ${f.name} filter changes the URL and the API request`, async ({ page }) => {
     await page.setViewportSize(VIEWPORTS[0])
-    await open(page, `${f.path}?opponent=${APP.opponent}`)
+    await open(page, `${f.path}?vs=${APP.opponent}`)
     const request = page.waitForRequest((r) => new URL(r.url()).pathname.startsWith('/api/') && new URL(r.url()).searchParams.has(f.param))
     await f.act(page)
     await expect(page).toHaveURL((u) => u.searchParams.has(f.param))
@@ -59,7 +59,7 @@ async function hoverMap(page: Page) {
 
 test('map: hover shows a tooltip with a sample inside the map, click pins it', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `${APP.mapPage}?opponent=${APP.opponent}`)
+  await open(page, `${APP.mapPage}?vs=${APP.opponent}`)
   const { tip, at, box } = await hoverMap(page)
   const t = (await tip.boundingBox())!
   expect(t.x).toBeGreaterThanOrEqual(box.x - 1)
@@ -73,7 +73,7 @@ test('map: hover shows a tooltip with a sample inside the map, click pins it', a
 
 test('map: area buttons zoom to a named area and "Whole map" resets', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `${APP.mapPage}?opponent=${APP.opponent}`)
+  await open(page, `${APP.mapPage}?vs=${APP.opponent}`)
   const bar = page.getByRole('group', { name: 'Show an area' }).first()
   await bar.scrollIntoViewIfNeeded()
   const whole = bar.getByRole('button', { name: 'Whole map' })
@@ -91,7 +91,7 @@ test('map: area buttons zoom to a named area and "Whole map" resets', async ({ p
 
 test('report editor: hide a section and edit a sentence, the draft survives a reload, print has no editor', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `${APP.report.url}?opponent=${APP.opponent}`)
+  await open(page, `${APP.report.url}?vs=${APP.opponent}`)
   await page.getByRole('button', { name: 'Edit report' }).click()
   const panel = page.getByRole('region', { name: 'Cover page' }).or(page.getByLabel('Report editor')).first()
   await expect(panel).toBeVisible()
@@ -127,7 +127,7 @@ test('report editor: hide a section and edit a sentence, the draft survives a re
 test.describe('intro', () => {
   test.use({ reducedMotion: 'no-preference' })
   test('plays on a fresh session, not after a reload', async ({ page }) => {
-    await page.goto(`/teams/${APP.team}?opponent=${APP.opponent}`)
+    await page.goto(`/teams/${APP.team}?vs=${APP.opponent}`)
     await expect(page.locator('.intro')).toBeVisible()
     await expect(page.locator('.intro')).toHaveCount(0, { timeout: 8000 })
     await page.reload()
@@ -137,13 +137,13 @@ test.describe('intro', () => {
 })
 
 test('intro is absent when the system asks for reduced motion', async ({ page }) => {
-  await page.goto(`/teams/${APP.team}?opponent=${APP.opponent}`)
+  await page.goto(`/teams/${APP.team}?vs=${APP.opponent}`)
   await page.locator('h1').first().waitFor()
   await expect(page.locator('.intro')).toHaveCount(0)
 })
 
 test('the footer carries Riot notice, the licence line and the data cut', async ({ page }) => {
-  await open(page, `/teams/${APP.team}?opponent=${APP.opponent}`)
+  await open(page, `/teams/${APP.team}?vs=${APP.opponent}`)
   const footer = page.locator('footer')
   await expect(footer).toContainText(`${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`)
   await expect(footer).toContainText('for this hackathon only, aggregates only')
@@ -166,7 +166,7 @@ test('a blocked API shows "API not reachable" and recovers on retry', async ({ p
   // not '**/api/**': that would also block the app's own source file src/api/generated.ts
   const isApi = (u: URL) => u.pathname.startsWith('/api/')
   await page.route(isApi, (r) => r.abort())
-  await page.goto(`${APP.anyPage}?opponent=${APP.opponent}`)
+  await page.goto(`${APP.anyPage}?vs=${APP.opponent}`)
   await expect(page.getByRole('heading', { name: 'API not reachable' })).toBeVisible({ timeout: 20_000 })
   await page.unroute(isApi)
   await page.getByRole('button', { name: 'Try again' }).click()
@@ -176,7 +176,7 @@ test('a blocked API shows "API not reachable" and recovers on retry', async ({ p
 test('a page that throws shows the route error screen, and a reload recovers', async ({ page }) => {
   // Break one page's data on purpose: a team list that is not a list makes the shell's consumers throw.
   await page.route('**/api/teams', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"oops":1}' }))
-  await page.goto(`${APP.anyPage}?opponent=${APP.opponent}`)
+  await page.goto(`${APP.anyPage}?vs=${APP.opponent}`)
   const error = page.getByRole('heading', { name: 'Something went wrong on this page' })
   await expect(error).toBeVisible()
   await expect(page.getByRole('button', { name: 'Copy details' })).toBeVisible()

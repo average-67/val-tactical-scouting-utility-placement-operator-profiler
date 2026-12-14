@@ -13,7 +13,7 @@ import { ok } from '@/lib/api'
 import { type OffReason, rememberMyTeam } from './team-picker'
 import { usePageSearch, useRouteTeam } from './use-teams'
 
-export type FilterKey = 'map' | 'opponent' | 'against' | 'side' | 'player' | 'agent' | 'ability' | 'weapon'
+export type FilterKey = 'map' | 'vs' | 'against' | 'side' | 'player' | 'agent' | 'ability' | 'weapon'
 
 
 /** The window a page reads when the URL names none: the team's meta window (Start reads all maps on its own). Sent to the API as is, so the chip and the request agree. */
@@ -137,12 +137,12 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
         })),
       onChange: (v) => set({ map: v[0] }),
     },
-    opponent: {
-      key: 'opponent',
-      label: labels.opponent ?? 'Opponent',
-      any: required.includes('opponent') ? 'Choose a team' : 'Any team',
-      required: required.includes('opponent'),
-      values: search.opponent ? [search.opponent] : [],
+    vs: {
+      key: 'vs',
+      label: labels.vs ?? 'Opponent',
+      any: required.includes('vs') ? 'Choose a team' : 'Any team',
+      required: required.includes('vs'),
+      values: search.vs ? [search.vs] : [],
       // as your team (Head to head), a team needs its own maps in the window; the veto plan reads each team in its own window, so there only Last N greys
       choices: (ok(teams.data) ?? [])
         .filter((t) => t.slug !== team)
@@ -150,7 +150,7 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
         .sort((a, b) => Number(!!a.off) - Number(!!b.off)),
       onChange: (v) => {
         if (v[0]) rememberMyTeam(v[0])
-        set({ opponent: v[0] })
+        set({ vs: v[0] })
       },
     },
     // the Operator and Utility pages' own opponent: separate from Head to head's, so a matchup picked there does not quietly cut these pages
@@ -208,7 +208,7 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
     patches,
     hidden,
     labelOf: (v: string) => windowLabel(v),
-    lastOff: (search.opponent && keys.includes('opponent')) || (search.against && keys.includes('against')) ? 'Not with an opponent: clear the opponent first' : undefined,
+    lastOff: (search.vs && keys.includes('vs')) || (search.against && keys.includes('against')) ? 'Not with an opponent: clear the opponent first' : undefined,
     window: current,
     answer: scope && winCount !== undefined ? { value: used, games: winCount } : f && winCount !== undefined ? { value: used, games: winCount } : undefined,
     defaultWindow,

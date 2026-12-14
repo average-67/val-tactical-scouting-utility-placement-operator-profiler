@@ -1,6 +1,6 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { chooseTarget, isPage, teamTarget } from '@/lib/nav'
-import { dropTeam } from '@/lib/page-search'
+import { dropTeam, renameOpponent } from '@/lib/page-search'
 import { getSavedTeam } from '@/lib/saved-team'
 
 const OLD_NAMES: Record<string, string> = { '/maps/utility': 'utility', '/summary': 'start', '/sheet': 'report' }
@@ -14,7 +14,7 @@ export const Route = createFileRoute('/$')({
     if (name !== 'start' && !isPage(name)) throw notFound()
     const page = isPage(name) ? name : undefined
     const team = typeof search.team === 'string' && search.team ? search.team : getSavedTeam()
-    const rest = dropTeam(search)
+    const rest = renameOpponent(page, dropTeam(search))
     throw redirect({ ...(team ? teamTarget(team, page, rest) : chooseTarget(page, rest)), replace: true })
   },
 })

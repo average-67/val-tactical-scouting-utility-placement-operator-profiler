@@ -19,14 +19,14 @@ import { percent, solid } from '@/lib/rate'
 import { AGENTS, MAPS, portrait } from '@/lib/val-assets'
 import { ok } from '@/lib/api'
 
-export const Route = createFileRoute('/teams/$team/report')({ validateSearch: pageSearch('window', 'opponent'), component: Brief })
+export const Route = createFileRoute('/teams/$team/report')({ validateSearch: pageSearch('window', 'vs'), component: Brief })
 
 const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
 const GRID = 20 // cells per side of the spot layer, the same frame the other map pages read
 
 function Brief() {
   const { team } = Route.useParams()
-  const { opponent, window: asked } = Route.useSearch()
+  const { vs: opponent, window: asked } = Route.useSearch()
   const { missing, title: head } = useVersus()
   const choose = useChooseTeam()
   const { off, ready } = useYourTeamOff()
