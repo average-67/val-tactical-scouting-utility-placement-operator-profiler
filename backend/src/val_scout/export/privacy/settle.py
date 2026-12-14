@@ -41,8 +41,13 @@ def _hidden(habit: Json) -> bool:
     )
 
 
-def _drop_shrunk(bodies: dict[Cell, Json]) -> bool:
-    found = [h for body in bodies.values() for h in body["habits"]]
+def _drop_shrunk(bodies: dict[Cell, Json], key: str, nested: str | None = None) -> bool:
+    found = [
+        h
+        for body in bodies.values()
+        for outer in body[key]
+        for h in (outer.get(nested, []) if nested else [outer])
+    ]
     stale = [h for h in found if h.get("shrunk") is not None and _hidden(h)]
     for h in stale:
         h["shrunk"] = None
@@ -114,7 +119,9 @@ def settle_cells(feature: str, tree: WindowTree, bodies: dict[Cell, Json]) -> bo
     changed = False
     while settle(relations()):
         changed = True
-    if feature == Feature.habits and _drop_shrunk(bodies):
+    if feature == Feature.habits and _drop_shrunk(bodies, "habits"):
+        changed = True
+    if feature == Feature.players and _drop_shrunk(bodies, "players", "follow_ups"):
         changed = True
     return changed  # False: no body was touched, so a caller can keep its stored text
 

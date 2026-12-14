@@ -148,3 +148,5 @@ Held out by event with the latest agent known, the agent rule tied the most-roun
 | `/operator/timing` `league` | none | `[TimingWindow]`, the same four windows over every other team in the window and map: stance and `rate` (x/n defense rounds with a holder forward); `evidence` stays history, no `test` |
 
 The evaluation recounts the all-map league curve (`val-scout evaluate`, `docs/evaluation.md`).
+
+EXPORT_VERSION 52: a `follow_ups` entry whose count the remainder rule hid keeps no `shrunk`, as for habits (the real export's leak scan found it).

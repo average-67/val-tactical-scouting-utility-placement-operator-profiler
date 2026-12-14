@@ -398,3 +398,19 @@ def test_two_ranges_that_differ_by_one_map_leave_one_game_and_the_larger_cell_is
 def test_settle_says_whether_it_hid_a_part() -> None:
     assert settle([Relation("a", 5, [rate(3), rate(1)])]) is True
     assert settle([Relation("a", 5, [rate(3), rate(2)])]) is False
+
+
+def _players(n: int) -> dict:
+    rate = Rate(x=n // 2, n=n, unit=Unit.casts).model_dump(mode="json")
+    follow = {"ability": "recon-bolt", "rate": rate, "league": rate, "shrunk": 0.5}
+    return {"players": [{"name": "Ace", "follow_ups": [follow]}]}
+
+
+# the same for a follow-up: a shrunk rate over a count the remainder rule hid goes with it
+def test_a_follow_up_with_a_hidden_rate_keeps_no_shrunk_rate() -> None:
+    bodies = {("all", ""): _players(5), ("s", ""): _players(4)}  # 5 - 4 leaves one cast
+    assert settle_cells(Feature.players, [("all", ["s"])], bodies)
+    kid, whole = bodies["s", ""]["players"][0], bodies["all", ""]["players"][0]
+    assert kid["follow_ups"][0]["rate"]["hidden"]
+    assert kid["follow_ups"][0]["shrunk"] is None
+    assert whole["follow_ups"][0]["shrunk"] == 0.5
