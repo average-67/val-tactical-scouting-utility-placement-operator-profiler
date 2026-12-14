@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { MapRecord, OverviewOut, Rate } from '@/api/generated'
-import { Body } from './teams.$team.overview'
+import { Body } from './overview-body'
 
 vi.mock('@tanstack/react-router', async (orig) => ({
   ...(await orig<typeof import('@tanstack/react-router')>()),
