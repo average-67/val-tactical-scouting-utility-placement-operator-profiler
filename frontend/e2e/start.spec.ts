@@ -67,7 +67,7 @@ test('Match report without an opponent explains itself and opens the dialog "Whi
   const dialog = page.getByRole('dialog', { name: 'Which team are you?' })
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button').filter({ hasText: /\d+ (games|maps)/ }).first().click()
-  await expect(page).toHaveURL(/opponent=/)
+  await expect(page).toHaveURL(/vs=/)
   await expect(page.getByRole('region', { name: 'Pick your team' })).toHaveCount(0)
 })
 
@@ -78,7 +78,7 @@ test('Head to head without your team lists the teams inline, and a pick sets you
   await expect(empty.getByRole('searchbox', { name: 'Search teams' })).toBeVisible()
   await empty.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
   await empty.getByRole('button', { name: /Sentinels/ }).click()
-  await expect(page).toHaveURL(/opponent=sentinels/)
+  await expect(page).toHaveURL(/vs=sentinels/)
 })
 
 test('your team is remembered on this device and fills in Match report and Head to head; the head reads "<them> vs <you>"', async ({ page }) => {
@@ -86,7 +86,7 @@ test('your team is remembered on this device and fills in Match report and Head 
   await page.addInitScript((t) => localStorage.setItem('my-team', t), APP.opponent)
   for (const path of [APP.report.url, `${APP.teamPath}/matchup`]) {
     await open(page, `${path}`)
-    await expect(page).toHaveURL(new RegExp(`opponent=${APP.opponent}`))
+    await expect(page).toHaveURL(new RegExp(`vs=${APP.opponent}`))
     await expect(page.locator('h1').first()).toHaveText(/ vs /)
   }
 })
@@ -96,10 +96,10 @@ test('a pick in the prompt is remembered for the next page', async ({ page }) =>
   await open(page, `${APP.report.url}`)
   await page.getByRole('region', { name: 'Pick your team' }).getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
   await page.getByRole('region', { name: 'Pick your team' }).getByRole('button', { name: /Sentinels/ }).click()
-  await expect(page).toHaveURL(/opponent=/)
-  const picked = new URL(page.url()).searchParams.get('opponent')
+  await expect(page).toHaveURL(/vs=/)
+  const picked = new URL(page.url()).searchParams.get('vs')
   await open(page, `/teams/${APP.team}/matchup`)
-  await expect(page).toHaveURL(new RegExp(`opponent=${picked}`))
+  await expect(page).toHaveURL(new RegExp(`vs=${picked}`))
 })
 
 test('your team not in the data: the report says so and still renders without the parts aimed at you', async ({ page }) => {

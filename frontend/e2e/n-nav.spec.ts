@@ -150,7 +150,7 @@ test('a report draft saved under the key of today is found through the old link'
 for (const name of ['start', ...pages]) {
   test(`changing team on ${name} keeps the page and window and drops the filters of the old team`, async ({ page }) => {
     const here = name === 'start' ? `/teams/${team}` : `/teams/${team}/${name}`
-    await open(page, `${here}?window=all&map=lotus&side=attacker&player=OXY&agent=jett&ability=x&against=${APP.opponent}&opponent=fnatic`)
+    await open(page, `${here}?window=all&map=lotus&side=attacker&player=OXY&agent=jett&ability=x&against=${APP.opponent}&vs=fnatic`)
     await changeLink(page).click()
     await expect(page).toHaveURL((u) => u.pathname === '/teams')
     await pickSentinels(page)
@@ -160,8 +160,8 @@ for (const name of ['start', ...pages]) {
 }
 
 test('Start links keep the map and the opponent of the page they leave', async ({ page }) => {
-  await open(page, `/teams/${team}?window=all&map=bind&opponent=${APP.opponent}`)
+  await open(page, `/teams/${team}?window=all&map=bind&vs=${APP.opponent}`)
   const hrefs = await page.locator('main a.lift').evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).href))
   expect(hrefs.some((h) => /\/spots\?/.test(h) && new URL(h).searchParams.get('map') === 'bind')).toBe(true)
-  expect(hrefs.some((h) => /\/matchup\?/.test(h) && new URL(h).searchParams.get('opponent') === APP.opponent)).toBe(true)
+  expect(hrefs.some((h) => /\/matchup\?/.test(h) && new URL(h).searchParams.get('vs') === APP.opponent)).toBe(true)
 })

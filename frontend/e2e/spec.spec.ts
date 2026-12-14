@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('judge sentence 1 (full answer): Start names a utility spot with a percentage, x/n rounds, a map and a minimap dot', async ({ page }) => {
-  await open(page, `/teams/${APP.team}?opponent=${APP.opponent}`)
+  await open(page, `/teams/${APP.team}?vs=${APP.opponent}`)
   const section = main(page).locator('section').filter({ hasText: 'Where does their utility go?' })
   await expect(section).toContainText(/put .+ in \d+% of their [A-Za-z]+ rounds on [A-Z][a-z]+, on (attack|defence)\./)
   await expect(section).toContainText(/\d+% \d+\/\d+ rounds; league \d+% \d+\/\d+ rounds/)
@@ -33,7 +33,7 @@ test('judge sentence 1 (full answer): Start names a utility spot with a percenta
 })
 
 test('judge sentence 2 (full answer): Start states the Operator holder, 0-20 s and 20-40 s forward shares with x/n, beside a map of positions', async ({ page }) => {
-  await open(page, `/teams/${APP.team}?opponent=${APP.opponent}`)
+  await open(page, `/teams/${APP.team}?vs=${APP.opponent}`)
   const section = main(page).locator('section').filter({ hasText: 'How does the Operator player hold?' })
   await expect(section).toContainText(/Cloud9's Operator holders hold forward in \d+% of their defence rounds between 0 and 20 s, and in \d+% between 20 and 40 s/)
   await expect(section).toContainText(/0 to 20 s \d+% \d+\/\d+ rounds; 20 to 40 s \d+% \d+\/\d+ rounds/)
@@ -181,17 +181,27 @@ test('window filter: Patch select changes the window in the URL and the games co
 })
 
 test('opponent filter: Head to head compares two teams with x/n', async ({ page }) => {
-  await open(page, `/teams/${APP.team}/matchup?opponent=${APP.opponent}`)
+  await open(page, `/teams/${APP.team}/matchup?vs=${APP.opponent}`)
   await expect(main(page)).toContainText(/\d+\/\d+/)
-  await expect(page).toHaveURL(new RegExp(`opponent=${APP.opponent}`))
+  await expect(page).toHaveURL(new RegExp(`vs=${APP.opponent}`))
 })
 
 test('evidence: every tendency on Start carries rounds analysed', async ({ page }) => {
-  await open(page, `/teams/${APP.team}?opponent=${APP.opponent}`)
+  await open(page, `/teams/${APP.team}?vs=${APP.opponent}`)
   expect((await main(page).innerText()).match(XN_ROUNDS)?.length ?? 0).toBeGreaterThanOrEqual(5)
 })
 
-test.fixme('Operator weapon switch Operator / Outlaw / Marshal / Odin: blocked by backend, in progress', async () => {})
-test.fixme('Patch range from-to: blocked by backend, in progress', async () => {})
+test('window filter: a patch range from-to puts both patches in the URL', async ({ page }) => {
+  await open(page, `/teams/${APP.team}/operator?window=all`)
+  await pick(page, /^Patches from/, 1)
+  await expect(page).toHaveURL(/window=(?:[^&]+~)?patches-[\d.]+-[\d.]+/)
+  await expect(page.getByRole('button', { name: /^to/ }).first()).toBeVisible()
+})
+
 test.fixme('Composition filter: no page filters or shows compositions', async () => {})
-test.fixme('Anti-strat suggestions for Cloud9: no page gives them', async () => {})
+
+test('anti-strat suggestions: the Counters page lists a counter with its x/n rounds', async ({ page }) => {
+  await open(page, `/teams/${APP.team}/counters?window=all`)
+  await expect(main(page).locator('li').first()).toBeVisible()
+  await has(main(page), XN_ROUNDS)
+})

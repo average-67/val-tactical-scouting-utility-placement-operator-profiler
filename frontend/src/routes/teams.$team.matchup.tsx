@@ -26,11 +26,11 @@ import { percent, solid } from '@/lib/rate'
 import { ok } from '@/lib/api'
 import { rate } from '@/lib/rates'
 
-export const Route = createFileRoute('/teams/$team/matchup')({ validateSearch: pageSearch('window', 'opponent'), component: Matchup })
+export const Route = createFileRoute('/teams/$team/matchup')({ validateSearch: pageSearch('window', 'vs'), component: Matchup })
 
 function Matchup() {
   const { team } = Route.useParams()
-  const { opponent, window: asked } = Route.useSearch()
+  const { vs: opponent, window: asked } = Route.useSearch()
   const { off, ready, window } = useYourTeamOff()
   const q = useMatchup(team, { opponent: opponent ?? '', window: asked }, { query: { enabled: !!opponent } as never })
   const m = ok(q.data)
@@ -41,7 +41,7 @@ function Matchup() {
   const met = ok(useFilterValues(team, { window }).data)?.opponent_maps?.map((o) => o.team)
   return (
     <>
-      <PageHead art={false} title={title} scope={scopeOf(q.data)} filters={opponent ? ['opponent'] : []} required={['opponent']} labels={{ opponent: 'Your team' }} yours>
+      <PageHead art={false} title={title} scope={scopeOf(q.data)} filters={opponent ? ['vs'] : []} required={['vs']} labels={{ vs: 'Your team' }} yours>
         <button type="button" onClick={choose} className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
           Change their team
         </button>
@@ -64,7 +64,7 @@ function NoMaps({ team, opponent, window }: { team: string; opponent: string; wi
   const { off } = useYourTeamOff()
   const pick = (slug: string) => {
     rememberMyTeam(slug)
-    navigate({ to: '.', search: (s) => ({ ...s, opponent: slug }) })
+    navigate({ to: '.', search: (s) => ({ ...s, vs: slug }) })
   }
   return (
     <EmptyState

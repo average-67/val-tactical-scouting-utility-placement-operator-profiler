@@ -232,8 +232,8 @@ export function useVersus() {
   const { teams } = useTeamDialog()
   const mine = useMyTeam()
   const name = (slug: string) => teams.find((t) => t.slug === slug)?.name ?? slug
-  const missing = !search.opponent && mine === NOT_IN_DATA
-  return { missing, title: search.opponent ? `${name(team)} vs ${name(search.opponent)}` : missing ? `${name(team)} vs your team` : undefined }
+  const missing = !search.vs && mine === NOT_IN_DATA
+  return { missing, title: search.vs ? `${name(team)} vs ${name(search.vs)}` : missing ? `${name(team)} vs your team` : undefined }
 }
 
 export function NotInData({ what }: { what: string }) {
@@ -246,7 +246,7 @@ export function NotInData({ what }: { what: string }) {
       Your team is not in the data, so {what}{' '}
       <button
         type="button"
-        onClick={() => ask({ title: YOURS, exclude: team, onPick: (opponent) => (rememberMyTeam(opponent), navigate({ to: '.', search: { ...search, opponent } })) })}
+        onClick={() => ask({ title: YOURS, exclude: team, onPick: (vs) => (rememberMyTeam(vs), navigate({ to: '.', search: { ...search, vs } })) })}
         className="font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
       >
         Pick your team
@@ -260,18 +260,18 @@ export function OpponentField({ label = 'Your team', title = YOURS, required, of
   const search = usePageSearch()
   const navigate = useNavigate()
   const { teams, ask } = useTeamDialog()
-  const now = teams.find((t) => t.slug === search.opponent)
-  const set = (opponent?: string) => {
+  const now = teams.find((t) => t.slug === search.vs)
+  const set = (vs?: string) => {
     // a clear forgets the team too, or the page would fill it straight back in
-    rememberMyTeam(opponent ?? '')
-    navigate({ to: '.', search: { ...search, opponent } })
+    rememberMyTeam(vs ?? '')
+    navigate({ to: '.', search: { ...search, vs } })
   }
   return (
     <div className="flex items-center gap-2 text-label text-muted-foreground">
       <span>{label}</span>
       <button
         type="button"
-        onClick={() => ask({ title, current: search.opponent, exclude: team, off, onPick: set })}
+        onClick={() => ask({ title, current: search.vs, exclude: team, off, onPick: set })}
         className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 text-foreground"
       >
         {now ? <TeamTag tag={now.tag} name={now.name} /> : <span className="text-muted-foreground">Pick a team</span>}
@@ -295,11 +295,11 @@ export function NeedOpponent({ what, title = YOURS, off, met = [], missing }: { 
   const remembered = teams.find((t) => t.slug === mine && t.slug !== team && !off?.(t.slug))
   // the team remembered on this device fills in by itself; the header's Change still picks another
   useEffect(() => {
-    if (remembered) navigate({ to: '.', search: { ...search, opponent: remembered.slug }, replace: true })
+    if (remembered) navigate({ to: '.', search: { ...search, vs: remembered.slug }, replace: true })
   }, [remembered?.slug]) // eslint-disable-line react-hooks/exhaustive-deps
-  const set = (opponent: string) => {
-    rememberMyTeam(opponent)
-    navigate({ to: '.', search: { ...search, opponent } })
+  const set = (vs: string) => {
+    rememberMyTeam(vs)
+    navigate({ to: '.', search: { ...search, vs } })
     // this panel disappears with the pick; keep keyboard focus on the page instead of dropping it
     const main = document.querySelector<HTMLElement>('main')
     if (main) {
@@ -321,7 +321,7 @@ export function NeedOpponent({ what, title = YOURS, off, met = [], missing }: { 
           {title && (
             <button
               type="button"
-              onClick={() => ask({ title, current: search.opponent, exclude: team, off, onPick: set })}
+              onClick={() => ask({ title, current: search.vs, exclude: team, off, onPick: set })}
               className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
             >
               {title}

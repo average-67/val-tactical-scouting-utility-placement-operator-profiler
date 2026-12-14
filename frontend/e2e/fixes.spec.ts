@@ -11,10 +11,10 @@ test('the clear button on your team stays cleared: the remembered team does not 
     }
   }, APP.opponent)
   await open(page, `${APP.report.url}`)
-  await expect(page).toHaveURL(new RegExp(`opponent=${APP.opponent}`))
+  await expect(page).toHaveURL(new RegExp(`vs=${APP.opponent}`))
   await page.getByRole('button', { name: 'Clear your team' }).click()
   await expect(page.getByRole('region', { name: 'Pick your team' })).toBeVisible()
-  await expect(page).not.toHaveURL(/opponent=/)
+  await expect(page).not.toHaveURL(/vs=/)
   expect(await page.evaluate(() => localStorage.getItem('my-team'))).toBeNull()
 })
 
@@ -45,7 +45,7 @@ test('a new team shows loading, never the last team\'s numbers under the new nam
 
 test('report sheet: no kicker above the title, and the printed head names your team when it is not in the data', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `${APP.report.url}?opponent=${APP.opponent}`)
+  await open(page, `${APP.report.url}?vs=${APP.opponent}`)
   await expect(page.locator('.paper')).toBeVisible()
   await expect(page.locator('.paper')).not.toContainText('Match report ·')
   await open(page, `${APP.report.url}`)

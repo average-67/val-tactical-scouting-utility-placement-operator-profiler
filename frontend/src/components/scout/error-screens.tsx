@@ -45,7 +45,7 @@ const CODES: Record<string, { text: string; fix: Fix }> = {
 }
 
 const CUTS: { param: string; key: string[]; label: string; team?: boolean }[] = [
-  { param: 'opponent', key: ['opponent', 'against'], label: 'Opponent', team: true },
+  { param: 'opponent', key: ['vs', 'against'], label: 'Opponent', team: true },
   { param: 'game_number', key: ['game'], label: 'Game in series' },
   { param: 'side', key: ['side'], label: 'Side' },
   { param: 'map', key: ['map'], label: 'Map' },
