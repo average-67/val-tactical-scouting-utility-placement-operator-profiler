@@ -3419,6 +3419,28 @@
             }
           },
           {
+            "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
+            }
+          },
+          {
             "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
@@ -3532,6 +3554,16 @@
             "content": {
               "application/json": {
                 "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "last_window",
+                        "team": "team-slug",
+                        "window": "last-10"
+                      }
+                    }
+                  },
                   "invalid_request": {
                     "value": {
                       "code": "invalid_request",
@@ -3547,7 +3579,7 @@
                 }
               }
             },
-            "description": "invalid input"
+            "description": "invalid input; an opponent where none is stored"
           },
           "429": {
             "content": {
@@ -3760,6 +3792,28 @@
             }
           },
           {
+            "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
+            }
+          },
+          {
             "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
@@ -3883,6 +3937,16 @@
             "content": {
               "application/json": {
                 "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "last_window",
+                        "team": "team-slug",
+                        "window": "last-10"
+                      }
+                    }
+                  },
                   "invalid_request": {
                     "value": {
                       "code": "invalid_request",
@@ -3898,7 +3962,7 @@
                 }
               }
             },
-            "description": "invalid input"
+            "description": "invalid input; an opponent where none is stored"
           },
           "429": {
             "content": {
@@ -4835,6 +4899,28 @@
             }
           },
           {
+            "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
+            }
+          },
+          {
             "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
@@ -4948,6 +5034,16 @@
             "content": {
               "application/json": {
                 "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "last_window",
+                        "team": "team-slug",
+                        "window": "last-10"
+                      }
+                    }
+                  },
                   "invalid_request": {
                     "value": {
                       "code": "invalid_request",
@@ -4963,7 +5059,7 @@
                 }
               }
             },
-            "description": "invalid input"
+            "description": "invalid input; an opponent where none is stored"
           },
           "429": {
             "content": {
@@ -5008,6 +5104,28 @@
               "maxLength": 40,
               "title": "Team",
               "type": "string"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
             }
           },
           {
@@ -5134,6 +5252,16 @@
             "content": {
               "application/json": {
                 "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "last_window",
+                        "team": "team-slug",
+                        "window": "last-10"
+                      }
+                    }
+                  },
                   "invalid_request": {
                     "value": {
                       "code": "invalid_request",
@@ -5149,7 +5277,7 @@
                 }
               }
             },
-            "description": "invalid input"
+            "description": "invalid input; an opponent where none is stored"
           },
           "429": {
             "content": {
@@ -5405,6 +5533,28 @@
             }
           },
           {
+            "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
+            }
+          },
+          {
             "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
@@ -5528,6 +5678,16 @@
             "content": {
               "application/json": {
                 "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "last_window",
+                        "team": "team-slug",
+                        "window": "last-10"
+                      }
+                    }
+                  },
                   "invalid_request": {
                     "value": {
                       "code": "invalid_request",
@@ -5549,7 +5709,7 @@
                 }
               }
             },
-            "description": "invalid input; no map"
+            "description": "invalid input; no map; an opponent where none is stored"
           },
           "429": {
             "content": {
@@ -5821,6 +5981,28 @@
             }
           },
           {
+            "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams. This route stores no answer per opponent: any value is refused (422 `invalid_opponent`, `reason` `not_stored`; unknown team: 404). /operator, /maps/utility, /spots and /maps/operator take it.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
+            }
+          },
+          {
             "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
             "in": "query",
             "name": "window",
@@ -5934,6 +6116,16 @@
             "content": {
               "application/json": {
                 "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "last_window",
+                        "team": "team-slug",
+                        "window": "last-10"
+                      }
+                    }
+                  },
                   "invalid_request": {
                     "value": {
                       "code": "invalid_request",
@@ -5949,7 +6141,7 @@
                 }
               }
             },
-            "description": "invalid input"
+            "description": "invalid input; an opponent where none is stored"
           },
           "429": {
             "content": {

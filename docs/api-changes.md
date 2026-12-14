@@ -179,3 +179,12 @@ Rates named `maps` (`/players`, `/spots` `maps`, `/overview` `maps` and `maps_pl
 | Where | Old | New |
 | -- | -- | -- |
 | `/veto/plan` `team_evidence`, `team_test`, `opponent_evidence`, `opponent_test` | a block marker beside the per-step one | removed; read `evidence` and `test` on each `order[]` step (a team without a stored veto has no step) |
+
+# API changes: `opponent` on every team route
+
+Every team route declares `opponent` (optional on all but `/matchup` and `/veto/plan`, where it is required). Where the export stores an answer per opponent (`/operator`, `/maps/utility`, `/spots`, and `/maps/operator`) it cuts the answer; where it does not, a given `opponent` is refused, never ignored. The privacy floor holds: only opponents listed in `/filters` `opponents` have a slice.
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/players`, `/habits`, `/overview`, `/veto`, `/counters`, `/site-read` | no `opponent` parameter | `opponent` declared; any value: 422 `invalid_opponent`, params `team` and `reason` = `not_stored` (unknown team: 404 `team_not_found`) |
+| `OpponentReason` | `same_team`, `last_window`, `no_games_in_window` | plus `not_stored` |

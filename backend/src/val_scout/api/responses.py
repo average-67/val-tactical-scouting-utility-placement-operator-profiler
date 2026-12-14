@@ -67,7 +67,12 @@ NOT_FOUND = problem(
     ErrorCode.below_privacy_floor,
     ErrorCode.not_recorded,
 )
-ERRORS = NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
+ERRORS = NOT_FOUND | problem(
+    422,
+    "invalid input; an opponent where none is stored",
+    ErrorCode.invalid_request,
+    ErrorCode.invalid_opponent,
+)
 
 
 def scope(catalog: CatalogDep, f: Scope | Matchup) -> ScopeOut:

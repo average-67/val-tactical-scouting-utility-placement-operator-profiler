@@ -30,6 +30,9 @@ STORED = {
 }
 
 
+REFUSED = {"players", "habits", "overview", "veto", "counters", "site-read"}
+
+
 @pytest.fixture(scope="module")
 def client(app_db: Path) -> TestClient:
     return client_of(app_db)
@@ -58,6 +61,10 @@ def test_the_contract_lists_the_routes_that_take_filters(client: TestClient) -> 
 def test_every_declared_filter_is_checked(client: TestClient) -> None:
     for path, names in declared(client):
         for name in names:
+            # a good opponent would be refused there, so it is left out of the other checks
+            sent = tuple(
+                n for n in names if n != "opponent" or path.rsplit("/", 1)[-1] not in REFUSED
+            )
             if name == "opponent":
                 refused = request(client, path, names, opponent="nope")
                 assert (refused.status_code, refused.json()["code"]) == (
@@ -66,7 +73,7 @@ def test_every_declared_filter_is_checked(client: TestClient) -> None:
                 ), (path, name)
                 continue
             bad, code = BAD[name]
-            refused = request(client, path, names, **{name: bad})
+            refused = request(client, path, sent, **{name: bad})
             assert (refused.status_code, refused.json()["code"]) == (404, code), (path, name)
 
 
@@ -94,3 +101,15 @@ def test_the_opponent_filter_picks_the_other_team(client: TestClient) -> None:
     back = client.get("/api/teams/beta/matchup", params={"opponent": "alpha"}).json()
     assert (there["team"], there["opponent"]) == (back["opponent"], back["team"])
     assert there["team"] != there["opponent"]
+
+
+# no answer is stored per opponent for these: refused, never silently ignored
+@pytest.mark.parametrize("path", sorted(REFUSED))
+def test_an_opponent_cut_that_is_not_stored_is_refused(client: TestClient, path: str) -> None:
+    got = client.get(f"{T}/{path}", params={"opponent": "beta", "map": "lotus"})
+    assert got.status_code == 422, path
+    assert got.json() == {
+        "code": "invalid_opponent",
+        "params": {"team": "beta", "reason": "not_stored"},
+    }
+    assert client.get(f"{T}/{path}", params={"opponent": "nope"}).status_code == 404

@@ -22,6 +22,7 @@ class OpponentReason(StrEnum):
     same_team = "same_team"
     last_window = "last_window"
     no_games_in_window = "no_games_in_window"
+    not_stored = "not_stored"
 
 
 class Unit(StrEnum):

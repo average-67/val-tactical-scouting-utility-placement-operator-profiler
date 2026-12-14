@@ -8,6 +8,7 @@ from val_scout.api.deps import (
     Answers,
     CatalogDep,
     MatchupFilters,
+    NoOpponent,
     SheetFilters,
     VetoPairFilters,
     WindowFilters,
@@ -99,6 +100,7 @@ def router() -> APIRouter:
 
     @api.get(
         "/counters",
+        dependencies=[NoOpponent],
         response_model=SuggestionsOut,
         summary="Suggest counters from the team's strongest habits",
         description="Decision: what to prepare against them.\n\n"

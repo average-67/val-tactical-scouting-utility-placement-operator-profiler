@@ -4,6 +4,7 @@ from val_scout.api.deps import (
     Answers,
     CatalogDep,
     MapFilters,
+    NoOpponent,
     OpponentMapFilters,
     OpponentPlaceFilters,
     PlaceFilters,
@@ -33,9 +34,18 @@ MAP_NOT_FOUND = problem(
     ErrorCode.no_games_in_window,
     ErrorCode.map_not_found,
 )
-MAP_ERRORS = MAP_NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
+MAP_ERRORS = MAP_NOT_FOUND | problem(
+    422,
+    "invalid input; an opponent where none is stored",
+    ErrorCode.invalid_request,
+    ErrorCode.invalid_opponent,
+)
 PLACE_ERRORS = MAP_NOT_FOUND | problem(
-    422, "invalid input; no map", ErrorCode.invalid_request, ErrorCode.map_required
+    422,
+    "invalid input; no map; an opponent where none is stored",
+    ErrorCode.invalid_request,
+    ErrorCode.map_required,
+    ErrorCode.invalid_opponent,
 )
 OPPONENT_MAP_ERRORS = MAP_NOT_FOUND | problem(
     422,
@@ -64,6 +74,7 @@ def router() -> APIRouter:
 
     @api.get(
         "/players",
+        dependencies=[NoOpponent],
         response_model=PlayersOut,
         summary="Show a team's players and agent pools",
         description="Decision: which players' comfort agents to expect on each map.\n\n"
@@ -77,6 +88,7 @@ def router() -> APIRouter:
 
     @api.get(
         "/veto",
+        dependencies=[NoOpponent],
         response_model=VetoOut,
         summary="Show a team's map bans and picks",
         description="Decision: which three or four maps to prepare.\n\n"
@@ -93,6 +105,7 @@ def router() -> APIRouter:
 
     @api.get(
         "/habits",
+        dependencies=[NoOpponent],
         response_model=HabitsOut,
         summary="Show a team's habits against the league, marked repeats or history",
         description="Decision: which tendencies to plan around and which are one-offs.\n\n"
@@ -107,6 +120,7 @@ def router() -> APIRouter:
 
     @api.get(
         "/overview",
+        dependencies=[NoOpponent],
         response_model=OverviewOut,
         summary="Show a team's record and map pool",
         description="Decision: how strong the team is and on which maps.\n\n"
@@ -201,6 +215,7 @@ def router() -> APIRouter:
 
     @api.get(
         "/site-read",
+        dependencies=[NoOpponent],
         response_model=SiteReadOut,
         summary="Show where a team's attackers stand by the time and the site it plants",
         description="Decision: which site to hold when their attackers have taken position.\n\n"

@@ -7,6 +7,7 @@ from val_scout.api.params import (  # noqa: TC001 - FastAPI reads these annotati
     Opponent,
     SheetOpponent,
     SliceOpponent,
+    StoredOpponent,
     Team,
     WindowKey,
 )
@@ -15,7 +16,7 @@ from val_scout.api.policy import Matchup, RequestPolicy, VetoPair
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.catalog import Catalog
-from val_scout.schemas.enums import ErrorCode
+from val_scout.schemas.enums import ErrorCode, OpponentReason
 
 
 def check_map(request: Request, name: str | None) -> None:
@@ -38,6 +39,15 @@ def get_answers(request: Request) -> AnswerDao:
 Policy = Annotated[RequestPolicy, Depends(get_policy)]
 CatalogDep = Annotated[Catalog, Depends(get_catalog)]
 Answers = Annotated[AnswerDao, Depends(get_answers)]
+
+
+# a route with no answer stored per opponent: a given opponent is refused, not ignored
+def refuse_opponent(team: Team, policy: Policy, opponent: StoredOpponent = None) -> None:
+    if opponent is None:
+        return
+    policy.team(team)
+    policy.team(opponent)
+    raise InvalidInput(ErrorCode.invalid_opponent, team=opponent, reason=OpponentReason.not_stored)
 
 
 # every team route has one default window: the meta window, as /filters names it
@@ -104,6 +114,7 @@ def place_filters(scope: Scope) -> Scope:
     return scope
 
 
+NoOpponent = Depends(refuse_opponent)
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 SheetFilters = Annotated[Scope | Matchup, Depends(sheet_filters)]
 VetoPairFilters = Annotated[VetoPair, Depends(veto_pair_filters)]
