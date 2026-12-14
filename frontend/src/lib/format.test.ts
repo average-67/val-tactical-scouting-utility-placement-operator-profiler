@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUY, sideWord } from './format'
+import { BUY, capitalise, sideWord, title } from './format'
 
 describe('sideWord', () => {
   it('names the side the way the pages say it', () => {
@@ -18,5 +18,14 @@ describe('BUY', () => {
     expect(Object.keys(BUY)).toEqual(['pistol', 'eco', 'half', 'full'])
     expect(BUY.pistol).toBe('Pistol rounds')
     expect(BUY.half).toBe('Half buy')
+  })
+})
+
+describe('capitalise', () => {
+  it('raises the first letter and matches title', () => {
+    expect(capitalise('operator')).toBe('Operator')
+    expect(capitalise('Odin')).toBe('Odin')
+    expect(capitalise('')).toBe('')
+    expect(capitalise('judge')).toBe(title('judge'))
   })
 })
