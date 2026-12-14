@@ -1,7 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { getOutlineQueryOptions, getOverviewQueryOptions } from '@/api/generated'
-import { NotFound, TeamLayoutError, TeamNotFound } from '@/components/scout/error-screens'
+import { TeamLayoutError } from '@/components/scout/api-down'
+import { NotFound, TeamNotFound } from '@/components/scout/not-found'
 import { FEATURED, pageOf } from '@/lib/nav'
 import { loadTeams } from '@/lib/load-teams'
 import { renameOpponent } from '@/lib/page-search'
@@ -23,7 +24,7 @@ function prefetchMap(queryClient: QueryClient, team: string, pathname: string, s
 
 export const Route = createFileRoute('/teams/$team')({
   beforeLoad: async ({ params, context, location }) => {
-    if ('opponent' in location.search) throw redirect({ to: location.pathname as never, search: renameOpponent(pageOf(location.pathname), location.search) as never, replace: true })
+    if ('opponent' in location.search) throw redirect({ to: location.pathname, search: renameOpponent(pageOf(location.pathname), location.search), replace: true })
     prefetchMap(context.queryClient, params.team, location.pathname, location.search as { window?: string; map?: string; against?: string })
     const teams = await loadTeams(context.queryClient)
     if (!teams.some((t) => t.slug === params.team)) throw notFound({ data: { team: params.team } })

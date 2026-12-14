@@ -5,7 +5,7 @@ import { icon as counterIcon, words as counterWords } from '@/components/scout/c
 import { publishedTotals } from '@/components/scout/totals'
 import { FeatureTile, Peek } from '@/components/scout/feature-tile'
 import { MapImage } from '@/components/scout/map-image'
-import { usePageMap } from '@/components/scout/page-filters'
+import { usePageMap } from '@/lib/page-scope'
 import { RateText } from '@/components/scout/rate'
 import { mapTitle, sideWord, title } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
@@ -13,7 +13,7 @@ import { percent, solid } from '@/lib/rate'
 import { ok } from '@/lib/api'
 import { strongestSide, useStart } from '@/lib/start-cards'
 
-const Note = ({ children }: { children: React.ReactNode }) => <p className="text-label text-muted-foreground">{children}</p>
+const StartNote = ({ children }: { children: React.ReactNode }) => <p className="text-label text-muted-foreground">{children}</p>
 
 export function OperatorTile() {
   const { team, window } = useStart()
@@ -112,7 +112,7 @@ export function MapsTile() {
         {(t) => (
           <>
             <div className="flex flex-wrap items-baseline gap-2"><span className="text-label text-muted-foreground">Maps won{t.maps.suffix}</span><RateText rate={t.maps.rate} /></div>
-            {t.maps.note && <Note>{t.maps.note}</Note>}
+            {t.maps.note && <StartNote>{t.maps.note}</StartNote>}
             {best && <div className="flex items-center gap-2"><MapImage map={best.map} width={44} height={20} /><span>Best: {mapTitle(best.map)}</span><RateText rate={best.rounds} compact /></div>}
           </>
         )}
@@ -202,7 +202,7 @@ export function MatchupTile() {
   const { vs } = useStart()
   return (
     <FeatureTile to="/teams/$team/matchup" name="Head to head" line="Their team and yours side by side on one map.">
-      <Note>{vs ? 'Open it to see both teams on the same spots.' : 'Tell us which team you are to compare the two.'}</Note>
+      <StartNote>{vs ? 'Open it to see both teams on the same spots.' : 'Tell us which team you are to compare the two.'}</StartNote>
     </FeatureTile>
   )
 }

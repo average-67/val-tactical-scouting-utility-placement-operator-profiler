@@ -2,7 +2,7 @@ import { useParams, useSearch } from '@tanstack/react-router'
 import type { EvalKind, EvalRow, Habit, HabitNote, OperatorOut, Rate, SpotsOut, VetoOut } from '@/api/generated'
 import { LABEL } from '@/lib/habits'
 import { sideWord } from '@/lib/format'
-import { percent, solid } from '@/lib/rate'
+import { live, percent, solid } from '@/lib/rate'
 
 export const HELD_LABEL: Partial<Record<EvalKind, string>> = { veto_first_ban: 'First ban repeats in later series', comp: 'Top comp repeats on the same map', spots_own: 'Habit spots repeat in later maps' }
 
@@ -28,7 +28,7 @@ export const pickOperatorMap = (o: OperatorOut | undefined) => [...(o?.by_map ??
 
 export const heldNotes = (notes: HabitNote[] | undefined) => notes?.filter((n) => n.repeats) ?? []
 
-export const heldRows = (evaluation: EvalRow[] | undefined) => (evaluation ?? []).filter((e) => e.kind in HELD_LABEL && !e.hit.hidden && e.hit.n > 0 && !e.league.hidden)
+export const heldRows = (evaluation: EvalRow[] | undefined) => (evaluation ?? []).filter((e) => e.kind in HELD_LABEL && live(e.hit) && !e.league.hidden)
 
 export const heldNote = (held: HabitNote[]) =>
   `Each habit was read on every team's earlier maps, then checked on its later ones. ${held.length ? `Held: ${held.map((n) => `${LABEL[n.key].toLowerCase()}${n.side ? ` on ${sideWord(n.side)}` : ''}`).join(', ')}.` : 'None held.'}`

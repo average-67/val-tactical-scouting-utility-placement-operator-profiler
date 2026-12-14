@@ -1,5 +1,5 @@
 import type { Player, Rate } from '@/api/generated'
-import { rate } from './rates'
+import { makeRate } from './rate'
 import { roleOf } from './val-assets'
 import type { Role } from './val-assets'
 
@@ -10,5 +10,5 @@ export function roleShare(players: Player[], role: Role): Rate {
       ([a, b], pl) => [a + pl.agents.filter((g) => !g.maps.hidden && roleOf(g.agent) === role).reduce((t, g) => t + g.maps.x, 0), b + pl.maps.x],
       [0, 0],
     )
-  return rate(x, n, 'maps')
+  return makeRate(x, n, 'maps')
 }

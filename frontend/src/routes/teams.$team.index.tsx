@@ -7,7 +7,8 @@ import { Answers, callout } from '@/components/scout/answers'
 import { AbilityIcon } from '@/components/scout/dash'
 import { TileGrid } from '@/components/scout/feature-tile'
 import { MapImage } from '@/components/scout/map-image'
-import { PageFilters, usePageMap } from '@/components/scout/page-filters'
+import { PageFilters } from '@/components/scout/page-filters'
+import { usePageMap } from '@/lib/page-scope'
 import { RateText } from '@/components/scout/rate'
 import { GapList, HeldStrip, type Sure, SureCards, useGap } from '@/components/scout/start-blocks'
 import { PageHead, scopeOf } from '@/components/scout/page-head'
@@ -19,7 +20,7 @@ import { abilityTitle, cells } from '@/lib/layer'
 import { percent } from '@/lib/rate'
 import { ok } from '@/lib/api'
 import { heldLine, heldNote, heldNotes, heldRate, heldRows, HELD_LABEL, evalRow, pickBan, pickComp, pickOperatorMap, pickSpot, strongestSide, tested, useStart } from '@/lib/start-cards'
-import { MAPS } from '@/lib/val-assets'
+import { mapImage, MAPS } from '@/lib/val-assets'
 
 export const Route = createFileRoute('/teams/$team/')({ validateSearch: pageSearch('window', 'map', 'side', 'vs'), component: Start })
 
@@ -29,7 +30,7 @@ function Crop({ map, u, v, size = 72, zoom = 3 }: { map: string; u: number; v: n
   const at = (p: number) => Math.min(0, Math.max(size - full, size / 2 - p * full))
   return (
     <span role="img" aria-label={`${mapTitle(map)} minimap around the spot`} className="relative block shrink-0 overflow-hidden rounded-md border border-border bg-raised" style={{ width: size, height: size }}>
-      <img src={`/val/map-${map}.webp`} alt="" className="absolute max-w-none opacity-80" style={{ width: full, height: full, left: at(u), top: at(v) }} />
+      <img src={mapImage(map)} alt="" className="absolute max-w-none opacity-80" style={{ width: full, height: full, left: at(u), top: at(v) }} />
       <span className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ring-2 ring-background" style={{ left: at(u) + u * full, top: at(v) + v * full }} />
     </span>
   )

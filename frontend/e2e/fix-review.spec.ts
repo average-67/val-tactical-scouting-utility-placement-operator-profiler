@@ -133,7 +133,7 @@ for (const path of ['/overview', '/counters']) {
 test('maps and buys: totals name the maps the floor hides', async ({ page }) => {
   await open(page, `/teams/${APP.team}/overview`)
   const hidden = await main(page).locator('table tbody tr').filter({ hasText: 'too few maps to publish' }).count()
-  if (hidden > 0) await expect(main(page)).toContainText(/Leaves out .+ \(\d+ of \d+ maps\): the privacy floor hides their counts/)
+  if (hidden > 0) await expect(main(page)).toContainText(/Left out: .+\. Too few games to publish\./)
   else await expect(main(page)).toContainText('Maps won')
 })
 
