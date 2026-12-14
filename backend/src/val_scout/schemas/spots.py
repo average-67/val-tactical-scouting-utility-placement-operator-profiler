@@ -14,6 +14,11 @@ class Spot(Claimed):
         description="Cell of the spot's centre (a real cast position): row * grid + col on the "
         "minimap image (`SpotsOut.frame`), row 0 at the top."
     )
+    callout: str | None = Field(
+        default=None,
+        description="Plain place name: nearest named area of the map (a site or spawn) within "
+        "3 cells of `cell`, straight-line on the frame; null when none is near.",
+    )
     side: Side = Field(description="The side its casts were found on.")
     ability: str = Field(description="Ability name.")
     agent: str = Field(description="The agent who cast it most here; `rounds` counts its rounds.")

@@ -7,7 +7,7 @@ from collections import Counter, defaultdict
 from functools import lru_cache
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core import minimaps
+from val_scout.core import callouts, minimaps
 from val_scout.core.abilities import CLASSES, utility_class
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import GRID, MIN_GAMES
@@ -163,8 +163,10 @@ def side_spots(
         # no league sample on the agent: nothing to be above, so never "theirs"
         kind = habit(games["x"], games["n"], gap, setup=2 * early["x"] > early["n"])
         claim = SPOT_CLAIMS[kind if lg["n"] else SpotHabit.seen]
+        cell = minimaps.cell_of(map_name, at[j].x, at[j].y)
         spot = Spot(
-            cell=minimaps.cell_of(map_name, at[j].x, at[j].y),
+            cell=cell,
+            callout=callouts.near(map_name, cell),
             side=side,
             ability=at[j].ability,
             agent=agents[j],

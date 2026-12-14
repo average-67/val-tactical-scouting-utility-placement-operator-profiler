@@ -10,6 +10,7 @@ Every feature the API serves, the evidence code it carries and the held-out numb
 | `/habits` pistol | Do they win pistols? | `history` | +0.000 [-0.003, +0.003], 146 teams | `habit.pistol` |
 | `/spots` `Spot.habit` theirs | Where do they put utility again and again? | `repeats` | +0.075 [+0.029, +0.139] gain across events (research archive). The +0.152 [+0.121, +0.184], 47 teams, 1488 maps in `docs/evaluation.md` is within one period (earlier half against later half of a team's maps), a forecast within a period, not across events | `spots_own` |
 | `/spots` standard | Is this spot just what everyone does? | `history` | +0.043 [+0.023, +0.062], 65 teams, 1620 maps | `spots_standard` |
+| `/spots` `Spot.callout` | Where is that spot, in plain words? | not marked (a name for a cell: the nearest site or spawn of the map within 3 cells, hand-made from the minimap, null when none is near) | none | none |
 | `/spots` seen | A spot seen, not tested | `history` | none | none |
 | `/veto` `VetoFollow`, `VetoUsual` | What did they ban, pick and leave? | `history` | none | none |
 | `/veto/plan` first ban in the meta window | Which map will they ban first? | `repeats` | 59/125 hits against 13/125 for the league's most common map (research archive); first ban named after one series +0.116 [+0.062, +0.177], 46/112 against 33/112 after two (`rules.py`) | `veto_first_ban` |
@@ -39,7 +40,7 @@ Per-team site readability (reading the site from early positions) is not served.
 | -- | -- | -- |
 | Per-map strength claim on `/overview` | A map's own record forecasts worse than the team's overall round share. Maps played and the record stay, as history | Brier -0.0046 [-0.0075, -0.0011] against overall; shrunk map record -0.0023 [-0.0042, -0.0001], 323 maps (research archive) |
 | Counter `eco_threat` | No spread between teams within an event, no skill, no lift at the flag | skill -0.0003 [-0.0045, +0.0037]; flagged teams later 43/231 (18.6%) against 628/3713 (16.9%) (research archive) |
-| `GET /api/maps/{map}/outline`, with its stored cells, labels and place names | The catalog minimap carries every layer; the data-derived drawing was a fallback. The frontend does not call it | none to test |
+| `GET /api/maps/{map}/outline`, with its stored cells and labels (place names now come back as `Spot.callout`) | The catalog minimap carries every layer; the data-derived drawing was a fallback. The frontend does not call it | none to test |
 
 ## Not built
 

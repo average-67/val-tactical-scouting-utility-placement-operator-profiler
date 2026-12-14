@@ -57,3 +57,9 @@ Every `test` in an answer is a `key` in `/api/reference` `tests`, or an `evaluat
 | `Player.agents` (`/players` with `map`) | most maps on the map first | ranked by the player's last 20 maps (any map, in the window) played on that map; when none of them was there, by the last 20; then most maps on the map, then name. `x` and `n` unchanged: maps on that map in the window |
 | `PlayersOut` | no marker | `evidence` (`repeats` with `map`, `history` without), `test` (`agent_pool_last20_on_map` with `map`, null without) |
 | `/api/reference` `tests` |  | plus `agent_pool_last20_on_map` (1751/5096 against 1289/5096, unit maps) |
+
+# API changes: plain place names on spots (EXPORT_VERSION 41)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `Spot` (`/spots`) | `cell` only | `callout`: name of the nearest area of the map (`core/callouts.py`: the sites and the two spawns) within 3 cells of `cell`, null when none is near; a name for the cell, no claim and no `test` |

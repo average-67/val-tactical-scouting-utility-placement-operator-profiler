@@ -4,7 +4,9 @@
 from typing import TYPE_CHECKING
 
 from support import build_db, synthetic
+from val_scout.core import callouts
 from val_scout.core.evidence import Evidence
+from val_scout.core.floor import GRID
 from val_scout.core.minimaps import cell_of
 from val_scout.dao import run_cache
 from val_scout.schemas.enums import Side
@@ -40,6 +42,21 @@ def test_team_and_league_count_the_same_radius_around_a_real_cast(spot_league: C
     # 3.49 m counts for the league too; its base is O1's Killjoy rounds, not O2's Sage rounds
     assert (main.league.x, main.league.n) == (8, 20)
     assert (edge.cell, edge.rounds.x) == (cell_of(synthetic.MAP, 1000.0, 1360.0), 5)
+
+
+# a spot reads as the nearest named area of its map; none within reach: null
+def test_a_spot_carries_the_callout_nearest_to_it(
+    spot_league: Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    here = divmod(cell_of(synthetic.MAP, 1000.0, 1000.0), GRID)
+    monkeypatch.setitem(callouts.PLACES, synthetic.MAP, [("North site", *here)])
+    monkeypatch.setitem(callouts.SPAWNS, synthetic.MAP, (("Attacker spawn", 0, 0),) * 2)
+    found = by_ability(spot_league)
+    assert found["nanoswarm"][0].callout == "North site"
+    assert all(
+        s.callout == callouts.near(synthetic.MAP, s.cell) for ss in found.values() for s in ss
+    )
+    assert any(s.callout is None for ss in found.values() for s in ss)
 
 
 def test_spots_hold_one_ability_and_its_agent(spot_league: Connection) -> None:
