@@ -3,8 +3,9 @@ import { isApi, ScoutClient, staleUnlessOk, teamsOf } from './query'
 
 describe('teamsOf', () => {
   it('names the team in the path and the opponent in the query', () => {
-    expect(teamsOf(['/api/teams/a/draft-habits', { window: 'all', opponent: 'b' }])).toBe('a|b|')
-    expect(teamsOf(['/api/teams/a/draft-habits', { window: '2026' }])).toBe('a||')
+    expect(teamsOf(['/api/teams/a/draft-habits', { window: 'all', opponent: 'b' }])).toBe('a|b||')
+    expect(teamsOf(['/api/teams/a/draft-habits', { window: '2026' }])).toBe('a|||')
+    expect(teamsOf(['/api/teams/a/filters', { window: '2026', map: 'ascent' }])).toBe('a|||ascent')
   })
 
   it('tells two champions or two outside answers apart', () => {
@@ -26,6 +27,12 @@ describe('ScoutClient placeholder', () => {
   it('keeps the last answer while a filter of the same team changes', () => {
     const keep = placeholder(['/api/teams/a/players', { window: '2026' }])
     expect(keep('old', { queryKey: ['/api/teams/a/players', { window: 'all' }] })).toBe('old')
+  })
+
+  it('drops it when the map changes, so a new map never draws the old one', () => {
+    const next = placeholder(['/api/teams/a/spots', { map: 'bind' }])
+    expect(next('old', { queryKey: ['/api/teams/a/spots', { map: 'ascent' }] })).toBeUndefined()
+    expect(next('old', { queryKey: ['/api/teams/a/spots', { map: 'bind', window: 'all' }] })).toBe('old')
   })
 
   it('drops it when the team or the opponent changes', () => {

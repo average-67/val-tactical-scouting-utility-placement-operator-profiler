@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { keepPreviousData } from '@tanstack/react-query'
 import type { ScopeOut } from '@/api/generated'
 import { useFilterValues, useMaps, useTeams } from '@/api/generated'
 import { csv, mapTitle, title } from '@/lib/format'
@@ -33,8 +32,8 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
   const maps = useMaps()
   const wantsMap = keys.includes('map')
   const teams = useTeams()
-  const all = useFilterValues(team, { window: search.window ?? pageDefault }, { query: { enabled: !!team, placeholderData: keepPreviousData } })
-  const onMap = useFilterValues(team, { window: search.window ?? pageDefault, map: search.map }, { query: { enabled: !!team && !!search.map, placeholderData: keepPreviousData } })
+  const all = useFilterValues(team, { window: search.window ?? pageDefault }, { query: { enabled: !!team } })
+  const onMap = useFilterValues(team, { window: search.window ?? pageDefault, map: search.map }, { query: { enabled: !!team && !!search.map } })
   const page = usePageMap(keys.includes('against') ? search.against : undefined, wantsMap)
   const f = ok(all.data)
   const g = (search.map ? ok(onMap.data) : undefined) ?? f

@@ -4,7 +4,7 @@ export function teamsOf(key: QueryKey) {
   const [path, params] = key as [unknown, Record<string, unknown> | undefined]
   const team = typeof path === 'string' ? path.match(/\/teams\/([^/]+)/)?.[1] : undefined
   if (team === undefined) return JSON.stringify(key.filter((k) => !k || typeof k !== 'object'))
-  return `${team}|${params?.opponent ?? ''}|${params?.against ?? ''}`
+  return `${team}|${params?.opponent ?? ''}|${params?.against ?? ''}|${params?.map ?? ''}`
 }
 
 export const isApi = (key: QueryKey) => typeof key[0] === 'string' && key[0].startsWith('/api/')
