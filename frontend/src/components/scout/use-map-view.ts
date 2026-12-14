@@ -1,11 +1,30 @@
-import { type RefObject, useEffect, useMemo, useState } from 'react'
+import { type ReactNode, type RefObject, useEffect, useMemo, useState } from 'react'
 import { useOutline } from '@/api/generated'
+import type { Rate } from '@/api/generated'
 import { ok } from '@/lib/api'
 import { placeLabels, placeTags } from '@/lib/label-layout'
 import { staleUnlessOk } from '@/lib/query'
 import { nearestPoint } from './heat-layer'
 import { type MapArea, useMapZoom } from './map-zoom'
-import type { MapPoint } from './map-view'
+
+/** One mark on the map: a cell where something happened, in the 0..1 frame (u across, v down) of the API. */
+export type MapPoint = {
+  id: string
+  u: number
+  v: number
+  weight: number
+  side?: string
+  agent?: string
+  ability?: string
+  abilities?: string[]
+  label: string
+  rate?: Rate
+  of?: number
+  tip?: ReactNode
+  badge?: number
+  ring?: boolean
+  tag?: string
+}
 
 export type MapMode = 'dots' | 'icons' | 'heat'
 export type MapSide = 'both' | 'attacker' | 'defender'

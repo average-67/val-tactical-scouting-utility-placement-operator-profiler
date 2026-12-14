@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import type { Rate } from '@/api/generated'
 import { mapTitle, sideTone, sideWord } from '@/lib/format'
 import { percentText } from '@/lib/rate'
 import { cn } from '@/lib/utils'
@@ -9,26 +8,9 @@ import { AgentIcon } from './agent-icon'
 import { HeatLayer, HeatLegend } from './heat-layer'
 import { KEEP_SIZE, MapTip, ZoomFrame } from './map-zoom'
 import { biggestText } from './map-legend'
-import { type MapMode, type MapSide, useMapView } from './use-map-view'
+import { type MapMode, type MapPoint, type MapSide, useMapView } from './use-map-view'
 
-/** One mark on the map: a cell where something happened, in the 0..1 frame (u across, v down) of the API. */
-export type MapPoint = {
-  id: string
-  u: number
-  v: number
-  weight: number
-  side?: string
-  agent?: string
-  ability?: string
-  abilities?: string[]
-  label: string
-  rate?: Rate
-  of?: number
-  tip?: ReactNode
-  badge?: number
-  ring?: boolean
-  tag?: string
-}
+export type { MapPoint }
 
 const MODES = [['dots', 'Dots'], ['icons', 'Icons'], ['heat', 'Heat']] as const
 const SIDES = [['both', 'Both sides'], ['attacker', 'Attack'], ['defender', 'Defence']] as const

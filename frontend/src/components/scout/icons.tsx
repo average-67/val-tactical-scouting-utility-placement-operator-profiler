@@ -1,10 +1,10 @@
-import { sideTone, title } from '@/lib/format'
+import { title } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { cn } from '@/lib/utils'
 import { ABILITIES, abilityIcon, ROLE_NAME, roleIcon, roleOf, weaponImage } from '@/lib/val-assets'
 
 export const SideDot = ({ side }: { side: string }) => (
-  <span className="size-2 shrink-0 rounded-full" style={{ background: `var(--${sideTone(side)})` }} />
+  <span className={cn('size-2 shrink-0 rounded-full', side === 'attacker' ? 'bg-side-1' : 'bg-side-2')} />
 )
 
 /** A monochrome catalog image drawn in a token colour, so it reads on any theme. */
