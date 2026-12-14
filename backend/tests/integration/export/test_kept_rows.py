@@ -9,7 +9,6 @@ from support import build_db
 from val_scout.dao import run_cache
 from val_scout.dao.engine import connect
 from val_scout.export import answer_rows, catalog_rows, kept_rows
-from val_scout.services import maps
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -63,12 +62,6 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
             "filters", {"values": shown, "windows": windows, "meta": None, **extra}, team="alpha"
         ),
     ]
-
-
-def test_the_outline_counts_casts_and_kills(conn: Connection) -> None:
-    out = maps.outline(conn, "lotus", 8)
-    assert out.cells == [(0, 0, 2), (6, 6, 2)]
-    assert [(lb.label, lb.x, lb.y, lb.n) for lb in out.labels] == [("defender_spawn", 5.0, 6.0, 2)]
 
 
 def test_windows_are_all_the_season_and_the_event(tmp_path: Path) -> None:
@@ -132,19 +125,6 @@ def test_colliding_event_slugs_get_unique_keys_per_team(tmp_path: Path) -> None:
         ("c2", "2025-2", events["c"]),
     }
     assert len({(row.team, row.game, row.window) for row in found}) == len(found)
-
-
-# excluded-only maps have no published outline cells
-def test_outlines_skip_maps_without_kept_units(
-    shared_db3: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(catalog_rows, "MIN_CELL", 1)  # the fixture's cells hold 2 positions
-    engine = connect(shared_db3, read_only=True)
-    with engine.connect() as c:
-        cells, _ = catalog_rows.outlines(c)
-    engine.dispose()
-    run_cache.clear()
-    assert {r[0] for r in cells} == {"lotus"}
 
 
 def _meta_windows(

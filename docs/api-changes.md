@@ -24,3 +24,18 @@ Old fields are replaced, not kept. `Rate` is unchanged (`thin` stays on it).
 | `EvalRow.beats_league: bool` | `beats_league` | `evidence` (`repeats` when the gain's interval is above 0, `history` otherwise, `untested` with no interval), `key` (`veto_first_ban`, `veto_pick`, `veto_decider`, `first_ban_in_event`, `habit.comp`, `spots_own`, `spots_standard`) |
 
 Every `test` in an answer is a `key` in `/api/reference` `tests`, or an `evaluation[].key` for the veto steps.
+
+# API changes: evidence labels from the held-out tests, failed features removed (EXPORT_VERSION 38)
+
+[features.md](features.md) lists every feature with its evidence and number.
+
+| Where | Old | New |
+| -- | -- | -- |
+| `OverviewOut` (`/overview`) | no marker | `evidence` = `history`, `test` null; one marker for the record, maps and `economy` |
+| `OperatorTimingOut` (`/operator/timing`, every weapon) | no marker | `evidence` = `history`, `test` null |
+| `Counter` (`/matchup` `counters[]`) | no marker | `evidence` = `estimated` (caster-position proxy), `test` null |
+| `Suggestion` (`/counters`) | no marker | `evidence`, `test`: `first_ban` = `repeats` + `first_ban_in_event`; the other rules = `history`, null |
+| `CounterRule.eco_threat` | served | removed |
+| `/counters` thresholds | `operator_hold` 40%, `operator_agent` 50% | 20%, 40% |
+| `GET /api/maps/{map_name}/outline` (`OutlineOut`, `LabelEntry`, `CalloutEntry`) | served | removed; `Frame` stays on every layer |
+| `/api/reference` `outline_labels`, enum `OutlineLabel` | served | removed |

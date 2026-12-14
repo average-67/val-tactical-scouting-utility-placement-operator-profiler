@@ -4,13 +4,10 @@
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    Integer,
     and_,
     case,
-    cast,
     func,
     select,
-    union_all,
 )
 
 from val_scout.core.floor import MIN_CELL
@@ -19,7 +16,6 @@ from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
 from val_scout.dao.build_schema import (
     abilities,
     casts,
-    kills,
     loadouts,
     plants,
     sniper_positions,
@@ -76,49 +72,6 @@ def plant_points(conn: Connection, u: Subquery, map_name: str) -> Sequence[Row]:
         .order_by(p.game_id, p.round, p.t, p.x, p.y)
     )
     return conn.execute(query).all()
-
-
-def _outline_points(u: Subquery, map_name: str) -> Subquery:
-    a, k = abilities.c, kills.c
-    kept = select(u.c.game_id, u.c.map).distinct().subquery("kept_games")
-    return union_all(
-        select(a.x, a.y)
-        .join_from(abilities, u, and_(a.game_id == u.c.game_id, a.team_id == u.c.team_id))
-        .where(u.c.map == map_name),
-        select(k.kx, k.ky)
-        .join_from(kills, kept, k.game_id == kept.c.game_id)
-        .where(kept.c.map == map_name),
-    ).subquery()
-
-
-# the 0.1% and 99.9% quantiles of x and of y over the map's casts and kills
-def outline_quantiles(conn: Connection, u: Subquery, map_name: str) -> Row:
-    points = _outline_points(u, map_name)
-    x, y = points.c.x, points.c.y
-    q = func.quantile_cont
-    quantiles = select(q(x, 0.001), q(x, 0.999), q(y, 0.001), q(y, 0.999))
-    return conn.execute(quantiles).one()
-
-
-# the count of positions in each bin of the box (x0, x1, y0, y1)
-def outline_cells(
-    conn: Connection, u: Subquery, map_name: str, box: tuple[float, float, float, float], bins: int
-) -> CursorResult:
-    points = _outline_points(u, map_name)
-    x, y = points.c.x, points.c.y
-    x0, x1, y0, y1 = box
-
-    def index(v: ColumnElement[float], lo: float, hi: float) -> ColumnElement[int]:
-        return cast(func.least(func.floor((v - lo) / (hi - lo + 1) * bins), bins - 1), Integer)
-
-    i, j = index(x, x0, x1).label("i"), index(y, y0, y1).label("j")
-    query = (
-        select(i, j, func.count())
-        .where(x.between(x0, x1), y.between(y0, y1))
-        .group_by(i, j)
-        .order_by(i, j)
-    )
-    return conn.execute(query)
 
 
 def _cast_joined(k: Table, f: FromClause) -> Select:

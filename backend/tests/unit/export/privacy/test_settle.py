@@ -118,6 +118,7 @@ def test_a_hidden_one_map_part_leaves_one_map_by_subtraction_so_the_writer_hides
 
 def test_a_rounds_rate_hidden_by_the_remainder_rule_keeps_its_unit() -> None:
     model = OverviewOut(
+        evidence=Evidence.history,
         record=None,
         economy=[],
         maps=[

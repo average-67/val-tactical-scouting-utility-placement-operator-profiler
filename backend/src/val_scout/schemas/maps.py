@@ -1,10 +1,9 @@
 from typing import Literal, Self
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 
 from val_scout.schemas.base import Out
 from val_scout.schemas.common import Scoped
-from val_scout.schemas.enums import OutlineLabel
 
 
 class Frame(Out):
@@ -16,69 +15,6 @@ class Frame(Out):
     grid: int = Field(description="Cells per side of the image.")
     origin: Literal["top-left"] = Field(
         default="top-left", description="Row 0 is the top of the image, column 0 the left."
-    )
-
-
-class LabelEntry(Out):
-    """A named place on a map outline with the samples behind it."""
-
-    label: OutlineLabel = Field(description="Which place it is; the client words it.")
-    x: float = Field(description="map x in centimetres: the centre of a 500 cm cell")
-    y: float = Field(description="map y in centimetres: the centre of a 500 cm cell")
-    n: int = Field(
-        description="samples behind it: buy-phase casts for a spawn, plants for a plant site"
-    )
-
-
-class CalloutEntry(Out):
-    """Our own plain name for a place on the map, as one cell of the layer frame."""
-
-    name: str = Field(
-        description="Plain English name, e.g. 'West site'; not from Riot's materials."
-    )
-    cell: int = Field(
-        description="row * grid + col on the minimap image (`OutlineOut.frame`), the frame of "
-        "`Spot.cell`; row 0 is the top."
-    )
-
-
-class OutlineOut(Out):
-    """A map's walkable area as counted grid cells and place labels."""
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "examples": [
-                {
-                    "map": "ascent",
-                    "bins": 96,
-                    "x0": -1200.0,
-                    "x1": 9800.0,
-                    "y0": -11500.0,
-                    "y1": 2100.0,
-                    "cells": [[40, 51, 37], [41, 51, 12]],
-                    "labels": [{"label": "plant_site", "x": 6750.0, "y": -7250.0, "n": 120}],
-                }
-            ]
-        }
-    )
-
-    map: str = Field(description="map name, as listed by /api/maps")
-    bins: int = Field(description="cells per side of the square grid (96; 0 for an empty map)")
-    x0: float = Field(description="left edge of the grid box, centimetres")
-    x1: float = Field(description="right edge of the grid box, centimetres")
-    y0: float = Field(description="bottom edge of the grid box, centimetres")
-    y1: float = Field(description="top edge of the grid box, centimetres")
-    cells: list[tuple[int, int, int]] = Field(
-        description="[i, j, n]: column i (along x) and row j (along y), 0 to bins - 1, and n "
-        "positions in that cell; cell i spans x0 + i * (x1 - x0 + 1) / bins onward; only cells "
-        "with n >= 8 are listed"
-    )
-    labels: list[LabelEntry] = Field(description="spawns and plant sites, sorted by label, x, y")
-    callout_grid: int = Field(description="cells per side of the frame `callouts[].cell` is in")
-    frame: Frame = Field(description="The minimap image `callouts[].cell` is counted on.")
-    callouts: list[CalloutEntry] = Field(
-        description="Our own names for the spawns and plant sites, spawns first; empty for a map "
-        "we have not named. A place by where it lies, not a landing spot."
     )
 
 

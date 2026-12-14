@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import THIN, Rate
+from val_scout.core.evidence import THIN, Evidence, Rate
 from val_scout.schemas.enums import Feature, Unit
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.matchup import (
@@ -44,6 +44,7 @@ def counters(
 ) -> list[Counter]:
     return [
         Counter(
+            evidence=Evidence.estimated,
             map=map_name,
             spot_cell=s.cell,
             ability=s.ability,

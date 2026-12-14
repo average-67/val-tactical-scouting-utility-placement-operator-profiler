@@ -168,7 +168,6 @@ class CounterRule(StrEnum):
     operator_agent = "operator_agent"  # one agent's player holds it in most of those rounds
     spot = "spot"  # casts one ability from one place in most of its rounds on the agent
     first_ban = "first_ban"  # bans one map first in most of its vetoed series
-    eco_threat = "eco_threat"  # wins a high share of its eco rounds
 
 
 class BuyKind(StrEnum):
@@ -188,9 +187,3 @@ class SpotHabit(StrEnum):
     theirs = "theirs"
     seen = "seen"
     standard = "standard"
-
-
-class OutlineLabel(StrEnum):
-    attacker_spawn = "attacker_spawn"
-    defender_spawn = "defender_spawn"
-    plant_site = "plant_site"

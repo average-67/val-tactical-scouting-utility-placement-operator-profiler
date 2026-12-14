@@ -46,13 +46,13 @@ class NearCast(Out):
     )
 
 
-class Counter(Out):
-    """One of `team`'s defense spots with `opponent`'s own attack casts near it."""
+class Counter(Claimed):
+    """One of `team`'s defense spots with `opponent`'s casts near it; a caster-position proxy."""
 
-    map: str = Field(description="Map name; `spot_cell` is on its outline frame.")
+    map: str = Field(description="Map name; `spot_cell` is on its minimap frame.")
     spot_cell: int = Field(
         description="Cell of the spot's centre: row * grid + col (`/spots` grid) on the map "
-        "outline's 0..1 frame."
+        "minimap's 0..1 frame."
     )
     ability: str = Field(description="The ability `team` casts there.")
     near: list[NearCast] = Field(

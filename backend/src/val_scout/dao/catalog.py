@@ -5,20 +5,15 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
-from val_scout.core.callouts import callouts
 from val_scout.core.errors import NotFound
 from val_scout.core.evidence import Rate
-from val_scout.core.floor import GRID
 from val_scout.core.last import last_count
-from val_scout.core.minimaps import frame_image
 from val_scout.core.order import ranked
 from val_scout.core.rules import EXPORT_VERSION
 from val_scout.core.windows import PATCHES
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.app_schema import answers, catalog_teams, catalog_windows
-from val_scout.dao.counters import CounterDao
 from val_scout.schemas.enums import ErrorCode, Feature, HealthStatus, Unit
-from val_scout.schemas.maps import CalloutEntry, Frame, LabelEntry, OutlineOut
 from val_scout.schemas.team import Filters, HealthOut, OpponentEntry, TeamEntry, TeamMapsEntry
 
 if TYPE_CHECKING:
@@ -37,7 +32,6 @@ class WindowRow:
 class Catalog:
     def __init__(self, engine: Engine) -> None:
         self.answers = AnswerDao(engine)
-        self.counters = CounterDao(engine)
         self.engine = engine
         self._meta: dict[str, str | None] = {}
 
@@ -165,23 +159,6 @@ class Catalog:
 
     def maps(self) -> list[str]:
         return self._maps
-
-    def outline(self, map_name: str) -> OutlineOut:
-        if map_name not in self.maps():
-            raise NotFound(ErrorCode.map_not_found, map=map_name)
-        cells = self.counters.outline(map_name)
-        # a map whose cells all fell under the sample rule still has an (empty) outline
-        first = cells[0] if cells else {"bins": 0} | dict.fromkeys(BOX, 0.0)
-        return OutlineOut(
-            map=map_name,
-            bins=first["bins"],
-            **{k: first[k] for k in BOX},
-            cells=[(r["i"], r["j"], r["n"]) for r in cells],
-            labels=[LabelEntry.model_validate(r) for r in self.counters.labels(map_name)],
-            callout_grid=GRID,
-            frame=Frame(image=frame_image(map_name), grid=GRID),
-            callouts=[CalloutEntry(name=n, cell=c) for n, c in callouts(map_name)],
-        )
 
     # the opponents with a stored slice in the window, with their maps (on the map, when given)
     def opponent_maps(

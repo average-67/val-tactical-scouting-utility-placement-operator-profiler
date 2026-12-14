@@ -17,7 +17,6 @@ from val_scout.dao.app_schema import (
     suppressed,
 )
 from val_scout.dao.build_store import write
-from val_scout.dao.counters import CounterDao
 from val_scout.dao.engine import connect
 from val_scout.schemas.enums import ErrorCode, Feature, Weapon
 
@@ -63,11 +62,6 @@ def test_the_manifest(app: Engine) -> None:
     dao = AnswerDao(app)
     assert dao.manifest("us") == ["cloud9"]
     assert dao.manifest("nothing") is None
-
-
-def test_a_map_without_cells_has_none(app: Engine) -> None:
-    assert CounterDao(app).outline("lotus") == []
-    assert CounterDao(app).labels("lotus") == []
 
 
 def test_of_team_reads_what_get_reads_without_opponent_slices(app: Engine) -> None:

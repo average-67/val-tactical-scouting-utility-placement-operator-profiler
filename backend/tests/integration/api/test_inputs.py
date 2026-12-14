@@ -38,7 +38,6 @@ def test_bad_input_is_422(client: TestClient, url: str) -> None:
     "url",
     [
         "/api/teams/nope/overview",
-        "/api/maps/atlantis/outline",
         "/api/teams/alpha/habits?map=atlantis",
         "/api/teams/alpha/players?map=atlantis",
         "/api/teams/alpha/operator?map=atlantis",

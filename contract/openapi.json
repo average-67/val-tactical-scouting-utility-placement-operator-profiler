@@ -246,41 +246,24 @@
         "title": "BySide",
         "type": "object"
       },
-      "CalloutEntry": {
-        "description": "Our own plain name for a place on the map, as one cell of the layer frame.",
-        "properties": {
-          "cell": {
-            "description": "row * grid + col on the minimap image (`OutlineOut.frame`), the frame of `Spot.cell`; row 0 is the top.",
-            "title": "Cell",
-            "type": "integer"
-          },
-          "name": {
-            "description": "Plain English name, e.g. 'West site'; not from Riot's materials.",
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "cell"
-        ],
-        "title": "CalloutEntry",
-        "type": "object"
-      },
       "Counter": {
-        "description": "One of `team`'s defense spots with `opponent`'s own attack casts near it.",
+        "description": "One of `team`'s defense spots with `opponent`'s casts near it; a caster-position proxy.",
         "properties": {
           "ability": {
             "description": "The ability `team` casts there.",
             "title": "Ability",
             "type": "string"
           },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "hit": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = `team`'s defense rounds with the ability cast within 3.5 m of the spot; n = their defense rounds on its agent. Only n >= 8."
           },
           "map": {
-            "description": "Map name; `spot_cell` is on its outline frame.",
+            "description": "Map name; `spot_cell` is on its minimap frame.",
             "title": "Map",
             "type": "string"
           },
@@ -293,12 +276,25 @@
             "type": "array"
           },
           "spot_cell": {
-            "description": "Cell of the spot's centre: row * grid + col (`/spots` grid) on the map outline's 0..1 frame.",
+            "description": "Cell of the spot's centre: row * grid + col (`/spots` grid) on the map minimap's 0..1 frame.",
             "title": "Spot Cell",
             "type": "integer"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "map",
           "spot_cell",
           "ability",
@@ -313,8 +309,7 @@
           "operator_hold",
           "operator_agent",
           "spot",
-          "first_ban",
-          "eco_threat"
+          "first_ban"
         ],
         "title": "CounterRule",
         "type": "string"
@@ -873,38 +868,6 @@
         "title": "HealthStatus",
         "type": "string"
       },
-      "LabelEntry": {
-        "description": "A named place on a map outline with the samples behind it.",
-        "properties": {
-          "label": {
-            "$ref": "#/components/schemas/OutlineLabel",
-            "description": "Which place it is; the client words it."
-          },
-          "n": {
-            "description": "samples behind it: buy-phase casts for a spawn, plants for a plant site",
-            "title": "N",
-            "type": "integer"
-          },
-          "x": {
-            "description": "map x in centimetres: the centre of a 500 cm cell",
-            "title": "X",
-            "type": "number"
-          },
-          "y": {
-            "description": "map y in centimetres: the centre of a 500 cm cell",
-            "title": "Y",
-            "type": "number"
-          }
-        },
-        "required": [
-          "label",
-          "x",
-          "y",
-          "n"
-        ],
-        "title": "LabelEntry",
-        "type": "object"
-      },
       "LeagueWeapon": {
         "enum": [
           "operator",
@@ -1268,6 +1231,10 @@
       "OperatorTimingOut": {
         "description": "The team's Operator holders on one map in the window: stance by time and where they stand.",
         "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "layer": {
             "$ref": "#/components/schemas/MapLayer",
             "description": "Holder positions (one a second per holder, first 100 s): columns \"cell\", \"side\" (index into names.side), \"count\"; cells with 8+ positions only."
@@ -1275,6 +1242,18 @@
           "scope": {
             "$ref": "#/components/schemas/ScopeOut",
             "description": "What this answer counted; the header and summary print it."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           },
           "windows": {
             "description": "0-20, 20-40, 40-60 and 60-100 s, in order.",
@@ -1286,6 +1265,7 @@
           }
         },
         "required": [
+          "evidence",
           "windows",
           "layer",
           "scope"
@@ -1358,143 +1338,8 @@
         "title": "OpponentMapEntry",
         "type": "object"
       },
-      "OutlineLabel": {
-        "enum": [
-          "attacker_spawn",
-          "defender_spawn",
-          "plant_site"
-        ],
-        "title": "OutlineLabel",
-        "type": "string"
-      },
-      "OutlineOut": {
-        "description": "A map's walkable area as counted grid cells and place labels.",
-        "examples": [
-          {
-            "bins": 96,
-            "cells": [
-              [
-                40,
-                51,
-                37
-              ],
-              [
-                41,
-                51,
-                12
-              ]
-            ],
-            "labels": [
-              {
-                "label": "plant_site",
-                "n": 120,
-                "x": 6750.0,
-                "y": -7250.0
-              }
-            ],
-            "map": "ascent",
-            "x0": -1200.0,
-            "x1": 9800.0,
-            "y0": -11500.0,
-            "y1": 2100.0
-          }
-        ],
-        "properties": {
-          "bins": {
-            "description": "cells per side of the square grid (96; 0 for an empty map)",
-            "title": "Bins",
-            "type": "integer"
-          },
-          "callout_grid": {
-            "description": "cells per side of the frame `callouts[].cell` is in",
-            "title": "Callout Grid",
-            "type": "integer"
-          },
-          "callouts": {
-            "description": "Our own names for the spawns and plant sites, spawns first; empty for a map we have not named. A place by where it lies, not a landing spot.",
-            "items": {
-              "$ref": "#/components/schemas/CalloutEntry"
-            },
-            "title": "Callouts",
-            "type": "array"
-          },
-          "cells": {
-            "description": "[i, j, n]: column i (along x) and row j (along y), 0 to bins - 1, and n positions in that cell; cell i spans x0 + i * (x1 - x0 + 1) / bins onward; only cells with n >= 8 are listed",
-            "items": {
-              "maxItems": 3,
-              "minItems": 3,
-              "prefixItems": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "integer"
-                }
-              ],
-              "type": "array"
-            },
-            "title": "Cells",
-            "type": "array"
-          },
-          "frame": {
-            "$ref": "#/components/schemas/Frame",
-            "description": "The minimap image `callouts[].cell` is counted on."
-          },
-          "labels": {
-            "description": "spawns and plant sites, sorted by label, x, y",
-            "items": {
-              "$ref": "#/components/schemas/LabelEntry"
-            },
-            "title": "Labels",
-            "type": "array"
-          },
-          "map": {
-            "description": "map name, as listed by /api/maps",
-            "title": "Map",
-            "type": "string"
-          },
-          "x0": {
-            "description": "left edge of the grid box, centimetres",
-            "title": "X0",
-            "type": "number"
-          },
-          "x1": {
-            "description": "right edge of the grid box, centimetres",
-            "title": "X1",
-            "type": "number"
-          },
-          "y0": {
-            "description": "bottom edge of the grid box, centimetres",
-            "title": "Y0",
-            "type": "number"
-          },
-          "y1": {
-            "description": "top edge of the grid box, centimetres",
-            "title": "Y1",
-            "type": "number"
-          }
-        },
-        "required": [
-          "map",
-          "bins",
-          "x0",
-          "x1",
-          "y0",
-          "y1",
-          "cells",
-          "labels",
-          "callout_grid",
-          "frame",
-          "callouts"
-        ],
-        "title": "OutlineOut",
-        "type": "object"
-      },
       "OverviewOut": {
-        "description": "The team's record and map pool in the window, with the sample behind them.",
+        "description": "The team's record, maps played and buy-type win rates: counted history, no strength claim.",
         "properties": {
           "economy": {
             "description": "Round win rate per buy kind (pistol, eco, half, full), in that order; the n of the four add up to `rounds`.",
@@ -1503,6 +1348,10 @@
             },
             "title": "Economy",
             "type": "array"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "maps": {
             "description": "One per map, most played first (ties by name).",
@@ -1536,9 +1385,22 @@
           "scope": {
             "$ref": "#/components/schemas/ScopeOut",
             "description": "What this answer counted; the header and summary print it."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "record",
           "maps",
           "economy",
@@ -1718,7 +1580,7 @@
         "type": "object"
       },
       "ReferenceOut": {
-        "description": "League-wide reference: the habit tests, the Operator league figure, the outline labels.",
+        "description": "League-wide reference: the habit tests, the Operator league figure.",
         "properties": {
           "buy_league": {
             "$ref": "#/components/schemas/BuyLeague",
@@ -1731,14 +1593,6 @@
               "$ref": "#/components/schemas/EvalRow"
             },
             "title": "Evaluation",
-            "type": "array"
-          },
-          "outline_labels": {
-            "description": "The label codes of /api/maps/{map_name}/outline; the client words them.",
-            "items": {
-              "$ref": "#/components/schemas/OutlineLabel"
-            },
-            "title": "Outline Labels",
             "type": "array"
           },
           "tests": {
@@ -1761,8 +1615,7 @@
         "required": [
           "tests",
           "buy_league",
-          "weapon_league",
-          "outline_labels"
+          "weapon_league"
         ],
         "title": "ReferenceOut",
         "type": "object"
@@ -2125,6 +1978,10 @@
       "Suggestion": {
         "description": "One counter suggestion: a strong habit of the team, the sample and the rule that fired.",
         "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "map": {
             "anyOf": [
               {
@@ -2165,8 +2022,20 @@
                 "type": "null"
               }
             ],
-            "description": "What the habit is about: the agent (operator_agent), the ability (spot), the map (first_ban) or the buy (eco_threat); null for operator_hold.",
+            "description": "What the habit is about: the agent (operator_agent), the ability (spot), the map (first_ban); null for operator_hold.",
             "title": "Subject"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           },
           "threshold": {
             "description": "The share (0 to 1) the habit had to reach for the rule.",
@@ -2175,6 +2044,7 @@
           }
         },
         "required": [
+          "evidence",
           "rule",
           "side",
           "map",
@@ -2999,7 +2869,7 @@
     }
   },
   "info": {
-    "description": "Scouting answers for a VALORANT coach preparing for one opponent: where the team casts its utility again and again, how often it holds an Operator and who holds it, how it bans and picks maps, which of its habits come back in later games, how it compares with the next opponent, and a one-page sheet per series. Every number answers a prep question and carries its sample.\n\n**One data path.** Every route reads the aggregate-only app database written by `val-scout export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout serve` refuses to start without it. Answers carry no game ID, round, time or evidence list, and positions are map cells with at least 8 samples. Only a team on a map in an event with 2 or more maps is published. Privacy floor: `docs/decisions.md`.\n\n**Evidence.** Every share is a `Rate`: `x` of `n` in its `unit`, `low`/`high` = the 95% Wilson range, and `thin` = true when n < 8 (a lead, not a pattern). Show `x/n unit` (\"12/20 rounds\") next to every number. Habits say whether they repeat in later games (show as a tendency) or are history only (show as what they did, never as a forecast): `docs/decisions.md`.\n\n**Windows.** `window` = `all`, a season year (`2025`) or an event slug; `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is 404. Windows, never day counts.\n\n**Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is the team's latest season, only maps of a team on a map in an event with 2+ maps count, and nothing stored for the request is 404 `no_games_in_window`, or `not_recorded` when the team has games there but the data never recorded the feature (map vetoes).\n\n**Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map outline's box (`/api/maps/{map_name}/outline`, in centimetres). A utility position is the caster's position at the cast, not where the utility landed. Times are seconds after the buy phase ended.\n\n**Access.** With `VAL_SCOUT_PASSWORD` set, every route sits behind HTTP Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to `VAL_SCOUT_RATE_LIMIT` requests a minute (default 300; over it: 429). `VAL_SCOUT_APP_DB` points the API at another app database.\n\n**Errors.** Every 404, 422, 401 and 429 answers `{\"code\", \"params\"}`: a stable code and the values for its message; the client words it.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The data is never published; the API serves aggregates only.\n\n**Riot notice.** val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. No Riot art, logos or icons are used: map outlines are drawn from the data.\n",
+    "description": "Scouting answers for a VALORANT coach preparing for one opponent: where the team casts its utility again and again, how often it holds an Operator and who holds it, how it bans and picks maps, which of its habits come back in later games, how it compares with the next opponent, and a one-page sheet per series. Every number answers a prep question and carries its sample.\n\n**One data path.** Every route reads the aggregate-only app database written by `val-scout export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout serve` refuses to start without it. Answers carry no game ID, round, time or evidence list, and positions are map cells with at least 8 samples. Only a team on a map in an event with 2 or more maps is published. Privacy floor: `docs/decisions.md`.\n\n**Evidence.** Every share is a `Rate`: `x` of `n` in its `unit`, `low`/`high` = the 95% Wilson range, and `thin` = true when n < 8 (a lead, not a pattern). Show `x/n unit` (\"12/20 rounds\") next to every number. Habits say whether they repeat in later games (show as a tendency) or are history only (show as what they did, never as a forecast): `docs/decisions.md`.\n\n**Windows.** `window` = `all`, a season year (`2025`) or an event slug; `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is 404. Windows, never day counts.\n\n**Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is the team's latest season, only maps of a team on a map in an event with 2+ maps count, and nothing stored for the request is 404 `no_games_in_window`, or `not_recorded` when the team has games there but the data never recorded the feature (map vetoes).\n\n**Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map's catalog minimap image (`frame` in the answer). A utility position is the caster's position at the cast, not where the utility landed. Times are seconds after the buy phase ended.\n\n**Access.** With `VAL_SCOUT_PASSWORD` set, every route sits behind HTTP Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to `VAL_SCOUT_RATE_LIMIT` requests a minute (default 300; over it: 429). `VAL_SCOUT_APP_DB` points the API at another app database.\n\n**Errors.** Every 404, 422, 401 and 429 answers `{\"code\", \"params\"}`: a stable code and the values for its message; the client words it.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The data is never published; the API serves aggregates only.\n\n**Riot notice.** val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. No Riot art, logos or icons are used: map images are from the public content catalog.\n",
     "title": "val-scout",
     "version": "0.1.0"
   },
@@ -3165,125 +3035,9 @@
         ]
       }
     },
-    "/api/maps/{map_name}/outline": {
-      "get": {
-        "description": "Draw the map under every position in the app, without Riot map art.\n\nEvery cast and kill position on the map, all teams and all games, is counted in a 96 x 96 grid whose box is the 0.1% to 99.9% range plus a 5% margin. Spawns are the median cast position in the 40 s before the round starts, per side; plant sites are the centres of the plant positions (k-means, 3 on Haven and Lotus, else 2, with 5+ plants per site). It describes the map, not a team, so no filter applies. The team map layers (`/maps/utility`, `/operator/timing`, `/spots`) count cells of a 20 x 20 grid over the same box: its 0..1 frame. Built from the published games; cells and labels need n >= 8, labels sit on 500 cm cell centres.",
-        "operationId": "outline",
-        "parameters": [
-          {
-            "description": "Map name from /api/maps.",
-            "in": "path",
-            "name": "map_name",
-            "required": true,
-            "schema": {
-              "description": "Map name from /api/maps.",
-              "examples": [
-                "lotus"
-              ],
-              "maxLength": 40,
-              "title": "Map Name",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OutlineOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "map_not_found": {
-                    "value": {
-                      "code": "map_not_found",
-                      "params": {
-                        "map": "ascent"
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "unknown map"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "field": "map",
-                        "reason": "string_too_long"
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "map_name longer than 40 characters"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "rate_limited": {
-                    "value": {
-                      "code": "rate_limited",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
-          }
-        },
-        "summary": "Draw a map from the data",
-        "tags": [
-          "data"
-        ]
-      }
-    },
     "/api/reference": {
       "get": {
-        "description": "Decision: how far to trust each habit and the Operator answers.\n\nPer test (`tests`, keyed by `key`, the value of every `test` field) whether a team's earlier games predict its later ones (repeats) or not (history), with the range the tests measured; the held-out counts (`evaluation`); the Operator across every team (rounds held, won with and without it); and the outline label codes. Measured once; the client words them.",
+        "description": "Decision: how far to trust each habit and the Operator answers.\n\nPer test (`tests`, keyed by `key`, the value of every `test` field) whether a team's earlier games predict its later ones (repeats) or not (history), with the range the tests measured; the held-out counts (`evaluation`); the Operator across every team (rounds held, won with and without it). Measured once.",
         "operationId": "reference",
         "responses": {
           "200": {
@@ -3361,7 +3115,7 @@
             "description": "more than the rate limit (300 requests a minute by default) from one client"
           }
         },
-        "summary": "Show what the repeat tests showed, the league Operator figure and label codes",
+        "summary": "Show what the repeat tests showed, the league Operator figure",
         "tags": [
           "data"
         ]
@@ -6039,7 +5793,7 @@
   },
   "tags": [
     {
-      "description": "What there is: health, teams, maps and outlines, filter values, reference.",
+      "description": "What there is: health, teams, maps, filter values, reference.",
       "name": "data"
     },
     {

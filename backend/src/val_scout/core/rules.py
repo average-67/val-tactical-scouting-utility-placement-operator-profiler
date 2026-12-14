@@ -1,7 +1,7 @@
 # Counting rules; the privacy floor is in core/floor.py.
 
 from val_scout.core.evidence import Evidence
-from val_scout.schemas.enums import HabitKey, Side, SpotHabit
+from val_scout.schemas.enums import CounterRule, HabitKey, Side, SpotHabit
 
 # the app database's shape: bump when an exported table or answer changes, so a database exported
 # by older code stops at start instead of answering wrong
@@ -34,8 +34,10 @@ from val_scout.schemas.enums import HabitKey, Side, SpotHabit
 # `league`, the `steps` unit
 # 35: an answer stored as one zstd frame per row (`Packed`)
 # 36: veto answers carry the active map `pool`; the plan names a first ban after one series
+# 38: Operator timing, overview and matchup counters carry the evidence marker; counters carry
+# `evidence` and `test`, eco_threat and the outline tables are gone
 # 37: one evidence marker (`evidence`, `test`) replaces repeats, verdicts, chips and the spot habit
-EXPORT_VERSION = 37
+EXPORT_VERSION = 38
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -71,6 +73,14 @@ def habit_test(key: HabitKey, side: Side | None) -> str:
 def habit_evidence(key: HabitKey) -> Evidence:
     return Evidence.history if key in HISTORY_ONLY else Evidence.repeats
 
+
+# a counter rule's evidence and test: a first ban is tested within one event, the rest are counts
+COUNTER_CLAIMS = {
+    CounterRule.first_ban: (Evidence.repeats, "first_ban_in_event"),
+    CounterRule.operator_hold: (Evidence.history, None),
+    CounterRule.operator_agent: (Evidence.history, None),
+    CounterRule.spot: (Evidence.history, None),
+}
 
 # a spot's evidence and test: theirs repeats, standard is tested history, seen has no test
 SPOT_CLAIMS = {

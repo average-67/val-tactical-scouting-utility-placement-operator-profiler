@@ -223,7 +223,6 @@ def test_reference_has_habit_codes(local: TestClient) -> None:
     habits = local.get(f"{T}/habits", params={"map": "lotus"}).json()["habits"]
     # a test that could not run (too few teams in the fixture) is `untested` in the reference
     assert all(evidence[h["test"]] in (h["evidence"], "untested") for h in habits)
-    assert out["outline_labels"] == ["attacker_spawn", "defender_spawn", "plant_site"]
     held = out["buy_league"]["held"]
     assert (held["x"], held["n"]) == (out["buy_league"]["won_with"]["n"], 4)
     # each held-out test: team and league x/n (same units but for the spots), the evidence
@@ -259,23 +258,6 @@ def test_every_test_key_resolves_in_the_reference(local: TestClient) -> None:
         used |= _tests_named(local.get(url).json())
     assert used
     assert used <= known, used - known
-
-
-def test_outline_names_its_places(local: TestClient) -> None:
-    out = local.get("/api/maps/lotus/outline").json()
-    assert out["callout_grid"] == 20
-    assert out["frame"] == {
-        "image": "val-catalog:2FE4ED3A-450A-948B-6D6B-E89A78E680A9",
-        "grid": 20,
-        "origin": "top-left",
-    }
-    assert [c["name"] for c in out["callouts"]] == [
-        "Attacker spawn",
-        "Defender spawn",
-        "West site",
-        "Middle site",
-        "East site",
-    ]
 
 
 # the plan is composed from the two stored veto answers; none stored has null evidence, never a 404

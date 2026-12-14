@@ -7,7 +7,6 @@ from val_scout.schemas.enums import (
     HabitKey,
     HabitTest,
     LeagueWeapon,
-    OutlineLabel,
     Side,
     VetoAction,
     VetoVerdict,
@@ -173,7 +172,7 @@ class WeaponLeague(BuyLeague):
 
 
 class ReferenceOut(Out):
-    """League-wide reference: the habit tests, the Operator league figure, the outline labels."""
+    """League-wide reference: the habit tests, the Operator league figure."""
 
     tests: list[TestNote] = Field(
         description="One per habit key and tested side, then the spot tests and the first ban "
@@ -189,7 +188,4 @@ class ReferenceOut(Out):
         description="Per weapon: team-rounds with it held at the end of the buy phase, and the "
         "rounds won with it held and without it (x/n team-rounds). Descriptive: a weapon is held "
         "on richer buys, so the difference is not the weapon's effect."
-    )
-    outline_labels: list[OutlineLabel] = Field(
-        description="The label codes of /api/maps/{map_name}/outline; the client words them."
     )

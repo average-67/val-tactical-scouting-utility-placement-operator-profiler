@@ -7,7 +7,6 @@ URLS = [
     "/api/maps",
     "/api/reference",
     f"{T}/filters",
-    "/api/maps/lotus/outline",
 ]
 # the team features (the fixture has no veto: 404)
 FEATURE_URLS = [

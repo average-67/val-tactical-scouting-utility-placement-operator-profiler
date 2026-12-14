@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.floor import (
     FORBIDDEN_COLUMNS,
-    MIN_CELL,
     MIN_GAMES,
 )
 from val_scout.core.windows import OPP
@@ -22,7 +21,6 @@ if TYPE_CHECKING:
     from val_scout.export.privacy.kept import KeptUnits
 
 JSON_TABLES = {"answers": "payload", "manifest": "value"}
-CELLS = {"outline", "labels"}  # rows that need `MIN_CELL` samples
 CENTRES = ("x", "y", "cx", "cy")
 TEMPORAL = ("DATE", "TIME", "INTERVAL")  # DuckDB types of a date or time
 TEXT = {"VARCHAR", "JSON", "BLOB"}  # a BLOB is read unpacked (`AppDao.rows`)
@@ -51,8 +49,6 @@ def _counter(table: str, columns: dict[str, str], found: list[Row]) -> Iterator[
     # a series record (catalog_teams) of one series; 0 of 0 is allowed
     if "series" in columns and (n := sum(1 for r in found if r["series"] == 1)):
         yield Finding(table, f"series in {n} rows", "one_game_group")
-    if table in CELLS and (n := count("n", MIN_CELL)):
-        yield Finding(table, f"n in {n} rows", "thin_cell")
     for c in CENTRES:
         if c in columns and not all(centred(r[c]) for r in found):
             yield Finding(table, c, "fine_grid")

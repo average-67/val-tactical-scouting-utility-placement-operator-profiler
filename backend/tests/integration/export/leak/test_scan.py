@@ -13,9 +13,7 @@ from val_scout.dao.app_schema import (
     answers,
     catalog_teams,
     catalog_windows,
-    labels,
     metadata,
-    outline,
 )
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
@@ -227,12 +225,6 @@ def test_scan_catches_thin_cell(tmp_app_db: Engine) -> None:
     assert rules(tmp_app_db) == ["thin_cell"]
 
 
-def test_scan_catches_a_thin_counter_cell(tmp_app_db: Engine) -> None:
-    with tmp_app_db.begin() as db:
-        db.execute(insert(outline).values(map="lotus", i=1, j=1, n=3, maps=2, bins=96))
-    assert rules(tmp_app_db) == ["thin_cell"]
-
-
 def test_scan_catches_grid_id(tmp_app_db: Engine) -> None:
     insert_answer(tmp_app_db, {"note": "2843071"})
     assert rules(tmp_app_db) == ["grid_id"]
@@ -332,14 +324,6 @@ def test_scan_catches_a_handle_under_the_player_floor(
             insert(answers).values(feature=feature, team="alpha", window="all", payload=body)
         )
     assert [f.rule for f in scan(tmp_app_db, known)] == found
-
-
-def test_scan_catches_a_thin_label_count(tmp_app_db: Engine) -> None:
-    with tmp_app_db.begin() as db:
-        db.execute(
-            insert(labels).values(map="lotus", label="plant_site", x=250, y=250, n=3, maps=4)
-        )
-    assert rules(tmp_app_db) == ["thin_cell"]
 
 
 def test_scan_catches_a_veto_decider_that_leaves_one_series(tmp_app_db: Engine) -> None:

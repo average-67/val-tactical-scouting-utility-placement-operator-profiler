@@ -8,7 +8,6 @@ from val_scout.api.params import MapQuery, Team, WindowKey
 from val_scout.api.responses import problem, reply
 from val_scout.core.errors import NotFound
 from val_scout.schemas.enums import ErrorCode, Feature
-from val_scout.schemas.maps import OutlineOut
 from val_scout.schemas.reference import ReferenceOut
 from val_scout.schemas.team import Filters, HealthOut, TeamEntry
 
@@ -58,34 +57,14 @@ def router() -> APIRouter:
         return reply(catalog.maps())
 
     @api.get(
-        "/maps/{map_name}/outline",
-        response_model=OutlineOut,
-        summary="Draw a map from the data",
-        description="Draw the map under every position in the app, without Riot map art.\n\n"
-        "Every cast and kill position on the map, all teams and all games, is counted in a "
-        "96 x 96 grid whose box is the 0.1% to 99.9% range plus a 5% margin. Spawns are the "
-        "median cast position in the 40 s before the round starts, per side; plant sites are "
-        "the centres of the plant positions (k-means, 3 on Haven and Lotus, else 2, with 5+ "
-        "plants per site). It describes the map, not a team, so no filter applies. The team map "
-        "layers (`/maps/utility`, `/operator/timing`, `/spots`) count cells of a 20 x 20 grid "
-        "over the same box: its 0..1 frame. Built from the published games; cells and labels "
-        "need n >= 8, labels sit on 500 cm cell centres.",
-        responses=problem(404, "unknown map", ErrorCode.map_not_found)
-        | problem(422, "map_name longer than 40 characters", ErrorCode.invalid_request),
-    )
-    def outline(map_name: MapName, catalog: CatalogDep) -> Response:
-        return reply(catalog.outline(map_name))
-
-    @api.get(
         "/reference",
         response_model=ReferenceOut,
-        summary="Show what the repeat tests showed, the league Operator figure and label codes",
+        summary="Show what the repeat tests showed, the league Operator figure",
         description="Decision: how far to trust each habit and the Operator answers.\n\n"
         "Per test (`tests`, keyed by `key`, the value of every `test` field) whether a team's "
         "earlier games predict its later ones (repeats) or not (history), with the range the "
         "tests measured; the held-out counts (`evaluation`); the Operator "
-        "across every team (rounds held, won with and without it); and the outline label "
-        "codes. Measured once; the client words them.",
+        "across every team (rounds held, won with and without it). Measured once.",
         responses=NO_DATA,
     )
     def reference(answers: Answers) -> Response:

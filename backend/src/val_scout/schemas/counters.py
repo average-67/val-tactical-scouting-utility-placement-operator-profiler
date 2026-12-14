@@ -1,12 +1,11 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Rate
-from val_scout.schemas.base import Out
+from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import CounterRule, Side
 
 
-class Suggestion(Out):
+class Suggestion(Claimed):
     """One counter suggestion: a strong habit of the team, the sample and the rule that fired."""
 
     rule: CounterRule = Field(description="The rule that fired.")
@@ -14,7 +13,7 @@ class Suggestion(Out):
     map: str | None = Field(description="The map it was seen on; null for all maps.")
     subject: str | None = Field(
         description="What the habit is about: the agent (operator_agent), the ability (spot), the "
-        "map (first_ban) or the buy (eco_threat); null for operator_hold."
+        "map (first_ban); null for operator_hold."
     )
     sample: Rate = Field(description="x/n of the unit given: the habit's own sample.")
     threshold: float = Field(description="The share (0 to 1) the habit had to reach for the rule.")

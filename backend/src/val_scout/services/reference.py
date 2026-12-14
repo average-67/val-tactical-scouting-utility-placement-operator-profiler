@@ -10,7 +10,6 @@ from val_scout.schemas.enums import (
     EvalKind,
     HabitKey,
     LeagueWeapon,
-    OutlineLabel,
     Unit,
     VetoAction,
     VetoWindow,
@@ -145,5 +144,4 @@ def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
         evaluation=held_out(evaluation),
         buy_league=buy_league(conn),
         weapon_league=weapon_league(conn),
-        outline_labels=list(OutlineLabel),
     )

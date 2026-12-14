@@ -2,7 +2,7 @@ from collections import defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.rules import FORWARD, ROUND_SECONDS, SIDES
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.run_cache import per_run
@@ -107,6 +107,7 @@ def build(
     found = stances(conn, map_name, weapon).get(key, {})
     cells = holder_cells(conn, weapon).get(key, []) if weapon in LAYERED else []
     return OperatorTimingOut(
+        evidence=Evidence.history,
         windows=[_window(i, *found.get(i, (0, 0))) for i in range(len(WINDOWS))],
         layer=maps.layer(map_name, cells),
     )

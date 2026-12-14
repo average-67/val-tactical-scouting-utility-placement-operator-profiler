@@ -1,7 +1,6 @@
 from typing import TYPE_CHECKING
 
 from val_scout.core.counters import (
-    ECO_WIN_SHARE,
     FIRST_BAN_SHARE,
     MIN_ROUNDS,
     MIN_SERIES,
@@ -11,10 +10,10 @@ from val_scout.core.counters import (
     SPOT_SHARE,
 )
 from val_scout.core.floor import MIN_GAMES
+from val_scout.core.rules import COUNTER_CLAIMS
 from val_scout.schemas.counters import Suggestion, SuggestionsOut
-from val_scout.schemas.enums import BuyKind, CounterRule, Feature, Side
+from val_scout.schemas.enums import CounterRule, Feature, Side
 from val_scout.schemas.operator import OperatorOut
-from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
 
@@ -36,6 +35,11 @@ def _above_league(own: Rate, league: Rate) -> bool:
     return round(own.x / own.n - league.x / league.n, 9) >= SPOT_LEAGUE_GAP
 
 
+def suggest(rule: CounterRule, **fields: object) -> Suggestion:
+    evidence, test = COUNTER_CLAIMS[rule]
+    return Suggestion.model_validate({"rule": rule, "evidence": evidence, "test": test} | fields)
+
+
 def operator_rules(out: OperatorOut) -> list[Suggestion]:
     found = []
     for side, sample in (
@@ -44,8 +48,8 @@ def operator_rules(out: OperatorOut) -> list[Suggestion]:
     ):
         if _qualifies(sample, MIN_ROUNDS, OPERATOR_HOLD_SHARE):
             found.append(
-                Suggestion(
-                    rule=CounterRule.operator_hold,
+                suggest(
+                    CounterRule.operator_hold,
                     side=side,
                     map=None,
                     subject=None,
@@ -55,8 +59,8 @@ def operator_rules(out: OperatorOut) -> list[Suggestion]:
             )
 
     found.extend(
-        Suggestion(
-            rule=CounterRule.operator_agent,
+        suggest(
+            CounterRule.operator_agent,
             side=None,
             map=None,
             subject=agent.agent,
@@ -71,8 +75,8 @@ def operator_rules(out: OperatorOut) -> list[Suggestion]:
 
 def spot_rules(map_name: str, out: SpotsOut) -> list[Suggestion]:
     return [
-        Suggestion(
-            rule=CounterRule.spot,
+        suggest(
+            CounterRule.spot,
             side=spot.side,
             map=map_name,
             subject=spot.ability,
@@ -88,8 +92,8 @@ def spot_rules(map_name: str, out: SpotsOut) -> list[Suggestion]:
 
 def veto_rules(out: VetoOut) -> list[Suggestion]:
     return [
-        Suggestion(
-            rule=CounterRule.first_ban,
+        suggest(
+            CounterRule.first_ban,
             side=None,
             map=None,
             subject=map_entry.map,
@@ -98,21 +102,6 @@ def veto_rules(out: VetoOut) -> list[Suggestion]:
         )
         for map_entry in out.maps
         if _qualifies(map_entry.first_bans, MIN_SERIES, FIRST_BAN_SHARE)
-    ]
-
-
-def buy_rules(out: OverviewOut) -> list[Suggestion]:
-    return [
-        Suggestion(
-            rule=CounterRule.eco_threat,
-            side=None,
-            map=None,
-            subject="eco",
-            sample=record.won,
-            threshold=ECO_WIN_SHARE,
-        )
-        for record in out.economy
-        if record.buy == BuyKind.eco and _qualifies(record.won, MIN_ROUNDS, ECO_WIN_SHARE)
     ]
 
 
@@ -134,7 +123,7 @@ def from_answers(read: Read, maps: Iterable[str], window: str) -> SuggestionsOut
     overview = read(Feature.overview, None)
     if overview is None:
         return None
-    found = buy_rules(OverviewOut.model_validate(overview))
+    found: list[Suggestion] = []
     if (body := read(Feature.operator, None)) is not None:
         found += operator_rules(OperatorOut.model_validate(body))
     if (body := read(Feature.veto, None)) is not None:

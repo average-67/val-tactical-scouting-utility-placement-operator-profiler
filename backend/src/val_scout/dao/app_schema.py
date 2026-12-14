@@ -7,7 +7,6 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     Column,
-    Double,
     LargeBinary,
     MetaData,
     String,
@@ -66,21 +65,6 @@ answers = Table(
 
 # keys the export left out because of the privacy floor (a veto over one series): no counts
 suppressed = Table("suppressed", metadata, *map(_key, ANSWER_KEY))
-
-outline = Table(
-    "outline",
-    metadata,
-    Column("map", String),
-    *_counts("i", "j", "n", "maps", "bins"),
-    *(Column(c, Double) for c in ("x0", "x1", "y0", "y1")),
-)
-labels = Table(
-    "labels",
-    metadata,
-    *_strings("map", "label"),
-    *_counts("x", "y", "n", "maps"),
-)
-COUNTERS = (outline, labels)
 
 catalog_teams = Table(
     "catalog_teams",

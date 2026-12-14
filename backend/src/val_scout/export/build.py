@@ -19,7 +19,7 @@ from val_scout.dao.answers import AnswerKey
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
 from val_scout.export import answer_rows, claims, kept_rows, layout, map_jobs, passes
-from val_scout.export.catalog_rows import outlines, teams
+from val_scout.export.catalog_rows import teams
 from val_scout.export.leak.payload import Finding, Known
 from val_scout.export.leak.scan import scan
 from val_scout.export.privacy.kept import KeptUnits
@@ -203,7 +203,6 @@ def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str,
     ) as jobs:
         with phase("catalog"):
             tables: dict[str, list[tuple]] = {"catalog_teams": teams(conn)}
-            tables["outline"], tables["labels"] = outlines(conn)
             tables["catalog_windows"] = passes.window_counts(kept_rows.windows(conn))
         features = _features(conn, (groups, opponents), suppressed, evaluation, jobs)
         with phase("filters and opponent rows"):
