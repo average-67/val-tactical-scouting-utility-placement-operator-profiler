@@ -1,4 +1,5 @@
 import type { Rgb, Scene, SceneContext } from '../scene'
+import { between } from '@/lib/random'
 
 const CELL = 8
 const GAP = 0.55
@@ -9,9 +10,7 @@ export const LIT = { reach: 180, wobble: [0.04, 0.02], line: 0.45, fill: 0.16, b
 
 type Rise = { x0: number; y0: number; kw: number; kh: number; k: Float32Array; born: number; life: number; height: number }
 
-const between = ([a, b]: number[]) => a + Math.random() * (b - a)
-
-export type Glyphs = { front: (x: number, y: number) => boolean; fill: number; back: number }
+type Glyphs = { front: (x: number, y: number) => boolean; fill: number; back: number }
 
 export function contour(glyphs?: Glyphs): Scene {
   let width = 0

@@ -1,4 +1,5 @@
 import type { Rgb, Scene, SceneContext } from '../scene'
+import { between } from '@/lib/random'
 import { contour, INK, LIT } from './contour'
 
 const GLYPHS = ['111100111101111', '111001001010010']
@@ -6,9 +7,7 @@ const AREA = 30000
 const PIXEL = [6, 9]
 const SPEED = [10, 28]
 
-export type Mark = { x: number; y: number; pixel: number; speed: number }
-
-const between = ([a, b]: number[]) => a + Math.random() * (b - a)
+type Mark = { x: number; y: number; pixel: number; speed: number }
 
 const place = (height: number, x: number): Mark => {
   const pixel = Math.round(between(PIXEL))
