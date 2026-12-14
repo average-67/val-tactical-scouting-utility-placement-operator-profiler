@@ -11,6 +11,7 @@ from typing import cast as typing_cast
 
 from sqlalchemy import Connection
 
+from val_scout.dao import run_cache
 from val_scout.dao.engine import connect
 
 log = logging.getLogger("val_scout")
@@ -70,7 +71,11 @@ class Jobs[K: Hashable, T]:
 
     def results(self) -> dict[K, T]:
         if self.pool is None:
-            return {job: self.work(self.conn, job, self.context) for job in self.cost}
+            found_here: dict[K, T] = {}
+            for job in self.cost:
+                found_here[job] = self.work(self.conn, job, self.context)
+                run_cache.clear()  # a job's reads would stay in memory for every later job
+            return found_here
         found: dict[K, T] = {}
         for job in self.cost:
             result, seconds = self.futures[job].result()
