@@ -164,6 +164,12 @@ def _counters(shown: list[Counter], fresh: Recount) -> bool:
 # The share of each team over n shares (team id -> share): every sheet and counter claim is about
 # one team and reads only that team's recount, so the shares check what one check finds, team by
 # team.
+# how many shares the checks run in: a share costs memory in proportion to its teams, so there are
+# more shares than workers and they run a few at a time
+def shares(workers: int) -> int:
+    return max(workers, 8)
+
+
 def share_index(ids: dict[str, str], n: int) -> dict[str, int]:
     return {ids[team]: i % n for i, team in enumerate(sorted(ids))}
 
@@ -182,17 +188,17 @@ def check(
         with build.connect() as fresh:
             return check(app, build, fresh, share)
     dao = AnswerDao(app)
-    answers = dao.snapshot(READ)
+    answers = dao.snapshot(READ, packed=True)
     windows: dict[str, list[str]] = {}
     for team, window, _, _ in dao.of(Feature.overview):
         windows.setdefault(window, []).append(team)
-    base = {(t, w): CountersOut.model_validate(p) for t, w, _, p in dao.of(Feature.counters)}
-    pairs = defaultdict(list)
-    for team, window, opponent, payload in dao.of(Feature.matchup):
-        pairs[team, window].append((opponent, CountersOut.model_validate(payload)))
     out = []
     ids = rows.team_ids(conn)
     mine = share_teams(ids, share)
+    base = {(t, w): CountersOut.model_validate(p) for t, w, _, p in dao.of(Feature.counters, mine)}
+    pairs = defaultdict(list)
+    for team, window, opponent, payload in dao.of(Feature.matchup, mine):
+        pairs[team, window].append((opponent, CountersOut.model_validate(payload)))
     everything = settled(conn, ids, mine)
     for window, teams in sorted(windows.items()):
         found = recount(conn, ids, window, [t for t in teams if t in mine], everything)

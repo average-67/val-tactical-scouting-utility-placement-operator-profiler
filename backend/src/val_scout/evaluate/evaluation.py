@@ -14,6 +14,8 @@ from val_scout.core.rules import (
     HABIT_SHARE,
     SETUP_T,
     SHRINK,
+    SITE_LEAST,
+    SITE_PRIOR,
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
     STANDARD_SHARE,
@@ -24,7 +26,7 @@ from val_scout.dao.build_pool import per_map
 from val_scout.dao.build_reads import evaluation as evaluation_reads
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.build_reads import vetoes as veto_reads
-from val_scout.evaluate import event_holdout, player_holdout, spots_player
+from val_scout.evaluate import event_holdout, player_holdout, site_holdout, spots_player
 from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.evaluate.veto_holdout import holdout
 from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit
@@ -33,7 +35,7 @@ from val_scout.schemas.reference import (
     HabitNote,
     RepeatNote,
 )
-from val_scout.services import habits, rows
+from val_scout.services import habits, rows, site_read
 from val_scout.services.operator import timing as operator_timing
 from val_scout.services.spots import build as spots
 from val_scout.services.spots.cluster import UTILITY_RADIUS, AbilityPoint, candidates, spot_hits
@@ -45,7 +47,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 10  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 11  # part of the cache file name in jobs.py
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 PRIOR = 30  # rounds: a team's earlier rate is shrunk towards the league's before it forecasts
@@ -310,6 +312,21 @@ def _follow_up(conn: Connection, u: Subquery) -> RepeatNote:
     return event_holdout.holdout(rows_, FOLLOW_SHRINK, FOLLOW_LEAST, Unit.casts)
 
 
+# the served site read held out by event (evaluate/site_holdout.py): the read for each plant round
+def _site_read(
+    conn: Connection, u: Subquery, maps: Iterable[str]
+) -> tuple[RepeatNote, RepeatNote, RepeatNote]:
+    info = {(g, t): (s, e, at) for g, t, s, e, at in evaluation_reads.team_games(conn, u)}
+    found = [
+        site_holdout.Row(game, *info[game, team], team, m, r.end, r.area, r.site)
+        for m in sorted(set(maps))
+        for (game, team), reads in site_read.reads(conn, m).items()
+        if (game, team) in info
+        for r in reads
+    ]
+    return site_holdout.holdout(found, SITE_PRIOR, SITE_LEAST)
+
+
 def _habit(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
     return HabitNote(key=key, side=side, evidence=habit_evidence(key), **note.model_dump())
 
@@ -352,8 +369,12 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
         series_games[team] = {g for g in games[team] if sid_of.get(g) in sids}
     played = player_holdout.from_rows(evaluation_reads.player_maps(conn, u))
     player_spots = _player_spots(conn, played, Counter(m for *_, m in units), workers)
+    read, read_plain, read_league = _site_read(conn, u, (m for *_, m in units))
     return Evaluation(
         habit_notes=notes,
+        site_read=read,
+        site_read_plain=read_plain,
+        site_read_league=read_league,
         follow_up=_follow_up(conn, u),
         operator_curve=[
             Rate(x=x, n=n, unit=Unit.rounds) for x, n in operator_timing.league_curve(conn)

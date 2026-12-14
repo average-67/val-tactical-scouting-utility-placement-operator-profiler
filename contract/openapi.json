@@ -1935,6 +1935,110 @@
         "title": "Side",
         "type": "string"
       },
+      "SiteHit": {
+        "description": "How often the round ended on one site.",
+        "properties": {
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds planted on this site; n = the cell's rounds (`rounds.x`)."
+          },
+          "site": {
+            "description": "The site's name on the map, as in /spots `callout`.",
+            "title": "Site",
+            "type": "string"
+          }
+        },
+        "required": [
+          "site",
+          "rate"
+        ],
+        "title": "SiteHit",
+        "type": "object"
+      },
+      "SiteReadCell": {
+        "description": "The rounds in which one area held the attackers' majority by one second of the round.",
+        "properties": {
+          "area": {
+            "description": "The named area where 3 or more alive attackers stood (a site, or the attacker spawn); `mixed` when no area held 3.",
+            "title": "Area",
+            "type": "string"
+          },
+          "by_s": {
+            "description": "Seconds after the buy phase: the attackers' positions at this time, 20, 40, 60 or 100 (the windows of /operator/timing).",
+            "title": "By S",
+            "type": "integer"
+          },
+          "hits": {
+            "description": "The site each of those rounds was planted on, most rounds first.",
+            "items": {
+              "$ref": "#/components/schemas/SiteHit"
+            },
+            "title": "Hits",
+            "type": "array"
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds with this area as the majority at `by_s`; n = the rounds planted after `by_s` (the read never sees a position from after the plant)."
+          }
+        },
+        "required": [
+          "by_s",
+          "area",
+          "rounds",
+          "hits"
+        ],
+        "title": "SiteReadCell",
+        "type": "object"
+      },
+      "SiteReadOut": {
+        "description": "Where the team's attackers stand by the time into the round, and the site they then plant.",
+        "properties": {
+          "cells": {
+            "description": "The team's rounds on the map in the window, by `by_s` then area.",
+            "items": {
+              "$ref": "#/components/schemas/SiteReadCell"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "league": {
+            "description": "The same cells over every other team in the same window and map: the league's read to compare the team's against.",
+            "items": {
+              "$ref": "#/components/schemas/SiteReadCell"
+            },
+            "title": "League",
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "cells",
+          "league",
+          "scope"
+        ],
+        "title": "SiteReadOut",
+        "type": "object"
+      },
       "Spot": {
         "description": "A place where the team casts one ability again and again, set against the league.",
         "properties": {
@@ -2357,7 +2461,7 @@
                 "type": "null"
               }
             ],
-            "description": "share_gain only: x = later units where the team's earlier favourite returned; n = later units, every team in the test; null for the other tests."
+            "description": "share_gain only: x = later units where the team's earlier favourite returned; n = later units, every team in the test; null for the other tests (the site reads: rounds whose likeliest site was planted)."
           },
           "key": {
             "description": "What `test` fields in the answers name: habit.<habit>[.<side>], spots_own, spots_standard, first_ban_in_event.",
@@ -5325,6 +5429,198 @@
           }
         },
         "summary": "Print the one-page sheet on a team",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/site-read": {
+      "get": {
+        "description": "Decision: which site to hold when their attackers have taken position.\n\nAt 20, 40, 60 and 100 s after the buy phase, the area where 3 or more alive attackers stood (a site, the attacker spawn, or `mixed`), and the site each of those rounds was then planted on (x/n rounds, only rounds planted after that time; a round without a plant is not counted). `league` is every other team's read in the same window and map. Map required. `evidence` and `test` say whether the team's own history beat the league's.",
+        "operationId": "site_read",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          },
+          {
+            "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+            "in": "query",
+            "name": "map",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+              "examples": [
+                "lotus"
+              ],
+              "title": "Map"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteReadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "map_not_found": {
+                    "value": {
+                      "code": "map_not_found",
+                      "params": {
+                        "map": "ascent"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "map": "lotus",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team, window or map; nothing stored for it (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  },
+                  "map_required": {
+                    "value": {
+                      "code": "map_required",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input; no map"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show where a team's attackers stand by the time and the site it plants",
         "tags": [
           "team"
         ]

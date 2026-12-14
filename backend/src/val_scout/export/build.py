@@ -67,6 +67,9 @@ def same_output(build: Path, out: Path) -> bool:
     )
 
 
+DUCK_LIMIT = "1GB"  # DuckDB's own memory in each export process; it spills to disk past it
+
+
 def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> Manifest:
     if build.url.database and same_output(Path(build.url.database), out):
         msg = "export output must not replace the build database"
@@ -84,7 +87,10 @@ def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> M
                     tables = _tables(conn, evaluation, workers)
                 with phase("write"):
                     counts = write(tables, tmp, app_schema.metadata)
-                app = connect(tmp, read_only=True)
+                # the answers are in the file: the checks read them back, so free these (the
+                # checks' processes hold their own copies)
+                del tables
+                app = connect(tmp, read_only=True, limit=DUCK_LIMIT)
                 try:
                     with phase("checks (scan and claims)"):
                         issues = _checks(app, build, conn, tmp, workers)
@@ -112,7 +118,7 @@ def _no_gc() -> Generator[None]:
 
 def _scan_file(path: Path, known: Known, share: tuple[int, int]) -> tuple[list[Finding], float]:
     start = time.perf_counter()
-    app = connect(path, read_only=True)
+    app = connect(path, read_only=True, limit=DUCK_LIMIT)
     try:
         with _no_gc():
             return scan(app, known, share), time.perf_counter() - start
@@ -127,8 +133,8 @@ def _claim_share(
     written: Path, build_path: str, seed: list[bytes], share: tuple[int, int]
 ) -> tuple[list[Finding], float, float, int]:
     start = time.perf_counter()
-    app = connect(written, read_only=True)
-    build = connect(Path(build_path), read_only=True)
+    app = connect(written, read_only=True, limit=DUCK_LIMIT)
+    build = connect(Path(build_path), read_only=True, limit=DUCK_LIMIT)
     try:
         with build.connect() as conn, _no_gc():
             for blob in seed:
@@ -153,21 +159,22 @@ def _checks(
     if workers < 2 or not path:  # noqa: PLR2004
         return [*scan(app, known), *claims.check(app, build, conn)]
     start = time.perf_counter()
+    n = claims.shares(workers)
     ends: dict[str, list[float]] = {"claim": [], "scan": []}
-    # one process more than shares: the claim shares (the longer work) take `workers` of them and
-    # the short scan shares run one after another in the last, so neither waits for the other
-    with ProcessPoolExecutor(workers + 1) as pool:
+    # one process fewer than `workers` (this one holds the export's caches): the claim shares (the
+    # longer work) are submitted first, then the scan shares; a share costs 1 to 2 GB
+    with ProcessPoolExecutor(max(1, workers - 1)) as pool:
         claimed = [
             pool.submit(
                 _claim_share,
                 written,
                 path,
                 spots.located.packed.get(k, []),
-                (k, workers),
+                (k, n),
             )
-            for k in range(workers)
+            for k in range(n)
         ]
-        shares = [pool.submit(_scan_file, written, known, (k, workers)) for k in range(workers)]
+        shares = [pool.submit(_scan_file, written, known, (k, n)) for k in range(n)]
         for name, group in (("claim", claimed), ("scan", shares)):
             for future in group:
                 future.add_done_callback(
@@ -178,7 +185,7 @@ def _checks(
             for k, future in enumerate(group):
                 part, seconds, *seeding = future.result()
                 found += part
-                log.info("%s share %d of %d: %.1f s", name, k, workers, seconds)
+                log.info("%s share %d of %d: %.1f s", name, k, n, seconds)
                 if seeding:
                     log.info(
                         "claim share %d: seed unpickled in %.1f s, %d located recomputed",

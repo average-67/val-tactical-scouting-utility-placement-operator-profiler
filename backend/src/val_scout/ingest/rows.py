@@ -25,6 +25,7 @@ class Round:
     win_type: str | None = None
     win_event: str | None = None
     sides: dict[str, str] = field(default_factory=dict)
+    sampled: int = 0  # the attacker positions taken, one per window end
 
 
 @dataclass(slots=True)
@@ -35,6 +36,7 @@ class SeriesRows:
     plants: list[dict] = field(default_factory=list)
     abilities: list[dict] = field(default_factory=list)
     sniper_positions: list[dict] = field(default_factory=list)
+    attacker_positions: list[dict] = field(default_factory=list)
     vetoes: list[dict] = field(default_factory=list)
     stats: Counter = field(default_factory=Counter)  # counts for the ingest report, not a table
 
@@ -120,6 +122,9 @@ def series_rows(reader: FeedReader, casts: list[dict] | None = None) -> SeriesRo
     out.plants = _kept(reader, reader.plants, valid_round)
     out.vetoes = reader.vetoes
     out.sniper_positions = [v for k, v in reader.sniper_positions.items() if k[:2] in valid_round]
+    out.attacker_positions = [
+        v for k, v in reader.attacker_positions.items() if k[:2] in valid_round
+    ]
     for c in reader.grid_casts if casts is None else casts:
         game_rounds = by_game.get(c["game_id"])
         if not game_rounds or c["eid"] in reader.reverted or _voided(reader, c):

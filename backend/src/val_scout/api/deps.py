@@ -94,6 +94,10 @@ def opponent_place_filters(scope: Annotated[Scope, Depends(opponent_map_filters)
     return place_filters(scope)
 
 
+def map_place_filters(scope: Annotated[Scope, Depends(map_filters)]) -> Scope:
+    return place_filters(scope)
+
+
 def place_filters(scope: Scope) -> Scope:
     if not scope.map:
         raise InvalidInput(ErrorCode.map_required)
@@ -107,3 +111,4 @@ WindowFilters = Annotated[Scope, Depends(window_filters)]
 MapFilters = Annotated[Scope, Depends(map_filters)]
 OpponentMapFilters = Annotated[Scope, Depends(opponent_map_filters)]
 OpponentPlaceFilters = Annotated[Scope, Depends(opponent_place_filters)]
+PlaceFilters = Annotated[Scope, Depends(map_place_filters)]

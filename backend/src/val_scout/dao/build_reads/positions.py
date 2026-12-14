@@ -15,6 +15,7 @@ from val_scout.core.rules import ROUND_SECONDS, SIDES, SPAWN_T
 from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
 from val_scout.dao.build_schema import (
     abilities,
+    attacker_positions,
     casts,
     loadouts,
     plants,
@@ -187,3 +188,41 @@ def defender_positions(conn: Connection, k: Table, weapon: Weapon, map_name: str
         team_round.c.side == "defender", sp.t >= 0, sp.x.is_not(None), k.c.map == map_name
     )
     return conn.execute(query).all()
+
+
+# One map's alive attackers by minimap cell at each window end: (game, team, round, end, t, cell,
+# players). Only a sample taken before the team's plant counts, so the plant is never in view.
+def attacker_cells(conn: Connection, u: Subquery, map_name: str) -> Sequence[Row]:
+    ap, p, f = attacker_positions.c, plants.c, frame_table()
+    at = cell(ap.x, ap.y, f).label("cell")
+    query = (
+        select(ap.game_id, ap.team_id, ap.round, ap.window_end, ap.t, at, func.count())
+        .join_from(
+            attacker_positions, u, and_(ap.game_id == u.c.game_id, ap.team_id == u.c.team_id)
+        )
+        .join(f, f.c.map == u.c.map)
+        .join(plants, and_(p.game_id == ap.game_id, p.round == ap.round, p.team_id == ap.team_id))
+        .where(u.c.map == map_name, inside(ap.x, ap.y, f), ap.alive.is_not(False), ap.t < p.t)
+        .group_by(ap.game_id, ap.team_id, ap.round, ap.window_end, ap.t, at)
+        .order_by(ap.game_id, ap.team_id, ap.round, ap.window_end, ap.t, at)
+    )
+    return conn.execute(query).all()
+
+
+# One map's plants: (game, team, round, t, cell), earliest first within a round.
+def plant_cells(conn: Connection, u: Subquery, map_name: str) -> Sequence[Row]:
+    p, f = plants.c, frame_table()
+    query = (
+        select(p.game_id, p.team_id, p.round, p.t, cell(p.x, p.y, f))
+        .join_from(plants, u, and_(p.game_id == u.c.game_id, p.team_id == u.c.team_id))
+        .join(f, f.c.map == u.c.map)
+        .where(u.c.map == map_name, inside(p.x, p.y, f), p.t.is_not(None))
+        .order_by(p.game_id, p.team_id, p.round, p.t)
+    )
+    return conn.execute(query).all()
+
+
+# the kept games of one map by team and window
+def window_games(conn: Connection, k: Table, map_name: str) -> Sequence[Row]:
+    query = select(k.c.team_id, k.c.window, k.c.game_id).where(k.c.map == map_name)
+    return conn.execute(query.order_by(k.c.team_id, k.c.window, k.c.game_id)).all()

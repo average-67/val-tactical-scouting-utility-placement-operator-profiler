@@ -181,6 +181,24 @@ def to_markdown(evaluation: Evaluation) -> str:
         ("owned placeable on defense, by event", "", "", evaluation.spots_player_placeable),
         ("next agent from the last 20 maps on the map", "", "", evaluation.agent_pool),
         ("utility follow-up per player and ability, by event", "", "", evaluation.follow_up),
+        (
+            "site read: team's cell split against the league's, by event",
+            "",
+            "",
+            evaluation.site_read,
+        ),
+        (
+            "site read: team's cell split against its plain split",
+            "",
+            "",
+            evaluation.site_read_plain,
+        ),
+        (
+            "site read: league's cell split against its plain split",
+            "",
+            "",
+            evaluation.site_read_league,
+        ),
     ]
     out = [
         "# What repeats",

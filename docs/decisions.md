@@ -242,3 +242,23 @@ Test (scratch script, aggregates only, build database of 2026-12-11): every weap
 - Frenzy: an eco sidearm (354/44,393 full buys), 27/758 map pages. Ares: 145 rounds, 1/758 map pages. Neither.
 
 Decision (2026-12-12, the owner): the Judge is added as a fifth weapon and the Marshal is kept, so the switch is Operator, Outlaw, Marshal, Odin, Judge. `Weapon.judge` joins the enum, `ingest/metrics.py` `SNIPERS` takes `judge`, so the `sniper` column and `sniper_positions` cover it after a new ingest, and `EXPORT_VERSION` is bumped. The frontend needs its option.
+
+## 19. The site read (2026-12-14)
+
+What it says: by a window end, the area most alive attackers are nearest to (a site or the attacker spawn, 3 or more of them, else `mixed`) and the site then planted, per team and the league. The question is "by 40 s, if 3 are on the North site, how often is it North".
+
+- Positions: the ingest takes the alive attackers once at the end of each `TIME_WINDOWS` window (20, 40, 60, 100 s after the buy phase), from the first state line at or after that time. A per-second table (11.6M rows in the research archive) is not needed: the read uses the window ends only (611,335 rows, 4 samples a round). Ingest of all 817 series with 8 workers took 435 s.
+
+- Look-ahead: a position counts only if its time is before the team's plant (strictly); a round without a plant has no site and is not counted. So the late windows hold only rounds planted late.
+
+- Areas: callouts of `core/callouts.py`, the nearest at any distance. Within 3 cells only (`near`) the league read names the plant site 48% of the time, the nearest at any distance 64%; 2 attackers instead of 3 reads 67% but is not "3 on North".
+
+- Sites for the plant: the nearest site callout to the plant's cell.
+
+- Held out by event (`evaluate/site_holdout.py`): the league read beats the map's plain split (+0.250 [+0.234, +0.267]); the team's own earlier cell split adds nothing over it (-0.003 [-0.006, +0.001]), so `evidence` is `history` and the league beside the team is the read to lean on. The research archive's per-team readability (q 0.083) agrees.
+
+- Privacy: like the timing answer, per team x window x map with n = 1 hidden; it is not in `WINDOWED`, the rounds of a cell are many and never one game.
+
+- Memory (measured on the real export with `--workers 2` under a 5 GB cap): the ingest took 991 s with 2 workers, its largest process 3.6 GB; the export took 315 s with the leak scan clean (largest process 3.8 GB). To fit, DuckDB's own memory is capped at 1 GB per build or app connection (`connect(limit=)`), the checks run in 8 shares (`claims.shares`) in `workers - 1` processes, the claim check keeps its answers packed and reads only its teams' matchups, and the export frees its answer rows once they are written.
+
+- Real export: 5,270 `site_read` answers, none suppressed.

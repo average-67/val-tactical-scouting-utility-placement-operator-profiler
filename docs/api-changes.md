@@ -150,3 +150,12 @@ Held out by event with the latest agent known, the agent rule tied the most-roun
 The evaluation recounts the all-map league curve (`val-scout evaluate`, `docs/evaluation.md`).
 
 EXPORT_VERSION 52: a `follow_ups` entry whose count the remainder rule hid keeps no `shrunk`, as for habits (the real export's leak scan found it).
+
+# API changes: the site read (EXPORT_VERSION 53)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `GET /api/teams/{team}/site-read?map=` | none | `SiteReadOut`: `cells[]` and `league[]` of `{by_s, area, rounds: Rate, hits: [{site, rate: Rate}]}`, `evidence` history, `test` `site_read`; map required (422 `map_required`), window as the other team routes, no `opponent` |
+| `/api/reference` `tests` | no key for it | `site_read`: Brier skill of the team's cell split against the league's cell split |
+
+The build database gains `attacker_positions` (alive attackers' positions once at each window end, 20/40/60/100 s; the app database holds only the counts).

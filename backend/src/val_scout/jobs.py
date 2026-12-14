@@ -44,7 +44,7 @@ def run_export(args: argparse.Namespace) -> int:
         return 1
     start = time.perf_counter()
     workers = args.workers
-    build = connect(args.build, read_only=True)
+    build = connect(args.build, read_only=True, limit="1GB")
     try:
         manifest = run(build, args.out, cached_evaluation(args.build, build, workers), workers)
     finally:
@@ -67,7 +67,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
         log.error("evaluation output must not replace the build database")
         return 1
     start = time.perf_counter()
-    build = connect(args.build, read_only=True)
+    build = connect(args.build, read_only=True, limit="1GB")
     try:
         with build.connect() as conn:
             evaluation = evaluate(conn, args.workers)

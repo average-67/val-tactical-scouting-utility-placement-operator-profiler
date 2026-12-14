@@ -40,7 +40,8 @@ class RepeatNote(Out):
     hit: Rate | None = Field(
         default=None,
         description="share_gain only: x = later units where the team's earlier favourite "
-        "returned; n = later units, every team in the test; null for the other tests.",
+        "returned; n = later units, every team in the test; null for the other tests (the site "
+        "reads: rounds whose likeliest site was planted).",
     )
     league: Rate | None = Field(
         default=None,
@@ -142,6 +143,20 @@ class Evaluation(Out):
         description="A player's rate of casts followed up by a teammate's kill within 5 seconds "
         "and 20 m, per ability, forecast by event from the games before it (unit: player x "
         "ability, in `teams`; casts)."
+    )
+    site_read: RepeatNote = Field(
+        description="The served site read: a team's earlier site split in the time window and "
+        "area where its attackers stood, shrunk towards the league's split in that cell, against "
+        "the league's split in the cell, forecast by event from the games before it (hit and "
+        "league: rounds whose likeliest site was the one planted)."
+    )
+    site_read_plain: RepeatNote = Field(
+        description="The same served read against the team's own earlier site split over the "
+        "map, whatever its attackers did."
+    )
+    site_read_league: RepeatNote = Field(
+        description="The league's split in the cell against the league's split over the map: what "
+        "knowing where the attackers stand adds, for any team."
     )
     operator_curve: list[Rate] = Field(
         description="The league's defense rounds with an Operator holder forward, in the four "

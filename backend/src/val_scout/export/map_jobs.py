@@ -16,7 +16,7 @@ from val_scout.export.near import near_casts
 from val_scout.export.passes import dump
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.schemas.matchup import CountersOut
-from val_scout.services import maps, matchup, rows
+from val_scout.services import maps, matchup, rows, site_read
 from val_scout.services.operator import timing as operator_timing
 from val_scout.services.spots import build as spots
 from val_scout.services.spots import picks
@@ -89,6 +89,7 @@ def map_rows(
             for feature, model in (
                 *_map_models(conn, tid, window, m),
                 (Feature.spots, spots.build(conn, tid, window, m)),
+                (Feature.site_read, site_read.build(conn, tid, window, m)),
             ):
                 result.out.append(
                     answer_rows.row(feature, dump(model), team=team, window=window, map=m)
@@ -172,7 +173,7 @@ def jobs(conn: Connection, groups: dict, workers: int) -> Jobs[Job, MapRows]:
         for k in (*kept_rows.windows(conn), *kept_rows.opponent_windows(conn))
     )
     plan = _plan(groups, workers, games)
-    packed = workers if workers >= 2 and conn.engine.url.database else 0  # noqa: PLR2004
+    packed = claims.shares(workers) if workers >= 2 and conn.engine.url.database else 0  # noqa: PLR2004
     return Jobs(conn, _cost(groups, plan, games), _run_of, (groups, plan, packed), workers)
 
 

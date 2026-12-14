@@ -35,6 +35,7 @@ SORT = {
     "kills": ["killer_team", "game_id", "round", "t", "killer_id", "victim_id"],
     "plants": ["team_id", "game_id", "round", "t", "player_id"],
     "sniper_positions": ["team_id", "game_id", "round", "t", "player_id"],
+    "attacker_positions": ["team_id", "game_id", "round", "window_end", "player_id"],
     "abilities": ["team_id", "game_id", "round", "t", "player_id", "ability"],
     "vetoes": ["series_id", "seq"],
 }

@@ -57,3 +57,23 @@ def near(map_name: str, cell: int) -> str | None:
         (math.hypot(row - c // GRID, col - c % GRID), name) for name, c in callouts(map_name)
     )
     return found[0][1] if found and found[0][0] <= NEAR else None
+
+
+# the nearest callout at any distance (ties by name); None: a map without callouts
+def nearest(map_name: str, cell: int) -> str | None:
+    row, col = divmod(cell, GRID)
+    found = sorted(
+        (math.hypot(row - c // GRID, col - c % GRID), name) for name, c in callouts(map_name)
+    )
+    return found[0][1] if found else None
+
+
+def sites(map_name: str) -> list[str]:
+    return [name for name, _, _ in PLACES.get(map_name, [])]
+
+
+# the site a position is nearest to, at any distance (ties by name); None: a map without sites
+def nearest_site(map_name: str, cell: int) -> str | None:
+    row, col = divmod(cell, GRID)
+    found = sorted((math.hypot(row - r, col - c), name) for name, r, c in PLACES.get(map_name, []))
+    return found[0][1] if found else None

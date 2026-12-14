@@ -3,7 +3,7 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.rules import FORWARD, ROUND_SECONDS, SIDES
+from val_scout.core.rules import FORWARD, ROUND_SECONDS, SIDES, TIME_WINDOWS
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.build_reads import rounds as round_reads
@@ -15,7 +15,7 @@ from val_scout.services import maps, rows
 if TYPE_CHECKING:
     from sqlalchemy import Connection
 
-WINDOWS = ((0, 20), (20, 40), (40, 60), (60, ROUND_SECONDS))
+WINDOWS = TIME_WINDOWS
 type Key = tuple[str, str, str]  # (team, window, map)
 
 

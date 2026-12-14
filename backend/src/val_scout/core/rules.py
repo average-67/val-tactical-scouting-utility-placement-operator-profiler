@@ -63,7 +63,8 @@ from val_scout.schemas.enums import (
 # 50: `/players` `follow_ups`: what followed a player's casts of one ability, history
 # 51: `/operator/timing` carries `league`, the league's stance in each window
 # 52: a follow-up whose count the remainder rule hid keeps no `shrunk`
-EXPORT_VERSION = 52
+# 53: `/site-read`: where the attackers stand at 20, 40, 60 and 100 s and the site then planted
+EXPORT_VERSION = 53
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -81,6 +82,9 @@ SIDES = ["attacker", "defender"]
 SPAWN_T = -40  # s: buy-phase casts after this, before the round, mark a side's spawn
 OFF_IMAGE_SHARE = 0.01  # at most 1 in 100 positions of a map may fall off its image
 ROUND_SECONDS = 100  # s: sniper positions later in the round are left out
+# the time windows of the round (s after the buy phase): the Operator's stances by time and the
+# site read; the site read samples the attackers once at the end of each
+TIME_WINDOWS = ((0, 20), (20, 40), (40, 60), (60, ROUND_SECONDS))
 FORWARD = 0.05  # share of the spawn-to-spawn distance past the nearest site: a forward setup
 
 # habits the repeat tests showed as history only: earlier games do not forecast later ones
@@ -160,6 +164,12 @@ FOLLOW_SHRINK = 100
 FOLLOW_TEST = "utility_follow_up"
 
 AGENT_POOL_TEST = "agent_pool_last20_on_map"
+
+SITE_READ_TEST = "site_read"
+SITE_PRIOR = (
+    30  # rounds: a team's earlier site split is shrunk towards the league's before it forecasts
+)
+SITE_LEAST = 4  # earlier rounds of the team and of the league in a cell before it is forecast
 
 VETO_TEST = "veto_first_ban"  # the test behind a first ban in the meta window
 

@@ -22,7 +22,7 @@ type JobWork[K, T] = Callable[[Connection, K, Any], T]
 
 
 def _open(path: str, work: JobWork, context: object) -> None:
-    _STATE["conn"] = connect(Path(path), read_only=True).connect()
+    _STATE["conn"] = connect(Path(path), read_only=True, limit="1GB").connect()
     _STATE["work"], _STATE["context"] = work, context
 
 
