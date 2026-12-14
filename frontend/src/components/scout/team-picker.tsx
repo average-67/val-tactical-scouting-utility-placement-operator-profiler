@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import type { OffReason } from '@/lib/page-scope'
 import { useTeamAsk } from '@/lib/team-dialog'
 import { cn } from '@/lib/utils'
 import { Select } from './filter-panel'
@@ -192,7 +193,7 @@ export function TeamField({ label, value, onPick, exclude, disabled, reason }: {
   )
 }
 
-export type OffReason = (slug: string) => string | undefined
+export type { OffReason } from '@/lib/page-scope'
 
 export const YOURS = 'Which team are you?'
 /** Stored instead of a slug when the coach's own team is not in the data. */

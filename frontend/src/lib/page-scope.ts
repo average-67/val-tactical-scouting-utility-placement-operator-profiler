@@ -1,0 +1,59 @@
+import { useFilterValues, useOverview } from '@/api/generated'
+import { windowLabel } from '@/lib/window'
+import { usePageSearch, useRouteTeam } from '@/components/scout/use-teams'
+
+export type OffReason = (slug: string) => string | undefined
+
+/** The window a page reads when the URL names none: the team's meta window (Start reads all maps on its own). Sent to the API as is, so the chip and the request agree. */
+export function usePageWindow() {
+  const team = useRouteTeam()
+  const search = usePageSearch()
+  const base = useFilterValues(team ?? '', undefined, { query: { enabled: !!team } })
+  return search.window ?? (base.data?.status === 200 ? base.data.data.meta?.value : undefined)
+}
+
+/** Two window names for the same maps: equal, or the same count in the team's window list. */
+export const sameCut = (f: { windows?: { value: string; games: number }[] } | undefined, a?: string, b?: string) => {
+  if (!a || !b) return false
+  const games = (v: string) => f?.windows?.find((w) => w.value === v)?.games
+  return a === b || (games(a) !== undefined && games(a) === games(b))
+}
+
+export const LAST_N_OFF = 'Not with Last N maps: pick a season, event or patch range first'
+
+/**
+ * Why a team cannot be "your team" in the page's window: a Last N window, or no maps in the window (/filters `teams_with_maps`). `ready` is false
+ * until the list is in, so nothing fills in or greys on a guess.
+ */
+export function useYourTeamOff() {
+  const team = useRouteTeam()
+  const window = usePageWindow()
+  const last = !!window?.startsWith('last-')
+  const f = useFilterValues(team ?? '', { window }, { query: { enabled: !last && !!team } })
+  const d = f.data?.status === 200 ? f.data.data : undefined
+  const maps = new Map(d?.teams_with_maps?.map((t) => [t.team, t.maps]))
+  const off: OffReason = (slug) => (last ? LAST_N_OFF : d && !maps.has(slug) ? window ? `No maps in ${windowLabel(window)}` : 'No maps in this window' : undefined)
+  return { off, ready: last || !!f.data, window, maps }
+}
+
+/**
+ * The map a map page shows: the `map` param, else the most played map in the page's window (against `against`, the maps met on). Both the
+ * filter chip and the page's own requests read this one value, so the data, the chip and the request name the same map.
+ * `played` counts per map: null when the floor hides the count (the map is still played, so it stays choosable).
+ */
+export function usePageMap(against?: string, enabled = true, startWindow?: string) {
+  const team = useRouteTeam() ?? ''
+  const search = usePageSearch()
+  const window = search.window ?? startWindow
+  const f = useFilterValues(team, { window }, { query: { enabled: enabled && !!team && !!against } })
+  const overview = useOverview(team, { window }, { query: { enabled: enabled && !!team && !against } })
+  const met = against && f.data?.status === 200 ? f.data.data.opponent_maps?.find((o) => o.team === against) : undefined
+  const played = new Map<string, number | null>(
+    met ? met.by_map.map((m) => [m.map, m.maps]) : !against && overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.hidden ? null : m.maps.n] as const) : [],
+  )
+  const ready = against ? f.data !== undefined : overview.data !== undefined
+  // most played first; a map count the floor hides still has its rounds, so rank the window's maps by rounds
+  const rounds = new Map(!against && overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.rounds.n] as const) : [])
+  const top = [...played.entries()].sort((a, b) => (rounds.get(b[0]) ?? b[1] ?? 0) - (rounds.get(a[0]) ?? a[1] ?? 0))[0]?.[0]
+  return { window, map: search.map ?? (ready ? top : undefined), played, met }
+}
