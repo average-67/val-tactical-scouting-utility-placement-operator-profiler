@@ -5,7 +5,7 @@ VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Ca
 ## Docs
 
 - [docs/backend-guide.md](docs/backend-guide.md): how the backend works, endpoint by endpoint.
-- [docs/decisions.md](docs/decisions.md): why DuckDB; the privacy floor and leak scan; the app database shape; the one-game rule and remainders; what repeats.
+- [docs/decisions.md](docs/decisions.md): why DuckDB; the data rules and leak scan; the app database shape; the one-game rule and remainders (dropped); what repeats.
 - [docs/jetbrains.md](docs/jetbrains.md): how JetBrains tools and AI agents were used.
 
 ## Prerequisites
@@ -18,7 +18,7 @@ VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Ca
 ```sh
 uv sync
 uv run val-scout ingest        # about 5 minutes: builds the build database .cache/build.duckdb
-uv run val-scout export        # the aggregate-only backend/data/app.duckdb, leak-scanned
+uv run val-scout export        # the results-only backend/data/app.duckdb, leak-scanned
 uv run val-scout serve         # needs export first; http://127.0.0.1:8200 over backend/data/app.duckdb, demo at /, API docs at /docs
 uv run val-scout openapi       # regenerate contract/openapi.json after API changes
 uv run pytest                  # unit and integration
@@ -56,7 +56,7 @@ CI has no GRID data, so the deploy runs from a machine that has it:
 
 ## Data rule
 
-GRID data is licensed for this hackathon only. Never commit it, or anything built from it: `.cache/`, `backend/data/`, CSV and `.zst` files are git-ignored. Only aggregated results may appear in the hosted demo.
+GRID data is licensed for this hackathon only. Never commit it, or anything built from it: `.cache/`, `backend/data/`, CSV and `.zst` files are git-ignored. Results, statistics and charts may appear in the hosted demo, single-match counts included; GRID files, raw event data and GRID IDs never.
 
 ## Riot legal notice
 

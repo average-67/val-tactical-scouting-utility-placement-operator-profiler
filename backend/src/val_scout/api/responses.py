@@ -17,7 +17,6 @@ EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
     ErrorCode.team_not_found: {"team": "team-slug"},
     ErrorCode.window_not_found: {"window": "2025"},
     ErrorCode.no_games_in_window: {"team": "team-slug", "window": "2025", "map": "lotus"},
-    ErrorCode.below_privacy_floor: {"team": "team-slug", "window": "2025", "feature": "players"},
     ErrorCode.not_recorded: {"team": "team-slug", "window": "2025", "feature": "veto"},
     ErrorCode.map_not_found: {"map": "ascent"},
     ErrorCode.invalid_opponent: {"team": "team-slug", "window": "last-10", "reason": "last_window"},
@@ -56,15 +55,13 @@ def reply(model: object) -> Response:
 
 NOT_FOUND = problem(
     404,
-    "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or "
-    "too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, "
-    "feature) or the data records no such feature for this team in this window "
+    "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no "
+    "such feature for this team in this window "
     "(`not_recorded`: map vetoes exist only for some events; params team, window, feature); all "
     "also name the `map`, `opponent` and `weapon` (not the Operator) asked",
     ErrorCode.team_not_found,
     ErrorCode.window_not_found,
     ErrorCode.no_games_in_window,
-    ErrorCode.below_privacy_floor,
     ErrorCode.not_recorded,
 )
 ERRORS = NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)

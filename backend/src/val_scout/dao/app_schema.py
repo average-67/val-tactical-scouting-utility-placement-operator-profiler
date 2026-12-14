@@ -5,7 +5,6 @@ from typing import Any
 from sqlalchemy import (
     JSON,
     BigInteger,
-    Boolean,
     Column,
     Double,
     LargeBinary,
@@ -15,7 +14,7 @@ from sqlalchemy import (
     TypeDecorator,
 )
 
-# Aggregates only; apply the privacy floor (core/floor.py).
+# Results and statistics only: no GRID files, IDs or event streams (core/floor.py).
 # An absent key part is "", never null (primary key).
 metadata = MetaData()
 
@@ -64,8 +63,6 @@ answers = Table(
     Column("payload", Packed, nullable=False),
 )
 
-# keys the export left out because of the privacy floor (a veto over one series): no counts
-suppressed = Table("suppressed", metadata, *map(_key, ANSWER_KEY))
 
 outline = Table(
     "outline",
@@ -88,7 +85,6 @@ catalog_teams = Table(
     Column("team", String, primary_key=True),
     *_strings("name", "tag", "league"),
     *_counts("maps", "wins", "series", "series_won"),
-    Column("series_hidden", Boolean, nullable=False),
 )
 catalog_windows = Table(
     "catalog_windows",

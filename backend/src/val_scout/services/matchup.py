@@ -58,11 +58,7 @@ def summary(op: OperatorOut | None) -> OperatorSummary | None:
     if op is None:
         return None
     a, d = op.hold.attacker, op.hold.defender
-    hold = (
-        Rate(x=0, n=0, unit=Unit.rounds, hidden=True)
-        if a.hidden or d.hidden
-        else Rate(x=a.x + d.x, n=a.n + d.n, unit=Unit.rounds)
-    )
+    hold = Rate(x=a.x + d.x, n=a.n + d.n, unit=Unit.rounds)
     return OperatorSummary(hold=hold, main_holder=op.main_holder)
 
 

@@ -64,8 +64,8 @@ def router() -> APIRouter:
         summary="Show a team's players and agent pools",
         description="Decision: which players' comfort agents to expect on each map.\n\n"
         "Up to 7 players, most maps first, each with their maps for the team and the agents they "
-        "played (x/n of their maps). A player counts only on a map of an event where they played "
-        "2+ maps. With a map: the players and their agent pool on that map alone.",
+        "played (x/n of their maps). With a map: the players and their agent pool on that map "
+        "alone.",
         responses=MAP_ERRORS,
     )
     def players(f: MapFilters, answers: Answers, catalog: CatalogDep) -> Response:
@@ -79,9 +79,9 @@ def router() -> APIRouter:
         "Per map how often the team banned, picked and first-banned it (x/n series), 'once X is "
         "out, they pick Y' rules (history only), never one series' veto. Read from the recorded "
         "veto steps. Within one event a team's top ban repeats; across events it "
-        "does not: an event window is the habit, a wider one history. Under 2 vetoed series in "
-        "the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no "
-        "veto for the team in the window, `no_games_in_window` when it has no games).",
+        "does not: an event window is the habit, a wider one history. With no vetoed series in "
+        "the window: 404 (`not_recorded` when the data records no veto for the team in the "
+        "window, `no_games_in_window` when it has no games).",
         responses=ERRORS,
     )
     def veto(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
@@ -106,7 +106,7 @@ def router() -> APIRouter:
         response_model=OverviewOut,
         summary="Show a team's record and map pool",
         description="Decision: how strong the team is and on which maps.\n\n"
-        "The series record (null under 2 series), maps and rounds won per map, and the maps and "
+        "The series record (null without a series), maps and rounds won per map, and the maps and "
         "rounds analysed: the sample behind every other answer in the window.",
         responses=ERRORS,
     )
@@ -124,8 +124,8 @@ def router() -> APIRouter:
         "against every other team's in the window. With a map: all of it on that map alone. "
         "`weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same "
         "way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their "
-        "numbers "
-        "are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. "
+        "numbers are thin. The league figures and `/sheet`, `/matchup`, `/habits` stay on the "
+        "Operator. "
         "`opponent` counts only the maps against that team (see the parameter).",
         responses=OPPONENT_MAP_ERRORS,
     )
@@ -189,8 +189,8 @@ def router() -> APIRouter:
         "A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one "
         "side; its share is rounds with that cast of the team's rounds on the agent, beside "
         "every other team's share in the same window, map and side. `habit` theirs marks a "
-        "setup our repeat test backs. Per side the 8 most used of each utility class, used in "
-        "2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the "
+        "setup our repeat test backs. Per side the 8 most used of each utility class; "
+        "with the team's ability table. Map required. `opponent` as in /operator: the "
         "team's casts against it, its share still set against every other team in the window.",
         responses=OPPONENT_PLACE_ERRORS,
     )

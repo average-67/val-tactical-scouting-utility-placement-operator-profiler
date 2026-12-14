@@ -21,6 +21,6 @@ class Player(Out):
 
 
 class PlayersOut(Scoped):
-    """The team's players in the window: those with 2+ maps on one map of one event."""
+    """The team's players in the window."""
 
     players: list[Player] = Field(description="Up to 7, most maps first (ties by name).")

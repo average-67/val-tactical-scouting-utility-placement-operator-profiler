@@ -3,14 +3,13 @@
 #
 # The team's patches are cut into blocks in which every unit (map x event x season) and every
 # player in a unit has 0 or 2+ maps. A range starts at the first patch of a block and ends at the
-# last patch of a block, so two ranges (and a range against all, a season or an event) differ by
-# whole blocks: 0 or 2+ maps in every unit, never one.
+# last patch of a block. The blocks only bound how many ranges are served (the export's size);
+# no answer is hidden by them.
 
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.floor import MIN_GAMES
 from val_scout.core.windows import META_MAPS, patch_key, patch_version
 
 if TYPE_CHECKING:
@@ -18,6 +17,9 @@ if TYPE_CHECKING:
 
 # longest served range in blocks (a season or event base counts its own blocks); None: no cap
 MAX_SPAN: int | None = None
+# a range with fewer maps in units of 2+ maps is not served: this keeps the served set, and with it
+# the export's size, as it was (docs/decisions.md, section 7)
+MIN_RANGE_MAPS = 2
 
 
 class RangeGame(NamedTuple):
@@ -65,7 +67,7 @@ def patch_blocks(games: Iterable[RangeGame]) -> list[list[str]]:
     total: Counter = Counter(c for g in found for c in _cuts(g))
     per: dict[str, Counter] = {p: Counter() for p in patches}
     for g in found:
-        per[g.patch].update(c for c in _cuts(g) if total[c] >= MIN_GAMES)
+        per[g.patch].update(c for c in _cuts(g) if total[c] >= MIN_RANGE_MAPS)
 
     def tally(block: list[str]) -> Counter:
         out: Counter = Counter()
@@ -88,7 +90,7 @@ def patch_blocks(games: Iterable[RangeGame]) -> list[list[str]]:
 
 def kept_maps(games: Collection[RangeGame]) -> int:
     units = Counter(g.unit for g in games)
-    return sum(n for n in units.values() if n >= MIN_GAMES)
+    return sum(n for n in units.values() if n >= MIN_RANGE_MAPS)
 
 
 def plan(
@@ -130,7 +132,7 @@ def plan(
                 capped = MAX_SPAN is not None and j - i + 1 > MAX_SPAN
                 if got in seen and not is_meta and named.get(got, key) != key:
                     out.aliases[key] = named[got]
-                if (got in seen or capped or kept_maps(inside) < MIN_GAMES) and not is_meta:
+                if (got in seen or capped or kept_maps(inside) < MIN_RANGE_MAPS) and not is_meta:
                     continue
                 seen.add(got)
                 named.setdefault(got, key)
@@ -155,7 +157,8 @@ def _meta(games: Collection[RangeGame], blocks: list[list[str]]) -> tuple[int, i
     units = Counter(g.unit for g in games)
     for i in range(len(blocks) - 1, -1, -1):
         span = {p for b in blocks[i:] for p in b}
-        if sum(1 for g in games if g.patch in span and units[g.unit] >= MIN_GAMES) >= META_MAPS:
+        kept = sum(1 for g in games if g.patch in span and units[g.unit] >= MIN_RANGE_MAPS)
+        if kept >= META_MAPS:
             return (i, len(blocks) - 1)
     return None
 
@@ -177,7 +180,7 @@ def _unavailable(
                 ]
                 got = frozenset(g.game for g in span)
                 key = patch_key(first, last, base)
-                if key in out.served or got in seen_sets or kept_maps(span) < MIN_GAMES:
+                if key in out.served or got in seen_sets or kept_maps(span) < MIN_RANGE_MAPS:
                     continue
                 seen_sets.add(got)
                 out.unavailable[key] = (kind, kept_maps(span))

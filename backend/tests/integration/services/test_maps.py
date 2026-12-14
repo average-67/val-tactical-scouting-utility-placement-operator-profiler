@@ -27,12 +27,12 @@ def test_the_utility_layer_counts_casts_per_cell_side_and_ability(spot_league: C
     counts = {(r[0], layer.names["ability"][r[2]]): r[3] for r in layer.rows}
     assert counts[spot, "toxic-screen"] == 20
     assert counts[turret, "turret"] == 50
-    assert all(r[1] == 1 and r[3] >= 8 for r in layer.rows)  # defense only; 8+ casts a cell
+    assert all(r[1] == 1 for r in layer.rows)  # defense only
 
 
-def test_a_cell_under_eight_casts_is_left_out(spot_league: Connection) -> None:
+def test_a_cell_of_few_casts_is_drawn(spot_league: Connection) -> None:
     layer = maps.build(spot_league, "O2", "all", synthetic.MAP)
-    assert layer.rows == []  # 5 barrier orbs in all
+    assert sum(r[-1] for r in layer.rows) == 5  # 5 barrier orbs in all
     assert maps.build(spot_league, "T", "2024", synthetic.MAP).rows == []
 
 

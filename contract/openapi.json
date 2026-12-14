@@ -66,7 +66,7 @@
                 "type": "null"
               }
             ],
-            "description": "Median seconds after the buy phase of its live-round casts; null when those come from under 2 maps.",
+            "description": "Median seconds after the buy phase of its live-round casts; null without one.",
             "title": "Median T"
           },
           "rounds": {
@@ -118,7 +118,7 @@
           },
           "held": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds an Operator was held by a player on this agent; n = rounds the team held one. Agents held on 2+ maps only; the rest is not listed."
+            "description": "x = rounds an Operator was held by a player on this agent; n = rounds the team held one. Every agent that held it."
           }
         },
         "required": [
@@ -344,7 +344,6 @@
           "team_not_found",
           "window_not_found",
           "no_games_in_window",
-          "below_privacy_floor",
           "not_recorded",
           "map_not_found",
           "invalid_opponent",
@@ -474,7 +473,7 @@
         "description": "One value a filter can take, with the games behind it.",
         "properties": {
           "games": {
-            "description": "the team's maps with this value: 2 or more",
+            "description": "the team's maps with this value",
             "title": "Games",
             "type": "integer"
           },
@@ -565,7 +564,7 @@
           },
           "patches": {
             "default": [],
-            "description": "the patches the team played with 2+ maps, oldest first",
+            "description": "the patches the team played, oldest first",
             "items": {
               "$ref": "#/components/schemas/PatchEntry"
             },
@@ -592,7 +591,7 @@
           },
           "unavailable": {
             "default": [],
-            "description": "patch ranges between two patches the team played that have 2+ maps but are not served (their ends would let two answers differ by one map), and last-N windows (`kind` last, `games` is N) the floor drops; a request for one is a 404 `window_not_found`. Empty on a map.",
+            "description": "patch ranges between two patches the team played that have 2+ maps but are not served (the export serves a bounded set of ranges); a request for one is a 404 `window_not_found`. Empty on a map.",
             "items": {
               "$ref": "#/components/schemas/WindowEntry"
             },
@@ -946,7 +945,7 @@
             "type": "string"
           },
           "maps": {
-            "description": "maps in published units (a team on a map in an event with 2+ maps)",
+            "description": "valid maps in the data",
             "title": "Maps",
             "type": "integer"
           },
@@ -955,7 +954,7 @@
             "description": "\"ok\" when the app database holds an export, \"no_data\" when it holds none"
           },
           "teams": {
-            "description": "teams with a published unit",
+            "description": "teams with a valid map",
             "title": "Teams",
             "type": "integer"
           }
@@ -1263,7 +1262,7 @@
           },
           "changes_hands": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = maps where more than one player held it; n = maps where anyone did. 0/0 under 2 maps."
+            "description": "x = maps where more than one player held it; n = maps where anyone did. 0/0 without a map."
           },
           "hold": {
             "$ref": "#/components/schemas/BySide",
@@ -1410,16 +1409,9 @@
             "type": "array"
           },
           "maps": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The team's maps against it in the window (on `map`, when given): 2 or more; null when hidden (the maps left in the window would be one map).",
-            "title": "Maps"
+            "description": "The team's maps against it in the window (on `map`, when given).",
+            "title": "Maps",
+            "type": "integer"
           },
           "team": {
             "description": "The opponent's slug: send it back as `opponent`.",
@@ -1444,16 +1436,9 @@
             "type": "string"
           },
           "maps": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The team's maps on it against the opponent: 2 or more; null when hidden (the window's other maps there would be one map).",
-            "title": "Maps"
+            "description": "The team's maps on it against the opponent.",
+            "title": "Maps",
+            "type": "integer"
           }
         },
         "required": [
@@ -1631,7 +1616,7 @@
                 "type": "null"
               }
             ],
-            "description": "x = series won; n = series played; hidden when under 2 series; null without a series."
+            "description": "x = series won; n = series played; null without a series."
           },
           "rounds": {
             "description": "Rounds analysed in the window.",
@@ -1723,7 +1708,7 @@
         "type": "object"
       },
       "PlayersOut": {
-        "description": "The team's players in the window: those with 2+ maps on one map of one event.",
+        "description": "The team's players in the window.",
         "properties": {
           "players": {
             "description": "Up to 7, most maps first (ties by name).",
@@ -1760,7 +1745,7 @@
         "properties": {
           "hidden": {
             "default": false,
-            "description": "True when the privacy floor removed this count: there was data, too little to publish. x and n are then 0.",
+            "description": "Always false: no count is hidden. Kept so older clients still read a Rate.",
             "title": "Hidden",
             "type": "boolean"
           },
@@ -1978,7 +1963,7 @@
                 "type": "null"
               }
             ],
-            "description": "How often the team bans and picks it; null under 2 vetoed series."
+            "description": "How often the team bans and picks it; null without a vetoed series."
           }
         },
         "required": [
@@ -2058,7 +2043,7 @@
           },
           "maps": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = maps with a cast here; n = the team's maps on the agent on that side. Behind `habit`; always 2+ maps."
+            "description": "x = maps with a cast here; n = the team's maps on the agent on that side. Behind `habit`."
           },
           "median_t": {
             "anyOf": [
@@ -2069,7 +2054,7 @@
                 "type": "null"
               }
             ],
-            "description": "Median seconds after the buy phase of its live-round casts; null when those come from under 2 maps.",
+            "description": "Median seconds after the buy phase of its live-round casts; null without one.",
             "title": "Median T"
           },
           "players": {
@@ -2144,7 +2129,7 @@
             "description": "What this answer counted; the header and summary print it."
           },
           "spots": {
-            "description": "Per side, the 8 most-used spots of each utility class; most rounds first (ties by cell and ability). Only spots used in 2+ maps.",
+            "description": "Per side, the 8 most-used spots of each utility class; most rounds first (ties by cell and ability).",
             "items": {
               "$ref": "#/components/schemas/Spot"
             },
@@ -2242,7 +2227,7 @@
             "description": "What this answer counted; the header and summary print it."
           },
           "suggestions": {
-            "description": "Strongest share first (ties by rule, map, subject); empty when no habit clears its threshold and the floor.",
+            "description": "Strongest share first (ties by rule, map, subject); empty when no habit clears its threshold and its floor.",
             "items": {
               "$ref": "#/components/schemas/Suggestion"
             },
@@ -2264,7 +2249,7 @@
         "type": "object"
       },
       "TeamEntry": {
-        "description": "One team with a published unit: the slug every other route takes, and its record.",
+        "description": "One team: the slug every other route takes, and its record.",
         "examples": [
           {
             "games": 30,
@@ -2286,7 +2271,7 @@
         ],
         "properties": {
           "games": {
-            "description": "maps played in published units",
+            "description": "maps played",
             "title": "Games",
             "type": "integer"
           },
@@ -2336,16 +2321,9 @@
         "description": "Another team with maps in the window: one the head to head accepts as `opponent`.",
         "properties": {
           "maps": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Its maps in the window (2 or more, as its own /filters lists them); null when hidden.",
-            "title": "Maps"
+            "description": "Its maps in the window, as its own /filters lists them.",
+            "title": "Maps",
+            "type": "integer"
           },
           "team": {
             "description": "The team's slug: send it back as `opponent`.",
@@ -2532,7 +2510,7 @@
           },
           "decider": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = series where it was left as the decider; n = the same series. x may be hidden by the one-series remainder rule."
+            "description": "x = series where it was left as the decider; n = the same series."
           },
           "first_bans": {
             "$ref": "#/components/schemas/Rate",
@@ -2758,7 +2736,7 @@
         "properties": {
           "held": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds a player held it at the end of the buy phase; n = the team's rounds. Hidden when either side is hidden: never a count over one side alone."
+            "description": "x = rounds a player held it at the end of the buy phase; n = the team's rounds."
           },
           "weapon": {
             "$ref": "#/components/schemas/Weapon",
@@ -2814,7 +2792,7 @@
             "type": "array"
           },
           "games": {
-            "description": "the team's maps in the window (on the map, when given): 2 or more",
+            "description": "the team's maps in the window (on the map, when given)",
             "title": "Games",
             "type": "integer"
           },
@@ -2853,7 +2831,7 @@
     }
   },
   "info": {
-    "description": "Scouting answers for a VALORANT coach preparing for one opponent: where the team casts its utility again and again, how often it holds an Operator and who holds it, how it bans and picks maps, which of its habits come back in later games, how it compares with the next opponent, and a one-page sheet per series. Every number answers a prep question and carries its sample.\n\n**One data path.** Every route reads the aggregate-only app database written by `val-scout export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout serve` refuses to start without it. Answers carry no game ID, round, time or evidence list, and positions are map cells with at least 8 samples. Only a team on a map in an event with 2 or more maps is published. Privacy floor: `docs/decisions.md`.\n\n**Evidence.** Every share is a `Rate`: `x` of `n` in its `unit`, `low`/`high` = the 95% Wilson range, and `thin` = true when n < 8 (a lead, not a pattern). Show `x/n unit` (\"12/20 rounds\") next to every number. Habits say whether they repeat in later games (show as a tendency) or are history only (show as what they did, never as a forecast): `docs/decisions.md`.\n\n**Windows.** `window` = `all`, a season year (`2025`) or an event slug; `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is 404. Windows, never day counts.\n\n**Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is the team's latest season, only maps of a team on a map in an event with 2+ maps count, and nothing stored for the request is 404 `no_games_in_window`, or `not_recorded` when the team has games there but the data never recorded the feature (map vetoes).\n\n**Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map outline's box (`/api/maps/{map_name}/outline`, in centimetres). A utility position is the caster's position at the cast, not where the utility landed. Times are seconds after the buy phase ended.\n\n**Access.** With `VAL_SCOUT_PASSWORD` set, every route sits behind HTTP Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to `VAL_SCOUT_RATE_LIMIT` requests a minute (default 300; over it: 429). `VAL_SCOUT_APP_DB` points the API at another app database.\n\n**Errors.** Every 404, 422, 401 and 429 answers `{\"code\", \"params\"}`: a stable code and the values for its message; the client words it.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The data is never published; the API serves aggregates only.\n\n**Riot notice.** val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. No Riot art, logos or icons are used: map outlines are drawn from the data.\n",
+    "description": "Scouting answers for a VALORANT coach preparing for one opponent: where the team casts its utility again and again, how often it holds an Operator and who holds it, how it bans and picks maps, which of its habits come back in later games, how it compares with the next opponent, and a one-page sheet per series. Every number answers a prep question and carries its sample.\n\n**One data path.** Every route reads the aggregate-only app database written by `val-scout export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout serve` refuses to start without it. Answers carry no GRID ID or round and no event stream; positions are map cells (a count per cell). What the hosted app may hold: `docs/decisions.md`.\n\n**Evidence.** Every share is a `Rate`: `x` of `n` in its `unit`, `low`/`high` = the 95% Wilson range, and `thin` = true when n < 8 (a lead, not a pattern). Show `x/n unit` (\"12/20 rounds\") next to every number. Habits say whether they repeat in later games (show as a tendency) or are history only (show as what they did, never as a forecast): `docs/decisions.md`.\n\n**Windows.** `window` = `all`, a season year (`2025`) or an event slug; `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is 404. Windows, never day counts.\n\n**Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is the team's latest season, and nothing stored for the request is 404 `no_games_in_window`, or `not_recorded` when the team has games there but the data never recorded the feature (map vetoes).\n\n**Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map outline's box (`/api/maps/{map_name}/outline`, in centimetres). A utility position is the caster's position at the cast, not where the utility landed. Times are seconds after the buy phase ended.\n\n**Access.** With `VAL_SCOUT_PASSWORD` set, every route sits behind HTTP Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to `VAL_SCOUT_RATE_LIMIT` requests a minute (default 300; over it: 429). `VAL_SCOUT_APP_DB` points the API at another app database.\n\n**Errors.** Every 404, 422, 401 and 429 answers `{\"code\", \"params\"}`: a stable code and the values for its message; the client words it.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The data is never published; the API serves aggregates only.\n\n**Riot notice.** val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. No Riot art, logos or icons are used: map outlines are drawn from the data.\n",
     "title": "val-scout",
     "version": "0.1.0"
   },
@@ -3223,7 +3201,7 @@
     },
     "/api/teams": {
       "get": {
-        "description": "Pick the opponent to scout. Lists every team in the data with its map record, series record (x/n series) and league, most maps first; send `slug` back as {team} in every team route.\n\nMaps, wins and series count the published units only (a team on a map in an event with 2+ maps); the league is the one of the team's latest event.",
+        "description": "Pick the opponent to scout. Lists every team in the data with its map record, series record (x/n series) and league, most maps first; send `slug` back as {team} in every team route.\n\nMaps, wins and series count every valid map; the league is the one of the team's latest event.",
         "operationId": "teams",
         "responses": {
           "200": {
@@ -3305,7 +3283,7 @@
     },
     "/api/teams/{team}/counters": {
       "get": {
-        "description": "Decision: what to prepare against them.\n\nPlain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under the floor or the share is left out, so the list can be empty.",
+        "description": "Decision: what to prepare against them.\n\nPlain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under its floor or share is left out, so the list can be empty.",
         "operationId": "counters",
         "parameters": [
           {
@@ -3379,16 +3357,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "team": "team-slug",
-                        "window": "2025"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -3431,7 +3399,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -3481,7 +3449,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` (default: the meta window, else the latest season, as every team route) only picks the window `opponents` and `opponent_maps` are listed for; with `map`, the opponents the team met on that map, with their maps there.",
+        "description": "Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; a map without data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` (default: the meta window, else the latest season, as every team route) only picks the window `opponents` and `opponent_maps` are listed for; with `map`, the opponents the team met on that map, with their maps there.",
         "operationId": "filter_values",
         "parameters": [
           {
@@ -4145,16 +4113,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "team": "team-slug",
-                        "window": "2025"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -4197,7 +4155,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -4257,7 +4215,7 @@
     },
     "/api/teams/{team}/operator": {
       "get": {
-        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter).",
+        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are thin. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter).",
         "operationId": "operator",
         "parameters": [
           {
@@ -4276,14 +4234,14 @@
             }
           },
           {
-            "description": "The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) are often hidden.",
+            "description": "The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) often rest on few rounds.",
             "in": "query",
             "name": "weapon",
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/Weapon",
               "default": "operator",
-              "description": "The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) are often hidden."
+              "description": "The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) often rest on few rounds."
             }
           },
           {
@@ -4505,14 +4463,14 @@
             }
           },
           {
-            "description": "The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) are often hidden.",
+            "description": "The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) often rest on few rounds.",
             "in": "query",
             "name": "weapon",
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/Weapon",
               "default": "operator",
-              "description": "The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) are often hidden."
+              "description": "The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) often rest on few rounds."
             }
           },
           {
@@ -4721,7 +4679,7 @@
     },
     "/api/teams/{team}/overview": {
       "get": {
-        "description": "Decision: how strong the team is and on which maps.\n\nThe series record (null under 2 series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window.",
+        "description": "Decision: how strong the team is and on which maps.\n\nThe series record (null without a series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window.",
         "operationId": "overview",
         "parameters": [
           {
@@ -4795,16 +4753,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "team": "team-slug",
-                        "window": "2025"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -4847,7 +4795,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -4897,7 +4845,7 @@
     },
     "/api/teams/{team}/players": {
       "get": {
-        "description": "Decision: which players' comfort agents to expect on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps. With a map: the players and their agent pool on that map alone.",
+        "description": "Decision: which players' comfort agents to expect on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). With a map: the players and their agent pool on that map alone.",
         "operationId": "players",
         "parameters": [
           {
@@ -5179,16 +5127,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "team": "team-slug",
-                        "window": "2025"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -5231,7 +5169,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -5291,7 +5229,7 @@
     },
     "/api/teams/{team}/spots": {
       "get": {
-        "description": "Decision: what to clear and when.\n\nA spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.",
+        "description": "Decision: what to clear and when.\n\nA spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.",
         "operationId": "spots",
         "parameters": [
           {
@@ -5515,7 +5453,7 @@
     },
     "/api/teams/{team}/veto": {
       "get": {
-        "description": "Decision: which three or four maps to prepare.\n\nPer map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).",
+        "description": "Decision: which three or four maps to prepare.\n\nPer map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. With no vetoed series in the window: 404 (`not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).",
         "operationId": "veto",
         "parameters": [
           {
@@ -5589,16 +5527,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "team": "team-slug",
-                        "window": "2025"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -5641,7 +5569,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -5780,16 +5708,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "team": "team-slug",
-                        "window": "2025"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -5832,7 +5750,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {

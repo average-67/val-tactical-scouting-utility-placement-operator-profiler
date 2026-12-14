@@ -10,7 +10,6 @@ from val_scout.core.counters import (
     SPOT_SHARE,
 )
 from val_scout.core.evidence import Rate
-from val_scout.core.floor import MIN_GAMES
 from val_scout.schemas.counters import Suggestion
 from val_scout.schemas.enums import BuyKind, CounterRule, Feature, Side, SpotHabit, Unit
 from val_scout.schemas.maps import Frame
@@ -54,7 +53,7 @@ def spot_out(rounds: Rate, maps: Rate | None = None, league: Rate | None = None)
                 agent="sova",
                 rounds=rounds,
                 league=league if league is not None else rate(0, 10),
-                maps=maps if maps is not None else rate(MIN_GAMES, MIN_GAMES, Unit.maps),
+                maps=maps if maps is not None else rate(2, 2, Unit.maps),
                 early=rate(0, 0),
                 habit=SpotHabit.seen,
                 players=[],
@@ -157,15 +156,15 @@ def test_operator_agent_threshold_cases(evidence: Rate, expected: int) -> None:
 @pytest.mark.parametrize(
     ("evidence", "maps", "expected"),
     [
-        (rate(5, 10), rate(MIN_GAMES, MIN_GAMES, Unit.maps), 0),
-        (rate(6, 10), rate(MIN_GAMES, MIN_GAMES, Unit.maps), 1),
-        (rate(0, 0, hidden=True), rate(MIN_GAMES, MIN_GAMES, Unit.maps), 0),
+        (rate(5, 10), rate(2, 2, Unit.maps), 0),
+        (rate(6, 10), rate(2, 2, Unit.maps), 1),
+        (rate(0, 0, hidden=True), rate(2, 2, Unit.maps), 0),
         (
             rate(MIN_ROUNDS - 1, MIN_ROUNDS - 1),
-            rate(MIN_GAMES, MIN_GAMES, Unit.maps),
+            rate(2, 2, Unit.maps),
             0,
         ),
-        (rate(6, 10), rate(MIN_GAMES - 1, MIN_GAMES, Unit.maps), 0),
+        (rate(6, 10), rate(1, 1, Unit.maps), 1),
     ],
 )
 def test_spot_threshold_cases(evidence: Rate, maps: Rate, expected: int) -> None:

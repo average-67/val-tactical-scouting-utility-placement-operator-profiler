@@ -28,7 +28,7 @@ def missing_roster(tmp_path: Path) -> Iterator[Connection]:
 def test_players_skip_a_loadout_player_without_a_roster_handle(missing_roster: Connection) -> None:
     out = players.build(missing_roster, build_db.TANGO, "all")
     assert out is not None
-    assert [player.name for player in out.players] == ["Ace"]
+    assert [player.name for player in out.players] == ["Ace", "Cid"]
 
 
 def test_operator_skips_a_holder_without_a_roster_handle(missing_roster: Connection) -> None:

@@ -5,31 +5,23 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from val_scout.core.floor import (
-    FORBIDDEN_COLUMNS,
-    GRID,
-    GRID_CM,
-    is_rate,
-    keep_cell,
-    one_game,
-)
+from val_scout.core.floor import FORBIDDEN_COLUMNS, GRID, GRID_CM
 from val_scout.core.minimaps import MINIMAPS, frame_image
 from val_scout.dao.build_store import grid_ids
 from val_scout.export import kept_rows
-from val_scout.export.privacy.kept import KeptUnits
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Engine
 
 
-# payload keys that name one game, round or moment, beyond the forbidden columns; a key with no
-# value (null, empty) carries nothing
-FORBIDDEN_KEYS = FORBIDDEN_COLUMNS | {"round", "t", "evidence", "file", "session"}
+# payload keys that name one round or moment of the event data, beyond the forbidden columns; a key
+# with no value (null, empty) carries nothing
+FORBIDDEN_KEYS = FORBIDDEN_COLUMNS | {"round", "t", "file", "session"}
 FRAMES = frozenset(frame_image(m) for m in MINIMAPS)  # the minimap ids are public catalog ids
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 NUMBER = re.compile(r"^\d{3,}$")
 SEASON = re.compile(r"^20\d\d$")
-DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
+
 UUID_LENGTH = 36
 CONTAINERS = (dict, list)  # a constant tuple: `dict | list` is rebuilt at every call
 
@@ -45,7 +37,6 @@ class Finding:
 class Known:
     ids: set[str]  # every GRID ID in the build tables
     handles: frozenset[str]  # public player handles; some are all digits ("113")
-    kept: KeptUnits | None = None  # None: the unit and sum rules are skipped
 
     # `conn`: the export's open build connection, whose kept reads are already cached; they stay
     # cached until the run ends (`run_cache.clear`), as the claim check reuses them
@@ -55,7 +46,7 @@ class Known:
             with build.connect() as fresh:
                 return cls.of(build, fresh)
         handles = frozenset(r.player for r in kept_rows.team_rosters(conn))
-        return cls(grid_ids(build), handles, KeptUnits.of(conn))
+        return cls(grid_ids(build), handles)
 
 
 NOTHING = Known(ids=set(), handles=frozenset())
@@ -67,19 +58,17 @@ def text_verdict(value: str, known: Known) -> str | None:
     if value in known.ids:
         return "grid_id"
     # the cheap tests first: the regexes run only on a string that can match them (a UUID has 36
-    # characters with hyphens; a number or a date starts with a digit)
+    # characters with hyphens; a number starts with a digit)
     if len(value) >= UUID_LENGTH and "-" in value and UUID.search(value):
         return "grid_id"
-    if value[:1].isdecimal():
-        if NUMBER.match(value) and not SEASON.match(value) and value not in known.handles:
-            return "grid_id"
-        if DATE.match(value):
-            return "date"
+    if (
+        value[:1].isdecimal()
+        and NUMBER.match(value)
+        and not SEASON.match(value)
+        and value not in known.handles
+    ):
+        return "grid_id"
     return None
-
-
-def is_thin(n: object) -> bool:
-    return isinstance(n, int) and one_game(n)
 
 
 def centred(v: object) -> bool:
@@ -128,15 +117,4 @@ def _walk_list(out: list[Finding], table: str, at: str, value: list, known: Know
 
 
 def _groups(v: dict) -> list[str]:
-    out = []
-    if is_rate(v) and is_thin(v["n"]):
-        out.append("one_game_group")
-    if v.get("hidden") is True and (v.get("x") or v.get("n")):
-        out.append("hidden_with_counts")
-    if is_thin(v.get("games")):
-        out.append("one_game_group")
-    if {"rows", "grid", "columns"} <= v.keys() and any(not keep_cell(r[-1]) for r in v["rows"]):
-        out.append("thin_cell")
-    if isinstance(v.get("grid"), int) and v["grid"] > GRID:
-        out.append("fine_grid")
-    return out
+    return ["fine_grid"] if isinstance(v.get("grid"), int) and v["grid"] > GRID else []

@@ -35,8 +35,7 @@ class Rate(Out):
     unit: Unit = Field(description="What x and n count, plural, e.g. rounds or maps.")
     hidden: bool = Field(
         default=False,
-        description="True when the privacy floor removed this count: there was data, too little "
-        "to publish. x and n are then 0.",
+        description="Always false: no count is hidden. Kept so older clients still read a Rate.",
     )
 
     @computed_field(

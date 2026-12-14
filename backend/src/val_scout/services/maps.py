@@ -154,7 +154,6 @@ def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
     )
 
 
-# Only cells meeting the privacy floor are included.
 @per_run
 @cache
 def cast_cells(conn: Connection) -> dict[tuple[str, str, str], list[CellCount]]:
@@ -206,8 +205,7 @@ def ability_casts(found: MapLayer, spots: SpotsOut | None) -> list[AbilityCasts]
         drawn[found.names["ability"][r[at]]] += r[-1]
     total: dict[str, int | None] = {}
     for a in spots.abilities if spots else []:
-        before = total.get(a.ability, 0)
-        total[a.ability] = None if before is None or a.uses.hidden else before + a.uses.x
+        total[a.ability] = (total.get(a.ability) or 0) + a.uses.x
     out = [
         AbilityCasts(ability=a, casts_total=total.get(a), casts_drawn=drawn[a])
         for a in {*total, *drawn}

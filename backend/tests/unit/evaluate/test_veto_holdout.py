@@ -120,8 +120,8 @@ def test_the_summary_counts_hits_per_verdict_and_per_window() -> None:
     assert (habit.hits, habit.steps, habit.series) == (4, 4, 2)
     assert note.vetoed_series == 7
     assert note.scored_series == 6
-    # series 2 alone had no forecast: one series, not published
-    assert not [n for n in note.by_verdict if n.verdict == "too_few"]
+    # series 2 alone had no forecast: published like any other group
+    assert [n.series for n in note.by_verdict if n.verdict == "too_few"] == [1, 1, 1]
 
 
 def test_a_series_starting_with_another_does_not_see_it() -> None:
@@ -133,11 +133,10 @@ def test_a_series_starting_with_another_does_not_see_it() -> None:
     assert got == {"s03", "s99"}  # both read series 1 and 2 only; s03 is not history of s99
 
 
-def test_a_verdict_group_of_one_series_is_not_published() -> None:
+def test_a_verdict_group_of_one_series_is_published() -> None:
     steps = _steps("ascent", "bind", "lotus", "split", "haven")
     note = summarise(_run([_series(d, steps) for d in range(1, 7)]), vetoed=6)
-    assert all(n.series >= 2 for n in note.by_verdict)
-    assert not [n for n in note.by_verdict if n.verdict == "habit" and n.step == VetoAction.ban]
+    assert any(n.series == 1 for n in note.by_verdict)
 
 
 def test_no_interval_is_shown_under_ten_series() -> None:

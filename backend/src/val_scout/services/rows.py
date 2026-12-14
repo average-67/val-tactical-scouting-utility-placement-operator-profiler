@@ -1,5 +1,3 @@
-# Keep MIN_GAMES maps per team x map x event, counted within one level, so windows nest and no
-# window minus another exposes one game.
 # Every cached read here and in the feature modules is kept per connection for one export run
 # (`dao/run_cache.py`).
 
@@ -51,8 +49,8 @@ def season_of(event: str | None, started_at: datetime | None) -> str:
     return str(started_at.astimezone(UTC).year) if started_at else ""
 
 
-# team -> its patch ranges (core/ranges.py): from the raw tables, since `kept` is built on them. A
-# team with a game of no patch gets none.
+# team -> its patch ranges (core/ranges.py): from the raw tables, since the windows are built on
+# them. A team with a game of no patch gets none.
 @per_run
 @cache
 def range_plan(conn: Connection) -> dict[str, TeamRanges]:
@@ -112,7 +110,6 @@ class GameRow(NamedTuple):
 @per_run
 @cache
 def last_plan(conn: Connection) -> dict[str, LastRanges]:
-    keys, ranges = event_keys(conn), range_plan(conn)
     found: dict[str, list[GameRow]] = {}
     for game, team, series, number, m, event, started in units_read.last_games(conn):
         found.setdefault(team, []).append(GameRow(game, series, number, m, event, started))
@@ -127,28 +124,8 @@ def last_plan(conn: Connection) -> dict[str, LastRanges]:
         for r in mine:
             began.setdefault(r.series, oldest)
         mine.sort(key=lambda r: (began[r.series], r.series, r.number or 0, r.game))
-        games = [
-            LastGame(r.game, (r.map_name, r.event or "", season_of(r.event, r.started)))
-            for r in mine
-        ]
-        fixed = {frozenset(g.game for g in games)}
-        tr = ranges.get(team)
-        fixed |= {s.games for s in tr.served.values()} if tr else set()
-        fixed |= _levels(team, mine, keys)
-        out[team] = plan_last(games, fixed)
+        out[team] = plan_last([LastGame(r.game, season_of(r.event, r.started)) for r in mine])
     return out
-
-
-# the games of each season and each event of one team, as sets
-def _levels(
-    team: str, mine: list[GameRow], keys: dict[tuple[str, str | None], str]
-) -> set[frozenset[str]]:
-    seasons: dict[str, set[str]] = {}
-    events: dict[str, set[str]] = {}
-    for r in mine:
-        seasons.setdefault(season_of(r.event, r.started), set()).add(r.game)
-        events.setdefault(keys[team, r.event], set()).add(r.game)
-    return {frozenset(g) for g in (*seasons.values(), *events.values())}
 
 
 # the window a team's league figures are read in: a last-N window compares with the league of the
@@ -166,10 +143,9 @@ def windows(conn: Connection) -> Table:
     )
 
 
-@per_run
-@cache
+# every game of every window: no unit of maps is left out
 def kept(conn: Connection) -> Table:
-    return units_read.kept(conn, windows(conn))
+    return windows(conn)
 
 
 @per_run

@@ -13,7 +13,6 @@ from sqlalchemy import (
     union_all,
 )
 
-from val_scout.core.floor import MIN_CELL
 from val_scout.core.rules import ROUND_SECONDS, SIDES, SPAWN_T
 from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
 from val_scout.dao.build_schema import (
@@ -135,7 +134,6 @@ def cast_off_image(conn: Connection, k: Table) -> CursorResult:
     return off_image(conn, _cast_joined(k, f), c.x, c.y, f)
 
 
-# Only cells meeting the privacy floor are included.
 def cast_cells(conn: Connection, k: Table) -> CursorResult:
     c, f = casts.c, frame_table()
     at = cell(c.x, c.y, f).label("cell")
@@ -143,9 +141,13 @@ def cast_cells(conn: Connection, k: Table) -> CursorResult:
     query = (
         _cast_joined(k, f)
         .with_only_columns(k.c.team_id, k.c.window, k.c.map, at, c.side, c.ability, n)
-        .where(c.x.is_not(None), c.side.in_(SIDES), c.ability.is_not(None))
+        .where(
+            c.x.is_not(None),
+            c.side.in_(SIDES),
+            c.ability.is_not(None),
+            inside(c.x, c.y, f),  # a stray position off the image has no cell
+        )
         .group_by(k.c.team_id, k.c.window, k.c.map, at, c.side, c.ability)
-        .having(n >= MIN_CELL)
     )
     return conn.execute(query)
 
@@ -212,7 +214,7 @@ def holder_off_image(conn: Connection, k: Table, weapon: Weapon) -> CursorResult
     return off_image(conn, joined, sp.x, sp.y, f)
 
 
-# a weapon holder's cells (team, window, map, cell, side, count) with `MIN_CELL` positions
+# a weapon holder's cells (team, window, map, cell, side, count)
 def holder_cells(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     sp, tr, f = sniper_positions.c, team_round.c, frame_table()
     at = cell(sp.x, sp.y, f).label("cell")
@@ -220,9 +222,8 @@ def holder_cells(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     query = (
         _positions(k, weapon, at, tr.side, n)
         .join(f, f.c.map == k.c.map)
-        .where(sp.x.is_not(None), tr.side.in_(SIDES))
+        .where(sp.x.is_not(None), tr.side.in_(SIDES), inside(sp.x, sp.y, f))
         .group_by(k.c.team_id, k.c.window, k.c.map, at, tr.side)
-        .having(n >= MIN_CELL)
     )
     return conn.execute(query)
 

@@ -26,7 +26,7 @@ class AgentHold(Out):
     agent: str = Field(description="Agent name, lower case.")
     held: Rate = Field(
         description="x = rounds an Operator was held by a player on this agent; n = rounds the "
-        "team held one. Agents held on 2+ maps only; the rest is not listed."
+        "team held one. Every agent that held it."
     )
 
 
@@ -36,7 +36,7 @@ class WeaponHeld(Out):
     weapon: Weapon = Field(description="The weapon, as `weapon` takes it.")
     held: Rate = Field(
         description="x = rounds a player held it at the end of the buy phase; n = the team's "
-        "rounds. Hidden when either side is hidden: never a count over one side alone."
+        "rounds."
     )
 
 
@@ -57,7 +57,7 @@ class OperatorOut(Scoped):
     )
     changes_hands: Rate = Field(
         description="x = maps where more than one player held it; n = maps where anyone did. "
-        "0/0 under 2 maps."
+        "0/0 without a map."
     )
     pickups: Rate = Field(
         description="x = rounds where a player who held no Operator at the end of the buy phase "

@@ -1,11 +1,14 @@
-# Outline cells and labels require `MIN_CELL` samples; labels are snapped to 500 cm cells.
+# Outline cells and labels require `OUTLINE_MIN` samples (a shape drawn from fewer is noise);
+# labels are snapped to 500 cm cells.
 
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.floor import MIN_CELL, one_game, snap
+from val_scout.core.floor import snap
 from val_scout.export import kept_rows
 from val_scout.services import maps
+
+OUTLINE_MIN = 8
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -39,12 +42,9 @@ def teams(conn: Connection) -> list[tuple]:
     for team, found in sorted(played.items()):
         mine = series[team]
         n, won = len(mine), sum(1 for _, _, w, _ in mine if w)
-        # a record over one series is that series' result: hidden, 0 of 0
-        hidden = one_game(n)
-        n, won = (0, 0) if hidden else (n, won)
         name = found[0].name
         wins = sum(1 for g in found if g.won)
-        out.append((team, name, tag(name), league(mine[0][3]), len(found), wins, n, won, hidden))
+        out.append((team, name, tag(name), league(mine[0][3]), len(found), wins, n, won))
     return out
 
 
@@ -56,10 +56,10 @@ def outlines(conn: Connection) -> tuple[list[tuple], list[tuple]]:
     for name in sorted(played):
         o, n_maps = maps.outline(conn, name), len(played[name])
         box = (o.x0, o.x1, o.y0, o.y1)
-        cells += [(name, i, j, n, n_maps, o.bins, *box) for i, j, n in o.cells if n >= MIN_CELL]
+        cells += [(name, i, j, n, n_maps, o.bins, *box) for i, j, n in o.cells if n >= OUTLINE_MIN]
         labels += [
             (name, lb.label.value, snap(lb.x), snap(lb.y), lb.n, n_maps)
             for lb in o.labels
-            if lb.n >= MIN_CELL
+            if lb.n >= OUTLINE_MIN
         ]
     return cells, labels
