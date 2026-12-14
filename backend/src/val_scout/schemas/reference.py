@@ -138,6 +138,11 @@ class Evaluation(Out):
     )
     first_ban: RepeatNote = Field(description="The first map ban within one event, by series.")
     veto_holdout: VetoHoldoutNote = Field(description="The veto plan against later series.")
+    follow_up: RepeatNote = Field(
+        description="A player's rate of casts followed up by a teammate's kill within 5 seconds "
+        "and 20 m, per ability, forecast by event from the games before it (unit: player x "
+        "ability, in `teams`; casts)."
+    )
     agent_pool: RepeatNote = Field(
         description="A player's next agent from his last 20 maps ranked on the map, against his "
         "most played agent over all earlier maps (unit maps), rolling by event."

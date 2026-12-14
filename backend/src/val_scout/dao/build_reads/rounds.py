@@ -5,9 +5,19 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import Integer, and_, cast, distinct, exists, func, or_, select
 
-from val_scout.core.rules import EARLY, GUN_BUYS, LIGHT_LOADOUT, TRADE_WINDOW
+from val_scout.core.rules import (
+    EARLY,
+    FOLLOW_RADIUS,
+    FOLLOW_SECONDS,
+    GUN_BUYS,
+    INITIATORS,
+    LIGHT_LOADOUT,
+    ROUND_SECONDS,
+    TRADE_WINDOW,
+)
 from val_scout.core.windows import ALL
 from val_scout.dao.build_schema import (
+    casts,
     comps,
     game_team,
     kills,
@@ -21,7 +31,15 @@ from val_scout.schemas.enums import HabitKey
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from sqlalchemy import ColumnElement, Connection, CursorResult, FromClause, Select, Table
+    from sqlalchemy import (
+        ColumnElement,
+        Connection,
+        CursorResult,
+        FromClause,
+        Select,
+        Subquery,
+        Table,
+    )
 
     from val_scout.schemas.enums import LeagueWeapon, Weapon
 
@@ -326,3 +344,43 @@ def weapon_league(conn: Connection, k: Table, weapon: LeagueWeapon) -> tuple:
         .where(k.c.window == ALL)
     )
     return conn.execute(query).one()
+
+
+# Initiator casts after the buy phase with whether a teammate's kill followed: within
+# FOLLOW_SECONDS, the victim within FOLLOW_RADIUS of the caster. `columns` groups the result
+# (the caster's player and ability come first), `join` ties the casts to the kept units.
+def _follow_up(join: FromClause, *columns: ColumnElement) -> Select:
+    c, k = casts.c, kills.alias("follow").c
+    followed = exists().where(
+        k.game_id == c.game_id,
+        k.round == c.round,
+        k.killer_team == c.team_id,
+        k.t.between(c.t, c.t + FOLLOW_SECONDS),
+        (k.vx - c.x) * (k.vx - c.x) + (k.vy - c.y) * (k.vy - c.y) <= FOLLOW_RADIUS**2,
+    )
+    return (
+        select(*columns, c.player_id, c.ability, _count(followed), func.count())
+        .select_from(join)
+        .where(
+            c.t.between(0, ROUND_SECONDS),
+            c.x.is_not(None),
+            c.ability.is_not(None),
+            c.agent.in_(INITIATORS),
+            c.slot != "ULTIMATE",
+        )
+        .group_by(*columns, c.player_id, c.ability)
+    )
+
+
+# (team, window, map, player, ability, followed up, casts) over every kept window
+def follow_ups(conn: Connection, k: Table) -> CursorResult:
+    c = casts.c
+    on = and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id)
+    return conn.execute(_follow_up(casts.join(k, on), k.c.team_id, k.c.window, k.c.map))
+
+
+# (game, team, player, ability, followed up, casts) per kept map, `u` the all-window units
+def follow_up_games(conn: Connection, u: Subquery) -> CursorResult:
+    c = casts.c
+    on = and_(c.game_id == u.c.game_id, c.team_id == u.c.team_id)
+    return conn.execute(_follow_up(casts.join(u, on), c.game_id, c.team_id))

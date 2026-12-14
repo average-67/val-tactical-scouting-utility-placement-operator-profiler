@@ -113,3 +113,52 @@ def test_one_map_per_event_is_kept_out_of_every_window(tmp_path: Path) -> None:
     assert event_players is None
     assert not kept.player_maps
     assert all(r["kind"] != "player" for r in filters[0]["payload"]["values"])
+
+
+# Bee casts a recon bolt twice a map (round 1 at 10 s, round 2 at 10 s) and Tango kills 1 s after
+# the first, 5 m from him; Dot casts twice too and Oscar kills 1 s after the first, 1 m from him
+def _follow_rows() -> dict:
+    rows = build_db.tables()
+    for game in ("g1", "g2", "g3"):
+        cast = {"game_id": game, "x": 0.0, "y": 0.0, "slot": "ABILITY_1", "ability": "recon-bolt"}
+        for team, player, agent, rnd, t in (
+            (build_db.TANGO, "p2", "sova", 1, 10.0),
+            (build_db.TANGO, "p2", "sova", 2, 10.0),
+            (build_db.OSCAR, "p4", "kay/o", 1, 8.0),
+            (build_db.OSCAR, "p4", "kay/o", 2, 1.0),
+        ):
+            rows["casts"].append(
+                cast | {"team_id": team, "player_id": player, "agent": agent, "round": rnd, "t": t}
+            )
+        kill = {"game_id": game, "round": 1, "victim_id": "p9", "vy": 0.0}
+        rows["kills"] += [
+            kill | {"t": 11.0, "killer_team": build_db.TANGO, "vx": 500.0},
+            kill | {"t": 9.0, "killer_team": build_db.OSCAR, "vx": 100.0},
+        ]
+    return rows
+
+
+def test_follow_ups_count_the_kills_after_a_cast_beside_the_league(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    engine = build_db.write(tmp_path / "build.duckdb", _follow_rows())
+    monkeypatch.setattr(players, "FOLLOW_LEAST", 2)
+    try:
+        with engine.connect() as conn:
+            out = players.build(conn, TANGO, "all")
+    finally:
+        engine.dispose()
+    assert out is not None
+    bee = next(p for p in out.players if p.name == "Bee")
+    assert [
+        (f.ability, f.rate.x, f.rate.n, f.rate.unit, f.league.x, f.league.n, f.shrunk, f.test)
+        for f in bee.follow_ups
+    ] == [("recon-bolt", 3, 6, Unit.casts, 3, 6, 0.5, "utility_follow_up")]
+    assert all(f.evidence == Evidence.history for f in bee.follow_ups)
+    assert next(p for p in out.players if p.name == "Ace").follow_ups == []  # no initiator cast
+
+
+def test_follow_ups_need_the_least_casts(league: Connection) -> None:
+    out = players.build(league, TANGO, "all")
+    assert out is not None
+    assert all(p.follow_ups == [] for p in out.players)

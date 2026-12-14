@@ -612,6 +612,61 @@
         "title": "Filters",
         "type": "object"
       },
+      "FollowUp": {
+        "description": "What a player's team did after he cast one ability: a proxy, the caster's position.",
+        "properties": {
+          "ability": {
+            "description": "Ability name, lower case, the same as in `/spots`.",
+            "title": "Ability",
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "league": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "The same count over every other team's casts of the ability in the same window and map."
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = casts followed up: a teammate killed within 5 seconds, the victim within 20 m of the caster's position (the caster's, not where the utility landed); n = the player's casts of it in the first 100 seconds of the rounds. 50 or more casts only."
+          },
+          "shrunk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The share pulled towards the league's by 100 casts (`FOLLOW_SHRINK` in core/rules.py), 0..1; null when the league has no casts.",
+            "title": "Shrunk"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "ability",
+          "rate",
+          "league",
+          "shrunk"
+        ],
+        "title": "FollowUp",
+        "type": "object"
+      },
       "Frame": {
         "description": "Where cell numbers sit: counted on the minimap image of the Riot content catalog.",
         "properties": {
@@ -1477,6 +1532,15 @@
               "$ref": "#/components/schemas/AgentRate"
             },
             "title": "Agents",
+            "type": "array"
+          },
+          "follow_ups": {
+            "default": [],
+            "description": "Initiator abilities the player cast 50 or more times in the window and map, most casts first (ties by ability): what followed the cast, history, not a forecast.",
+            "items": {
+              "$ref": "#/components/schemas/FollowUp"
+            },
+            "title": "Follow Ups",
             "type": "array"
           },
           "maps": {

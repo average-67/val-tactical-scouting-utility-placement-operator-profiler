@@ -133,3 +133,10 @@ Held out by event with the latest agent known, the agent rule tied the most-roun
 | -- | -- | -- |
 | `/habits` `habits[]` | six habits (and comp with a map) | `light_buy` too: x/n rounds after a lost pistol with a loadout of 4,000 credits or more, the league beside it, `shrunk`, `strength` weak, `evidence` repeats, `test` `habit.light_buy` |
 | `/api/reference` `tests` | no key for it | `habit.light_buy`, counted by `val-scout evaluate` held out by event (Brier skill, intervals over whole series) |
+
+# API changes: utility follow-up per player and ability (EXPORT_VERSION 50)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/players` `players[].follow_ups` | none | `[FollowUp]`: `ability`, `rate` (x casts followed up by a teammate's kill within 5 s and 20 m of the caster, n casts), `league`, `shrunk`, `evidence` history, `test` `utility_follow_up`; abilities cast 50+ times; the same names as the other rates |
+| `/api/reference` `tests` | no key for it | `utility_follow_up`: held out by event, Brier skill +0.000 [-0.001, +0.001], so `evidence` history and `strength` none |

@@ -8,9 +8,12 @@ from typing import TYPE_CHECKING
 from val_scout.core.evidence import Rate
 from val_scout.core.order import ranked
 from val_scout.core.rules import (
+    FOLLOW_LEAST,
+    FOLLOW_SHRINK,
     HABIT_GAMES,
     HABIT_SHARE,
     SETUP_T,
+    SHRINK,
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
     STANDARD_SHARE,
@@ -19,8 +22,9 @@ from val_scout.core.rules import (
 from val_scout.core.windows import ALL
 from val_scout.dao.build_pool import per_map
 from val_scout.dao.build_reads import evaluation as evaluation_reads
+from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.build_reads import vetoes as veto_reads
-from val_scout.evaluate import light_holdout, player_holdout, spots_player
+from val_scout.evaluate import event_holdout, player_holdout, spots_player
 from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.evaluate.veto_holdout import holdout
 from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit
@@ -40,7 +44,8 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 8  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 9  # part of the cache file name in jobs.py
+LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 PRIOR = 30  # rounds: a team's earlier rate is shrunk towards the league's before it forecasts
 
@@ -279,14 +284,29 @@ def _player_spots(
     }
 
 
-# the served light-buy rule held out by event (evaluate/light_holdout.py)
+# the served light-buy rule held out by event (evaluate/event_holdout.py), the unit a team
 def _light_buy(conn: Connection, u: Subquery, per_game: Mapping) -> RepeatNote:
     counts: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
     for team, game, _, _, x, n in per_game[HabitKey.light_buy]:
         counts[team, game][0] += x
         counts[team, game][1] += n
-    games = [light_holdout.Game(*r) for r in evaluation_reads.team_games(conn, u)]
-    return light_holdout.holdout(games, {k: (x, n) for k, (x, n) in counts.items()})
+    rows_ = [
+        event_holdout.Row(game, series, event, at, team, "", *counts[team, game])
+        for game, team, series, event, at in evaluation_reads.team_games(conn, u)
+        if (team, game) in counts
+    ]
+    return event_holdout.holdout(rows_, SHRINK[HabitKey.light_buy, None], LIGHT_LEAST, Unit.rounds)
+
+
+# the served follow-up rate per player and ability, held out by event; the cell is the ability
+def _follow_up(conn: Connection, u: Subquery) -> RepeatNote:
+    info = {(g, t): (s, e, at) for g, t, s, e, at in evaluation_reads.team_games(conn, u)}
+    rows_ = [
+        event_holdout.Row(game, *info[game, team], f"{player}/{ability}", ability, int(x or 0), n)
+        for game, team, player, ability, x, n in round_reads.follow_up_games(conn, u)
+        if (game, team) in info
+    ]
+    return event_holdout.holdout(rows_, FOLLOW_SHRINK, FOLLOW_LEAST, Unit.casts)
 
 
 def _habit(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
@@ -333,6 +353,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     player_spots = _player_spots(conn, played, Counter(m for *_, m in units), workers)
     return Evaluation(
         habit_notes=notes,
+        follow_up=_follow_up(conn, u),
         agent_pool=_tested(player_holdout.pool_test(played), Unit.maps),
         spots_player=player_spots[SPOT_PLAYER_TEST],
         spots_player_placeable=player_spots[SPOT_PLACEABLE_TEST],

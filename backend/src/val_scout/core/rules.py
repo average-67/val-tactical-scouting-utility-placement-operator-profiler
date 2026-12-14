@@ -60,7 +60,8 @@ from val_scout.schemas.enums import (
 # 48: the player spot tests are counted by `val-scout evaluate` on the served rule, held out by
 # event
 # 49: habit `light_buy`, the light buy in the round after a lost pistol, held out by event
-EXPORT_VERSION = 49
+# 50: `/players` `follow_ups`: what followed a player's casts of one ability, history
+EXPORT_VERSION = 50
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -142,6 +143,19 @@ HABIT_STRENGTH: dict[tuple[HabitKey, Side | None], Strength] = {
 def habit_strength(key: HabitKey, side: Side | None) -> Strength:
     return HABIT_STRENGTH[key, side]
 
+
+# Utility follow-up (`/players` `follow_ups`): a cast of an initiator's non-ultimate ability in
+# the first ROUND_SECONDS of the round is followed up when a teammate kills within FOLLOW_SECONDS of
+# it, the victim within FOLLOW_RADIUS (centimetres) of the caster's position (the caster's, not
+# where the utility landed: a proxy). The player x ability rate is shrunk towards the league's
+# for that ability by FOLLOW_SHRINK casts; a player with fewer than FOLLOW_LEAST casts of an
+# ability is not shown.
+INITIATORS = ("sova", "fade", "breach", "skye", "kay/o", "gekko", "tejo")
+FOLLOW_SECONDS = 5.0
+FOLLOW_RADIUS = 2_000
+FOLLOW_LEAST = 50
+FOLLOW_SHRINK = 100
+FOLLOW_TEST = "utility_follow_up"
 
 AGENT_POOL_TEST = "agent_pool_last20_on_map"
 
