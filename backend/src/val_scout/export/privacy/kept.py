@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from val_scout.core.floor import one_game
 from val_scout.export import kept_rows
 from val_scout.export.privacy.relations import WindowTree, window_tree
+from val_scout.services import rows
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -21,6 +22,7 @@ class KeptUnits:
     window_kinds: dict[tuple[str, str], str] = field(default_factory=dict)
     season_events: dict[tuple[str, str], set[str]] = field(default_factory=dict)
     members: dict[tuple[str, str], frozenset[str]] = field(default_factory=dict)  # games per window
+    league_windows: dict[tuple[str, str], str] = field(default_factory=dict)
     _trees: dict[str, WindowTree] = field(
         default_factory=dict, init=False, compare=False, repr=False
     )
@@ -78,6 +80,9 @@ class KeptUnits:
             }
             for season, season_games_found in season_games.items()
         }
+        league_windows = {
+            (team, window): rows.league_window(conn, team, window) for team, window in window_kinds
+        }
         return cls(
             {k.window for k in found},
             dict(games),
@@ -86,4 +91,5 @@ class KeptUnits:
             window_kinds,
             season_events,
             {key: frozenset(found) for key, found in games_of.items()},
+            league_windows,
         )

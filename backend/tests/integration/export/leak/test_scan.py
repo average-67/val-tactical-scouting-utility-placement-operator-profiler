@@ -471,6 +471,53 @@ def test_a_filter_map_cannot_leave_one_map_across_nested_windows(tmp_app_db: Eng
     assert any(f.table == "answers" and f.rule == "one_game_remainder" for f in found)
 
 
+def test_site_read_league_cells_are_checked_across_windows_with_the_same_population(
+    tmp_app_db: Engine,
+) -> None:
+    def body(rounds: int) -> dict:
+        return {
+            "cells": [],
+            "league": [
+                {
+                    "by_s": 20,
+                    "area": "east",
+                    "rounds": {
+                        "x": rounds,
+                        "n": rounds,
+                        "unit": "rounds",
+                        "hidden": False,
+                    },
+                    "hits": [],
+                }
+            ],
+        }
+
+    kept = KeptUnits(
+        {"2025", "last-5"},
+        {},
+        {},
+        window_kinds={("alpha", "2025"): "season", ("alpha", "last-5"): "last"},
+        league_windows={("alpha", "2025"): "2025", ("alpha", "last-5"): "2025"},
+    )
+    with tmp_app_db.begin() as db:
+        db.execute(
+            insert(answers),
+            [
+                {
+                    "feature": "site_read",
+                    "team": "alpha",
+                    "window": window,
+                    "payload": body(rounds),
+                }
+                for window, rounds in (("2025", 10), ("last-5", 9))
+            ],
+        )
+
+    found = scan(tmp_app_db, Known(set(), frozenset(), kept))
+
+    assert any(f.table == "answers" and f.rule == "one_game_remainder" for f in found)
+
+
 def test_the_shares_of_a_scan_find_what_one_scan_finds(tmp_app_db: Engine) -> None:
     one_game = {"x": 1, "n": 1, "unit": "map"}
     with tmp_app_db.begin() as db:

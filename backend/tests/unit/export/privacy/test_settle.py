@@ -329,6 +329,39 @@ def test_cells_settle_over_windows_and_maps_together() -> None:
         assert not any(one_game_left(r) for r in across_windows("players", tree, by_window)), m
 
 
+def test_site_read_league_cells_settle_only_with_the_same_league_population() -> None:
+    def body(rounds: int) -> dict[str, Any]:
+        return {
+            "cells": [],
+            "league": [
+                {
+                    "by_s": 20,
+                    "area": "east",
+                    "rounds": rate(rounds, x=rounds, unit="rounds"),
+                    "hits": [],
+                }
+            ],
+        }
+
+    bodies = {("2025", ""): body(10), ("last-5", ""): body(9)}
+    assert settle_cells(
+        Feature.site_read,
+        [("2025", ["last-5"])],
+        bodies,
+        {"2025": "2025", "last-5": "2025"},
+    )
+    assert bodies["last-5", ""]["league"][0]["rounds"]["hidden"]
+
+    different_population = {("2025", ""): body(10), ("last-5", ""): body(9)}
+    assert not settle_cells(
+        Feature.site_read,
+        [("2025", ["last-5"])],
+        different_population,
+        {"2025": "2025", "last-5": "2024"},
+    )
+    assert not different_population["last-5", ""]["league"][0]["rounds"]["hidden"]
+
+
 # the league's figure of a window is the sum of its figures on each map
 def test_the_leagues_cells_are_subtracted_across_maps_too() -> None:
     def operator(n: int) -> dict[str, Any]:

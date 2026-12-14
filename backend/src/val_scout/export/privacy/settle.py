@@ -141,12 +141,20 @@ def _settle(relation: Relation) -> bool:
 
 # every relation of one feature of one team, settled together: across the windows on each map and
 # across the maps of each window, since a cell hidden for one can leave one game for the other
-def settle_cells(feature: str, tree: WindowTree, bodies: dict[Cell, Json]) -> bool:
+def settle_cells(
+    feature: str,
+    tree: WindowTree,
+    bodies: dict[Cell, Json],
+    league_windows: dict[str, str] | None = None,
+) -> bool:
     def relations() -> list[Relation]:
         found: list[Relation] = []
         for m in sorted({m for _, m in bodies}):
             found += window_relations(
-                feature, tree, {w: b for (w, mm), b in bodies.items() if mm == m}
+                feature,
+                tree,
+                {w: b for (w, mm), b in bodies.items() if mm == m},
+                league_windows,
             )
         for window in sorted({w for w, _ in bodies}):
             here = {m: b for (w, m), b in bodies.items() if w == window}

@@ -14,10 +14,12 @@ from support.relations import (
 )
 from val_scout.export.privacy.relations import (
     Relation,
+    across_league_windows,
     across_slices,
     across_windows,
     inside,
     one_game_left,
+    window_relations,
     window_tree,
 )
 from val_scout.export.privacy.settle import settle
@@ -189,6 +191,54 @@ def test_habits_are_compared_on_n_only_and_the_league_never() -> None:
     found = across_windows("habits", TREE, {"2025": body(5, 9), "a": body(3, 0), "b": body(2, 0)})
     assert [r.name for r in found] == ["2025/habits/('pace', 'attacker')/rate/n"]
     assert not any(one_game_left(r) for r in found)
+
+
+def test_site_read_league_cells_are_checked_across_nested_windows() -> None:
+    def body(rounds: int) -> dict[str, Any]:
+        return {
+            "cells": [
+                {
+                    "by_s": 20,
+                    "area": "east",
+                    "rounds": rate(rounds, x=rounds, unit="rounds"),
+                    "hits": [],
+                }
+            ],
+            "league": [
+                {
+                    "by_s": 20,
+                    "area": "east",
+                    "rounds": rate(rounds, x=rounds, unit="rounds"),
+                    "hits": [],
+                }
+            ],
+        }
+
+    found = window_relations(
+        "site_read",
+        [("2025", ["last-5"])],
+        {"2025": body(10), "last-5": body(9)},
+        {"2025": "2025", "last-5": "2025"},
+    )
+
+    assert any("league" in relation.name and one_game_left(relation) for relation in found)
+    league_relations = across_league_windows(
+        "site_read",
+        [("2025", ["last-5"])],
+        {"2025": body(10), "last-5": body(9)},
+        {"2025": "2025", "last-5": "2025"},
+    )
+    assert league_relations
+    assert all("league" in relation.name for relation in league_relations)
+    different_population = window_relations(
+        "site_read",
+        [("2025", ["last-5"])],
+        {"2025": body(10), "last-5": body(9)},
+        {"2025": "2025", "last-5": "2024"},
+    )
+    assert not any(
+        "league" in relation.name and one_game_left(relation) for relation in different_population
+    )
 
 
 def test_the_window_tree_is_all_over_seasons_each_season_over_its_events_and_meta_over_all() -> (

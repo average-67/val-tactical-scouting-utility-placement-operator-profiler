@@ -91,6 +91,7 @@ def settle_windows(kept: KeptUnits, out: list[Row], workers: int = 1) -> None:
             group[1],
             kept.tree(group[0]),
             {cell: str(r["payload"]) for cell, r in found.items()},
+            {window: kept.league_windows.get((group[0], window), window) for window, _ in found},
         )
         for group, found in cells.items()
     }
@@ -110,10 +111,13 @@ def settle_windows(kept: KeptUnits, out: list[Row], workers: int = 1) -> None:
 # the answers of one team and feature as JSON texts; the texts that changed, or none when no
 # cell was hidden (an untouched text stands as stored)
 def settle_texts(
-    feature: str, tree: WindowTree, texts: dict[tuple[str, str], str]
+    feature: str,
+    tree: WindowTree,
+    texts: dict[tuple[str, str], str],
+    league_windows: dict[str, str] | None = None,
 ) -> dict[tuple[str, str], str]:
     bodies = {cell: json.loads(text) for cell, text in texts.items()}
-    if not settle_cells(feature, tree, bodies):
+    if not settle_cells(feature, tree, bodies, league_windows):
         return {}
     return {cell: json_text(body) for cell, body in bodies.items()}
 

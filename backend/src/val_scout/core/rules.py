@@ -81,7 +81,8 @@ from val_scout.schemas.enums import (
 # rows carry `maps`; `scope` echoes the cut; `/players` marks each player, not the block; a
 # habit's strength comes from the evaluation
 # 62: per-map filter windows are settled across nested windows
-EXPORT_VERSION = 62
+# 63: site-read league cells are settled across windows sharing the same league population
+EXPORT_VERSION = 63
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%

@@ -9,7 +9,7 @@ from val_scout.core.windows import ALL, OPPONENT, RANGED, split_opponent
 from val_scout.schemas.enums import OPERATOR_FEATURES, Feature
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from val_scout.export.privacy.kept import KeptUnits
 
@@ -252,11 +252,42 @@ def across_windows(
     return out
 
 
+def across_league_windows(
+    feature: str,
+    tree: WindowTree,
+    bodies: dict[str, Json],
+    league_windows: Mapping[str, str],
+) -> list[Relation]:
+    if feature != Feature.site_read:
+        return []
+    same_population: WindowTree = []
+    for parent, kids in tree:
+        same = [
+            kid
+            for kid in kids
+            if league_windows.get(parent, parent) == league_windows.get(kid, kid)
+        ]
+        if same:
+            same_population.append((parent, same))
+    league_bodies = {window: {"league": body.get("league", [])} for window, body in bodies.items()}
+    return across_windows(feature, same_population, league_bodies, league=True)
+
+
 # the cross-window relations and each window's own: hiding a cell for one can leave one series
 # for the other, so they are settled together
-def window_relations(feature: str, tree: WindowTree, bodies: dict[str, Json]) -> list[Relation]:
+def window_relations(
+    feature: str,
+    tree: WindowTree,
+    bodies: dict[str, Json],
+    league_windows: Mapping[str, str] | None = None,
+) -> list[Relation]:
     own = [r for body in bodies.values() for r in inside(feature, body)]
-    return [*across_windows(feature, tree, bodies), *own]
+    league = (
+        across_league_windows(feature, tree, bodies, league_windows)
+        if league_windows is not None
+        else []
+    )
+    return [*across_windows(feature, tree, bodies), *league, *own]
 
 
 # the windows of one team: all over its seasons, each season over its events, and every patch-range

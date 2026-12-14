@@ -9,6 +9,7 @@ from val_scout.export.leak.payload import Finding, Known
 from val_scout.export.privacy.relations import (
     WINDOWED,
     Relation,
+    across_league_windows,
     across_maps,
     across_slices,
     across_windows,
@@ -75,7 +76,14 @@ def answers_across_windows(
         return
     for (team, feature, _), bodies in windowed.items():
         if feature in WINDOWED:
-            relations = across_windows(feature, known.kept.tree(team), bodies)
+            tree = known.kept.tree(team)
+            relations = across_windows(feature, tree, bodies)
+            if feature == Feature.site_read:
+                league_windows = {
+                    window: known.kept.league_windows.get((team, window), window)
+                    for window in bodies
+                }
+                relations += across_league_windows(feature, tree, bodies, league_windows)
             yield from remainders("answers", f"{team}/{feature}", relations)
 
 
