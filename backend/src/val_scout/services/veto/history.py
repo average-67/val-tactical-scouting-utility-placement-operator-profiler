@@ -106,7 +106,9 @@ def summarise(team: str, vetoed: list[Steps]) -> VetoOut | None:
         return None
     shown = maps(team, vetoed)
     found = usual(shown)
-    return VetoOut(maps=shown, after=follows(team, vetoed), usual=found, thin=not found)
+    # the newest series comes first: its maps are the active pool
+    pool = sorted({m for _, _, m in vetoed[0]})
+    return VetoOut(maps=shown, after=follows(team, vetoed), usual=found, thin=not found, pool=pool)
 
 
 def build(conn: Connection, team: str, window: str) -> VetoOut | None:

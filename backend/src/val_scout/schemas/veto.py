@@ -60,6 +60,11 @@ class VetoOut(Scoped):
     thin: bool = Field(
         description="True: no first ban or pick reached 2 series, so `usual` is empty."
     )
+    pool: list[str] = Field(
+        default_factory=list,
+        description="The maps of the team's latest vetoed series in the window: the active map "
+        "pool the plan names its maps from, by name.",
+    )
 
 
 class VetoStep(Out):

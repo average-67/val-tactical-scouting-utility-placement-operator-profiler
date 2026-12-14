@@ -129,15 +129,18 @@ class Holdout:
         )
         return {(s.who, s.action): s for s in plan.order}
 
+    # the baseline names only maps of the active pool: those of the latest earlier series
     def _league(self, index: int) -> dict[Slot, str | None]:
         counts: dict[VetoAction, Counter[str]] = {a: Counter() for a in ACTIONS}
-        for h in self.held[: self.seen[index]]:
+        earlier = self.held[: self.seen[index]]
+        pool = {m for _, _, m in earlier[-1].steps} if earlier else set()
+        for h in earlier:
             for (_, action), maps in _actual(h).items():
                 counts[action].update(maps)
         used: set[str] = set()
         out: dict[Slot, str | None] = {}
         for who, action in SLOTS:
-            top = [m for m, _ in ranked(counts[action]) if m not in used]
+            top = [m for m, _ in ranked(counts[action]) if m not in used and m in pool]
             out[who, action] = top[0] if top else None
             used.update(top[:1])
         return out

@@ -305,6 +305,41 @@ def test_veto_plan_reads_each_team_in_its_own_meta_window(app_db: Path, tmp_path
     assert (same["team_window"], same["opponent_window"]) == ("cup", "cup")
 
 
+# the plan names only maps of the active pool, and a first ban seen in one series
+def test_veto_plan_stays_in_the_active_pool(app_db: Path, tmp_path: Path) -> None:
+    copy = tmp_path / "app.duckdb"
+    shutil.copy(app_db, copy)
+
+    def veto(team_maps: dict[str, int]) -> str:
+        n = 3
+        maps = [
+            VetoMap(
+                map=m,
+                bans=Rate(x=f, n=n, unit=Unit.series),
+                picks=Rate(x=0, n=n, unit=Unit.series),
+                first_bans=Rate(x=f, n=n, unit=Unit.series),
+                decider=Rate(x=0, n=n, unit=Unit.series),
+            )
+            for m, f in team_maps.items()
+        ]
+        return VetoOut(
+            maps=maps, after=[], usual=[], thin=True, pool=["haven", "lotus"]
+        ).model_dump_json()
+
+    con = duckdb.connect(str(copy))
+    for team, found in (("alpha", {"bind": 2, "haven": 1}), ("beta", {"lotus": 1})):
+        con.execute(
+            "INSERT INTO answers VALUES ('veto', ?, 'cup', '', '', ?)", [team, pack(veto(found))]
+        )
+    con.close()
+    out = client_of(copy).get(f"{T}/veto/plan", params={"opponent": "beta", "window": "cup"}).json()
+    assert [(s["who"], s["map"]) for s in out["order"][:2]] == [
+        ("team", "haven"),
+        ("opponent", "lotus"),
+    ]
+    assert (out["order"][0]["rate"]["x"], out["order"][0]["rate"]["n"]) == (1, 3)
+
+
 def test_veto_plan_unknown_team_repeated_as_opponent_is_404(local: TestClient) -> None:
     r = local.get("/api/teams/nobody/veto/plan", params={"opponent": "nobody"})
     assert (r.status_code, r.json()["code"]) == (404, "team_not_found")

@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from val_scout.dao.app import Row
     from val_scout.export.privacy.kept import KeptUnits
 
-VETO_KEYS = {"maps", "after", "usual", "thin"}  # shares only, never one order
+VETO_KEYS = {"maps", "after", "usual", "thin", "pool"}  # shares only, never one order
 
 
 class Units:

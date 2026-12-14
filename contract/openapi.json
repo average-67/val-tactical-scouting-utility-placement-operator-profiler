@@ -2577,6 +2577,14 @@
             "title": "Maps",
             "type": "array"
           },
+          "pool": {
+            "description": "The maps of the team's latest vetoed series in the window: the active map pool the plan names its maps from, by name.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Pool",
+            "type": "array"
+          },
           "scope": {
             "$ref": "#/components/schemas/ScopeOut",
             "description": "What this answer counted; the header and summary print it."

@@ -1,7 +1,13 @@
+from typing import TYPE_CHECKING
+
 from val_scout.core.evidence import Rate
 from val_scout.schemas.enums import Unit, VetoAction, VetoVerdict, VetoWho
 from val_scout.schemas.veto import VetoMap, VetoOut, VetoUsual
+from val_scout.services.veto import history
 from val_scout.services.veto import plan as veto_plan
+
+if TYPE_CHECKING:
+    from val_scout.services.veto.history import Steps
 
 META, SEASON = "patches-11.00-11.00", "2025"
 
@@ -18,8 +24,8 @@ def vmap(
     )
 
 
-def answer(maps: list[VetoMap], usual: list[VetoUsual]) -> VetoOut:
-    return VetoOut(maps=maps, after=[], usual=usual, thin=not usual)
+def answer(maps: list[VetoMap], usual: list[VetoUsual], pool: list[str] | None = None) -> VetoOut:
+    return VetoOut(maps=maps, after=[], usual=usual, thin=not usual, pool=pool or [])
 
 
 MINE = answer(
@@ -69,7 +75,7 @@ def test_verdict_is_history_outside_the_meta_window() -> None:
 
 
 def test_too_few_vetoes_gives_no_step_for_that_team() -> None:
-    thin = answer([vmap("bind", 1, 0, 1, n=3)], [])
+    thin = answer([vmap("bind", 1, 0, 0, n=3)], [])
     out = veto_plan.compose(thin, THEIRS, team_window=META, opponent_window=META)
     assert out.team_verdict == VetoVerdict.too_few
     assert [(s.who, s.map, s.verdict) for s in out.order if s.who == VetoWho.team] == [
@@ -147,3 +153,55 @@ def test_each_team_is_read_in_its_own_window() -> None:
         (VetoWho.team, VetoVerdict.habit),
         (VetoWho.opponent, VetoVerdict.history),
     ]
+
+
+def test_candidates_are_restricted_to_the_active_pool() -> None:
+    pool = ["haven", "lotus", "split"]
+    out = veto_plan.compose(
+        answer(MINE.maps, MINE.usual, pool),
+        answer(THEIRS.maps, THEIRS.usual, pool),
+        team_window=META,
+        opponent_window=META,
+    )
+    assert [(s.who, s.action, s.map) for s in out.order] == [
+        (VetoWho.team, "ban", None),
+        (VetoWho.opponent, "ban", "haven"),
+        (VetoWho.team, "pick", "lotus"),
+        (VetoWho.opponent, "pick", None),
+        (VetoWho.both, "decider", "split"),
+    ]
+
+
+def test_the_pool_is_what_both_teams_share_else_the_one_that_has_it() -> None:
+    mine = answer(MINE.maps, MINE.usual, ["bind", "haven", "lotus"])
+    both = veto_plan.compose(
+        mine,
+        answer(THEIRS.maps, THEIRS.usual, ["haven", "split"]),
+        team_window=META,
+        opponent_window=META,
+    )
+    assert [s.map for s in both.order[:2]] == [None, "haven"]
+    alone = veto_plan.compose(mine, THEIRS, team_window=META, opponent_window=META)
+    assert [s.map for s in alone.order[:2]] == ["bind", "haven"]
+    disjoint = veto_plan.compose(
+        mine, answer(THEIRS.maps, THEIRS.usual, ["ascent"]), team_window=META, opponent_window=META
+    )
+    assert [s.map for s in disjoint.order[:2]] == ["bind", "haven"]  # the team's pool
+
+
+def test_a_first_ban_after_one_series_is_named() -> None:
+    once = answer([vmap("bind", 1, 0, 1, n=3)], [])
+    step = veto_plan.compose(once, THEIRS, team_window=META, opponent_window=META).order[0]
+    assert (step.map, step.rate, step.verdict) == ("bind", r(1, 3), VetoVerdict.habit)
+    # picks and the decider still need two series
+    single = answer([vmap("lotus", 0, 1, 0, decider=1, n=3)], [])
+    out = veto_plan.compose(single, single, team_window=META, opponent_window=META)
+    assert [s.map for s in out.order] == [None, None, None, None]
+
+
+def test_a_summary_carries_the_pool_of_the_latest_series() -> None:
+    newest: Steps = [("a", "ban", "bind"), ("b", "ban", "haven"), (None, "decider", "split")]
+    older: Steps = [("a", "ban", "fracture"), ("b", "ban", "lotus"), (None, "decider", "split")]
+    found = history.summarise("a", [newest, older])
+    assert found is not None
+    assert found.pool == ["bind", "haven", "split"]

@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING
 
+from val_scout.core.rules import DECIDER_LEAST, FIRST_BAN_LEAST, PICK_LEAST
 from val_scout.core.windows import is_patch_window
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho
 from val_scout.schemas.veto import VetoOut, VetoPlanOut, VetoStep
@@ -9,24 +10,35 @@ from val_scout.schemas.veto import VetoOut, VetoPlanOut, VetoStep
 if TYPE_CHECKING:
     from val_scout.core.evidence import Rate
 
-DECIDER_LEAST = 2  # series with a map left over before it is named
-
 
 # follows the first-ban step: the part that was tested; a plan with no first ban is thin
 def verdict(veto: VetoOut | None, *, meta: bool) -> VetoVerdict:
     if veto is None:
         return VetoVerdict.no_data
-    if _next(veto, VetoAction.ban, set()) is None:
+    if _next(veto, VetoAction.ban, set(), None) is None:
         return VetoVerdict.too_few
     return VetoVerdict.habit if meta else VetoVerdict.history
 
 
-# the most frequent map of this action not used in an earlier step, 2+ series (the `usual` bar)
-def _next(veto: VetoOut | None, action: VetoAction, used: set[str]) -> tuple[str, Rate] | None:
+# the maps both teams' latest series had in rotation, else the one pool there is; None: any map
+def _pool(team: VetoOut | None, opponent: VetoOut | None) -> set[str] | None:
+    pools = [set(v.pool) for v in (team, opponent) if v and v.pool]
+    return (pools[0] & pools[-1] or pools[0]) if pools else None
+
+
+# the most frequent map of this action in the pool and not used in an earlier step
+def _next(
+    veto: VetoOut | None, action: VetoAction, used: set[str], pool: set[str] | None
+) -> tuple[str, Rate] | None:
     field = "first_bans" if action == VetoAction.ban else "picks"
-    rates = [(m.map, getattr(m, field)) for m in veto.maps if m.map not in used] if veto else []
+    least = FIRST_BAN_LEAST if action == VetoAction.ban else PICK_LEAST
+    rates = (
+        [(m.map, getattr(m, field)) for m in veto.maps if m.map not in used and _in(m.map, pool)]
+        if veto
+        else []
+    )
     shown = sorted(
-        (p for p in rates if not p[1].hidden and p[1].x >= DECIDER_LEAST),
+        (p for p in rates if not p[1].hidden and p[1].x >= least),
         key=lambda p: (-p[1].x, p[0]),
     )
     return shown[0] if shown else None
@@ -36,15 +48,22 @@ def _next(veto: VetoOut | None, action: VetoAction, used: set[str]) -> tuple[str
 # without counting their series against each other twice; the map with the most series for one
 # team gives its own x/n. Merge by series id when the answers hold them.
 def _decider(
-    team: VetoOut | None, opponent: VetoOut | None, used: set[str]
+    team: VetoOut | None, opponent: VetoOut | None, used: set[str], pool: set[str] | None
 ) -> tuple[str, Rate] | None:
     found = [
         (m.map, m.decider)
         for veto in (team, opponent)
         for m in (veto.maps if veto else [])
-        if m.map not in used and not m.decider.hidden and m.decider.x >= DECIDER_LEAST
+        if m.map not in used
+        and _in(m.map, pool)
+        and not m.decider.hidden
+        and m.decider.x >= DECIDER_LEAST
     ]
     return min(found, key=lambda p: (-p[1].x, p[0])) if found else None
+
+
+def _in(name: str, pool: set[str] | None) -> bool:
+    return pool is None or name in pool
 
 
 def _ban(*, meta: bool) -> VetoVerdict:
@@ -67,11 +86,12 @@ def compose(
         (VetoWho.team, VetoAction.pick, team, tv, VetoVerdict.history),
         (VetoWho.opponent, VetoAction.pick, opponent, ov, VetoVerdict.history),
     ]
+    pool = _pool(team, opponent)
     order: list[VetoStep] = []
     for who, action, veto, state, shown in wanted:
         if state == VetoVerdict.no_data:
             continue
-        found = _next(veto, action, {s.map for s in order if s.map})
+        found = _next(veto, action, {s.map for s in order if s.map}, pool)
         order.append(
             VetoStep(
                 step=len(order) + 1,
@@ -82,7 +102,7 @@ def compose(
                 verdict=shown if found else VetoVerdict.too_few,
             )
         )
-    if found := _decider(team, opponent, {s.map for s in order if s.map}):
+    if found := _decider(team, opponent, {s.map for s in order if s.map}, pool):
         order.append(
             VetoStep(
                 step=len(order) + 1,

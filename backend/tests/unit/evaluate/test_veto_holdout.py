@@ -67,7 +67,8 @@ def test_the_meta_window_needs_five_earlier_maps_and_gives_the_habit_verdict() -
 
 def test_the_meta_window_leaves_out_series_on_an_older_patch() -> None:
     old = _steps("fracture", "bind", "lotus", "split", "haven")
-    new = _steps("ascent", "bind", "lotus", "split", "haven")
+    # the old first ban stays in the pool: it is still picked
+    new = _steps("ascent", "bind", "lotus", "fracture", "haven")
     held = [_series(d, old) for d in (1, 2, 3)] + [_series(d, new) for d in (4, 5, 6)]
     plays = {
         t: [Played(h.sid, h.at, "10.1" if h.sid in {"s01", "s02", "s03"} else "10.2") for h in held]
@@ -83,7 +84,8 @@ def test_the_meta_window_leaves_out_series_on_an_older_patch() -> None:
 
 def test_the_season_window_leaves_out_an_earlier_season() -> None:
     old = _steps("fracture", "bind", "lotus", "split", "haven")
-    new = _steps("ascent", "bind", "lotus", "split", "haven")
+    # the old first ban stays in the pool: it is still picked
+    new = _steps("ascent", "bind", "lotus", "fracture", "haven")
     held = [_series(1, old, "2024"), _series(2, old, "2024"), _series(3, new), _series(4, new)]
     found = [t for t in _run(held) if t.sid == "s04" and t.step == VetoAction.ban]
     assert found[0].windows[VetoWindow.season] is None  # one earlier series this season
@@ -150,7 +152,8 @@ def test_no_interval_is_shown_under_ten_series() -> None:
 
 def test_the_meta_window_is_compared_with_all_history_on_the_same_steps() -> None:
     old = _steps("fracture", "bind", "lotus", "split", "haven")
-    new = _steps("ascent", "bind", "lotus", "split", "haven")
+    # the old first ban stays in the pool: it is still picked
+    new = _steps("ascent", "bind", "lotus", "fracture", "haven")
     held = [_series(d, old) for d in range(1, 16)] + [_series(d, new) for d in range(16, 41)]
     plays = {
         t: [Played(h.sid, h.at, "10.1" if h.at < _at(16) else "10.2") for h in held]
@@ -162,3 +165,21 @@ def test_the_meta_window_is_compared_with_all_history_on_the_same_steps() -> Non
     # from the 5th new map until the new series outnumber the old ones, only the meta window hits
     assert meta.hits > every.hits
     assert meta.over_all == pytest.approx((meta.hits - every.hits) / meta.steps, abs=1e-3)
+
+
+def test_the_league_baseline_names_only_maps_of_the_active_pool() -> None:
+    out = _steps("fracture", "fracture", "lotus", "split", "haven")
+    now = _steps("ascent", "ascent", "lotus", "split", "haven")
+    held = [_series(1, out), _series(2, out), _series(3, now), _series(4, now)]
+    got = {(t.sid, t.who, t.step): t for t in _run(held)}
+    # fracture leads the league's first bans, but the latest series did not have it in rotation
+    assert got["s04", "team", VetoAction.ban].league is True
+
+
+def test_the_plan_names_only_maps_of_the_pool_of_the_latest_series() -> None:
+    out = _steps("fracture", "bind", "lotus", "split", "haven")
+    now = _steps("ascent", "bind", "lotus", "split", "haven")
+    held = [_series(1, out), _series(2, out), _series(3, now), _series(4, out)]
+    got = {(t.sid, t.who, t.step): t for t in _run(held)}
+    # fracture is the team's usual first ban, but out of the pool at series 3 and 4: not named
+    assert got["s04", "team", VetoAction.ban].app is False
