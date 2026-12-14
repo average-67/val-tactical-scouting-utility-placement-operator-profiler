@@ -1,5 +1,13 @@
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.schemas.enums import EvalKind, HabitKey, HabitTest, Unit, VetoAction, VetoWindow
+from val_scout.schemas.enums import (
+    EvalKind,
+    HabitKey,
+    HabitTest,
+    Strength,
+    Unit,
+    VetoAction,
+    VetoWindow,
+)
 from val_scout.schemas.reference import (
     Evaluation,
     HabitNote,
@@ -151,3 +159,13 @@ def test_archived_tests_carry_their_held_out_counts() -> None:
     assert pool.hit is not None
     assert pool.league is not None
     assert (pool.hit.x, pool.league.x, pool.hit.n, pool.hit.unit) == (1751, 1289, 5096, Unit.maps)
+
+
+# the strength word comes from the value and the cutoffs, and only with an interval above 0
+def test_test_notes_carry_a_strength_from_the_cutoffs() -> None:
+    notes = {n.key: n.strength for n in reference_tests(evaluation())}
+    assert notes["habit.trade"] == Strength.moderate  # correlation 0.4
+    assert notes["habit.comp"] == Strength.strong  # share gain 0.4
+    assert notes["spots_standard"] == Strength.none  # the interval reaches 0
+    assert notes["operator_holder_agent"] == Strength.moderate  # +0.178
+    assert notes["agent_pool_last20_on_map"] == Strength.weak  # +0.091

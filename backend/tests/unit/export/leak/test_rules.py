@@ -53,6 +53,15 @@ def test_a_hidden_rate_must_hold_no_counts() -> None:
     assert rules({**hidden, "x": 1, "n": 1}) == ["one_game_group", "hidden_with_counts"]
 
 
+def test_a_shrunk_rate_over_a_hidden_rate_leaks_the_count() -> None:
+    hidden = {"x": 0, "n": 0, "unit": "rounds", "hidden": True}
+    shown = {"x": 3, "n": 9, "unit": "rounds"}
+    assert rules({"rate": hidden, "league": shown, "shrunk": 0.4}) == ["hidden_with_counts"]
+    assert rules({"rate": shown, "league": hidden, "shrunk": 0.4}) == ["hidden_with_counts"]
+    assert rules({"rate": shown, "league": shown, "shrunk": 0.4}) == []
+    assert rules({"rate": hidden, "league": shown, "shrunk": None}) == []
+
+
 def test_a_rate_over_one_game_leaks_whatever_its_unit() -> None:
     assert rules({"x": 1, "n": 1, "unit": "casts"}) == ["one_game_group"]
     assert rules({"x": 1, "n": 2, "unit": "casts"}) == []

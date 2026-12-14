@@ -42,7 +42,7 @@ def test_the_answers_count_only_kept_maps(local: TestClient) -> None:
     players = local.get(f"{T}/players").json()["players"]
     assert [(p["name"], p["maps"]["x"], p["maps"]["n"]) for p in players] == [("one", 2, 2)]
     habits = local.get(f"{T}/habits", params={"map": "lotus"}).json()["habits"]
-    assert habits[-1]["key"] == "comp"
+    assert "comp" in {h["key"] for h in habits}
     assert "comp" not in {h["key"] for h in local.get(f"{T}/habits").json()["habits"]}
 
 

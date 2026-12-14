@@ -1,7 +1,15 @@
 # Counting rules; the privacy floor is in core/floor.py.
 
 from val_scout.core.evidence import Evidence
-from val_scout.schemas.enums import CounterRule, HabitKey, Side, SpotHabit, Weapon
+from val_scout.schemas.enums import (
+    CounterRule,
+    HabitKey,
+    HabitTest,
+    Side,
+    SpotHabit,
+    Strength,
+    Weapon,
+)
 
 # the app database's shape: bump when an exported table or answer changes, so a database exported
 # by older code stops at start instead of answering wrong
@@ -41,7 +49,8 @@ from val_scout.schemas.enums import CounterRule, HabitKey, Side, SpotHabit, Weap
 # 40: `/players` with a map ranks agents by the last 20 maps on it (`evidence`, `test`)
 # 41: `/spots` spots carry `callout`, the nearest named area of the map (core/callouts.py)
 # 37: one evidence marker (`evidence`, `test`) replaces repeats, verdicts, chips and the spot habit
-EXPORT_VERSION = 41
+# 42: habits carry `shrunk` and `strength`, strongest first; reference tests carry `strength`
+EXPORT_VERSION = 42
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -65,6 +74,61 @@ HISTORY_ONLY = frozenset({HabitKey.pistol})
 SIDE_TESTED = frozenset(
     {HabitKey.pace, HabitKey.post_plant, HabitKey.spacing}
 )  # the others pool the sides
+
+# pseudo-units (rounds, deaths or attackers) of the league's rate in a team's shrunk rate, tuned on
+# 2025 events and held out on 2026 events (research archive: every shrunk rate beat the raw one)
+SHRINK: dict[tuple[HabitKey, Side | None], int] = {
+    (HabitKey.pace, Side.attacker): 100,
+    (HabitKey.pace, Side.defender): 300,
+    (HabitKey.trade, Side.attacker): 300,
+    (HabitKey.trade, Side.defender): 300,
+    (HabitKey.operator, Side.attacker): 100,
+    (HabitKey.operator, Side.defender): 100,
+    (HabitKey.post_plant, Side.attacker): 100,
+    (HabitKey.spacing, Side.attacker): 300,
+    (HabitKey.pistol, None): 300,
+}
+
+# the lowest value of a held-out statistic for strong, moderate and weak (research archive: rank
+# correlation and share gain from effect sizes; Brier skill only measured as weak, 0.01 to 0.05)
+STRENGTH_CUTOFFS = {
+    HabitTest.correlation: (0.50, 0.30, 0.10),
+    HabitTest.share_gain: (0.20, 0.10, 0.03),
+    HabitTest.brier_skill: (float("inf"), 0.05, 0.01),
+}
+
+
+# none unless the 95% interval is above 0
+def strength_of(statistic: HabitTest, value: float | None, low: float | None) -> Strength:
+    if value is None or low is None or low <= 0:
+        return Strength.none
+    strong, moderate, weak = STRENGTH_CUTOFFS[statistic]
+    if value >= strong:
+        return Strength.strong
+    if value >= moderate:
+        return Strength.moderate
+    return Strength.weak if value >= weak else Strength.none
+
+
+# each habit's strength is its docs/evaluation.md value put through the cutoffs
+# (tests/unit/core/test_strength.py checks it)
+HABIT_STRENGTH: dict[tuple[HabitKey, Side | None], Strength] = {
+    (HabitKey.pace, Side.attacker): Strength.strong,
+    (HabitKey.pace, Side.defender): Strength.moderate,
+    (HabitKey.trade, Side.attacker): Strength.moderate,
+    (HabitKey.trade, Side.defender): Strength.moderate,
+    (HabitKey.post_plant, Side.attacker): Strength.moderate,
+    (HabitKey.comp, None): Strength.moderate,
+    (HabitKey.operator, Side.attacker): Strength.weak,
+    (HabitKey.operator, Side.defender): Strength.weak,
+    (HabitKey.spacing, Side.attacker): Strength.weak,
+    (HabitKey.pistol, None): Strength.none,
+}
+
+
+def habit_strength(key: HabitKey, side: Side | None) -> Strength:
+    return HABIT_STRENGTH[key, side]
+
 
 # held out in time (rolling event hold-out, research archive): the player on the agent that holds
 # the weapon most league-wide against the team's earlier main holder, one-holder team-rounds

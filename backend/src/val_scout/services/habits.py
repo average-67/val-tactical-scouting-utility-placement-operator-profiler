@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import keep_group
 from val_scout.core.order import ranked
-from val_scout.core.rules import habit_evidence, habit_test
+from val_scout.core.rules import SHRINK, habit_evidence, habit_strength, habit_test
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import HabitKey, Side, Unit
+from val_scout.schemas.enums import HabitKey, Side, Strength, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.services import rows
 
@@ -102,6 +102,15 @@ def seen_of(c: Counter, key: HabitKey) -> Rate:
     return Rate(x=0, n=0, unit=Unit.maps, hidden=bool(n))
 
 
+# The team's share pulled towards the league's on the same window and map; null when either side
+# has no rounds or is hidden.
+def _shrunk(key: HabitKey, side: Side | None, rate: Rate, league: Rate) -> float | None:
+    if rate.hidden or league.hidden or not rate.n or not league.n:
+        return None
+    k = SHRINK[key, side]
+    return round((rate.x + k * league.x / league.n) / (rate.n + k), 3)
+
+
 def _habit(
     key: HabitKey,
     side: Side | None,
@@ -110,11 +119,14 @@ def _habit(
     seen: tuple[Counter, Counter] | None = None,
 ) -> Habit:
     own_seen, league_seen = seen if seen is not None else (mine, league)
+    rate, league_rate = _rate(mine, key, own_seen), _rate(league, key, league_seen)
     return Habit(
         key=key,
         side=side,
-        rate=_rate(mine, key, own_seen),
-        league=_rate(league, key, league_seen),
+        rate=rate,
+        league=league_rate,
+        shrunk=_shrunk(key, side, rate, league_rate),
+        strength=habit_strength(key, side),
         seen=seen_of(own_seen, key),
         evidence=habit_evidence(key),
         test=habit_test(key, side),
@@ -135,6 +147,8 @@ def _comp(mine: Counter, league: Counter) -> Habit:
         side=None,
         rate=rate,
         league=Rate(x=max(others.values(), default=0), n=sum(others.values()), unit=Unit.maps),
+        shrunk=None,
+        strength=habit_strength(HabitKey.comp, None),
         seen=rate,
         evidence=habit_evidence(HabitKey.comp),
         test=habit_test(HabitKey.comp, None),
@@ -156,4 +170,6 @@ def build(conn: Connection, team: str, window: str, map_name: str | None = None)
     out.append(_habit(HabitKey.pistol, None, mine, league, seen))
     if map_name:
         out.append(_comp(*_sums(conn, team, window, map_name, "")))
-    return HabitsOut(habits=out)
+    # strongest repeat first; the order above breaks ties, so pace on attack leads
+    order = list(Strength)
+    return HabitsOut(habits=sorted(out, key=lambda h: order.index(h.strength)))

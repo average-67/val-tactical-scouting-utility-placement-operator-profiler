@@ -63,3 +63,12 @@ Every `test` in an answer is a `key` in `/api/reference` `tests`, or an `evaluat
 | Where | Old | New |
 | -- | -- | -- |
 | `Spot` (`/spots`) | `cell` only | `callout`: name of the nearest area of the map (`core/callouts.py`: the sites and the two spawns) within 3 cells of `cell`, null when none is near; a name for the cell, no claim and no `test` |
+
+# API changes: habit shrinkage and strength words (EXPORT_VERSION 42)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `Habit` (`/habits`, `/sheet`) | `rate`, `league`, `evidence`, `test` | plus `shrunk` (the team's share pulled towards the league's on the same map by 100 to 300 pseudo-units, `SHRINK` in `core/rules.py`; null for comp or with a hidden rate) and `strength` (`strong`, `moderate`, `weak`, `none`); `rate` and `league` stay the raw x/n |
+| `HabitsOut.habits` | pace, trade, operator by side, then the rest | strongest repeat first: pace on attack (strong), then moderate (pace on defense, trade, post_plant, comp), weak (operator, spacing), none (pistol); ties keep the old order |
+| `/api/reference` `tests[]` (`TestNote`) | no strength | `strength`: from the value and the measured cutoffs (correlation 0.50 / 0.30 / 0.10, share gain 0.20 / 0.10 / 0.03, Brier skill weak 0.01); none when the interval reaches 0 |
+| enum |  | `Strength` |

@@ -8,6 +8,7 @@ from val_scout.schemas.enums import (
     HabitTest,
     LeagueWeapon,
     Side,
+    Strength,
     VetoAction,
     VetoVerdict,
     VetoWindow,
@@ -71,6 +72,11 @@ class TestNote(RepeatNote):
     evidence: Evidence = Field(
         description="repeats: the interval is above 0; history: it is not; untested: too few "
         "teams to test."
+    )
+    strength: Strength = Field(
+        description="From the value and the cutoffs: rank correlation strong 0.50+, moderate "
+        "0.30+, weak 0.10+; share gain 0.20+, 0.10+, 0.03+; Brier skill weak 0.01+, moderate "
+        "0.05+. none when the interval reaches 0 or the value is under the weak cutoff."
     )
 
 

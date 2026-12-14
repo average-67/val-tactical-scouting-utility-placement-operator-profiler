@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.floor import keep_group
-from val_scout.core.rules import AGENT_POOL_TEST, habit_test
+from val_scout.core.rules import AGENT_POOL_TEST, habit_test, strength_of
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.schemas.enums import (
@@ -129,6 +129,7 @@ def _archived(
     return TestNote(
         key=key,
         evidence=Evidence.repeats,
+        strength=strength_of(HabitTest.share_gain, gain[0], gain[1]),
         statistic=HabitTest.share_gain,
         maps=0,
         teams=0,
@@ -161,12 +162,21 @@ def reference_tests(evaluation: Evaluation) -> list[TestNote]:
             key=habit_test(n.key, n.side),
             **n.model_dump(exclude={"key", "side", "evidence"}),
             evidence=Evidence.untested if n.value is None else n.evidence,
+            strength=strength_of(n.statistic, n.value, n.low),
         )
         for n in evaluation.habit_notes
     ]
     return (
         out
-        + [TestNote(key=key, evidence=_evidence(n.low), **n.model_dump()) for key, n in spots]
+        + [
+            TestNote(
+                key=key,
+                evidence=_evidence(n.low),
+                strength=strength_of(n.statistic, n.value, n.low),
+                **n.model_dump(),
+            )
+            for key, n in spots
+        ]
         + ARCHIVED_TESTS
     )
 

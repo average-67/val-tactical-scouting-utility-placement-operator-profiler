@@ -34,6 +34,21 @@ if TYPE_CHECKING:
 CONTAINERS = (dict, list)  # a constant tuple: `dict | list` is rebuilt at every call
 
 
+# a habit's `shrunk` is computed from its rate and the league's: with either hidden it goes too
+def _hidden(habit: Json) -> bool:
+    return any(
+        isinstance(habit.get(k), dict) and habit[k].get("hidden") for k in ("rate", "league")
+    )
+
+
+def _drop_shrunk(bodies: dict[Cell, Json]) -> bool:
+    found = [h for body in bodies.values() for h in body["habits"]]
+    stale = [h for h in found if h.get("shrunk") is not None and _hidden(h)]
+    for h in stale:
+        h["shrunk"] = None
+    return bool(stale)
+
+
 def hide(rate: Json) -> None:
     unit = rate.get("unit", "maps")
     rate.clear()
@@ -51,6 +66,8 @@ def no_single_games(value: object) -> object:
             k: no_single_games(v) if isinstance(v, CONTAINERS) else v for k, v in value.items()
         }
         rate = found.get("rate")
+        if found.get("shrunk") is not None and _hidden(found):
+            found["shrunk"] = None
         if "stance" in found and isinstance(rate, dict) and rate.get("hidden"):
             found["stance"] = Stance.none.value
         return found
@@ -96,6 +113,8 @@ def settle_cells(feature: str, tree: WindowTree, bodies: dict[Cell, Json]) -> bo
     # the totals change, so build them again until nothing is hidden
     changed = False
     while settle(relations()):
+        changed = True
+    if feature == Feature.habits and _drop_shrunk(bodies):
         changed = True
     return changed  # False: no body was touched, so a caller can keep its stored text
 

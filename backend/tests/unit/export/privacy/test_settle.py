@@ -30,7 +30,7 @@ from val_scout.export.privacy.settle import (
     settle,
     settle_cells,
 )
-from val_scout.schemas.enums import Feature, HabitKey, Side, Unit
+from val_scout.schemas.enums import Feature, HabitKey, Side, Strength, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.schemas.operator import AgentHold, BySide, OperatorOut
 from val_scout.schemas.overview import MapRecord, OverviewOut
@@ -96,6 +96,8 @@ def habits(seen: int) -> HabitsOut:
         side=Side.attacker,
         rate=rate_,
         league=rate_,
+        shrunk=0.5,
+        strength=Strength.strong,
         seen=rate_,
         evidence=Evidence.repeats,
         comp=None,
@@ -114,6 +116,14 @@ def test_a_hidden_one_map_part_leaves_one_map_by_subtraction_so_the_writer_hides
         False,
         False,
     ]
+
+
+# a shrunk rate is computed from the counts, so a hidden rate takes it along
+def test_a_habit_with_a_hidden_rate_keeps_no_shrunk_rate() -> None:
+    found = publish_habits({"": habits(4), "a": habits(3), "b": habits(1)})
+    assert found["b"]["habits"][0]["rate"]["hidden"]
+    assert found["b"]["habits"][0]["shrunk"] is None
+    assert found[""]["habits"][0]["shrunk"] == 0.5
 
 
 def test_a_rounds_rate_hidden_by_the_remainder_rule_keeps_its_unit() -> None:

@@ -679,6 +679,18 @@
             "$ref": "#/components/schemas/Rate",
             "description": "x = the team's maps where the habit happened at least once (its count above 0); n = its maps with a sample; comp: maps on the top comp of its maps."
           },
+          "shrunk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The team's share pulled towards the league's on the same map by 100 to 300 pseudo-units (core/rules.py `SHRINK`), 0..1: what to expect next, where `rate` is what was counted. Null for comp or when a rate is hidden.",
+            "title": "Shrunk"
+          },
           "side": {
             "anyOf": [
               {
@@ -689,6 +701,10 @@
               }
             ],
             "description": "The side it is counted on; null for both."
+          },
+          "strength": {
+            "$ref": "#/components/schemas/Strength",
+            "description": "How strongly the habit repeated in its held-out test (the cutoffs: /api/reference): strong, moderate, weak or none."
           },
           "test": {
             "anyOf": [
@@ -709,6 +725,8 @@
           "side",
           "rate",
           "league",
+          "shrunk",
+          "strength",
           "seen",
           "comp"
         ],
@@ -794,7 +812,7 @@
         "description": "The team's habits on one map, or on all maps, in the window.",
         "properties": {
           "habits": {
-            "description": "pace, trade and operator on attack, then on defense; post_plant and spacing (attack); pistol; comp with a map.",
+            "description": "Strongest repeat first (pace on attack leads), then in the order pace, trade, operator on defense, post_plant, comp, spacing, pistol; comp only with a map.",
             "items": {
               "$ref": "#/components/schemas/Habit"
             },
@@ -2050,6 +2068,16 @@
         "title": "Stance",
         "type": "string"
       },
+      "Strength": {
+        "enum": [
+          "strong",
+          "moderate",
+          "weak",
+          "none"
+        ],
+        "title": "Strength",
+        "type": "string"
+      },
       "Suggestion": {
         "description": "One counter suggestion: a strong habit of the team, the sample and the rule that fired.",
         "properties": {
@@ -2335,6 +2363,10 @@
             "$ref": "#/components/schemas/HabitTest",
             "description": "correlation: rank correlation of team values across teams; brier_skill: the team's earlier rate against the league's as a forecast; share_gain: the share of later units the team's earlier favourite returns in, minus the baseline's share."
           },
+          "strength": {
+            "$ref": "#/components/schemas/Strength",
+            "description": "From the value and the cutoffs: rank correlation strong 0.50+, moderate 0.30+, weak 0.10+; share gain 0.20+, 0.10+, 0.03+; Brier skill weak 0.01+, moderate 0.05+. none when the interval reaches 0 or the value is under the weak cutoff."
+          },
           "teams": {
             "description": "Teams in the test.",
             "title": "Teams",
@@ -2362,7 +2394,8 @@
           "high",
           "baseline",
           "key",
-          "evidence"
+          "evidence",
+          "strength"
         ],
         "title": "TestNote",
         "type": "object"

@@ -1,10 +1,13 @@
 from collections import Counter
 from typing import TYPE_CHECKING
 
+import pytest
+
 from support import build_db
 from support.build_db import TANGO
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.schemas.enums import HabitKey, Side, Unit
+from val_scout.core.rules import SHRINK
+from val_scout.schemas.enums import HabitKey, Side, Strength, Unit
 from val_scout.services import habits
 
 if TYPE_CHECKING:
@@ -38,8 +41,7 @@ def test_habits_against_the_other_teams(league: Connection) -> None:
 
 def test_the_comp_habit_comes_with_a_map(league: Connection) -> None:
     out = habits.build(league, TANGO, "cup-2025", "lotus")
-    comp = out.habits[-1]
-    assert comp.key == HabitKey.comp
+    comp = next(h for h in out.habits if h.key == HabitKey.comp)
     assert (comp.rate.x, comp.rate.n, comp.league.x, comp.league.n) == (2, 3, 3, 3)
     assert comp.comp == ["astra", "jett", "omen", "sova", "viper"]
     assert _values(out) | {("comp", None): ()} == _values(habits.build(league, TANGO, "all")) | {
@@ -92,3 +94,26 @@ def test_rates_hide_one_contributing_map_for_each_team(tmp_path: Path) -> None:
     pistol = found[HabitKey.pistol, None]
     assert pistol.rate == Rate(x=0, n=0, unit=Unit.rounds, hidden=True)
     assert pistol.league == Rate(x=0, n=0, unit=Unit.rounds, hidden=True)
+
+
+# the team's rate shrunk towards the league's on the same map: (x + k * league) / (n + k); the raw
+# rate stays x/n
+def test_the_shrunk_rate_pulls_the_team_towards_the_league(league: Connection) -> None:
+    out = habits.build(league, TANGO, "all")
+    pace = next(h for h in out.habits if (h.key, h.side) == (HabitKey.pace, Side.attacker))
+    k = SHRINK[HabitKey.pace, Side.attacker]
+    assert pace.shrunk == pytest.approx((3 + k * 3 / 3) / (6 + k), abs=1e-3)
+    assert (pace.rate.x, pace.rate.n) == (3, 6)
+    with_map = habits.build(league, TANGO, "cup-2025", "lotus")
+    assert next(h for h in with_map.habits if h.key == HabitKey.comp).shrunk is None
+
+
+def test_habits_lead_with_the_strongest_repeat_and_pace_on_attack(league: Connection) -> None:
+    out = habits.build(league, TANGO, "cup-2025", "lotus")
+    assert (out.habits[0].key, out.habits[0].side) == (HabitKey.pace, Side.attacker)
+    ranks = [list(Strength).index(h.strength) for h in out.habits]
+    assert ranks == sorted(ranks)
+    by_key = {h.key: h.strength for h in out.habits}
+    assert by_key[HabitKey.spacing] == Strength.weak
+    assert by_key[HabitKey.operator] == Strength.weak
+    assert by_key[HabitKey.pistol] == Strength.none

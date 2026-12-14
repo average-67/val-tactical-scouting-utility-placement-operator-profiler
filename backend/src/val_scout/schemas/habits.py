@@ -2,7 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.common import Scoped
-from val_scout.schemas.enums import HabitKey, Side
+from val_scout.schemas.enums import HabitKey, Side, Strength
 
 
 class Habit(Claimed):
@@ -16,6 +16,15 @@ class Habit(Claimed):
     rate: Rate = Field(description="The team's count, in the unit given.")
     league: Rate = Field(
         description="The same count over every other team in the same window and map."
+    )
+    shrunk: float | None = Field(
+        description="The team's share pulled towards the league's on the same map by 100 to 300 "
+        "pseudo-units (core/rules.py `SHRINK`), 0..1: what to expect next, where `rate` is what "
+        "was counted. Null for comp or when a rate is hidden."
+    )
+    strength: Strength = Field(
+        description="How strongly the habit repeated in its held-out test (the cutoffs: "
+        "/api/reference): strong, moderate, weak or none."
     )
     seen: Rate = Field(
         description="x = the team's maps where the habit happened at least once (its count above "
@@ -31,6 +40,6 @@ class HabitsOut(Scoped):
     """The team's habits on one map, or on all maps, in the window."""
 
     habits: list[Habit] = Field(
-        description="pace, trade and operator on attack, then on defense; post_plant and spacing "
-        "(attack); pistol; comp with a map."
+        description="Strongest repeat first (pace on attack leads), then in the order pace, trade, "
+        "operator on defense, post_plant, comp, spacing, pistol; comp only with a map."
     )

@@ -126,6 +126,14 @@ class HabitTest(StrEnum):
     share_gain = "share_gain"
 
 
+# how strongly a habit repeated in its held-out test; the cutoffs are in core/rules.py
+class Strength(StrEnum):
+    strong = "strong"
+    moderate = "moderate"
+    weak = "weak"
+    none = "none"
+
+
 # a held-out test with counts, as /api/reference lists it (docs/evaluation.md)
 class EvalKind(StrEnum):
     veto_first_ban = "veto_first_ban"

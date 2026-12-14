@@ -6,8 +6,8 @@ Every feature the API serves, the evidence code it carries and the held-out numb
 
 | Endpoint, field | Coach question | Evidence | Held-out number, interval, n | Test key |
 | -- | -- | -- | -- | -- |
-| `/habits` `habits[]` pace, trade, operator, post_plant, spacing, comp | Does this team keep its style? | `repeats` | pace attack +0.587 [+0.421, +0.719], 78 teams, 1731 maps; trade +0.384 [+0.203, +0.542], 142 teams; spacing +0.223 [+0.024, +0.388], 114 teams (more rows: `docs/evaluation.md`) | `habit.<habit>[.<side>]` |
-| `/habits` pistol | Do they win pistols? | `history` | +0.000 [-0.003, +0.003], 146 teams | `habit.pistol` |
+| `/habits` `habits[]` pace, trade, operator, post_plant, spacing, comp | Does this team keep its style? | `repeats`, with a `strength` word and a `shrunk` rate (league-shrunk, 100 to 300 pseudo-units; the display x/n stays raw) | pace attack +0.587 [+0.421, +0.719] strong; pace defense +0.412, trade +0.384 [+0.203, +0.542], post_plant +0.452, comp +0.175 moderate; operator +0.021 and spacing +0.223 [+0.024, +0.388] weak (cutoffs in `core/rules.py`); 78 teams, 1731 maps for pace (more rows: `docs/evaluation.md`); listed strongest first | `habit.<habit>[.<side>]` |
+| `/habits` pistol | Do they win pistols? | `history`, strength `none` | +0.000 [-0.003, +0.003], 146 teams | `habit.pistol` |
 | `/spots` `Spot.habit` theirs | Where do they put utility again and again? | `repeats` | +0.075 [+0.029, +0.139] gain across events (research archive). The +0.152 [+0.121, +0.184], 47 teams, 1488 maps in `docs/evaluation.md` is within one period (earlier half against later half of a team's maps), a forecast within a period, not across events | `spots_own` |
 | `/spots` standard | Is this spot just what everyone does? | `history` | +0.043 [+0.023, +0.062], 65 teams, 1620 maps | `spots_standard` |
 | `/spots` `Spot.callout` | Where is that spot, in plain words? | not marked (a name for a cell: the nearest site or spawn of the map within 3 cells, hand-made from the minimap, null when none is near) | none | none |
