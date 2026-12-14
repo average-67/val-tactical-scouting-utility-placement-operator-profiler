@@ -1,8 +1,8 @@
 export const API_DOWN_TITLE = 'API not reachable'
-export const API_DOWN_TEXT = "The data server isn't answering. In local development, check that the API is running on localhost, then try again."
+export const API_DOWN_TEXT = "We couldn't reach the data. Wait a moment, then press Try again."
 
-export const button = 'rounded-md border border-border bg-card px-3 py-1.5 text-label font-medium hover:border-brand focus-visible:outline-2 focus-visible:outline-ring'
-export const primary = 'rounded-md bg-primary px-3 py-1.5 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring'
+export const button = 'inline-flex min-h-11 items-center rounded-md border border-border bg-card px-3 py-1.5 text-label font-medium hover:border-brand focus-visible:outline-2 focus-visible:outline-ring'
+export const primary = 'inline-flex min-h-11 items-center rounded-md bg-primary px-3 py-1.5 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring'
 
 export type Fix = 'wider' | 'reset' | 'retry' | 'start' | 'none'
 
@@ -11,7 +11,7 @@ export const CODES: Record<string, { text: string; fix: Fix }> = {
   not_recorded: { text: "The data didn't record this team's map vetoes in this window. Only some events have them.", fix: 'wider' },
   below_privacy_floor: { text: 'Too few games to show for this filter. Try Season or All.', fix: 'wider' },
   window_not_found: { text: "This window doesn't exist for this team. Try Season or All.", fix: 'wider' },
-  team_not_found: { text: "This team isn't in the data. Choose another team from the sidebar.", fix: 'start' },
+  team_not_found: { text: "This team isn't in the data. Go to Start and choose another team.", fix: 'start' },
   invalid_opponent: { text: 'No comparison: this team has no games in this window, or it is the same team. Pick another team or a wider window.', fix: 'wider' },
   map_not_found: { text: "That map isn't in the data. Pick another map.", fix: 'reset' },
   map_required: { text: 'Pick a map first.', fix: 'none' },

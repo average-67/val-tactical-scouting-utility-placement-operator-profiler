@@ -43,7 +43,7 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
             </div>
             <RateText rate={c.rate} />
             {c.held && <p className="text-label text-muted-foreground">{c.held}</p>}
-            <Link to={c.to} params={{ team } as never} search={{ ...search, ...(c.map ? { map: c.map } : {}) } as never} className="mt-auto text-label text-accent-text hover:underline">
+            <Link to={c.to} params={{ team } as never} search={{ ...search, ...(c.map ? { map: c.map } : {}) } as never} className="mt-auto inline-flex min-h-11 items-center text-label text-accent-text hover:underline">
               {c.more}
             </Link>
           </li>
@@ -61,7 +61,7 @@ export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) 
     <section aria-labelledby="held-h" className="mt-8 border-t border-border pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="held-h" className="text-section font-semibold">How often these held</h2>
-        <Link to="/accuracy" className="text-label text-accent-text hover:underline">
+        <Link to="/accuracy" className="inline-flex min-h-11 items-center text-label text-accent-text hover:underline">
           How we test them
         </Link>
       </div>
