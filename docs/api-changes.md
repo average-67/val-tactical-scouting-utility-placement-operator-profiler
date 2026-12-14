@@ -284,3 +284,16 @@ Composition and patch stay as they were: patch is a `window` key, composition is
 | -- | -- | -- |
 | `/veto/plan?gone=` | not declared | repeated map names already out of the pool (`gone=bind&gone=haven`): no step names one; the what-if of `VetoFollow.gone`. Composed from the same stored answers, nothing stored changes (the export version stays). An unknown map: 404 `map_not_found` |
 | `VetoPlanOut.gone` | none | the maps asked, in order, without repeats; `[]` when none |
+
+# API changes: `/filters` in the League app's shape
+
+Request-time only: the stored filters answers are unchanged (the export version stays).
+
+| Where | Old | New |
+| -- | -- | -- |
+| `Filters.values` (`[{kind, value, played}]`) | one list of agents and players | removed; `agents` and `players` (`[{value, played}]`, most maps first) |
+| `Filters.sides` | none | `[{value: attacker, played}, {value: defender, played}]`: the sides `/habits` and `/maps/operator` answer for; `played` is the team's maps in the window (on the map, when given); empty without maps |
+| `Filters.slices` | none | `[{value: <map>, played}]`: the maps the team played 2+ times in the window, most maps first (only the one asked with `map`); the League app lists `game_numbers` under the same key |
+| `Filters.weapons` | none | `[{value, held, holders}]`: every weapon with a stored answer in the window (and on the map), in `Weapon` order; `held` x/n rounds, `holders` true for the Operator, Outlaw and Judge (the `agent` and `player` cuts of `/operator`) |
+| `Filters.windows`, `opponents`, `meta`, `unavailable`, `teams_with_maps` |  | unchanged; `opponents` here are the stored slices, `teams_with_maps` the head to head list |
+| `/filters` `window` | picked the window of `opponents` | picks the window of `opponents`, `sides`, `slices` and `weapons` |

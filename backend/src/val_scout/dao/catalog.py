@@ -192,4 +192,11 @@ class Catalog:
         if team not in self.slugs:
             raise NotFound(ErrorCode.team_not_found, team=team)
         found = self.answers.get(Feature.filters, team=team, map=map_name)
-        return Filters.model_validate(found or {"values": [], "windows": []})
+        stored = dict(found) if isinstance(found, dict) else {"windows": []}
+        # the stored list of {kind, value, played} is two lists in the answer
+        values = stored.pop("values", [])
+        for kind in ("agent", "player"):
+            stored[f"{kind}s"] = [
+                {"value": v["value"], "played": v["played"]} for v in values if v["kind"] == kind
+            ]
+        return Filters.model_validate(stored)

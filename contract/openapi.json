@@ -471,40 +471,12 @@
         "title": "Evidence",
         "type": "string"
       },
-      "FilterEntry": {
-        "description": "One value a filter can take, with the maps behind it.",
-        "properties": {
-          "kind": {
-            "description": "agent | player",
-            "title": "Kind",
-            "type": "string"
-          },
-          "played": {
-            "description": "the team's maps with this value: 2 or more",
-            "title": "Played",
-            "type": "integer"
-          },
-          "value": {
-            "description": "send it back as the query parameter named by `kind`",
-            "title": "Value",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "value",
-          "played"
-        ],
-        "title": "FilterEntry",
-        "type": "object"
-      },
       "Filters": {
         "description": "The values the team's filters can take, with the maps behind each.",
         "examples": [
           {
-            "values": [
+            "agents": [
               {
-                "kind": "agent",
                 "played": 12,
                 "value": "omen"
               }
@@ -526,6 +498,15 @@
           }
         ],
         "properties": {
+          "agents": {
+            "default": [],
+            "description": "the agents the team played (on the map, when given), most maps first",
+            "items": {
+              "$ref": "#/components/schemas/ValueEntry"
+            },
+            "title": "Agents",
+            "type": "array"
+          },
           "events": {
             "default": [],
             "description": "the event windows with their maps",
@@ -564,6 +545,15 @@
             "title": "Patches",
             "type": "array"
           },
+          "players": {
+            "default": [],
+            "description": "the players with 2+ maps (on the map, when given), most maps first",
+            "items": {
+              "$ref": "#/components/schemas/ValueEntry"
+            },
+            "title": "Players",
+            "type": "array"
+          },
           "scope": {
             "$ref": "#/components/schemas/ScopeOut",
             "default": {
@@ -579,6 +569,24 @@
               "$ref": "#/components/schemas/WindowEntry"
             },
             "title": "Seasons",
+            "type": "array"
+          },
+          "sides": {
+            "default": [],
+            "description": "the sides `/habits` and `/maps/operator` answer for in the window: attacker then defender; empty without maps",
+            "items": {
+              "$ref": "#/components/schemas/SideEntry"
+            },
+            "title": "Sides",
+            "type": "array"
+          },
+          "slices": {
+            "default": [],
+            "description": "the maps the team played 2+ times in the window (only the one asked, with `map`), most maps first: the per-series slice of this app; the League app lists `game_numbers` under the same key",
+            "items": {
+              "$ref": "#/components/schemas/SliceEntry"
+            },
+            "title": "Slices",
             "type": "array"
           },
           "teams_with_maps": {
@@ -599,12 +607,13 @@
             "title": "Unavailable",
             "type": "array"
           },
-          "values": {
-            "description": "patch, comp, agent and player values, by kind then most maps",
+          "weapons": {
+            "default": [],
+            "description": "the weapons `/operator` has an answer for in the window (and on the map), in `Weapon` order; one not listed is 404",
             "items": {
-              "$ref": "#/components/schemas/FilterEntry"
+              "$ref": "#/components/schemas/WeaponEntry"
             },
-            "title": "Values",
+            "title": "Weapons",
             "type": "array"
           },
           "windows": {
@@ -617,7 +626,6 @@
           }
         },
         "required": [
-          "values",
           "windows"
         ],
         "title": "Filters",
@@ -1978,6 +1986,26 @@
         "title": "Side",
         "type": "string"
       },
+      "SideEntry": {
+        "description": "One side the team's habits and Operator layers answer for.",
+        "properties": {
+          "played": {
+            "description": "the team's maps in the window (on the map, when given): every map has both sides",
+            "title": "Played",
+            "type": "integer"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Side",
+            "description": "send it back as `side`"
+          }
+        },
+        "required": [
+          "value",
+          "played"
+        ],
+        "title": "SideEntry",
+        "type": "object"
+      },
       "SideRecord": {
         "description": "The team's round win rate on one side.",
         "properties": {
@@ -2099,6 +2127,27 @@
           "scope"
         ],
         "title": "SiteReadOut",
+        "type": "object"
+      },
+      "SliceEntry": {
+        "description": "One slice of the window per series: in VALORANT a map.",
+        "properties": {
+          "played": {
+            "description": "the team's maps on it in the window: 2 or more",
+            "title": "Played",
+            "type": "integer"
+          },
+          "value": {
+            "description": "a map name, send it back as `map`",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "played"
+        ],
+        "title": "SliceEntry",
         "type": "object"
       },
       "Spot": {
@@ -2751,6 +2800,27 @@
         "title": "UtilityLayer",
         "type": "object"
       },
+      "ValueEntry": {
+        "description": "One agent or player the team has maps with.",
+        "properties": {
+          "played": {
+            "description": "the team's maps with this value: 2 or more",
+            "title": "Played",
+            "type": "integer"
+          },
+          "value": {
+            "description": "send it back as `agent` or `player`",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "played"
+        ],
+        "title": "ValueEntry",
+        "type": "object"
+      },
       "VetoAction": {
         "enum": [
           "ban",
@@ -3110,6 +3180,31 @@
         ],
         "title": "Weapon",
         "type": "string"
+      },
+      "WeaponEntry": {
+        "description": "One weapon `/operator` answers for.",
+        "properties": {
+          "held": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds a player held it at the end of the buy phase; n = the team's rounds, in the window (on the map, when given); hidden when a side is"
+          },
+          "holders": {
+            "description": "True: `/operator` takes `agent` and `player` for it (the Operator, Outlaw and Judge); False: 422",
+            "title": "Holders",
+            "type": "boolean"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Weapon",
+            "description": "send it back as `weapon`"
+          }
+        },
+        "required": [
+          "value",
+          "held",
+          "holders"
+        ],
+        "title": "WeaponEntry",
+        "type": "object"
       },
       "WeaponHeld": {
         "description": "How often the team held one weapon, both sides together, under the same filters.",
@@ -3755,7 +3850,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` (default: the meta window, else the latest season, as every team route) only picks the window `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there.",
+        "description": "Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` (default: the meta window, else the latest season, as every team route) picks the window `opponents`, `sides`, `slices` (the maps) and `weapons` are listed for; with `map`, the opponents the team met on that map, with their maps there. Key names match the League app's where they apply: `sides`, `slices`, `opponents`, `windows`.",
         "operationId": "filter_values",
         "parameters": [
           {

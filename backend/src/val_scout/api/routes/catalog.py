@@ -3,14 +3,26 @@ from typing import Annotated
 from fastapi import APIRouter, Request, Response
 from fastapi import Path as PathParam
 
-from val_scout.api.deps import Answers, CatalogDep, Policy, check_map
+from val_scout.api.deps import Answers, CatalogDep, Policy, check_map, get_answers
 from val_scout.api.params import MapQuery, Team, WindowKey
+from val_scout.api.policy import Filters as Scope
 from val_scout.api.responses import problem, reply
 from val_scout.core.errors import NotFound
-from val_scout.schemas.enums import ErrorCode, Feature
+from val_scout.core.order import ranked
+from val_scout.dao.catalog import Catalog
+from val_scout.schemas.enums import ErrorCode, Feature, Side
 from val_scout.schemas.reference import ReferenceOut
 from val_scout.schemas.scope import ScopeOut
-from val_scout.schemas.team import Filters, HealthOut, TeamEntry
+from val_scout.schemas.team import (
+    Filters,
+    HealthOut,
+    SideEntry,
+    SliceEntry,
+    TeamEntry,
+    WeaponEntry,
+)
+from val_scout.services.operator import holds as operator_service
+from val_scout.services.operator.holds import BLOCK_WEAPONS
 
 NO_DATA = problem(404, "the export stored no reference", ErrorCode.not_found)
 
@@ -18,6 +30,22 @@ MapName = Annotated[
     str,
     PathParam(max_length=40, description="Map name from /api/maps.", examples=["lotus"]),
 ]
+
+
+# the sides, maps and weapons the window (and the map) answers for, from the stored answers
+def _slices(catalog: Catalog, answers: Answers, f: Scope) -> dict[str, list]:
+    played = catalog.maps_in(f.team, f.window, f.map)
+    maps = [f.map] if f.map else catalog.maps()
+    found = {m: catalog.maps_in(f.team, f.window, m) for m in maps}
+    held = operator_service.weapons_held(lambda w: answers.fetch(f.key(w)))
+    return {
+        "sides": [SideEntry(value=s, played=played) for s in Side if played],
+        "slices": [SliceEntry(value=m, played=n) for m, n in ranked(found) if n],
+        "weapons": [
+            WeaponEntry(value=w.weapon, held=w.held, holders=w.weapon in BLOCK_WEAPONS)
+            for w in held
+        ],
+    }
 
 
 def router() -> APIRouter:
@@ -89,9 +117,10 @@ def scoped() -> APIRouter:
         "values with the team's maps in each; only values and windows with 2+ maps, and a map "
         "without published data gives empty lists.\n\n"
         "Show the maps next to each value so a coach does not pick a window of 1 map.\n\n"
-        "`window` (default: the meta window, else the latest season, as every team route) only "
-        "picks the window `opponents` are listed for; with `map`, the "
-        "opponents the team met on that map, with their maps there.",
+        "`window` (default: the meta window, else the latest season, as every team route) picks "
+        "the window `opponents`, `sides`, `slices` (the maps) and `weapons` are listed for; "
+        "with `map`, the opponents the team met on that map, with their maps there. Key names "
+        "match the League app's where they apply: `sides`, `slices`, `opponents`, `windows`.",
         responses=problem(
             404,
             "unknown team or map",
@@ -127,6 +156,10 @@ def scoped() -> APIRouter:
             map=map_name or None,
         )
         update = {"opponents": listed, "teams_with_maps": met, "scope": counted}
+        if chosen:
+            update |= _slices(
+                policy.catalog, get_answers(request), Scope(team, chosen, None, map_name or None)
+            )
         return reply(found.model_copy(update=update))
 
     return api

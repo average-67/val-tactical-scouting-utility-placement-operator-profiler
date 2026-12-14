@@ -1,13 +1,17 @@
 # Patch-range window keys on the request path: served keys pass, unserved ones are unknown.
 
+import json
+import shutil
 from typing import TYPE_CHECKING
 
+import duckdb
 import pytest
 
 from support.catalog import GAMES, catalog_of
 from support.client import client_of
 from val_scout.api.policy import RequestPolicy
 from val_scout.core.errors import InvalidInput, NotFound
+from val_scout.dao.app_schema import pack
 from val_scout.schemas.enums import ErrorCode
 
 if TYPE_CHECKING:
@@ -56,7 +60,19 @@ def test_a_team_without_the_range_is_unknown_too(policy: RequestPolicy) -> None:
 
 def test_filters_list_windows_patches_and_unavailable_ranges(app_db: Path) -> None:
     body = client_of(app_db).get("/api/teams/alpha/filters").json()
-    assert {"values", "windows", "meta", "seasons", "events", "patches", "unavailable"} <= set(body)
+    assert {
+        "agents",
+        "players",
+        "sides",
+        "slices",
+        "weapons",
+        "windows",
+        "meta",
+        "seasons",
+        "events",
+        "patches",
+        "unavailable",
+    } <= set(body)
     assert all({"value", "played", "kind"} <= set(w) for w in body["windows"])
     assert all({"patch", "played", "seasons", "events"} <= set(p) for p in body["patches"])
     served = {w["value"] for w in body["windows"]}
@@ -165,3 +181,50 @@ def test_every_alias_answers_as_its_window_and_no_unavailable_key_does(app_db: P
             assert u["value"] not in {a for w in body["windows"] for a in w["also"]}
             refused = client.get(f"/api/teams/{team}/overview", params={"window": u["value"]})
             assert refused.status_code == 404
+
+
+# one shape: sides, slices (the maps), weapons and the value lists, from the stored answers
+def test_filters_list_sides_maps_weapons_and_values(app_db: Path) -> None:
+    client = client_of(app_db)
+    got = client.get("/api/teams/alpha/filters", params={"window": "all"}).json()
+    assert "values" not in got
+    windows = {w["value"]: w["played"] for w in got["windows"]}
+    assert [(s["value"], s["played"]) for s in got["sides"]] == [
+        ("attacker", windows["all"]),
+        ("defender", windows["all"]),
+    ]
+    assert {s["value"]: s["played"] for s in got["slices"]} == {"lotus": windows["all"]}
+    # every weapon with a stored answer: held x/n, and whether the holder cuts take it
+    assert [(w["value"], w["holders"]) for w in got["weapons"]] == [
+        ("operator", True),
+        ("outlaw", True),
+        ("marshal", False),
+        ("odin", False),
+        ("judge", True),
+    ]
+    assert all(w["held"]["unit"] == "rounds" for w in got["weapons"])
+    on_map = client.get("/api/teams/alpha/filters", params={"window": "all", "map": "lotus"})
+    assert [s["value"] for s in on_map.json()["slices"]] == ["lotus"]
+
+
+# the stored {kind, value, played} list is the `agents` and `players` of the answer
+def test_the_stored_values_are_split_into_agents_and_players(app_db: Path, tmp_path: Path) -> None:
+    copy = tmp_path / "app.duckdb"
+    shutil.copy(app_db, copy)
+    stored = [
+        {"kind": "agent", "value": "jett", "played": 3},
+        {"kind": "player", "value": "ace", "played": 2},
+    ]
+    body = json.dumps({"values": stored, "windows": []})
+    con = duckdb.connect(str(copy))
+    con.execute(
+        "UPDATE answers SET payload = ? WHERE feature = 'filters' AND team = 'alpha' AND map = ''"
+        " AND \"window\" = ''",
+        [pack(body)],
+    )
+    con.close()
+    got = client_of(copy).get("/api/teams/alpha/filters", params={"window": "all"}).json()
+    assert (got["agents"], got["players"]) == (
+        [{"value": "jett", "played": 3}],
+        [{"value": "ace", "played": 2}],
+    )

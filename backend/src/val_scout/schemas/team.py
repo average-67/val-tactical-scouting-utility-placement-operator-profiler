@@ -3,7 +3,7 @@ from pydantic import ConfigDict, Field
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.common import example, rated
-from val_scout.schemas.enums import HealthStatus, Unit, WindowKind
+from val_scout.schemas.enums import HealthStatus, Side, Unit, Weapon, WindowKind
 from val_scout.schemas.scope import Scoped
 
 
@@ -68,12 +68,42 @@ class TeamEntry(Out):
     series: Rate = Field(description=rated("x of n series: series won, of series played"))
 
 
-class FilterEntry(Out):
-    """One value a filter can take, with the maps behind it."""
+class ValueEntry(Out):
+    """One agent or player the team has maps with."""
 
-    kind: str = Field(description="agent | player")
-    value: str = Field(description="send it back as the query parameter named by `kind`")
+    value: str = Field(description="send it back as `agent` or `player`")
     played: int = Field(description="the team's maps with this value: 2 or more")
+
+
+class SideEntry(Out):
+    """One side the team's habits and Operator layers answer for."""
+
+    value: Side = Field(description="send it back as `side`")
+    played: int = Field(
+        description="the team's maps in the window (on the map, when given): every map has both "
+        "sides"
+    )
+
+
+class SliceEntry(Out):
+    """One slice of the window per series: in VALORANT a map."""
+
+    value: str = Field(description="a map name, send it back as `map`")
+    played: int = Field(description="the team's maps on it in the window: 2 or more")
+
+
+class WeaponEntry(Out):
+    """One weapon `/operator` answers for."""
+
+    value: Weapon = Field(description="send it back as `weapon`")
+    held: Rate = Field(
+        description="x = rounds a player held it at the end of the buy phase; n = the team's "
+        "rounds, in the window (on the map, when given); hidden when a side is"
+    )
+    holders: bool = Field(
+        description="True: `/operator` takes `agent` and `player` for it (the Operator, Outlaw "
+        "and Judge); False: 422"
+    )
 
 
 class WindowEntry(Out):
@@ -149,7 +179,7 @@ class Filters(Scoped):
         json_schema_extra={
             "examples": [
                 {
-                    "values": [{"kind": "agent", "value": "omen", "played": 12}],
+                    "agents": [{"value": "omen", "played": 12}],
                     "windows": [
                         {"value": "all", "played": 30},
                         {"value": "2025", "played": 30},
@@ -160,8 +190,28 @@ class Filters(Scoped):
         }
     )
 
-    values: list[FilterEntry] = Field(
-        description="patch, comp, agent and player values, by kind then most maps"
+    agents: list[ValueEntry] = Field(
+        default=[],
+        description="the agents the team played (on the map, when given), most maps first",
+    )
+    players: list[ValueEntry] = Field(
+        default=[], description="the players with 2+ maps (on the map, when given), most maps first"
+    )
+    sides: list[SideEntry] = Field(
+        default=[],
+        description="the sides `/habits` and `/maps/operator` answer for in the window: attacker "
+        "then defender; empty without maps",
+    )
+    slices: list[SliceEntry] = Field(
+        default=[],
+        description="the maps the team played 2+ times in the window (only the one asked, with "
+        "`map`), most maps first: the per-series slice of this app; the League app lists "
+        "`game_numbers` under the same key",
+    )
+    weapons: list[WeaponEntry] = Field(
+        default=[],
+        description="the weapons `/operator` has an answer for in the window (and on the map), "
+        "in `Weapon` order; one not listed is 404",
     )
     windows: list[WindowEntry] = Field(
         description="every valid `window` value: all, seasons, events and the served patch "
