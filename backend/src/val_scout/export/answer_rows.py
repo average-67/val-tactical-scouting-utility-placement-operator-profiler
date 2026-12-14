@@ -16,7 +16,7 @@ from val_scout.services import rows
 KINDS = ("agent", "player")  # the filter kinds a request can use
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Collection, Iterable, Mapping
 
     from sqlalchemy import Connection
 
@@ -33,9 +33,12 @@ def _shown(counts: Counter[str]) -> list[tuple[str, int]]:
     )
 
 
-def _windows(
-    found: Iterable[kept_rows.Kept], dropped: Mapping[str, str], tree: WindowTree | None = None
-) -> dict[str, object]:
+def _entries(
+    found: Iterable[kept_rows.Kept],
+    dropped: Mapping[str, str],
+    tree: WindowTree | None = None,
+    hidden: Collection[str] = (),
+) -> list[dict]:
     kept = list(found)
     counts = Counter(k.window for k in kept)
     kinds = {k.window: k.kind for k in kept}
@@ -53,8 +56,13 @@ def _windows(
         mine = same[frozenset(games[w])]
         keys = [o for o in mine if o != w] + [a for a, c in dropped.items() if c in mine]
         entries.append({"value": w, "played": n, "kind": kinds[w], "also": sorted(keys)})
+    entries = [e for e in entries if e["value"] not in hidden]
     if tree is not None:
         entries = settle_filter_windows(tree, entries)
+    return entries
+
+
+def _body(entries: list[dict]) -> dict[str, object]:
     return {
         "windows": entries,
         "meta": next((e for e in entries if e["kind"] == "meta"), None),
@@ -105,6 +113,11 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
         # the all-maps values are the sum of the published per-map ones, so no difference shows
         # one game
         total: Counter[tuple[str, str]] = Counter()
+        # a window the all-maps row hides is hidden in every map: the sums must still agree
+        whole = _entries(by_team[team], dropped, kept.tree(team))
+        hidden = {e["value"] for e in _entries(by_team[team], dropped)} - {
+            e["value"] for e in whole
+        }
         for m in sorted({m for _, maps in by_window for m in maps}):
             shown = [
                 (kind, v, n)
@@ -116,7 +129,7 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
             here = [k for k in by_team[team] if k.map == m]
             body = {
                 "values": values,
-                **_windows(here, dropped, kept.tree(team)),
+                **_body(_entries(here, dropped, kept.tree(team), hidden)),
                 "patches": _patches(here, patch_of),
             }
             out.append(row(Feature.filters, body | {"unavailable": []}, team=team, map=m))
@@ -124,7 +137,7 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
             {"kind": k, "value": v, "played": n}
             for (k, v), n in sorted(total.items(), key=lambda kv: (kv[0][0], -kv[1], kv[0][1]))
         ]
-        body = {"values": values, **_windows(by_team[team], dropped)}
+        body = {"values": values, **_body(whole)}
         body |= {"patches": _patches(by_team[team], patch_of)}
         # ranges with 2+ maps that are not served, with their maps: the floor drops the rest
         body["unavailable"] = (

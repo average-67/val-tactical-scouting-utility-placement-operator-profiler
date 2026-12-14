@@ -1,5 +1,5 @@
 from val_scout.export import kept_rows
-from val_scout.export.answer_rows import _patches
+from val_scout.export.answer_rows import _entries, _patches
 
 
 def test_patches_list_the_seasons_and_events_they_fall_in() -> None:
@@ -39,3 +39,16 @@ def test_patches_list_the_seasons_and_events_they_fall_in() -> None:
             "events": ["event-a", "event-b"],
         },
     ]
+
+
+def test_windows_hide_a_nested_one_that_leaves_one_map_of_its_parent() -> None:
+    found = [
+        kept_rows.Kept("cloud9", f"g{i}", "haven", "all", "All games", "all") for i in range(5)
+    ]
+    found += [
+        kept_rows.Kept("cloud9", f"g{i}", "haven", "last-4", "Last 4", "last") for i in range(4)
+    ]
+
+    shown = _entries(found, {}, [("all", ["last-4"])])
+
+    assert [e["value"] for e in shown] == ["all"]
