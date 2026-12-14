@@ -183,6 +183,14 @@ class CounterRule(StrEnum):
     first_ban = "first_ban"  # bans one map first in most of its vetoed series
 
 
+# what a suggestion row says to do about its subject
+class SuggestionAction(StrEnum):
+    ban = "ban"  # the map the team bans first
+    pick = "pick"  # the map the team picks
+    hold = "hold"  # the Operator: who holds it and when
+    cast = "cast"  # an ability the team casts from one place
+
+
 class BuyKind(StrEnum):
     pistol = "pistol"
     eco = "eco"

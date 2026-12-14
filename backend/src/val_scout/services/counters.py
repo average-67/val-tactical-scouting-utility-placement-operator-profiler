@@ -6,12 +6,12 @@ from val_scout.core.counters import (
     MIN_SERIES,
     OPERATOR_AGENT_SHARE,
     OPERATOR_HOLD_SHARE,
-    SPOT_SHARE,
     qualifies,
 )
 from val_scout.core.rules import COUNTER_CLAIMS
-from val_scout.schemas.counters import Suggestion, SuggestionsOut
-from val_scout.schemas.enums import CounterRule, Feature, Side
+from val_scout.schemas.common import Suggestion
+from val_scout.schemas.counters import SuggestionsOut
+from val_scout.schemas.enums import CounterRule, Feature, Side, SuggestionAction
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
@@ -23,9 +23,19 @@ if TYPE_CHECKING:
     from val_scout.dao.answers import Read
 
 
+ACTIONS = {
+    CounterRule.operator_hold: SuggestionAction.hold,
+    CounterRule.operator_agent: SuggestionAction.hold,
+    CounterRule.spot: SuggestionAction.cast,
+    CounterRule.first_ban: SuggestionAction.ban,
+}
+
+
 def suggest(rule: CounterRule, **fields: object) -> Suggestion:
     evidence, test = COUNTER_CLAIMS[rule]
-    return Suggestion.model_validate({"rule": rule, "evidence": evidence, "test": test} | fields)
+    return Suggestion.model_validate(
+        {"why": rule, "action": ACTIONS[rule], "evidence": evidence, "test": test} | fields
+    )
 
 
 def operator_rules(out: OperatorOut) -> list[Suggestion]:
@@ -39,21 +49,16 @@ def operator_rules(out: OperatorOut) -> list[Suggestion]:
                 suggest(
                     CounterRule.operator_hold,
                     side=side,
-                    map=None,
                     subject=None,
-                    sample=sample,
-                    threshold=OPERATOR_HOLD_SHARE,
+                    rate=sample,
                 )
             )
 
     found.extend(
         suggest(
             CounterRule.operator_agent,
-            side=None,
-            map=None,
             subject=agent.agent,
-            sample=agent.held,
-            threshold=OPERATOR_AGENT_SHARE,
+            rate=agent.held,
         )
         for agent in out.by_agent
         if qualifies(agent.held, MIN_ROUNDS, OPERATOR_AGENT_SHARE)
@@ -68,8 +73,8 @@ def spot_rules(map_name: str, out: SpotsOut) -> list[Suggestion]:
             side=spot.side,
             map=map_name,
             subject=spot.ability,
-            sample=spot.rounds,
-            threshold=SPOT_SHARE,
+            rate=spot.rounds,
+            league=spot.league,
         )
         for spot in out.spots
         if is_strong(spot)
@@ -80,11 +85,8 @@ def veto_rules(out: VetoOut) -> list[Suggestion]:
     return [
         suggest(
             CounterRule.first_ban,
-            side=None,
-            map=None,
             subject=map_entry.map,
-            sample=map_entry.first_bans,
-            threshold=FIRST_BAN_SHARE,
+            rate=map_entry.first_bans,
         )
         for map_entry in out.maps
         if qualifies(map_entry.first_bans, MIN_SERIES, FIRST_BAN_SHARE)
@@ -92,10 +94,10 @@ def veto_rules(out: VetoOut) -> list[Suggestion]:
 
 
 def compose(found: list[Suggestion]) -> list[Suggestion]:
-    def sort_key(suggestion: Suggestion) -> tuple[float, CounterRule, str, str]:
-        sample = suggestion.sample
-        share = sample.x / sample.n if sample.n else 0.0
-        return -share, suggestion.rule, suggestion.map or "", suggestion.subject or ""
+    def sort_key(suggestion: Suggestion) -> tuple[float, str, str, str]:
+        rate = suggestion.rate
+        share = rate.x / rate.n if rate.n else 0.0
+        return -share, str(suggestion.why), suggestion.map or "", suggestion.subject or ""
 
     return sorted(found, key=sort_key)
 

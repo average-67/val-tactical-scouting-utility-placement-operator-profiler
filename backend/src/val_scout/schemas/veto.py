@@ -2,6 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import HISTORY_NOTE, Claimed, Rate
 from val_scout.schemas.base import Out
+from val_scout.schemas.common import Suggestion
 from val_scout.schemas.enums import VetoAction, VetoWho
 from val_scout.schemas.scope import Scoped
 
@@ -30,18 +31,9 @@ class VetoFollow(Claimed):
     )
 
 
-class VetoUsual(Claimed):
-    """What the team most often did before."""
-
-    action: VetoAction = Field(
-        description="ban: the map it most often banned first; pick: the map it most often picked "
-        "(other than that ban)."
-    )
-    map: str = Field(description="The map; on a tie in count, the first by name.")
-    rate: Rate = Field(
-        description="x = series with that first ban or that pick; n = the team's vetoed series; "
-        "x is 2+ or there is no entry."
-    )
+class VetoUsual(Suggestion):
+    """What the team most often did before: `subject` is the map, `action` ban (its most common
+    first ban) or pick (its most common pick other than that map)."""
 
 
 class VetoOut(Scoped):

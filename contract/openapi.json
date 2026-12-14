@@ -2135,11 +2135,26 @@
         "type": "string"
       },
       "Suggestion": {
-        "description": "One counter suggestion: a strong habit of the team, the sample and the rule that fired.",
+        "description": "One ranked suggestion row: its subject, what to do, the team's count against the league.",
         "properties": {
+          "action": {
+            "$ref": "#/components/schemas/SuggestionAction",
+            "description": "What it says to do about the subject."
+          },
           "evidence": {
             "$ref": "#/components/schemas/Evidence",
             "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "league": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same count over every other team in the window, in the same unit; null where no league figure is stored for it."
           },
           "map": {
             "anyOf": [
@@ -2153,13 +2168,9 @@
             "description": "The map it was seen on; null for all maps.",
             "title": "Map"
           },
-          "rule": {
-            "$ref": "#/components/schemas/CounterRule",
-            "description": "The rule that fired."
-          },
-          "sample": {
+          "rate": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x/n of the unit given: the habit's own sample."
+            "description": "x/n of the unit given: the team's own count behind it."
           },
           "side": {
             "anyOf": [
@@ -2181,7 +2192,7 @@
                 "type": "null"
               }
             ],
-            "description": "What the habit is about: the agent (operator_agent), the ability (spot), the map (first_ban); null for operator_hold.",
+            "description": "What the suggestion is about: a map (first_ban, a veto row), an agent (operator_agent) or an ability (spot); null for operator_hold.",
             "title": "Subject"
           },
           "test": {
@@ -2196,23 +2207,36 @@
             "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
             "title": "Test"
           },
-          "threshold": {
-            "description": "The share (0 to 1) the habit had to reach for the rule.",
-            "title": "Threshold",
-            "type": "number"
+          "why": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CounterRule"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The rule that fired; null for a plain veto row."
           }
         },
         "required": [
           "evidence",
-          "rule",
-          "side",
-          "map",
           "subject",
-          "sample",
-          "threshold"
+          "action",
+          "rate"
         ],
         "title": "Suggestion",
         "type": "object"
+      },
+      "SuggestionAction": {
+        "enum": [
+          "ban",
+          "pick",
+          "hold",
+          "cast"
+        ],
+        "title": "SuggestionAction",
+        "type": "string"
       },
       "SuggestionsOut": {
         "description": "Counter suggestions for a team in a window, composed from its stored answers.",
@@ -2816,24 +2840,65 @@
         "type": "object"
       },
       "VetoUsual": {
-        "description": "What the team most often did before.",
+        "description": "What the team most often did before: `subject` is the map, `action` ban (its most common\nfirst ban) or pick (its most common pick other than that map).",
         "properties": {
           "action": {
-            "$ref": "#/components/schemas/VetoAction",
-            "description": "ban: the map it most often banned first; pick: the map it most often picked (other than that ban)."
+            "$ref": "#/components/schemas/SuggestionAction",
+            "description": "What it says to do about the subject."
           },
           "evidence": {
             "$ref": "#/components/schemas/Evidence",
             "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
+          "league": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same count over every other team in the window, in the same unit; null where no league figure is stored for it."
+          },
           "map": {
-            "description": "The map; on a tie in count, the first by name.",
-            "title": "Map",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The map it was seen on; null for all maps.",
+            "title": "Map"
           },
           "rate": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = series with that first ban or that pick; n = the team's vetoed series; x is 2+ or there is no entry."
+            "description": "x/n of the unit given: the team's own count behind it."
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side the habit is on; null when it has none."
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the suggestion is about: a map (first_ban, a veto row), an agent (operator_agent) or an ability (spot); null for operator_hold.",
+            "title": "Subject"
           },
           "test": {
             "anyOf": [
@@ -2846,12 +2911,23 @@
             ],
             "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
             "title": "Test"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CounterRule"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The rule that fired; null for a plain veto row."
           }
         },
         "required": [
           "evidence",
+          "subject",
           "action",
-          "map",
           "rate"
         ],
         "title": "VetoUsual",

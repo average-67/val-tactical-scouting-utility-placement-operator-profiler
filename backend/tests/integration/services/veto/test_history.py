@@ -31,7 +31,7 @@ def test_veto_counts_the_vetoed_series_with_a_kept_map(league: Connection) -> No
     }  # no single series' veto order
     assert out.after == []  # no map was out in 4 series
     # bind was the first ban in both series: one entry; no pick repeats, so no pick entry
-    assert [(s.action, s.map, s.rate.x, s.rate.n) for s in out.usual] == [("ban", "bind", 2, 2)]
+    assert [(s.action, s.subject, s.rate.x, s.rate.n) for s in out.usual] == [("ban", "bind", 2, 2)]
     assert not out.thin
     assert veto.build(league, OSCAR, "all") is not None
 
@@ -97,7 +97,7 @@ def test_usual_takes_the_common_first_ban_then_the_common_pick() -> None:
         TANGO, [own, own, own, series((TANGO, "ban", "haven"), (TANGO, "pick", "bind"))]
     )
     out = veto.usual(shown)
-    assert [(s.action, s.map, s.rate.x) for s in out] == [
+    assert [(s.action, s.subject, s.rate.x) for s in out] == [
         ("ban", "bind", 3),
         ("pick", "lotus", 3),
     ]
@@ -108,7 +108,7 @@ def test_usual_ties_go_by_map_name() -> None:
     a = series((TANGO, "ban", "split"), (TANGO, "pick", "lotus"))
     b = series((TANGO, "ban", "bind"), (TANGO, "pick", "haven"))
     out = veto.usual(veto.maps(TANGO, [a, a, b, b]))
-    assert [(u.action, u.map) for u in out] == [("ban", "bind"), ("pick", "haven")]
+    assert [(u.action, u.subject) for u in out] == [("ban", "bind"), ("pick", "haven")]
 
 
 def test_decider_counts_the_map_left_over() -> None:

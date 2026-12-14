@@ -362,8 +362,8 @@ def test_counters_are_composed_from_the_stored_answers(local: TestClient) -> Non
     assert body["scope"]["window"] == "all"
     assert isinstance(body["suggestions"], list)
     for s in body["suggestions"]:
-        assert not s["sample"]["hidden"]
-        assert s["sample"]["x"] / s["sample"]["n"] >= s["threshold"]
+        assert not s["rate"]["hidden"]
+        assert {"subject", "action", "rate", "league", "map", "side", "why"} <= s.keys()
     assert local.get("/api/teams/zzz/counters").status_code == 404
     refused = local.get("/api/teams/alpha/counters", params={"window": "nope"})
     assert refused.json()["code"] == "window_not_found"

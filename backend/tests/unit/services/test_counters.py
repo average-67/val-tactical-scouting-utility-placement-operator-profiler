@@ -1,12 +1,8 @@
 import pytest
 
 from val_scout.core.counters import (
-    FIRST_BAN_SHARE,
     MIN_ROUNDS,
     MIN_SERIES,
-    OPERATOR_AGENT_SHARE,
-    OPERATOR_HOLD_SHARE,
-    SPOT_SHARE,
 )
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.floor import MIN_GAMES
@@ -113,8 +109,7 @@ def test_operator_hold_threshold_cases(evidence: Rate, expected: int) -> None:
                 side=Side.attacker,
                 map=None,
                 subject=None,
-                sample=evidence,
-                threshold=OPERATOR_HOLD_SHARE,
+                rate=evidence,
             )
         ]
 
@@ -148,8 +143,7 @@ def test_operator_agent_threshold_cases(evidence: Rate, expected: int) -> None:
                 side=None,
                 map=None,
                 subject="jett",
-                sample=evidence,
-                threshold=OPERATOR_AGENT_SHARE,
+                rate=evidence,
             )
         ]
 
@@ -179,8 +173,8 @@ def test_spot_threshold_cases(evidence: Rate, maps: Rate, expected: int) -> None
                 side=Side.attacker,
                 map="Ascent",
                 subject="recon-bolt",
-                sample=evidence,
-                threshold=SPOT_SHARE,
+                rate=evidence,
+                league=rate(0, 10),
             )
         ]
 
@@ -205,8 +199,7 @@ def test_first_ban_threshold_cases(evidence: Rate, expected: int) -> None:
                 side=None,
                 map=None,
                 subject="Ascent",
-                sample=evidence,
-                threshold=FIRST_BAN_SHARE,
+                rate=evidence,
             )
         ]
 
@@ -218,38 +211,34 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
             side=None,
             map="Ascent",
             subject="Split",
-            sample=rate(2, 4, Unit.series),
-            threshold=FIRST_BAN_SHARE,
+            rate=rate(2, 4, Unit.series),
         ),
         counters.suggest(
             CounterRule.spot,
             side=Side.attacker,
             map="Lotus",
             subject="recon-bolt",
-            sample=rate(7, 10),
-            threshold=SPOT_SHARE,
+            rate=rate(7, 10),
         ),
         counters.suggest(
             CounterRule.first_ban,
             side=None,
             map=None,
             subject="Haven",
-            sample=rate(2, 4, Unit.series),
-            threshold=FIRST_BAN_SHARE,
+            rate=rate(2, 4, Unit.series),
         ),
         counters.suggest(
             CounterRule.first_ban,
             side=None,
             map="Ascent",
             subject="Bind",
-            sample=rate(2, 4, Unit.series),
-            threshold=FIRST_BAN_SHARE,
+            rate=rate(2, 4, Unit.series),
         ),
     ]
 
     composed = counters.compose(found)
 
-    assert [(s.rule, s.map, s.subject) for s in composed] == [
+    assert [(s.why, s.map, s.subject) for s in composed] == [
         (CounterRule.spot, "Lotus", "recon-bolt"),
         (CounterRule.first_ban, None, "Haven"),
         (CounterRule.first_ban, "Ascent", "Bind"),
@@ -280,7 +269,7 @@ def test_from_answers_reads_only_the_stored_answers_and_skips_the_missing() -> N
     read, seen = _read(stored)
     out = counters.from_answers(read, ["lotus", "bind"])
     assert out is not None
-    assert [(s.rule, s.map) for s in out.suggestions] == [
+    assert [(s.why, s.map) for s in out.suggestions] == [
         (CounterRule.spot, "lotus"),
     ]
     assert {f for f, _ in seen} == {Feature.overview, Feature.operator, Feature.veto, Feature.spots}

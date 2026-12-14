@@ -187,7 +187,7 @@ Keys `last-5`, `last-10`, `last-20` (`core/last.py`, kind `last`): the team's mo
 | `spot` | one ability cast from one place, of the rounds on its agent (2+ maps, and 10 points above the league's share) | 60% | 8 rounds |
 | `first_ban` | one map banned first | 50% | 4 series |
 
-Each suggestion has `rule`, `side`, `map`, `subject`, the `evidence` Rate (x/n with its unit) and the `threshold` it cleared; the list is strongest share first and may be empty. The league gap is there because a first run, without it, listed every Viper wall (cast in nearly every Viper round of every team): 739 suggestions over 60 teams, nearly all of that kind. There is no site data in the stored answers (a plant's site is not kept), so "a site they stack" is read through the spots; a site rule would need a new stored count. The shares are first choices, not tested against outcomes.
+Each suggestion is the common row (`schemas/common.py` `Suggestion`: `subject`, `action`, `rate` x/n with its unit, `league`, `map`, `side`, `why` the rule that fired, `evidence`, `test`); the share each rule must reach is in `core/counters.py` and the route text; the list is strongest share first and may be empty. The league gap is there because a first run, without it, listed every Viper wall (cast in nearly every Viper round of every team): 739 suggestions over 60 teams, nearly all of that kind. There is no site data in the stored answers (a plant's site is not kept), so "a site they stack" is read through the spots; a site rule would need a new stored count. The shares are first choices, not tested against outcomes.
 
 ## 17. Filters that read as the coach expects (2026-12-12)
 

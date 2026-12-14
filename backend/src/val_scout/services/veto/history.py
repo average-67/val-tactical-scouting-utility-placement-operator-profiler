@@ -9,7 +9,7 @@ from val_scout.core.floor import keep_group
 from val_scout.core.stats import shrink_mean
 from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import Unit, VetoAction
+from val_scout.schemas.enums import SuggestionAction, Unit, VetoAction
 from val_scout.schemas.veto import VetoFollow, VetoMap, VetoOut, VetoUsual
 from val_scout.services import rows
 
@@ -99,19 +99,19 @@ def usual(shown: list[VetoMap], least: int = 2) -> list[VetoUsual]:
     if bans and bans[0].first_bans.x >= least:
         out.append(
             VetoUsual(
-                action=VetoAction.ban,
-                map=bans[0].map,
+                action=SuggestionAction.ban,
+                subject=bans[0].map,
                 rate=bans[0].first_bans,
                 evidence=Evidence.history,
             )
         )
-    taken = {u.map for u in out}
+    taken = {u.subject for u in out}
     picks = sorted((m for m in shown if m.map not in taken), key=lambda m: (-m.picks.x, m.map))
     if picks and picks[0].picks.x >= least:
         out.append(
             VetoUsual(
-                action=VetoAction.pick,
-                map=picks[0].map,
+                action=SuggestionAction.pick,
+                subject=picks[0].map,
                 rate=picks[0].picks,
                 evidence=Evidence.history,
             )

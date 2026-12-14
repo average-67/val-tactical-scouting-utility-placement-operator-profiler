@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.schemas.enums import Unit, VetoAction, VetoWho
+from val_scout.schemas.enums import SuggestionAction, Unit, VetoAction, VetoWho
 from val_scout.schemas.veto import VetoMap, VetoOut, VetoUsual
 from val_scout.services.veto import history
 from val_scout.services.veto import plan as veto_plan
@@ -31,15 +31,23 @@ def answer(maps: list[VetoMap], usual: list[VetoUsual], pool: list[str] | None =
 MINE = answer(
     [vmap("bind", 4, 0, 3), vmap("lotus", 0, 3), vmap("split", decider=2)],
     [
-        VetoUsual(action=VetoAction.ban, map="bind", rate=r(3, 6), evidence=Evidence.history),
-        VetoUsual(action=VetoAction.pick, map="lotus", rate=r(3, 6), evidence=Evidence.history),
+        VetoUsual(
+            action=SuggestionAction.ban, subject="bind", rate=r(3, 6), evidence=Evidence.history
+        ),
+        VetoUsual(
+            action=SuggestionAction.pick, subject="lotus", rate=r(3, 6), evidence=Evidence.history
+        ),
     ],
 )
 THEIRS = answer(
     [vmap("haven", 3, 0, 2), vmap("ascent", 0, 2), vmap("split", decider=1)],
     [
-        VetoUsual(action=VetoAction.ban, map="haven", rate=r(2, 6), evidence=Evidence.history),
-        VetoUsual(action=VetoAction.pick, map="ascent", rate=r(2, 6), evidence=Evidence.history),
+        VetoUsual(
+            action=SuggestionAction.ban, subject="haven", rate=r(2, 6), evidence=Evidence.history
+        ),
+        VetoUsual(
+            action=SuggestionAction.pick, subject="ascent", rate=r(2, 6), evidence=Evidence.history
+        ),
     ],
 )
 
@@ -90,8 +98,15 @@ def test_a_map_used_in_an_earlier_step_is_not_used_again() -> None:
     clash = answer(
         [vmap("bind", 3, 0, 4), vmap("haven", 2, 0, 2), vmap("lotus", 0, 2)],
         [
-            VetoUsual(action=VetoAction.ban, map="bind", rate=r(4, 6), evidence=Evidence.history),
-            VetoUsual(action=VetoAction.pick, map="lotus", rate=r(2, 6), evidence=Evidence.history),
+            VetoUsual(
+                action=SuggestionAction.ban, subject="bind", rate=r(4, 6), evidence=Evidence.history
+            ),
+            VetoUsual(
+                action=SuggestionAction.pick,
+                subject="lotus",
+                rate=r(2, 6),
+                evidence=Evidence.history,
+            ),
         ],
     )
     out = veto_plan.compose(MINE, clash, team_window=META, opponent_window=META)
@@ -105,7 +120,11 @@ def test_a_map_used_in_an_earlier_step_is_not_used_again() -> None:
 def test_no_map_left_with_data_is_a_too_few_step() -> None:
     only_bind = answer(
         [vmap("bind", 3, 0, 3)],
-        [VetoUsual(action=VetoAction.ban, map="bind", rate=r(3, 6), evidence=Evidence.history)],
+        [
+            VetoUsual(
+                action=SuggestionAction.ban, subject="bind", rate=r(3, 6), evidence=Evidence.history
+            )
+        ],
     )
     step = veto_plan.compose(MINE, only_bind, team_window=META, opponent_window=META).order[1]
     assert (step.who, step.map, step.rate, step.evidence) == (
@@ -119,7 +138,14 @@ def test_no_map_left_with_data_is_a_too_few_step() -> None:
 def test_evidence_follows_the_first_ban_step() -> None:
     picks_only = answer(
         [vmap("lotus", 0, 3)],
-        [VetoUsual(action=VetoAction.pick, map="lotus", rate=r(3, 6), evidence=Evidence.history)],
+        [
+            VetoUsual(
+                action=SuggestionAction.pick,
+                subject="lotus",
+                rate=r(3, 6),
+                evidence=Evidence.history,
+            )
+        ],
     )
     out = veto_plan.compose(picks_only, THEIRS, team_window=META, opponent_window=META)
     assert [(s.action, s.map, s.evidence) for s in out.order if s.who == VetoWho.team] == [
@@ -135,7 +161,11 @@ def test_evidence_follows_the_first_ban_step() -> None:
 def test_a_decider_of_the_same_series_is_not_counted_twice() -> None:
     both = answer(
         [vmap("split", decider=4, n=4)],
-        [VetoUsual(action=VetoAction.ban, map="x", rate=r(2, 4), evidence=Evidence.history)],
+        [
+            VetoUsual(
+                action=SuggestionAction.ban, subject="x", rate=r(2, 4), evidence=Evidence.history
+            )
+        ],
     )
     step = veto_plan.compose(both, both, team_window=META, opponent_window=META).order[-1]
     assert step.rate == r(4, 4)  # not 8/8

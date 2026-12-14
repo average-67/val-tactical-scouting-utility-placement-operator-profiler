@@ -215,3 +215,15 @@ Same data, new paths; every drawn map layer is under `/maps/`. `operation_id` fo
 | `/sheet` `maps[].veto`, `defaults`, `counters` | `VetoMap`, `Spot`, `Counter` | unchanged: already the rows of `/veto`, `/spots`, `/matchup` |
 
 `/sheet` `maps[].operator` (`OperatorSummary`, as in `/matchup`) stays a summary of `/operator`.
+
+# API changes: one suggestion row (EXPORT_VERSION 56)
+
+`Suggestion` (`schemas/common.py`) is the row of a ranked list: `subject`, `action`, `rate`, `league`, `map`, `side`, `why`, plus `evidence` and `test`. The League app uses the same text.
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/counters` `suggestions[]` | `rule`, `side`, `map`, `subject`, `sample`, `threshold`, `evidence`, `test` | `why` (was `rule`, same values), `action` (new: `hold` for the Operator rules, `cast` for a spot, `ban` for a first ban), `rate` (was `sample`), `league` (new: the spot's league Rate; null for the other rules), `side`, `map`, `subject`, `evidence`, `test`; `threshold` removed (the share each rule must reach is in the route text) |
+| `/veto` `usual[]` | `action` (`ban`/`pick`), `map`, `rate`, `evidence`, `test` | the same row: `subject` is the map (was `map`; `map` is now null), `action` (`ban`/`pick`), `rate`, `league` null, `side` null, `why` null |
+| `SuggestionAction` | none | `ban`, `pick`, `hold`, `cast` |
+
+Not moved to the row: `/veto` `after[]` (`gone` and `then` are two subjects), `/veto/plan` `order[]` (ordered steps with `who`, a decider with a nullable rate), `/matchup` `counters[]` (a grid cell and a `near` list), `/spots` `spots[]` (a map-grid row: `cell`, `callout`, `owner`, `median_t`). Their baseline field is already `league` where they have one.
