@@ -14,7 +14,7 @@ from val_scout.core.floor import GRID, MIN_GAMES
 from val_scout.core.minimaps import MINIMAPS
 from val_scout.core.order import ranked
 from val_scout.core.points import Point
-from val_scout.core.rules import SETUP_T, habit
+from val_scout.core.rules import SETUP_T, SPOT_CLAIMS, habit
 from val_scout.core.windows import split_opponent
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.run_cache import per_run
@@ -162,6 +162,7 @@ def side_spots(
         gap = round(100 * r["x"] / max(r["n"], 1) - 100 * lg["x"] / max(lg["n"], 1))
         # no league sample on the agent: nothing to be above, so never "theirs"
         kind = habit(games["x"], games["n"], gap, setup=2 * early["x"] > early["n"])
+        claim = SPOT_CLAIMS[kind if lg["n"] else SpotHabit.seen]
         spot = Spot(
             cell=minimaps.cell_of(map_name, at[j].x, at[j].y),
             side=side,
@@ -171,7 +172,8 @@ def side_spots(
             league=Rate(**lg),
             maps=Rate(**games),
             early=Rate(**early),
-            habit=kind if lg["n"] else SpotHabit.seen,
+            evidence=claim[0],
+            test=claim[1],
             players=[name for name, _ in seen[i]["players"]],
             median_t=seen[i]["median_t"] if seen[i]["timed_maps"] >= MIN_GAMES else None,
             timed=Rate(x=seen[i]["timed"], n=seen[i]["uses"], unit=Unit.casts),

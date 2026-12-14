@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.floor import keep_group
 from val_scout.core.stats import shrink_mean
 from val_scout.dao.build_reads import vetoes as veto_reads
@@ -76,7 +76,12 @@ def follows(team: str, vetoed: list[Steps], least: int = 2, base: int = 4) -> li
         m for steps in vetoed for t, a, m in steps if t == team and a == VetoAction.pick
     )
     found = [
-        VetoFollow(gone=g, then=p, rate=Rate(x=k, n=gone_n[g], unit=Unit.series))
+        VetoFollow(
+            gone=g,
+            then=p,
+            rate=Rate(x=k, n=gone_n[g], unit=Unit.series),
+            evidence=Evidence.history,
+        )
         for (g, p), k in pair_n.items()
         if k >= least and gone_n[g] >= base and k / gone_n[g] > picks[p] / picked_n
     ]
@@ -92,11 +97,25 @@ def usual(shown: list[VetoMap], least: int = 2) -> list[VetoUsual]:
     out: list[VetoUsual] = []
     bans = sorted(shown, key=lambda m: (-m.first_bans.x, m.map))
     if bans and bans[0].first_bans.x >= least:
-        out.append(VetoUsual(action=VetoAction.ban, map=bans[0].map, rate=bans[0].first_bans))
+        out.append(
+            VetoUsual(
+                action=VetoAction.ban,
+                map=bans[0].map,
+                rate=bans[0].first_bans,
+                evidence=Evidence.history,
+            )
+        )
     taken = {u.map for u in out}
     picks = sorted((m for m in shown if m.map not in taken), key=lambda m: (-m.picks.x, m.map))
     if picks and picks[0].picks.x >= least:
-        out.append(VetoUsual(action=VetoAction.pick, map=picks[0].map, rate=picks[0].picks))
+        out.append(
+            VetoUsual(
+                action=VetoAction.pick,
+                map=picks[0].map,
+                rate=picks[0].picks,
+                evidence=Evidence.history,
+            )
+        )
     return out
 
 

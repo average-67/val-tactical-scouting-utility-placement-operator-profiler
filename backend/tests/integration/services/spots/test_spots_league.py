@@ -4,9 +4,10 @@
 from typing import TYPE_CHECKING
 
 from support import build_db, synthetic
+from val_scout.core.evidence import Evidence
 from val_scout.core.minimaps import cell_of
 from val_scout.dao import run_cache
-from val_scout.schemas.enums import Side, SpotHabit
+from val_scout.schemas.enums import Side
 from val_scout.services.spots import build as spots
 
 if TYPE_CHECKING:
@@ -52,9 +53,13 @@ def test_spots_hold_one_ability_and_its_agent(spot_league: Connection) -> None:
 def test_only_a_setup_can_be_their_habit(spot_league: Connection) -> None:
     found = by_ability(spot_league)
     nano, turret = found["nanoswarm"][0], found["turret"][0]
-    assert (nano.habit, nano.median_t) == (SpotHabit.theirs, 3.0)
+    assert (nano.evidence, nano.test, nano.median_t) == (Evidence.repeats, "spots_own", 3.0)
     assert (xn(nano.maps), xn(nano.early)) == ((5, 5), (45, 45))  # in every map; all at 3 s
-    assert (turret.habit, turret.median_t) == (SpotHabit.seen, 60.0)  # cast at 60 s: no setup
+    assert (turret.evidence, turret.test, turret.median_t) == (
+        Evidence.history,
+        None,
+        60.0,
+    )  # cast at 60 s: no setup
     assert (xn(turret.maps), xn(turret.early)) == ((5, 5), (0, 50))
 
 

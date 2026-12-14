@@ -1,8 +1,9 @@
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.floor import keep_group
+from val_scout.core.rules import habit_test
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.schemas.enums import (
@@ -14,7 +15,7 @@ from val_scout.schemas.enums import (
     VetoAction,
     VetoWindow,
 )
-from val_scout.schemas.reference import BuyLeague, EvalRow, ReferenceOut, WeaponLeague
+from val_scout.schemas.reference import BuyLeague, EvalRow, ReferenceOut, TestNote, WeaponLeague
 from val_scout.services import rows
 from val_scout.services.operator import holds as operator
 
@@ -68,17 +69,24 @@ VETO_KINDS = {
 }
 
 
-def _row(kind: EvalKind, note: RepeatNote) -> EvalRow | None:
+def _evidence(low: float | None) -> Evidence:
+    if low is None:
+        return Evidence.untested
+    return Evidence.repeats if low > 0 else Evidence.history
+
+
+def _row(kind: EvalKind, note: RepeatNote, key: str) -> EvalRow | None:
     if note.hit is None or note.league is None or not keep_group(note.hit.n):
         return None
     return EvalRow(
+        key=key,
         kind=kind,
         hit=note.hit,
         league=note.league,
         gain=note.value,
         gain_low=note.low,
         gain_high=note.high,
-        beats_league=note.low is not None and note.low > 0,
+        evidence=_evidence(note.low),
     )
 
 
@@ -87,32 +95,53 @@ def _row(kind: EvalKind, note: RepeatNote) -> EvalRow | None:
 def held_out(evaluation: Evaluation) -> list[EvalRow]:
     out = [
         EvalRow(
+            key=VETO_KINDS[n.step].value,
             kind=VETO_KINDS[n.step],
             hit=Rate(x=n.hits, n=n.steps, unit=Unit.steps),
             league=Rate(x=n.league_hits, n=n.steps, unit=Unit.steps),
             gain=n.gain,
             gain_low=n.gain_low,
             gain_high=n.gain_high,
-            beats_league=n.gain_low is not None and n.gain_low > 0,
+            evidence=_evidence(n.gain_low),
         )
         for n in evaluation.veto_holdout.by_window
         if n.window == VetoWindow.meta and keep_group(n.steps)
     ]
     comp = next((n for n in evaluation.habit_notes if n.key == HabitKey.comp), None)
     shares = [
-        (EvalKind.first_ban_in_event, evaluation.first_ban),
-        *([(EvalKind.comp, comp)] if comp else []),
-        (EvalKind.spots_own, evaluation.spots_own),
-        (EvalKind.spots_standard, evaluation.spots_standard),
+        (EvalKind.first_ban_in_event, evaluation.first_ban, EvalKind.first_ban_in_event.value),
+        *([(EvalKind.comp, comp, habit_test(HabitKey.comp, None))] if comp else []),
+        (EvalKind.spots_own, evaluation.spots_own, EvalKind.spots_own.value),
+        (EvalKind.spots_standard, evaluation.spots_standard, EvalKind.spots_standard.value),
     ]
-    out += [r for kind, note in shares if (r := _row(kind, note))]
+    out += [r for kind, note, key in shares if (r := _row(kind, note, key))]
     return out
+
+
+# every test a `test` field can name: the habit tests, the spot tests, the first ban in an event
+def reference_tests(evaluation: Evaluation) -> list[TestNote]:
+    spots = [
+        (EvalKind.spots_own.value, evaluation.spots_own),
+        (EvalKind.spots_standard.value, evaluation.spots_standard),
+        (EvalKind.first_ban_in_event.value, evaluation.first_ban),
+    ]
+    out = [
+        TestNote(
+            key=habit_test(n.key, n.side),
+            **n.model_dump(exclude={"key", "side", "evidence"}),
+            evidence=Evidence.untested if n.value is None else n.evidence,
+        )
+        for n in evaluation.habit_notes
+    ]
+    return out + [
+        TestNote(key=key, evidence=_evidence(n.low), **n.model_dump()) for key, n in spots
+    ]
 
 
 # The habit notes come from `val-scout evaluate` (evaluate/evaluation.py), cached beside the build.
 def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
     return ReferenceOut(
-        habit_notes=evaluation.habit_notes,
+        tests=reference_tests(evaluation),
         evaluation=held_out(evaluation),
         buy_league=buy_league(conn),
         weapon_league=weapon_league(conn),

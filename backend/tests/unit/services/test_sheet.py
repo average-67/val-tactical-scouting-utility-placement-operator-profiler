@@ -1,5 +1,5 @@
 from support.spots import spot
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.schemas.enums import HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.schemas.maps import Frame
@@ -49,13 +49,14 @@ def habit(key: HabitKey, *, repeats: bool) -> Habit:
         rate=r(1, 2, Unit.rounds),
         league=r(1, 2, Unit.rounds),
         seen=r(1, 2, Unit.maps),
-        repeats=repeats,
+        evidence=Evidence.repeats if repeats else Evidence.history,
+        test=f"habit.{key}",
         comp=None,
     )
 
 
-# a chip per printed figure, with the habit's own repeats flag
-def test_chips_tag_each_printed_figure() -> None:
+# each printed figure carries its habit's own evidence and test key
+def test_figures_carry_the_habits_evidence() -> None:
     habits = HabitsOut(
         habits=[
             habit(HabitKey.pistol, repeats=False),
@@ -64,7 +65,8 @@ def test_chips_tag_each_printed_figure() -> None:
         ]
     )
     out = sheet.compose({"bind": (habits, None)}, None, None, [])
-    assert [(c.field, c.repeats) for c in out.maps[0].chips] == [
-        (HabitKey.pistol, False),
-        (HabitKey.post_plant, True),
+    page = out.maps[0]
+    assert [(f.evidence, f.test) for f in (page.pistol, page.post_plant)] == [
+        (Evidence.history, "habit.pistol"),
+        (Evidence.repeats, "habit.post_plant"),
     ]

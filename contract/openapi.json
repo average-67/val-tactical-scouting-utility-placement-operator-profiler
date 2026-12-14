@@ -267,26 +267,6 @@
         "title": "CalloutEntry",
         "type": "object"
       },
-      "Chip": {
-        "description": "The tag of one figure on the map's page: whether it repeats.",
-        "properties": {
-          "field": {
-            "$ref": "#/components/schemas/HabitKey",
-            "description": "The figure it tags: pistol, post_plant or comp."
-          },
-          "repeats": {
-            "description": "True: the habit test showed it carries to later games; false: history only.",
-            "title": "Repeats",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "field",
-          "repeats"
-        ],
-        "title": "Chip",
-        "type": "object"
-      },
       "Counter": {
         "description": "One of `team`'s defense spots with `opponent`'s own attack casts near it.",
         "properties": {
@@ -404,10 +384,9 @@
       "EvalRow": {
         "description": "One held-out test with counts: how often the team's earlier habit named what came next.",
         "properties": {
-          "beats_league": {
-            "description": "True when the gain's 95% interval is above 0: only then the habit beat the league; false when the interval touches 0 or there is none.",
-            "title": "Beats League",
-            "type": "boolean"
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats when the gain's 95% interval is above 0: only then the habit beat the league; history when the interval touches 0; untested: there is no interval."
           },
           "gain": {
             "anyOf": [
@@ -449,6 +428,11 @@
             "$ref": "#/components/schemas/Rate",
             "description": "x = later units the team's earlier habit named right; n = units."
           },
+          "key": {
+            "description": "The test key a `test` value names: the kind, `habit.comp` for comp.",
+            "title": "Key",
+            "type": "string"
+          },
           "kind": {
             "$ref": "#/components/schemas/EvalKind",
             "description": "veto_first_ban, veto_pick, veto_decider: the veto plan's step from the meta window, on the later series (unit steps); first_ban_in_event: the team's earlier first ban within one event (unit series); comp: the earlier top comp on the map (unit maps); spots_own: utility spots in 4+ maps and 80%+ of them; spots_standard: spots in under 40% of maps (unit maps, with the agent on the map and side)."
@@ -465,10 +449,21 @@
           "gain",
           "gain_low",
           "gain_high",
-          "beats_league"
+          "key",
+          "evidence"
         ],
         "title": "EvalRow",
         "type": "object"
+      },
+      "Evidence": {
+        "enum": [
+          "repeats",
+          "history",
+          "estimated",
+          "untested"
+        ],
+        "title": "Evidence",
+        "type": "string"
       },
       "FilterEntry": {
         "description": "One value a filter can take, with the games behind it.",
@@ -652,7 +647,7 @@
         "type": "object"
       },
       "Habit": {
-        "description": "One habit of the team with the league figure beside it, and whether it repeats.",
+        "description": "One habit of the team with the league figure beside it, and the evidence behind it.",
         "properties": {
           "comp": {
             "anyOf": [
@@ -669,9 +664,13 @@
             "description": "comp only: the five agents of the team's top comp; null otherwise or with no comp.",
             "title": "Comp"
           },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "key": {
             "$ref": "#/components/schemas/HabitKey",
-            "description": "The habit; pace, trade and operator come once per side. What each counts and the test behind `repeats`: /api/reference."
+            "description": "The habit; pace, trade and operator come once per side. What each counts and the test behind `test`: /api/reference."
           },
           "league": {
             "$ref": "#/components/schemas/Rate",
@@ -680,11 +679,6 @@
           "rate": {
             "$ref": "#/components/schemas/Rate",
             "description": "The team's count, in the unit given."
-          },
-          "repeats": {
-            "description": "True: a split-half test showed it carries to later games (a tendency); false: history only, never a forecast.",
-            "title": "Repeats",
-            "type": "boolean"
           },
           "seen": {
             "$ref": "#/components/schemas/Rate",
@@ -700,15 +694,27 @@
               }
             ],
             "description": "The side it is counted on; null for both."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "key",
           "side",
           "rate",
           "league",
           "seen",
-          "repeats",
           "comp"
         ],
         "title": "Habit",
@@ -717,6 +723,10 @@
       "HabitDiff": {
         "description": "One habit counted for both teams on all maps, side by side.",
         "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "key": {
             "$ref": "#/components/schemas/HabitKey",
             "description": "The habit; what it counts: /api/reference."
@@ -724,11 +734,6 @@
           "opponent": {
             "$ref": "#/components/schemas/Rate",
             "description": "`opponent`'s count, in the same unit."
-          },
-          "repeats": {
-            "description": "True: it carries to later games (a tendency); false: history only.",
-            "title": "Repeats",
-            "type": "boolean"
           },
           "side": {
             "anyOf": [
@@ -744,14 +749,26 @@
           "team": {
             "$ref": "#/components/schemas/Rate",
             "description": "`team`'s count, in the unit given."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "key",
           "side",
           "team",
-          "opponent",
-          "repeats"
+          "opponent"
         ],
         "title": "HabitDiff",
         "type": "object"
@@ -768,128 +785,6 @@
         ],
         "title": "HabitKey",
         "type": "string"
-      },
-      "HabitNote": {
-        "description": "What the repeat test showed for one habit (docs/evaluation.md).",
-        "properties": {
-          "baseline": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "share_gain only: the baseline's share of later units (the value is the gain over it); null for the other tests.",
-            "title": "Baseline"
-          },
-          "high": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "95% interval of the value, high end.",
-            "title": "High"
-          },
-          "hit": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Rate"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "share_gain only: x = later units where the team's earlier favourite returned; n = later units, every team in the test; null for the other tests."
-          },
-          "key": {
-            "$ref": "#/components/schemas/HabitKey",
-            "description": "The habit, as in /habits."
-          },
-          "league": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Rate"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "share_gain only: x = baseline units where the baseline's favourite returned; n = baseline units (the team's later units, except spots: other teams' maps with the agent on the map and side); null for the other tests."
-          },
-          "low": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "95% interval of the value, low end, from a bootstrap over teams.",
-            "title": "Low"
-          },
-          "maps": {
-            "description": "Maps of the teams in the test, the whole kept data.",
-            "title": "Maps",
-            "type": "integer"
-          },
-          "repeats": {
-            "description": "True: a team's earlier games predict its later ones; false: history only.",
-            "title": "Repeats",
-            "type": "boolean"
-          },
-          "side": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Side"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The side the test ran on; null when the sides were pooled."
-          },
-          "teams": {
-            "description": "Teams in the test.",
-            "title": "Teams",
-            "type": "integer"
-          },
-          "test": {
-            "$ref": "#/components/schemas/HabitTest",
-            "description": "correlation: rank correlation of team values across teams; brier_skill: the team's earlier rate against the league's as a forecast; share_gain: the share of later units the team's earlier favourite returns in, minus the baseline's share."
-          },
-          "value": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The statistic; above 0: earlier games forecast later ones. Null: too few teams to test.",
-            "title": "Value"
-          }
-        },
-        "required": [
-          "test",
-          "maps",
-          "teams",
-          "value",
-          "low",
-          "high",
-          "baseline",
-          "key",
-          "repeats"
-        ],
-        "title": "HabitNote",
-        "type": "object"
       },
       "HabitTest": {
         "enum": [
@@ -1838,20 +1733,20 @@
             "title": "Evaluation",
             "type": "array"
           },
-          "habit_notes": {
-            "description": "One per habit key and tested side, computed by `val-scout evaluate`.",
-            "items": {
-              "$ref": "#/components/schemas/HabitNote"
-            },
-            "title": "Habit Notes",
-            "type": "array"
-          },
           "outline_labels": {
             "description": "The label codes of /api/maps/{map_name}/outline; the client words them.",
             "items": {
               "$ref": "#/components/schemas/OutlineLabel"
             },
             "title": "Outline Labels",
+            "type": "array"
+          },
+          "tests": {
+            "description": "One per habit key and tested side, then the spot tests and the first ban within one event, computed by `val-scout evaluate`; `key` is the value of a `test` field.",
+            "items": {
+              "$ref": "#/components/schemas/TestNote"
+            },
+            "title": "Tests",
             "type": "array"
           },
           "weapon_league": {
@@ -1864,7 +1759,7 @@
           }
         },
         "required": [
-          "habit_notes",
+          "tests",
           "buy_league",
           "weapon_league",
           "outline_labels"
@@ -1917,24 +1812,47 @@
         "title": "ScopeOut",
         "type": "object"
       },
-      "SheetMap": {
-        "description": "One map of the predicted pool, on one page.",
+      "SheetComp": {
+        "description": "The top comp of the map's page with its evidence.",
         "properties": {
-          "chips": {
-            "description": "One tag per figure above (pistol, post_plant, comp), the same words as `Habit.repeats`, so a page prints without the habits answer.",
-            "items": {
-              "$ref": "#/components/schemas/Chip"
-            },
-            "title": "Chips",
-            "type": "array"
-          },
-          "comp": {
+          "agents": {
             "description": "The five agents of the team's top comp; empty if none.",
             "items": {
               "type": "string"
             },
-            "title": "Comp",
+            "title": "Agents",
             "type": "array"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "agents"
+        ],
+        "title": "SheetComp",
+        "type": "object"
+      },
+      "SheetMap": {
+        "description": "One map of the predicted pool, on one page.",
+        "properties": {
+          "comp": {
+            "$ref": "#/components/schemas/SheetComp",
+            "description": "The team's top comp on the map."
           },
           "counters": {
             "description": "Up to 3 defense spots with the opponent's casts near them; empty without `opponent`.",
@@ -1962,11 +1880,11 @@
             "description": "Rounds with an Operator held on this map; the main holder of the window."
           },
           "pistol": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = pistol rounds won; n = pistol rounds (history only)."
+            "$ref": "#/components/schemas/SheetRate",
+            "description": "x = pistol rounds won; n = pistol rounds."
           },
           "post_plant": {
-            "$ref": "#/components/schemas/Rate",
+            "$ref": "#/components/schemas/SheetRate",
             "description": "x = attack rounds won after planting; n = plants."
           },
           "veto": {
@@ -1986,7 +1904,6 @@
           "veto",
           "pistol",
           "post_plant",
-          "chips",
           "comp",
           "operator",
           "defaults",
@@ -2018,6 +1935,37 @@
         "title": "SheetOut",
         "type": "object"
       },
+      "SheetRate": {
+        "description": "One figure of the map's page with its evidence.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "The figure's count, in the unit given."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "rate"
+        ],
+        "title": "SheetRate",
+        "type": "object"
+      },
       "Side": {
         "enum": [
           "attacker",
@@ -2046,11 +1994,11 @@
           },
           "early": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = casts here before 20 s of the round (buy phase included); n = casts here. More than half: a setup, the only kind that can be `theirs`."
+            "description": "x = casts here before 20 s of the round (buy phase included); n = casts here. More than half: a setup, the only kind that can be `repeats`."
           },
-          "habit": {
-            "$ref": "#/components/schemas/SpotHabit",
-            "description": "theirs: a setup (most casts before 20 s) used in 4+ maps and 80%+ of them, 10+ points above the league; standard: under 40% of the maps or under 10 points above the league; seen: in between, or no league sample. What the test showed: /api/reference."
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "league": {
             "$ref": "#/components/schemas/Rate",
@@ -2058,7 +2006,7 @@
           },
           "maps": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = maps with a cast here; n = the team's maps on the agent on that side. Behind `habit`; always 2+ maps."
+            "description": "x = maps with a cast here; n = the team's maps on the agent on that side. Behind `evidence`; always 2+ maps."
           },
           "median_t": {
             "anyOf": [
@@ -2088,12 +2036,25 @@
             "$ref": "#/components/schemas/Side",
             "description": "The side its casts were found on."
           },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
           "timed": {
             "$ref": "#/components/schemas/Rate",
             "description": "The sample behind `median_t`: x = casts here after the buy phase; n = casts here."
           }
         },
         "required": [
+          "evidence",
           "cell",
           "side",
           "ability",
@@ -2102,22 +2063,12 @@
           "league",
           "maps",
           "early",
-          "habit",
           "players",
           "median_t",
           "timed"
         ],
         "title": "Spot",
         "type": "object"
-      },
-      "SpotHabit": {
-        "enum": [
-          "theirs",
-          "seen",
-          "standard"
-        ],
-        "title": "SpotHabit",
-        "type": "string"
       },
       "SpotsOut": {
         "description": "The team's repeated utility spots and its ability table on one map in the window.",
@@ -2172,12 +2123,8 @@
         "type": "string"
       },
       "Suggestion": {
-        "description": "One counter suggestion: a strong habit of the team, the evidence and the rule that fired.",
+        "description": "One counter suggestion: a strong habit of the team, the sample and the rule that fired.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x/n of the unit given: the habit's own sample."
-          },
           "map": {
             "anyOf": [
               {
@@ -2193,6 +2140,10 @@
           "rule": {
             "$ref": "#/components/schemas/CounterRule",
             "description": "The rule that fired."
+          },
+          "sample": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x/n of the unit given: the habit's own sample."
           },
           "side": {
             "anyOf": [
@@ -2228,7 +2179,7 @@
           "side",
           "map",
           "subject",
-          "evidence",
+          "sample",
           "threshold"
         ],
         "title": "Suggestion",
@@ -2358,6 +2309,117 @@
           "maps"
         ],
         "title": "TeamMapsEntry",
+        "type": "object"
+      },
+      "TestNote": {
+        "description": "A repeat test by key: what `test` in the answers names.",
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "share_gain only: the baseline's share of later units (the value is the gain over it); null for the other tests.",
+            "title": "Baseline"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: the interval is above 0; history: it is not; untested: too few teams to test."
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "95% interval of the value, high end.",
+            "title": "High"
+          },
+          "hit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "share_gain only: x = later units where the team's earlier favourite returned; n = later units, every team in the test; null for the other tests."
+          },
+          "key": {
+            "description": "What `test` fields in the answers name: habit.<habit>[.<side>], spots_own, spots_standard, first_ban_in_event.",
+            "title": "Key",
+            "type": "string"
+          },
+          "league": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "share_gain only: x = baseline units where the baseline's favourite returned; n = baseline units (the team's later units, except spots: other teams' maps with the agent on the map and side); null for the other tests."
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "95% interval of the value, low end, from a bootstrap over teams.",
+            "title": "Low"
+          },
+          "maps": {
+            "description": "Maps of the teams in the test, the whole kept data.",
+            "title": "Maps",
+            "type": "integer"
+          },
+          "statistic": {
+            "$ref": "#/components/schemas/HabitTest",
+            "description": "correlation: rank correlation of team values across teams; brier_skill: the team's earlier rate against the league's as a forecast; share_gain: the share of later units the team's earlier favourite returns in, minus the baseline's share."
+          },
+          "teams": {
+            "description": "Teams in the test.",
+            "title": "Teams",
+            "type": "integer"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The statistic; above 0: earlier games forecast later ones. Null: too few teams to test.",
+            "title": "Value"
+          }
+        },
+        "required": [
+          "statistic",
+          "maps",
+          "teams",
+          "value",
+          "low",
+          "high",
+          "baseline",
+          "key",
+          "evidence"
+        ],
+        "title": "TestNote",
         "type": "object"
       },
       "TimingWindow": {
@@ -2498,8 +2560,12 @@
         "type": "string"
       },
       "VetoFollow": {
-        "description": "How often the team picks one map once another is out: history only, not tested.",
+        "description": "How often the team picks one map once another is out: history, not tested.",
         "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "gone": {
             "description": "The map out of the pool before the team's first pick.",
             "title": "Gone",
@@ -2509,6 +2575,18 @@
             "$ref": "#/components/schemas/Rate",
             "description": "x = series with that pick; n = series where `gone` was out first (4+), x 2+ and above the map's plain pick share."
           },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
           "then": {
             "description": "The map the team then picked.",
             "title": "Then",
@@ -2516,6 +2594,7 @@
           }
         },
         "required": [
+          "evidence",
           "gone",
           "then",
           "rate"
@@ -2562,7 +2641,7 @@
         "description": "The team's map bans and picks in the window, from the recorded veto steps.",
         "properties": {
           "after": {
-            "description": "Up to 5 'once X is out, they pick Y', strongest.",
+            "description": "Up to 5 'once X is out, they pick Y', strongest. History, never a forecast.",
             "items": {
               "$ref": "#/components/schemas/VetoFollow"
             },
@@ -2595,7 +2674,7 @@
             "type": "boolean"
           },
           "usual": {
-            "description": "From the shares above only: the first ban it made most often, then the pick it made most often other than that map; most series first, ties by map name. History: only the return of a first ban within an event was tested, the pick not.",
+            "description": "From the shares above only: the first ban it made most often, then the pick it made most often other than that map; most series first, ties by map name. History, never a forecast. Only the return of a first ban within an event was tested, the pick not.",
             "items": {
               "$ref": "#/components/schemas/VetoUsual"
             },
@@ -2616,9 +2695,28 @@
       "VetoPlanOut": {
         "description": "A suggested veto order for the team against the opponent, history first.",
         "properties": {
-          "opponent_verdict": {
-            "$ref": "#/components/schemas/VetoVerdict",
-            "description": "As `team_verdict`, for the opponent."
+          "opponent_evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As `team_evidence`, for the opponent."
+          },
+          "opponent_test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As `team_test`, for the opponent.",
+            "title": "Opponent Test"
           },
           "opponent_window": {
             "description": "As `team_window`, for the opponent.",
@@ -2633,9 +2731,28 @@
             "title": "Order",
             "type": "array"
           },
-          "team_verdict": {
-            "$ref": "#/components/schemas/VetoVerdict",
-            "description": "Follows the first-ban step: habit (meta window) or history; too_few: no first ban reached 2 series; no_data: no stored veto, no step for that team."
+          "team_evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Follows the first-ban step: repeats for a first ban in the meta window, else history; null: no stored veto, no step for that team."
+          },
+          "team_test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The test key behind `team_evidence`, as `test`.",
+            "title": "Team Test"
           },
           "team_window": {
             "description": "The window the team's veto was read in: its own meta window, else its latest season, or the `window` asked for. Every x/n of its steps is of that window.",
@@ -2644,8 +2761,10 @@
           }
         },
         "required": [
-          "team_verdict",
-          "opponent_verdict",
+          "team_evidence",
+          "team_test",
+          "opponent_evidence",
+          "opponent_test",
           "team_window",
           "opponent_window",
           "order"
@@ -2660,6 +2779,10 @@
             "$ref": "#/components/schemas/VetoAction",
             "description": "ban, pick or decider."
           },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "map": {
             "anyOf": [
               {
@@ -2669,7 +2792,7 @@
                 "type": "null"
               }
             ],
-            "description": "The map the veto history points to, not used in an earlier step; null: no other map reached 2 series (`too_few`).",
+            "description": "The map the veto history points to, not used in an earlier step; null: no other map reached 2 series; `evidence` is then history.",
             "title": "Map"
           },
           "rate": {
@@ -2688,9 +2811,17 @@
             "title": "Step",
             "type": "integer"
           },
-          "verdict": {
-            "$ref": "#/components/schemas/VetoVerdict",
-            "description": "habit for a first ban in the meta window, else history."
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           },
           "who": {
             "$ref": "#/components/schemas/VetoWho",
@@ -2698,20 +2829,24 @@
           }
         },
         "required": [
+          "evidence",
           "step",
           "who",
-          "action",
-          "verdict"
+          "action"
         ],
         "title": "VetoStep",
         "type": "object"
       },
       "VetoUsual": {
-        "description": "What the team most often did before: history, not a forecast.",
+        "description": "What the team most often did before.",
         "properties": {
           "action": {
             "$ref": "#/components/schemas/VetoAction",
             "description": "ban: the map it most often banned first; pick: the map it most often picked (other than that ban)."
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "map": {
             "description": "The map; on a tie in count, the first by name.",
@@ -2721,25 +2856,28 @@
           "rate": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = series with that first ban or that pick; n = the team's vetoed series; x is 2+ or there is no entry."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "action",
           "map",
           "rate"
         ],
         "title": "VetoUsual",
         "type": "object"
-      },
-      "VetoVerdict": {
-        "enum": [
-          "habit",
-          "history",
-          "too_few",
-          "no_data"
-        ],
-        "title": "VetoVerdict",
-        "type": "string"
       },
       "VetoWho": {
         "enum": [
@@ -3145,7 +3283,7 @@
     },
     "/api/reference": {
       "get": {
-        "description": "Decision: how far to trust each habit and the Operator answers.\n\nPer habit whether a team's earlier games predict its later ones (a tendency) or not (history only), with the rank correlation range the tests measured; the Operator across every team (rounds held, won with and without it); and the outline label codes. Measured once; the client words them.",
+        "description": "Decision: how far to trust each habit and the Operator answers.\n\nPer test (`tests`, keyed by `key`, the value of every `test` field) whether a team's earlier games predict its later ones (repeats) or not (history), with the range the tests measured; the held-out counts (`evaluation`); the Operator across every team (rounds held, won with and without it); and the outline label codes. Measured once; the client words them.",
         "operationId": "reference",
         "responses": {
           "200": {
@@ -3654,7 +3792,7 @@
     },
     "/api/teams/{team}/habits": {
       "get": {
-        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace, trades and Operator rounds; on attack: rounds won after planting and spacing at the plant; pistol rounds won (history only); with a map, the top comp. Each with the team's x/n, every other team's x/n in the same window and map, and whether it repeats in later games. What each counts: /api/reference.",
+        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace, trades and Operator rounds; on attack: rounds won after planting and spacing at the plant; pistol rounds won; with a map, the top comp. Each with the team's x/n, every other team's x/n in the same window and map, and whether it repeats in later games (`evidence`, `test`). What each counts: /api/reference.",
         "operationId": "habits",
         "parameters": [
           {
@@ -5299,7 +5437,7 @@
     },
     "/api/teams/{team}/spots": {
       "get": {
-        "description": "Decision: what to clear and when.\n\nA spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.",
+        "description": "Decision: what to clear and when.\n\nA spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `evidence` repeats marks a setup in 4+ maps and 80%+ of them, 10+ points above the league (`test` spots_own); history otherwise, `test` spots_standard under 40% of the maps. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share set against every other team in the window.",
         "operationId": "spots",
         "parameters": [
           {
@@ -5523,7 +5661,7 @@
     },
     "/api/teams/{team}/veto": {
       "get": {
-        "description": "Decision: which three or four maps to prepare.\n\nPer map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).",
+        "description": "Decision: which three or four maps to prepare.\n\nPer map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (`evidence` history), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).",
         "operationId": "veto",
         "parameters": [
           {
@@ -5699,7 +5837,7 @@
     },
     "/api/teams/{team}/veto/plan": {
       "get": {
-        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, x/n series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step for it. Opponent required; the team banning first is `team`.",
+        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, x/n series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`evidence` repeats); the rest is history. A step with no map is history; a team without a stored veto has null evidence and no step. Opponent required; the team banning first is `team`.",
         "operationId": "veto_plan",
         "parameters": [
           {

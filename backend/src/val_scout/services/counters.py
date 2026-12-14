@@ -25,8 +25,8 @@ if TYPE_CHECKING:
     from val_scout.dao.answers import Read
 
 
-def _qualifies(evidence: Rate, minimum: int, threshold: float) -> bool:
-    return not evidence.hidden and evidence.n >= minimum and evidence.x / evidence.n >= threshold
+def _qualifies(sample: Rate, minimum: int, threshold: float) -> bool:
+    return not sample.hidden and sample.n >= minimum and sample.x / sample.n >= threshold
 
 
 # no league sample: nothing to be above (the spots answer never calls it a habit either)
@@ -38,18 +38,18 @@ def _above_league(own: Rate, league: Rate) -> bool:
 
 def operator_rules(out: OperatorOut) -> list[Suggestion]:
     found = []
-    for side, evidence in (
+    for side, sample in (
         (Side.attacker, out.hold.attacker),
         (Side.defender, out.hold.defender),
     ):
-        if _qualifies(evidence, MIN_ROUNDS, OPERATOR_HOLD_SHARE):
+        if _qualifies(sample, MIN_ROUNDS, OPERATOR_HOLD_SHARE):
             found.append(
                 Suggestion(
                     rule=CounterRule.operator_hold,
                     side=side,
                     map=None,
                     subject=None,
-                    evidence=evidence,
+                    sample=sample,
                     threshold=OPERATOR_HOLD_SHARE,
                 )
             )
@@ -60,7 +60,7 @@ def operator_rules(out: OperatorOut) -> list[Suggestion]:
             side=None,
             map=None,
             subject=agent.agent,
-            evidence=agent.held,
+            sample=agent.held,
             threshold=OPERATOR_AGENT_SHARE,
         )
         for agent in out.by_agent
@@ -76,7 +76,7 @@ def spot_rules(map_name: str, out: SpotsOut) -> list[Suggestion]:
             side=spot.side,
             map=map_name,
             subject=spot.ability,
-            evidence=spot.rounds,
+            sample=spot.rounds,
             threshold=SPOT_SHARE,
         )
         for spot in out.spots
@@ -93,7 +93,7 @@ def veto_rules(out: VetoOut) -> list[Suggestion]:
             side=None,
             map=None,
             subject=map_entry.map,
-            evidence=map_entry.first_bans,
+            sample=map_entry.first_bans,
             threshold=FIRST_BAN_SHARE,
         )
         for map_entry in out.maps
@@ -108,7 +108,7 @@ def buy_rules(out: OverviewOut) -> list[Suggestion]:
             side=None,
             map=None,
             subject="eco",
-            evidence=record.won,
+            sample=record.won,
             threshold=ECO_WIN_SHARE,
         )
         for record in out.economy
@@ -118,8 +118,8 @@ def buy_rules(out: OverviewOut) -> list[Suggestion]:
 
 def compose(found: list[Suggestion]) -> list[Suggestion]:
     def sort_key(suggestion: Suggestion) -> tuple[float, CounterRule, str, str]:
-        evidence = suggestion.evidence
-        share = evidence.x / evidence.n if evidence.n else 0.0
+        sample = suggestion.sample
+        share = sample.x / sample.n if sample.n else 0.0
         return -share, suggestion.rule, suggestion.map or "", suggestion.subject or ""
 
     return sorted(found, key=sort_key)

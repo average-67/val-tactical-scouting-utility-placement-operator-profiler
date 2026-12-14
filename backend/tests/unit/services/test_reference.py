@@ -1,4 +1,4 @@
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.schemas.enums import EvalKind, HabitKey, HabitTest, Unit, VetoAction, VetoWindow
 from val_scout.schemas.reference import (
     Evaluation,
@@ -7,12 +7,12 @@ from val_scout.schemas.reference import (
     VetoHoldoutNote,
     VetoWindowNote,
 )
-from val_scout.services.reference import held_out
+from val_scout.services.reference import held_out, reference_tests
 
 
 def note(x: int, n: int, bx: int, unit: Unit, low: float | None) -> RepeatNote:
     return RepeatNote(
-        test=HabitTest.share_gain,
+        statistic=HabitTest.share_gain,
         maps=40,
         teams=10,
         value=x / n - bx / n,
@@ -44,11 +44,19 @@ def window(step: VetoAction, at: VetoWindow, hits: int, league: int, low: float)
 
 
 def evaluation() -> Evaluation:
-    comp = HabitNote(key=HabitKey.comp, repeats=True, **note(6, 10, 2, Unit.maps, 0.1).model_dump())
-    plain = RepeatNote(
-        test=HabitTest.correlation, maps=40, teams=10, value=0.4, low=0.2, high=0.6, baseline=None
+    comp = HabitNote(
+        key=HabitKey.comp, evidence=Evidence.repeats, **note(6, 10, 2, Unit.maps, 0.1).model_dump()
     )
-    trade = HabitNote(key=HabitKey.trade, repeats=True, **plain.model_dump())
+    plain = RepeatNote(
+        statistic=HabitTest.correlation,
+        maps=40,
+        teams=10,
+        value=0.4,
+        low=0.2,
+        high=0.6,
+        baseline=None,
+    )
+    trade = HabitNote(key=HabitKey.trade, evidence=Evidence.repeats, **plain.model_dump())
     return Evaluation(
         habit_notes=[trade, comp],
         spots_own=note(8, 10, 5, Unit.maps, 0.05),
@@ -81,12 +89,13 @@ def test_held_out_rows_carry_both_counts_and_whether_they_beat_the_league() -> N
     ban = rows[EvalKind.veto_first_ban]
     assert (ban.hit.x, ban.hit.n, ban.hit.unit) == (20, 40, Unit.steps)
     assert (ban.league.x, ban.league.n) == (5, 40)
-    assert ban.beats_league
-    assert not rows[EvalKind.veto_pick].beats_league
+    assert ban.evidence == Evidence.repeats
+    assert rows[EvalKind.veto_pick].evidence == Evidence.history
     comp = rows[EvalKind.comp]
     assert (comp.hit.x, comp.hit.n, comp.league.x, comp.hit.unit) == (6, 10, 2, Unit.maps)
-    assert comp.beats_league
-    assert not rows[EvalKind.spots_standard].beats_league
+    assert comp.evidence == Evidence.repeats
+    assert comp.key == "habit.comp"
+    assert rows[EvalKind.spots_standard].evidence == Evidence.history
     assert rows[EvalKind.first_ban_in_event].hit.unit == Unit.series
 
 
@@ -105,3 +114,23 @@ def test_a_test_under_the_floor_has_no_row() -> None:
     thin = found.spots_own.model_copy(update={"hit": one, "league": one})
     rows = held_out(found.model_copy(update={"spots_own": thin}))
     assert EvalKind.spots_own not in {r.kind for r in rows}
+
+
+# a habit test is keyed by habit and side only where the test ran per side; the spot and first
+# ban tests by their kind; no interval is `untested`, an interval above 0 `repeats`
+def test_test_notes_carry_their_key_and_evidence() -> None:
+    notes = {n.key: n for n in reference_tests(evaluation())}
+    assert list(notes) == [
+        "habit.trade",
+        "habit.comp",
+        "spots_own",
+        "spots_standard",
+        "first_ban_in_event",
+    ]
+    assert notes["habit.trade"].evidence == Evidence.repeats
+    assert notes["spots_own"].evidence == Evidence.repeats
+    assert notes["spots_standard"].evidence == Evidence.history
+    thin = evaluation().model_copy(update={"first_ban": note(4, 8, 2, Unit.series, None)})
+    assert {n.key: n.evidence for n in reference_tests(thin)}[
+        "first_ban_in_event"
+    ] == Evidence.untested

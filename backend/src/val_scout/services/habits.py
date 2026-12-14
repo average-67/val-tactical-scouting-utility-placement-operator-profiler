@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import keep_group
 from val_scout.core.order import ranked
-from val_scout.core.rules import HISTORY_ONLY
+from val_scout.core.rules import habit_evidence, habit_test
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import HabitKey, Side, Unit
@@ -116,7 +116,8 @@ def _habit(
         rate=_rate(mine, key, own_seen),
         league=_rate(league, key, league_seen),
         seen=seen_of(own_seen, key),
-        repeats=key not in HISTORY_ONLY,
+        evidence=habit_evidence(key),
+        test=habit_test(key, side),
         comp=None,
     )
 
@@ -135,7 +136,8 @@ def _comp(mine: Counter, league: Counter) -> Habit:
         rate=rate,
         league=Rate(x=max(others.values(), default=0), n=sum(others.values()), unit=Unit.maps),
         seen=rate,
-        repeats=HabitKey.comp not in HISTORY_ONLY,
+        evidence=habit_evidence(HabitKey.comp),
+        test=habit_test(HabitKey.comp, None),
         comp=top[0][0].split() if top else None,
     )
 

@@ -9,6 +9,7 @@ from bisect import bisect_left
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
+from val_scout.core.evidence import Evidence
 from val_scout.core.floor import keep_group
 from val_scout.core.order import ranked
 from val_scout.core.windows import META_MAPS, PATCHES, patch_version
@@ -160,13 +161,19 @@ class Holdout:
                     Trial(
                         target.sid,
                         *slot,
-                        verdict=found.verdict if found and found.map else VetoVerdict.too_few,
+                        verdict=_verdict(found),
                         app=_hit(found, actual[slot]),
                         windows={w: _hit(p.get(slot), actual[slot]) for w, p in plans.items()},
                         league=league[slot] in actual[slot],
                     )
                 )
         return out
+
+
+def _verdict(step: VetoStep | None) -> VetoVerdict:
+    if step is None or not step.map:
+        return VetoVerdict.too_few
+    return VetoVerdict.habit if step.evidence == Evidence.repeats else VetoVerdict.history
 
 
 type Items = dict[str, tuple[int, int, int, int]]  # series -> x, n, league x, n

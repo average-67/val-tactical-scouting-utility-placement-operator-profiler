@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import HabitKey, Side
@@ -27,16 +27,13 @@ class MatchupSide(Out):
     operator: OperatorSummary | None = Field(description="Null when the team has no rounds.")
 
 
-class HabitDiff(Out):
+class HabitDiff(Claimed):
     """One habit counted for both teams on all maps, side by side."""
 
     key: HabitKey = Field(description="The habit; what it counts: /api/reference.")
     side: Side | None = Field(description="The side it is counted on; null for both.")
     team: Rate = Field(description="`team`'s count, in the unit given.")
     opponent: Rate = Field(description="`opponent`'s count, in the same unit.")
-    repeats: bool = Field(
-        description="True: it carries to later games (a tendency); false: history only."
-    )
 
 
 class NearCast(Out):

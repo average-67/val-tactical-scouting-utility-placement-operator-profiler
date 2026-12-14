@@ -1,9 +1,9 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import HISTORY_NOTE, Claimed, Evidence, Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.common import Scoped
-from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho
+from val_scout.schemas.enums import VetoAction, VetoWho
 
 
 class VetoMap(Out):
@@ -19,8 +19,8 @@ class VetoMap(Out):
     )
 
 
-class VetoFollow(Out):
-    """How often the team picks one map once another is out: history only, not tested."""
+class VetoFollow(Claimed):
+    """How often the team picks one map once another is out: history, not tested."""
 
     gone: str = Field(description="The map out of the pool before the team's first pick.")
     then: str = Field(description="The map the team then picked.")
@@ -30,8 +30,8 @@ class VetoFollow(Out):
     )
 
 
-class VetoUsual(Out):
-    """What the team most often did before: history, not a forecast."""
+class VetoUsual(Claimed):
+    """What the team most often did before."""
 
     action: VetoAction = Field(
         description="ban: the map it most often banned first; pick: the map it most often picked "
@@ -51,11 +51,13 @@ class VetoOut(Scoped):
         description="Maps the team banned, picked or saw left as the decider, most banned "
         "first, then most picked, most often the decider, by name."
     )
-    after: list[VetoFollow] = Field(description="Up to 5 'once X is out, they pick Y', strongest.")
+    after: list[VetoFollow] = Field(
+        description=f"Up to 5 'once X is out, they pick Y', strongest. {HISTORY_NOTE}"
+    )
     usual: list[VetoUsual] = Field(
         description="From the shares above only: the first ban it made most often, then the pick "
-        "it made most often other than that map; most series first, ties by map name. History: "
-        "only the return of a first ban within an event was tested, the pick not."
+        "it made most often other than that map; most series first, ties by map name. "
+        f"{HISTORY_NOTE} Only the return of a first ban within an event was tested, the pick not."
     )
     thin: bool = Field(
         description="True: no first ban or pick reached 2 series, so `usual` is empty."
@@ -67,7 +69,7 @@ class VetoOut(Scoped):
     )
 
 
-class VetoStep(Out):
+class VetoStep(Claimed):
     """One step of the suggested order, from what the teams did before."""
 
     step: int = Field(description="Place in the order, from 1.")
@@ -76,7 +78,7 @@ class VetoStep(Out):
     map: str | None = Field(
         default=None,
         description="The map the veto history points to, not used in an earlier step; null: no "
-        "other map reached 2 series (`too_few`).",
+        "other map reached 2 series; `evidence` is then history.",
     )
     rate: Rate | None = Field(
         default=None,
@@ -84,19 +86,18 @@ class VetoStep(Out):
         "series it was left over, counted for the one team with the most); n = that team's "
         "vetoed series.",
     )
-    verdict: VetoVerdict = Field(
-        description="habit for a first ban in the meta window, else history."
-    )
 
 
 class VetoPlanOut(Out):
     """A suggested veto order for the team against the opponent, history first."""
 
-    team_verdict: VetoVerdict = Field(
-        description="Follows the first-ban step: habit (meta window) or history; too_few: no first "
-        "ban reached 2 series; no_data: no stored veto, no step for that team."
+    team_evidence: Evidence | None = Field(
+        description="Follows the first-ban step: repeats for a first ban in the meta window, "
+        "else history; null: no stored veto, no step for that team."
     )
-    opponent_verdict: VetoVerdict = Field(description="As `team_verdict`, for the opponent.")
+    team_test: str | None = Field(description="The test key behind `team_evidence`, as `test`.")
+    opponent_evidence: Evidence | None = Field(description="As `team_evidence`, for the opponent.")
+    opponent_test: str | None = Field(description="As `team_test`, for the opponent.")
     team_window: str = Field(
         description="The window the team's veto was read in: its own meta window, else its latest "
         "season, or the `window` asked for. Every x/n of its steps is of that window."

@@ -6,10 +6,11 @@ import duckdb
 import pytest
 
 from support.client import client_of
+from support.urls import FEATURE_URLS, URLS
 from val_scout.core.evidence import Rate
 from val_scout.core.settings import BACKEND
 from val_scout.dao.app_schema import pack
-from val_scout.schemas.enums import Feature, HabitKey, Unit
+from val_scout.schemas.enums import Feature, Unit
 from val_scout.schemas.matchup import MatchupOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.veto import VetoMap, VetoOut
@@ -210,25 +211,54 @@ def test_matchup_needs_another_team(local: TestClient, params: dict, code: str) 
 
 def test_reference_has_habit_codes(local: TestClient) -> None:
     out = local.get("/api/reference").json()
-    notes = [(n["key"], n["side"]) for n in out["habit_notes"]]
-    assert notes[:2] == [("pace", "attacker"), ("pace", "defender")]
-    assert [k for k, _ in notes[1:]] == list(HabitKey)
-    repeats = {n["key"]: n["repeats"] for n in out["habit_notes"]}
+    notes = [n["key"] for n in out["tests"]]
+    assert notes[:2] == ["habit.pace.attacker", "habit.pace.defender"]
+    assert notes[2:8] == [f"habit.{k}" for k in ("trade", "operator")] + [
+        "habit.post_plant.attacker",
+        "habit.spacing.attacker",
+        "habit.pistol",
+        "habit.comp",
+    ]
+    evidence = {n["key"]: n["evidence"] for n in out["tests"]}
     habits = local.get(f"{T}/habits", params={"map": "lotus"}).json()["habits"]
-    assert all(h["repeats"] == repeats[h["key"]] for h in habits)
+    # a test that could not run (too few teams in the fixture) is `untested` in the reference
+    assert all(evidence[h["test"]] in (h["evidence"], "untested") for h in habits)
     assert out["outline_labels"] == ["attacker_spawn", "defender_spawn", "plant_site"]
     held = out["buy_league"]["held"]
     assert (held["x"], held["n"]) == (out["buy_league"]["won_with"]["n"], 4)
-    # each held-out test: team and league x/n (same units but for the spots), the verdict
+    # each held-out test: team and league x/n (same units but for the spots), the evidence
     rows = {r["kind"]: r for r in out["evaluation"]}
     assert "comp" in rows
     for r in rows.values():
         assert r["hit"]["unit"] == r["league"]["unit"]
         if not r["kind"].startswith("spots_"):
             assert r["hit"]["n"] == r["league"]["n"]
-        assert r["beats_league"] == (r["gain_low"] is not None and r["gain_low"] > 0)
-    comp = next(n for n in out["habit_notes"] if n["key"] == "comp")
+        gain = r["gain_low"] is not None and r["gain_low"] > 0
+        assert r["evidence"] == ("repeats" if gain else "history")
+    comp = next(n for n in out["tests"] if n["key"] == "habit.comp")
     assert (comp["hit"], comp["league"]) == (rows["comp"]["hit"], rows["comp"]["league"])
+
+
+def _tests_named(value: object) -> set[str]:
+    if isinstance(value, dict):
+        found = (
+            {value["test"]} if isinstance(value.get("test"), str) and "evidence" in value else set()
+        )
+        return found.union(*(_tests_named(v) for v in value.values()))
+    if isinstance(value, list):
+        return set().union(*(_tests_named(v) for v in value))
+    return set()
+
+
+# every `test` an answer names is a key of /api/reference `tests` or `evaluation`
+def test_every_test_key_resolves_in_the_reference(local: TestClient) -> None:
+    ref = local.get("/api/reference").json()
+    known = {n["key"] for n in ref["tests"]} | {r["key"] for r in ref["evaluation"]}
+    used: set[str] = set()
+    for url in URLS + FEATURE_URLS:
+        used |= _tests_named(local.get(url).json())
+    assert used
+    assert used <= known, used - known
 
 
 def test_outline_names_its_places(local: TestClient) -> None:
@@ -248,13 +278,15 @@ def test_outline_names_its_places(local: TestClient) -> None:
     ]
 
 
-# the plan is composed from the two stored veto answers; none stored is `no_data`, never a 404
-def test_veto_plan_without_stored_vetoes_says_no_data(local: TestClient) -> None:
+# the plan is composed from the two stored veto answers; none stored has null evidence, never a 404
+def test_veto_plan_without_stored_vetoes_has_null_evidence(local: TestClient) -> None:
     r = local.get(f"{T}/veto/plan", params={"opponent": "beta", "window": "cup"})
     assert r.status_code == 200
     assert r.json() == {
-        "team_verdict": "no_data",
-        "opponent_verdict": "no_data",
+        "team_evidence": None,
+        "team_test": None,
+        "opponent_evidence": None,
+        "opponent_test": None,
         "team_window": "cup",
         "opponent_window": "cup",
         "order": [],
@@ -352,8 +384,8 @@ def test_counters_are_composed_from_the_stored_answers(local: TestClient) -> Non
     assert body["window"] == "all"
     assert isinstance(body["suggestions"], list)
     for s in body["suggestions"]:
-        assert not s["evidence"]["hidden"]
-        assert s["evidence"]["x"] / s["evidence"]["n"] >= s["threshold"]
+        assert not s["sample"]["hidden"]
+        assert s["sample"]["x"] / s["sample"]["n"] >= s["threshold"]
     assert local.get("/api/teams/zzz/counters").status_code == 404
     refused = local.get("/api/teams/alpha/counters", params={"window": "nope"})
     assert refused.json()["code"] == "window_not_found"

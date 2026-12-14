@@ -77,8 +77,8 @@ def router() -> APIRouter:
         summary="Show a team's map bans and picks",
         description="Decision: which three or four maps to prepare.\n\n"
         "Per map how often the team banned, picked and first-banned it (x/n series), 'once X is "
-        "out, they pick Y' rules (history only), never one series' veto. Read from the recorded "
-        "veto steps. Within one event a team's top ban repeats; across events it "
+        "out, they pick Y' rules (`evidence` history), never one series' veto. Read from the "
+        "recorded veto steps. Within one event a team's top ban repeats; across events it "
         "does not: an event window is the habit, a wider one history. Under 2 vetoed series in "
         "the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no "
         "veto for the team in the window, `no_games_in_window` when it has no games).",
@@ -93,9 +93,9 @@ def router() -> APIRouter:
         summary="Show a team's habits against the league, marked repeats or history",
         description="Decision: which tendencies to plan around and which are one-offs.\n\n"
         "Per side: pace, trades and Operator rounds; on attack: rounds won after planting and "
-        "spacing at the plant; pistol rounds won (history only); with a map, the top comp. Each "
+        "spacing at the plant; pistol rounds won; with a map, the top comp. Each "
         "with the team's x/n, every other team's x/n in the same window and map, and whether it "
-        "repeats in later games. What each counts: /api/reference.",
+        "repeats in later games (`evidence`, `test`). What each counts: /api/reference.",
         responses=MAP_ERRORS,
     )
     def habits(f: MapFilters, answers: Answers, catalog: CatalogDep) -> Response:
@@ -188,10 +188,12 @@ def router() -> APIRouter:
         description="Decision: what to clear and when.\n\n"
         "A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one "
         "side; its share is rounds with that cast of the team's rounds on the agent, beside "
-        "every other team's share in the same window, map and side. `habit` theirs marks a "
-        "setup our repeat test backs. Per side the 8 most used of each utility class, used in "
-        "2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the "
-        "team's casts against it, its share still set against every other team in the window.",
+        "every other team's share in the same window, map and side. `evidence` repeats marks a "
+        "setup in 4+ maps and 80%+ of them, 10+ points above the league (`test` spots_own); "
+        "history otherwise, `test` spots_standard under 40% of the maps. Per side the 8 most used "
+        "of each utility class, used in 2+ maps; with the team's ability table. Map required. "
+        "`opponent` as in /operator: the team's casts against it, its share set against every "
+        "other team in the window.",
         responses=OPPONENT_PLACE_ERRORS,
     )
     def spots(f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep) -> Response:

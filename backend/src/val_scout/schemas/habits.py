@@ -1,17 +1,16 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Rate
-from val_scout.schemas.base import Out
+from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import HabitKey, Side
 
 
-class Habit(Out):
-    """One habit of the team with the league figure beside it, and whether it repeats."""
+class Habit(Claimed):
+    """One habit of the team with the league figure beside it, and the evidence behind it."""
 
     key: HabitKey = Field(
         description="The habit; pace, trade and operator come once per side. What each counts "
-        "and the test behind `repeats`: /api/reference."
+        "and the test behind `test`: /api/reference."
     )
     side: Side | None = Field(description="The side it is counted on; null for both.")
     rate: Rate = Field(description="The team's count, in the unit given.")
@@ -21,10 +20,6 @@ class Habit(Out):
     seen: Rate = Field(
         description="x = the team's maps where the habit happened at least once (its count above "
         "0); n = its maps with a sample; comp: maps on the top comp of its maps."
-    )
-    repeats: bool = Field(
-        description="True: a split-half test showed it carries to later games (a tendency); "
-        "false: history only, never a forecast."
     )
     comp: list[str] | None = Field(
         description="comp only: the five agents of the team's top comp; null otherwise or with "

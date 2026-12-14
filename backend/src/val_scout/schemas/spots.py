@@ -1,13 +1,13 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.common import Scoped
-from val_scout.schemas.enums import Side, SpotHabit
+from val_scout.schemas.enums import Side
 from val_scout.schemas.maps import Frame
 
 
-class Spot(Out):
+class Spot(Claimed):
     """A place where the team casts one ability again and again, set against the league."""
 
     cell: int = Field(
@@ -24,17 +24,11 @@ class Spot(Out):
     league: Rate = Field(description="The same over every other team in the window, map and side.")
     maps: Rate = Field(
         description="x = maps with a cast here; n = the team's maps on the agent on that side. "
-        "Behind `habit`; always 2+ maps."
+        "Behind `evidence`; always 2+ maps."
     )
     early: Rate = Field(
         description="x = casts here before 20 s of the round (buy phase included); n = casts "
-        "here. More than half: a setup, the only kind that can be `theirs`."
-    )
-    habit: SpotHabit = Field(
-        description="theirs: a setup (most casts before 20 s) used in 4+ maps and 80%+ of them, "
-        "10+ points above the league; standard: under 40% of the maps or under 10 points above "
-        "the league; seen: in between, or no league sample. What the test showed: "
-        "/api/reference."
+        "here. More than half: a setup, the only kind that can be `repeats`."
     )
     players: list[str] = Field(description="Up to 3 handles who cast it here, most casts first.")
     median_t: float | None = Field(

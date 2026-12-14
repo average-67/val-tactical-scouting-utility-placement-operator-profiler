@@ -78,7 +78,8 @@ def habit_diffs(team: HabitsOut, opponent: HabitsOut) -> list[HabitDiff]:
             side=h.side,
             team=h.rate,
             opponent=theirs[h.key, h.side],
-            repeats=h.repeats,
+            evidence=h.evidence,
+            test=h.test,
         )
         for h in team.habits
         if (h.key, h.side) in theirs

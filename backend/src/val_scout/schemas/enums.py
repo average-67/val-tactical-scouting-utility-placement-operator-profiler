@@ -156,12 +156,11 @@ class VetoWho(StrEnum):
     both = "both"
 
 
-# how far a suggested veto step can be trusted
+# how the evaluation groups the plan's steps (not in any answer)
 class VetoVerdict(StrEnum):
     habit = "habit"  # a first ban in the meta window: the part that was tested to repeat
     history = "history"  # what they did before; no repeat test behind it
-    too_few = "too_few"  # under 2 repeats of a first ban or pick in their vetoed series
-    no_data = "no_data"  # no stored veto answer: under 2 vetoed series in the window
+    too_few = "too_few"  # no map named: under 2 repeats of a first ban or pick
 
 
 class CounterRule(StrEnum):

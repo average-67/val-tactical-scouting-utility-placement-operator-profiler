@@ -1,0 +1,26 @@
+# API changes: one evidence marker
+
+Every block that says what kind of statement it makes now carries two flat fields:
+
+- `evidence`: `repeats` (a held-out test passed), `history` (counted from the record, no test passed), `estimated` (inferred or shrunk) or `untested` (a test exists but could not run).
+- `test`: key of the test behind it in `/api/reference` `tests[].key` or `evaluation[].key`; null when none was run.
+
+Old fields are replaced, not kept. `Rate` is unchanged (`thin` stays on it).
+
+| Where | Old | New |
+| -- | -- | -- |
+| `Habit` (`/habits`) | `repeats: bool` | `evidence` (`repeats` or `history`), `test` (`habit.<habit>[.<side>]`) |
+| `HabitDiff` (`/matchup` `habits`) | `repeats: bool` | `evidence`, `test` |
+| `SheetMap.pistol`, `SheetMap.post_plant` | `Rate` | `{rate: Rate, evidence, test}` |
+| `SheetMap.comp` | `list[str]` | `{agents: list[str], evidence, test}` |
+| `SheetMap.chips`, `Chip` | list of `{field, repeats}` | removed; read `evidence` on each figure |
+| `Spot.habit` | `theirs` / `standard` / `seen` | `evidence`, `test`: theirs = `repeats` + `spots_own`; standard = `history` + `spots_standard`; seen = `history` + null |
+| `VetoFollow`, `VetoUsual` | prose only | `evidence` = `history`, `test` null |
+| `VetoStep.verdict` | `habit` / `history` / `too_few` | `evidence`, `test`: habit = `repeats` + `veto_first_ban`; history and too_few = `history` (too_few has `map` and `rate` null) |
+| `VetoPlanOut.team_verdict`, `opponent_verdict` | `habit` / `history` / `too_few` / `no_data` | `team_evidence`, `team_test`, `opponent_evidence`, `opponent_test`; `no_data` = null evidence |
+| `Suggestion.evidence` (`/counters`, a `Rate`) | `evidence` | `sample` (the name `evidence` is the marker now) |
+| `/api/reference` `habit_notes` | list of `{key: habit, side, repeats, test: statistic, ...}` | `tests`: list of `{key, evidence, statistic, ...}`; `key` = `habit.<habit>[.<side>]` (side only for pace, post_plant, spacing), then `spots_own`, `spots_standard`, `first_ban_in_event` |
+| `RepeatNote.test` (statistic name) | `test` | `statistic` |
+| `EvalRow.beats_league: bool` | `beats_league` | `evidence` (`repeats` when the gain's interval is above 0, `history` otherwise, `untested` with no interval), `key` (`veto_first_ban`, `veto_pick`, `veto_decider`, `first_ban_in_event`, `habit.comp`, `spots_own`, `spots_standard`) |
+
+Every `test` in an answer is a `key` in `/api/reference` `tests`, or an `evaluation[].key` for the veto steps.

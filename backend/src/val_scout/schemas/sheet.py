@@ -1,21 +1,23 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.common import Scoped
-from val_scout.schemas.enums import HabitKey
 from val_scout.schemas.matchup import Counter, OperatorSummary
 from val_scout.schemas.spots import Spot
 from val_scout.schemas.veto import VetoMap
 
 
-class Chip(Out):
-    """The tag of one figure on the map's page: whether it repeats."""
+class SheetRate(Claimed):
+    """One figure of the map's page with its evidence."""
 
-    field: HabitKey = Field(description="The figure it tags: pistol, post_plant or comp.")
-    repeats: bool = Field(
-        description="True: the habit test showed it carries to later games; false: history only."
-    )
+    rate: Rate = Field(description="The figure's count, in the unit given.")
+
+
+class SheetComp(Claimed):
+    """The top comp of the map's page with its evidence."""
+
+    agents: list[str] = Field(description="The five agents of the team's top comp; empty if none.")
 
 
 class SheetMap(Out):
@@ -25,13 +27,9 @@ class SheetMap(Out):
     veto: VetoMap | None = Field(
         description="How often the team bans and picks it; null under 2 vetoed series."
     )
-    pistol: Rate = Field(description="x = pistol rounds won; n = pistol rounds (history only).")
-    post_plant: Rate = Field(description="x = attack rounds won after planting; n = plants.")
-    chips: list[Chip] = Field(
-        description="One tag per figure above (pistol, post_plant, comp), the same words as "
-        "`Habit.repeats`, so a page prints without the habits answer."
-    )
-    comp: list[str] = Field(description="The five agents of the team's top comp; empty if none.")
+    pistol: SheetRate = Field(description="x = pistol rounds won; n = pistol rounds.")
+    post_plant: SheetRate = Field(description="x = attack rounds won after planting; n = plants.")
+    comp: SheetComp = Field(description="The team's top comp on the map.")
     operator: OperatorSummary = Field(
         description="Rounds with an Operator held on this map; the main holder of the window."
     )

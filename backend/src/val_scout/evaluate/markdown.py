@@ -133,8 +133,7 @@ def _veto_markdown(held: VetoHoldoutNote) -> list[str]:
 
 def to_markdown(evaluation: Evaluation) -> str:
     entries: list[tuple[str, str, str, RepeatNote]] = [
-        (n.key.value, n.side or "-", "repeats" if n.repeats else "history only", n)
-        for n in evaluation.habit_notes
+        (n.key.value, n.side or "-", n.evidence.value, n) for n in evaluation.habit_notes
     ]
     entries += [
         ("utility spot in 4+ maps and 80%+ of them", "", "", evaluation.spots_own),
@@ -152,7 +151,7 @@ def to_markdown(evaluation: Evaluation) -> str:
     for name, side, label, n in entries:
         interval = f"{_number(n.low)} to {_number(n.high)}" if n.low is not None else "-"
         out.append(
-            f"| {name} | {side} | {label} | {n.test.value} | {n.teams} | {n.maps} | "
+            f"| {name} | {side} | {label} | {n.statistic.value} | {n.teams} | {n.maps} | "
             f"{_number(n.value)} | {interval} | {_share(n.baseline)} |"
         )
     out += _veto_markdown(evaluation.veto_holdout)

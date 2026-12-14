@@ -9,10 +9,10 @@ from val_scout.core.counters import (
     OPERATOR_HOLD_SHARE,
     SPOT_SHARE,
 )
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.floor import MIN_GAMES
 from val_scout.schemas.counters import Suggestion
-from val_scout.schemas.enums import BuyKind, CounterRule, Feature, Side, SpotHabit, Unit
+from val_scout.schemas.enums import BuyKind, CounterRule, Feature, Side, Unit
 from val_scout.schemas.maps import Frame
 from val_scout.schemas.operator import AgentHold, BySide, OperatorOut
 from val_scout.schemas.overview import BuyRecord, OverviewOut
@@ -56,7 +56,7 @@ def spot_out(rounds: Rate, maps: Rate | None = None, league: Rate | None = None)
                 league=league if league is not None else rate(0, 10),
                 maps=maps if maps is not None else rate(MIN_GAMES, MIN_GAMES, Unit.maps),
                 early=rate(0, 0),
-                habit=SpotHabit.seen,
+                evidence=Evidence.history,
                 players=[],
                 median_t=None,
                 timed=rate(0, 0, Unit.casts),
@@ -113,7 +113,7 @@ def test_operator_hold_threshold_cases(evidence: Rate, expected: int) -> None:
                 side=Side.attacker,
                 map=None,
                 subject=None,
-                evidence=evidence,
+                sample=evidence,
                 threshold=OPERATOR_HOLD_SHARE,
             )
         ]
@@ -148,7 +148,7 @@ def test_operator_agent_threshold_cases(evidence: Rate, expected: int) -> None:
                 side=None,
                 map=None,
                 subject="jett",
-                evidence=evidence,
+                sample=evidence,
                 threshold=OPERATOR_AGENT_SHARE,
             )
         ]
@@ -179,7 +179,7 @@ def test_spot_threshold_cases(evidence: Rate, maps: Rate, expected: int) -> None
                 side=Side.attacker,
                 map="Ascent",
                 subject="recon-bolt",
-                evidence=evidence,
+                sample=evidence,
                 threshold=SPOT_SHARE,
             )
         ]
@@ -205,7 +205,7 @@ def test_first_ban_threshold_cases(evidence: Rate, expected: int) -> None:
                 side=None,
                 map=None,
                 subject="Ascent",
-                evidence=evidence,
+                sample=evidence,
                 threshold=FIRST_BAN_SHARE,
             )
         ]
@@ -231,7 +231,7 @@ def test_eco_win_threshold_cases(evidence: Rate, expected: int) -> None:
                 side=None,
                 map=None,
                 subject="eco",
-                evidence=evidence,
+                sample=evidence,
                 threshold=ECO_WIN_SHARE,
             )
         ]
@@ -244,7 +244,7 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
             side=None,
             map="Ascent",
             subject="Split",
-            evidence=rate(2, 4, Unit.series),
+            sample=rate(2, 4, Unit.series),
             threshold=FIRST_BAN_SHARE,
         ),
         Suggestion(
@@ -252,7 +252,7 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
             side=Side.attacker,
             map="Lotus",
             subject="recon-bolt",
-            evidence=rate(7, 10),
+            sample=rate(7, 10),
             threshold=SPOT_SHARE,
         ),
         Suggestion(
@@ -260,7 +260,7 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
             side=None,
             map=None,
             subject="Haven",
-            evidence=rate(2, 4, Unit.series),
+            sample=rate(2, 4, Unit.series),
             threshold=FIRST_BAN_SHARE,
         ),
         Suggestion(
@@ -268,7 +268,7 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
             side=None,
             map=None,
             subject="eco",
-            evidence=rate(5, 10),
+            sample=rate(5, 10),
             threshold=ECO_WIN_SHARE,
         ),
         Suggestion(
@@ -276,7 +276,7 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
             side=None,
             map="Ascent",
             subject="Bind",
-            evidence=rate(2, 4, Unit.series),
+            sample=rate(2, 4, Unit.series),
             threshold=FIRST_BAN_SHARE,
         ),
     ]

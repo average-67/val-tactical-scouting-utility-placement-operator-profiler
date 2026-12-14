@@ -1,6 +1,7 @@
 # Counting rules; the privacy floor is in core/floor.py.
 
-from val_scout.schemas.enums import HabitKey, SpotHabit
+from val_scout.core.evidence import Evidence
+from val_scout.schemas.enums import HabitKey, Side, SpotHabit
 
 # the app database's shape: bump when an exported table or answer changes, so a database exported
 # by older code stops at start instead of answering wrong
@@ -33,7 +34,8 @@ from val_scout.schemas.enums import HabitKey, SpotHabit
 # `league`, the `steps` unit
 # 35: an answer stored as one zstd frame per row (`Packed`)
 # 36: veto answers carry the active map `pool`; the plan names a first ban after one series
-EXPORT_VERSION = 36
+# 37: one evidence marker (`evidence`, `test`) replaces repeats, verdicts, chips and the spot habit
+EXPORT_VERSION = 37
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -54,6 +56,28 @@ FORWARD = 0.05  # share of the spawn-to-spawn distance past the nearest site: a 
 
 # habits the repeat tests showed as history only: earlier games do not forecast later ones
 HISTORY_ONLY = frozenset({HabitKey.pistol})
+SIDE_TESTED = frozenset(
+    {HabitKey.pace, HabitKey.post_plant, HabitKey.spacing}
+)  # the others pool the sides
+
+VETO_TEST = "veto_first_ban"  # the test behind a first ban in the meta window
+
+
+# the key in /api/reference `tests` of a habit's test
+def habit_test(key: HabitKey, side: Side | None) -> str:
+    return f"habit.{key}.{side}" if key in SIDE_TESTED and side else f"habit.{key}"
+
+
+def habit_evidence(key: HabitKey) -> Evidence:
+    return Evidence.history if key in HISTORY_ONLY else Evidence.repeats
+
+
+# a spot's evidence and test: theirs repeats, standard is tested history, seen has no test
+SPOT_CLAIMS = {
+    SpotHabit.theirs: (Evidence.repeats, "spots_own"),
+    SpotHabit.standard: (Evidence.history, "spots_standard"),
+    SpotHabit.seen: (Evidence.history, None),
+}
 
 # Repeat test (`val-scout evaluate`, docs/evaluation.md): spots in at least HABIT_GAMES maps and
 # HABIT_SHARE of maps return in later maps well above other teams; under STANDARD_SHARE, barely.

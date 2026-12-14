@@ -63,6 +63,12 @@ def test_a_forbidden_key_counts_only_with_a_value() -> None:
     assert rules({"evidence": [["g", 1]]}) == ["forbidden_column"]
 
 
+# `evidence` is the marker (repeats, history, ...); an evidence list is still a leak
+def test_the_evidence_marker_is_not_an_evidence_list() -> None:
+    assert rules({"evidence": "history", "test": None}) == []
+    assert rules({"evidence": "game-7"}) == ["forbidden_column"]
+
+
 def test_a_finding_never_carries_the_value() -> None:
     found = payload("answers", "alpha/all", {"by": {"2843071": {"n": 3}}}, KNOWN)
     assert [(f.where, f.rule) for f in found] == [("alpha/all.by", "grid_id")]

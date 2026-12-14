@@ -1,9 +1,11 @@
-# Change this alongside the League of Legends app's evidence rules.
+# The same text in both apps but the package name: change both together.
 
 import math
+from enum import StrEnum
 from functools import lru_cache
+from typing import ClassVar, Self
 
-from pydantic import ConfigDict, Field, computed_field
+from pydantic import ConfigDict, Field, computed_field, model_serializer
 
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import Unit
@@ -11,9 +13,39 @@ from val_scout.schemas.enums import Unit
 Z95 = 1.959964
 THIN = 8  # fewer chances than this is a thin sample: a lead, not a pattern
 
+# the sentences every answer's descriptions share, so they are never retyped
+HISTORY_NOTE = "History, never a forecast."
+
+
+class Evidence(StrEnum):
+    repeats = "repeats"
+    history = "history"
+    estimated = "estimated"
+    untested = "untested"
+
+
+class Claimed(Out):
+    """A block that says what kind of statement it makes and the test behind it."""
+
+    evidence: Evidence = Field(
+        description="repeats: a held-out test passed, a tendency; history: counted from the "
+        f"record, no test passed. {HISTORY_NOTE} estimated: inferred or shrunk, not read; "
+        "untested: a test exists but could not run."
+    )
+    test: str | None = Field(
+        default=None,
+        description="Key of the test behind `evidence` in /api/reference `tests[].key`; null "
+        "when none was run.",
+    )
+
 
 class Rate(Out):
     """x of n <unit>; low/high = 95% Wilson range of x/n; thin when n < 8."""
+
+    # not a PrivateAttr: pydantic reads one through a Python __getattr__ and sets it up on every
+    # construction, and the export builds millions of rates; this is a class default that an
+    # instance overrides in its __dict__
+    _game_samples: ClassVar[int | None] = None
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -38,6 +70,23 @@ class Rate(Out):
         description="True when the privacy floor removed this count: there was data, too little "
         "to publish. x and n are then 0.",
     )
+
+    def with_game_samples(self, games: int) -> Self:
+        self.__dict__["_game_samples"] = games
+        return self
+
+    @property
+    def game_samples(self) -> int | None:
+        return self._game_samples
+
+    # The export dumps with context {"samples": True}, so the privacy floor reads each rate's game
+    # samples in the same pass; it drops them before anything is stored.
+    @model_serializer(mode="wrap")
+    def _with_samples(self, handler, info):  # noqa: ANN001, ANN202 (no annotation: the schema stays the model's)
+        out = handler(self)
+        if self._game_samples is not None and info.context and info.context.get("samples"):
+            out["_game_samples"] = self._game_samples
+        return out
 
     @computed_field(
         description="Low end of the 95% Wilson range of x/n, 0..1, 3 decimals; null when n is 0."

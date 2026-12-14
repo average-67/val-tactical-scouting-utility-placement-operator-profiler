@@ -81,8 +81,9 @@ def router() -> APIRouter:
         response_model=ReferenceOut,
         summary="Show what the repeat tests showed, the league Operator figure and label codes",
         description="Decision: how far to trust each habit and the Operator answers.\n\n"
-        "Per habit whether a team's earlier games predict its later ones (a tendency) or not "
-        "(history only), with the rank correlation range the tests measured; the Operator "
+        "Per test (`tests`, keyed by `key`, the value of every `test` field) whether a team's "
+        "earlier games predict its later ones (repeats) or not (history), with the range the "
+        "tests measured; the held-out counts (`evaluation`); the Operator "
         "across every team (rounds held, won with and without it); and the outline label "
         "codes. Measured once; the client words them.",
         responses=NO_DATA,

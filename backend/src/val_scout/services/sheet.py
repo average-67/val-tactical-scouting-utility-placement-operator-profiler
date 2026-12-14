@@ -1,10 +1,11 @@
 from typing import TYPE_CHECKING
 
+from val_scout.core.evidence import Evidence
 from val_scout.schemas.enums import Feature, HabitKey
-from val_scout.schemas.habits import HabitsOut
+from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.schemas.matchup import OperatorSummary
 from val_scout.schemas.operator import OperatorOut
-from val_scout.schemas.sheet import Chip, SheetMap, SheetOut
+from val_scout.schemas.sheet import SheetComp, SheetMap, SheetOut, SheetRate
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
 
@@ -15,7 +16,6 @@ if TYPE_CHECKING:
     from val_scout.schemas.spots import Spot
 
 DEFAULTS = 3
-CHIPPED = (HabitKey.pistol, HabitKey.post_plant, HabitKey.comp)  # the figures a page tags
 
 
 def pool(overview: OverviewOut, veto: VetoOut | None) -> list[str]:
@@ -36,6 +36,10 @@ def _operator(op: OperatorOut | None, map_name: str) -> OperatorSummary:
     return OperatorSummary(hold=held, main_holder=op.main_holder if op else None)
 
 
+def _figure(h: Habit) -> SheetRate:
+    return SheetRate(rate=h.rate, evidence=h.evidence, test=h.test)
+
+
 def compose(
     maps: dict[str, tuple[HabitsOut, SpotsOut | None]],
     veto: VetoOut | None,
@@ -51,10 +55,13 @@ def compose(
             SheetMap(
                 map=m,
                 veto=vetoes.get(m),
-                pistol=by_key[HabitKey.pistol].rate,
-                post_plant=by_key[HabitKey.post_plant].rate,
-                chips=[Chip(field=k, repeats=by_key[k].repeats) for k in CHIPPED if k in by_key],
-                comp=(comp.comp or []) if comp else [],
+                pistol=_figure(by_key[HabitKey.pistol]),
+                post_plant=_figure(by_key[HabitKey.post_plant]),
+                comp=SheetComp(
+                    agents=(comp.comp or []) if comp else [],
+                    evidence=comp.evidence if comp else Evidence.history,
+                    test=comp.test if comp else None,
+                ),
                 operator=_operator(operator, m),
                 defaults=defaults(spots),
                 counters=[c for c in counters if c.map == m],

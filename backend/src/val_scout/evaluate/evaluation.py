@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Rate
 from val_scout.core.order import ranked
-from val_scout.core.rules import HABIT_GAMES, HABIT_SHARE, HISTORY_ONLY, SETUP_T, STANDARD_SHARE
+from val_scout.core.rules import HABIT_GAMES, HABIT_SHARE, SETUP_T, STANDARD_SHARE, habit_evidence
 from val_scout.core.windows import ALL
 from val_scout.dao.build_pool import per_map
 from val_scout.dao.build_reads import evaluation as evaluation_reads
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection
 
-EVALUATION_VERSION = 3  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 4  # part of the cache file name in jobs.py
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 PRIOR = 30  # rounds: a team's earlier rate is shrunk towards the league's before it forecasts
 
@@ -236,7 +236,7 @@ def _note(
     return RepeatNote(
         hit=Rate(x=x, n=n, unit=unit) if n else None,
         league=Rate(x=bx, n=bn, unit=unit) if bn else None,
-        test=test,
+        statistic=test,
         maps=len(set().union(*(games.get(t, set()) for t in found.teams))),
         teams=len(found.teams),
         value=found.value,
@@ -247,7 +247,7 @@ def _note(
 
 
 def _habit(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
-    return HabitNote(key=key, side=side, repeats=key not in HISTORY_ONLY, **note.model_dump())
+    return HabitNote(key=key, side=side, evidence=habit_evidence(key), **note.model_dump())
 
 
 def evaluate(conn: Connection, workers: int = 1) -> Evaluation:

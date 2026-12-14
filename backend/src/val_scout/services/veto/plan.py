@@ -1,23 +1,31 @@
 # A plan is history from the two stored veto answers: no forecast, no count made here.
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from val_scout.core.rules import DECIDER_LEAST, FIRST_BAN_LEAST, PICK_LEAST
+from val_scout.core.evidence import Evidence
+from val_scout.core.rules import DECIDER_LEAST, FIRST_BAN_LEAST, PICK_LEAST, VETO_TEST
 from val_scout.core.windows import is_patch_window
-from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho
+from val_scout.schemas.enums import VetoAction, VetoWho
 from val_scout.schemas.veto import VetoOut, VetoPlanOut, VetoStep
 
 if TYPE_CHECKING:
     from val_scout.core.evidence import Rate
 
 
-# follows the first-ban step: the part that was tested; a plan with no first ban is thin
-def verdict(veto: VetoOut | None, *, meta: bool) -> VetoVerdict:
+@dataclass(frozen=True)
+class Claim:
+    evidence: Evidence
+    test: str | None = None
+
+
+# follows the first-ban step: the part that was tested; None: no stored veto
+def claim(veto: VetoOut | None, *, meta: bool) -> Claim | None:
     if veto is None:
-        return VetoVerdict.no_data
+        return None
     if _next(veto, VetoAction.ban, set(), None) is None:
-        return VetoVerdict.too_few
-    return VetoVerdict.habit if meta else VetoVerdict.history
+        return Claim(Evidence.history)
+    return _ban(meta=meta)
 
 
 # the maps both teams' latest series had in rotation, else the one pool there is; None: any map
@@ -66,8 +74,8 @@ def _in(name: str, pool: set[str] | None) -> bool:
     return pool is None or name in pool
 
 
-def _ban(*, meta: bool) -> VetoVerdict:
-    return VetoVerdict.habit if meta else VetoVerdict.history
+def _ban(*, meta: bool) -> Claim:
+    return Claim(Evidence.repeats, VETO_TEST) if meta else Claim(Evidence.history)
 
 
 # each team's habit or history is decided by the window its own answer was read in
@@ -79,17 +87,17 @@ def compose(
     opponent_window: str,
 ) -> VetoPlanOut:
     tm, om = is_patch_window(team_window), is_patch_window(opponent_window)
-    tv, ov = verdict(team, meta=tm), verdict(opponent, meta=om)
+    tv, ov = claim(team, meta=tm), claim(opponent, meta=om)
     wanted = [
         (VetoWho.team, VetoAction.ban, team, tv, _ban(meta=tm)),
         (VetoWho.opponent, VetoAction.ban, opponent, ov, _ban(meta=om)),
-        (VetoWho.team, VetoAction.pick, team, tv, VetoVerdict.history),
-        (VetoWho.opponent, VetoAction.pick, opponent, ov, VetoVerdict.history),
+        (VetoWho.team, VetoAction.pick, team, tv, Claim(Evidence.history)),
+        (VetoWho.opponent, VetoAction.pick, opponent, ov, Claim(Evidence.history)),
     ]
     pool = _pool(team, opponent)
     order: list[VetoStep] = []
     for who, action, veto, state, shown in wanted:
-        if state == VetoVerdict.no_data:
+        if state is None:
             continue
         found = _next(veto, action, {s.map for s in order if s.map}, pool)
         order.append(
@@ -99,7 +107,8 @@ def compose(
                 action=action,
                 map=found[0] if found else None,
                 rate=found[1] if found else None,
-                verdict=shown if found else VetoVerdict.too_few,
+                evidence=(shown if found else Claim(Evidence.history)).evidence,
+                test=shown.test if found else None,
             )
         )
     if found := _decider(team, opponent, {s.map for s in order if s.map}, pool):
@@ -110,12 +119,14 @@ def compose(
                 action=VetoAction.decider,
                 map=found[0],
                 rate=found[1],
-                verdict=VetoVerdict.history,
+                evidence=Evidence.history,
             )
         )
     return VetoPlanOut(
-        team_verdict=tv,
-        opponent_verdict=ov,
+        team_evidence=tv.evidence if tv else None,
+        team_test=tv.test if tv else None,
+        opponent_evidence=ov.evidence if ov else None,
+        opponent_test=ov.test if ov else None,
         team_window=team_window,
         opponent_window=opponent_window,
         order=order,

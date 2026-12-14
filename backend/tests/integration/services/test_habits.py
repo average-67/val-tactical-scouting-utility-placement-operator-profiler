@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 from support import build_db
 from support.build_db import TANGO
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.schemas.enums import HabitKey, Side, Unit
 from val_scout.services import habits
 
@@ -30,7 +30,9 @@ def test_habits_against_the_other_teams(league: Connection) -> None:
     assert got["post_plant", "attacker"] == (0, 3, 0, 0)
     assert got["spacing", "attacker"] == (3, 12, 0, 0)
     assert got["pistol", None] == (3, 3, 0, 3)
-    assert [h.repeats for h in out.habits if h.key == HabitKey.pistol] == [False]
+    assert [(h.evidence, h.test) for h in out.habits if h.key == HabitKey.pistol] == [
+        (Evidence.history, "habit.pistol")
+    ]
     assert HabitKey.comp not in {h.key for h in out.habits}
 
 

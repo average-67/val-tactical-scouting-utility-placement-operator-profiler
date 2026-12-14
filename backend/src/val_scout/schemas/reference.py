@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import (
     EvalKind,
@@ -18,7 +18,7 @@ from val_scout.schemas.enums import (
 class RepeatNote(Out):
     """A repeat test: each team's maps in date order, earlier half against the later half."""
 
-    test: HabitTest = Field(
+    statistic: HabitTest = Field(
         description="correlation: rank correlation of team values across teams; brier_skill: "
         "the team's earlier rate against the league's as a forecast; share_gain: the share of "
         "later units the team's earlier favourite returns in, minus the baseline's share."
@@ -57,8 +57,21 @@ class HabitNote(RepeatNote):
     side: Side | None = Field(
         default=None, description="The side the test ran on; null when the sides were pooled."
     )
-    repeats: bool = Field(
-        description="True: a team's earlier games predict its later ones; false: history only."
+    evidence: Evidence = Field(
+        description="repeats: a team's earlier games predict its later ones; history: they do not."
+    )
+
+
+class TestNote(RepeatNote):
+    """A repeat test by key: what `test` in the answers names."""
+
+    key: str = Field(
+        description="What `test` fields in the answers name: habit.<habit>[.<side>], spots_own, "
+        "spots_standard, first_ban_in_event."
+    )
+    evidence: Evidence = Field(
+        description="repeats: the interval is above 0; history: it is not; untested: too few "
+        "teams to test."
     )
 
 
@@ -136,9 +149,12 @@ class EvalRow(Out):
     gain: float | None = Field(description="hit x/n minus league x/n; null: nothing to test.")
     gain_low: float | None = Field(description="95% interval of the gain, low end (bootstrap).")
     gain_high: float | None = Field(description="95% interval of the gain, high end.")
-    beats_league: bool = Field(
-        description="True when the gain's 95% interval is above 0: only then the habit beat the "
-        "league; false when the interval touches 0 or there is none."
+    key: str = Field(
+        description="The test key a `test` value names: the kind, `habit.comp` for comp."
+    )
+    evidence: Evidence = Field(
+        description="repeats when the gain's 95% interval is above 0: only then the habit beat "
+        "the league; history when the interval touches 0; untested: there is no interval."
     )
 
 
@@ -159,8 +175,9 @@ class WeaponLeague(BuyLeague):
 class ReferenceOut(Out):
     """League-wide reference: the habit tests, the Operator league figure, the outline labels."""
 
-    habit_notes: list[HabitNote] = Field(
-        description="One per habit key and tested side, computed by `val-scout evaluate`."
+    tests: list[TestNote] = Field(
+        description="One per habit key and tested side, then the spot tests and the first ban "
+        "within one event, computed by `val-scout evaluate`; `key` is the value of a `test` field."
     )
     evaluation: list[EvalRow] = Field(
         default=[],

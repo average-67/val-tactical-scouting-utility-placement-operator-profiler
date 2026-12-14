@@ -12,7 +12,7 @@ from support.relations import (
     veto_body,
     vmap,
 )
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.export.privacy.relations import (
     Relation,
     across_maps,
@@ -97,7 +97,7 @@ def habits(seen: int) -> HabitsOut:
         rate=rate_,
         league=rate_,
         seen=rate_,
-        repeats=True,
+        evidence=Evidence.repeats,
         comp=None,
     )
     return HabitsOut(habits=[habit])
