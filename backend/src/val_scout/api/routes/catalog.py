@@ -3,17 +3,9 @@ from typing import Annotated
 from fastapi import APIRouter, Request, Response
 from fastapi import Path as PathParam
 
-from val_scout.api.deps import (
-    Answers,
-    CatalogDep,
-    MapQuery,
-    Policy,
-    Team,
-    WindowKey,
-    check_map,
-    problem,
-    reply,
-)
+from val_scout.api.deps import Answers, CatalogDep, Policy, check_map
+from val_scout.api.params import MapQuery, Team, WindowKey
+from val_scout.api.responses import problem, reply
 from val_scout.core.errors import NotFound
 from val_scout.schemas.enums import ErrorCode, Feature
 from val_scout.schemas.maps import OutlineOut

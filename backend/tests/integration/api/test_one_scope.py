@@ -9,6 +9,7 @@ import duckdb
 import pytest
 
 from support.client import client_of
+from val_scout.dao.app_schema import pack, unpack
 from val_scout.schemas.maps import UtilityLayer
 
 if TYPE_CHECKING:
@@ -48,8 +49,8 @@ def meta_client(app_db: Path, tmp_path_factory: pytest.TempPathFactory) -> TestC
     where = "feature = 'filters' AND team = 'alpha' AND \"window\" = '' AND map = ''"
     found = con.execute(f"SELECT payload FROM answers WHERE {where}").fetchone()  # noqa: S608 (fixed text)
     assert found is not None
-    body = json.loads(found[0]) | {"meta": {"value": "cup", "games": 2, "kind": "meta"}}
-    con.execute(f"UPDATE answers SET payload = ? WHERE {where}", [json.dumps(body)])  # noqa: S608 (fixed text)
+    body = json.loads(unpack(found[0])) | {"meta": {"value": "cup", "games": 2, "kind": "meta"}}
+    con.execute(f"UPDATE answers SET payload = ? WHERE {where}", [pack(json.dumps(body))])  # noqa: S608 (fixed text)
     con.close()
     return client_of(copy)
 

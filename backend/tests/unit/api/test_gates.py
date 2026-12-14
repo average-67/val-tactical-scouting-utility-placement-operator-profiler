@@ -1,4 +1,4 @@
-from val_scout.api.deps import GATES, problem
+from val_scout.api.responses import GATES, problem
 from val_scout.schemas.enums import ErrorCode
 
 

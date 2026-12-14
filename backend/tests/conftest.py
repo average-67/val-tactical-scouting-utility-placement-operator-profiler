@@ -3,10 +3,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from support.export_run import run_export
 from support.grid import G, build_db, make_grid
+from val_scout.dao import run_cache
 from val_scout.dao.engine import connect
-from val_scout.export.build import run
-from val_scout.export.check import Known
+from val_scout.export.leak.payload import Known
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -21,6 +22,13 @@ def no_real_app_db(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv("VAL_SCOUT_APP_DB", str(tmp_path_factory.mktemp("none") / "app.duckdb"))
         yield
+
+
+# the build reads are kept per connection for one export run: no test sees another's
+@pytest.fixture(autouse=True)
+def fresh_reads() -> Iterator[None]:
+    yield
+    run_cache.clear()
 
 
 @pytest.fixture
@@ -55,7 +63,7 @@ def export(build_path: Path) -> Path:
     out = build_path.parent / "data" / "app.duckdb"
     build = connect(build_path, read_only=True)
     try:
-        manifest = run(build, out)
+        manifest = run_export(build, out)
     finally:
         build.dispose()
     assert manifest.issues == ()

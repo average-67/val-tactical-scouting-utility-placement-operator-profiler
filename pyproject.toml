@@ -2,7 +2,7 @@
 members = ["backend"]
 
 [dependency-groups]
-dev = ["val-scout[local]", "httpx2>=2.18", "prek", "pytest", "ruff", "ty"]
+dev = ["val-scout", "httpx2>=2.18.1", "prek>=0.6.1", "pytest>=9.2.0", "ruff>=0.17.7", "ty>=1.4.0"]
 
 [tool.uv.sources]
 val-scout = { workspace = true }
@@ -36,7 +36,7 @@ runtime-evaluated-base-classes = [
 [tool.ruff.lint.per-file-ignores]
 # one-off stdlib script
 "backend/scripts/**" = ["ALL"]
-# uvicorn is imported in serve(): it lives in the optional `local` extra, absent on Vercel
+# uvicorn is imported in serve() only, so the other commands start without it
 "backend/src/val_scout/cli.py" = ["PLC0415"]
 "**/__init__.py" = ["D104"]
 # FastAPI reads route signatures at runtime: their imports stay outside TYPE_CHECKING

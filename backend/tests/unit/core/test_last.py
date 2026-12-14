@@ -1,5 +1,4 @@
 from val_scout.core.last import LastGame, last_count, last_key, plan_last
-from val_scout.core.windows import window_label
 
 
 def _team(maps: list[str]) -> list[LastGame]:
@@ -11,7 +10,6 @@ def test_keys_and_words() -> None:
     assert last_count("last-10") == 10
     assert last_count("last-7") is None
     assert last_count("lasts-5") is None
-    assert window_label("last-20") == "last 20 maps"
 
 
 def test_a_team_with_no_more_maps_than_n_has_no_window() -> None:

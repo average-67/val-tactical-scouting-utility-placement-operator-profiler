@@ -8,6 +8,7 @@ if TYPE_CHECKING:
     import pytest
 
 from val_scout.ingest.game import FeedReader
+from val_scout.ingest.rows import series_rows
 from val_scout.ingest.stream import StateTracker, merge
 
 
@@ -86,7 +87,7 @@ def test_feed_updates_state_from_envelopes_without_scouting_events(
     reader = FeedReader("s", {"g"})
     reader.feed(Path("synthetic.jsonl.zst"))
 
-    assert [row["sniper"] for row in reader.rows().loadouts] == ["operator"]
+    assert [row["sniper"] for row in series_rows(reader).loadouts] == ["operator"]
 
 
 def test_lazy_state_matches_merging_every_event() -> None:

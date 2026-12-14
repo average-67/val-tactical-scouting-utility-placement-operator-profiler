@@ -1,0 +1,149 @@
+# What one series yields: the row types and the step from the reader's collected state to rows.
+
+import json
+from collections import Counter
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+from val_scout.ingest.metrics import clock, operator_sources, round_at
+from val_scout.ingest.stream import lines, ts
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from val_scout.ingest.game import FeedReader
+
+
+@dataclass(slots=True)
+class Round:
+    game_id: str
+    number: int
+    started: float
+    start_event: str | None = None
+    freeze_end: float | None = None
+    winner: str | None = None
+    win_type: str | None = None
+    win_event: str | None = None
+    sides: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(slots=True)
+class SeriesRows:
+    rounds: list[dict] = field(default_factory=list)
+    loadouts: list[dict] = field(default_factory=list)
+    kills: list[dict] = field(default_factory=list)
+    plants: list[dict] = field(default_factory=list)
+    abilities: list[dict] = field(default_factory=list)
+    sniper_positions: list[dict] = field(default_factory=list)
+    vetoes: list[dict] = field(default_factory=list)
+    stats: Counter = field(default_factory=Counter)  # counts for the ingest report, not a table
+
+
+# This includes buy-phase casts that the GRID feed misses (`in_grid: false`).
+def read_casts(path: Path) -> list[dict]:
+    casts = []
+    for line in lines(path):
+        c = json.loads(line)
+        frame = c.get("interpolated")
+        if c.get("quality") == "gap_exceeded":
+            before, after = c.get("frame_before"), c.get("frame_after")
+            frame = min((f for f in (before, after) if f), key=lambda f: abs(f["offset_ms"]))
+        if not frame or not c.get("ability"):
+            continue
+        casts.append(
+            {
+                "eid": c.get("grid_event_id"),
+                "game_id": c["game_id"],
+                "at": ts(c["occurred_at"]),
+                "player_id": c["player_id"],
+                "ability": c["ability"],
+                "x": frame["position"]["x"],
+                "y": frame["position"]["y"],
+                "precise": True,
+                "slot": c.get("slot"),
+            }
+        )
+    return casts
+
+
+def _kept(reader: FeedReader, rows: list[dict], valid_round: set) -> list[dict]:
+    return [
+        {k: v for k, v in row.items() if k != "eid"}
+        for row in rows
+        if (row["game_id"], row["round"]) in valid_round and row["eid"] not in reader.reverted
+    ]
+
+
+def _voided(reader: FeedReader, cast: dict) -> bool:
+    return any(g == cast["game_id"] and a <= cast["at"] <= b for g, a, b in reader.voids)
+
+
+def _count(reader: FeedReader, out: SeriesRows, by_game: dict[str, list[Round]]) -> None:
+    stats = out.stats
+    stats.update(reader.stats)
+    stats["state:full"], stats["state:partial"] = reader.state.full, reader.state.partial
+    stats["games:with_rounds"] = len(by_game)
+    stats["rounds"] = sum(len(v) for v in by_game.values())
+    stats["rounds:no_winner"] = sum(r.winner is None for v in by_game.values() for r in v)
+    stats["rounds:voided"] = len(reader.voids)
+    stats["operator:held"] = sum(lo["sniper"] == "operator" for lo in out.loadouts)
+    stats.update(
+        f"operator:{lo['op_source']}" for lo in out.loadouts if lo["op_source"] is not None
+    )
+
+
+def series_rows(reader: FeedReader, casts: list[dict] | None = None) -> SeriesRows:
+    out = SeriesRows()
+    by_game: dict[str, list[Round]] = {}
+    for r in sorted(reader.rounds.values(), key=lambda round_: round_.started):
+        if r.game_id in reader.valid:
+            by_game.setdefault(r.game_id, []).append(r)
+    for game_rounds in by_game.values():
+        for r in game_rounds:
+            out.rounds.extend(
+                {
+                    "game_id": r.game_id,
+                    "round": r.number,
+                    "team_id": team,
+                    "side": side,
+                    "won": r.winner == team,
+                    "win_type": r.win_type if r.winner == team else None,
+                    "decided": r.winner is not None,
+                }
+                for team, side in r.sides.items()
+            )
+    valid_round = {(r["game_id"], r["round"]) for r in out.rounds}
+    out.loadouts = [v for k, v in reader.loadouts.items() if k[:2] in valid_round]
+    operator_sources(out.loadouts, reader.start)
+    _count(reader, out, by_game)
+    out.kills = _kept(reader, reader.kills, valid_round)
+    out.plants = _kept(reader, reader.plants, valid_round)
+    out.vetoes = reader.vetoes
+    out.sniper_positions = [v for k, v in reader.sniper_positions.items() if k[:2] in valid_round]
+    for c in reader.grid_casts if casts is None else casts:
+        game_rounds = by_game.get(c["game_id"])
+        if not game_rounds or c["eid"] in reader.reverted or _voided(reader, c):
+            continue
+        i = round_at([r.started for r in game_rounds], c["at"])
+        if i is None:
+            continue
+        r = game_rounds[i]
+        team = reader.team_of.get((r.game_id, c["player_id"]))
+        if team is None or r.freeze_end is None:
+            continue
+        out.abilities.append(
+            {
+                "game_id": r.game_id,
+                "round": r.number,
+                "t": clock(c["at"], r.freeze_end),
+                "player_id": c["player_id"],
+                "team_id": team,
+                "side": r.sides.get(team, ""),
+                "ability": c["ability"],
+                "x": c["x"],
+                "y": c["y"],
+                "precise": c["precise"],
+                "slot": c["slot"],
+            }
+        )
+    return out

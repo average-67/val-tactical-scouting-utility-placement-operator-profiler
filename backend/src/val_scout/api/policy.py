@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.core.last import last_count
+from val_scout.dao.answers import AnswerKey
 from val_scout.schemas.enums import ErrorCode, OpponentReason
 
 if TYPE_CHECKING:
@@ -16,12 +17,21 @@ class Filters:
     opponent: str | None = None
     map: str | None = None
 
+    def key(self, feature: str) -> AnswerKey:
+        return AnswerKey.of(
+            feature, team=self.team, window=self.window, map=self.map, opponent=self.opponent
+        )
+
 
 @dataclass(frozen=True)
 class Matchup:
     team: str
     window: str
     opponent: str
+
+    # a pair's opponent is no cut of the team's answers
+    def key(self, feature: str) -> AnswerKey:
+        return AnswerKey.of(feature, team=self.team, window=self.window)
 
 
 @dataclass(frozen=True)

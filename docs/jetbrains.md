@@ -34,6 +34,8 @@ How we used JetBrains tools, with evidence. The story for judges is [AI_SHOWCASE
 
 ## Log
 
+Paths in an entry are as of its date.
+
 One row per notable session, newest at the bottom. Keep cells short; details belong in the pull request.
 
 | Date | Who | Tool | Task | What it did | Kept or changed | Evidence |
@@ -94,6 +96,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-13 | zdtexus | Junie CLI (headless, read-only) | Review plan v2 and the files round 1 skipped (report editor, map view, Start answers, veto, report store) | Confirmed 8 of 11 bugs, called 3 overstated; found 5 more (veto first-ban copy, silent draft loss, template apply without undo, Start links that drop the map, no keyboard heat map). Wrote no files. 1.4M tokens, 0.32 credits | Kept after Claude Code checked the veto order in `veto_plan.py` and the comment totals; plans v3 and v4 | `docs/plans/frontend-refactor.md` |
 | 2026-12-13 | zdtexus | Junie CLI (headless, read-only) | Performance review of `frontend/` and plan v4 | Ranked 13 problems (canvas loops, the default-map request waterfall, `/filters` under three keys, the report editor in the first load, ...) and estimated requests per page. Wrote no files. 1.1M tokens, 0.24 credits | Kept after Claude Code measured the entry chunk with a source-map build (736 kB; dnd-kit and the editor 75 kB, `motion` 133 kB) and checked the flag sizes and the `/filters` keys; plan v5 section Performance (P1 to P14) and step 7 | `docs/plans/frontend-refactor.md` |
 | 2026-12-14 | — | Junie | Write the frontend companion to the backend guide | Traced an Operator request and checked the local development commands | Documentation only | [Frontend guide](frontend-guide.md) |
+| 2026-12-14 | bury7 | Junie CLI (Junie Lite, read-only) | Review the refactor and the export speed work (`split/perf`) against `main` | Two real findings: `not_recorded` answered every missing answer with an overview, so an Operator weapon never held lost its `no_games_in_window`; and the ingest cache key left out `ingest/rows.py`, where the row extraction moved | Both fixed test-first: `not_recorded` is for the veto only, the cache key covers every module the series reading imports | `fa194b8`, `1df8234` |
 
 ## Air review findings and their fixes
 

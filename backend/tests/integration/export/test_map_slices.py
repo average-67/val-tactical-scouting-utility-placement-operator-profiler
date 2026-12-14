@@ -19,10 +19,11 @@ from val_scout.dao.app_schema import answers, metadata
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import connect
 from val_scout.export import build, claims
-from val_scout.export.check import scan
-from val_scout.export.remainder import across_slices, one_game_left
+from val_scout.export.leak.scan import scan
+from val_scout.export.privacy.relations import across_slices, one_game_left
 from val_scout.schemas.enums import OPERATOR_FEATURES
-from val_scout.services import operator, players, rows
+from val_scout.services import players, rows
+from val_scout.services.operator import holds as operator
 
 if TYPE_CHECKING:
     from pathlib import Path

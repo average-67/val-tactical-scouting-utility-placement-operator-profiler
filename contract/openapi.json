@@ -345,6 +345,7 @@
           "window_not_found",
           "no_games_in_window",
           "below_privacy_floor",
+          "not_recorded",
           "map_not_found",
           "invalid_opponent",
           "invalid_request",
@@ -2852,7 +2853,7 @@
     }
   },
   "info": {
-    "description": "Scouting answers for a VALORANT coach preparing for one opponent: where the team casts its utility again and again, how often it holds an Operator and who holds it, how it bans and picks maps, which of its habits come back in later games, how it compares with the next opponent, and a one-page sheet per series. Every number answers a prep question and carries its sample.\n\n**One data path.** Every route reads the aggregate-only app database written by `val-scout export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout serve` refuses to start without it. Answers carry no game ID, round, time or evidence list, and positions are map cells with at least 8 samples. Only a team on a map in an event with 2 or more maps is published. Privacy floor: `docs/decisions.md`.\n\n**Evidence.** Every share is a `Rate`: `x` of `n` in its `unit`, `low`/`high` = the 95% Wilson range, and `thin` = true when n < 8 (a lead, not a pattern). Show `x/n unit` (\"12/20 rounds\") next to every number. Habits say whether they repeat in later games (show as a tendency) or are history only (show as what they did, never as a forecast): `docs/decisions.md`.\n\n**Windows.** `window` = `all`, a season year (`2025`) or an event slug; `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is 404. Windows, never day counts.\n\n**Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is the team's latest season, only maps of a team on a map in an event with 2+ maps count, and nothing stored for the request is 404 `no_games_in_window`.\n\n**Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map outline's box (`/api/maps/{map_name}/outline`, in centimetres). A utility position is the caster's position at the cast, not where the utility landed. Times are seconds after the buy phase ended.\n\n**Access.** With `VAL_SCOUT_PASSWORD` set, every route sits behind HTTP Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to `VAL_SCOUT_RATE_LIMIT` requests a minute (default 300; over it: 429). `VAL_SCOUT_APP_DB` points the API at another app database.\n\n**Errors.** Every 404, 422, 401 and 429 answers `{\"code\", \"params\"}`: a stable code and the values for its message; the client words it.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The data is never published; the API serves aggregates only.\n\n**Riot notice.** val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. No Riot art, logos or icons are used: map outlines are drawn from the data.\n",
+    "description": "Scouting answers for a VALORANT coach preparing for one opponent: where the team casts its utility again and again, how often it holds an Operator and who holds it, how it bans and picks maps, which of its habits come back in later games, how it compares with the next opponent, and a one-page sheet per series. Every number answers a prep question and carries its sample.\n\n**One data path.** Every route reads the aggregate-only app database written by `val-scout export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout serve` refuses to start without it. Answers carry no game ID, round, time or evidence list, and positions are map cells with at least 8 samples. Only a team on a map in an event with 2 or more maps is published. Privacy floor: `docs/decisions.md`.\n\n**Evidence.** Every share is a `Rate`: `x` of `n` in its `unit`, `low`/`high` = the 95% Wilson range, and `thin` = true when n < 8 (a lead, not a pattern). Show `x/n unit` (\"12/20 rounds\") next to every number. Habits say whether they repeat in later games (show as a tendency) or are history only (show as what they did, never as a forecast): `docs/decisions.md`.\n\n**Windows.** `window` = `all`, a season year (`2025`) or an event slug; `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is 404. Windows, never day counts.\n\n**Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is the team's latest season, only maps of a team on a map in an event with 2+ maps count, and nothing stored for the request is 404 `no_games_in_window`, or `not_recorded` when the team has games there but the data never recorded the feature (map vetoes).\n\n**Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map outline's box (`/api/maps/{map_name}/outline`, in centimetres). A utility position is the caster's position at the cast, not where the utility landed. Times are seconds after the buy phase ended.\n\n**Access.** With `VAL_SCOUT_PASSWORD` set, every route sits behind HTTP Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to `VAL_SCOUT_RATE_LIMIT` requests a minute (default 300; over it: 429). `VAL_SCOUT_APP_DB` points the API at another app database.\n\n**Errors.** Every 404, 422, 401 and 429 answers `{\"code\", \"params\"}`: a stable code and the values for its message; the client words it.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The data is never published; the API serves aggregates only.\n\n**Riot notice.** val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. No Riot art, logos or icons are used: map outlines are drawn from the data.\n",
     "title": "val-scout",
     "version": "0.1.0"
   },
@@ -3398,6 +3399,16 @@
                       }
                     }
                   },
+                  "not_recorded": {
+                    "value": {
+                      "code": "not_recorded",
+                      "params": {
+                        "feature": "veto",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -3420,7 +3431,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature); both also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -4154,6 +4165,16 @@
                       }
                     }
                   },
+                  "not_recorded": {
+                    "value": {
+                      "code": "not_recorded",
+                      "params": {
+                        "feature": "veto",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -4176,7 +4197,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature); both also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -4794,6 +4815,16 @@
                       }
                     }
                   },
+                  "not_recorded": {
+                    "value": {
+                      "code": "not_recorded",
+                      "params": {
+                        "feature": "veto",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -4816,7 +4847,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature); both also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -5168,6 +5199,16 @@
                       }
                     }
                   },
+                  "not_recorded": {
+                    "value": {
+                      "code": "not_recorded",
+                      "params": {
+                        "feature": "veto",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -5190,7 +5231,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature); both also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -5474,7 +5515,7 @@
     },
     "/api/teams/{team}/veto": {
       "get": {
-        "description": "Decision: which three or four maps to prepare.\n\nPer map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `no_games_in_window` for none).",
+        "description": "Decision: which three or four maps to prepare.\n\nPer map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).",
         "operationId": "veto",
         "parameters": [
           {
@@ -5568,6 +5609,16 @@
                       }
                     }
                   },
+                  "not_recorded": {
+                    "value": {
+                      "code": "not_recorded",
+                      "params": {
+                        "feature": "veto",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -5590,7 +5641,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature); both also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {
@@ -5749,6 +5800,16 @@
                       }
                     }
                   },
+                  "not_recorded": {
+                    "value": {
+                      "code": "not_recorded",
+                      "params": {
+                        "feature": "veto",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -5771,7 +5832,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature); both also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, feature) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
           },
           "422": {
             "content": {

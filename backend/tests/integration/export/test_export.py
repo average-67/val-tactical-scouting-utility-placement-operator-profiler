@@ -3,14 +3,18 @@ import shutil
 from typing import TYPE_CHECKING
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import select, text
 
+from support.export_run import run_export
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.app import AppDao
+from val_scout.dao.app_schema import answers as answers_table
+from val_scout.dao.app_schema import pack
 from val_scout.dao.catalog import Catalog
 from val_scout.dao.engine import connect
 from val_scout.export import build as export_build
-from val_scout.export.check import Finding, Known, scan
+from val_scout.export.leak.payload import Finding, Known
+from val_scout.export.leak.scan import scan
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 
 if TYPE_CHECKING:
@@ -48,9 +52,9 @@ def test_failed_export_cleans_its_temp_and_preserves_existing_files(
     try:
         if failure == "exception":
             with pytest.raises(RuntimeError, match="scan failed"):
-                export_build.run(build, out)
+                run_export(build, out)
         else:
-            assert export_build.run(build, out).findings == 1
+            assert run_export(build, out).findings == 1
     finally:
         build.dispose()
     assert out.read_text() == "existing app"
@@ -95,21 +99,21 @@ def test_the_scan_finds_each_kind_of_leak(app_db: Path, known: Known, tmp_path: 
                 "UPDATE answers SET payload = :p WHERE feature = 'overview' AND team = 'alpha' "
                 "AND \"window\" = 'all'"
             ),
-            {"p": json.dumps(overview)},
+            {"p": pack(json.dumps(overview))},
         )
         db.execute(
             text(
                 "UPDATE answers SET payload = :p WHERE feature = 'players' AND team = 'alpha' "
                 "AND \"window\" = 'all'"
             ),
-            {"p": json.dumps(players)},
+            {"p": pack(json.dumps(players))},
         )
         db.execute(
             text(
                 "UPDATE answers SET payload = :p WHERE feature = 'maps_utility' AND map = 'lotus' "
                 "AND \"window\" = 'all' AND team = 'alpha'"
             ),
-            {"p": json.dumps(layer)},
+            {"p": pack(json.dumps(layer))},
         )
     found = {(f.table, f.rule) for f in scan(app, known)}
     app.dispose()
@@ -140,9 +144,8 @@ def test_a_database_exported_by_older_code_stops_at_start(app_db: Path, tmp_path
 
 def test_empty_answers_are_not_stored(app_db: Path) -> None:
     app = connect(app_db, read_only=True)
-    empty = "SELECT count(*) FROM answers WHERE CAST(payload AS VARCHAR) IN ('[]', '{}')"
     with app.connect() as db:
-        assert db.execute(text(empty)).scalar_one() == 0
+        assert all(p not in ([], {}) for p in db.execute(select(answers_table.c.payload)).scalars())
     answers = AnswerDao(app)
     for feature in (Feature.operator_timing, Feature.maps_utility, Feature.spots):
         assert answers.get(feature, team="alpha", window="all", map="lotus") is not None

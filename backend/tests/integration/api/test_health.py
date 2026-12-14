@@ -1,10 +1,13 @@
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
 
 from support.catalog import catalog_of
 from support.client import client_of
+from val_scout.api.app import create_app, warm
 from val_scout.core.rules import EXPORT_VERSION
+from val_scout.core.settings import Settings
 from val_scout.dao.app_schema import metadata
 from val_scout.dao.build_store import write
 
@@ -66,3 +69,9 @@ def test_a_missing_reference_is_a_clear_404(tmp_path: Path) -> None:
         404,
         {"code": "not_found", "params": {"path": "/api/reference"}},
     )
+
+
+def test_warm_reads_the_catalog_before_any_request(app_db: Path) -> None:
+    app = create_app(replace(Settings.from_env(), app_db=app_db))
+    warm(app)
+    assert {"_teams", "_windows", "_aliases", "slugs", "_maps"} <= app.state.catalog.__dict__.keys()

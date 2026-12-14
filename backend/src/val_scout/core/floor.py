@@ -20,7 +20,14 @@ def keep_cell(n: int) -> bool:
 
 # a count over one game: under the floor, yet not empty; any published Rate with this n is hidden
 def one_game(n: int) -> bool:
-    return n > 0 and not keep_group(n)
+    return (
+        0 < n < MIN_GAMES
+    )  # `n > 0 and not keep_group(n)` in one comparison: this runs millions of times
+
+
+# a Rate as dumped: its count, sample and unit
+def is_rate(d: dict) -> bool:
+    return "x" in d and "n" in d and "unit" in d  # three lookups: no set built per call
 
 
 def snap(v: float) -> int:

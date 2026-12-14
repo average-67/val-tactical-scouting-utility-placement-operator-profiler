@@ -113,6 +113,10 @@ class Catalog:
     def canonical(self, team: str, key: str) -> str:
         return self._aliases.get(team, {}).get(key, key)
 
+    # every table read here, read now: the first request then reads none
+    def warm(self) -> None:
+        _ = self._teams, self._windows, self._aliases, self.slugs, self._maps
+
     @cached_property
     def slugs(self) -> frozenset[str]:
         return frozenset(t.slug for t in self._teams)

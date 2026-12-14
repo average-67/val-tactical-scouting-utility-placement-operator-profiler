@@ -5,10 +5,11 @@ import pytest
 from sqlalchemy import text
 
 from support import build_db as support_build
+from support.export_run import run_export
 from val_scout.dao.engine import connect
+from val_scout.evaluate.evaluation import evaluate
 from val_scout.export import build
-from val_scout.export.check import Finding
-from val_scout.export.evaluation import evaluate
+from val_scout.export.leak.payload import Finding
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -25,7 +26,7 @@ def synthetic_build_db(shared_db3: Path) -> Iterator[Engine]:
 
 
 def test_export_round_trip(synthetic_build_db: Engine, tmp_path: Path) -> None:
-    manifest = build.run(synthetic_build_db, tmp_path / "app.duckdb")
+    manifest = run_export(synthetic_build_db, tmp_path / "app.duckdb")
     assert manifest.findings == 0
     assert manifest.answers > 0
     assert (tmp_path / "app.duckdb").is_file()
@@ -35,7 +36,7 @@ def test_a_leaking_export_never_reaches_out(
     synthetic_build_db: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(build, "scan", lambda *_: [Finding("answers", "x", "grid_id")])
-    manifest = build.run(synthetic_build_db, tmp_path / "app.duckdb")
+    manifest = run_export(synthetic_build_db, tmp_path / "app.duckdb")
     assert manifest.findings == 1
     assert not (tmp_path / "app.duckdb").exists()
 
@@ -90,7 +91,7 @@ def test_workers_give_the_same_answers_as_one_process(
 ) -> None:
     def stored(workers: int) -> list[tuple]:
         out = tmp_path / f"app{workers}.duckdb"
-        manifest = build.run(synthetic_build_db, out, workers=workers)
+        manifest = run_export(synthetic_build_db, out, workers=workers)
         assert manifest.findings == 0
         app = connect(out, read_only=True)
         try:

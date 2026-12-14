@@ -105,7 +105,7 @@ def test_export_run_refuses_to_replace_its_build_database(tmp_path: Path) -> Non
     engine = connect(build, read_only=True)
     try:
         with pytest.raises(ValueError, match="build database"):
-            run(engine, build)
+            run(engine, build, Mock())
     finally:
         engine.dispose()
 
