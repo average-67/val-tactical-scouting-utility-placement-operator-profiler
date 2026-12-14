@@ -17,11 +17,10 @@ describe('live', () => {
 })
 
 describe('makeRate', () => {
-  it('builds a shown rate and agrees with the old rate()', async () => {
-    const { rate: old } = await import('./rates')
+  it('builds a shown rate and is thin below 8', () => {
     expect(makeRate(3, 10, 'rounds')).toEqual({ x: 3, n: 10, unit: 'rounds', hidden: false, low: null, high: null, thin: false })
-    expect(old).toBe(makeRate)
     expect(makeRate(5, 7, 'casts').thin).toBe(true)
+    expect(makeRate(5, 8, 'casts').thin).toBe(false)
   })
 })
 

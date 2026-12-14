@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agentKey, BUY, capitalise, csv, norm, sideTone, sideWord, splitCsv, title } from './format'
+import { agentKey, BUY, capitalise, sideTone, sideWord, splitCsv } from './format'
 
 describe('sideWord', () => {
   it('names the side the way the pages say it', () => {
@@ -22,19 +22,14 @@ describe('BUY', () => {
 })
 
 describe('capitalise', () => {
-  it('raises the first letter and matches title', () => {
+  it('raises the first letter', () => {
     expect(capitalise('operator')).toBe('Operator')
     expect(capitalise('Odin')).toBe('Odin')
-    expect(capitalise('')).toBe('')
-    expect(capitalise('judge')).toBe(title('judge'))
+    expect(capitalise('')).toBe('')
   })
 })
 
 describe('agentKey, splitCsv, sideTone', () => {
-  it('keeps the old names', () => {
-    expect(agentKey).toBe(norm)
-    expect(splitCsv).toBe(csv)
-  })
   it('normalises an agent name', () => {
     expect(agentKey('KAY/O')).toBe('kayo')
   })

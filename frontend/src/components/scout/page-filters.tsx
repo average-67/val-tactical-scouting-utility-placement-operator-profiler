@@ -2,18 +2,16 @@ import { useNavigate } from '@tanstack/react-router'
 import type { ScopeOut } from '@/api/generated'
 import { useFilterValues, useMaps } from '@/api/generated'
 import { ok } from '@/lib/api'
-import { mapTitle, splitCsv, title } from '@/lib/format'
+import { mapTitle, splitCsv, capitalise } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { rememberMyTeam } from '@/lib/my-team'
 import { LAST_N_OFF, sameCut, usePageMap, useYourTeamOff } from '@/lib/page-scope'
 import { MIN_HELD, useWeaponRounds, WEAPONS } from '@/lib/weapons'
 import { windowLabel } from '@/lib/window'
 import { AgentIcon } from './agent-icon'
-import { AbilityIcon, WeaponImage } from './dash'
+import { AbilityIcon, WeaponImage } from './icons'
 import { type Choice, type Field, FilterPanel, type WindowChoice } from './filter-panel'
 import { usePageSearch, useRouteTeam, useTeamList } from './use-teams'
-
-export { LAST_N_OFF, sameCut, usePageMap, usePageWindow, useYourTeamOff } from '@/lib/page-scope'
 
 export type FilterKey = 'map' | 'vs' | 'against' | 'side' | 'player' | 'agent' | 'ability' | 'weapon'
 
@@ -113,7 +111,7 @@ const weaponField = (c: Ctx): Field => ({
   values: [c.search.weapon ?? 'operator'],
   choices: WEAPONS.map((w) => ({
     value: w,
-    label: title(w),
+    label: capitalise(w),
     icon: <span aria-hidden className="inline-flex"><WeaponImage weapon={w} width={52} /></span>,
     // a count shows only from MIN_HELD up, the same rule as the Operator page, so no chip shows a share the page would hide
     note: c.rounds[w] && !c.rounds[w].hidden && c.rounds[w].held >= MIN_HELD ? `${c.rounds[w].held}/${c.rounds[w].of} rounds` : undefined,
@@ -149,7 +147,7 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
   const g = (search.map ? ok(onMap.data) : undefined) ?? f
   const listed = new Map(g?.opponent_maps?.map((o) => [o.team, o]))
   const inWindow = new Map(f?.opponent_maps?.map((o) => [o.team, o]))
-  const rounds = useWeaponRounds(team, { window: search.window, map: search.map, opponent: search.against }, keys.includes('weapon'))
+  const rounds = useWeaponRounds(team, { window: search.window, map: search.map, against: search.against }, keys.includes('weapon'))
   const values = ((search.map ? ok(onMap.data) : undefined)?.values ?? f?.values) ?? []
   const map = search.map ?? (required.includes('map') ? page.map : undefined)
   const defaultWindow = pageDefault ?? f?.meta?.value ?? scope?.window
@@ -191,7 +189,7 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
     yourOff,
     yourMaps,
     rounds,
-    choicesOf: (kind) => values.filter((x) => x.kind === kind).map((x) => ({ value: x.value, label: title(x.value), count: x.games, icon: kind === 'agent' ? <AgentIcon name={x.value} size={18} /> : undefined })),
+    choicesOf: (kind) => values.filter((x) => x.kind === kind).map((x) => ({ value: x.value, label: capitalise(x.value), count: x.games, icon: kind === 'agent' ? <AgentIcon name={x.value} size={18} /> : undefined })),
   }
   const out: Record<FilterKey, () => Field> = {
     map: () => mapField(ctx, !!(search.against && keys.includes('against') && inWindow.get(search.against))),

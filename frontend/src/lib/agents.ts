@@ -1,3 +1,3 @@
-import { norm } from './format'
+import { agentKey } from './format'
 
-export const matchesAgent = (rowAgent: string, picked: string[]) => !picked.length || picked.some((a) => norm(rowAgent) === norm(a))
+export const matchesAgent = (rowAgent: string, picked: string[]) => !picked.length || picked.some((a) => agentKey(rowAgent) === agentKey(a))

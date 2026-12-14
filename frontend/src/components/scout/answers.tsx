@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useOperator, useOperatorTiming, useOutline, useOverview, useSpots } from '@/api/generated'
 import type { OutlineOut, Spot } from '@/api/generated'
-import { BarList, Block, KpiStrip } from '@/components/scout/dash'
+import { BarList } from '@/components/scout/bars'
+import { Block, KpiStrip } from '@/components/scout/layout'
 import { noMapWhy } from '@/components/scout/no-map'
 import { publishedTotals } from '@/components/scout/totals'
 import { MapView } from '@/components/scout/map-view'
@@ -11,7 +12,7 @@ import { useMapOrDefault } from '@/lib/weapons'
 import { RateText } from '@/components/scout/rate'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/components/scout/use-teams'
 import { Kpi } from '@/components/scout/viz'
-import { mapTitle, sideWord, title } from '@/lib/format'
+import { mapTitle, sideWord, capitalise } from '@/lib/format'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percentText, solid } from '@/lib/rate'
 import { staleUnlessOk } from '@/lib/query'
@@ -101,7 +102,7 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: { team: str
     v: (Math.floor(s.cell / g) + 0.5) / g,
     weight: s.rounds.x,
     side: s.side,
-    agent: title(s.agent),
+    agent: capitalise(s.agent),
     ability: s.ability,
     label: abilityTitle(s.ability),
     rate: s.rounds,
@@ -131,7 +132,7 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: { team: str
       ) : (
         <>
           <p className="text-section leading-snug font-semibold">
-            {who} put {title(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()} {where ? `at ${where}` : 'on the same spot'} in {percentText(lead.rounds)} of their {title(lead.agent)} rounds on {mapTitle(map)}, on {sideWord(lead.side)}.
+            {who} put {capitalise(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()} {where ? `at ${where}` : 'on the same spot'} in {percentText(lead.rounds)} of their {capitalise(lead.agent)} rounds on {mapTitle(map)}, on {sideWord(lead.side)}.
           </p>
           <p className="mt-1 text-muted-foreground">
             <RateText rate={lead.rounds} />; league <RateText rate={lead.league} />.

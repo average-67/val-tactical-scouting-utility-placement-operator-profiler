@@ -13,8 +13,8 @@ export const MIN_HELD = 8
 
 type WeaponRounds = { held: number; of: number; hidden: boolean }
 
-export function useWeaponRounds(team: string, p: { window?: string; map?: string; against?: string; opponent?: string }, enabled = true) {
-  const q = useOperator(team, { window: p.window, map: p.map, opponent: p.against ?? p.opponent, weapon: 'operator' }, { query: { enabled } as never })
+export function useWeaponRounds(team: string, p: { window?: string; map?: string; against?: string }, enabled = true) {
+  const q = useOperator(team, { window: p.window, map: p.map, opponent: p.against, weapon: 'operator' }, { query: { enabled } })
   const list = ok(q.data)?.weapons
   return Object.fromEntries(
     WEAPONS.map((w) => {

@@ -4,7 +4,7 @@ import type { HabitNote, OperatorOut, Rate } from '@/api/generated'
 import { useHabits, useOperator, useOperatorTiming, useOutline, useOverview, useReference, useSpots, useVeto } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { Answers, callout } from '@/components/scout/answers'
-import { AbilityIcon } from '@/components/scout/dash'
+import { AbilityIcon } from '@/components/scout/icons'
 import { TileGrid } from '@/components/scout/feature-tile'
 import { MapImage } from '@/components/scout/map-image'
 import { PageFilters } from '@/components/scout/page-filters'
@@ -14,7 +14,7 @@ import { GapList, HeldStrip, type Sure, SureCards, useGap } from '@/components/s
 import { PageHead, scopeOf } from '@/components/scout/page-head'
 import { BriefTile, CounterTile, HabitsTile, MapsTile, MatchupTile, OperatorTile, PlayersTile, SpotsTile, UtilityTile, VetoTile } from '@/components/scout/start-tiles'
 import { useChooseTeam, useTeamList } from '@/components/scout/use-teams'
-import { mapTitle, sideWord, title } from '@/lib/format'
+import { mapTitle, sideWord, capitalise } from '@/lib/format'
 import { staleUnlessOk } from '@/lib/query'
 import { abilityTitle, cells } from '@/lib/layer'
 import { percent } from '@/lib/rate'
@@ -85,10 +85,10 @@ function Start() {
       key: 'comp',
       visual: (
         <span className="flex -space-x-1.5">
-          {comp.comp!.slice(0, 3).map((a) => <AgentIcon key={a} name={title(a)} size={34} />)}
+          {comp.comp!.slice(0, 3).map((a) => <AgentIcon key={a} name={capitalise(a)} size={34} />)}
         </span>
       ),
-      sentence: <>On {mapTitle(map)} they play {comp.comp!.map(title).join(', ')}.</>,
+      sentence: <>On {mapTitle(map)} they play {comp.comp!.map(capitalise).join(', ')}.</>,
       rate: comp.rate,
       margin: evalRow(r?.evaluation, 'comp')?.gain ?? 0,
       held: heldLine(compNote, "A team's favourite comp came back in later maps more often than chance."),
@@ -119,7 +119,7 @@ function Start() {
     cards.push({
       key: 'spot',
       visual: <AbilityIcon ability={spot.ability} size={34} />,
-      sentence: <>On {mapTitle(map)} they put {title(spot.agent)}'s {abilityTitle(spot.ability).toLowerCase()} on the same spot, on {sideWord(spot.side)}.</>,
+      sentence: <>On {mapTitle(map)} they put {capitalise(spot.agent)}'s {abilityTitle(spot.ability).toLowerCase()} on the same spot, on {sideWord(spot.side)}.</>,
       rate: spot.rounds,
       margin: spotTest.gain ?? 0,
       held: (

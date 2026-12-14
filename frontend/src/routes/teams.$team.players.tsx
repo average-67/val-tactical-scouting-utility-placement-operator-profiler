@@ -4,12 +4,15 @@ import { createFileRoute } from '@tanstack/react-router'
 import { usePlayers } from '@/api/generated'
 import type { Rate, PlayersOut } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
-import { BarList, Block, Grid2, KpiStrip, RoleGlyph, RoleIcon, useTop, Verdict } from '@/components/scout/dash'
-import type { Line } from '@/components/scout/dash'
+import { BarList } from '@/components/scout/bars'
+import { Block, Grid2, KpiStrip, Verdict } from '@/components/scout/layout'
+import { RoleGlyph, RoleIcon } from '@/components/scout/icons'
+import { useTop } from '@/components/scout/use-top'
+import type { Line } from '@/components/scout/layout'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { HeatCell, HeatCellLegend, Kpi } from '@/components/scout/viz'
-import { splitCsv, title } from '@/lib/format'
+import { splitCsv, capitalise } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
 import { ROLE_NAME } from '@/lib/val-assets'
 import type { Role } from '@/lib/val-assets'
@@ -53,7 +56,7 @@ function Body({ p, onFilter }: { p: PlayersOut; onFilter: (key: 'player' | 'agen
     })
     .sort((a, b) => percent(b.top.maps) - percent(a.top.maps))
   const lines: Line[] = leans.slice(0, 3).map(({ pl, top }) => ({
-    lead: `${pl.name} mostly plays ${title(top.agent)}.`,
+    lead: `${pl.name} mostly plays ${capitalise(top.agent)}.`,
     rest: (
       <>
         <RateText rate={top.maps} /> of their maps.
@@ -80,7 +83,7 @@ function Body({ p, onFilter }: { p: PlayersOut; onFilter: (key: 'player' | 'agen
       />
       <KpiStrip>
         {kpis.map(({ pl, top }) => (
-          <Kpi key={pl.name} label={`${pl.name} on ${title(top.agent)}`} rate={top.maps} />
+          <Kpi key={pl.name} label={`${pl.name} on ${capitalise(top.agent)}`} rate={top.maps} />
         ))}
       </KpiStrip>
       <Grid2>
@@ -94,7 +97,7 @@ function Body({ p, onFilter }: { p: PlayersOut; onFilter: (key: 'player' | 'agen
                     <th key={a} className="px-0.5 pb-1 font-normal">
                       <span className="flex flex-col items-center gap-0.5 text-caption text-muted-foreground">
                         <AgentIcon name={a} size={28} />
-                        {title(a)}
+                        {capitalise(a)}
                       </span>
                     </th>
                   ))}
@@ -143,10 +146,10 @@ function Body({ p, onFilter }: { p: PlayersOut; onFilter: (key: 'player' | 'agen
                   <ul className="space-y-1.5">
                     {pl.agents.map((a) => (
                       <li key={a.agent} className="flex items-center gap-2.5">
-                        <button type="button" aria-label={`Filter by ${title(a.agent)}`} onClick={() => onFilter('agent', a.agent)} className={`flex items-center gap-2.5 ${pick}`}>
-                          <AgentIcon name={title(a.agent)} size={22} />
+                        <button type="button" aria-label={`Filter by ${capitalise(a.agent)}`} onClick={() => onFilter('agent', a.agent)} className={`flex items-center gap-2.5 ${pick}`}>
+                          <AgentIcon name={capitalise(a.agent)} size={22} />
                           <RoleIcon agent={a.agent} size={14} />
-                          <span className="w-24 truncate">{title(a.agent)}</span>
+                          <span className="w-24 truncate">{capitalise(a.agent)}</span>
                         </button>
                         <RateText rate={a.maps} />
                       </li>

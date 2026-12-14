@@ -3,8 +3,11 @@ import { pageSearch } from '@/lib/page-search'
 import { type ReactNode, useState } from 'react'
 import { useFilterValues, useMatchup, useSpots } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
-import { AbilityIcon, Block, Grid2, KpiStrip, Note, PairBars, Seg, useTop, Verdict } from '@/components/scout/dash'
-import type { Line } from '@/components/scout/dash'
+import { AbilityIcon } from '@/components/scout/icons'
+import { Block, Grid2, KpiStrip, Note, Seg, Verdict } from '@/components/scout/layout'
+import { PairBars } from '@/components/scout/bars'
+import { useTop } from '@/components/scout/use-top'
+import type { Line } from '@/components/scout/layout'
 import { Hint } from '@/components/scout/hint'
 import { MapImage } from '@/components/scout/map-image'
 import { MapView } from '@/components/scout/map-view'
@@ -23,7 +26,7 @@ import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { useChooseTeam } from '@/components/scout/use-teams'
 import { TeamPair } from '@/components/scout/team-tag'
 import { Kpi } from '@/components/scout/viz'
-import { mapTitle, sideWord, title } from '@/lib/format'
+import { mapTitle, sideWord, capitalise } from '@/lib/format'
 import { apart, LABEL, SHORT } from '@/lib/habits'
 import { abilityTitle } from '@/lib/layer'
 import { live, makeRate, percent, solid } from '@/lib/rate'
@@ -94,7 +97,7 @@ function SideBySide({ team, opponent, map, window, names, children }: { team: st
       v: (Math.floor(s.cell / d!.grid) + 0.5) / d!.grid,
       weight: s.rounds.x,
       side: s.side,
-      agent: title(s.agent),
+      agent: capitalise(s.agent),
       ability: s.ability,
       label: abilityTitle(s.ability),
       rate: s.rounds,
@@ -198,7 +201,7 @@ function Body({ m, team, opponent, window }: { m: MatchupOut; team: string; oppo
       />
       <KpiStrip>
         {kpis.map((h) => (
-          <Kpi key={`${h.key}${h.side}`} label={`${label(h)}: ${them}`} rate={h.team} league={h.opponent} against={us} />
+          <Kpi key={`${h.key}${h.side}`} label={`${label(h)}: ${them}`} rate={h.team} league={h.opponent} baseline={us} />
         ))}
       </KpiStrip>
       <Grid2>

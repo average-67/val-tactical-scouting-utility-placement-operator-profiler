@@ -3,7 +3,7 @@ import { pageSearch } from '@/lib/page-search'
 import type { SheetMap } from '@/api/generated'
 import { useFilterValues, useOperatorTiming, useSheet } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
-import { AbilityIcon, SideDot } from '@/components/scout/dash'
+import { AbilityIcon, SideDot } from '@/components/scout/icons'
 import { MapImage } from '@/components/scout/map-image'
 import { MIN_HELD } from '@/lib/weapons'
 import { useYourTeamOff } from '@/lib/page-scope'
@@ -16,7 +16,7 @@ import { NOT_IN_DATA } from '@/lib/my-team'
 import { type BoardDef, DragChip, Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { useChooseTeam, useTeamOption } from '@/components/scout/use-teams'
-import { mapTitle, sideWord, title } from '@/lib/format'
+import { mapTitle, sideWord, capitalise } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { live, percent, solid } from '@/lib/rate'
 import { AGENTS, MAPS, portrait, weaponImage } from '@/lib/val-assets'
@@ -83,7 +83,7 @@ function Sheet({ maps, meta, team, opponent, window, draftWindow }: { maps: Shee
   const BIG_MAP = { width: 72, height: 44 }
   const items: Tendency[] = []
   if (likelyBan) items.push({ icon: <MapImage map={likelyBan.map} {...BIG_MAP} />, label: 'Likeliest ban', name: mapTitle(likelyBan.map), rate: likelyBan.veto!.bans, drag: { name: mapTitle(likelyBan.map), kind: 'map' } })
-  if (top) items.push({ icon: <AbilityIcon ability={top.ability} size={44} />, label: `${title(top.agent)}, before 20 s`, name: abilityTitle(top.ability), sub: `${mapTitle(top.map)}, ${sideWord(top.side)}`, rate: top.rounds })
+  if (top) items.push({ icon: <AbilityIcon ability={top.ability} size={44} />, label: `${capitalise(top.agent)}, before 20 s`, name: abilityTitle(top.ability), sub: `${mapTitle(top.map)}, ${sideWord(top.side)}`, rate: top.rounds })
   if (operators[0]) {
     const m = operators[0]
     items.push({ icon: <img src={weaponImage('operator')} alt="Operator" className="rp-opimg h-11 w-auto" />, label: 'Operator holder', name: m.operator.main_holder ?? 'A player', sub: mapTitle(m.map), rate: m.operator.hold! })
@@ -144,10 +144,10 @@ function Sheet({ maps, meta, team, opponent, window, draftWindow }: { maps: Shee
       { id: 'decider', label: 'Decider', kind: 'map', max: 1, items: [] },
       ...maps.map((m) => ({ id: `comp-${m.map}`, label: `${mapTitle(m.map)} comp`, kind: 'entity' as const, max: 5, items: [] })),
     ],
-    entity: [...AGENTS].map((a) => ({ name: title(a), icon: <AgentIcon name={a} size={44} /> })),
+    entity: [...AGENTS].map((a) => ({ name: capitalise(a), icon: <AgentIcon name={a} size={44} /> })),
     map: [...MAPS].map((m) => ({ name: mapTitle(m), icon: <MapImage map={m} {...BIG_MAP} /> })),
   }
-  const agents = [...new Set([...maps.flatMap((m) => m.comp), ...maps.flatMap((m) => m.defaults.map((d) => d.agent))])].map(title).sort()
+  const agents = [...new Set([...maps.flatMap((m) => m.comp), ...maps.flatMap((m) => m.defaults.map((d) => d.agent))])].map(capitalise).sort()
 
   return (
     <ReportEditor
@@ -204,7 +204,7 @@ function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: strin
       </div>
       <div>
         <ul className="rp-agents">
-          {m.comp.length === 0 ? <li className="text-faint">no comp yet</li> : m.comp.map((a) => <li key={a}><DragChip name={title(a)}><AgentIcon name={title(a)} size={44} /></DragChip></li>)}
+          {m.comp.length === 0 ? <li className="text-faint">no comp yet</li> : m.comp.map((a) => <li key={a}><DragChip name={capitalise(a)}><AgentIcon name={capitalise(a)} size={44} /></DragChip></li>)}
         </ul>
         <ul className="rp-setups">
           {m.defaults.slice(0, 2).map((d) => (

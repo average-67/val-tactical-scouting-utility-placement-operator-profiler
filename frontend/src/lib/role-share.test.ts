@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Player } from '@/api/generated'
-import { rate } from './rates'
+import { makeRate as rate } from './rate'
 import { roleShare } from './role-share'
 
 const player = (name: string, own: number, team: number, agents: [string, number][]): Player => ({

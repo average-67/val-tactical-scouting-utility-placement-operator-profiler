@@ -1,4 +1,4 @@
-import { norm } from './format'
+import { agentKey } from './format'
 
 /** Catalog images that exist in public/val; anything else falls back to a monogram. See public/val/SOURCE.md. */
 export const ABILITIES = new Set(
@@ -22,11 +22,11 @@ const ROLES: Record<Role, string> = {
 }
 
 export const roleOf = (agent: string): Role | undefined =>
-  (Object.keys(ROLES) as Role[]).find((r) => ROLES[r].split(' ').includes(norm(agent)))
+  (Object.keys(ROLES) as Role[]).find((r) => ROLES[r].split(' ').includes(agentKey(agent)))
 
 export const ROLE_NAME: Record<Role, string> = { duelist: 'Duelist', initiator: 'Initiator', controller: 'Controller', sentinel: 'Sentinel' }
 
-export const portrait = (agent: string) => `/val/portrait/${norm(agent)}.webp`
+export const portrait = (agent: string) => `/val/portrait/${agentKey(agent)}.webp`
 
 export const abilityIcon = (ability: string) => `/val/ability/${ability}.webp`
 
@@ -36,4 +36,4 @@ export const mapImage = (map: string, kind: 'list' | 'map' = 'map') => `/val/${k
 
 export const weaponImage = (weapon: string) => `/val/${weapon}.webp`
 
-export const agentImage = (agent: string) => `/val/${norm(agent)}.webp`
+export const agentImage = (agent: string) => `/val/${agentKey(agent)}.webp`

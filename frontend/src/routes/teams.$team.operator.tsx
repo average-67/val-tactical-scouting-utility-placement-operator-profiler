@@ -3,8 +3,11 @@ import { pageSearch } from '@/lib/page-search'
 import { useOperator, useOperatorTiming } from '@/api/generated'
 import type { BuyKind, OperatorOut, Weapon } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
-import { BarList, Block, KpiStrip, Note, SideDot, useTop, Verdict, WeaponImage } from '@/components/scout/dash'
-import type { Line } from '@/components/scout/dash'
+import { BarList } from '@/components/scout/bars'
+import { Block, KpiStrip, Note, Verdict } from '@/components/scout/layout'
+import { SideDot, WeaponImage } from '@/components/scout/icons'
+import { useTop } from '@/components/scout/use-top'
+import type { Line } from '@/components/scout/layout'
 import { MapImage } from '@/components/scout/map-image'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
@@ -14,7 +17,7 @@ import { live } from '@/lib/rate'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { useTeamList } from '@/components/scout/use-teams'
 import { Kpi } from '@/components/scout/viz'
-import { BUY, mapTitle, title } from '@/lib/format'
+import { BUY, mapTitle, capitalise } from '@/lib/format'
 import { usePin } from '@/lib/use-pin'
 import { portrait } from '@/lib/val-assets'
 import { apart } from '@/lib/habits'
@@ -48,7 +51,7 @@ function NoWeapon({ o, team, window, map, weapon, against }: { o: OperatorOut; t
   const teamName = useTeamList().name
   const name = teamName(team)
   const againstName = against && teamName(against)
-  const gun = title(weapon)
+  const gun = capitalise(weapon)
   const best = WEAPONS.filter((w) => w !== weapon).sort((a, b) => (rounds[b]?.held ?? 0) - (rounds[a]?.held ?? 0))[0]
   const bestRounds = rounds[best]
   const go = (patch: Record<string, string | undefined>) => navigate({ to: '.', search: (s) => ({ ...s, ...patch }) })
@@ -65,7 +68,7 @@ function NoWeapon({ o, team, window, map, weapon, against }: { o: OperatorOut; t
       <div className="mt-4 flex flex-wrap gap-2">
         {bestRounds && bestRounds.held >= MIN_HELD && (
           <button type="button" onClick={() => go({ weapon: best === 'operator' ? undefined : best })} className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring">
-            Show the {title(best)}: held in {bestRounds.held}/{bestRounds.of} rounds
+            Show the {capitalise(best)}: held in {bestRounds.held}/{bestRounds.of} rounds
           </button>
         )}
         {against && (
@@ -84,7 +87,7 @@ function NoWeapon({ o, team, window, map, weapon, against }: { o: OperatorOut; t
 }
 
 function Body({ o, team, window, map, side, weapon, against }: { o: OperatorOut; team: string; window?: string; map?: string; side?: 'attacker' | 'defender'; weapon: Weapon; against?: string }) {
-  const gun = title(weapon)
+  const gun = capitalise(weapon)
   const navigate = useNavigate()
   // the agent the weapon was held on most: from the same answer and cut as the rest of the page
   const holderAgent = (o.by_agent ?? []).filter((a) => live(a.held)).sort((a, b) => b.held.x - a.held.x)[0]
@@ -150,7 +153,7 @@ function Body({ o, team, window, map, side, weapon, against }: { o: OperatorOut;
                 <div className="text-section font-semibold">{o.main_holder ?? 'Nobody'}</div>
                 {holderAgent && (
                   <div className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
-                    <AgentIcon name={title(holderAgent.agent)} size={20} /> {gun} rounds on {title(holderAgent.agent)}: <RateText rate={holderAgent.held} />
+                    <AgentIcon name={capitalise(holderAgent.agent)} size={20} /> {gun} rounds on {capitalise(holderAgent.agent)}: <RateText rate={holderAgent.held} />
                   </div>
                 )}
               </div>
@@ -171,7 +174,7 @@ function Body({ o, team, window, map, side, weapon, against }: { o: OperatorOut;
             {!!o.by_agent?.length && (
               <div className="mt-5 border-t border-border pt-4">
                 <div className="mb-2 text-label text-muted-foreground">On which agent: share of the rounds they held it</div>
-                <BarList refName="none" items={(o.by_agent ?? []).map((a) => ({ key: a.agent, label: title(a.agent), icon: <AgentIcon name={title(a.agent)} size={20} />, rate: a.held }))} />
+                <BarList refName="none" items={(o.by_agent ?? []).map((a) => ({ key: a.agent, label: capitalise(a.agent), icon: <AgentIcon name={capitalise(a.agent)} size={20} />, rate: a.held }))} />
               </div>
             )}
           </Block>
@@ -218,7 +221,7 @@ function Body({ o, team, window, map, side, weapon, against }: { o: OperatorOut;
 /** The positions API feeds both visuals: the map with the holder's positions, and the timing bars, so it is called once per map. */
 function Timing({ team, window, map, side, weapon, against, mode }: { team: string; window?: string; map?: string; side?: 'attacker' | 'defender'; weapon: Weapon; against?: string; mode: 'map' | 'timing' }) {
   const q = useOperatorTiming(team, { map: map ?? '', window, weapon, opponent: against }, { query: { enabled: !!team && !!map } })
-  const gun = title(weapon)
+  const gun = capitalise(weapon)
   // The Odin is set up on a spot rather than pushed forward, so its stance reads as set-up spots.
   const fwd = weapon === 'odin' ? 'set-up spot' : 'forward'
   const t = ok(q.data)

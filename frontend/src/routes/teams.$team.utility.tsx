@@ -4,15 +4,16 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Fragment } from 'react'
 import type { AbilityRow } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
-import { AbilityIcon, Block, KpiStrip, Note, Seg, Verdict } from '@/components/scout/dash'
-import type { Line } from '@/components/scout/dash'
+import { AbilityIcon } from '@/components/scout/icons'
+import { Block, KpiStrip, Note, Seg, Verdict } from '@/components/scout/layout'
+import type { Line } from '@/components/scout/layout'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { RateText } from '@/components/scout/rate'
 import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { Kpi } from '@/components/scout/viz'
-import { mapTitle, sideWord, title } from '@/lib/format'
+import { mapTitle, sideWord, capitalise } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { portrait } from '@/lib/val-assets'
 import { cn } from '@/lib/utils'
@@ -49,8 +50,8 @@ function Utility() {
     void navigate({ to: '.', search: (x) => ({ ...x, [k]: undefined }) })
   }
   const active = [
-    side && { label: `Remove Side: ${title(sideWord(side))}`, run: () => clear('side') },
-    agent.length > 0 && { label: `Remove Agent: ${agent.map(title).join(', ')}`, run: () => clear('agent') },
+    side && { label: `Remove Side: ${capitalise(sideWord(side))}`, run: () => clear('side') },
+    agent.length > 0 && { label: `Remove Agent: ${agent.map(capitalise).join(', ')}`, run: () => clear('agent') },
     player.length > 0 && { label: `Remove Player: ${player.join(', ')}`, run: () => clear('player') },
     ability && { label: `Remove Ability: ${abilityTitle(ability)}`, run: () => clear('ability') },
   ].filter((x): x is { label: string; run: () => void } => !!x)
@@ -86,10 +87,10 @@ function Utility() {
           />
           <KpiStrip>
             {placed.slice(0, 2).map((r) => (
-              <Kpi key={r.ability} label={`${title(r.agent)} ${abilityTitle(r.ability).toLowerCase()}: rounds with a cast`} rate={r.rounds} note={r.buy_phase.n ? `${r.buy_phase.x}/${r.buy_phase.n} casts in the buy phase` : undefined} />
+              <Kpi key={r.ability} label={`${capitalise(r.agent)} ${abilityTitle(r.ability).toLowerCase()}: rounds with a cast`} rate={r.rounds} note={r.buy_phase.n ? `${r.buy_phase.x}/${r.buy_phase.n} casts in the buy phase` : undefined} />
             ))}
             {!side && (['attacker', 'defender'] as const).map((sd) => (
-              <Kpi key={sd} label={`${title(sideWord(sd))} casts in marked cells`} rate={casts(sum((c) => c.side === sd), total)} />
+              <Kpi key={sd} label={`${capitalise(sideWord(sd))} casts in marked cells`} rate={casts(sum((c) => c.side === sd), total)} />
             ))}
           </KpiStrip>
           <p className="mt-2 text-label text-faint">
@@ -183,7 +184,7 @@ function Utility() {
                                   }}
                                   className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring"
                                 >
-                                  <AgentIcon name={title(r.agent)} size={22} />
+                                  <AgentIcon name={capitalise(r.agent)} size={22} />
                                   <AbilityIcon ability={r.ability} size={20} />
                                   <span className="block min-w-0 truncate">{abilityTitle(r.ability)}</span>
                                 </button>

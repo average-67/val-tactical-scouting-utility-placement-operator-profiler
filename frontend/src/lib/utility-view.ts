@@ -6,7 +6,7 @@ import { useTeamList } from '@/components/scout/use-teams'
 import { usePageMap } from '@/lib/page-scope'
 import { matchesAgent } from '@/lib/agents'
 import { ok } from '@/lib/api'
-import { splitCsv, title } from '@/lib/format'
+import { splitCsv, capitalise } from '@/lib/format'
 import { abilityTitle, type Cell, cells, drawnLine } from '@/lib/layer'
 import { makeRate, percentText, solid } from '@/lib/rate'
 import { useNoMap } from '@/lib/use-no-map'
@@ -65,7 +65,7 @@ export function shapeUtility({ rowsAll, spots, all, side, agent, player, ability
   const agentOf = (a: string) => rowsAll.find((r) => r.ability === a)?.agent
   const points = utilityMarks(drawnCells).map(({ abilities: best, ...m }) => ({
     ...m,
-    agent: agentOf(best[0][0]) && title(agentOf(best[0][0])!),
+    agent: agentOf(best[0][0]) && capitalise(agentOf(best[0][0])!),
     ability: best[0][0],
     abilities: best.map(([a]) => a),
     label: best.length > 1 ? `${abilityTitle(best[0][0])} and ${best.length - 1} more` : abilityTitle(best[0][0]),
@@ -76,7 +76,7 @@ export function shapeUtility({ rowsAll, spots, all, side, agent, player, ability
   const placed = base.filter((r) => r.cls === 'placeable' && solid(r.rounds)).sort((a, b) => b.rounds.x - a.rounds.x)
   const lines = placed.slice(0, 3).map((r) => ({
     row: r,
-    lead: `${title(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()} goes down in ${percentText(r.rounds)} of rounds${side ? ' on both sides' : ''}.`,
+    lead: `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()} goes down in ${percentText(r.rounds)} of rounds${side ? ' on both sides' : ''}.`,
   }))
   return { base, rows, allowed, visible, total, points, sum, placed, lines, top: rows[0] ?? placed[0] }
 }
