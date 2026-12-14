@@ -1,8 +1,9 @@
 import { type DefaultError, type DefaultedQueryObserverOptions, type QueryKey, QueryClient, type QueryObserverOptions } from '@tanstack/react-query'
+import { teamFromPath } from './nav'
 
 export function teamsOf(key: QueryKey) {
   const [path, params] = key as [unknown, Record<string, unknown> | undefined]
-  const team = typeof path === 'string' ? path.match(/\/teams\/([^/]+)/)?.[1] : undefined
+  const team = typeof path === 'string' ? teamFromPath(path) : undefined
   if (team === undefined) return JSON.stringify(key.filter((k) => !k || typeof k !== 'object'))
   return `${team}|${params?.opponent ?? ''}|${params?.against ?? ''}|${params?.map ?? ''}`
 }

@@ -86,7 +86,7 @@ export function TeamDialog() {
 }
 
 export function TeamField({ label, value, onPick, exclude, disabled, reason }: { label: string; value: string; onPick: (slug: string) => void; exclude?: string; disabled?: boolean; reason?: string }) {
-  const { teams, ask } = useTeamDialog()
+  const { teams, ask } = useTeamAsker()
   const now = teams.find((t) => t.slug === value)
   const id = useId()
   return (
@@ -129,9 +129,8 @@ export { NOT_IN_DATA, rememberMyTeam, useMyTeam, YOURS } from '@/lib/my-team'
 export function useVersus() {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
-  const { teams } = useTeamDialog()
+  const { name } = useTeamList()
   const mine = useMyTeam()
-  const name = (slug: string) => teams.find((t) => t.slug === slug)?.name ?? slug
   const missing = !search.vs && mine === NOT_IN_DATA
   return { missing, title: search.vs ? `${name(team)} vs ${name(search.vs)}` : missing ? `${name(team)} vs your team` : undefined }
 }
@@ -140,7 +139,7 @@ export function NotInData({ what }: { what: string }) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
-  const { ask } = useTeamDialog()
+  const { ask } = useTeamAsker()
   return (
     <p role="status" className="no-print mt-4 text-muted-foreground">
       Your team is not in the data, so {what}{' '}
@@ -159,7 +158,7 @@ export function OpponentField({ label = 'Your team', title = YOURS, required, of
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
-  const { teams, ask } = useTeamDialog()
+  const { teams, ask } = useTeamAsker()
   const now = teams.find((t) => t.slug === search.vs)
   const set = (vs?: string) => {
     // a clear forgets the team too, or the page would fill it straight back in

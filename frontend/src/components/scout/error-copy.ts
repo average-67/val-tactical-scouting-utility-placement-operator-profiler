@@ -32,4 +32,3 @@ export const REASONS: Record<string, string> = {
   last_window: 'Last N games take no opponent: remove it, or pick a season, event or patch range.',
   no_games_in_window: 'It has no games in this window.',
 }
-export const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1)

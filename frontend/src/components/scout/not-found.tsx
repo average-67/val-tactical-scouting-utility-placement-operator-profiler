@@ -1,6 +1,7 @@
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { Link, useLocation } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
+import { teamFromPath } from '@/lib/nav'
 import { getSavedTeam } from '@/lib/saved-team'
 import { button, primary } from './error-copy'
 import { useRouteTeam } from './use-teams'
@@ -24,7 +25,7 @@ export function StartLink({ className, children }: { className: string; children
 }
 
 export function NotFound({ tools }: { tools: readonly { to: string; label: string }[] }) {
-  const inPath = useLocation({ select: (l) => l.pathname.match(/^\/teams\/([^/]+)/)?.[1] })
+  const inPath = useLocation({ select: (l) => teamFromPath(l.pathname) })
   const team = useRouteTeam() ?? inPath ?? getSavedTeam()
   return (
     <Panel title="Page not found">
@@ -32,7 +33,7 @@ export function NotFound({ tools }: { tools: readonly { to: string; label: strin
       <div className="mt-4 flex flex-wrap gap-2">
         <Link to="/" className={primary}>Start</Link>
         {team && tools.map((t) => (
-          <Link key={t.to} to={t.to as never} params={{ team } as never} className={button}>{t.label}</Link>
+          <Link key={t.to} to={t.to} params={{ team }} className={button}>{t.label}</Link>
         ))}
       </div>
     </Panel>

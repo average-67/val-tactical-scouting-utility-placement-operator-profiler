@@ -1,42 +1,35 @@
 import { useMatch } from '@tanstack/react-router'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import type { ScopeOut } from '@/api/generated'
 import { mapTitle } from '@/lib/format'
 import { TABS } from '@/lib/nav'
+import { sameCut } from '@/lib/page-scope'
 import { windowLabel } from '@/lib/window'
-import { ErrorNotice } from './error-screens'
+import { errorOf } from '@/lib/api'
+import { ErrorNotice } from './error-notice'
 import type { Choice } from './filter-panel'
 import { Horizon } from './horizon'
-import { PageFilters, sameCut } from './page-filters'
+import { PageFilters } from './page-filters'
 import type { FilterKey } from './page-filters'
-import { useTeamDialog } from './team-picker'
-import { useScouting } from './use-teams'
+import { Heading } from './heading'
+import { lastHeading } from './heading-state'
+import { TeamKpis } from './team-kpis'
+import { useScouting, useTeamList } from './use-teams'
 
 const ART = 'url(/val/splash-ascent.webp)'
 const FADE = 'linear-gradient(90deg, transparent 10%, black 70%)'
 
-let lastHeading: string | undefined
-
-function Heading({ text }: { text?: string }) {
-  const [slide] = useState(() => lastHeading !== undefined && lastHeading !== text)
-  useEffect(() => {
-    lastHeading = text
-  }, [text])
-  return <span className={slide ? 'title-in inline-block' : undefined}>{text}</span>
-}
-
-export function PageHead({ games, scope, children, filters, abilities, required, labels, title, art = true, yours }: { games?: number; scope?: ScopeOut; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string; art?: boolean; yours?: boolean }) {
+export function PageHead({ scope, children, filters, abilities, required, labels, title, art = true, yours }: { scope?: ScopeOut; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string; art?: boolean; yours?: boolean }) {
   const { slug, f, team, window } = useScouting()
-  const { teams } = useTeamDialog()
+  const { name: teamName } = useTeamList()
   const path: string = useMatch({ strict: false }).fullPath
   const tab = TABS.find((t) => t.to === path.replace(/(.)\/$/, '$1'))
-  const [shownBefore] = useState(() => lastHeading !== undefined)
+  const [shownBefore] = useState(() => lastHeading() !== undefined)
   const scouted = !!slug
   const name = team?.name ?? slug
   const used = sameCut(f, scope?.window, window) ? window : (scope?.window ?? window)
-  const count = games ?? scope?.maps
-  const against = scope?.opponent ? (teams.find((t) => t.slug === scope.opponent)?.name ?? scope.opponent) : undefined
-  const kpis = team ? [...(team.series.hidden || team.series.n === 0 ? [] : [{ label: 'Series won', x: team.series.x, n: team.series.n }]), { label: 'Maps won', x: team.wins, n: team.games }] : []
+  const count = scope?.maps
+  const against = scope?.opponent ? teamName(scope.opponent) : undefined
   return (
     <>
     <div className={`${shownBefore ? 'in ' : ''}relative overflow-hidden rounded-lg border border-border bg-card px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:pb-18`}>
@@ -55,31 +48,19 @@ export function PageHead({ games, scope, children, filters, abilities, required,
           </h1>
           {scouted && (
             <p className="mt-2.5 text-muted-foreground">
-              {[title ? undefined : name, used ? windowLabel(used, f) : undefined, count === undefined ? undefined : `${count} maps`, against ? `against ${against}` : undefined, scope?.map ? mapTitle(scope.map) : undefined].filter(Boolean).join(', ')}
+              {[title ? undefined : name, used ? windowLabel(used) : undefined, count === undefined ? undefined : `${count} maps`, against ? `against ${against}` : undefined, scope?.map ? mapTitle(scope.map) : undefined].filter(Boolean).join(', ')}
             </p>
           )}
         </div>
-        {((scouted && kpis.length > 0) || children) && (
+        {((scouted && team) || children) && (
           <div className="flex flex-col items-start gap-3 lg:items-end">
-            {scouted && kpis.length > 0 && (
-              <dl className="flex rounded-md bg-raised py-3.5">
-                {kpis.map((k) => (
-                  <div key={k.label} className="flex flex-col-reverse border-l border-border px-3 first:border-0 md:px-[22px]">
-                    <dt className="mt-1.5 font-label text-[11px] font-medium text-faint">{k.label}</dt>
-                    <dd className="font-label text-[34px] leading-none font-bold tracking-[-0.02em]">
-                      {k.x}
-                      <span className="text-base font-medium text-faint">/{k.n}</span>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+            {scouted && team && <TeamKpis team={team} />}
             {children && <div className="no-print flex flex-wrap items-center gap-2">{children}</div>}
           </div>
         )}
       </div>
     </div>
-    {filters && <PageFilters keys={filters} abilities={abilities} required={required} labels={labels} games={games} scope={scope} yours={yours} />}
+    {filters && <PageFilters keys={filters} abilities={abilities} required={required} labels={labels} scope={scope} yours={yours} />}
     </>
   )
 }
@@ -89,8 +70,8 @@ export const scopeOf = (res?: { status: number; data: unknown }) => (res?.status
 export function Status({ pending, res }: { pending: boolean; res?: { status: number; data: unknown } }) {
   if (pending) return <div role="status" className="late-in mt-4 h-[520px] animate-pulse rounded-lg bg-track" aria-label="Loading" />
   if (res && res.status !== 200) {
-    const e = res.data as { code?: string; params?: Record<string, string | number> }
-    return <ErrorNotice code={e.code} params={e.params} />
+    const e = errorOf(res)
+    return <ErrorNotice code={e?.code} params={e?.params} />
   }
   return null
 }

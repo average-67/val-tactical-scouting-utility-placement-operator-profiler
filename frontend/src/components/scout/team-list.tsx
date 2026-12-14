@@ -2,7 +2,7 @@ import { Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { TeamBadge } from './team-badge'
-import type { TeamOption } from './team-picker'
+import type { TeamOption } from './team-grid'
 
 const STEP = 16
 

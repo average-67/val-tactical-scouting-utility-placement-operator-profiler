@@ -1,4 +1,5 @@
 import { Crosshair, MapPinned } from 'lucide-react'
+import type { PageSearch } from './page-search'
 
 const START = '/teams/$team'
 const PAGES = ['operator', 'utility', 'spots', 'players', 'habits', 'overview', 'veto', 'counters', 'matchup', 'report'] as const
@@ -51,10 +52,10 @@ export const pageOf = (pathname: string) => {
 export const teamTarget = (team: string, page?: PageName, search: Record<string, unknown> = {}) => ({
   to: (page ? `/teams/$team/${page}` : START) as typeof START,
   params: { team },
-  search: search as never,
+  search: search as PageSearch,
 })
 
 export const chooseTarget = (page?: PageName, search: Record<string, unknown> = {}) => ({
   to: '/teams' as const,
-  search: { ...search, ...(page ? { from: `/${page}` } : {}) } as never,
+  search: { ...search, ...(page ? { from: `/${page}` } : {}) } as PageSearch,
 })

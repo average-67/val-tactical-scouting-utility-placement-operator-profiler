@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useMatch, useNavigate } from '@tanstack/react-router'
-import { button, CODES, CUTS, cap, type Fix, primary, REASONS } from './error-copy'
+import { capitalise } from '@/lib/format'
+import { button, CODES, CUTS, type Fix, primary, REASONS } from './error-copy'
 import { StartLink } from './not-found'
-import { useTeamDialog } from './team-picker'
-import { usePageSearch } from './use-teams'
+import { usePageSearch, useTeamList } from './use-teams'
 
 export function ErrorNotice({ code, params }: { code?: string; params?: Record<string, string | number> }) {
   const known = code ? CODES[code] : undefined
@@ -11,9 +11,8 @@ export function ErrorNotice({ code, params }: { code?: string; params?: Record<s
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const search = usePageSearch() as Record<string, unknown>
-  const { teams } = useTeamDialog()
-  const teamName = (slug: string) => teams.find((t) => t.slug === slug)?.name ?? slug
-  const go = (next: Record<string, unknown>) => navigate({ to: '.', search: next as never })
+  const { name: teamName } = useTeamList()
+  const go = (next: Record<string, unknown>) => navigate({ to: '.', search: next })
   // invalid_opponent names the opponent as `team`; a 404 names the filters it was cut by.
   const named = code === 'invalid_opponent' ? (params?.team !== undefined ? [{ ...CUTS[0], value: String(params.team) }] : []) : CUTS.filter((c) => params?.[c.param] !== undefined).map((c) => ({ ...c, value: String(params![c.param]) }))
   const cuts = named.flatMap((c) => {
@@ -24,7 +23,7 @@ export function ErrorNotice({ code, params }: { code?: string; params?: Record<s
   const onMatchup = useMatch({ from: '/teams/$team/matchup', shouldThrow: false })
   const onReport = useMatch({ from: '/teams/$team/report', shouldThrow: false })
   const versus = !!onMatchup || !!onReport
-  const shown = (c: (typeof cuts)[number]) => `${c.param === 'opponent' && versus ? 'Your team' : c.label}: ${c.team ? teamName(c.value) : cap(c.value)}`
+  const shown = (c: (typeof cuts)[number]) => `${c.param === 'opponent' && versus ? 'Your team' : c.label}: ${c.team ? teamName(c.value) : capitalise(c.value)}`
   const reason = typeof params?.reason === 'string' ? REASONS[params.reason] : undefined
   const why = code === 'invalid_opponent' && reason ? `${cuts[0] ? teamName(cuts[0].value) : 'This team'}: ${reason}` : cuts.length > 0 && fix === 'wider' ? `No games for ${cuts.map(shown).join(', ')}.` : undefined
   const generic = !(code === 'invalid_opponent' && cuts.length > 0) && !(fix === 'wider' && cuts.length > 0)
