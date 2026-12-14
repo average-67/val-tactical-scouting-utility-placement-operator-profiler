@@ -1,4 +1,4 @@
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { keepPreviousData } from '@tanstack/react-query'
 import type { ScopeOut } from '@/api/generated'
 import { useFilterValues, useMaps, useOverview, useTeams } from '@/api/generated'
@@ -11,14 +11,16 @@ import { MIN_HELD, useWeaponRounds, WEAPONS } from './pickers'
 import { type Choice, type Field, FilterPanel, type WindowChoice } from './filter-panel'
 import { ok } from '@/lib/api'
 import { type OffReason, rememberMyTeam } from './team-picker'
+import { usePageSearch, useRouteTeam } from './use-teams'
 
 export type FilterKey = 'map' | 'opponent' | 'against' | 'side' | 'player' | 'agent' | 'ability' | 'weapon'
 
 
 /** The window a page reads when the URL names none: the team's meta window (Start reads all maps on its own). Sent to the API as is, so the chip and the request agree. */
 export function usePageWindow() {
-  const search = useSearch({ from: '__root__' })
-  const base = useFilterValues(search.team)
+  const team = useRouteTeam()
+  const search = usePageSearch()
+  const base = useFilterValues(team ?? '', undefined, { query: { enabled: !!team } })
   return search.window ?? (base.data?.status === 200 ? base.data.data.meta?.value : undefined)
 }
 
@@ -36,10 +38,10 @@ export const LAST_N_OFF = 'Not with Last N maps: pick a season, event or patch r
  * until the list is in, so nothing fills in or greys on a guess.
  */
 export function useYourTeamOff() {
-  const search = useSearch({ from: '__root__' })
+  const team = useRouteTeam()
   const window = usePageWindow()
   const last = !!window?.startsWith('last-')
-  const f = useFilterValues(search.team, { window }, { query: { enabled: !last } })
+  const f = useFilterValues(team ?? '', { window }, { query: { enabled: !last && !!team } })
   const d = f.data?.status === 200 ? f.data.data : undefined
   const maps = new Map(d?.teams_with_maps?.map((t) => [t.team, t.maps]))
   const off: OffReason = (slug) => (last ? LAST_N_OFF : d && !maps.has(slug) ? window ? `No maps in ${windowLabel(window)}` : 'No maps in this window' : undefined)
@@ -52,10 +54,11 @@ export function useYourTeamOff() {
  * `played` counts per map: null when the floor hides the count (the map is still played, so it stays choosable).
  */
 export function usePageMap(against?: string, enabled = true, startWindow?: string) {
-  const search = useSearch({ from: '__root__' })
+  const team = useRouteTeam() ?? ''
+  const search = usePageSearch()
   const window = search.window ?? startWindow
-  const f = useFilterValues(search.team, { window }, { query: { enabled: enabled && !!against } })
-  const overview = useOverview(search.team, { window }, { query: { enabled: enabled && !against } })
+  const f = useFilterValues(team, { window }, { query: { enabled: enabled && !!team && !!against } })
+  const overview = useOverview(team, { window }, { query: { enabled: enabled && !!team && !against } })
   const met = against && f.data?.status === 200 ? f.data.data.opponent_maps?.find((o) => o.team === against) : undefined
   const played = new Map<string, number | null>(
     met ? met.by_map.map((m) => [m.map, m.maps]) : !against && overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.hidden ? null : m.maps.n] as const) : [],
@@ -75,20 +78,21 @@ export function PageFilters(props: FilterProps) {
 
 function useFilterFields({ keys, abilities, required = [], labels = {}, scope, extra = [], defaultWindow: pageDefault, yours }: FilterProps) {
   const { off: yourOff, maps: yourMaps } = useYourTeamOff()
-  const search = useSearch({ from: '__root__' })
+  const team = useRouteTeam() ?? ''
+  const search = usePageSearch()
   const navigate = useNavigate()
   const maps = useMaps()
   const wantsMap = keys.includes('map')
   const teams = useTeams()
-  const all = useFilterValues(search.team, { window: search.window ?? pageDefault }, { query: { placeholderData: keepPreviousData } })
-  const onMap = useFilterValues(search.team, { window: search.window ?? pageDefault, map: search.map }, { query: { enabled: !!search.map, placeholderData: keepPreviousData } })
+  const all = useFilterValues(team, { window: search.window ?? pageDefault }, { query: { enabled: !!team, placeholderData: keepPreviousData } })
+  const onMap = useFilterValues(team, { window: search.window ?? pageDefault, map: search.map }, { query: { enabled: !!team && !!search.map, placeholderData: keepPreviousData } })
   const page = usePageMap(keys.includes('against') ? search.against : undefined, wantsMap)
   const f = ok(all.data)
   const g = (search.map ? ok(onMap.data) : undefined) ?? f
   const listed = new Map(g?.opponent_maps?.map((o) => [o.team, o]))
   const inWindow = new Map(f?.opponent_maps?.map((o) => [o.team, o]))
   const slices = all.data?.status === 200
-  const rounds = useWeaponRounds(search.team, { window: search.window, map: search.map, opponent: search.against }, keys.includes('weapon'))
+  const rounds = useWeaponRounds(team, { window: search.window, map: search.map, opponent: search.against }, keys.includes('weapon'))
   const values = ((search.map ? ok(onMap.data) : undefined)?.values ?? f?.values) ?? []
   const against = search.against && keys.includes('against') ? inWindow.get(search.against) : undefined
   const name = (slug?: string) => (slug ? ok(teams.data)?.find((t) => t.slug === slug)?.name ?? slug : undefined)
@@ -141,7 +145,7 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
       values: search.opponent ? [search.opponent] : [],
       // as your team (Head to head), a team needs its own maps in the window; the veto plan reads each team in its own window, so there only Last N greys
       choices: (ok(teams.data) ?? [])
-        .filter((t) => t.slug !== search.team)
+        .filter((t) => t.slug !== team)
         .map((t) => ({ value: t.slug, label: t.name, note: inWindow.get(t.slug)?.maps ? `met in ${inWindow.get(t.slug)?.maps} maps` : yours && yourMaps.get(t.slug) ? `${yourMaps.get(t.slug)} maps` : undefined, off: yours ? yourOff(t.slug) : isLast ? LAST_N_OFF : undefined }))
         .sort((a, b) => Number(!!a.off) - Number(!!b.off)),
       onChange: (v) => {
@@ -156,7 +160,7 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
       any: 'Any team',
       values: search.against ? [search.against] : [],
       choices: (ok(teams.data) ?? [])
-        .filter((t) => t.slug !== search.team)
+        .filter((t) => t.slug !== team)
         .map((t) => ({
           value: t.slug,
           label: t.name,
@@ -212,7 +216,7 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
     fields,
     onClear: () => {
       extra.forEach((x) => x.onChange([]))
-      navigate({ to: '.', search: { team: search.team } })
+      navigate({ to: '.', search: {} })
     },
   }
 }

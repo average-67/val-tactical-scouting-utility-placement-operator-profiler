@@ -1,14 +1,15 @@
-import { Link, useSearch } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { type ComponentProps, createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { Rate } from '@/api/generated'
 import { RateText } from './rate'
+import { usePageSearch, useRouteTeam } from './use-teams'
 
 
 type To = ComponentProps<typeof Link>['to']
 
 /** Start reads all games when the URL names no window; its links carry that window, so the page they open counts the same x/n. */
 export function useStartSearch() {
-  const search = useSearch({ from: '__root__' }) as { window?: string }
+  const search = usePageSearch()
   return { ...search, window: search.window ?? 'all' }
 }
 
@@ -21,6 +22,7 @@ const byMargin = (a: Sure, b: Sure) => (margin(a) === margin(b) ? 0 : margin(b) 
 
 export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean }) {
   const search = useStartSearch()
+  const team = useRouteTeam()
   if (pending)
     return (
       <div role="status" aria-label="Loading" className="late-in mt-6 h-36 animate-pulse rounded-lg bg-track">
@@ -41,7 +43,7 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
             </div>
             <RateText rate={c.rate} />
             {c.held && <p className="text-label text-muted-foreground">{c.held}</p>}
-            <Link to={c.to} search={{ ...search, ...(c.map ? { map: c.map } : {}) } as never} className="mt-auto text-label text-accent-text hover:underline">
+            <Link to={c.to} params={{ team } as never} search={{ ...search, ...(c.map ? { map: c.map } : {}) } as never} className="mt-auto text-label text-accent-text hover:underline">
               {c.more}
             </Link>
           </li>
@@ -54,13 +56,12 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
 export type HeldItem = { key: string; label: string; ours: ReactNode; league?: ReactNode }
 
 export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) {
-  const search = useStartSearch()
   if (items.length === 0) return null
   return (
     <section aria-labelledby="held-h" className="mt-8 border-t border-border pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="held-h" className="text-section font-semibold">How often these held</h2>
-        <Link to="/accuracy" search={search as never} className="text-label text-accent-text hover:underline">
+        <Link to="/accuracy" className="text-label text-accent-text hover:underline">
           How we test them
         </Link>
       </div>

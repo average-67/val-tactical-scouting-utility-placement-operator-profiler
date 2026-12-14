@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { pageSearch } from '@/lib/page-search'
 import { type ReactNode, useState } from 'react'
 import { useFilterValues, useMatchup, useSpots } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
@@ -25,10 +26,11 @@ import { percent, solid } from '@/lib/rate'
 import { ok } from '@/lib/api'
 import { rate } from '@/lib/rates'
 
-export const Route = createFileRoute('/matchup')({ component: Matchup })
+export const Route = createFileRoute('/teams/$team/matchup')({ validateSearch: pageSearch('window', 'opponent'), component: Matchup })
 
 function Matchup() {
-  const { team, opponent, window: asked } = Route.useSearch()
+  const { team } = Route.useParams()
+  const { opponent, window: asked } = Route.useSearch()
   const { off, ready, window } = useYourTeamOff()
   const q = useMatchup(team, { opponent: opponent ?? '', window: asked }, { query: { enabled: !!opponent } as never })
   const m = ok(q.data)

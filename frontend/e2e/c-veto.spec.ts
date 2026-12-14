@@ -3,7 +3,7 @@ import { APP } from './app'
 import { open } from './helpers'
 
 test('B12 veto: the copy names the scouted team as first to ban, as the plan does', async ({ page }) => {
-  await open(page, `/veto?team=${APP.team}&opponent=${APP.opponent}`)
+  await open(page, `/teams/${APP.team}/veto?opponent=${APP.opponent}`)
   await page.getByRole('button', { name: 'About: What order does the veto take?' }).click()
   const hint = page.getByRole('dialog')
   await expect(hint).toContainText('the scouted team bans first')

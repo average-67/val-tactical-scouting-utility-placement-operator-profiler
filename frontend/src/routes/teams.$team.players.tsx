@@ -1,5 +1,6 @@
 import { PlayerFlag } from '@/components/scout/player-flag'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { pageSearch } from '@/lib/page-search'
+import { createFileRoute } from '@tanstack/react-router'
 import { usePlayers } from '@/api/generated'
 import type { Rate, PlayersOut } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
@@ -16,7 +17,7 @@ import { ok } from '@/lib/api'
 import { matchesAgent } from '@/lib/agents'
 import { roleShare } from '@/lib/role-share'
 
-export const Route = createFileRoute('/players')({ component: Players })
+export const Route = createFileRoute('/teams/$team/players')({ validateSearch: pageSearch('window', 'map', 'player', 'agent'), component: Players })
 
 const pick = 'cursor-pointer rounded-sm text-left hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-ring'
 
@@ -27,7 +28,8 @@ const toggle = (list: string | undefined, v: string) => {
 }
 
 function Players() {
-  const { team, window, map, player: playerParam, agent: agentParam } = Route.useSearch()
+  const { team } = Route.useParams()
+  const { window, map, player: playerParam, agent: agentParam } = Route.useSearch()
   const [player, agent] = [csv(playerParam), csv(agentParam)]
   const q = usePlayers(team, { window, map })
   const raw = ok(q.data)
@@ -43,8 +45,8 @@ function Players() {
 }
 
 function Body({ p }: { p: PlayersOut }) {
-  const navigate = useNavigate()
-  const by = (key: 'player' | 'agent', v: string) => navigate({ to: '.', search: (x) => ({ ...x, [key]: toggle(x[key], v) }) })
+  const navigate = Route.useNavigate()
+  const by = (key: 'player' | 'agent', v: string) => navigate({ search: (x) => ({ ...x, [key]: toggle(x[key], v) }) })
   const leans = p.players
     .flatMap((pl) => {
       const top = pl.agents[0]

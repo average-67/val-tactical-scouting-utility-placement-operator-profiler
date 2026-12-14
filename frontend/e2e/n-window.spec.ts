@@ -24,8 +24,8 @@ const watchScopes = (page: import('@playwright/test').Page) => {
 
 test('the same URL names the same window on every page but Start and Veto', async ({ page }) => {
   const seen = watchScopes(page)
-  for (const path of ['/overview', '/operator', '/habits', '/players', '/spots', '/maps/utility']) {
-    await page.goto(`${path}?team=${team}`)
+  for (const path of ['/overview', '/operator', '/habits', '/players', '/spots', '/utility']) {
+    await page.goto(`/teams/${team}${path}`)
     await expect(page.locator('h1').first()).toBeVisible()
     await page.waitForLoadState('networkidle')
   }
@@ -34,8 +34,8 @@ test('the same URL names the same window on every page but Start and Veto', asyn
 
 test('map pages load with no window in the URL', async ({ page }) => {
   const seen = watchScopes(page)
-  for (const path of ['/spots', '/maps/utility']) {
-    await page.goto(`${path}?team=${team}`)
+  for (const path of ['/spots', '/utility']) {
+    await page.goto(`/teams/${team}${path}`)
     await expect(page.locator('main canvas, main svg, main img').first()).toBeVisible()
     await page.waitForLoadState('networkidle')
   }
@@ -46,13 +46,13 @@ test('map pages load with no window in the URL', async ({ page }) => {
 
 test('Start tiles rank maps in all games, the map pages in the meta window', async ({ page }) => {
   const spots = watchScopes(page)
-  await page.goto(`/?team=${team}`)
+  await page.goto(`/teams/${team}`)
   await page.waitForLoadState('networkidle')
   const start = spots.asked.filter((u) => /\/spots\?/.test(u))
   expect(start.length).toBeGreaterThan(0)
   expect(start.every((u) => u.includes('map=haven') && u.includes('window=all'))).toBe(true)
   const next = watchScopes(page)
-  await page.goto(`/spots?team=${team}`)
+  await page.goto(`/teams/${team}/spots`)
   await page.waitForLoadState('networkidle')
   expect(next.asked.filter((u) => /\/spots\?/.test(u)).every((u) => u.includes('map=lotus'))).toBe(true)
 })
@@ -77,7 +77,7 @@ test('the report waits for the team window before it opens a draft', async ({ pa
     await route.fallback()
   })
   const sheet = page.waitForResponse((r) => /\/sheet\?/.test(r.url()) && r.status() === 200)
-  await page.goto(`/report?team=${team}&opponent=${opponent}`)
+  await page.goto(`/teams/${team}/report?opponent=${opponent}`)
   await sheet
   await page.waitForTimeout(1500)
   await expect(page.getByText(wrong)).toHaveCount(0)

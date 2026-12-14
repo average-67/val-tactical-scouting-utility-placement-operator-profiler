@@ -2,7 +2,7 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { THEMES, VIEWPORTS, open, percentsWithoutSample, seriousAxe, setTheme, watch } from './helpers'
 
-const url = (path: string, extra = '') => `${path}?team=${APP.team}&opponent=${APP.opponent}${extra}`
+const url = (path: string, extra = '') => `${path}?opponent=${APP.opponent}${extra}`
 
 for (const route of APP.routes) {
   for (const vp of VIEWPORTS) {

@@ -12,6 +12,9 @@ const SETTLE = 5000
 
 const verdict = (p: Page) => p.locator('main [data-attn=verdict]')
 
+const OPEN = ['/accuracy', '/about', '/teams']
+const urlOf = (path: string) => (OPEN.includes(path) ? path : `${APP.teamPath}${path === '/' ? '' : path.replace('/maps/utility', '/utility')}`)
+
 const ROUTES: { path: string; extra?: string; ready: (p: Page) => Locator }[] = [
   { path: '/', ready: (p) => verdict(p).locator('li').first() },
   { path: '/report', extra: `&opponent=${APP.opponent}`, ready: (p) => p.getByRole('heading', { name: /^Maps: their comp/ }) },
@@ -88,7 +91,7 @@ for (const route of ROUTES) {
         page.on('requestfailed', (r) => open.delete(r))
         await page.clock.install({ time: INSTALL })
         await page.clock.pauseAt(PAUSE)
-        await page.goto(`${route.path}?team=${APP.team}&window=${WINDOW}${route.extra ?? ''}`)
+        await page.goto(`${urlOf(route.path)}?window=${WINDOW}${route.extra ?? ''}`)
         await settle(page, route.ready(page), open)
         await expect(page).toHaveScreenshot(`${route.path.replace(/\W+/g, '-')}-${width}-${theme}.png`, { fullPage: true, animations: 'disabled', threshold: 0, maxDiffPixels: 0 })
       })

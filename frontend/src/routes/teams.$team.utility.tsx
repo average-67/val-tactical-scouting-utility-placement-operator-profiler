@@ -1,4 +1,5 @@
 import { PlayerFlag } from '@/components/scout/player-flag'
+import { pageSearch } from '@/lib/page-search'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Fragment, useState } from 'react'
 import { useMapsUtility, useSpots, useTeams } from '@/api/generated'
@@ -25,7 +26,7 @@ import { rate } from '@/lib/rates'
 import { markId, utilityMarks } from '@/lib/utility-marks'
 import { matchesAgent } from '@/lib/agents'
 
-export const Route = createFileRoute('/maps/utility')({ component: Utility })
+export const Route = createFileRoute('/teams/$team/utility')({ validateSearch: pageSearch('window', 'map', 'side', 'against', 'agent', 'player', 'ability'), component: Utility })
 
 /** Placed utility first: it is what the opponent leaves behind to read. */
 const CLASSES = [
@@ -43,7 +44,8 @@ const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
 const casts = (x: number, n: number) => rate(x, n, 'casts')
 
 function Utility() {
-  const { team, side, against: opponent, agent: agentParam, player: playerParam, ability } = Route.useSearch()
+  const { team } = Route.useParams()
+  const { side, against: opponent, agent: agentParam, player: playerParam, ability } = Route.useSearch()
   const [agent, player] = [csv(agentParam), csv(playerParam)]
   const navigate = useNavigate()
   const { window, map } = usePageMap(opponent)

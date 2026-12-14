@@ -13,7 +13,7 @@ const pixels = (page: Page) => page.locator('canvas[data-scene]').evaluate((c: H
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   test(`the Konami code switches the backdrop to the numbers and back, reduced motion ${reducedMotion}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion })
-    await open(page, `/?team=${APP.team}`)
+    await open(page, `/teams/${APP.team}`)
     const canvas = page.locator('canvas[data-scene]')
     await expect(canvas).toHaveAttribute('data-scene', 'contour')
     const before = await pixels(page)
@@ -26,7 +26,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 }
 
 test('typing the Konami code into a search box does nothing', async ({ page }) => {
-  await open(page, `/teams?team=${APP.team}`)
+  await open(page, '/teams')
   await page.getByRole('searchbox', { name: 'Search teams' }).focus()
   await enter(page)
   await expect(page.locator('canvas[data-scene]')).toHaveAttribute('data-scene', 'contour')

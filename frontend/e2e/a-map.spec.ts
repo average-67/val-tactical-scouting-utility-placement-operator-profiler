@@ -2,11 +2,10 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open, openFilters } from './helpers'
 
-const q = `team=${APP.team}`
 
 test('Spots map: one tab stop, arrows and Home/End move between marks, names carry the side', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/spots?${q}`)
+  await open(page, `/teams/${APP.team}/spots`)
   await page.getByRole('group', { name: 'Map view' }).getByRole('button', { name: 'Heat' }).click()
   const marks = page.getByRole('group', { name: /marks$/ }).locator('[data-mark]')
   await expect(marks.first()).toBeAttached()
@@ -25,7 +24,7 @@ test('Spots map: one tab stop, arrows and Home/End move between marks, names car
 
 test('Spots map: Escape unpins the focused mark, and Alt or Ctrl with an arrow leaves focus alone', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/spots?${q}`)
+  await open(page, `/teams/${APP.team}/spots`)
   await page.getByRole('group', { name: 'Map view' }).getByRole('button', { name: 'Heat' }).click()
   const marks = page.getByRole('group', { name: /marks$/ }).locator('[data-mark]')
   await marks.first().focus()
@@ -40,7 +39,7 @@ test('Spots map: Escape unpins the focused mark, and Alt or Ctrl with an arrow l
 
 test('Spots: a table row pins by keyboard with a 44 px target named after the ability', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/spots?${q}`)
+  await open(page, `/teams/${APP.team}/spots`)
   const pin = page.getByRole('button', { name: /^Pin spot 1, / })
   const box = await pin.boundingBox()
   expect(box!.height).toBeGreaterThanOrEqual(44)
@@ -52,7 +51,7 @@ test('Spots: a table row pins by keyboard with a 44 px target named after the ab
 
 test('Operator: a pin does not survive a map change', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/operator?${q}&map=haven&window=all`)
+  await open(page, `/teams/${APP.team}/operator?map=haven&window=all`)
   const mark = page.locator('[data-attn="operator-map"] [data-mark]').first()
   await mark.focus()
   await page.keyboard.press('Enter')
@@ -73,7 +72,7 @@ test('Operator: a pin does not survive a map change', async ({ page }) => {
 
 test('Spots: the verdict and KPIs follow the side filter', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/spots?${q}&side=attacker`)
+  await open(page, `/teams/${APP.team}/spots?side=attacker`)
   const verdict = page.locator('[data-attn="verdict"]')
   await expect(verdict).toBeVisible()
   await expect(verdict).not.toContainText(/on defence/)
@@ -82,17 +81,17 @@ test('Spots: the verdict and KPIs follow the side filter', async ({ page }) => {
 
 test('Utility: both side KPIs show without a side filter and none under one', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/maps/utility?${q}`)
+  await open(page, `/teams/${APP.team}/utility`)
   await expect(page.getByText('Attack casts in marked cells')).toBeVisible()
   await expect(page.getByText('Defence casts in marked cells')).toBeVisible()
-  await open(page, `/maps/utility?${q}&side=attacker`)
+  await open(page, `/teams/${APP.team}/utility?side=attacker`)
   await expect(page.getByText('Attack casts in marked cells')).toHaveCount(0)
   await expect(page.getByText('Defence casts in marked cells')).toHaveCount(0)
 })
 
 test('Utility: every mark counts casts out of the casts that are drawn, under a side and a class filter', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/maps/utility?${q}&side=attacker`)
+  await open(page, `/teams/${APP.team}/utility?side=attacker`)
   const counts = async () => {
     const names = await page.locator('[data-attn="utility-map"] [data-mark]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''))
     const parsed = names.map((n) => n.match(/(\d+) of (\d+) casts/)!.slice(1).map(Number))
@@ -108,15 +107,15 @@ test('Utility: every mark counts casts out of the casts that are drawn, under a 
 
 test('Utility: the verdict says its rate counts both sides under a side filter', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/maps/utility?${q}`)
+  await open(page, `/teams/${APP.team}/utility`)
   await expect(page.locator('[data-attn="verdict"]')).not.toContainText('on both sides')
-  await open(page, `/maps/utility?${q}&side=attacker`)
+  await open(page, `/teams/${APP.team}/utility?side=attacker`)
   await expect(page.locator('[data-attn="verdict"]')).toContainText(/of rounds on both sides\./)
 })
 
 test('Spots: filters that empty the list show one card with the x/n of spots and Remove', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/spots?${q}&agent=nobody`)
+  await open(page, `/teams/${APP.team}/spots?agent=nobody`)
   const card = page.getByRole('status').filter({ hasText: 'No spot for these filters' })
   await expect(card).toContainText(/0\/\d+ spots on [A-Z][a-z]+ match every filter above\./)
   await expect(card.getByRole('button', { name: /^Remove Agent/ })).toBeVisible()
@@ -125,7 +124,7 @@ test('Spots: filters that empty the list show one card with the x/n of spots and
 
 test('Utility: no ability for the filters hides the verdict and KPIs', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/maps/utility?${q}&agent=nobody`)
+  await open(page, `/teams/${APP.team}/utility?agent=nobody`)
   await expect(page.getByText('No ability for these filters')).toBeVisible()
   await expect(page.locator('[data-attn="verdict"]')).toHaveCount(0)
 })
@@ -137,12 +136,12 @@ const NO_MAP = [
   ['no maps in the window', 200, { maps: [] }, 'Maps: none in this window. Try a wider window.'],
 ] as const
 
-for (const [route, name] of [['/spots', 'Spots'], ['/maps/utility', 'Utility']] as const) {
+for (const [route, name] of [['/spots', 'Spots'], ['/utility', 'Utility']] as const) {
   test(`${name} says why there is no map to show`, async ({ page }) => {
     await page.setViewportSize(VIEWPORTS[0])
     for (const [, status, body, why] of NO_MAP) {
       await page.route('**/api/teams/*/overview*', (r) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }))
-      await open(page, `${route}?${q}`)
+      await open(page, `/teams/${APP.team}${route}`)
       const note = page.getByRole('status').filter({ hasText: `${name} needs a map` })
       await expect(note).toBeVisible()
       await expect(note).toContainText(why)
@@ -153,12 +152,12 @@ for (const [route, name] of [['/spots', 'Spots'], ['/maps/utility', 'Utility']] 
 test('Utility: a player who is a second caster of an ability keeps it in the list, and the map says it draws every cast', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   const first = page.waitForResponse((r) => /\/api\/teams\/[^/]+\/spots\?/.test(r.url()) && r.status() === 200)
-  await open(page, `/maps/utility?${q}&map=icebox&window=all`)
+  await open(page, `/teams/${APP.team}/utility?map=icebox&window=all`)
   const d = await (await first).json()
   const tops = new Map<string, string>(d.abilities.map((a: { ability: string; top_player: string | null }) => [a.ability, a.top_player ?? '']))
   const second = d.spots.flatMap((s: { ability: string; players: string[] }) => s.players.filter((p) => p !== tops.get(s.ability)).map((p) => ({ p, ability: s.ability })))[0]
   expect(second).toBeTruthy()
-  await open(page, `/maps/utility?${q}&map=icebox&window=all&player=${second.p}`)
+  await open(page, `/teams/${APP.team}/utility?map=icebox&window=all&player=${second.p}`)
   const name = second.ability.replace(/-/g, ' ').replace(/^./, (c: string) => c.toUpperCase())
   await expect(page.getByRole('button', { name: `Filter by ${name}` })).toBeVisible()
   await expect(page.locator('[data-attn="utility-map"]')).toContainText('The map still draws every cast of those abilities, because the map data does not record who cast.')
@@ -166,7 +165,7 @@ test('Utility: a player who is a second caster of an ability keeps it in the lis
 
 test('Utility: hovering a row does not repaint the heat map', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/maps/utility?${q}`)
+  await open(page, `/teams/${APP.team}/utility`)
   await expect(page.locator('[data-attn="utility-map"] canvas')).toBeVisible()
   await page.getByRole('button', { name: 'About: Where do they cast from?' }).click()
   await expect(page.getByRole('dialog')).toContainText('hover or focus a row of the list to light its casts; tap one to keep only its casts')

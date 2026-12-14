@@ -15,7 +15,7 @@ test('the backdrop caps its resolution and draws no frames once the page is idle
     }
   })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await open(page, `/?team=${APP.team}`)
+  await open(page, `/teams/${APP.team}`)
   const canvas = page.locator('canvas[data-scene]')
   const size = await canvas.evaluate((c: HTMLCanvasElement) => c.width * c.height)
   await page.waitForTimeout(3500)

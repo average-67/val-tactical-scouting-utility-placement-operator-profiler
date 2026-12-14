@@ -4,13 +4,12 @@ import { APP } from './app'
 import { VIEWPORTS, open } from './helpers'
 
 
-const base = `team=${APP.team}&opponent=${APP.opponent}`
 const { board } = APP.report
 
 async function start(page: Page, width = VIEWPORTS[0]) {
   await page.setViewportSize(width)
   page.on('dialog', (d) => d.accept())
-  await open(page, `${APP.report.path}?${base}`)
+  await open(page, `${APP.report.url}?opponent=${APP.opponent}`)
   await page.getByRole('button', { name: 'Edit report' }).click()
   await page.getByRole('button', { name: 'Reset all' }).click()
 }

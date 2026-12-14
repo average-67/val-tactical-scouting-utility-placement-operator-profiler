@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { pageSearch } from '@/lib/page-search'
 import { useOperator, useOperatorTiming } from '@/api/generated'
 import type { BuyKind, OperatorOut, Weapon } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
@@ -19,14 +20,15 @@ import { apart } from '@/lib/habits'
 import { cells } from '@/lib/layer'
 import { ok } from '@/lib/api'
 
-export const Route = createFileRoute('/operator')({ component: Operator })
+export const Route = createFileRoute('/teams/$team/operator')({ validateSearch: pageSearch('window', 'map', 'side', 'against', 'weapon'), component: Operator })
 
 const STANCE = { forward: 'Holder forward', held_back: 'Holder held back', none: 'No position' } as const
 /** The backend draws a position layer only for these; Marshal and Odin are too thin to place on the map. */
 const LAYERED: Weapon[] = ['operator', 'outlaw', 'judge']
 
 function Operator() {
-  const { team, window, map, side, against: opponent, weapon = 'operator' } = Route.useSearch()
+  const { team } = Route.useParams()
+  const { window, map, side, against: opponent, weapon = 'operator' } = Route.useSearch()
   const q = useOperator(team, { window, map, weapon, opponent })
   const o = ok(q.data)
   return (

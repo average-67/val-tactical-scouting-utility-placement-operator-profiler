@@ -1,14 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { pageSearch } from '@/lib/page-search'
 import { useCounters } from '@/api/generated'
 import { Block, Note, Verdict } from '@/components/scout/dash'
 import { icon, words } from '@/components/scout/counter-lines'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { ok } from '@/lib/api'
 
-export const Route = createFileRoute('/counters')({ component: Counters })
+export const Route = createFileRoute('/teams/$team/counters')({ validateSearch: pageSearch('window'), component: Counters })
 
 function Counters() {
-  const { team, window } = Route.useSearch()
+  const { team } = Route.useParams()
+  const { window } = Route.useSearch()
   const q = useCounters(team, { window })
   const out = ok(q.data)
   const rows = out?.suggestions ?? []

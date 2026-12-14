@@ -1,8 +1,9 @@
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Hint } from './hint'
 import { useGap, useStartSearch } from './start-blocks'
+import { usePageSearch, useRouteTeam } from './use-teams'
 
 export function Showcase({ children, three }: { children: ReactNode; three?: boolean }) {
   return (
@@ -22,7 +23,8 @@ export function TileGrid({ children }: { children: ReactNode }) {
 }
 
 export function FeatureTile({ to, name, line, lead, empty, why, children }: { to: ComponentProps<typeof Link>['to']; name: string; line: string; lead?: boolean; empty?: boolean; why?: string; children: ReactNode }) {
-  const search = useSearch({ from: '__root__' }) as { window?: string }
+  const search = usePageSearch()
+  const team = useRouteTeam()
   const start = useStartSearch()
   const navigate = useNavigate()
   const wide = !search.window || search.window === 'all'
@@ -32,7 +34,7 @@ export function FeatureTile({ to, name, line, lead, empty, why, children }: { to
       ? {
           title: name,
           reason: why ?? (wide ? 'No answer for this team here yet: too few games, or the page could not load.' : 'No answer in this window: too few games, or the page could not load.'),
-          fix: wide ? undefined : { label: 'Try all games', run: () => navigate({ to: '.', search: { ...search, window: undefined } as never }) },
+          fix: wide ? undefined : { label: 'Try all games', run: () => navigate({ to: '.', search: { ...search, window: undefined } }) },
         }
       : undefined,
   )
@@ -41,6 +43,7 @@ export function FeatureTile({ to, name, line, lead, empty, why, children }: { to
     <div className="reveal relative flex min-w-0">
       <Link
         to={to}
+        params={{ team } as never}
         search={start as never}
         className={cn('lift flex min-w-0 flex-1 flex-col rounded-lg border bg-card p-5 shadow-1', lead ? 'border-brand/50' : 'border-border')}
       >

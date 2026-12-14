@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { pageSearch } from '@/lib/page-search'
 import { useHabits } from '@/api/generated'
 import type { Habit, HabitKey, HabitsOut } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
@@ -16,7 +17,7 @@ import { LABEL, SHORT } from '@/lib/habits'
 import { solid } from '@/lib/rate'
 import { ok } from '@/lib/api'
 
-export const Route = createFileRoute('/habits')({ component: Habits })
+export const Route = createFileRoute('/teams/$team/habits')({ validateSearch: pageSearch('window', 'map'), component: Habits })
 
 const HELP: Record<HabitKey, string> = {
   pace: 'Rounds with the first kill in the first 20 s after the buy phase',
@@ -45,7 +46,8 @@ function gap(h: Habit): 1 | 0 | -1 {
 }
 
 function Habits() {
-  const { team, window, map } = Route.useSearch()
+  const { team } = Route.useParams()
+  const { window, map } = Route.useSearch()
   const q = useHabits(team, { window, map })
   const h = ok(q.data)
   const navigate = useNavigate()
@@ -86,7 +88,7 @@ function MapChoice() {
 }
 
 function Body({ h }: { h: HabitsOut }) {
-  const who = useTeamList().name(Route.useSearch().team)
+  const who = useTeamList().name(Route.useParams().team)
   const comp = h.habits.find((x) => x.key === 'comp')
   const rows = h.habits.filter((x) => x.key !== 'comp')
   const plan = rows.filter((x) => gap(x) !== 0 && x.repeats)

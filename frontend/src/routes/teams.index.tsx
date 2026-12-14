@@ -1,12 +1,22 @@
-import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { Field } from '@/components/scout/filter-panel'
 import { PageFilters } from '@/components/scout/page-filters'
 import { PageHead } from '@/components/scout/page-head'
 import { TeamList } from '@/components/scout/team-list'
 import { useTeamList } from '@/components/scout/use-teams'
+import { isPage, type PageName, teamTarget } from '@/lib/nav'
+import { pageSearch } from '@/lib/page-search'
 
-export const Route = createFileRoute('/teams')({ component: Teams })
+const everyFilter = pageSearch('window', 'opponent', 'against', 'map', 'side', 'player', 'agent', 'ability', 'weapon')
+
+export const Route = createFileRoute('/teams/')({
+  validateSearch: (raw: Record<string, unknown>) => {
+    const from = typeof raw.from === 'string' ? raw.from : undefined
+    return { ...everyFilter(raw), ...(from && isPage(from.slice(1)) ? { from: from as `/${PageName}` } : {}) }
+  },
+  component: Teams,
+})
 
 const REGIONS = ['Americas', 'EMEA', 'Pacific', 'China', 'International'] as const
 
@@ -20,7 +30,7 @@ const regionOf = (league: string) => {
 
 function Teams() {
   const navigate = useNavigate()
-  const search = useSearch({ from: '__root__' })
+  const { from, ...filters } = Route.useSearch()
   const all = useTeamList().options
   const [region, setRegion] = useState<string>()
   const regions = REGIONS.filter((r) => all.some((t) => regionOf(t.group) === r))
@@ -39,7 +49,7 @@ function Teams() {
     <div className="mx-auto max-w-[1300px]">
       <PageHead title="Choose your team" />
       <PageFilters keys={[]} extra={regions.length > 1 ? [regionField] : []} />
-      <TeamList teams={all.filter((t) => !region || regionOf(t.group) === region)} onPick={(team) => navigate({ to: '/', search: { team, window: search.window } })} />
+      <TeamList teams={all.filter((t) => !region || regionOf(t.group) === region)} onPick={(team) => navigate(teamTarget(team, from && (from.slice(1) as PageName), filters))} />
     </div>
   )
 }

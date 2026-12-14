@@ -26,13 +26,13 @@ function Heading({ text }: { text?: string }) {
 }
 
 export function PageHead({ games, scope, children, filters, abilities, required, labels, title, art = true, yours }: { games?: number; scope?: ScopeOut; children?: ReactNode; filters?: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; title?: string; art?: boolean; yours?: boolean }) {
-  const { search, f, team, window } = useScouting()
+  const { slug, f, team, window } = useScouting()
   const { teams } = useTeamDialog()
   const path: string = useMatch({ strict: false }).fullPath
-  const tab = TABS.find((t) => t.to === path)
+  const tab = TABS.find((t) => t.to === path.replace(/(.)\/$/, '$1'))
   const [shownBefore] = useState(() => lastHeading !== undefined)
-  const scouted = !!search.team
-  const name = team?.name ?? search.team
+  const scouted = !!slug
+  const name = team?.name ?? slug
   const used = sameCut(f, scope?.window, window) ? window : (scope?.window ?? window)
   const count = games ?? scope?.maps
   const against = scope?.opponent ? (teams.find((t) => t.slug === scope.opponent)?.name ?? scope.opponent) : undefined

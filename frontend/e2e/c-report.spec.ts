@@ -3,7 +3,7 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open } from './helpers'
 
-const url = `${APP.report.path}?team=${APP.team}&opponent=${APP.opponent}`
+const url = `${APP.report.url}?opponent=${APP.opponent}`
 const panel = (page: Page) => page.getByLabel('Report editor')
 
 async function start(page: Page) {

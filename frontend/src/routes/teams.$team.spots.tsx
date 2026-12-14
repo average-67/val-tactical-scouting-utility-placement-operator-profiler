@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { pageSearch } from '@/lib/page-search'
 import { useState } from 'react'
 import { useSpots } from '@/api/generated'
 import type { Spot } from '@/api/generated'
@@ -22,13 +23,14 @@ import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
 import { matchesAgent } from '@/lib/agents'
 
-export const Route = createFileRoute('/spots')({ component: Spots })
+export const Route = createFileRoute('/teams/$team/spots')({ validateSearch: pageSearch('window', 'map', 'side', 'agent', 'player', 'ability'), component: Spots })
 
 const id = (s: Spot) => `${s.cell}|${s.agent}|${s.ability}|${s.side}|${s.rounds.x}`
 const share = (s: Spot) => (s.rounds.n ? s.rounds.x / s.rounds.n : 0)
 
 function Spots() {
-  const { team, side: sideParam, agent: agentParam, player: playerParam, ability } = Route.useSearch()
+  const { team } = Route.useParams()
+  const { side: sideParam, agent: agentParam, player: playerParam, ability } = Route.useSearch()
   const [agent, player] = [csv(agentParam), csv(playerParam)]
   const navigate = useNavigate()
   const { window, map } = usePageMap()

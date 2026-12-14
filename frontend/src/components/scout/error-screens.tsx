@@ -1,9 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query'
 import type { ErrorComponentProps } from '@tanstack/react-router'
-import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
-import { type ReactNode, useState, useSyncExternalStore } from 'react'
+import { Link, useLocation, useMatch, useNavigate, useRouter } from '@tanstack/react-router'
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
+import { getTeamsQueryKey } from '@/api/generated'
+import { TeamListFailed } from '@/lib/load-teams'
+import { getSavedTeam } from '@/lib/saved-team'
 import { useTeamDialog } from './team-picker'
+import { usePageSearch, useRouteTeam } from './use-teams'
 
+
+const API_DOWN_TITLE = 'API not reachable'
+const API_DOWN_TEXT = "The data server isn't answering. In local development, check that the API is running on localhost, then try again."
 
 const button = 'rounded-md border border-border bg-card px-3 py-1.5 text-label font-medium hover:border-brand focus-visible:outline-2 focus-visible:outline-ring'
 const primary = 'rounded-md bg-primary px-3 py-1.5 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring'
@@ -56,7 +63,7 @@ export function ErrorNotice({ code, params }: { code?: string; params?: Record<s
   const { text, fix } = known ?? { text: 'Could not load this page. Try again.', fix: 'retry' as Fix }
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const search = useSearch({ from: '__root__' }) as Record<string, unknown>
+  const search = usePageSearch() as Record<string, unknown>
   const { teams } = useTeamDialog()
   const teamName = (slug: string) => teams.find((t) => t.slug === slug)?.name ?? slug
   const go = (next: Record<string, unknown>) => navigate({ to: '.', search: next as never })
@@ -67,7 +74,9 @@ export function ErrorNotice({ code, params }: { code?: string; params?: Record<s
     return key ? [{ ...c, key }] : []
   })
   // on Head to head and Match report the second team is the coach's own
-  const versus = useLocation({ select: (l) => l.pathname === '/matchup' || l.pathname === '/report' })
+  const onMatchup = useMatch({ from: '/teams/$team/matchup', shouldThrow: false })
+  const onReport = useMatch({ from: '/teams/$team/report', shouldThrow: false })
+  const versus = !!onMatchup || !!onReport
   const shown = (c: (typeof cuts)[number]) => `${c.param === 'opponent' && versus ? 'Your team' : c.label}: ${c.team ? teamName(c.value) : cap(c.value)}`
   const reason = typeof params?.reason === 'string' ? REASONS[params.reason] : undefined
   const why = code === 'invalid_opponent' && reason ? `${cuts[0] ? teamName(cuts[0].value) : 'This team'}: ${reason}` : cuts.length > 0 && fix === 'wider' ? `No games for ${cuts.map(shown).join(', ')}.` : undefined
@@ -82,9 +91,9 @@ export function ErrorNotice({ code, params }: { code?: string; params?: Record<s
           </button>
         ))}
         {fix === 'wider' && generic && <button type="button" className={primary} onClick={() => go({ ...search, window: 'all' })}>Show all games</button>}
-        {fix === 'reset' && <button type="button" className={primary} onClick={() => go({ team: search.team })}>Reset filters</button>}
+        {fix === 'reset' && <button type="button" className={primary} onClick={() => go({})}>Reset filters</button>}
         {fix === 'retry' && <button type="button" className={primary} onClick={() => queryClient.refetchQueries({ type: 'active' })}>Try again</button>}
-        {fix !== 'retry' && <Link to="/" search={search as never} className={button}>Go to Start</Link>}
+        {fix !== 'retry' && <StartLink className={button}>Go to Start</StartLink>}
       </div>
     </div>
   )
@@ -99,23 +108,43 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+function StartLink({ className, children }: { className: string; children: ReactNode }) {
+  const team = useRouteTeam()
+  return team ? (
+    <Link to="/teams/$team" params={{ team }} className={className}>{children}</Link>
+  ) : (
+    <Link to="/" className={className}>{children}</Link>
+  )
+}
+
 export function NotFound({ tools }: { tools: readonly { to: string; label: string }[] }) {
-  const search = useSearch({ from: '__root__' })
+  const inPath = useLocation({ select: (l) => l.pathname.match(/^\/teams\/([^/]+)/)?.[1] })
+  const team = useRouteTeam() ?? inPath ?? getSavedTeam()
   return (
     <Panel title="Page not found">
       <p className="mt-2 text-muted-foreground">There is no page at this address. Go to Start or open one of the tools.</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link to="/" search={search as never} className={primary}>Start</Link>
-        {tools.map((t) => (
-          <Link key={t.to} to={t.to} search={search as never} className={button}>{t.label}</Link>
+        <Link to="/" className={primary}>Start</Link>
+        {team && tools.map((t) => (
+          <Link key={t.to} to={t.to as never} params={{ team } as never} className={button}>{t.label}</Link>
         ))}
       </div>
     </Panel>
   )
 }
 
+export function TeamNotFound() {
+  return (
+    <Panel title="Team not found">
+      <p className="mt-2 text-muted-foreground">That team isn't in the data. Choose another team.</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link to="/teams" className={primary}>Choose team</Link>
+      </div>
+    </Panel>
+  )
+}
+
 export function RouteError({ error, reset }: ErrorComponentProps) {
-  const search = useSearch({ from: '__root__' })
   const [copied, setCopied] = useState(false)
   const details = `${error instanceof Error ? `${error.name}: ${error.message}\n${error.stack ?? ''}` : String(error)}\n${location.pathname}${location.search}`
   return (
@@ -124,9 +153,32 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className={primary} onClick={reset}>Try again</button>
         <button type="button" className={button} onClick={() => navigator.clipboard.writeText(details).then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy details'}</button>
-        <Link to="/" search={search as never} className={button}>Go to Start</Link>
+        <StartLink className={button}>Go to Start</StartLink>
       </div>
     </Panel>
+  )
+}
+
+export function TeamLayoutError(props: ErrorComponentProps) {
+  return props.error instanceof TeamListFailed ? <TeamListDown /> : <RouteError {...props} />
+}
+
+function TeamListDown() {
+  const queryClient = useQueryClient()
+  const router = useRouter()
+  useEffect(() => setApiDown(false), [])
+  return (
+    <div role="alert" className="mt-6 rounded-lg border border-border bg-card p-5">
+      <h1 className="text-section font-semibold">{API_DOWN_TITLE}</h1>
+      <p className="mt-1 text-muted-foreground">{API_DOWN_TEXT}</p>
+      <button
+        type="button"
+        className={`${primary} mt-3`}
+        onClick={() => queryClient.invalidateQueries({ queryKey: getTeamsQueryKey() }).then(() => router.invalidate())}
+      >
+        Try again
+      </button>
+    </div>
   )
 }
 
@@ -145,8 +197,8 @@ export function ApiDownBanner() {
   if (!isDown) return null
   return (
     <div role="alert" className="mt-6 rounded-lg border border-border bg-card shadow-1 p-5">
-      <h2 className="text-section font-semibold">API not reachable</h2>
-      <p className="mt-1 text-muted-foreground">The data server isn't answering. In local development, check that the API is running on localhost, then try again.</p>
+      <h2 className="text-section font-semibold">{API_DOWN_TITLE}</h2>
+      <p className="mt-1 text-muted-foreground">{API_DOWN_TEXT}</p>
       <button type="button" className={`${primary} mt-3`} onClick={() => queryClient.refetchQueries({ type: 'active' })}>Try again</button>
     </div>
   )
