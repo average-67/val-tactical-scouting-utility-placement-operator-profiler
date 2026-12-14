@@ -12,27 +12,27 @@ CI (`.github/workflows/ci.yml`) runs lint, build and unit tests for `frontend/`,
 
 | # | Bug | Where |
 | -- | -- | -- |
-| [ ] B1 | Role share denominator: every player adds their `maps.n` (the team's maps), so a substitute counts as if they played every map and role shares come out too low | `routes/players.tsx:64-70` |
+| [x] B1 | Role share denominator: every player adds their `maps.n` (the team's maps), so a substitute counts as if they played every map and role shares come out too low | `routes/players.tsx:64-70` |
 | [ ] B2 | The Utility "player" filter keeps abilities by `top_player`, then still draws every player's casts; a second caster of the same ability disappears from the list | `routes/maps.utility.tsx` row filter and `points` |
-| [ ] B3 | Side, agent, player and ability filters narrow the map and the list but not the verdict and KPIs above them (an attack-only map under a defence sentence); on Utility the side filter leaves the list unchanged too. Check first whether the verdict is built on the server (lane D) | `routes/spots.tsx`, `routes/maps.utility.tsx` |
+| [x] B3 | Side, agent, player and ability filters narrow the map and the list but not the verdict and KPIs above them (an attack-only map under a defence sentence); on Utility the side filter leaves the list unchanged too. Check first whether the verdict is built on the server (lane D) | `routes/spots.tsx`, `routes/maps.utility.tsx` |
 | [ ] B4 | `sameCut` treats two windows with the same map count as the same window, so the head can name the wrong window. Its doc comment says this is meant: confirm with the author before changing it | `components/scout/page-filters.tsx:26` |
 | [ ] B5 | Matchup says "your team has no maps" for every `invalid_opponent`, also for a self-match or Last N | `routes/matchup.tsx` `noMaps` |
 | [ ] B6 | Head to head shows the side-by-side spots only for maps with a counter hit | `routes/matchup.tsx` `hitMaps` |
-| [ ] B7 | Start: "no finding" shows before the Operator timing request has answered (`pending` leaves it out) | `routes/index.tsx` `Start` |
-| [ ] B8 | No default map (a failed overview, or a window with no maps) leaves Spots and Utility blank and Start tiles loading forever | `page-filters.tsx:54`, `routes/spots.tsx`, `routes/maps.utility.tsx`, `routes/index.tsx` tiles |
+| [x] B7 | Start: "no finding" shows before the Operator timing request has answered (`pending` leaves it out) | `routes/index.tsx` `Start` |
+| [x] B8 | No default map (a failed overview, or a window with no maps) leaves Spots and Utility blank and Start tiles loading forever | `page-filters.tsx:54`, `routes/spots.tsx`, `routes/maps.utility.tsx`, `routes/index.tsx` tiles |
 | [ ] B9 | Partial totals shown as whole: Start's "Maps won" and "Rounds won" (answers and the Maps tile) and the report's analysed rounds sum published rows only and do not say rows were left out (Overview does) | `components/scout/answers.tsx`, `routes/index.tsx` `MapsTile`, `routes/report.tsx`, `dash.tsx` `sumRate` |
 | [ ] B10 | `useYourTeamOff` is `ready` on any HTTP answer; on a 429 the remembered team fills in unchecked. With storage blocked, "My team is not in the data" does nothing | `page-filters.tsx:38`, `team-picker.tsx` `NeedOpponent`, `useMyTeam` |
 | [ ] B11 | Search boxes show no focus ring. The team list input has none at all; the team picker and filter inputs put it on the parent label (`focus-within`), which the team reports as not visible: check in a browser | `team-list.tsx:31`, `team-picker.tsx:33`, `filter-panel.tsx:108` |
 | [ ] B12 | Veto says "your team bans first", but the plan's first step is the scouted team (`VetoWho.team` first in `backend/.../services/veto_plan.py`) | `routes/veto.tsx:109` |
 | [ ] B13 | Report drafts: storage full or blocked loses them silently; applying a template replaces notes and boards with no undo; a template carries x/n badges copied from another team's report; edited text is saved only on blur, so closing the tab while typing loses it | `lib/report-store.ts` `write`, `components/scout/report-editor.tsx` `Editable`, template apply |
-| [ ] B14 | Start answers: the utility rate counts rounds on that agent and side, not all team rounds; the "after 20 s" rate is built as the complement but keeps the "before" confidence range; defence-only holder timing is worded as both sides and tied to one player; a failed or thin answer reads as "no data"; card links drop the map they were built on, so the page opened can show another map | `components/scout/answers.tsx`, `start-blocks.tsx` `SureCards`, `routes/index.tsx` |
+| [x] B14 | Start answers: the utility rate counts rounds on that agent and side, not all team rounds; the "after 20 s" rate is built as the complement but keeps the "before" confidence range; defence-only holder timing is worded as both sides and tied to one player; a failed or thin answer reads as "no data"; card links drop the map they were built on, so the page opened can show another map | `components/scout/answers.tsx`, `start-blocks.tsx` `SureCards`, `routes/index.tsx` |
 | [ ] B15 | Recent window chips overwrite the map's own greyed reason and call dropped maps "games" | `components/scout/window-fields.tsx` `lastChoices` |
-| [ ] B16 | Map heat view has no keyboard access; past 60 marks the dots leave the tab order; table-row pinning is mouse only | `components/scout/map-view.tsx`, `routes/spots.tsx` |
+| [x] B16 | Map heat view has no keyboard access; past 60 marks the dots leave the tab order; table-row pinning is mouse only | `components/scout/map-view.tsx`, `routes/spots.tsx` |
 | [ ] B17 | Filter menus use plain `keepPreviousData`, which skips the team-aware placeholder of `ScoutClient`: after a team switch the menus show the previous team's opponents and counts for a moment | `components/scout/page-filters.tsx` `useFilterFields`, `lib/query.ts` |
 | [ ] B18 | An error that names the `against` team can remove `opponent` instead when both are set | `components/scout/error-screens.tsx` `CUTS`, `ErrorNotice` |
 | [ ] B19 | The intro keeps its animation frame loop running after it hides (~10k cells a frame at 1080p until reload), and a late image load can start a second loop | `components/scout/intro.tsx` |
 | [ ] B20 | A map change keeps the previous map's answer as placeholder (`teamsOf` ignores the map), so the new minimap draws the old map's spots until the answer arrives | `lib/query.ts` `teamsOf`, `routes/spots.tsx` |
-| [ ] B21 | Operator pins and hover survive a map change | `routes/operator.tsx` `Timing` |
+| [x] B21 | Operator pins and hover survive a map change | `routes/operator.tsx` `Timing` |
 
 B17 and B20 share one rule and are fixed together: keep the last answer as placeholder only when team, opponent, against and map all match (`teamsOf` adds `params.map`); filter menus drop `keepPreviousData` and get that default. A map change then shows loading instead of the old map's spots, the same choice `ScoutClient` already makes for a team change.
 
@@ -50,7 +50,7 @@ Measured with `vite build --sourcemap` (sizes per module in the entry chunk) on 
 | [ ] P7 | `/filters` is asked with three keys for the same answer: no params (`usePageWindow`, `useScouting`), `{ window: undefined }` (hashes as `{}`, not as no params) and `{ window: meta }` | Extra requests per page | One key: drop undefined params before calling the hooks |
 | [ ] P8 | Request waterfall on map pages: `/filters` then overview then the page answer then the map outline | Four round trips before the map draws | Prefetch overview and outline in the `$team` layout loader (needs the team in the path) |
 | [ ] P9 | Report asks for Operator timing once per map after the sheet arrives | One extra request per map | Put the holder's main cell in the sheet answer (backend) |
-| [ ] P10 | Utility row hover rebuilds the marks and repaints the heat canvas | ~68k pixels per hover on a 520 px map | Hover changes highlight only; repaint on data change |
+| [x] P10 | Utility row hover rebuilds the marks and repaints the heat canvas | ~68k pixels per hover on a 520 px map | Hover changes highlight only; repaint on data change |
 | [x] P12 | Flag SVGs: `public/flags/mx.svg` 85 kB, `es.svg` 81 kB, drawn at 16 x 12 px | 166 kB for two tiny flags | Optimise with svgo or use small PNGs. Phase 0 used 64 x 48 renders of the original flags, about 1.5 kB each. |
 | [ ] P13 | The generated client resolves a 429 or 5xx as a value, so it is cached as a success: for the 5-minute default `staleTime`, and for good on the outline, which asks with `staleTime: Infinity` (`map-view.tsx:94`, `minimap.tsx:22`, `answers.tsx:68`, `routes/index.tsx:52`). `retry: 1` never fires, since nothing throws | Recovery waits 5 minutes, or a reload for the outline | `staleTime` as a function in `main.tsx`: the default for a 200, `0` otherwise. One exported `staleUnlessOk(ms)` in `lib/query.ts`, used by the outline calls with `Infinity`. Phase 0 (lane P) added `staleUnlessOk` and the `main.tsx` default; the four outline callers move in Phase 1. |
 | [x] P14 | 10 dependencies never imported: `ai`, `@ai-sdk/react`, `react-markdown`, `remark-gfm`, `recharts`, `d3-scale`, `d3-scale-chromatic`, `simpleheat`, `zod`, `class-variance-authority` (and the matching `@types`). `cn` stays: `lib/utils.ts` re-exports it | Install and CI time, audit noise; not bundle size | Remove from `package.json`. |
@@ -70,7 +70,7 @@ Starting request counts with a cold cache, from Junie round 3 (estimates): Start
 | [ ] Spot grid 20 | `matchup.tsx:168`, `report.tsx:24` | Matchup and Sheet answers carry no `grid`; add it to the contract (lane D) before dropping the constants |
 | [ ] Pin reset during render | `spots.tsx:41`, `maps.utility.tsx:58` | One `usePin(deps)` hook in `lib/use-pin.ts`, keyed by the filters: no extra render per filter change. Helper added in Phase 0 (lane P); callers move in Phase 1. |
 | [ ] Buy labels | `operator.tsx:23`, `overview.tsx:17` | One `BUY` in `lib/format.ts`. Helper added in Phase 0 (lane P); callers move in Phase 1. |
-| [ ] Strongest side | `routes/index.tsx` `useOperatorCard` and `OperatorTile` | One helper, local to Start |
+| [x] Strongest side | `routes/index.tsx` `useOperatorCard` and `OperatorTile` | One helper, local to Start |
 
 Not merged: Operator's "held enough" (side counts against `MIN_HELD`) and Report's (a solid per-map rate) are different rules; keep both until someone decides one policy.
 
@@ -202,14 +202,43 @@ No lane in this phase touches `page-filters.tsx`, `use-teams.ts`, `team-picker.t
 
 | Lane | Work | Files |
 | -- | -- | -- |
-| [ ] A: map pages | B1, B2, B3 (frontend part), B8 (Spots and Utility show an empty state when there is no map), B16, B21, P10, `usePin` on Spots and Utility, delete `frameUV` | `routes/{spots,maps.utility,operator,overview,players}.tsx`, `components/scout/{map-view,heat-layer,map-zoom}.tsx`, `lib/utility-marks.ts` (+ test) |
-| [ ] B: Start | B7, B9 (Start parts; `sumRate` gets a new export, the old one stays), B14, B8 (Start tiles stop waiting when there is no map), the strongest-side helper, the Start league cards (first map ban card, 47/97 against the league's 10/97; the repeated utility spot card; the matching rows in `HeldStrip`) | `routes/index.tsx`, `components/scout/{answers,start-blocks,dash,counter-lines,feature-tile}.tsx` |
+| [x] A: map pages | B1, B2, B3 (frontend part), B8 (Spots and Utility show an empty state when there is no map), B16, B21, P10, `usePin` on Spots and Utility, delete `frameUV` | `routes/{spots,maps.utility,operator,overview,players}.tsx`, `components/scout/{map-view,heat-layer,map-zoom}.tsx`, `lib/utility-marks.ts` (+ test) |
+| [x] B: Start | B7, B9 (Start parts; `sumRate` gets a new export, the old one stays), B14, B8 (Start tiles stop waiting when there is no map), the strongest-side helper, the Start league cards (first map ban card, 47/97 against the league's 10/97; the repeated utility spot card; the matching rows in `HeldStrip`) | `routes/index.tsx`, `components/scout/{answers,start-blocks,dash,counter-lines,feature-tile}.tsx` |
 | [ ] C: report, matchup, veto | B5, B6, B12, B13, report keyboard drag and the outline order after a mouse drag (check by hand); `portrait` in the report | `routes/{report,matchup,veto,sheet,summary}.tsx`, `components/scout/report-editor.tsx`, `lib/report-store.ts`, `src/report-editor.css` |
 | [ ] E: widgets and canvas | B11 (team list and filter inputs), B15, B18, B19, P4, `accuracy.tsx` side words, delete `OpponentSelect` and `minimap.tsx` (nothing imports `Minimap` or `CellDots`) | `components/scout/{intro,window-fields,error-screens,team-list,filter-panel,pickers,minimap}.tsx`, `components/scout/backdrop/**`, `routes/accuracy.tsx` |
 
 `report-editor.tsx` and `filter-panel.tsx` are split later (Phase 2 side lanes), so the bug fixes land first and the split moves fixed code.
 
 Merge order: A, B, C, E in any order, then D.
+
+Status, 2026-12-14 (Phase 1 in progress; resume from here):
+
+- A merged in #43 (`c0a7744`): B1, B2 (frontend part only), B3, B8 (Spots and Utility), B16, B21, P10, helper moves, `frameUV` deleted. B2 stays open: the rest needs lane D (`AbilityRow` needs a `players` array; the `/maps/utility` layer needs a caster per cell or a `player` filter; `AbilityRow` has no per-side data).
+- B merged in #47 (`c1078e8`): B7, B8 (Start), B9 (Start parts; the report part is lane R in Phase 3), B14, the strongest-side helper, the league cards and held rows. A card with no measured margin (the Operator card, which has no evaluation row) sorts last, so it is cut first when four findings held up.
+- C passed review on `refactor/1-C` (`9d48945`, rebased on `c1078e8`): B5, B6, B12, B13, the outline order after a mouse drag, a keyboard drag regression test (no bug found), `portrait` and `sideWord`. Gate: lint 75, 72 tests in 19 files, entry 504.98 kB. Still to do: the full e2e on its port, its pull request and the merge.
+- E not merged. `refactor/1-E` at `8b5719a` passed its round 1 gate (lint 73, 79 tests in 22 files, 505.32 kB, e2e 205/0/4) and has uncommitted test changes in `e2e/e-backdrop.spec.ts` and `backdrop/engine.test.ts` (test-first for item 1). Round 1 findings to finish: (1) P4: stop the canvas when idle (after the 2 s wake window and once pointer heat cools, `stop()` with one still frame; `move()` restarts); the 5 fps idle drift breaks the motion rule and touch never wakes it; `e2e/e-backdrop.spec.ts` expects 0 idle frames. (2) `engine.ts` `redraw`: always `draw()` after `measure()`. (3) B11: `focus-within:outline-offset-2` on the team-list search label and the `filter-panel.tsx` search. (4) `intro.tsx`: add `play` to the canvas effect deps. (5) `window-fields.tsx:53`: "keep single maps private" to `a single ${one}`. Then rebase onto `refactor/frontend-quality` and run the final gate.
+- After E: the full gate on the merged branch (port 5180, full e2e once), marks for C and E, P13 to `[x]` once `minimap.tsx` is deleted (the other three outline callers moved in A and B), remove the Phase 1 worktrees and branches (`tmp-A`, `final-A`, `refactor/1-B-v1`, `backup/1-C-726f367`, the merged `refactor/1-*`), then the checkpoint with the owner before Phase 2.
+
+How Phase 1 runs (owner decisions, 2026-12-13 and 14):
+
+- One lane agent at a time, in the order A, B, C, E. Each lane is reviewed, gets its pull request and is merged before the next starts. Lanes after A rebase onto `refactor/frontend-quality` (plain `git rebase`) before their final gate.
+- The lead never edits source or tests; findings go back to the lane. Review: diff against the lane's file list, test fails on each commit's parent, no new comments, no trailers, rules.md copy; `/code-review medium`, the `design-reviewer` agent, `copy-editor` (read-only) for user-facing text; then the lead reruns the gate and the full e2e on the lane's port.
+- Pull requests use the repo template with the gate and local e2e result and no attribution line. The repo refuses merge commits: merge with `gh pr merge --squash`. Lanes never push. Never touch `main`.
+- House rules for every lane prompt: no code comments of any kind; no Co-Authored-By, Assisted-by or "Generated with" lines (this overrides the JetBrains trailer rule above); rules.md copy and styling; phones first at 375 px; x/n on every number; one test-first commit per bug; `git checkout -- src/routeTree.gen.ts` before committing.
+- Approved spec edits outside lane files: B may change `e2e/spec.spec.ts:26`, `:39`, `:40` and `e2e/start-overview.spec.ts:20-30`; A changed `e2e/spec.spec.ts:34` and `:42` (legend text).
+- Servers: API `VAL_SCOUT_RATE_LIMIT=1000000 .venv/Scripts/val-scout.exe serve` from the repo root (raised limit allowed for dev); dev server `npm run dev -- --port <port> --strictPort --bypass-lock`; e2e only with `E2E_BASE_URL`. Stop servers by PID; never touch the owner's 5173.
+- Lane D does not run; its work stays queued (ask each phase). B4 is not intended (lane S fixes it). A remembered my-team refills `?vs` after a team change.
+
+Notes for later lanes: For N, Start tiles can reuse `useTileMap`, and `lib/use-no-map.ts` holds the map pages' no-map wording. For R, `publishedTotals` in `components/scout/totals.ts` and `noMapWhy` in `components/scout/no-map.ts`. For S, `team-picker.tsx` search needs `focus-within:outline-offset-2` (B11). For E2 or Phase 4, `Seg` in `dash.tsx` has no 44 px tap target. Screenshots due: A (B1 debugger on `roleShare`, B16 keyboard focus, B21, B3, B8, B2, P10), C (B12 veto copy before and after).
+
+Open questions for the Phase 1 checkpoint:
+
+1. `staleUnlessOk` treats every non-200 (also 404 `no_games_in_window` and `below_privacy_floor`) as a failure, so those refetch on every mount. Only 429 and 5xx?
+1. The nav indicator fades in on the new tab instead of gliding (Phase 0 P2). Keep?
+1. Rule breaks nobody owns: intro gradient and glow (`motion.css` about lines 20 to 23), `.late-in` pulse loops under reduced motion.
+1. The repo copies of `.claude/agents/*.md` and `rules.md` have broken frontmatter (mdformat turned `---` into `____`).
+1. Rank the Start Operator card some other way, or add an Operator evaluation row in the backend (lane D)?
+1. Qodana (`pr-mode: false`) reports old backend notices as new on frontend pull requests; switch `code_quality.yml` to `pr-mode: true`?
 
 ### Phase 2: default window and team in the path (lane N + side lanes)
 
