@@ -6,11 +6,11 @@ How the backend runs: [backend-guide.md](backend-guide.md).
 
 Accepted 2026-12-09. Replaces the Parquet and Polars tables with a local mode and a hosted mode.
 
-The first backend read Parquet tables through Polars and had two read paths: a local mode over the full tables and a hosted mode over the exported app database. Two paths meant two sets of routes to keep equal, and Polars stayed in the Vercel bundle (the main dependencies measured about 181 MB).
+The first backend read Parquet tables through Polars and had two read paths: a local mode over the full tables and a hosted mode over the exported app database. Two paths meant two sets of routes to keep equal, and Polars stayed in the deployed bundle (the main dependencies measured about 181 MB).
 
 - Ingest writes the build database `.cache/build.duckdb` (SQLAlchemy Core, tables in `dao/build_schema.py`). It holds licensed detail and never leaves the machine.
 - `val-scout export` reads it through the services and writes the app database `backend/data/app.duckdb`: aggregates only, under the privacy floor (section 2), then the leak scan fails the export on any finding.
-- The API reads only the app database (`dao/catalog.py`, `dao/answers.py`, `dao/counters.py`). There is no local mode and no hosted mode: `serve` and Vercel run the same app, and `serve` refuses to start without the app database.
+- The API reads only the app database (`dao/catalog.py`, `dao/answers.py`, `dao/counters.py`). There is no local mode and no hosted mode: `serve` runs the same app locally and in the Railway image, and `serve` refuses to start without the app database.
 - One endpoint per feature, values and codes only (no prose from the API).
 - No polars, numpy, pandas or pyarrow anywhere: ingest and export use plain rows and DuckDB SQL (`jobs.py`, loaded by `cli.py` only when one of them runs). The API import never touches a dataframe library (`tests/unit/test_slim_import.py`).
 
@@ -22,17 +22,17 @@ Options, measured 2026-12-09 (Linux, Python 3.14), installed runtime dependencie
 | DuckDB with SQLAlchemy Core | 66 MB for DuckDB, 97 MB in all | chosen |
 | Standard library only (`json`, `gzip`) | 0 MB | rejected: smallest, but every filter and sum is hand-written Python over files |
 
-Bundle, measured 2026-12-13: runtime dependencies from `uv export --no-dev --package val-scout --no-emit-project` (no dev group) 122 MB (uvicorn with its standard extras is a runtime dependency), `val_scout` source 0.2 MB, `app.duckdb` 64 MiB (answers packed per row, section 3), about 186 MB. Vercel's limits, checked 2026-12-09 at https://vercel.com/docs/functions/limitations: 250 MB uncompressed, 500 MB for Python functions, large functions (beta) up to 5 GB. The bundle is under both.
+Bundle, measured 2026-12-13: runtime dependencies from `uv export --no-dev --package val-scout --no-emit-project` (no dev group) 122 MB (uvicorn with its standard extras is a runtime dependency), `val_scout` source 0.2 MB, `app.duckdb` 64 MiB (answers packed per row, section 3), about 186 MB; the Railway image (API and React app, no data), measured with a local `docker build`, is 460 MB, and the server uses 160 MiB of memory after start.
 
-- The deploy is a local `vercel deploy` from `backend/` after `export`; CI has no GRID data. `.vercelignore` keeps tests, HTTP files and `.cache` out of the upload.
-- The app database is replaced by a redeploy. A running server keeps the file it opened until it restarts.
+- Code deploys from GitHub Actions after `ci` passes on `main`; the image holds no data. CI has no GRID data, so after `export` the app database goes from this machine to the service's volume (`deploy/railway-data.sh <service>`).
+- The app database is replaced by an upload to the volume and a restart (`deploy/railway-data.sh`). A running server keeps the file it opened until it restarts.
 - Windows, filters and teams are checked once against the catalog in the app database (`api/policy.py`), so an unknown value is a 404 or 422 code, not an empty answer.
 
-Move the app data to remote storage when it passes 300 MB (the bundle would near the 500 MB Python limit with the 97 MB of dependencies), or when coaches need a data refresh without a redeploy.
+Move the app data to remote storage when it passes 300 MB, or when coaches need a data refresh without a redeploy.
 
 ## 2. Privacy floor and leak scan
 
-The GRID licence (`LICENSE.md` in the data repo) counts as Data any derived dataset that "still contains or allows reconstruction" of the original (section 1), forbids uploading, mirroring or re-hosting it with a third party (section 3(a)) and allows results, statistics and charts (section 4(b)). A Vercel server is a third party, so the app database holds only aggregates that cannot be traced to one game. The values of the floor live in `core/floor.py`; the scan is `export/leak/`.
+The GRID licence (`LICENSE.md` in the data repo) counts as Data any derived dataset that "still contains or allows reconstruction" of the original (section 1), forbids uploading, mirroring or re-hosting it with a third party (section 3(a)) and allows results, statistics and charts (section 4(b)). A hosting provider is a third party, so the app database holds only aggregates that cannot be traced to one game. The values of the floor live in `core/floor.py`; the scan is `export/leak/`.
 
 Rules:
 
@@ -53,9 +53,9 @@ Accepted 2026-12-09. Written the same way in the League of Legends app.
 - `catalog_windows` holds each team's kept maps per window (`team`, `window`, `games`); the request policy reads it, not an answer.
 - Health comes from the `manifest` table (`version`, `data_cut`, `maps`, `teams`), not from an answer row.
 - `core/rules.py` holds `EXPORT_VERSION`, bumped when an exported table or answer changes. `Catalog` compares it with the manifest on the first read and raises a `RuntimeError` naming `val-scout export`; `serve` runs that read before it starts and exits 1, so a stale file is never served silently.
-- Each answer is stored as one zstd frame (`Packed` in `dao/app_schema.py`); the other columns keep DuckDB's default compression. Changed 2026-12-13 from DuckDB's zstd on every column, which compresses a vector of rows together: one lookup decompressed thousands of answers. Measured on the full export: 5.3 ms a lookup and 46 ms for the 24 answers of a sheet, against 1.1 ms and 1.7 ms packed; the API's slowest answers (sheet, counters) went from 235 ms to 87 ms. The file grew from 40 MB to 64 MB; unpacked it would be 424 MB, over the Vercel limit with the dependencies. The rows are written in primary key order.
+- Each answer is stored as one zstd frame (`Packed` in `dao/app_schema.py`); the other columns keep DuckDB's default compression. Changed 2026-12-13 from DuckDB's zstd on every column, which compresses a vector of rows together: one lookup decompressed thousands of answers. Measured on the full export: 5.3 ms a lookup and 46 ms for the 24 answers of a sheet, against 1.1 ms and 1.7 ms packed; the API's slowest answers (sheet, counters) went from 235 ms to 87 ms. The file grew from 40 MB to 64 MB; unpacked it would be 424 MB. The rows are written in primary key order.
 - Nothing stored for a valid key is a 404 `no_games_in_window` (an absent resource), or `not_recorded` when the team's overview is stored for the same key (it has games, the data never recorded the feature: GRID records map vetoes for only 90 of 817 series, so 129 of 146 teams have no veto); 422 stays for contradictory input and values over their length limit.
-- The app database path is anchored to the settings file (`backend/data/app.duckdb` from any directory, the same file on Vercel, where `backend/` is the project root).
+- The app database path is anchored to the settings file (`backend/data/app.duckdb` from any directory and in the image).
 
 ## 4. One-game rule and remainders
 

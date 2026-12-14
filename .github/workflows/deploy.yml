@@ -1,0 +1,72 @@
+name: deploy
+
+# Code only: the image holds no data. The app database goes to the service's volume from the
+# machine that has the GRID data (deploy/railway-data.sh).
+on:
+  pull_request:
+    paths: [Dockerfile, .dockerignore, .python-version, pyproject.toml, uv.lock, backend/pyproject.toml, backend/src/**, frontend/**]
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  image:
+    name: image builds
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --tag app:${{ github.sha }} .
+      - name: Size
+        run: |
+          echo "Image size: $(docker image ls app --format '{{.Size}}')" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  railway:
+    name: deploy to Railway
+    # after ci passed on main, or by hand from main only
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.RAILWAY_URL }}
+    concurrency:
+      group: railway-production
+      cancel-in-progress: false
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }} # project token of the production environment
+      SERVICE: ${{ vars.RAILWAY_SERVICE }}
+      URL: ${{ vars.RAILWAY_URL }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      TITLE: ${{ github.event.workflow_run.display_title || 'manual deploy' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --global @railway/cli@5.81.1
+      - name: Build and deploy
+        run: railway up --ci --service "$SERVICE" --message "${SHA::7} $TITLE"
+      - name: Health check
+        run: |
+          for _ in $(seq 60); do
+            if body=$(curl --silent --fail --max-time 5 "$URL/api/health"); then
+              printf '### Deployed %s\n\n%s\n\n```json\n%s\n```\n' "${SHA::7}" "$URL" "$body" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::$URL/api/health did not answer in 5 minutes"
+          exit 1
