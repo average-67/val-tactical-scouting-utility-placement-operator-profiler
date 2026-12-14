@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react'
 import type { Rate } from '@/api/generated'
-import { percent, solid } from '@/lib/rate'
+import { live, percent, percentText, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { RateText } from './rate'
 
 // Heat fill tops out at 45% of the ink, so foreground text on it stays at 4.5:1 or better in both themes.
 const HATCH = 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparent 3px 6px)'
 
-export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }: { label: ReactNode; rate: Rate; league?: Rate; leaguePct?: number; note?: ReactNode; against?: string }) {
+export function Kpi({ label, rate, league, leaguePct, note, baseline, against }: { label: ReactNode; rate: Rate; league?: Rate; leaguePct?: number; note?: ReactNode; baseline?: string; against?: string }) {
+  const name = baseline ?? against ?? 'league'
   const lg = leaguePct ?? (league && solid(league) ? percent(league) : undefined)
   const delta = lg !== undefined && solid(rate) ? percent(rate) - Math.round(lg) : undefined
-  const empty = rate.hidden || rate.n === 0
+  const empty = !live(rate)
   return (
     <div className="rounded-lg border border-border bg-card shadow-1 p-4">
       <div className="text-label text-muted-foreground">{label}</div>
@@ -19,7 +20,7 @@ export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }
           <RateText rate={rate} />
         ) : (
           <>
-            <span className={cn('text-kpi leading-none font-semibold', rate.thin && 'text-faint')}>{percent(rate)}%</span>
+            <span className={cn('text-kpi leading-none font-semibold', rate.thin && 'text-faint')}>{percentText(rate)}</span>
             <span className="xn">
               {rate.x}/{rate.n} {rate.unit}
             </span>
@@ -28,14 +29,14 @@ export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }
       </div>
       <div className="relative mt-2 h-1 rounded-full bg-track">
         {!empty && <div className="bar-fill absolute inset-y-0 left-0 rounded-full bg-chart-1" style={{ width: `${(100 * rate.x) / rate.n}%`, ...(rate.thin ? { background: HATCH } : {}) }} />}
-        {lg !== undefined && <span className="absolute -top-1 h-3 w-0.5 bg-brand" style={{ left: `${lg}%` }} title={`${against} ${Math.round(lg)}%`} />}
+        {lg !== undefined && <span className="absolute -top-1 h-3 w-0.5 bg-brand" style={{ left: `${lg}%` }} title={`${name} ${Math.round(lg)}%`} />}
       </div>
       <div className="mt-2 text-label text-faint">
         {delta !== undefined ? (
           <>
             {/* sign and arrow carry the direction in one ink in both apps; zero has no arrow */}
             <span className="font-medium text-foreground">{delta === 0 ? 'Even' : `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)} pts`}</span>{' '}
-            vs {against} {Math.round(lg!)}%
+            vs {name} {Math.round(lg!)}%
           </>
         ) : rate.thin && !empty ? (
           'Few games: no verdict'
@@ -48,7 +49,7 @@ export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }
 }
 
 export function HeatCell({ rate }: { rate: Rate }) {
-  if (rate.hidden || rate.n === 0)
+  if (!live(rate))
     return (
       <td className="p-0.5">
         <div className="grid h-10 place-items-center rounded-sm text-label text-faint" title={rate.hidden ? `too few ${rate.unit} to show` : 'none in this window'}>
