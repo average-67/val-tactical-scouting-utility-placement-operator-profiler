@@ -1,113 +1,40 @@
 import { PlayerFlag } from '@/components/scout/player-flag'
 import { pageSearch } from '@/lib/page-search'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Fragment, useState } from 'react'
-import { useMapsUtility, useSpots, useTeams } from '@/api/generated'
+import { createFileRoute } from '@tanstack/react-router'
+import { Fragment } from 'react'
 import type { AbilityRow } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { AbilityIcon, Block, KpiStrip, Note, Seg, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
-import { usePageMap } from '@/components/scout/page-filters'
 import { RateText } from '@/components/scout/rate'
 import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { Kpi } from '@/components/scout/viz'
-import { csv, mapTitle, sideWord, title } from '@/lib/format'
-import { abilityTitle, cells, drawnLine } from '@/lib/layer'
-import { useNoMap } from '@/lib/use-no-map'
-import { usePin } from '@/lib/use-pin'
+import { mapTitle, sideWord, title } from '@/lib/format'
+import { abilityTitle } from '@/lib/layer'
 import { portrait } from '@/lib/val-assets'
-import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
-import { ok } from '@/lib/api'
-import { rate } from '@/lib/rates'
-import { markId, utilityMarks } from '@/lib/utility-marks'
-import { matchesAgent } from '@/lib/agents'
+import { casts, CLS_OPTIONS, classHeading, useUtilityView } from '@/lib/utility-view'
 
 export const Route = createFileRoute('/teams/$team/utility')({ validateSearch: pageSearch('window', 'map', 'side', 'against', 'agent', 'player', 'ability'), component: Utility })
 
-/** Placed utility first: it is what the opponent leaves behind to read. */
-const CLASSES = [
-  ['placeable', 'Placed', 'traps, cameras, walls and sensors'],
-  ['recon', 'Recon', 'darts, drones, bolts'],
-  ['smoke', 'Smokes', 'vision blockers'],
-  ['stall', 'Stalls', 'slows, stuns, nets'],
-  ['flash', 'Flashes', 'blinds'],
-  ['ultimate', 'Ultimates', ''],
-  ['other', 'Other', ''],
-] as const
-const CLS_OPTIONS = [['all', 'All classes'], ...CLASSES.map(([k, l]) => [k, l] as const)] as const
-const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
-
-const casts = (x: number, n: number) => rate(x, n, 'casts')
-
 function Utility() {
-  const { team } = Route.useParams()
-  const { side, against: opponent, agent: agentParam, player: playerParam, ability } = Route.useSearch()
-  const [agent, player] = [csv(agentParam), csv(playerParam)]
-  const navigate = useNavigate()
-  const { window, map } = usePageMap(opponent)
-  const enabled = { query: { enabled: !!map } as never }
-  const q = useMapsUtility(team, { map: map ?? '', window, opponent }, enabled)
-  const sp = useSpots(team, { map: map ?? '', window, opponent }, enabled)
-  const layer = ok(q.data)
-  const rowsAll = ok(sp.data)?.abilities ?? []
-  const noMap = useNoMap('Utility', team, window, opponent, map)
-  const [cls, setCls] = useState<string>('all')
-  const [hover, setHover] = useState<string>()
-  const [pin, setPin] = usePin([team, window, map, opponent, side, agentParam, playerParam, ability, cls])
-  const [dot, setDot] = useState<string>()
-  const all = layer ? cells(layer) : []
-  const spots = ok(sp.data)?.spots
-  const casters = new Map<string, Set<string>>()
-  for (const r of rowsAll) if (r.top_player) casters.set(r.ability, new Set([r.top_player]))
-  for (const x of spots ?? []) x.players.forEach((p) => (casters.get(x.ability) ?? casters.set(x.ability, new Set()).get(x.ability)!).add(p))
-  const onSide = (() => {
-    const seen = new Set<string>()
-    const here = new Set<string>()
-    for (const c of all) {
-      seen.add(c.ability ?? '')
-      if (!side || c.side === side) here.add(c.ability ?? '')
-    }
-    for (const x of spots ?? []) {
-      seen.add(x.ability)
-      if (!side || x.side === side) here.add(x.ability)
-    }
-    return (a: string) => !side || here.has(a) || !seen.has(a)
-  })()
-  const base = rowsAll.filter((r) => matchesAgent(r.agent, agent) && (!player.length || player.some((p) => casters.get(r.ability)?.has(p))) && (!ability || r.ability === ability) && onSide(r.ability))
-  const rows = base.filter((r) => cls === 'all' || r.cls === cls).sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.x - a.rounds.x)
-  const allowed = new Set(rows.map((r) => r.ability))
-  const inCell = (c: (typeof all)[number]) => (side ? c.side === side : true) && allowed.has(c.ability ?? '')
-  const pinned = pin ? new Set(all.filter((c) => markId(c) === pin).map((c) => c.ability)) : undefined
-  const on = hover ?? (ability && allowed.has(ability) ? ability : undefined)
-  const visible = rows.filter((r) => !pinned || pinned.has(r.ability))
-  const drawnCells = all.filter(inCell)
-  const total = drawnCells.reduce((t, c) => t + c.count, 0)
-  const agentOf = (a: string) => rowsAll.find((r) => r.ability === a)?.agent
-  const points: MapPoint[] = utilityMarks(all.filter(inCell)).map(({ abilities: best, ...m }) => {
-    return {
-      ...m,
-      agent: agentOf(best[0][0]) && title(agentOf(best[0][0])!),
-      ability: best[0][0],
-      abilities: best.map(([a]) => a),
-      label: best.length > 1 ? `${abilityTitle(best[0][0])} and ${best.length - 1} more` : abilityTitle(best[0][0]),
-      rate: casts(m.weight, total),
-      tip: best.length > 1 && (
-        <ul className="mt-1 space-y-0.5">
-          {best.slice(0, 4).map(([a, n]) => (
-            <li key={a} className="flex items-center gap-1.5 text-muted-foreground"><AbilityIcon ability={a} size={14} />{abilityTitle(a)} <span className="xn">{n}/{total}</span></li>
-          ))}
-        </ul>
-      ),
-    }
-  })
-  const sum = (f: (c: (typeof all)[number]) => boolean) => drawnCells.filter(f).reduce((t, c) => t + c.count, 0)
-  const placed = base.filter((r) => r.cls === 'placeable' && solid(r.rounds)).sort((a, b) => b.rounds.x - a.rounds.x)
-  const lines: Line[] = placed.slice(0, 3).map((r) => ({
-    lead: `${title(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()} goes down in ${percent(r.rounds)}% of rounds${side ? ' on both sides' : ''}.`,
+  const v = useUtilityView()
+  const { side, againstName, agent, player, ability, map, q, sp, layer, rowsAll, noMap, cls, setCls, setHover, pin, setPin, dot, setDot, all, on, drawn, navigate, base, visible, total, placed, top, sum } = v
+  const points: MapPoint[] = v.points.map(({ best, ...m }) => ({
+    ...m,
+    tip: best.length > 1 && (
+      <ul className="mt-1 space-y-0.5">
+        {best.slice(0, 4).map(([a, n]) => (
+          <li key={a} className="flex items-center gap-1.5 text-muted-foreground"><AbilityIcon ability={a} size={14} />{abilityTitle(a)} <span className="xn">{n}/{total}</span></li>
+        ))}
+      </ul>
+    ),
+  }))
+  const lines: Line[] = v.lines.map(({ row: r, lead }) => ({
+    lead,
     rest: (
       <>
         <RateText rate={r.rounds} />
@@ -116,13 +43,8 @@ function Utility() {
       </>
     ),
   }))
-  const top = rows[0] ?? placed[0]
-  const heading = (c: string) => CLASSES.find(([k]) => k === c)
-  const teams = useTeams()
   const scope = scopeOf(q.data)
-  const against = opponent && ok(teams.data)?.find((t) => t.slug === opponent)?.name || opponent
   const setAbility = (a?: string) => navigate({ to: '.', search: (x) => ({ ...x, ability: x.ability === a ? undefined : a }) })
-  const drawn = drawnLine(layer?.abilities ?? [], ability)
   const clear = (k: 'side' | 'agent' | 'player' | 'ability') => {
     void navigate({ to: '.', search: (x) => ({ ...x, [k]: undefined }) })
   }
@@ -148,7 +70,7 @@ function Utility() {
           what={ability && !rowsAll.some((r) => r.ability === ability) ? `No ${abilityTitle(ability)} cell to draw` : 'No ability for these filters'}
           why={
             ability && !rowsAll.some((r) => r.ability === ability)
-              ? `${drawn ?? `${abilityTitle(ability)}: no cast in these maps.`} A cell needs 8 casts to show${against ? `, here over the maps against ${against}` : ''}.`
+              ? `${drawn ?? `${abilityTitle(ability)}: no cast in these maps.`} A cell needs 8 casts to show${againstName ? `, here over the maps against ${againstName}` : ''}.`
               : `${base.length}/${rowsAll.length} abilities on ${mapTitle(map)} match every filter above.`
           }
           remove={active}
@@ -171,7 +93,7 @@ function Utility() {
             ))}
           </KpiStrip>
           <p className="mt-2 text-label text-faint">
-            {[scope ? `${scope.maps} maps on ${mapTitle(map)}` : mapTitle(map), against && `against ${against}`].filter(Boolean).join(', ')}: the map and the list count the same casts.
+            {[scope ? `${scope.maps} maps on ${mapTitle(map)}` : mapTitle(map), againstName && `against ${againstName}`].filter(Boolean).join(', ')}: the map and the list count the same casts.
             {drawn && ` ${drawn}`}
           </p>
           <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
@@ -180,7 +102,7 @@ function Utility() {
                 {ability && points.length === 0 ? (
                   <EmptyState
                     what={`No ${abilityTitle(ability)} cell to draw`}
-                    why={`${drawn ?? (rowsAll.some((r) => r.ability === ability) ? `${abilityTitle(ability)}: too few casts to publish a count.` : `${abilityTitle(ability)}: no cast in these maps.`)} A cell needs 8 casts to show${against ? `, here over the maps against ${against}` : ''}.`}
+                    why={`${drawn ?? (rowsAll.some((r) => r.ability === ability) ? `${abilityTitle(ability)}: too few casts to publish a count.` : `${abilityTitle(ability)}: no cast in these maps.`)} A cell needs 8 casts to show${againstName ? `, here over the maps against ${againstName}` : ''}.`}
                     remove={[{ label: `Remove Ability: ${abilityTitle(ability)}`, run: () => setAbility(undefined) }]}
                   />
                 ) : (
@@ -237,7 +159,7 @@ function Utility() {
                             {(i === 0 || visible[i - 1].cls !== r.cls) && (
                               <tr key={`h-${r.cls}`}>
                                 <td colSpan={4} className="pt-3 pb-1 text-label font-medium text-faint">
-                                  {heading(r.cls)?.[1]}{heading(r.cls)?.[2] && <span className="font-normal normal-case">, {heading(r.cls)?.[2]}</span>}
+                                  {classHeading(r.cls)?.[1]}{classHeading(r.cls)?.[2] && <span className="font-normal normal-case">, {classHeading(r.cls)?.[2]}</span>}
                                 </td>
                               </tr>
                             )}

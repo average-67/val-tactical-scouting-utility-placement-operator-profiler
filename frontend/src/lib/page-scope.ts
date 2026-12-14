@@ -1,3 +1,4 @@
+import type { MapRecord } from '@/api/generated'
 import { useFilterValues, useOverview } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
 import { usePageSearch, useRouteTeam } from '@/components/scout/use-teams'
@@ -40,6 +41,15 @@ export function useYourTeamOff() {
  * filter chip and the page's own requests read this one value, so the data, the chip and the request name the same map.
  * `played` counts per map: null when the floor hides the count (the map is still played, so it stays choosable).
  */
+export const playedOf = (maps: MapRecord[]) => new Map<string, number | null>(maps.map((m) => [m.map, m.maps.hidden ? null : m.maps.n] as const))
+
+export const roundsOf = (maps: MapRecord[]) => new Map(maps.map((m) => [m.map, m.rounds.n] as const))
+
+export const topMap = (played: Map<string, number | null>, rounds: Map<string, number>) =>
+  [...played.entries()].sort((a, b) => (rounds.get(b[0]) ?? b[1] ?? 0) - (rounds.get(a[0]) ?? a[1] ?? 0))[0]?.[0]
+
+export const topOverviewMap = (maps: MapRecord[]) => topMap(playedOf(maps), roundsOf(maps))
+
 export function usePageMap(against?: string, enabled = true, startWindow?: string) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
@@ -48,11 +58,11 @@ export function usePageMap(against?: string, enabled = true, startWindow?: strin
   const overview = useOverview(team, { window }, { query: { enabled: enabled && !!team && !against } })
   const met = against && f.data?.status === 200 ? f.data.data.opponent_maps?.find((o) => o.team === against) : undefined
   const played = new Map<string, number | null>(
-    met ? met.by_map.map((m) => [m.map, m.maps]) : !against && overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.hidden ? null : m.maps.n] as const) : [],
+    met ? met.by_map.map((m) => [m.map, m.maps]) : !against && overview.data?.status === 200 ? [...playedOf(overview.data.data.maps)] : [],
   )
   const ready = against ? f.data !== undefined : overview.data !== undefined
   // most played first; a map count the floor hides still has its rounds, so rank the window's maps by rounds
-  const rounds = new Map(!against && overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.rounds.n] as const) : [])
-  const top = [...played.entries()].sort((a, b) => (rounds.get(b[0]) ?? b[1] ?? 0) - (rounds.get(a[0]) ?? a[1] ?? 0))[0]?.[0]
+  const rounds = !against && overview.data?.status === 200 ? roundsOf(overview.data.data.maps) : new Map<string, number>()
+  const top = topMap(played, rounds)
   return { window, map: search.map ?? (ready ? top : undefined), played, met }
 }

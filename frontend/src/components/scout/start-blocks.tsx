@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { type ComponentProps, createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { type ComponentProps, createContext, type ReactNode, useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Rate } from '@/api/generated'
 import { RateText } from './rate'
 import { usePageSearch, useRouteTeam } from './use-teams'
@@ -43,7 +43,7 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
             </div>
             <RateText rate={c.rate} />
             {c.held && <p className="text-label text-muted-foreground">{c.held}</p>}
-            <Link to={c.to} params={{ team } as never} search={{ ...search, ...(c.map ? { map: c.map } : {}) } as never} className="mt-auto text-label text-accent-text hover:underline">
+            <Link to={c.to} params={{ team } as never} search={{ ...search, ...(c.map ? { map: c.map } : {}) } as never} className="mt-auto inline-flex min-h-11 items-center text-label text-accent-text hover:underline">
               {c.more}
             </Link>
           </li>
@@ -53,7 +53,7 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
   )
 }
 
-export type HeldItem = { key: string; label: string; ours: ReactNode; league?: ReactNode }
+type HeldItem = { key: string; label: string; ours: ReactNode; league?: ReactNode }
 
 export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) {
   if (items.length === 0) return null
@@ -61,7 +61,7 @@ export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) 
     <section aria-labelledby="held-h" className="mt-8 border-t border-border pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="held-h" className="text-section font-semibold">How often these held</h2>
-        <Link to="/accuracy" className="text-label text-accent-text hover:underline">
+        <Link to="/accuracy" className="inline-flex min-h-11 items-center text-label text-accent-text hover:underline">
           How we test them
         </Link>
       </div>
@@ -79,7 +79,7 @@ export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) 
   )
 }
 
-export type Gap = { title: string; reason: string; fix?: { label: string; run: () => void } }
+type Gap = { title: string; reason: string; fix?: { label: string; run: () => void } }
 const Gaps = createContext<(key: string, gap?: Gap) => void>(() => {})
 
 /** Reports a block as empty (or, with no gap, as filled): it then leaves its place and is listed under "Not enough data yet". */
@@ -89,10 +89,11 @@ export function useGap(key: string, gap?: Gap) {
   // the fix runs the latest callback, so a click never brings back filters changed since the gap was listed
   const latest = useRef(gap)
   latest.current = gap
+  const publish = useEffectEvent(() => report(key, gap && { ...gap, fix: gap.fix && { label: gap.fix.label, run: () => latest.current?.fix?.run() } }))
   useEffect(() => {
-    report(key, gap && { ...gap, fix: gap.fix && { label: gap.fix.label, run: () => latest.current?.fix?.run() } })
+    publish()
     return () => report(key)
-  }, [key, reason]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, reason, report])
 }
 
 export function GapList({ children }: { children: ReactNode }) {

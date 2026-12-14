@@ -1,38 +1,27 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/page-search'
-import type { EvalKind, EvalRow, HabitNote, OperatorOut, Rate } from '@/api/generated'
-import { useCounters, useHabits, useOperator, useOperatorTiming, useOutline, useOverview, usePlayers, useReference, useSpots, useVeto } from '@/api/generated'
+import type { HabitNote, OperatorOut, Rate } from '@/api/generated'
+import { useHabits, useOperator, useOperatorTiming, useOutline, useOverview, useReference, useSpots, useVeto } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { Answers, callout } from '@/components/scout/answers'
-import { noMapWhy } from '@/components/scout/no-map'
-import { icon as counterIcon, words as counterWords } from '@/components/scout/counter-lines'
 import { AbilityIcon } from '@/components/scout/dash'
-import { publishedTotals } from '@/components/scout/totals'
-import { FeatureTile, Peek, TileGrid } from '@/components/scout/feature-tile'
+import { TileGrid } from '@/components/scout/feature-tile'
 import { MapImage } from '@/components/scout/map-image'
 import { PageFilters, usePageMap } from '@/components/scout/page-filters'
 import { RateText } from '@/components/scout/rate'
 import { GapList, HeldStrip, type Sure, SureCards, useGap } from '@/components/scout/start-blocks'
 import { PageHead, scopeOf } from '@/components/scout/page-head'
+import { BriefTile, CounterTile, HabitsTile, MapsTile, MatchupTile, OperatorTile, PlayersTile, SpotsTile, UtilityTile, VetoTile } from '@/components/scout/start-tiles'
 import { useChooseTeam, useTeamList } from '@/components/scout/use-teams'
 import { mapTitle, sideWord, title } from '@/lib/format'
 import { staleUnlessOk } from '@/lib/query'
-import { LABEL } from '@/lib/habits'
 import { abilityTitle, cells } from '@/lib/layer'
-import { percent, solid } from '@/lib/rate'
+import { percent } from '@/lib/rate'
 import { ok } from '@/lib/api'
+import { heldLine, heldNote, heldNotes, heldRate, heldRows, HELD_LABEL, evalRow, pickBan, pickComp, pickOperatorMap, pickSpot, strongestSide, tested, useStart } from '@/lib/start-cards'
 import { MAPS } from '@/lib/val-assets'
 
 export const Route = createFileRoute('/teams/$team/')({ validateSearch: pageSearch('window', 'map', 'side', 'vs'), component: Start })
-
-const Note = ({ children }: { children: React.ReactNode }) => <p className="text-label text-muted-foreground">{children}</p>
-
-/** Start opens on all maps; the other pages keep their own default window. */
-const useStart = () => {
-  const { team } = Route.useParams()
-  const s = Route.useSearch()
-  return { ...s, team, window: s.window ?? 'all' }
-}
 
 function Crop({ map, u, v, size = 72, zoom = 3 }: { map: string; u: number; v: number; size?: number; zoom?: number }) {
   if (!MAPS.has(map)) return null
@@ -46,24 +35,13 @@ function Crop({ map, u, v, size = 72, zoom = 3 }: { map: string; u: number; v: n
   )
 }
 
-const HELD_LABEL: Partial<Record<EvalKind, string>> = { veto_first_ban: 'First ban repeats in later series', comp: 'Top comp repeats on the same map', spots_own: 'Habit spots repeat in later maps' }
-
-const tested = (notes: HabitNote[] | undefined, key: HabitNote['key']) => notes?.find((n) => n.key === key && n.repeats)
-const heldLine = (n: HabitNote, what: string) => `${what} Tested on ${n.maps.toLocaleString('en')} maps of ${n.teams} teams.`
-
-const strongestSide = (o: OperatorOut | undefined) =>
-  o && (['defender', 'attacker'] as const).filter((s) => solid(o.hold[s])).sort((a, b) => percent(o.hold[b]) - percent(o.hold[a]))[0]
-
-const evalRow = (rows: EvalRow[] | undefined, kind: EvalKind) => rows?.find((e) => e.kind === kind && e.beats_league && solid(e.hit))
-
-const heldRate = (e: EvalRow, r: Rate): Rate => (e.kind === 'veto_first_ban' ? { ...r, unit: 'series' } : r)
 const xn = (r: Rate) => <span className="xn">{r.x}/{r.n}</span>
 
 function useOperatorCard(team: string, window: string, o: OperatorOut | undefined, note: HabitNote | undefined): { card?: Sure; pending: boolean } {
-  const map = [...(o?.by_map ?? [])].filter((m) => solid(m.hold)).sort((a, b) => b.hold.x - a.hold.x)[0]?.map
-  const timing = useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
+  const map = pickOperatorMap(o)
+  const timing = useOperatorTiming(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const t = ok(timing.data)
-  const outline = ok(useOutline(map ?? '', { query: { enabled: !!map, staleTime: staleUnlessOk(Infinity) } as never }).data)
+  const outline = ok(useOutline(map ?? '', { query: { enabled: !!map, staleTime: staleUnlessOk(Infinity) } }).data)
   const pending = !!map && timing.isPending
   const side = strongestSide(o)
   if (!o || !note || !map || !t || !side || percent(o.hold[side]) < 10) return { pending }
@@ -97,8 +75,8 @@ function Start() {
   const ref = useReference()
   const r = ok(ref.data)
   const { map } = usePageMap(undefined, true, window)
-  const hq = useHabits(team, { window, map: map ?? undefined }, { query: { enabled: !!map } as never })
-  const comp = ok(hq.data)?.habits.find((h) => h.key === 'comp' && h.repeats && h.comp && solid(h.rate) && percent(h.rate) >= 25)
+  const hq = useHabits(team, { window, map: map ?? undefined }, { query: { enabled: !!team && !!map } })
+  const comp = pickComp(ok(hq.data)?.habits)
   const compNote = tested(r?.habit_notes, 'comp')
   const cards: Sure[] = []
   if (comp && compNote && map)
@@ -120,7 +98,7 @@ function Start() {
   const operatorCard = useOperatorCard(team, window, o, tested(r?.habit_notes, 'operator'))
   if (operatorCard.card) cards.push(operatorCard.card)
   const vq = useVeto(team, { window })
-  const ban = ok(vq.data)?.usual.find((u) => u.action === 'ban' && solid(u.rate))
+  const ban = pickBan(ok(vq.data))
   const banTest = evalRow(r?.evaluation, 'veto_first_ban')
   if (ban && banTest)
     cards.push({
@@ -133,8 +111,8 @@ function Start() {
       to: '/teams/$team/veto',
       more: 'Open Map veto',
     })
-  const sq = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
-  const spot = ok(sq.data)?.spots.filter((x) => x.habit === 'theirs' && solid(x.rounds) && solid(x.league)).sort((a, b) => (b.rounds.low ?? 0) - (a.rounds.low ?? 0))[0]
+  const sq = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
+  const spot = pickSpot(ok(sq.data))
   const spotTest = evalRow(r?.evaluation, 'spots_own')
   if (spot && spotTest && map)
     cards.push({
@@ -153,7 +131,7 @@ function Start() {
       map,
       more: 'Open Spots',
     })
-  const held = r?.habit_notes.filter((n) => n.repeats) ?? []
+  const held = heldNotes(r?.habit_notes)
   const choose = useChooseTeam()
   const name = useTeamList().name(team)
   const pending = ovq.isPending || op.isPending || ref.isPending || (!!map && (hq.isPending || sq.isPending)) || vq.isPending || operatorCard.pending
@@ -191,11 +169,9 @@ function Start() {
           <HeldStrip
             items={[
               { key: 'habits', label: 'Habits that held up in later maps', ours: <span className="xn">{held.length}/{r.habit_notes.length} habits</span> },
-              ...(r.evaluation ?? [])
-                .filter((e) => e.kind in HELD_LABEL && !e.hit.hidden && e.hit.n > 0 && !e.league.hidden)
-                .map((e) => ({ key: e.kind, label: HELD_LABEL[e.kind]!, ours: <RateText rate={heldRate(e, e.hit)} />, league: <RateText rate={heldRate(e, e.league)} /> })),
+              ...heldRows(r.evaluation).map((e) => ({ key: e.kind, label: HELD_LABEL[e.kind]!, ours: <RateText rate={heldRate(e, e.hit)} />, league: <RateText rate={heldRate(e, e.league)} /> })),
             ]}
-            note={`Each habit was read on every team's earlier maps, then checked on its later ones. ${held.length ? `Held: ${held.map((n) => `${LABEL[n.key].toLowerCase()}${n.side ? ` on ${sideWord(n.side)}` : ''}`).join(', ')}.` : 'None held.'}`}
+            note={heldNote(held)}
           />
         )}
       </GapList>
@@ -217,196 +193,4 @@ function NoCards({ empty }: { empty: boolean }) {
       : undefined,
   )
   return null
-}
-
-function OperatorTile() {
-  const { team, window } = useStart()
-  const q = useOperator(team, { window })
-  const o = ok(q.data)
-  const side = strongestSide(o)
-  return (
-    <FeatureTile to="/teams/$team/operator" name="Operator" line="Who holds the Operator and the other big guns, where they stand and when." lead empty={!q.isPending && !side}>
-      <Peek pending={q.isPending} data={o && side ? { o, side } : undefined}>
-        {({ o, side }) => (
-          <>
-            <div className="text-label text-muted-foreground">{o.main_holder ?? 'Their holder'} holds one on {sideWord(side)}</div>
-            <RateText rate={o.hold[side]} className="text-kpi" />
-          </>
-        )}
-      </Peek>
-    </FeatureTile>
-  )
-}
-
-function useTileMap() {
-  const { team, window } = useStart()
-  const overview = useOverview(team, { window })
-  const { map } = usePageMap(undefined, true, window)
-  const lost = !map && !overview.isPending
-  const why = lost ? noMapWhy(overview) : undefined
-  return { team, window, map, waiting: !map && overview.isPending, why }
-}
-
-function UtilityTile() {
-  const { team, window, map, waiting, why } = useTileMap()
-  const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
-  const lead = ok(q.data)?.abilities.filter((r) => r.cls === 'placeable' && solid(r.rounds)).sort((a, b) => b.rounds.x - a.rounds.x)[0]
-  const pending = waiting || (!!map && q.isPending)
-  return (
-    <FeatureTile to="/teams/$team/utility" name="Utility" line="Where their abilities are cast from, and which come down every round." lead empty={!pending && !lead} why={why}>
-      <Peek pending={pending} data={lead && map ? { lead, map } : undefined}>
-        {({ lead, map }) => (
-          <>
-            <div className="text-label text-muted-foreground">
-              {title(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()} on {mapTitle(map)}
-            </div>
-            <RateText rate={lead.rounds} className="text-kpi" />
-          </>
-        )}
-      </Peek>
-    </FeatureTile>
-  )
-}
-
-function CounterTile() {
-  const { team, window } = useStart()
-  const q = useCounters(team, { window })
-  const s = ok(q.data)?.suggestions[0]
-  return (
-    <FeatureTile to="/teams/$team/counters" name="Counters" line="Their strongest habits, each with the plan against it." lead empty={!q.isPending && !s}>
-      <Peek pending={q.isPending} data={s}>
-        {(s) => (
-          <div className="flex items-start gap-2.5">
-            <span className="mt-0.5 flex w-11 shrink-0 justify-center">{counterIcon(s)}</span>
-            <span className="font-medium">{counterWords(s).lead}</span>
-          </div>
-        )}
-      </Peek>
-    </FeatureTile>
-  )
-}
-
-function BriefTile() {
-  const { team, window } = useStart()
-  const q = useOverview(team, { window })
-  const ov = ok(q.data)
-  return (
-    <FeatureTile to="/teams/$team/report" name="Match report" line="One to three printable pages for the desk, light or dark." lead empty={!q.isPending && !ov?.maps.length}>
-      <Peek pending={q.isPending} data={ov?.maps.length ? ov : undefined}>
-        {(d) => (
-          <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-kpi leading-none font-semibold">{d.maps.length}</span>
-            <span className="xn">maps in their pool, one block each, ready to edit and print</span>
-          </div>
-        )}
-      </Peek>
-    </FeatureTile>
-  )
-}
-
-function MapsTile() {
-  const { team, window } = useStart()
-  const q = useOverview(team, { window })
-  const ov = ok(q.data)
-  const best = ov?.maps.filter((m) => solid(m.rounds)).sort((a, b) => percent(b.rounds) - percent(a.rounds))[0]
-  const totals = ov && publishedTotals(ov.maps, ov.scope.maps)
-  return (
-    <FeatureTile to="/teams/$team/overview" name="Maps and buys" line="Which maps and buys win rounds." empty={!q.isPending && !ov}>
-      <Peek pending={q.isPending} data={totals}>
-        {(t) => (
-          <>
-            <div className="flex flex-wrap items-baseline gap-2"><span className="text-label text-muted-foreground">Maps won{t.maps.suffix}</span><RateText rate={t.maps.rate} /></div>
-            {t.maps.note && <Note>{t.maps.note}</Note>}
-            {best && <div className="flex items-center gap-2"><MapImage map={best.map} width={44} height={20} /><span>Best: {mapTitle(best.map)}</span><RateText rate={best.rounds} compact /></div>}
-          </>
-        )}
-      </Peek>
-    </FeatureTile>
-  )
-}
-
-function PlayersTile() {
-  const { team, window } = useStart()
-  const q = usePlayers(team, { window })
-  const p = ok(q.data)
-  const top = p?.players.find((pl) => pl.agents[0])
-  return (
-    <FeatureTile to="/teams/$team/players" name="Players" line="Who plays which agent." empty={!q.isPending && !top}>
-      <Peek pending={q.isPending} data={top}>
-        {(pl) => (
-          <div className="flex items-center gap-2">
-            <AgentIcon name={title(pl.agents[0].agent)} size={22} />
-            <span className="min-w-0 flex-1 truncate">{pl.name} on {title(pl.agents[0].agent)}</span>
-            <RateText rate={pl.agents[0].maps} compact />
-          </div>
-        )}
-      </Peek>
-    </FeatureTile>
-  )
-}
-
-function HabitsTile() {
-  const { team, window, map } = useStart()
-  const q = useHabits(team, { window, map })
-  const h = ok(q.data)
-  const rows = h?.habits.filter((x) => x.key !== 'comp') ?? []
-  return (
-    <FeatureTile to="/teams/$team/habits" name="Habits" line="How their play differs from the league." empty={!q.isPending && rows.length === 0}>
-      <Peek pending={q.isPending} data={rows.length ? rows : undefined}>
-        {(rows) => (
-          <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-kpi leading-none font-semibold">{rows.filter((x) => x.repeats).length}/{rows.length}</span>
-            <span className="xn">habits repeat from game to game</span>
-          </div>
-        )}
-      </Peek>
-    </FeatureTile>
-  )
-}
-
-function VetoTile() {
-  const { team, window } = useStart()
-  const q = useVeto(team, { window })
-  const ban = ok(q.data)?.maps.filter((m) => solid(m.first_bans)).sort((a, b) => b.first_bans.x - a.first_bans.x)[0]
-  return (
-    <FeatureTile to="/teams/$team/veto" name="Map veto" line="What they ban and pick first." empty={!q.isPending && !ban}>
-      <Peek pending={q.isPending} data={ban}>
-        {(m) => (
-          <div className="flex items-center gap-2">
-            <MapImage map={m.map} width={44} height={20} />
-            <span>First ban {mapTitle(m.map)}</span>
-            <RateText rate={m.first_bans} compact />
-          </div>
-        )}
-      </Peek>
-    </FeatureTile>
-  )
-}
-
-function SpotsTile() {
-  const { team, window, map, waiting, why } = useTileMap()
-  const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
-  const d = ok(q.data)
-  const pending = waiting || (!!map && q.isPending)
-  return (
-    <FeatureTile to="/teams/$team/spots" name="Spots" line="Where each ability is cast from, round after round." empty={!pending && !d?.spots.length} why={why}>
-      <Peek pending={pending} data={d?.spots.length ? d : undefined}>
-        {(s) => (
-          <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-kpi leading-none font-semibold">{s.spots.filter((x) => x.habit === 'theirs').length}/{s.spots.length}</span>
-            <span className="xn">spots on {map ? mapTitle(map) : 'the map'} are their own habit</span>
-          </div>
-        )}
-      </Peek>
-    </FeatureTile>
-  )
-}
-
-function MatchupTile() {
-  const { vs } = Route.useSearch()
-  return (
-    <FeatureTile to="/teams/$team/matchup" name="Head to head" line="Their team and yours side by side on one map.">
-      <Note>{vs ? 'Open it to see both teams on the same spots.' : 'Tell us which team you are to compare the two.'}</Note>
-    </FeatureTile>
-  )
 }

@@ -34,7 +34,7 @@ function Spots() {
   const [agent, player] = [csv(agentParam), csv(playerParam)]
   const navigate = useNavigate()
   const { window, map } = usePageMap()
-  const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!map } as never })
+  const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const side = sideParam ?? 'both'
   const noMap = useNoMap('Spots', team, window, undefined, map)
   const [theirs, setTheirs] = useState(false)
