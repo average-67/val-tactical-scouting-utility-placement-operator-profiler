@@ -105,7 +105,8 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-14 | zdtexus | Junie CLI (Junie Lite, read-only) | Review Phase 4 lane 4R (#63): report, Matchup, Veto | No findings | None needed | #63 |
 | 2026-12-14 | zdtexus | Junie CLI (Junie Lite, read-only) | Review Phase 4 lane 4S (#64): page head split, filter builders, typed links | No findings | None needed | #64 |
 | 2026-12-14 | zdtexus | Junie CLI (Junie Lite, read-only) | Review Phase 4 lane 4P (#65): primitives split, map legends | One finding: a map legend printed a bare count when the shared top was filtered out | Fixed: the biggest shown mark with its x/n, or no number | #65 |
-| 2026-12-14 | zdtexus | Junie CLI (Junie Lite, read-only) | Review Phase 4 lane 4G: pages, Start, Overview totals | Three findings: the Rounds won tile took its note from the map counts; two percent claims in sentences without x/n | The tile now uses its own total's note; the sentences already carry x/n in the line below | refactor/phase4-G |
+| 2026-12-14 | zdtexus | Junie CLI (Junie Lite, read-only) | Review Phase 4 lane 4G: pages, Start, Overview totals | Three findings: the Rounds won tile took its note from the map counts; two percent claims in sentences without x/n | The tile now uses its own total's note; the sentences already carry x/n in the line below | #66 |
+| 2026-12-15 | zdtexus | Junie CLI (Junie Lite, read-only) | Review Phase 4 Wave 2 (#67): old names and re-exports removed | One finding: the deleted `rates.test.ts` held the only check that 8 samples are not thin | Restored in `rate.test.ts` | #67 |
 
 ## Air review findings and their fixes
 
