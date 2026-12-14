@@ -39,3 +39,12 @@ it('removes the opponent when the error names it and against is also set', () =>
   fireEvent.click(screen.getAllByRole('button', { name: /Remove/ })[0])
   expect(navigate.mock.calls[0][0].search).toEqual({ opponent: undefined, against: 'b' })
 })
+
+it('says the vetoes were not recorded and offers every game', () => {
+  navigate.mockClear()
+  search = { window: 'patch-12.09' }
+  show('not_recorded', { team: 'a', window: 'patch-12.09', feature: 'veto' })
+  expect(screen.getByText(/didn't record this team's map vetoes/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Show all games' }))
+  expect(navigate.mock.calls[0][0].search).toEqual({ window: 'all' })
+})
