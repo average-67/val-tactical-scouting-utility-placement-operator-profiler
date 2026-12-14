@@ -40,10 +40,12 @@ vi.mock('@/components/scout/use-teams', () => ({
 }))
 
 describe('useYourTeamOff', () => {
-  it('is ready on a 200 only, so a 429 never fills the remembered team in', () => {
+  it('is ready on any answer but verified on a 200 only', () => {
     answer.value = { status: 429, data: {} }
-    expect(renderHook(() => useYourTeamOff()).result.current.ready).toBe(false)
+    const failed = renderHook(() => useYourTeamOff()).result.current
+    expect([failed.ready, failed.verified]).toEqual([true, false])
     answer.value = { status: 200, data: { teams_with_maps: [] } }
-    expect(renderHook(() => useYourTeamOff()).result.current.ready).toBe(true)
+    const good = renderHook(() => useYourTeamOff()).result.current
+    expect([good.ready, good.verified]).toEqual([true, true])
   })
 })

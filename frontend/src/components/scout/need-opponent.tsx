@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent } from 'react'
 import { NOT_IN_DATA, rememberMyTeam, useMyTeam, YOURS } from '@/lib/my-team'
-import type { OffReason } from '@/lib/page-scope'
+import { type OffReason, useYourTeamOff } from '@/lib/page-scope'
 import { useTeamAsk } from '@/lib/team-dialog'
 import type { TeamOption } from './team-grid'
 import { TeamList } from './team-list'
@@ -14,7 +14,8 @@ export function NeedOpponent({ what, title = YOURS, off, met = [], missing }: { 
   const teams = useTeamList().options
   const ask = useTeamAsk((s) => s.ask)
   const mine = useMyTeam()
-  const remembered = teams.find((t) => t.slug === mine && t.slug !== team && !off?.(t.slug))?.slug
+  const { verified } = useYourTeamOff()
+  const remembered = verified ? teams.find((t) => t.slug === mine && t.slug !== team && !off?.(t.slug))?.slug : undefined
   const fill = useEffectEvent((vs: string) => navigate({ to: '.', search: { ...search, vs }, replace: true }))
   // the team remembered on this device fills in by itself; the header's Change still picks another
   useEffect(() => {

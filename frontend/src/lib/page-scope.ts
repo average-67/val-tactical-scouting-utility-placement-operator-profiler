@@ -32,7 +32,7 @@ export function useYourTeamOff() {
   const d = f.data?.status === 200 ? f.data.data : undefined
   const maps = new Map(d?.teams_with_maps?.map((t) => [t.team, t.maps]))
   const off: OffReason = (slug) => (last ? LAST_N_OFF : d && !maps.has(slug) ? window ? `No maps in ${windowLabel(window)}` : 'No maps in this window' : undefined)
-  return { off, ready: last || f.data?.status === 200, window, maps }
+  return { off, ready: last || !!f.data, verified: last || f.data?.status === 200, window, maps }
 }
 
 /**
