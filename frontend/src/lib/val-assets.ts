@@ -35,3 +35,5 @@ export const roleIcon = (role: Role) => `/val/role-${role}.webp`
 export const mapImage = (map: string, kind: 'list' | 'map' = 'map') => `/val/${kind}-${map}.webp`
 
 export const weaponImage = (weapon: string) => `/val/${weapon}.webp`
+
+export const agentImage = (agent: string) => `/val/${norm(agent)}.webp`
