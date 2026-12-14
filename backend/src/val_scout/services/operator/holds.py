@@ -5,9 +5,10 @@ from collections import Counter, defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.floor import keep_group, one_game
 from val_scout.core.order import ranked
+from val_scout.core.rules import HOLDER_TESTS
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import BuyKind, Feature, Unit, Weapon, weapon_feature
@@ -77,6 +78,28 @@ def holder_agents(
     }
 
 
+# Per agent over every kept team-round: (rounds with the weapon held, rounds played).
+@per_run
+@cache
+def agent_rates(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[str, tuple[int, int]]:
+    found = round_reads.agent_holds(conn, rows.kept(conn), weapon)
+    return {agent: (int(held or 0), n) for agent, held, n in found}
+
+
+# The player whose main agent holds the weapon most league-wide, ties by handle. shortcut: the
+# main agent is the one with most maps in the window, not the agent of the latest map.
+def _agent_holder(conn: Connection, weapon: Weapon, found: Pools) -> str | None:
+    rates = agent_rates(conn, weapon)
+    names = rows.handles(conn)
+    best = []
+    for player in found.maps:
+        if player not in names or not (top := ranked(found.agents[player], 1)):
+            continue
+        x, n = rates.get(top[0][0], (0, 1))
+        best.append((-x / n, names[player]))
+    return min(best)[1] if best else None
+
+
 # A duel is the round's first kill with a holder as killer or victim.
 @per_run
 @cache
@@ -136,10 +159,16 @@ def build(
             into.update(c)
     held_by, changed = holders(conn, weapon).get((team, window, at), (Counter(), Counter()))
     # a handle is named only for a player on the players answer: the same `MIN_GAMES` maps floor
-    named = pools(conn).get((team, window, at), Pools()).maps
+    found_pools = pools(conn).get((team, window, at), Pools())
+    named = found_pools.maps
     names = rows.handles(conn)
     top = ranked({(p not in names, names.get(p, ""), p or ""): n for p, n in held_by.items()}, 1)
     leader = top[0][0][2] if top else None
+    # an unnamed leader is never replaced by a runner-up, whatever the rule
+    holder = names.get(leader) if leader in named else None
+    by_agent_rule = weapon in HOLDER_TESTS and holder is not None
+    if by_agent_rule:
+        holder = _agent_holder(conn, weapon, found_pools) or holder
     hands = changed[True] + changed[False]
     played = maps_played(conn)[team, window]
     league_at = rows.league_window(conn, team, window)
@@ -160,7 +189,11 @@ def build(
     return OperatorOut(
         hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),
         by_buy={b: _rate(buy[b]["held"], buy[b]["n"]) for b in BuyKind},
-        main_holder=names.get(leader) if leader in named else None,
+        main_holder=holder,
+        holder_evidence=(Evidence.repeats if by_agent_rule else Evidence.history)
+        if holder
+        else None,
+        holder_test=HOLDER_TESTS[weapon] if by_agent_rule else None,
         changes_hands=(
             Rate(x=0, n=0, unit=Unit.maps, hidden=True)
             if one_game(hands)

@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import BuyKind, Weapon
@@ -52,8 +52,20 @@ class OperatorOut(Scoped):
         "buy."
     )
     main_holder: str | None = Field(
-        description="Handle of the player who held it in most rounds (ties by handle); null "
-        "when nobody did."
+        description="Likely holder, a handle. Operator and Outlaw: the player whose main agent "
+        "holds the weapon most league-wide among the team's players (ties by handle); the other "
+        "weapons: the player who held it in most rounds (ties by handle). Null when nobody held "
+        "it or the player has too few maps to be named."
+    )
+    holder_evidence: Evidence | None = Field(
+        default=None,
+        description="Evidence behind `main_holder`: repeats for the agent rule; history for the "
+        "most-rounds rule; null without a holder.",
+    )
+    holder_test: str | None = Field(
+        default=None,
+        description="Key of the test behind `holder_evidence` in /api/reference `tests[].key`; "
+        "null when none was run.",
     )
     changes_hands: Rate = Field(
         description="x = maps where more than one player held it; n = maps where anyone did. "

@@ -1,7 +1,7 @@
 # Counting rules; the privacy floor is in core/floor.py.
 
 from val_scout.core.evidence import Evidence
-from val_scout.schemas.enums import CounterRule, HabitKey, Side, SpotHabit
+from val_scout.schemas.enums import CounterRule, HabitKey, Side, SpotHabit, Weapon
 
 # the app database's shape: bump when an exported table or answer changes, so a database exported
 # by older code stops at start instead of answering wrong
@@ -36,8 +36,10 @@ from val_scout.schemas.enums import CounterRule, HabitKey, Side, SpotHabit
 # 36: veto answers carry the active map `pool`; the plan names a first ban after one series
 # 38: Operator timing, overview and matchup counters carry the evidence marker; counters carry
 # `evidence` and `test`, eco_threat and the outline tables are gone
+# 39: the likely Operator and Outlaw holder is the player on the agent that holds it most
+# league-wide (`holder_evidence`, `holder_test`)
 # 37: one evidence marker (`evidence`, `test`) replaces repeats, verdicts, chips and the spot habit
-EXPORT_VERSION = 38
+EXPORT_VERSION = 39
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -61,6 +63,10 @@ HISTORY_ONLY = frozenset({HabitKey.pistol})
 SIDE_TESTED = frozenset(
     {HabitKey.pace, HabitKey.post_plant, HabitKey.spacing}
 )  # the others pool the sides
+
+# held out in time (rolling event hold-out, research archive): the player on the agent that holds
+# the weapon most league-wide against the team's earlier main holder, one-holder team-rounds
+HOLDER_TESTS = {Weapon.operator: "operator_holder_agent", Weapon.outlaw: "outlaw_holder_agent"}
 
 VETO_TEST = "veto_first_ban"  # the test behind a first ban in the meta window
 

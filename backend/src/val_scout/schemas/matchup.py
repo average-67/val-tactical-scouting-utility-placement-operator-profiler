@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Claimed, Rate
+from val_scout.core.evidence import Claimed, Evidence, Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import HabitKey, Side
@@ -15,8 +15,14 @@ class OperatorSummary(Out):
         "n = the team's rounds (both sides); null when the team has no rounds there."
     )
     main_holder: str | None = Field(
-        description="Handle of the player who held it in most rounds of the window (ties by "
-        "handle); null when nobody did."
+        description="Likely holder, a handle: the same rule as `main_holder` of /operator; null "
+        "when there is none."
+    )
+    holder_evidence: Evidence | None = Field(
+        default=None, description="Evidence behind `main_holder`; null without a holder."
+    )
+    holder_test: str | None = Field(
+        default=None, description="Key in /api/reference `tests[].key`; null when none was run."
     )
 
 

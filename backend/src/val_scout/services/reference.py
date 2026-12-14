@@ -9,6 +9,7 @@ from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.schemas.enums import (
     EvalKind,
     HabitKey,
+    HabitTest,
     LeagueWeapon,
     Unit,
     VetoAction,
@@ -117,6 +118,35 @@ def held_out(evaluation: Evaluation) -> list[EvalRow]:
     return out
 
 
+# Tests run on the GRID data outside this repo (research archive), rolling event hold-out, 2025 and
+# after; counts are team-rounds or player-maps, and the bootstrap resamples series, so no team or
+# map count is kept. The agent rule names the player on the agent that holds the weapon most
+# league-wide; the baseline is the team's earlier main holder.
+def _archived(
+    key: str, hit: tuple[int, int], league: int, gain: tuple[float, float, float], unit: Unit
+) -> TestNote:
+    x, n = hit
+    return TestNote(
+        key=key,
+        evidence=Evidence.repeats,
+        statistic=HabitTest.share_gain,
+        maps=0,
+        teams=0,
+        value=gain[0],
+        low=gain[1],
+        high=gain[2],
+        baseline=league / n,
+        hit=Rate(x=x, n=n, unit=unit),
+        league=Rate(x=league, n=n, unit=unit),
+    )
+
+
+ARCHIVED_TESTS = [
+    _archived("operator_holder_agent", (4095, 4763), 3246, (0.178, 0.144, 0.211), Unit.rounds),
+    _archived("outlaw_holder_agent", (1571, 2198), 1195, (0.171, 0.139, 0.207), Unit.rounds),
+]
+
+
 # every test a `test` field can name: the habit tests, the spot tests, the first ban in an event
 def reference_tests(evaluation: Evaluation) -> list[TestNote]:
     spots = [
@@ -132,9 +162,11 @@ def reference_tests(evaluation: Evaluation) -> list[TestNote]:
         )
         for n in evaluation.habit_notes
     ]
-    return out + [
-        TestNote(key=key, evidence=_evidence(n.low), **n.model_dump()) for key, n in spots
-    ]
+    return (
+        out
+        + [TestNote(key=key, evidence=_evidence(n.low), **n.model_dump()) for key, n in spots]
+        + ARCHIVED_TESTS
+    )
 
 
 # The habit notes come from `val-scout evaluate` (evaluate/evaluation.py), cached beside the build.

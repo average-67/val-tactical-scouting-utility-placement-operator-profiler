@@ -39,3 +39,13 @@ Every `test` in an answer is a `key` in `/api/reference` `tests`, or an `evaluat
 | `/counters` thresholds | `operator_hold` 40%, `operator_agent` 50% | 20%, 40% |
 | `GET /api/maps/{map_name}/outline` (`OutlineOut`, `LabelEntry`, `CalloutEntry`) | served | removed; `Frame` stays on every layer |
 | `/api/reference` `outline_labels`, enum `OutlineLabel` | served | removed |
+
+# API changes: the likely Operator holder by agent (EXPORT_VERSION 39)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `OperatorOut.main_holder` (`/operator`, `weapon=operator` and `outlaw`) | the player with the most held rounds | the player whose main agent (most maps in the window) holds the weapon most league-wide; ties by handle; still null when nobody held it or the most-rounds player is under the player floor |
+| `OperatorOut.main_holder` (other weapons) | most rounds | unchanged |
+| `OperatorOut` | no marker for the holder | `holder_evidence` (`repeats` for Operator and Outlaw, `history` for the rest, null without a holder), `holder_test` (`operator_holder_agent`, `outlaw_holder_agent`, null otherwise) |
+| `OperatorSummary` (`/matchup`, `/sheet`) | `main_holder` | same, plus `holder_evidence`, `holder_test` copied from `/operator` |
+| `/api/reference` `tests` | habit, spot and first-ban tests | plus `operator_holder_agent` (4095/4763 against 3246/4763) and `outlaw_holder_agent` (1571/2198 against 1195/2198), counts in `hit` and `league`, unit rounds |

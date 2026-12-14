@@ -126,6 +126,8 @@ def test_test_notes_carry_their_key_and_evidence() -> None:
         "spots_own",
         "spots_standard",
         "first_ban_in_event",
+        "operator_holder_agent",
+        "outlaw_holder_agent",
     ]
     assert notes["habit.trade"].evidence == Evidence.repeats
     assert notes["spots_own"].evidence == Evidence.repeats
@@ -134,3 +136,13 @@ def test_test_notes_carry_their_key_and_evidence() -> None:
     assert {n.key: n.evidence for n in reference_tests(thin)}[
         "first_ban_in_event"
     ] == Evidence.untested
+
+
+# the tests run outside the repo are listed with their held-out counts, so a `test` value resolves
+def test_archived_tests_carry_their_held_out_counts() -> None:
+    notes = {n.key: n for n in reference_tests(evaluation())}
+    op = notes["operator_holder_agent"]
+    assert op.hit is not None
+    assert op.league is not None
+    assert (op.hit.x, op.hit.n, op.league.x) == (4095, 4763, 3246)
+    assert (op.low, op.high, op.evidence) == (0.144, 0.211, Evidence.repeats)

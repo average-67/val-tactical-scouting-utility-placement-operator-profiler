@@ -64,7 +64,12 @@ def summary(op: OperatorOut | None) -> OperatorSummary | None:
         if a.hidden or d.hidden
         else Rate(x=a.x + d.x, n=a.n + d.n, unit=Unit.rounds)
     )
-    return OperatorSummary(hold=hold, main_holder=op.main_holder)
+    return OperatorSummary(
+        hold=hold,
+        main_holder=op.main_holder,
+        holder_evidence=op.holder_evidence,
+        holder_test=op.holder_test,
+    )
 
 
 def side(overview: OverviewOut, op: OperatorOut | None) -> MatchupSide:

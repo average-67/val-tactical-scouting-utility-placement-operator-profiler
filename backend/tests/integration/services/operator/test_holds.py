@@ -5,7 +5,7 @@ import pytest
 
 from support import build_db
 from support.build_db import OSCAR, TANGO
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.schemas.enums import BuyKind, Unit, Weapon
 from val_scout.services.operator import holds as operator
 
@@ -54,6 +54,44 @@ def test_operator_holders_and_first_duels(league: Connection) -> None:
     assert xn(out.changes_hands) == (3, 3)  # two holders on every kept map
     assert xn(out.opening_duels) == (0, 3)  # Dot kills the holder Bee first in round 2
     assert xn(out.league_opening_duels) == (0, 0)  # Oscar never holds it
+
+
+# the likely holder is the player on the agent that holds the weapon most league-wide, not the
+# player with the most rounds (held out: 86.0% against 68.2% for the Operator)
+def test_the_holder_is_the_player_on_the_agent_that_holds_it_most(
+    league: Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(operator, "agent_rates", lambda _conn, _weapon: {"omen": (9, 10)})
+    out = operator.build(league, TANGO, "cup-2025")
+    assert out is not None
+    assert out.main_holder == "Bee"  # Ace holds as often, so the old rule named Ace
+    assert (out.holder_evidence, out.holder_test) == (Evidence.repeats, "operator_holder_agent")
+
+
+# the Odin keeps the most-rounds rule: the agent rule was a tie there
+def test_the_odin_keeps_the_most_rounds_holder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    engine = _with_weapon(tmp_path, "odin")
+    monkeypatch.setattr(operator, "agent_rates", lambda _conn, _weapon: {"jett": (9, 10)})
+    try:
+        with engine.connect() as conn:
+            out = operator.build(conn, TANGO, "all", None, Weapon.odin)
+    finally:
+        engine.dispose()
+    assert out is not None
+    assert out.main_holder == "Bee"  # the only one to hold it; the Jett rate is not read
+    assert (out.holder_evidence, out.holder_test) == (Evidence.history, None)
+
+
+def test_league_agent_rates_count_held_rounds_over_agent_rounds(league: Connection) -> None:
+    assert operator.agent_rates(league, Weapon.operator) == {
+        "jett": (3, 12),
+        "kayo": (0, 12),
+        "omen": (2, 8),
+        "sova": (1, 4),
+        "yoru": (0, 4),
+    }
 
 
 def test_a_team_without_an_operator_has_no_holder(league: Connection) -> None:

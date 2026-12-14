@@ -33,7 +33,12 @@ def defaults(spots: SpotsOut | None) -> list[Spot]:
 
 def _operator(op: OperatorOut | None, map_name: str) -> OperatorSummary:
     held = next((h.hold for h in op.by_map if h.map == map_name), None) if op else None
-    return OperatorSummary(hold=held, main_holder=op.main_holder if op else None)
+    return OperatorSummary(
+        hold=held,
+        main_holder=op.main_holder if op else None,
+        holder_evidence=op.holder_evidence if op else None,
+        holder_test=op.holder_test if op else None,
+    )
 
 
 def _figure(h: Habit) -> SheetRate:
