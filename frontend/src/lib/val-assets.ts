@@ -27,3 +27,11 @@ export const roleOf = (agent: string): Role | undefined =>
 export const ROLE_NAME: Record<Role, string> = { duelist: 'Duelist', initiator: 'Initiator', controller: 'Controller', sentinel: 'Sentinel' }
 
 export const portrait = (agent: string) => `/val/portrait/${norm(agent)}.webp`
+
+export const abilityIcon = (ability: string) => `/val/ability/${ability}.webp`
+
+export const roleIcon = (role: Role) => `/val/role-${role}.webp`
+
+export const mapImage = (map: string, kind: 'list' | 'map' = 'map') => `/val/${kind}-${map}.webp`
+
+export const weaponImage = (weapon: string) => `/val/${weapon}.webp`
