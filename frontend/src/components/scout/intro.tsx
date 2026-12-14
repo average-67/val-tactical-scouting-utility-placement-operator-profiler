@@ -1,20 +1,12 @@
 import { useIsFetching } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { claimIntro } from '@/lib/intro-seen'
 
-const KEY = 'intro-seen'
 const MIN = 900 // ms on screen at least, so the moment reads
 const MAX = 2600 // never hold the data back longer than this
 const OUT = 520
 const CELL = 14
-const play = (() => {
-  try {
-    if (sessionStorage.getItem(KEY) || matchMedia('(prefers-reduced-motion: reduce)').matches) return false
-    sessionStorage.setItem(KEY, '1')
-    return true
-  } catch {
-    return false
-  }
-})()
+const play = claimIntro()
 
 type Px = { x: number; y: number; map: boolean; d: number; tw: number }
 
@@ -65,9 +57,10 @@ export function Intro({ name, logo, onDone }: { name: string; logo: string; onDo
     if (phase === 'in' && minDone && fetching === 0) setPhase('out')
   }, [phase, minDone, fetching])
 
+  const finish = useEffectEvent(() => onDone?.())
   useEffect(() => {
-    if (phase === 'done') onDone?.()
-  }, [phase]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (phase === 'done') finish()
+  }, [phase])
 
   useEffect(() => {
     if (phase !== 'out') return

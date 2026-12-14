@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { type ComponentProps, createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { type ComponentProps, createContext, type ReactNode, useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Rate } from '@/api/generated'
 import { RateText } from './rate'
 import { usePageSearch, useRouteTeam } from './use-teams'
@@ -53,7 +53,7 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
   )
 }
 
-export type HeldItem = { key: string; label: string; ours: ReactNode; league?: ReactNode }
+type HeldItem = { key: string; label: string; ours: ReactNode; league?: ReactNode }
 
 export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) {
   if (items.length === 0) return null
@@ -89,10 +89,11 @@ export function useGap(key: string, gap?: Gap) {
   // the fix runs the latest callback, so a click never brings back filters changed since the gap was listed
   const latest = useRef(gap)
   latest.current = gap
+  const publish = useEffectEvent(() => report(key, gap && { ...gap, fix: gap.fix && { label: gap.fix.label, run: () => latest.current?.fix?.run() } }))
   useEffect(() => {
-    report(key, gap && { ...gap, fix: gap.fix && { label: gap.fix.label, run: () => latest.current?.fix?.run() } })
+    publish()
     return () => report(key)
-  }, [key, reason]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, reason, report])
 }
 
 export function GapList({ children }: { children: ReactNode }) {
