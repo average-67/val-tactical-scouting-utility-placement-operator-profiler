@@ -26,7 +26,8 @@ Every feature the API serves, the evidence code it carries and the held-out numb
 | `/overview` record, maps | How often do they win and what maps do they play? | `history` | a record is not a forecast: per-map strength fell short (see Removed) | none |
 | `/overview` `economy[]` | Win rate by buy type | `history` | strength, not style | none |
 | `/maps/utility` | Where do they cast from? | not marked (cells of counted casts) | none | none |
-| `/players`, `/filters`, `/teams`, `/health`, `/maps` | Lists and counts | not marked | none | none |
+| `/players` `agents` with `map` | Which agents will each player play on the map being prepared? | `repeats` (`evidence`; history without `map`) | top-1 1751/5096 (34.4%) against 1289/5096 (25.3%) for all earlier maps, +0.091 [+0.077, +0.106] (research archive; ranked by the last 20 maps, then the rest of them when none was on the map: N = 1 map on it) | `agent_pool_last20_on_map` |
+| `/players` without `map`, `/filters`, `/teams`, `/health`, `/maps` | Lists and counts | not marked | none | none |
 | `/sheet` | One page of the above | each figure keeps its own `evidence` and `test` | as above | as above |
 | `/reference` | What the tests showed | the tests themselves | `docs/evaluation.md` | all keys |
 

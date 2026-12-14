@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 from support import build_db
 from support.build_db import TANGO
+from val_scout.core.evidence import Evidence
 from val_scout.export import answer_rows
 from val_scout.export.privacy.kept import KeptUnits
 from val_scout.schemas.enums import Unit
@@ -11,6 +12,7 @@ from val_scout.services import players
 if TYPE_CHECKING:
     from pathlib import Path
 
+    import pytest
     from sqlalchemy import Connection
 
 
@@ -22,6 +24,30 @@ def test_players_count_only_kept_maps_of_two_or_more(league: Connection) -> None
     bee = out.players[1]
     assert [(a.agent, a.maps.x, a.maps.n) for a in bee.agents] == [("omen", 2, 3), ("sova", 1, 3)]
     assert all(a.maps.unit == Unit.maps for p in out.players for a in p.agents)
+
+
+# with a map, agents are ranked by the player's last LAST_MAPS maps on it; the counts stay the
+# player's maps on that map
+def test_agents_on_a_map_rank_by_the_last_maps_there(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    engine = build_db.write(tmp_path / "build.duckdb")
+    monkeypatch.setattr(players, "LAST_MAPS", 1)
+    try:
+        with engine.connect() as conn:
+            lotus = players.build(conn, TANGO, "all", "lotus")
+            everywhere = players.build(conn, TANGO, "all")
+    finally:
+        engine.dispose()
+    assert lotus is not None
+    assert everywhere is not None
+    bee = next(p for p in lotus.players if p.name == "Bee")
+    # Bee's last map was on sova; omen was played twice
+    assert [(a.agent, a.maps.x, a.maps.n) for a in bee.agents] == [("sova", 1, 3), ("omen", 2, 3)]
+    assert (lotus.evidence, lotus.test) == (Evidence.repeats, "agent_pool_last20_on_map")
+    assert (everywhere.evidence, everywhere.test) == (Evidence.history, None)
+    bee_all = next(p for p in everywhere.players if p.name == "Bee")
+    assert [a.agent for a in bee_all.agents] == ["omen", "sova"]
 
 
 def test_players_of_an_event_window(league: Connection) -> None:

@@ -128,6 +128,7 @@ def test_test_notes_carry_their_key_and_evidence() -> None:
         "first_ban_in_event",
         "operator_holder_agent",
         "outlaw_holder_agent",
+        "agent_pool_last20_on_map",
     ]
     assert notes["habit.trade"].evidence == Evidence.repeats
     assert notes["spots_own"].evidence == Evidence.repeats
@@ -146,3 +147,7 @@ def test_archived_tests_carry_their_held_out_counts() -> None:
     assert op.league is not None
     assert (op.hit.x, op.hit.n, op.league.x) == (4095, 4763, 3246)
     assert (op.low, op.high, op.evidence) == (0.144, 0.211, Evidence.repeats)
+    pool = notes["agent_pool_last20_on_map"]
+    assert pool.hit is not None
+    assert pool.league is not None
+    assert (pool.hit.x, pool.league.x, pool.hit.n, pool.hit.unit) == (1751, 1289, 5096, Unit.maps)

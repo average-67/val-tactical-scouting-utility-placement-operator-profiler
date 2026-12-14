@@ -49,3 +49,11 @@ Every `test` in an answer is a `key` in `/api/reference` `tests`, or an `evaluat
 | `OperatorOut` | no marker for the holder | `holder_evidence` (`repeats` for Operator and Outlaw, `history` for the rest, null without a holder), `holder_test` (`operator_holder_agent`, `outlaw_holder_agent`, null otherwise) |
 | `OperatorSummary` (`/matchup`, `/sheet`) | `main_holder` | same, plus `holder_evidence`, `holder_test` copied from `/operator` |
 | `/api/reference` `tests` | habit, spot and first-ban tests | plus `operator_holder_agent` (4095/4763 against 3246/4763) and `outlaw_holder_agent` (1571/2198 against 1195/2198), counts in `hit` and `league`, unit rounds |
+
+# API changes: agent pools ranked on the prepared map (EXPORT_VERSION 40)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `Player.agents` (`/players` with `map`) | most maps on the map first | ranked by the player's last 20 maps (any map, in the window) played on that map; when none of them was there, by the last 20; then most maps on the map, then name. `x` and `n` unchanged: maps on that map in the window |
+| `PlayersOut` | no marker | `evidence` (`repeats` with `map`, `history` without), `test` (`agent_pool_last20_on_map` with `map`, null without) |
+| `/api/reference` `tests` |  | plus `agent_pool_last20_on_map` (1751/5096 against 1289/5096, unit maps) |

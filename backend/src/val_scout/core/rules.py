@@ -38,8 +38,9 @@ from val_scout.schemas.enums import CounterRule, HabitKey, Side, SpotHabit, Weap
 # `evidence` and `test`, eco_threat and the outline tables are gone
 # 39: the likely Operator and Outlaw holder is the player on the agent that holds it most
 # league-wide (`holder_evidence`, `holder_test`)
+# 40: `/players` with a map ranks agents by the last 20 maps on it (`evidence`, `test`)
 # 37: one evidence marker (`evidence`, `test`) replaces repeats, verdicts, chips and the spot habit
-EXPORT_VERSION = 39
+EXPORT_VERSION = 40
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -67,6 +68,8 @@ SIDE_TESTED = frozenset(
 # held out in time (rolling event hold-out, research archive): the player on the agent that holds
 # the weapon most league-wide against the team's earlier main holder, one-holder team-rounds
 HOLDER_TESTS = {Weapon.operator: "operator_holder_agent", Weapon.outlaw: "outlaw_holder_agent"}
+
+AGENT_POOL_TEST = "agent_pool_last20_on_map"
 
 VETO_TEST = "veto_first_ban"  # the test behind a first ban in the meta window
 

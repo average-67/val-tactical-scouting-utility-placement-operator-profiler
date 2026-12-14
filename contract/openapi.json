@@ -1500,7 +1500,7 @@
         "description": "One player of the team with their agent pool in the window.",
         "properties": {
           "agents": {
-            "description": "Most maps first (ties by name).",
+            "description": "Without `map`: most maps first (ties by name). With `map`: ranked by the player's last 20 maps (of any map, in the window) played on it, then most maps on it (ties by name); x and n are the maps on that map in the window, not the last 20.",
             "items": {
               "$ref": "#/components/schemas/AgentRate"
             },
@@ -1526,8 +1526,12 @@
         "type": "object"
       },
       "PlayersOut": {
-        "description": "The team's players in the window: those with 2+ maps on one map of one event.",
+        "description": "The team's players in the window: those with 2+ maps on one map of one event.\n\n`evidence` and `test` are about the agent ranking: repeats with `map`, history without.",
         "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "players": {
             "description": "Up to 7, most maps first (ties by name).",
             "items": {
@@ -1539,9 +1543,22 @@
           "scope": {
             "$ref": "#/components/schemas/ScopeOut",
             "description": "What this answer counted; the header and summary print it."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "players",
           "scope"
         ],

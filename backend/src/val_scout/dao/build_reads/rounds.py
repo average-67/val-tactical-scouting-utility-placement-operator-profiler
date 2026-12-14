@@ -9,6 +9,7 @@ from val_scout.core.rules import EARLY, GUN_BUYS, TRADE_WINDOW
 from val_scout.core.windows import ALL
 from val_scout.dao.build_schema import (
     comps,
+    game_team,
     kills,
     loadouts,
     plants,
@@ -172,11 +173,12 @@ def series_records(conn: Connection, k: Table) -> CursorResult:
 
 
 def player_maps(conn: Connection, k: Table, least: int) -> CursorResult:
-    lo = loadouts.c
+    lo, gt = loadouts.c, game_team.c
     played = (
-        select(lo.game_id, lo.team_id, lo.player_id, lo.agent, k.c.map, k.c.window)
+        select(lo.game_id, lo.team_id, lo.player_id, lo.agent, k.c.map, k.c.window, gt.started_at)
         .distinct()
         .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join(game_team, and_(gt.game_id == lo.game_id, gt.team_id == lo.team_id))
         .subquery()
     )
     p = played.c
@@ -191,7 +193,7 @@ def player_maps(conn: Connection, k: Table, least: int) -> CursorResult:
         p.window == counted.c.window,
     )
     query = (
-        select(p.team_id, p.window, p.player_id, p.agent, p.game_id, p.map)
+        select(p.team_id, p.window, p.player_id, p.agent, p.game_id, p.map, p.started_at)
         .join(counted, on)
         .where(counted.c.maps >= least)
     )

@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.floor import keep_group
-from val_scout.core.rules import habit_test
+from val_scout.core.rules import AGENT_POOL_TEST, habit_test
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.schemas.enums import (
@@ -144,6 +144,8 @@ def _archived(
 ARCHIVED_TESTS = [
     _archived("operator_holder_agent", (4095, 4763), 3246, (0.178, 0.144, 0.211), Unit.rounds),
     _archived("outlaw_holder_agent", (1571, 2198), 1195, (0.171, 0.139, 0.207), Unit.rounds),
+    # top-1 agent of a player on the map from the last 20 maps, against all earlier maps
+    _archived(AGENT_POOL_TEST, (1751, 5096), 1289, (0.091, 0.077, 0.106), Unit.maps),
 ]
 
 
