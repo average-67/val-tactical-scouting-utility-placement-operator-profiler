@@ -293,7 +293,7 @@ Merge order: S, R, M, then D.
 
 Status, 2026-12-14:
 
-- S: started in `../wt-S` on `refactor/phase3-S` off `f25ee56`, dev server 5182, API at `EXPORT_VERSION` 35 on 8202 from `../wt-lead` (an untracked `frontend/vite.local.config.ts` points the proxy there; it is in `.git/info/exclude`). Baseline: `tsc -b` clean, lint 72.
+- S: started in `../wt-S` on `refactor/phase3-S` off `f25ee56`, dev server 5182, API at `EXPORT_VERSION` 35 on 8202 from `../wt-lead` (an untracked `frontend/vite.local.config.ts` points the proxy there; it is in `.git/info/exclude`). Baseline: `tsc -b` clean, lint 72. Lane report: 8 commits `a277238`..`b18d1c1` (B11, page-scope move, B4, my-team move, B10, B17 with B20, P7, team-picker split without `eslint-disable`); lint 72, 99 tests in 26 files, entry 510.70 kB; `/filters` on one page load 3 answered to 2 (no params, then the meta window). Lead check: each fix's unit test fails on its parent; full local e2e on `b18d1c1` (5182) 308 passed, 0 failed, 1 skipped. Back to the lane from `/code-review`: on a non-200 `/filters` the team prompt never shows (show it, fill nothing in), and `s-b11.spec.ts` rewrites the tracked screenshot on every run.
 
 ### Phase 4: cross-cutting cleanup (1 lane)
 
