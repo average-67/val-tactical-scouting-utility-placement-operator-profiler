@@ -1,7 +1,7 @@
 import { Crosshair, MapPinned } from 'lucide-react'
 
-export const START = '/teams/$team'
-export const PAGES = ['operator', 'utility', 'spots', 'players', 'habits', 'overview', 'veto', 'counters', 'matchup', 'report'] as const
+const START = '/teams/$team'
+const PAGES = ['operator', 'utility', 'spots', 'players', 'habits', 'overview', 'veto', 'counters', 'matchup', 'report'] as const
 export type PageName = (typeof PAGES)[number]
 
 export const isPage = (v: unknown): v is PageName => typeof v === 'string' && (PAGES as readonly string[]).includes(v)
@@ -40,6 +40,8 @@ export const NAV = [
 ] as const
 export const TABS: readonly { to: string; label: string }[] = [...FEATURED, ...NAV.flatMap((g) => [...g.items])]
 export const UNSCOUTED = [{ group: 'Help', items: [{ to: '/teams', label: 'Choose team' }, ...NAV[2].items] }] as const
+
+export const teamFromPath = (path: string) => path.match(/^(?:\/api)?\/teams\/([^/]+)/)?.[1]
 
 export const pageOf = (pathname: string) => {
   const leaf = pathname.match(/^\/teams\/[^/]+\/([^/]+)\/?$/)?.[1]

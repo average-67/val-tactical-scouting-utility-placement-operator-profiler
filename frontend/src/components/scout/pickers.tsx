@@ -11,7 +11,7 @@ export const WEAPONS: Weapon[] = ['operator', 'outlaw', 'odin', 'judge', 'marsha
 /** Fewest rounds a weapon must have been held in for its page to say anything; below it the switch greys the weapon. */
 export const MIN_HELD = 8
 
-export type WeaponRounds = { held: number; of: number; hidden: boolean }
+type WeaponRounds = { held: number; of: number; hidden: boolean }
 
 export function useWeaponRounds(team: string, p: { window?: string; map?: string; opponent?: string }, enabled = true) {
   const q = useOperator(team, { ...p, weapon: 'operator' }, { query: { enabled } as never })
