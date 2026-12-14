@@ -26,7 +26,7 @@ Read `AGENTS.md`, `frontend/AGENTS.md` and `rules.md` first. Every task must fol
 
 ## Write the task list
 
-Write `docs/design-tasks.md`. Claude Code will carry it out: the main session (Opus) runs each task through a Sonnet subagent and checks the plan and the result with the Opus advisor.
+Write `docs/plans/design-tasks.md`. Claude Code will carry it out: the main session (Opus) runs each task through a Sonnet subagent and checks the plan and the result with the Opus advisor.
 
 Start the file with this block, as written:
 
@@ -67,6 +67,6 @@ Rules for the tasks:
 
 ## Log it
 
-Add one row to the Log in `docs/jetbrains.md` for this review, in the table's format: today's date, zdtexus, Junie, the task, what you did, "Pending" in "Kept or changed", and `docs/design-tasks.md` as evidence.
+Add one row to the Log in `docs/jetbrains.md` for this review, in the table's format: today's date, zdtexus, Junie, the task, what you did, "Pending" in "Kept or changed", and `docs/plans/design-tasks.md` as evidence.
 
 When done, tell me the number of tasks and anything you could not check.

@@ -342,7 +342,7 @@ The frontend refactor owns the route files, and lane D owns `backend/**`, until 
 
 ## Fitting the widgets into the refactored frontend
 
-Decided 2026-12-14: plan now, build the frontend after the frontend refactor (docs/frontend-refactor.md) finishes Phase 4. The backend goes ahead now.
+Decided 2026-12-14: plan now, build the frontend after the frontend refactor (docs/plans/frontend-refactor.md) finishes Phase 4. The backend goes ahead now.
 
 Why after Phase 4, not sooner:
 
