@@ -3,11 +3,12 @@ import { pageSearch } from '@/lib/page-search'
 import type { SheetMap } from '@/api/generated'
 import { useFilterValues, useOperatorTiming, useSheet } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
-import { AbilityIcon, SideDot, sumRate } from '@/components/scout/dash'
+import { AbilityIcon, SideDot } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
 import { MIN_HELD } from '@/components/scout/pickers'
 import { useYourTeamOff } from '@/components/scout/page-filters'
 import { RateText } from '@/components/scout/rate'
+import { publishedTotals } from '@/components/scout/totals'
 import { type Meta, Cover, Paper, ReportActions, Tendencies, type Tendency, Tile, Tiles, Topic, useReportMeta } from '@/components/scout/report'
 import { NeedOpponent, NOT_IN_DATA, NotInData, OpponentField, useVersus } from '@/components/scout/team-picker'
 import { type BoardDef, DragChip, Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
@@ -60,10 +61,10 @@ function Brief() {
 function Sheet({ maps, meta, team, opponent, window, draftWindow }: { maps: SheetMap[]; meta: Meta; team: string; opponent: string; window?: string; draftWindow: string }) {
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
-  const rounds = sumRate(
-    maps.flatMap((m) => (m.operator.hold ? [m.operator.hold] : [])),
-    'rounds',
-  )
+  const rounds = publishedTotals(
+    maps.flatMap((m) => (m.operator.hold ? [{ map: m.map, maps: m.operator.hold, rounds: m.operator.hold }] : [])),
+    0,
+  ).rounds
   const likelyBan = [...maps].filter((m) => m.veto && solid(m.veto.bans) && m.veto.bans.x >= 2).sort((a, b) => b.veto!.bans.x - a.veto!.bans.x)[0]
   const bestPlant = [...maps].filter((m) => solid(m.post_plant)).sort((a, b) => percent(b.post_plant) - percent(a.post_plant))[0]
   const bestPistol = [...maps].filter((m) => solid(m.pistol)).sort((a, b) => percent(b.pistol) - percent(a.pistol))[0]
@@ -168,7 +169,7 @@ function Sheet({ maps, meta, team, opponent, window, draftWindow }: { maps: Shee
           facts={[
             { label: 'Window', value: meta.window },
             { label: 'Maps in the pool', value: `${maps.length} maps` },
-            { label: 'Rounds analysed', value: `${rounds.n} rounds` },
+            { label: `Rounds analysed${rounds.suffix}`, value: <>{rounds.rate.n} rounds{rounds.note && <span className="rp-note block">{rounds.note}</span>}</> },
           ]}
         >
           <Sections group="cover" />
