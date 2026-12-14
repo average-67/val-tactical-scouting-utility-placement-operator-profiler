@@ -269,3 +269,14 @@ def test_the_marshal_and_odin_keep_the_team_summary_only(tmp_path: Path) -> None
         engine.dispose()
     assert odin is not None
     assert (odin.by_agent, odin.by_player) == ([], [])
+
+
+# a holder with under HOLDER_LEAST rounds is not listed; the team's rows stay
+def test_a_holder_under_the_rounds_floor_is_not_listed(
+    league: Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(operator, "HOLDER_LEAST", 4)  # Ace and Bee held it in 3 rounds
+    out = operator.build(league, TANGO, "all")
+    assert out is not None
+    assert (out.by_agent, out.by_player) == ([], [])
+    assert xn(out.hold.attacker) == (3, 6)

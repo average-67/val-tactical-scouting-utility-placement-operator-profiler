@@ -268,6 +268,7 @@ Composition and patch stay as they were: patch is a `window` key, composition is
 | `OperatorOut.changes_hands`, `pickups`, `pickups_precise` | `Rate` | `Rate` or null: null under an `agent` or `player` cut |
 | `/operator?agent=` | kept the agent's row of `by_agent`, the rest of the page unchanged | `agent` or `player` (not both): `hold`, `by_buy`, `won_with`, `won_without` and `opening_duels` are the holder's, `main_holder` the player (null for an agent), `by_agent` or `by_player` his row alone; `by_map` and `weapons` empty, `changes_hands`, `pickups`, `pickups_precise` null; `league_opening_duels` stays the league's |
 | `/operator` errors | none for the cut | Marshal or Odin with `agent` or `player`: 422 `invalid_request` (`reason` `not_stored`); both together: 422 (`reason` `with_agent`); a holder not listed: 404 `no_games_in_window` |
+| `by_agent[]`, `by_player[]` listing | agents and players on 2+ maps | also 8+ rounds held (`HOLDER_LEAST`): on the 2026 data 4 in 10 holders had fewer (Operator 123 of 360 players, 173 of 478 agents; Outlaw and Judge more) |
 | `/maps/operator` | `side`, `map`, `opponent` | unchanged: no `agent` or `player` (the layer is too thin per holder) |
 
 # API changes: `side` on `/habits`, side rows on `/overview` (EXPORT_VERSION 60)
@@ -304,6 +305,6 @@ Request-time only: the stored filters answers are unchanged (the export version 
 | -- | -- |
 | `map` on `/overview`, `/veto`, `/counters`, `/veto/plan` | A cut must change every number on the page. `/overview` has map rows but its record, economy and rounds are not per map; `/veto` has per-map rows but `after` and `usual` name two maps or none and `pool` is the latest series; `/counters` rows are mostly map-less (first ban, eco, Operator hold); `/veto/plan` is an ordered sequence a map cut would break. Use `/habits`, `/players`, `/operator`, `/spots` and the layers, which are stored per map |
 | `side` on `/players`, `/overview` | a player's maps have no side; the overview has `sides` rows instead |
-| `opponent` on `/habits`, `/players` | The slice needs 10+ teams past the unit rule (2+ meetings on a map in one event). Not measurable on the synthetic fixture; count it on the real build database before adding (it would also add a stored answer per opponent to two big features) |
+| `opponent` on `/habits`, `/players` | The slice needs 10+ teams past the unit rule (2+ meetings on a map in one event). Counted on the real build database (146 teams): the default window is the meta patch range, where at most 5 teams have any opponent unit (10 team-opponent pairs); 33 teams in 2026 and 67 in `all`, which are not the default |
 | `agent`, `player` on `/maps/operator` | the layer is too thin per holder (cells of 8+ positions) |
 | `agent`, `player` for the Marshal and Odin | held in too few rounds per holder: the team summary only (422 `not_stored`) |

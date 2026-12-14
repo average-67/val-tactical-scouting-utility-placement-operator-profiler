@@ -84,6 +84,10 @@ def holder_agents(
     }
 
 
+# a listed agent or player held the weapon in this many rounds at least: under it 4 in 10 rows
+# (measured on the 2026 data) are a handful of rounds
+HOLDER_LEAST = 8
+
 # the weapons whose holders are listed: Marshal and Odin are held in too few rounds per holder
 BLOCK_WEAPONS = frozenset({Weapon.operator, Weapon.outlaw, Weapon.judge})
 
@@ -159,6 +163,10 @@ def pickup_rounds(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Sl
     return out
 
 
+def _held(found: dict[Who, Counter], who: Who) -> bool:
+    return found.get(who, Counter())["held"] >= HOLDER_LEAST
+
+
 def _duels(c: Counter[str]) -> Rate:
     return Rate(x=c["x"], n=c["n"], unit=Unit.duels)
 
@@ -223,13 +231,17 @@ def build(
     agents = [
         AgentHold(agent=a, **block(("agent", a)))
         for a, (_, maps) in holder_agents(conn, weapon).get((team, window, at), {}).items()
-        if weapon in BLOCK_WEAPONS and keep_group(maps)
+        if weapon in BLOCK_WEAPONS and keep_group(maps) and _held(mine_blocks, ("agent", a))
     ]
     on_maps = holder_maps(conn, weapon).get((team, window, at), Counter())
     listed = [
         PlayerHold(player=names[p], **block(("player", p)))
         for p, maps in on_maps.items()
-        if weapon in BLOCK_WEAPONS and p in named and p in names and keep_group(maps)
+        if weapon in BLOCK_WEAPONS
+        and p in named
+        and p in names
+        and keep_group(maps)
+        and _held(mine_blocks, ("player", p))
     ]
     return OperatorOut(
         hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),

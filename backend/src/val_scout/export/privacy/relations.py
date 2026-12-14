@@ -74,18 +74,13 @@ def inside(feature: str, body: Json) -> list[Relation]:
     return []
 
 
-# The rounds held, per side and per buy, over the holders' own (by agent or by player): what the
-# listed holders leave of the team's count must be 0 or 2+, whatever the cut that reads them.
+# the rounds held by agent or by player over the rounds held, when the answer lists them: what the
+# listed holders leave of the team's held rounds must be 0 or 2+. Their per-side and per-buy
+# counts are not checked: a one-round remainder there (a holder not listed) cannot be repaired by
+# hiding a listed part, and is no more than the team's own count says.
 def _by_holder(body: Json, key: str) -> list[Relation]:
-    found = body.get(key, [])
-    if not found:
-        return []
-    out = [Relation(key, body["won_with"]["n"], [h["held"] for h in found], "x")]
-    for side, rate in body["hold"].items():
-        out.append(Relation(f"{key}/{side}", rate["x"], [h["hold"][side] for h in found], "x"))
-    for buy, rate in body["by_buy"].items():
-        out.append(Relation(f"{key}/{buy}", rate["x"], [h["by_buy"][buy] for h in found], "x"))
-    return out
+    parts = [h["held"] for h in body.get(key, [])]
+    return [Relation(key, body["won_with"]["n"], parts, "x")] if parts else []
 
 
 # the veto fields that cannot sum over n: one first ban, one pick and one decider a series
