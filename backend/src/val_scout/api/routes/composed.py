@@ -90,8 +90,8 @@ def router() -> APIRouter:
         "in it (`team_window`, `opponent_window` say which): the team's first "
         "ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a "
         "first ban in the meta window was tested to repeat (`evidence` repeats); the rest is "
-        "history. A step with no map is history; a team without a stored veto has null "
-        "evidence and no step. Opponent required; the team banning first is `team`.",
+        "history. A step with no map is history; a team without a stored veto has no step. "
+        "Opponent required; the team banning first is `team`.",
         responses=PAIR_ERRORS,
     )
     def veto_plan(f: VetoPairFilters, answers: Answers) -> Response:

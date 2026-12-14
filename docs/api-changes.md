@@ -173,3 +173,9 @@ The count of games behind a row is `played` in both apps (the LoL app's `games` 
 | `/filters` `values[]`, `patches[]`, `opponents[]`, `opponents[].by_map[]`, `teams_with_maps[]` | `maps` | `played` |
 
 Rates named `maps` (`/players`, `/spots` `maps`, `/overview` `maps` and `maps_played`) are unchanged: they are Rates or lists of maps, not the game count.
+
+# API changes: evidence on the row only
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/veto/plan` `team_evidence`, `team_test`, `opponent_evidence`, `opponent_test` | a block marker beside the per-step one | removed; read `evidence` and `test` on each `order[]` step (a team without a stored veto has no step) |

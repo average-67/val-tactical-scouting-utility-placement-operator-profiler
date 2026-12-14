@@ -78,13 +78,12 @@ def test_evidence_is_history_outside_the_meta_window() -> None:
 def test_too_few_vetoes_gives_no_step_for_that_team() -> None:
     thin = answer([vmap("bind", 1, 0, 0, n=3)], [])
     out = veto_plan.compose(thin, THEIRS, team_window=META, opponent_window=META)
-    assert (out.team_evidence, out.team_test) == (Evidence.history, None)
     assert [(s.who, s.map, s.evidence) for s in out.order if s.who == VetoWho.team] == [
         (VetoWho.team, None, Evidence.history),
         (VetoWho.team, None, Evidence.history),
     ]
     none = veto_plan.compose(None, THEIRS, team_window=META, opponent_window=META)
-    assert (none.team_evidence, none.team_test) == (None, None)
+    assert not [s for s in none.order if s.who == VetoWho.team]
 
 
 def test_a_map_used_in_an_earlier_step_is_not_used_again() -> None:
@@ -123,15 +122,14 @@ def test_evidence_follows_the_first_ban_step() -> None:
         [VetoUsual(action=VetoAction.pick, map="lotus", rate=r(3, 6), evidence=Evidence.history)],
     )
     out = veto_plan.compose(picks_only, THEIRS, team_window=META, opponent_window=META)
-    assert out.team_evidence == Evidence.history  # no first ban reached 2 series
     assert [(s.action, s.map, s.evidence) for s in out.order if s.who == VetoWho.team] == [
         (VetoAction.ban, None, Evidence.history),
         (VetoAction.pick, "lotus", Evidence.history),
     ]
     meta = veto_plan.compose(MINE, THEIRS, team_window=META, opponent_window=META)
-    assert (meta.team_evidence, meta.team_test) == (Evidence.repeats, "veto_first_ban")
+    assert (meta.order[0].evidence, meta.order[0].test) == (Evidence.repeats, "veto_first_ban")
     season = veto_plan.compose(MINE, THEIRS, team_window=SEASON, opponent_window=SEASON)
-    assert season.team_evidence == Evidence.history
+    assert season.order[0].evidence == Evidence.history
 
 
 def test_a_decider_of_the_same_series_is_not_counted_twice() -> None:
@@ -145,7 +143,7 @@ def test_a_decider_of_the_same_series_is_not_counted_twice() -> None:
 
 def test_each_team_is_read_in_its_own_window() -> None:
     out = veto_plan.compose(MINE, THEIRS, team_window=META, opponent_window=SEASON)
-    assert (out.team_evidence, out.opponent_evidence) == (Evidence.repeats, Evidence.history)
+    assert (out.order[0].evidence, out.order[1].evidence) == (Evidence.repeats, Evidence.history)
     assert (out.team_window, out.opponent_window) == (META, SEASON)
     assert [(s.who, s.evidence) for s in out.order[:2]] == [
         (VetoWho.team, Evidence.repeats),

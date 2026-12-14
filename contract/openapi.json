@@ -2808,31 +2808,8 @@
         "type": "object"
       },
       "VetoPlanOut": {
-        "description": "A suggested veto order for the team against the opponent, history first.",
+        "description": "A suggested veto order for the team against the opponent, history first; every step carries\nits own `evidence` and `test`.",
         "properties": {
-          "opponent_evidence": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Evidence"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "As `team_evidence`, for the opponent."
-          },
-          "opponent_test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "As `team_test`, for the opponent.",
-            "title": "Opponent Test"
-          },
           "opponent_window": {
             "description": "As `team_window`, for the opponent.",
             "title": "Opponent Window",
@@ -2846,29 +2823,6 @@
             "title": "Order",
             "type": "array"
           },
-          "team_evidence": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Evidence"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Follows the first-ban step: repeats for a first ban in the meta window, else history; null: no stored veto, no step for that team."
-          },
-          "team_test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The test key behind `team_evidence`, as `test`.",
-            "title": "Team Test"
-          },
           "team_window": {
             "description": "The window the team's veto was read in: its own meta window, else its latest season, or the `window` asked for. Every x/n of its steps is of that window.",
             "title": "Team Window",
@@ -2876,10 +2830,6 @@
           }
         },
         "required": [
-          "team_evidence",
-          "team_test",
-          "opponent_evidence",
-          "opponent_test",
           "team_window",
           "opponent_window",
           "order"
@@ -6028,7 +5978,7 @@
     },
     "/api/teams/{team}/veto/plan": {
       "get": {
-        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, x/n series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`evidence` repeats); the rest is history. A step with no map is history; a team without a stored veto has null evidence and no step. Opponent required; the team banning first is `team`.",
+        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, x/n series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`evidence` repeats); the rest is history. A step with no map is history; a team without a stored veto has no step. Opponent required; the team banning first is `team`.",
         "operationId": "veto_plan",
         "parameters": [
           {

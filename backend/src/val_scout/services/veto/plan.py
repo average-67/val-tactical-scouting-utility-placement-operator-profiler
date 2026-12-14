@@ -123,10 +123,6 @@ def compose(
             )
         )
     return VetoPlanOut(
-        team_evidence=tv.evidence if tv else None,
-        team_test=tv.test if tv else None,
-        opponent_evidence=ov.evidence if ov else None,
-        opponent_test=ov.test if ov else None,
         team_window=team_window,
         opponent_window=opponent_window,
         order=order,

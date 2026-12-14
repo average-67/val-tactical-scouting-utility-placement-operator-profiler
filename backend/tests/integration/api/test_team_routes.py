@@ -260,15 +260,11 @@ def test_every_test_key_resolves_in_the_reference(local: TestClient) -> None:
     assert used <= known, used - known
 
 
-# the plan is composed from the two stored veto answers; none stored has null evidence, never a 404
-def test_veto_plan_without_stored_vetoes_has_null_evidence(local: TestClient) -> None:
+# the plan is composed from the two stored veto answers; none stored has no steps, never a 404
+def test_veto_plan_without_stored_vetoes_has_no_steps(local: TestClient) -> None:
     r = local.get(f"{T}/veto/plan", params={"opponent": "beta", "window": "cup"})
     assert r.status_code == 200
     assert r.json() == {
-        "team_evidence": None,
-        "team_test": None,
-        "opponent_evidence": None,
-        "opponent_test": None,
         "team_window": "cup",
         "opponent_window": "cup",
         "order": [],

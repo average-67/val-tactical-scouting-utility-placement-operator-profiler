@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from val_scout.core.evidence import HISTORY_NOTE, Claimed, Evidence, Rate
+from val_scout.core.evidence import HISTORY_NOTE, Claimed, Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import VetoAction, VetoWho
 from val_scout.schemas.scope import Scoped
@@ -89,15 +89,9 @@ class VetoStep(Claimed):
 
 
 class VetoPlanOut(Out):
-    """A suggested veto order for the team against the opponent, history first."""
+    """A suggested veto order for the team against the opponent, history first; every step carries
+    its own `evidence` and `test`."""
 
-    team_evidence: Evidence | None = Field(
-        description="Follows the first-ban step: repeats for a first ban in the meta window, "
-        "else history; null: no stored veto, no step for that team."
-    )
-    team_test: str | None = Field(description="The test key behind `team_evidence`, as `test`.")
-    opponent_evidence: Evidence | None = Field(description="As `team_evidence`, for the opponent.")
-    opponent_test: str | None = Field(description="As `team_test`, for the opponent.")
     team_window: str = Field(
         description="The window the team's veto was read in: its own meta window, else its latest "
         "season, or the `window` asked for. Every x/n of its steps is of that window."
