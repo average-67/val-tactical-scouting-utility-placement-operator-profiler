@@ -9,12 +9,14 @@ import { Hint } from '@/components/scout/hint'
 import { MapImage } from '@/components/scout/map-image'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
-import { useTeamList, useTeamOption } from '@/components/scout/use-teams'
+import { useTeamAsker, useTeamList, useTeamOption } from '@/components/scout/use-teams'
 import { RateText } from '@/components/scout/rate'
 import { NeedOpponent } from '@/components/scout/need-opponent'
-import { NotInData, useTeamDialog, useVersus } from '@/components/scout/team-picker'
+import { NotInData, useVersus } from '@/components/scout/team-picker'
+import type { OffReason } from '@/lib/page-scope'
+import { biggestMark, unmatchedNote } from '@/components/scout/matchup-text'
 import { rememberMyTeam, YOURS } from '@/lib/my-team'
-import { usePageWindow, useYourTeamOff } from '@/lib/page-scope'
+import { useYourTeamOff } from '@/lib/page-scope'
 import { EmptyState } from '@/components/scout/section'
 import { windowLabel } from '@/lib/window'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
@@ -24,9 +26,8 @@ import { Kpi } from '@/components/scout/viz'
 import { mapTitle, sideWord, title } from '@/lib/format'
 import { apart, LABEL, SHORT } from '@/lib/habits'
 import { abilityTitle } from '@/lib/layer'
-import { percent, solid } from '@/lib/rate'
-import { ok } from '@/lib/api'
-import { rate } from '@/lib/rates'
+import { live, makeRate, percent, solid } from '@/lib/rate'
+import { errorOf, ok } from '@/lib/api'
 
 export const Route = createFileRoute('/teams/$team/matchup')({ validateSearch: pageSearch('window', 'vs'), component: Matchup })
 
@@ -36,10 +37,12 @@ function Matchup() {
   const { off, ready, window } = useYourTeamOff()
   const q = useMatchup(team, { opponent: opponent ?? '', window: asked }, { query: { enabled: !!team && !!opponent } })
   const m = ok(q.data)
-  const err = q.data?.status === 422 ? (q.data.data as { code?: string; params?: { reason?: string } }) : undefined
+  const err = q.data?.status === 422 ? errorOf(q.data) : undefined
   const noMaps = err?.code === 'invalid_opponent' && !err.params?.reason && opponent !== team
   const { missing, title } = useVersus()
   const choose = useChooseTeam()
+  const navigate = useNavigate()
+  const { ask } = useTeamAsker()
   const met = ok(useFilterValues(team, { window }).data)?.opponent_maps?.map((o) => o.team)
   return (
     <>
@@ -51,43 +54,36 @@ function Matchup() {
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       {missing && <NotInData what="there is nothing to set side by side here. The match report still works without it." />}
       {!opponent && !missing && ready && <NeedOpponent met={met} off={off} missing="If your team is not in the list, head to head has nothing to compare, but the match report still works." />}
-      {opponent && noMaps && window && <NoMaps team={team} opponent={opponent} window={window} />}
+      {opponent && noMaps && window && <NoMaps team={team} opponent={opponent} window={window} off={off} onWiden={() => navigate({ to: '.', search: (s) => ({ ...s, window: 'all' }) })} onPick={(slug) => { rememberMyTeam(slug); navigate({ to: '.', search: (s) => ({ ...s, vs: slug }) }) }} ask={ask} />}
       {opponent && !noMaps && <Status pending={q.isPending} res={q.data} />}
-      {m && opponent && <Body m={m} team={team} opponent={opponent} />}
+      {m && opponent && <Body m={m} team={team} opponent={opponent} window={window} />}
     </>
   )
 }
 
 /** Your team has no maps in the window: say so, then offer a wider window or another team. The teams need not have met: the page sets habits side by side. */
-function NoMaps({ team, opponent, window }: { team: string; opponent: string; window: string }) {
+function NoMaps({ team, opponent, window, off, onWiden, onPick, ask }: { team: string; opponent: string; window: string; off: OffReason; onWiden: () => void; onPick: (slug: string) => void; ask: ReturnType<typeof useTeamAsker>['ask'] }) {
   const { name } = useTeamList()
-  const navigate = useNavigate()
-  const { ask } = useTeamDialog()
-  const { off } = useYourTeamOff()
-  const pick = (slug: string) => {
-    rememberMyTeam(slug)
-    navigate({ to: '.', search: (s) => ({ ...s, vs: slug }) })
-  }
   return (
     <EmptyState
       what={`${name(opponent)} has no maps in ${windowLabel(window)}`}
       why={`Head to head sets both teams' habits side by side, so they do not need to have met. It still needs maps from both teams in the same window, and ${name(team)} is read in ${windowLabel(window)}.`}
       remove={[
-        ...(window !== 'all' ? [{ label: 'Widen to All games', run: () => navigate({ to: '.', search: (s) => ({ ...s, window: 'all' }) }) }] : []),
-        { label: 'Pick another team', run: () => ask({ title: YOURS, current: opponent, exclude: team, off, onPick: pick }) },
+        ...(window !== 'all' ? [{ label: 'Widen to All games', run: onWiden }] : []),
+        { label: 'Pick another team', run: () => ask({ title: YOURS, current: opponent, exclude: team, off, onPick }) },
       ]}
     />
   )
 }
 
 /** Both teams' repeated spots on one map, drawn on the same size scale so the two maps compare by eye. */
-function SideBySide({ team, opponent, map, names, children }: { team: string; opponent: string; map: string; names: [string, string]; children?: ReactNode }) {
-  const window = usePageWindow()
+function SideBySide({ team, opponent, map, window, names, children }: { team: string; opponent: string; map: string; window?: string; names: [string, string]; children?: ReactNode }) {
   const a = useSpots(team, { map, window })
   const b = useSpots(opponent, { map, window })
   const sa = ok(a.data)
   const sb = ok(b.data)
-  const max = Math.max(1, ...(sa?.spots ?? []).map((s) => s.rounds.x), ...(sb?.spots ?? []).map((s) => s.rounds.x))
+  const top = [...(sa?.spots ?? []), ...(sb?.spots ?? [])].map((s) => s.rounds).sort((x, y) => y.x - x.x)[0]
+  const max = Math.max(1, top?.x ?? 1)
   const pts = (d?: typeof sa): MapPoint[] =>
     [...(d?.spots ?? [])]
       .sort((x, y) => y.rounds.x - x.rounds.x)
@@ -107,7 +103,7 @@ function SideBySide({ team, opponent, map, names, children }: { team: string; op
     <section className="mt-4 rounded-lg border border-border bg-card shadow-1 p-5">
       <div className="flex items-start gap-1.5">
         <h2 className="text-base font-bold">{`Where do both teams put utility on ${mapTitle(map)}?`}</h2>
-        <Hint label={`Where do both teams put utility on ${mapTitle(map)}?`}>The 25 most repeated spots in the chosen window, same size scale (biggest mark: {max} rounds)</Hint>
+        <Hint label={`Where do both teams put utility on ${mapTitle(map)}?`}>The 25 most repeated spots in the chosen window, same size scale ({biggestMark(top)})</Hint>
       </div>
       {children && <div className="mt-3">{children}</div>}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -133,7 +129,7 @@ function SideBySide({ team, opponent, map, names, children }: { team: string; op
 function Holders({ m, names }: { m: MatchupOut; names: [string, string] }) {
   const sides = [m.team.operator, m.opponent.operator].map((o, i) => ({ who: o?.main_holder, team: names[i], hold: o?.hold })).filter((x) => x.who)
   // shares where the privacy floor publishes them, the same counts the Operator page shows
-  const shown = sides.filter((x) => x.hold && !x.hold.hidden && x.hold.n > 0)
+  const shown = sides.filter((x) => x.hold && live(x.hold))
   return (
     <p className="mt-4 border-t border-border pt-3 text-muted-foreground">
       Operator holders: {sides.map((x) => `${x.who} (${x.team})`).join(' and ')}.{' '}
@@ -149,7 +145,7 @@ function Holders({ m, names }: { m: MatchupOut; names: [string, string] }) {
   )
 }
 
-function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: string }) {
+function Body({ m, team, opponent, window }: { m: MatchupOut; team: string; opponent: string; window?: string }) {
   const { name } = useTeamList()
   const [them, us] = [name(team), name(opponent)]
   const label = (h: MatchupOut['habits'][number]) => `${SHORT[h.key]}${h.side ? `, ${sideWord(h.side)}` : ''}`
@@ -171,6 +167,7 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
   const [pin, setPin] = useState<string>()
   const shownMap = pickedMap && hitMaps.includes(pickedMap) ? pickedMap : hitMaps[0]
   const cid = (c: MatchupOut['counters'][number]) => `${c.spot_cell}${c.ability}`
+  const unmatched = unmatchedNote(m.counters.length - hits.length, m.counters.length)
   const onMap = hits.filter((c) => c.map === shownMap)
   const rows = useTop(hits.filter((c) => (!shownMap || c.map === shownMap) && (!pin || cid(c) === pin)), 10)
   // Their defence spots sit on the same 20-cell grid as the spots page.
@@ -216,14 +213,14 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
               label: mapTitle(map),
               icon: <MapImage map={map} width={44} height={20} />,
               a: t.rounds,
-              b: o?.rounds ?? rate(0, 0, 'rounds'),
+              b: o?.rounds ?? makeRate(0, 0, 'rounds'),
             }))}
           />
           {(m.team.operator?.main_holder || m.opponent.operator?.main_holder) && <Holders m={m} names={[them, us]} />}
         </Block>
       </Grid2>
       {sideMap && (
-        <SideBySide team={team} opponent={opponent} map={sideMap} names={[them, us]}>
+        <SideBySide team={team} opponent={opponent} map={sideMap} window={window} names={[them, us]}>
           {sideMaps.length > 1 && <Seg label="Map for both teams" value={sideMap} options={sideMaps.map((x) => [x, mapTitle(x)] as const)} onChange={setPickedSide} />}
         </SideBySide>
       )}
@@ -281,7 +278,7 @@ function Body({ m, team, opponent }: { m: MatchupOut; team: string; opponent: st
           </table>
         )}
         {rows.toggle}
-        {m.counters.length - hits.length > 0 && <p className="mt-3 text-label text-faint">{m.counters.length - hits.length} more of their spots have no attack cast of ours near them (8 or more casts needed).</p>}
+        {unmatched && <p className="mt-3 text-label text-faint">{unmatched}</p>}
       </section>
     </>
   )
