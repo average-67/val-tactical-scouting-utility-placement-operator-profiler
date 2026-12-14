@@ -272,6 +272,10 @@ Merge order: S, R, M, then D.
 
 One agent, alone, because each change edits many importers: the `dash.tsx` split (16 importers), importers moved to the split files from Phases 2 and 3, `windowLabel` without `_filters`, and the remaining performance items measured before and after (request counts from the network panel, a performance trace for P4, P6 and P10). Then the LoL drift decision, which is a choice for the team, not code.
 
+### After Phase 4: widgets
+
+The widgets in `widgets-plan.md` (W1 to W9) are built on the refactored frontend after Phase 4, in the waves listed there under "Fitting the widgets into the refactored frontend". Their backend lands on `main` before that.
+
 ## Screenshots per step
 
 Each lane keeps a short visual record of how it was done: the diff, the debugging, and the choice made. Files go in `docs/img/` as `YYYY-MM-DD-tool-<lane>-topic.png`; the lead adds a row to the `docs/jetbrains.md` Log for each, and the lane links them in its pull request.
