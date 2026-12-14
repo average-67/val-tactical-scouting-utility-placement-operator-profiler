@@ -2,7 +2,6 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Rate
-from val_scout.core.floor import keep_group
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.schemas.enums import (
@@ -69,7 +68,7 @@ VETO_KINDS = {
 
 
 def _row(kind: EvalKind, note: RepeatNote) -> EvalRow | None:
-    if note.hit is None or note.league is None or not keep_group(note.hit.n):
+    if note.hit is None or note.league is None:
         return None
     return EvalRow(
         kind=kind,
@@ -82,8 +81,7 @@ def _row(kind: EvalKind, note: RepeatNote) -> EvalRow | None:
     )
 
 
-# The tests with counts: the veto plan as shown (meta window), then the share gains; a test over
-# fewer units than the privacy floor is left out, its gain with it.
+# The tests with counts: the veto plan as shown (meta window), then the share gains.
 def held_out(evaluation: Evaluation) -> list[EvalRow]:
     out = [
         EvalRow(
@@ -96,7 +94,7 @@ def held_out(evaluation: Evaluation) -> list[EvalRow]:
             beats_league=n.gain_low is not None and n.gain_low > 0,
         )
         for n in evaluation.veto_holdout.by_window
-        if n.window == VetoWindow.meta and keep_group(n.steps)
+        if n.window == VetoWindow.meta
     ]
     comp = next((n for n in evaluation.habit_notes if n.key == HabitKey.comp), None)
     shares = [

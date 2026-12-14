@@ -14,7 +14,6 @@ from val_scout.dao.app_schema import (
     catalog_windows,
     manifest,
     metadata,
-    suppressed,
 )
 from val_scout.dao.build_store import write
 from val_scout.dao.counters import CounterDao
@@ -111,12 +110,6 @@ def test_an_answer_key_has_the_columns_in_order_and_empty_parts() -> None:
 
 
 def test_read_returns_the_answer_or_a_404_naming_the_cut(app: Engine) -> None:
-    with app.begin() as db:
-        db.execute(
-            insert(suppressed).values(
-                feature="veto", team="alpha", window="all", opponent="", map="lotus"
-            )
-        )
     dao = AnswerDao(app)
     assert dao.read(AnswerKey.of("spots", team="alpha", map="lotus")) == [1]
     cut = AnswerKey.of("veto", team="alpha", window="all", map="lotus", opponent="beta")
@@ -131,34 +124,29 @@ def test_read_returns_the_answer_or_a_404_naming_the_cut(app: Engine) -> None:
         ("weapon", Weapon.outlaw),
     ]
     few = AnswerKey.of("veto", team="alpha", window="all", map="lotus")
-    with pytest.raises(NotFound) as floor:
+    with pytest.raises(NotFound) as operator:
         dao.read(few, weapon=Weapon.operator)
-    assert floor.value.code == ErrorCode.below_privacy_floor
-    assert "weapon" not in floor.value.params
+    assert list(operator.value.params.items()) == [
+        ("team", "alpha"),
+        ("window", "all"),
+        ("map", "lotus"),
+    ]
     with pytest.raises(NotFound) as outlaw:
         dao.read(few, weapon=Weapon.outlaw)
     assert list(outlaw.value.params.items()) == [
         ("team", "alpha"),
         ("window", "all"),
-        ("feature", "veto"),
         ("map", "lotus"),
         ("weapon", Weapon.outlaw),
     ]
-    assert list(floor.value.params.items()) == [
-        ("team", "alpha"),
-        ("window", "all"),
-        ("feature", "veto"),
-        ("map", "lotus"),
-    ]
 
 
-# floor first, then a feature the data never recorded (the team has an overview), then none
-def test_read_tells_floor_from_not_recorded_from_no_games(app: Engine) -> None:
+# a feature the data never recorded (the team has an overview), then none
+def test_read_tells_not_recorded_from_no_games(app: Engine) -> None:
     with app.begin() as db:
         db.execute(
             insert(answers).values(feature="overview", team="alpha", window="all", payload=[3])
         )
-        db.execute(insert(suppressed).values(feature="players", team="alpha", window="all"))
     dao = AnswerDao(app)
 
     def outcome(feature: str, team: str = "alpha", **cut: str) -> tuple[str, list]:
@@ -170,7 +158,6 @@ def test_read_tells_floor_from_not_recorded_from_no_games(app: Engine) -> None:
     assert outcome("veto") == (ErrorCode.not_recorded, base)
     # no overview is stored for an opponent slice: nothing to say the team has games there
     assert outcome("veto", opponent="beta")[0] == ErrorCode.no_games_in_window
-    assert outcome("players")[0] == ErrorCode.below_privacy_floor
     # an answer that can be legitimately absent (a weapon never held) is not "never recorded"
     assert outcome("operator_outlaw")[0] == ErrorCode.no_games_in_window
     assert outcome("veto", team="gamma") == (

@@ -106,7 +106,7 @@ def router() -> APIRouter:
         "unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of "
         "those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map "
         "banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence "
-        "and the share it had to reach (`threshold`); a habit under the floor or the share is "
+        "and the share it had to reach (`threshold`); a habit under its floor or share is "
         "left out, so the list can be empty.",
         responses=ERRORS,
     )

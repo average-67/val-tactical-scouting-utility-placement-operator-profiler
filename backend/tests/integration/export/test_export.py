@@ -7,7 +7,6 @@ from sqlalchemy import select, text
 
 from support.export_run import run_export
 from val_scout.dao.answers import AnswerDao
-from val_scout.dao.app import AppDao
 from val_scout.dao.app_schema import answers as answers_table
 from val_scout.dao.app_schema import pack
 from val_scout.dao.catalog import Catalog
@@ -29,7 +28,7 @@ def test_the_fixture_export_passes_the_leak_scan(app_db: Path, known: Known) -> 
             text('SELECT DISTINCT "window" FROM catalog_windows ORDER BY 1')
         ).scalars()
         assert list(windows) == ["2025", "all", "cup"]
-    assert AnswerDao(app).manifest("rules") == {"cell_cm": 500, "min_cell": 8, "min_games": 2}
+    assert AnswerDao(app).manifest("rules") == {"cell_cm": 500}
 
 
 @pytest.mark.parametrize("failure", ["finding", "exception"])
@@ -62,19 +61,11 @@ def test_failed_export_cleans_its_temp_and_preserves_existing_files(
     assert set(tmp_path.iterdir()) == {out, other}
 
 
-def test_a_unit_of_one_map_is_left_out_of_every_level(app_db: Path) -> None:
+def test_a_unit_of_one_map_is_served_like_any_other(app_db: Path) -> None:
     app = connect(app_db, read_only=True)
-    for name, _, found in AppDao(app).rows():
-        assert all(r.get("map") != "ascent" for r in found), name
     with app.connect() as db:
         found = db.execute(text("SELECT DISTINCT map FROM answers WHERE feature = 'habits'"))
-        assert {m for (m,) in found} == {"", "lotus"}
-        found = db.execute(text("SELECT DISTINCT map FROM answers WHERE feature = 'spots'"))
-        assert {m for (m,) in found} == {"lotus"}
-    # the overview counts the two kept Lotus maps, not the dropped Ascent one
-    overview = AnswerDao(app).get("overview", team="alpha", window="all")
-    assert isinstance(overview, dict)
-    assert (overview["maps_played"], [m["map"] for m in overview["maps"]]) == (2, ["lotus"])
+        assert "ascent" in {m for (m,) in found}
 
 
 def test_the_scan_finds_each_kind_of_leak(app_db: Path, known: Known, tmp_path: Path) -> None:
@@ -83,7 +74,7 @@ def test_the_scan_finds_each_kind_of_leak(app_db: Path, known: Known, tmp_path: 
     app = connect(bad, read_only=False)
     overview = AnswerDao(app).get("overview", team="alpha", window="all")
     assert isinstance(overview, dict)
-    overview |= {"started_at": "2025-01-01", "note": "p1", "code": "12345"}
+    overview |= {"note": "p1", "code": "12345"}
     players = AnswerDao(app).get("players", team="alpha", window="all")
     assert isinstance(players, dict)
     players["players"].append({"name": "one", "maps": {"x": 1, "n": 2}, "player_id": "x"})
@@ -120,14 +111,11 @@ def test_the_scan_finds_each_kind_of_leak(app_db: Path, known: Known, tmp_path: 
     assert {
         ("outline", "forbidden_column"),
         ("outline", "grid_id"),
-        ("outline", "one_game_group"),
         ("outline", "thin_cell"),
         ("labels", "fine_grid"),
         ("answers", "forbidden_column"),
-        ("answers", "date"),
         ("answers", "grid_id"),
         ("answers", "fine_grid"),
-        ("answers", "one_game_player"),
     } <= found
 
 
