@@ -5,6 +5,7 @@ from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.floor import keep_group
 from val_scout.core.rules import (
     AGENT_POOL_TEST,
+    HOLDER_TESTS,
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
     habit_test,
@@ -20,6 +21,7 @@ from val_scout.schemas.enums import (
     Unit,
     VetoAction,
     VetoWindow,
+    Weapon,
 )
 from val_scout.schemas.reference import BuyLeague, EvalRow, ReferenceOut, TestNote, WeaponLeague
 from val_scout.services import rows
@@ -125,19 +127,12 @@ def held_out(evaluation: Evaluation) -> list[EvalRow]:
 
 
 # Tests run on the GRID data outside this repo (research archive), rolling event hold-out, 2025 and
-# after; counts are team-rounds or player-maps, and the bootstrap resamples series, so no team or
-# map count is kept. The agent rule names the player on the agent that holds the weapon most
-# league-wide; the baseline is the team's earlier main holder.
+# after, counted per series; the league given as a share has no count of its own (spots: other
+# teams' maps, a different n).
 def _archived(
-    key: str,
-    hit: tuple[int, int],
-    league: float,
-    gain: tuple[float, float, float],
-    unit: Unit,
+    key: str, hit: tuple[int, int], baseline: float, gain: tuple[float, float, float]
 ) -> TestNote:
     x, n = hit
-    # a league given as a share (spots: other teams' maps, a different n) has no count of its own
-    counted = isinstance(league, int)
     return TestNote(
         key=key,
         evidence=Evidence.repeats,
@@ -148,20 +143,16 @@ def _archived(
         value=gain[0],
         low=gain[1],
         high=gain[2],
-        baseline=league / n if counted else league,
-        hit=Rate(x=x, n=n, unit=unit),
-        league=Rate(x=league, n=n, unit=unit) if counted else None,
+        baseline=baseline,
+        hit=Rate(x=x, n=n, unit=Unit.maps),
+        league=None,
     )
 
 
+# a spot owned by one player, in the player's later maps on the agent; the league: other teams'
 ARCHIVED_TESTS = [
-    _archived("operator_holder_agent", (4095, 4763), 3246, (0.178, 0.144, 0.211), Unit.rounds),
-    _archived("outlaw_holder_agent", (1571, 2198), 1195, (0.171, 0.139, 0.207), Unit.rounds),
-    # top-1 agent of a player on the map from the last 20 maps, against all earlier maps
-    _archived(AGENT_POOL_TEST, (1751, 5096), 1289, (0.091, 0.077, 0.106), Unit.maps),
-    # a spot owned by one player, in the player's later maps on the agent; the league: other teams'
-    _archived(SPOT_PLAYER_TEST, (332, 442), 0.52, (0.266, 0.176, 0.291), Unit.maps),
-    _archived(SPOT_PLACEABLE_TEST, (111, 163), 0.519, (0.162, 0.085, 0.241), Unit.maps),
+    _archived(SPOT_PLAYER_TEST, (332, 442), 0.52, (0.266, 0.176, 0.291)),
+    _archived(SPOT_PLACEABLE_TEST, (111, 163), 0.519, (0.162, 0.085, 0.241)),
 ]
 
 
@@ -171,6 +162,9 @@ def reference_tests(evaluation: Evaluation) -> list[TestNote]:
         (EvalKind.spots_own.value, evaluation.spots_own),
         (EvalKind.spots_standard.value, evaluation.spots_standard),
         (EvalKind.first_ban_in_event.value, evaluation.first_ban),
+        (HOLDER_TESTS[Weapon.operator], evaluation.operator_holder),
+        (HOLDER_TESTS[Weapon.outlaw], evaluation.outlaw_holder),
+        (AGENT_POOL_TEST, evaluation.agent_pool),
     ]
     out = [
         TestNote(

@@ -131,6 +131,15 @@ class Evaluation(Out):
     spots_standard: RepeatNote = Field(description="Utility spots in under 40% of maps.")
     first_ban: RepeatNote = Field(description="The first map ban within one event, by series.")
     veto_holdout: VetoHoldoutNote = Field(description="The veto plan against later series.")
+    operator_holder: RepeatNote = Field(
+        description="The likely Operator holder by agent against the team's earlier main holder, "
+        "rounds with one holder, rolling by event."
+    )
+    outlaw_holder: RepeatNote = Field(description="The same for the Outlaw.")
+    agent_pool: RepeatNote = Field(
+        description="A player's next agent from his last 20 maps ranked on the map, against his "
+        "most played agent over all earlier maps (unit maps), rolling by event."
+    )
 
 
 class EvalRow(Out):

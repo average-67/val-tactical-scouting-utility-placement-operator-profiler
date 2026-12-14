@@ -50,8 +50,10 @@ from val_scout.schemas.enums import (
 # 41: `/spots` spots carry `callout`, the nearest named area of the map (core/callouts.py)
 # 37: one evidence marker (`evidence`, `test`) replaces repeats, verdicts, chips and the spot habit
 # 42: habits carry `shrunk` and `strength`, strongest first; reference tests carry `strength`
+# 44: the Operator holder reads each player's latest agent and the league rates before the
+# window's end; the holder and agent pool tests come from `val-scout evaluate`
 # 43: a spot cast by one player carries `owner` and the player spot tests
-EXPORT_VERSION = 43
+EXPORT_VERSION = 44
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -131,8 +133,8 @@ def habit_strength(key: HabitKey, side: Side | None) -> Strength:
     return HABIT_STRENGTH[key, side]
 
 
-# held out in time (rolling event hold-out, research archive): the player on the agent that holds
-# the weapon most league-wide against the team's earlier main holder, one-holder team-rounds
+# the tests `val-scout evaluate` runs on the likely holder (the player on his latest agent that
+# holds the weapon most league-wide) against the team's earlier main holder; the key is the link
 HOLDER_TESTS = {Weapon.operator: "operator_holder_agent", Weapon.outlaw: "outlaw_holder_agent"}
 
 AGENT_POOL_TEST = "agent_pool_last20_on_map"

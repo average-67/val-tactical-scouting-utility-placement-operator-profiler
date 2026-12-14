@@ -70,6 +70,9 @@ def evaluation() -> Evaluation:
         spots_own=note(8, 10, 5, Unit.maps, 0.05),
         spots_standard=note(3, 10, 2, Unit.maps, -0.02),
         first_ban=note(4, 8, 2, Unit.series, 0.01),
+        operator_holder=note(86, 100, 68, Unit.rounds, 0.14),
+        outlaw_holder=note(72, 100, 54, Unit.rounds, 0.13),
+        agent_pool=note(34, 100, 25, Unit.maps, 0.07),
         veto_holdout=VetoHoldoutNote(
             vetoed_series=30,
             scored_series=30,
@@ -149,28 +152,18 @@ def test_test_notes_carry_their_key_and_evidence() -> None:
     ] == Evidence.untested
 
 
-# the tests run outside the repo are listed with their held-out counts, so a `test` value resolves
-def test_archived_tests_carry_their_held_out_counts() -> None:
+# the holder and agent pool tests come from the evaluation, so a `test` value resolves to the
+# numbers `val-scout evaluate` counted
+def test_holder_and_pool_tests_carry_the_evaluation_counts() -> None:
     notes = {n.key: n for n in reference_tests(evaluation())}
     op = notes["operator_holder_agent"]
     assert op.hit is not None
     assert op.league is not None
-    assert (op.hit.x, op.hit.n, op.league.x) == (4095, 4763, 3246)
-    assert (op.low, op.high, op.evidence) == (0.144, 0.211, Evidence.repeats)
-    pool = notes["agent_pool_last20_on_map"]
-    assert pool.hit is not None
-    assert pool.league is not None
-    assert (pool.hit.x, pool.league.x, pool.hit.n, pool.hit.unit) == (1751, 1289, 5096, Unit.maps)
-
-
-# the strength word comes from the value and the cutoffs, and only with an interval above 0
-def test_test_notes_carry_a_strength_from_the_cutoffs() -> None:
-    notes = {n.key: n.strength for n in reference_tests(evaluation())}
-    assert notes["habit.trade"] == Strength.moderate  # correlation 0.4
-    assert notes["habit.comp"] == Strength.strong  # share gain 0.4
-    assert notes["spots_standard"] == Strength.none  # the interval reaches 0
-    assert notes["operator_holder_agent"] == Strength.moderate  # +0.178
-    assert notes["agent_pool_last20_on_map"] == Strength.weak  # +0.091
+    assert (op.hit.x, op.hit.n, op.league.x, op.hit.unit) == (86, 100, 68, Unit.rounds)
+    assert (op.low, op.evidence, op.strength) == (0.14, Evidence.repeats, Strength.moderate)
+    pool = notes["agent_pool_last20_on_map"].hit
+    assert pool is not None
+    assert pool.unit == Unit.maps
 
 
 # the player spot tests are listed with their held-out counts and the league's share

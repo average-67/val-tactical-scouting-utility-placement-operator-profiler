@@ -246,18 +246,20 @@ def holder_agents(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     return conn.execute(query)
 
 
-# Per agent over every kept team-round (the all window): rounds with `weapon` held, rounds played.
+# Per kept game and agent over the all window: rounds with `weapon` held, rounds played.
 def agent_holds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     lo, tr = loadouts.c, team_round.c
+    keys = (k.c.started_at, lo.agent)
     query = (
-        select(lo.agent, func.sum(cast(lo.sniper == weapon, Integer)), func.count())
+        select(*keys, func.sum(cast(lo.sniper == weapon, Integer)), func.count())
         .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
         .join(
             team_round,
             and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
         )
         .where(k.c.window == ALL, lo.agent.is_not(None))
-        .group_by(lo.agent)
+        .group_by(*keys)
+        .order_by(*keys)
     )
     return conn.execute(query)
 

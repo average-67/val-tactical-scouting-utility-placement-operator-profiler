@@ -38,7 +38,14 @@ INTRO = " ".join(
         "the team's earlier favourite returns, minus the baseline's share (comp: the league's",
         "most played comp on the map; spots: other teams' maps with the same agent, map and side;",
         "first ban: the league's most frequent earlier first ban in the event). The interval is",
-        f"95%, from {DRAWS} bootstrap draws over teams (seed {SEED}). Side -: sides pooled.",
+        f"95%, from {DRAWS} bootstrap draws over teams (seed {SEED}), over whole series for the",
+        "last three rows. Side -: sides pooled. The last three rows are forecast event by event",
+        "from the games before the event's first game: the likely holder is the roster player on",
+        "the agent of his latest earlier map that holds the weapon most league-wide, against the",
+        "roster player who held it most in the team's earlier maps (rounds with one holder; teams",
+        "and maps are not counted in the Teams column); the next agent is the first of his last 20",
+        "maps ranked on the map, against his most played agent over all earlier maps (player-maps,",
+        "3+ earlier maps).",
     ]
 )
 
@@ -139,6 +146,9 @@ def to_markdown(evaluation: Evaluation) -> str:
         ("utility spot in 4+ maps and 80%+ of them", "", "", evaluation.spots_own),
         ("utility spot in under 40% of maps", "", "", evaluation.spots_standard),
         ("first map ban within one event", "", "", evaluation.first_ban),
+        ("likely Operator holder by agent (rounds)", "", "", evaluation.operator_holder),
+        ("likely Outlaw holder by agent (rounds)", "", "", evaluation.outlaw_holder),
+        ("next agent from the last 20 maps on the map", "", "", evaluation.agent_pool),
     ]
     out = [
         "# What repeats",

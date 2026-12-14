@@ -80,3 +80,11 @@ Every `test` in an answer is a `key` in `/api/reference` `tests`, or an `evaluat
 | `Spot` (`/spots`, `/sheet`) | `players` only | plus `owner`: the handle of the one named player behind every cast at a setup habit (4+ maps and 80%+ of them, most casts before 10 s); null otherwise. The handle is one of `players`, so the same player floor applies (`MIN_GAMES` kept maps) |
 | `Spot.evidence`, `Spot.test` | habit = `repeats` + `spots_own` | an owned spot = `repeats` + `spots_player`, or `spots_player_placeable` for a placeable on defense |
 | `/api/reference` `tests` |  | plus `spots_player` (332/442 later maps, +0.266 [+0.176, +0.291] over 52%) and `spots_player_placeable` (111/163 over 51.9%, +0.162 [+0.085, +0.241]); no league count, `baseline` is the share |
+
+# API changes: the holder rule as tested, holder and agent pool tests from `val-scout evaluate` (EXPORT_VERSION 44)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `OperatorOut.main_holder` (`/operator`, Operator and Outlaw) | the player whose agent with most maps in the window holds the weapon most league-wide; league rates over every kept game | the player whose agent in his latest map of the slice holds it most; league rates from kept games strictly before the slice's last map |
+| `OperatorOut.holder_evidence` | `repeats` for Operator and Outlaw | `history`: held out as served the rule only ties the team's earlier holder (+0.016 [-0.007, +0.038]); `holder_test` still names the test |
+| `/api/reference` `tests` (`operator_holder_agent`, `outlaw_holder_agent`, `agent_pool_last20_on_map`) | constants copied from the research archive | read from the evaluation cache, counted by `val-scout evaluate` (`Evaluation.operator_holder`, `outlaw_holder`, `agent_pool`); `evidence` and `strength` follow the interval |

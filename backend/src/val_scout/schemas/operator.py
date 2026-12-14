@@ -52,15 +52,16 @@ class OperatorOut(Scoped):
         "buy."
     )
     main_holder: str | None = Field(
-        description="Likely holder, a handle. Operator and Outlaw: the player whose main agent "
-        "holds the weapon most league-wide among the team's players (ties by handle); the other "
+        description="Likely holder, a handle. Operator and Outlaw: the player whose agent in his "
+        "latest map of the window holds the weapon most league-wide, in games before the "
+        "window's end (ties by handle); the other "
         "weapons: the player who held it in most rounds (ties by handle). Null when nobody held "
         "it or the player has too few maps to be named."
     )
     holder_evidence: Evidence | None = Field(
         default=None,
-        description="Evidence behind `main_holder`: repeats for the agent rule; history for the "
-        "most-rounds rule; null without a holder.",
+        description="Evidence behind `main_holder`: history (a count): held out, the agent rule "
+        "only tied the team's earlier holder; null without a holder.",
     )
     holder_test: str | None = Field(
         default=None,
