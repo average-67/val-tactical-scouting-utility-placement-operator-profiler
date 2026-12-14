@@ -26,7 +26,7 @@ ROUTES = {
     "habits": {},
     "overview": {},
     "operator": {},
-    "operator/timing": MAPPED,
+    "maps/operator": MAPPED,
     "maps/utility": MAPPED,
     "spots": MAPPED,
     "counters": {},
@@ -118,7 +118,7 @@ def test_every_listed_opponent_and_map_answers(client: TestClient, window: str |
         sliced = asked | {"opponent": o["team"]}
         assert client.get(f"{T}/operator", params=sliced).status_code == 200
         for m in o["by_map"]:
-            for path in ("operator", "operator/timing", "maps/utility", "spots"):
+            for path in ("operator", "maps/operator", "maps/utility", "spots"):
                 got = client.get(f"{T}/{path}", params=sliced | {"map": m["map"]})
                 assert got.status_code == 200, (path, o["team"], m["map"])
                 assert got.json()["scope"]["played"] == (m["played"] or 0)

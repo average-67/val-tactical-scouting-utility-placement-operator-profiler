@@ -48,7 +48,7 @@ function page(url, saved = {}) {
     fetch: async (target, options) => {
       requests.push({ target, options });
       let data = {};
-      if (target.includes("/operator/timing")) data = context.timing;
+      if (target.includes("/maps/operator")) data = context.timing;
       else if (target.includes("/operator?")) data = context.operator;
       else if (target.endsWith("/api/health")) data = context.api.health;
       else if (target.endsWith("/api/teams")) data = context.api.teams;

@@ -19,7 +19,7 @@ class SiteReadCell(Out):
 
     by_s: int = Field(
         description="Seconds after the buy phase: the attackers' positions at this time, 20, 40, "
-        "60 or 100 (the windows of /operator/timing)."
+        "60 or 100 (the windows of /maps/operator)."
     )
     area: str = Field(
         description="The named area where 3 or more alive attackers stood (a site, or the "

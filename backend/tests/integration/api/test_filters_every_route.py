@@ -24,13 +24,13 @@ STORED = {
     f"{T}/habits": Feature.habits,
     f"{T}/overview": Feature.overview,
     f"{T}/operator": Feature.operator,
-    f"{T}/operator/timing": Feature.operator_timing,
+    f"{T}/maps/operator": Feature.operator_timing,
     f"{T}/maps/utility": Feature.maps_utility,
     f"{T}/spots": Feature.spots,
 }
 
 
-REFUSED = {"players", "habits", "overview", "veto", "counters", "site-read"}
+REFUSED = {"players", "habits", "overview", "veto", "counters", "maps/site-read"}
 
 
 @pytest.fixture(scope="module")
@@ -63,7 +63,7 @@ def test_every_declared_filter_is_checked(client: TestClient) -> None:
         for name in names:
             # a good opponent would be refused there, so it is left out of the other checks
             sent = tuple(
-                n for n in names if n != "opponent" or path.rsplit("/", 1)[-1] not in REFUSED
+                n for n in names if n != "opponent" or path.removeprefix(f"{T}/") not in REFUSED
             )
             if name == "opponent":
                 refused = request(client, path, names, opponent="nope")

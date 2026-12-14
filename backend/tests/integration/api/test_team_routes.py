@@ -61,7 +61,7 @@ def test_the_weapon_picks_its_own_answer(local: TestClient) -> None:
         got = local.get(f"{T}/operator", params={"weapon": weapon})
         assert got.status_code == 200
         assert got.json()["hold"]["attacker"]["unit"] == "rounds"
-        timing = local.get(f"{T}/operator/timing", params={"weapon": weapon, "map": "lotus"})
+        timing = local.get(f"{T}/maps/operator", params={"weapon": weapon, "map": "lotus"})
         assert timing.status_code == 200
         assert timing.json()["layer"]["rows"] == [] or weapon == "outlaw"
     assert local.get(f"{T}/operator", params={"weapon": "vandal"}).status_code == 422

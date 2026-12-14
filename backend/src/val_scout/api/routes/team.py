@@ -156,7 +156,7 @@ def router() -> APIRouter:
         return scoped(OperatorOut, _operator(answers, f, weapon), catalog, f)
 
     @api.get(
-        "/operator/timing",
+        "/maps/operator",
         response_model=OperatorTimingOut,
         summary="Show where a team's Operator stands on a map, by time",
         description="Decision: when to expect their Operator forward on defense.\n\n"
@@ -170,7 +170,7 @@ def router() -> APIRouter:
         "`opponent` as in /operator.",
         responses=OPPONENT_PLACE_ERRORS,
     )
-    def operator_timing(
+    def maps_operator(
         f: OpponentPlaceFilters,
         answers: Answers,
         catalog: CatalogDep,
@@ -214,7 +214,7 @@ def router() -> APIRouter:
         return scoped(SpotsOut, found, catalog, f)
 
     @api.get(
-        "/site-read",
+        "/maps/site-read",
         dependencies=[NoOpponent],
         response_model=SiteReadOut,
         summary="Show where a team's attackers stand by the time and the site it plants",
@@ -227,7 +227,7 @@ def router() -> APIRouter:
         "league's.",
         responses=PLACE_ERRORS,
     )
-    def site_read(f: PlaceFilters, answers: Answers, catalog: CatalogDep) -> Response:
+    def maps_site_read(f: PlaceFilters, answers: Answers, catalog: CatalogDep) -> Response:
         return scoped(SiteReadOut, answers.read(f.key(Feature.site_read)), catalog, f)
 
     return api

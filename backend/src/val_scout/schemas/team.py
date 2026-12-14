@@ -127,7 +127,7 @@ class OpponentEntry(Out):
         "null when hidden (the maps left in the window would be one map)."
     )
     by_map: list[OpponentMapEntry] = Field(
-        description="The maps against it, by name: /operator, /operator/timing, /maps/utility "
+        description="The maps against it, by name: /operator, /maps/operator, /maps/utility "
         "and /spots answer 200 on each with this `opponent`."
     )
 

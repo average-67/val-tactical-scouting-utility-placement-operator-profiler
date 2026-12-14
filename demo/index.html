@@ -393,7 +393,7 @@ async function renderUtility() {
 // ---------- 3. Operator profiler ----------
 async function renderOperator() {
   const o = await team("operator", { window: S.window }), ref = S.ref, hold = o.hold;
-  const tm = S.map ? await team("operator/timing", { map: S.map, window: S.window }).catch((e) => (e instanceof ApiError ? e : Promise.reject(e))) : null;
+  const tm = S.map ? await team("maps/operator", { map: S.map, window: S.window }).catch((e) => (e instanceof ApiError ? e : Promise.reject(e))) : null;
   const win = (w) => `${w.start_s}-${w.end_s} s`, first = tm && tm.windows && tm.windows.find((w) => w.rate.n);
   const mapRow = S.map && o.by_map.find((m) => m.map === S.map);
   return [

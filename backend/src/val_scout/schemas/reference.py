@@ -160,7 +160,7 @@ class Evaluation(Out):
     )
     operator_curve: list[Rate] = Field(
         description="The league's defense rounds with an Operator holder forward, in the four "
-        "windows of /operator/timing (0-20, 20-40, 40-60, 60-100 s), every map, all window: the "
+        "windows of /maps/operator (0-20, 20-40, 40-60, 60-100 s), every map, all window: the "
         "curve served as `league` there, recounted."
     )
     agent_pool: RepeatNote = Field(

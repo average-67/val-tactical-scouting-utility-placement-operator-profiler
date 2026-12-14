@@ -188,3 +188,12 @@ Every team route declares `opponent` (optional on all but `/matchup` and `/veto/
 | -- | -- | -- |
 | `/players`, `/habits`, `/overview`, `/veto`, `/counters`, `/site-read` | no `opponent` parameter | `opponent` declared; any value: 422 `invalid_opponent`, params `team` and `reason` = `not_stored` (unknown team: 404 `team_not_found`) |
 | `OpponentReason` | `same_team`, `last_window`, `no_games_in_window` | plus `not_stored` |
+
+# API changes: endpoint names
+
+Same data, new paths; every drawn map layer is under `/maps/`. `operation_id` follows the function name.
+
+| Where | Old | New |
+| -- | -- | -- |
+| Operator by time of the round | `GET /api/teams/{team}/operator/timing` (`operator_timing`) | `GET /api/teams/{team}/maps/operator` (`maps_operator`) |
+| Where the attackers stand by time | `GET /api/teams/{team}/site-read` (`site_read`) | `GET /api/teams/{team}/maps/site-read` (`maps_site_read`) |

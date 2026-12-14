@@ -10,7 +10,7 @@ from val_scout.dao.engine import connect
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
-URL = "/api/teams/tango/site-read"
+URL = "/api/teams/tango/maps/site-read"
 
 
 @pytest.fixture(scope="module")
@@ -49,5 +49,7 @@ def test_a_map_is_required_and_unknown_maps_are_refused(client: TestClient) -> N
 
 
 def test_the_other_team_has_the_mirror(client: TestClient) -> None:
-    body = client.get("/api/teams/oscar/site-read", params={"map": "lotus", "window": "all"}).json()
+    body = client.get(
+        "/api/teams/oscar/maps/site-read", params={"map": "lotus", "window": "all"}
+    ).json()
     assert body["cells"][0]["area"] == "mixed"
