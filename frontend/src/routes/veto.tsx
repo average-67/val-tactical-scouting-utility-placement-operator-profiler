@@ -8,7 +8,7 @@ import { MapImage } from '@/components/scout/map-image'
 import { useTeamList } from '@/components/scout/use-teams'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
-import { usePageWindow, useYourTeamOff } from '@/components/scout/page-filters'
+import { useYourTeamOff } from '@/components/scout/page-filters'
 import { type OffReason, OpponentField } from '@/components/scout/team-picker'
 import { HeatCell, HeatCellLegend, Kpi } from '@/components/scout/viz'
 import { mapTitle } from '@/lib/format'
@@ -21,17 +21,16 @@ export const Route = createFileRoute('/veto')({ component: Veto })
 
 function Veto() {
   const { team, opponent, window: asked } = Route.useSearch()
-  const window = usePageWindow()
   // with no window asked, the plan reads each team in its own window (any team works); a window asked holds both teams to it
   const { off } = useYourTeamOff()
-  const veto = useVeto(team, { window }, { query: { enabled: !!window } })
+  const veto = useVeto(team, { window: asked })
   const plan = useVetoPlan(team, { opponent: opponent ?? '', window: asked }, { query: { enabled: !!opponent } as never })
   const v = ok(veto.data)
   const p = ok(plan.data)
   return (
     <>
       <PageHead art={false} scope={scopeOf(veto.data)} filters={['opponent']} labels={{ opponent: 'Your team' }} yours={!!asked} />
-      <Status pending={!window || veto.isPending} res={veto.data} />
+      <Status pending={veto.isPending} res={veto.data} />
       {v && <Body v={v} p={p} planPending={!!opponent && plan.isPending} planFailed={!!opponent && !!plan.data && plan.data.status !== 200} opponent={opponent} team={team} off={asked ? off : undefined} />}
     </>
   )

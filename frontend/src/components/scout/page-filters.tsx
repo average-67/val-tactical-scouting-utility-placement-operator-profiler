@@ -19,7 +19,7 @@ export type FilterKey = 'map' | 'opponent' | 'against' | 'side' | 'player' | 'ag
 export function usePageWindow() {
   const search = useSearch({ from: '__root__' })
   const base = useFilterValues(search.team)
-  return search.window ?? (base.data?.status === 200 ? (base.data.data.meta?.value ?? 'all') : base.data ? 'all' : undefined)
+  return search.window ?? (base.data?.status === 200 ? base.data.data.meta?.value : undefined)
 }
 
 /** Two window names for the same maps: equal, or the same count in the team's window list. */
@@ -39,10 +39,10 @@ export function useYourTeamOff() {
   const search = useSearch({ from: '__root__' })
   const window = usePageWindow()
   const last = !!window?.startsWith('last-')
-  const f = useFilterValues(search.team, { window }, { query: { enabled: !!window && !last } })
+  const f = useFilterValues(search.team, { window }, { query: { enabled: !last } })
   const d = f.data?.status === 200 ? f.data.data : undefined
   const maps = new Map(d?.teams_with_maps?.map((t) => [t.team, t.maps]))
-  const off: OffReason = (slug) => (last ? LAST_N_OFF : d && !maps.has(slug) ? `No maps in ${windowLabel(window!)}` : undefined)
+  const off: OffReason = (slug) => (last ? LAST_N_OFF : d && !maps.has(slug) ? window ? `No maps in ${windowLabel(window)}` : 'No maps in this window' : undefined)
   return { off, ready: last || !!f.data, window, maps }
 }
 
@@ -51,11 +51,11 @@ export function useYourTeamOff() {
  * filter chip and the page's own requests read this one value, so the data, the chip and the request name the same map.
  * `played` counts per map: null when the floor hides the count (the map is still played, so it stays choosable).
  */
-export function usePageMap(against?: string, enabled = true) {
+export function usePageMap(against?: string, enabled = true, startWindow?: string) {
   const search = useSearch({ from: '__root__' })
-  const window = usePageWindow()
-  const f = useFilterValues(search.team, { window }, { query: { enabled: enabled && !!window } })
-  const overview = useOverview(search.team, { window }, { query: { enabled: enabled && !!window && !against } })
+  const window = search.window ?? startWindow
+  const f = useFilterValues(search.team, { window }, { query: { enabled: enabled && !!against } })
+  const overview = useOverview(search.team, { window }, { query: { enabled: enabled && !against } })
   const met = against && f.data?.status === 200 ? f.data.data.opponent_maps?.find((o) => o.team === against) : undefined
   const played = new Map<string, number | null>(
     met ? met.by_map.map((m) => [m.map, m.maps]) : !against && overview.data?.status === 200 ? overview.data.data.maps.map((m) => [m.map, m.maps.hidden ? null : m.maps.n] as const) : [],
@@ -95,8 +95,8 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
   const played = page.played
   const mapList = ok(maps.data) ?? []
   const map = search.map ?? (required.includes('map') ? page.map : undefined)
-  const defaultWindow = pageDefault ?? f?.meta?.value ?? 'all'
-  const current = search.window ?? defaultWindow
+  const defaultWindow = pageDefault ?? f?.meta?.value ?? scope?.window
+  const current = search.window ?? defaultWindow ?? ''
   // the API may answer under another name for the same maps ("all" answered as Season 2025, 41 maps each): keep the name the coach chose, so the chip and the selection read as one cut
   const used = sameCut(f, scope?.window, current) ? current : (scope?.window ?? current)
   const isLast = current.startsWith('last-')

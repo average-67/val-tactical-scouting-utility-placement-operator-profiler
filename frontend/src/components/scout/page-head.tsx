@@ -55,7 +55,7 @@ export function PageHead({ games, scope, children, filters, abilities, required,
           </h1>
           {scouted && (
             <p className="mt-2.5 text-muted-foreground">
-              {[title ? undefined : name, windowLabel(used, f), count === undefined ? undefined : `${count} maps`, against ? `against ${against}` : undefined, scope?.map ? mapTitle(scope.map) : undefined].filter(Boolean).join(', ')}
+              {[title ? undefined : name, used ? windowLabel(used, f) : undefined, count === undefined ? undefined : `${count} maps`, against ? `against ${against}` : undefined, scope?.map ? mapTitle(scope.map) : undefined].filter(Boolean).join(', ')}
             </p>
           )}
         </div>

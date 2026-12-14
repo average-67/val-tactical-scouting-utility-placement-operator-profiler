@@ -9,8 +9,7 @@ import { AbilityIcon } from '@/components/scout/dash'
 import { publishedTotals } from '@/components/scout/totals'
 import { FeatureTile, Peek, TileGrid } from '@/components/scout/feature-tile'
 import { MapImage } from '@/components/scout/map-image'
-import { useMapOrDefault } from '@/components/scout/pickers'
-import { PageFilters } from '@/components/scout/page-filters'
+import { PageFilters, usePageMap } from '@/components/scout/page-filters'
 import { RateText } from '@/components/scout/rate'
 import { GapList, HeldStrip, type Sure, SureCards, useGap } from '@/components/scout/start-blocks'
 import { PageHead, scopeOf } from '@/components/scout/page-head'
@@ -88,14 +87,14 @@ function useOperatorCard(team: string, window: string, o: OperatorOut | undefine
 }
 
 function Start() {
-  const { team, window, map: mapParam } = useStart()
+  const { team, window } = useStart()
   const ovq = useOverview(team, { window })
   const ov = ok(ovq.data)
   const op = useOperator(team, { window })
   const o = ok(op.data)
   const ref = useReference()
   const r = ok(ref.data)
-  const map = useMapOrDefault(team, window, mapParam)
+  const { map } = usePageMap(undefined, true, window)
   const hq = useHabits(team, { window, map: map ?? undefined }, { query: { enabled: !!map } as never })
   const comp = ok(hq.data)?.habits.find((h) => h.key === 'comp' && h.repeats && h.comp && solid(h.rate) && percent(h.rate) >= 25)
   const compNote = tested(r?.habit_notes, 'comp')
@@ -238,9 +237,9 @@ function OperatorTile() {
 }
 
 function useTileMap() {
-  const { team, window, map: mapParam } = useStart()
+  const { team, window } = useStart()
   const overview = useOverview(team, { window })
-  const map = useMapOrDefault(team, window, mapParam)
+  const { map } = usePageMap(undefined, true, window)
   const lost = !map && !overview.isPending
   const why = lost ? noMapWhy(overview) : undefined
   return { team, window, map, waiting: !map && overview.isPending, why }

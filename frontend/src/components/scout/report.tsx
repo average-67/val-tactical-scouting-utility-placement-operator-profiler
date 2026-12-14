@@ -16,10 +16,10 @@ export function useReportMeta(team: string, opponent: string | undefined, window
   const teams = useTeams()
   const list = teams.data?.status === 200 ? teams.data.data : []
   const name = (slug?: string) => list.find((t) => t.slug === slug)?.name ?? slug ?? ''
-  const win = used ?? window ?? f?.meta?.value ?? 'all'
+  const win = used ?? window ?? f?.meta?.value
   // the local date, read when the sheet renders: a tab left open overnight prints today
   const date = new Date().toLocaleDateString('en-CA')
-  return { team: name(team), opponent: opponent ? name(opponent) : 'your team', window: windowLabel(win, f as Parameters<typeof windowLabel>[1]), date }
+  return { team: name(team), opponent: opponent ? name(opponent) : 'your team', window: win ? windowLabel(win, f as Parameters<typeof windowLabel>[1]) : '', date }
 }
 
 export type Meta = ReturnType<typeof useReportMeta>

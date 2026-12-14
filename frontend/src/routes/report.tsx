@@ -24,17 +24,19 @@ const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot 
 const GRID = 20 // cells per side of the spot layer, the same frame the other map pages read
 
 function Brief() {
-  const { team, opponent } = Route.useSearch()
+  const { team, opponent, window: asked } = Route.useSearch()
   const { missing, title: head } = useVersus()
   const choose = useChooseTeam()
-  const { off, ready, window } = useYourTeamOff()
+  const { off, ready } = useYourTeamOff()
   const filters = useFilterValues(team)
   const fd = ok(filters.data)
   // without your team the sheet is read for the scouted team alone (no opponent: no counters)
-  const asked = !!opponent || missing
-  const q = useSheet(team, { opponent, window }, { query: { enabled: asked && !!window } as never })
+  const wanted = !!opponent || missing
+  const q = useSheet(team, { opponent, window: asked }, { query: { enabled: wanted } as never })
   const s = ok(q.data)
-  const meta = useReportMeta(team, opponent, window, fd)
+  const draftWindow = asked ?? (filters.data ? (fd?.meta?.value ?? 'all') : undefined)
+  const window = asked ?? s?.scope.window
+  const meta = useReportMeta(team, opponent, asked, fd, s?.scope.window)
   return (
     <>
       <PageHead title={head} scope={scopeOf(q.data)}>
@@ -42,18 +44,18 @@ function Brief() {
           Change their team
         </button>
         <OpponentField off={off} />
-        {asked && <ReportActions ready={!!s} />}
+        {wanted && <ReportActions ready={!!s} />}
       </PageHead>
       {missing && <NotInData what="this report leaves out where your casts meet theirs." />}
-      {!asked && ready && <NeedOpponent off={off} missing="If your team is not in the list, the report still works and leaves out where your casts meet theirs." what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print." />}
-      {asked && <Status pending={q.isPending} res={q.data} />}
+      {!wanted && ready && <NeedOpponent off={off} missing="If your team is not in the list, the report still works and leaves out where your casts meet theirs." what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print." />}
+      {wanted && <Status pending={q.isPending} res={q.data} />}
       {s && s.maps.length === 0 && <p className="mt-10 text-muted-foreground">No map in the predicted pool.</p>}
-      {s && s.maps.length > 0 && <Sheet maps={s.maps} meta={opponent ? meta : { ...meta, opponent: 'your team' }} team={team} opponent={opponent ?? NOT_IN_DATA} window={window} />}
+      {s && draftWindow && s.maps.length > 0 && <Sheet maps={s.maps} meta={opponent ? meta : { ...meta, opponent: 'your team' }} team={team} opponent={opponent ?? NOT_IN_DATA} window={window} draftWindow={draftWindow} />}
     </>
   )
 }
 
-function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta: Meta; team: string; opponent: string; window?: string }) {
+function Sheet({ maps, meta, team, opponent, window, draftWindow }: { maps: SheetMap[]; meta: Meta; team: string; opponent: string; window?: string; draftWindow: string }) {
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
   const rounds = sumRate(
@@ -147,7 +149,7 @@ function Sheet({ maps, meta, team, opponent, window }: { maps: SheetMap[]; meta:
       game="val"
       team={team}
       opponent={opponent}
-      window={window}
+      window={draftWindow}
       sections={sections}
       pool={agents.map((name) => ({ name, icon: <AgentIcon name={name} size={32} /> }))}
       poolLabel="agents"
