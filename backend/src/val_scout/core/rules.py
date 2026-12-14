@@ -50,7 +50,8 @@ from val_scout.schemas.enums import (
 # 41: `/spots` spots carry `callout`, the nearest named area of the map (core/callouts.py)
 # 37: one evidence marker (`evidence`, `test`) replaces repeats, verdicts, chips and the spot habit
 # 42: habits carry `shrunk` and `strength`, strongest first; reference tests carry `strength`
-EXPORT_VERSION = 42
+# 43: a spot cast by one player carries `owner` and the player spot tests
+EXPORT_VERSION = 43
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -162,6 +163,14 @@ SPOT_CLAIMS = {
     SpotHabit.standard: (Evidence.history, "spots_standard"),
     SpotHabit.seen: (Evidence.history, None),
 }
+
+# A setup habit whose casts are all one named player's is a player habit: held out across events
+# (research archive; the tuned cut was setups before 10 s, in 4+ maps and 80%+ of them) it returned
+# in 332/442 later maps of the player on the agent, +0.266 [+0.176, +0.291], against 52% for other
+# teams. Placeables on defense (trapwire, Vyse wall and the rest): 111/163 against 51.9%.
+PLAYER_SETUP_T = 10.0  # s: the player cut's setup time
+SPOT_PLAYER_TEST = "spots_player"
+SPOT_PLACEABLE_TEST = "spots_player_placeable"
 
 # Repeat test (`val-scout evaluate`, docs/evaluation.md): spots in at least HABIT_GAMES maps and
 # HABIT_SHARE of maps return in later maps well above other teams; under STANDARD_SHARE, barely.

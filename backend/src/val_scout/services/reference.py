@@ -3,7 +3,13 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.floor import keep_group
-from val_scout.core.rules import AGENT_POOL_TEST, habit_test, strength_of
+from val_scout.core.rules import (
+    AGENT_POOL_TEST,
+    SPOT_PLACEABLE_TEST,
+    SPOT_PLAYER_TEST,
+    habit_test,
+    strength_of,
+)
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.schemas.enums import (
@@ -123,9 +129,15 @@ def held_out(evaluation: Evaluation) -> list[EvalRow]:
 # map count is kept. The agent rule names the player on the agent that holds the weapon most
 # league-wide; the baseline is the team's earlier main holder.
 def _archived(
-    key: str, hit: tuple[int, int], league: int, gain: tuple[float, float, float], unit: Unit
+    key: str,
+    hit: tuple[int, int],
+    league: float,
+    gain: tuple[float, float, float],
+    unit: Unit,
 ) -> TestNote:
     x, n = hit
+    # a league given as a share (spots: other teams' maps, a different n) has no count of its own
+    counted = isinstance(league, int)
     return TestNote(
         key=key,
         evidence=Evidence.repeats,
@@ -136,9 +148,9 @@ def _archived(
         value=gain[0],
         low=gain[1],
         high=gain[2],
-        baseline=league / n,
+        baseline=league / n if counted else league,
         hit=Rate(x=x, n=n, unit=unit),
-        league=Rate(x=league, n=n, unit=unit),
+        league=Rate(x=league, n=n, unit=unit) if counted else None,
     )
 
 
@@ -147,6 +159,9 @@ ARCHIVED_TESTS = [
     _archived("outlaw_holder_agent", (1571, 2198), 1195, (0.171, 0.139, 0.207), Unit.rounds),
     # top-1 agent of a player on the map from the last 20 maps, against all earlier maps
     _archived(AGENT_POOL_TEST, (1751, 5096), 1289, (0.091, 0.077, 0.106), Unit.maps),
+    # a spot owned by one player, in the player's later maps on the agent; the league: other teams'
+    _archived(SPOT_PLAYER_TEST, (332, 442), 0.52, (0.266, 0.176, 0.291), Unit.maps),
+    _archived(SPOT_PLACEABLE_TEST, (111, 163), 0.519, (0.162, 0.085, 0.241), Unit.maps),
 ]
 
 

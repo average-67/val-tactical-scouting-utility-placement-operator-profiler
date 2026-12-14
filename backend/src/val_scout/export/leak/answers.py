@@ -163,7 +163,7 @@ def _handles(feature: str, body: dict) -> list[str | None]:
     if feature in OPERATOR_FEATURES:
         return [body["main_holder"]]
     if feature == "spots":
-        return [h for s in body["spots"] for h in s["players"]] + [
+        return [h for s in body["spots"] for h in [*s["players"], s.get("owner")]] + [
             a["top_player"] for a in body["abilities"]
         ]
     return []

@@ -137,6 +137,8 @@ def test_test_notes_carry_their_key_and_evidence() -> None:
         "operator_holder_agent",
         "outlaw_holder_agent",
         "agent_pool_last20_on_map",
+        "spots_player",
+        "spots_player_placeable",
     ]
     assert notes["habit.trade"].evidence == Evidence.repeats
     assert notes["spots_own"].evidence == Evidence.repeats
@@ -169,3 +171,17 @@ def test_test_notes_carry_a_strength_from_the_cutoffs() -> None:
     assert notes["spots_standard"] == Strength.none  # the interval reaches 0
     assert notes["operator_holder_agent"] == Strength.moderate  # +0.178
     assert notes["agent_pool_last20_on_map"] == Strength.weak  # +0.091
+
+
+# the player spot tests are listed with their held-out counts and the league's share
+def test_the_player_spot_tests_carry_their_held_out_numbers() -> None:
+    notes = {n.key: n for n in reference_tests(evaluation())}
+    own, placeable = notes["spots_player"], notes["spots_player_placeable"]
+    assert own.hit is not None
+    assert placeable.hit is not None
+    assert (own.hit.x, own.hit.n, own.hit.unit) == (332, 442, Unit.maps)
+    assert (own.value, own.low, own.high, own.baseline) == (0.266, 0.176, 0.291, 0.52)
+    assert (placeable.hit.x, placeable.hit.n) == (111, 163)
+    assert (placeable.value, placeable.baseline) == (0.162, 0.519)
+    assert (own.evidence, placeable.evidence) == (Evidence.repeats, Evidence.repeats)
+    assert (own.strength, placeable.strength) == (Strength.strong, Strength.moderate)

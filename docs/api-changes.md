@@ -72,3 +72,11 @@ Every `test` in an answer is a `key` in `/api/reference` `tests`, or an `evaluat
 | `HabitsOut.habits` | pace, trade, operator by side, then the rest | strongest repeat first: pace on attack (strong), then moderate (pace on defense, trade, post_plant, comp), weak (operator, spacing), none (pistol); ties keep the old order |
 | `/api/reference` `tests[]` (`TestNote`) | no strength | `strength`: from the value and the measured cutoffs (correlation 0.50 / 0.30 / 0.10, share gain 0.20 / 0.10 / 0.03, Brier skill weak 0.01); none when the interval reaches 0 |
 | enum |  | `Strength` |
+
+# API changes: the player tier of the spots (EXPORT_VERSION 43)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `Spot` (`/spots`, `/sheet`) | `players` only | plus `owner`: the handle of the one named player behind every cast at a setup habit (4+ maps and 80%+ of them, most casts before 10 s); null otherwise. The handle is one of `players`, so the same player floor applies (`MIN_GAMES` kept maps) |
+| `Spot.evidence`, `Spot.test` | habit = `repeats` + `spots_own` | an owned spot = `repeats` + `spots_player`, or `spots_player_placeable` for a placeable on defense |
+| `/api/reference` `tests` |  | plus `spots_player` (332/442 later maps, +0.266 [+0.176, +0.291] over 52%) and `spots_player_placeable` (111/163 over 51.9%, +0.162 [+0.085, +0.241]); no league count, `baseline` is the share |

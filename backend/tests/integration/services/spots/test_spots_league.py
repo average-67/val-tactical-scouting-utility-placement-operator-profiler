@@ -70,7 +70,11 @@ def test_spots_hold_one_ability_and_its_agent(spot_league: Connection) -> None:
 def test_only_a_setup_can_be_their_habit(spot_league: Connection) -> None:
     found = by_ability(spot_league)
     nano, turret = found["nanoswarm"][0], found["turret"][0]
-    assert (nano.evidence, nano.test, nano.median_t) == (Evidence.repeats, "spots_own", 3.0)
+    assert (nano.evidence, nano.test, nano.median_t) == (
+        Evidence.repeats,
+        "spots_player_placeable",
+        3.0,
+    )
     assert (xn(nano.maps), xn(nano.early)) == ((5, 5), (45, 45))  # in every map; all at 3 s
     assert (turret.evidence, turret.test, turret.median_t) == (
         Evidence.history,
@@ -78,6 +82,42 @@ def test_only_a_setup_can_be_their_habit(spot_league: Connection) -> None:
         60.0,
     )  # cast at 60 s: no setup
     assert (xn(turret.maps), xn(turret.early)) == ((5, 5), (0, 50))
+
+
+# a setup habit all of whose casts are one named player's is a player habit: the owner is named,
+# the test is the player test (the placeable one for a placeable on defense)
+def test_a_setup_cast_by_one_player_names_its_owner(spot_league: Connection) -> None:
+    found = by_ability(spot_league)
+    nano, turret, toxic = found["nanoswarm"][0], found["turret"][0], found["toxic-screen"][0]
+    assert nano.owner == "T1"
+    assert (turret.owner, toxic.owner) == (None, None)  # not a setup habit
+    assert all(s.owner is None for s in found["nanoswarm"][1:])
+
+
+def test_a_player_habit_that_is_not_a_placeable_has_the_general_player_test(
+    spot_league: Connection,
+) -> None:
+    p = spots.place(spot_league, "all", synthetic.MAP)
+    cls = {"nanoswarm": "smoke", "turret": "placeable", "toxic-screen": "smoke"}
+    own = spots.Own(spots.casts_by_team(p.casts)["T"], cls)
+    found = {}
+    for s, _ in spots.side_spots(p, "T", Side.defender, synthetic.MAP, own):
+        found.setdefault(s.ability, s)  # the busiest spot of each ability first
+    assert (found["nanoswarm"].owner, found["nanoswarm"].test) == ("T1", "spots_player")
+
+
+# two named players casting at one spot: no owner, the team habit stands
+def test_a_spot_cast_by_two_players_has_no_owner(spot_league: Connection) -> None:
+    p = spots.place(spot_league, "all", synthetic.MAP)
+    mine = [
+        c._replace(player="T2") if c.ability == "nanoswarm" and c.round == 1 else c
+        for c in spots.casts_by_team(p.casts)["T"]
+    ]
+    cls = {"nanoswarm": "placeable", "turret": "placeable", "toxic-screen": "smoke"}
+    found = {}
+    for s, _ in spots.side_spots(p, "T", Side.defender, synthetic.MAP, spots.Own(mine, cls)):
+        found.setdefault(s.ability, s)
+    assert (found["nanoswarm"].owner, found["nanoswarm"].test) == (None, "spots_own")
 
 
 def test_each_spot_keeps_its_centre_in_centimetres_for_the_export(spot_league: Connection) -> None:

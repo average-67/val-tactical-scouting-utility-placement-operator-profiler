@@ -36,6 +36,13 @@ class Spot(Claimed):
         "here. More than half: a setup, the only kind that can be `repeats`."
     )
     players: list[str] = Field(description="Up to 3 handles who cast it here, most casts first.")
+    owner: str | None = Field(
+        default=None,
+        description="Handle of the one player who cast every cast here, set only for a setup "
+        "habit (4+ maps and 80%+ of them, most casts before 10 s): the player tier, tested on "
+        "its own (`test`: spots_player, or spots_player_placeable for a placeable on defense); "
+        "null otherwise.",
+    )
     median_t: float | None = Field(
         description="Median seconds after the buy phase of its live-round casts; null when those "
         "come from under 2 maps."

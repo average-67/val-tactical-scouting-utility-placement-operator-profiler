@@ -313,6 +313,11 @@ SPOT_SUB = {"spots": [{"players": ["sub"], "maps": M}], "abilities": []}
             ["one_game_player"],
         ),
         ("spots", {"spots": [], "abilities": [{"top_player": "sub"}]}, ["one_game_player"]),
+        (
+            "spots",
+            {"spots": [{"players": [], "owner": "sub", "maps": M}], "abilities": []},
+            ["one_game_player"],
+        ),
     ],
 )
 def test_scan_catches_a_handle_under_the_player_floor(
