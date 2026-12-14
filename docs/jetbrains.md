@@ -91,6 +91,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-12 | bury7 | WebStorm (`get_file_problems`) | Check `frontend/src/routes/operator.tsx`, `filter-panel.tsx` and `page-filters.tsx` | No errors in the three files | Nothing to change | tool output of the session |
 | 2026-12-12 | bury7 | PyCharm (`get_file_problems`) | Check `backend/src/val_scout/core/last.py` | No problems | Nothing to change | tool output of the session |
 | 2026-12-12 | bury7 | DataGrip | Read-only connection to the local `backend/data/app.duckdb` | The connection was listed. One query timed out while the API held the file | None | tool output of the session |
+| 2026-12-14 | bury7 | Junie CLI (Junie Lite, read-only) | Review the refactor and the export speed work (`split/perf`) against `main` | Two real findings: `not_recorded` answered every missing answer with an overview, so an Operator weapon never held lost its `no_games_in_window`; and the ingest cache key left out `ingest/rows.py`, where the row extraction moved | Both fixed test-first: `not_recorded` is for the veto only, the cache key covers every module the series reading imports | `fa194b8`, `1df8234` |
 
 ## Air review findings and their fixes
 

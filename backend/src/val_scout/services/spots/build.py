@@ -2,7 +2,6 @@
 # within 3.5 m, out of rounds where its agent was played; the league uses the same denominator rule.
 
 
-import copy
 import statistics
 from collections import Counter, defaultdict
 from functools import lru_cache
@@ -31,9 +30,9 @@ from val_scout.services.spots.cluster import (
     Cast,
     candidates,
     casts_by_team,
-    league_hits,
+    league_hits_by_spot,
     side_index,
-    spot_hits,
+    spot_hits_by_spot,
 )
 from val_scout.services.spots.shares import AgentRounds, TeamRounds, played_index, shares_of
 
@@ -137,7 +136,7 @@ def side_spots(
     none = AgentRounds()
     team_shares = shares_of(
         agents,
-        spot_hits(mine, at, UTILITY_RADIUS),
+        spot_hits_by_spot(mine, at, UTILITY_RADIUS),
         [TeamRounds(played.get(a, none), team, own=True) for a in agents],
     )
     order = sorted(
@@ -152,7 +151,7 @@ def side_spots(
     league_played = played_index(lp.base, side)
     league = shares_of(
         [agents[j] for j in top],
-        league_hits(side_index(lp.casts, side), team, [at[j] for j in top], UTILITY_RADIUS),
+        league_hits_by_spot(side_index(lp.casts, side), team, [at[j] for j in top], UTILITY_RADIUS),
         [TeamRounds(league_played.get(agents[j], none), team, own=False) for j in top],
     )
     seen = describe(mine, [at[j] for j in top])
@@ -229,10 +228,15 @@ class LocatedCache:
     def __init__(self, compute: Callable[[Connection, str, str, str], Located]) -> None:
         self.compute = compute
         self.found: dict[tuple[Connection, str, str, str], Located] = {}
+        # a worker's located, pickled there by claim share: the export forwards the bytes to the
+        # claim shares, so this process neither unpickles nor pickles them again
+        self.packed: dict[int, list[bytes]] = defaultdict(list)
+        self.computed = 0  # entries this process worked out itself rather than being handed
 
     def __call__(self, conn: Connection, team: str, window: str, map_name: str) -> Located:
         key = (conn, team, window, map_name)
         if key not in self.found:
+            self.computed += 1
             self.found[key] = self.compute(conn, team, window, map_name)
         return self.found[key]
 
@@ -241,6 +245,7 @@ class LocatedCache:
 
     def cache_clear(self) -> None:
         self.found.clear()
+        self.packed.clear()
 
 
 def _located(conn: Connection, team: str, window: str, map_name: str) -> Located:
@@ -255,7 +260,7 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     allowed = {h for pid, h in rows.handles(conn).items() if pid in named}
     # only the team's own casts name a player; the league's are counted by position alone
     mine = [
-        copy.replace(c, player=c.player if c.player in allowed else None)
+        c if c.player is None or c.player in allowed else c._replace(player=None)
         for c in casts_by_team(p.casts).get(team, [])
     ]
     table = _abilities([c for c in mine if c.ability is not None], p.rounds.get(team, 0))

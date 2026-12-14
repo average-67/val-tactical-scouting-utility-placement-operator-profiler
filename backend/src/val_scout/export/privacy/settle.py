@@ -31,6 +31,9 @@ if TYPE_CHECKING:
     from val_scout.schemas.habits import HabitsOut
 
 
+CONTAINERS = (dict, list)  # a constant tuple: `dict | list` is rebuilt at every call
+
+
 def hide(rate: Json) -> None:
     unit = rate.get("unit", "maps")
     rate.clear()
@@ -43,13 +46,16 @@ def no_single_games(value: object) -> object:
     if isinstance(value, dict):
         if is_rate(value) and one_game(value["n"]):
             return Rate(x=0, n=0, unit=value["unit"], hidden=True).model_dump(mode="json")
-        found = {k: no_single_games(v) for k, v in value.items()}
+        # scalars are kept as they are without a call: most nodes of an answer are scalars
+        found = {
+            k: no_single_games(v) if isinstance(v, CONTAINERS) else v for k, v in value.items()
+        }
         rate = found.get("rate")
         if "stance" in found and isinstance(rate, dict) and rate.get("hidden"):
             found["stance"] = Stance.none.value
         return found
     if isinstance(value, list):
-        return [no_single_games(v) for v in value]
+        return [no_single_games(v) if isinstance(v, CONTAINERS) else v for v in value]
     return value
 
 
@@ -71,7 +77,7 @@ def _settle(relation: Relation) -> bool:
 
 # every relation of one feature of one team, settled together: across the windows on each map and
 # across the maps of each window, since a cell hidden for one can leave one game for the other
-def settle_cells(feature: str, tree: WindowTree, bodies: dict[Cell, Json]) -> None:
+def settle_cells(feature: str, tree: WindowTree, bodies: dict[Cell, Json]) -> bool:
     def relations() -> list[Relation]:
         found: list[Relation] = []
         for m in sorted({m for _, m in bodies}):
@@ -88,8 +94,10 @@ def settle_cells(feature: str, tree: WindowTree, bodies: dict[Cell, Json]) -> No
 
     # a total is read when its relation is built: after a part is hidden for another relation
     # the totals change, so build them again until nothing is hidden
+    changed = False
     while settle(relations()):
-        pass
+        changed = True
+    return changed  # False: no body was touched, so a caller can keep its stored text
 
 
 def settle(relations: list[Relation]) -> bool:

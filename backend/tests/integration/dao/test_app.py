@@ -7,6 +7,7 @@ from sqlalchemy import insert
 
 from val_scout.core.errors import NotFound
 from val_scout.dao.answers import AnswerDao, AnswerKey
+from val_scout.dao.app import AppDao
 from val_scout.dao.app_schema import (
     ANSWER_KEY,
     answers,
@@ -170,6 +171,8 @@ def test_read_tells_floor_from_not_recorded_from_no_games(app: Engine) -> None:
     # no overview is stored for an opponent slice: nothing to say the team has games there
     assert outcome("veto", opponent="beta")[0] == ErrorCode.no_games_in_window
     assert outcome("players")[0] == ErrorCode.below_privacy_floor
+    # an answer that can be legitimately absent (a weapon never held) is not "never recorded"
+    assert outcome("operator_outlaw")[0] == ErrorCode.no_games_in_window
     assert outcome("veto", team="gamma") == (
         ErrorCode.no_games_in_window,
         [("team", "gamma"), ("window", "all")],
@@ -194,3 +197,21 @@ def test_a_page_reads_its_team_and_window_and_refuses_what_it_did_not_ask_for(
     whole = AnswerDao(app).snapshot(["spots"]).page("alpha", "all")
     assert whole.get(Feature.spots, "bind") == [2]
     assert whole.get(Feature.veto, None) is None
+
+
+# the shares of the leak scan read every answer row once, whatever their sizes
+def test_scan_shares_read_every_answer_row_once(app_db: Path) -> None:
+    app = connect(app_db, read_only=True)
+    try:
+        dao = AppDao(app)
+
+        def answer_rows(share: tuple[int, int]) -> list[tuple]:
+            found = next(r for name, _, r in dao.rows(share) if name == "answers")
+            return [tuple(sorted(r.items())) for r in found]
+
+        whole = sorted(answer_rows((0, 1)))
+        parts = [answer_rows((k, 3)) for k in range(3)]
+        assert sorted(r for part in parts for r in part) == whole
+        assert sum(1 for p in parts if p) > 1
+    finally:
+        app.dispose()

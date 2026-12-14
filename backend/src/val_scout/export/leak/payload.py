@@ -30,6 +30,8 @@ UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 NUMBER = re.compile(r"^\d{3,}$")
 SEASON = re.compile(r"^20\d\d$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
+UUID_LENGTH = 36
+CONTAINERS = (dict, list)  # a constant tuple: `dict | list` is rebuilt at every call
 
 
 @dataclass(frozen=True)
@@ -62,12 +64,17 @@ NOTHING = Known(ids=set(), handles=frozenset())
 def text_verdict(value: str, known: Known) -> str | None:
     if value in FRAMES:
         return None
-    if value in known.ids or UUID.search(value):
+    if value in known.ids:
         return "grid_id"
-    if NUMBER.match(value) and not SEASON.match(value) and value not in known.handles:
+    # the cheap tests first: the regexes run only on a string that can match them (a UUID has 36
+    # characters with hyphens; a number or a date starts with a digit)
+    if len(value) >= UUID_LENGTH and "-" in value and UUID.search(value):
         return "grid_id"
-    if DATE.match(value):
-        return "date"
+    if value[:1].isdecimal():
+        if NUMBER.match(value) and not SEASON.match(value) and value not in known.handles:
+            return "grid_id"
+        if DATE.match(value):
+            return "date"
     return None
 
 
@@ -79,24 +86,45 @@ def centred(v: object) -> bool:
     return isinstance(v, int | float) and v % GRID_CM == GRID_CM // 2
 
 
-# Report an ID or date key at its parent so a finding never carries it.
+# Report an ID or date key at its parent so a finding never carries it. One list is filled in
+# document order; scalars are checked in the loop that meets them, with no call of their own.
 def payload(table: str, at: str, value: object, known: Known = NOTHING) -> list[Finding]:
-    out = []
+    out: list[Finding] = []
+    _walk(out, table, at, value, known)
+    return out
+
+
+def _walk(out: list[Finding], table: str, at: str, value: object, known: Known) -> None:
     if isinstance(value, dict):
-        out += [Finding(table, at, rule) for rule in _groups(value)]
-        for key, v in value.items():
-            name = str(key)
-            if name in FORBIDDEN_KEYS and v not in (None, [], {}, ""):
-                out.append(Finding(table, at, "forbidden_column"))
-            if rule := text_verdict(name, known):
-                out.append(Finding(table, at, rule))
-            out += payload(table, at if rule else f"{at}.{key}", v, known)
+        _walk_dict(out, table, at, value, known)
     elif isinstance(value, list):
-        for i, v in enumerate(value):
-            out += payload(table, f"{at}[{i}]", v, known)
+        _walk_list(out, table, at, value, known)
     elif isinstance(value, str) and (rule := text_verdict(value, known)):
         out.append(Finding(table, at, rule))
-    return out
+
+
+def _walk_dict(out: list[Finding], table: str, at: str, value: dict, known: Known) -> None:
+    out += [Finding(table, at, rule) for rule in _groups(value)]
+    for key, v in value.items():
+        name = str(key)
+        if name in FORBIDDEN_KEYS and v not in (None, [], {}, ""):
+            out.append(Finding(table, at, "forbidden_column"))
+        rule = text_verdict(name, known)
+        if rule:
+            out.append(Finding(table, at, rule))
+        where = at if rule else f"{at}.{key}"
+        if isinstance(v, CONTAINERS):
+            _walk(out, table, where, v, known)
+        elif isinstance(v, str) and (found := text_verdict(v, known)):
+            out.append(Finding(table, where, found))
+
+
+def _walk_list(out: list[Finding], table: str, at: str, value: list, known: Known) -> None:
+    for i, v in enumerate(value):
+        if isinstance(v, CONTAINERS):
+            _walk(out, table, f"{at}[{i}]", v, known)
+        elif isinstance(v, str) and (found := text_verdict(v, known)):
+            out.append(Finding(table, f"{at}[{i}]", found))
 
 
 def _groups(v: dict) -> list[str]:

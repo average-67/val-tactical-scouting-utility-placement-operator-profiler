@@ -1,4 +1,6 @@
 import os
+import re
+from pathlib import Path as Folder
 from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
@@ -82,3 +84,15 @@ def test_a_series_is_read_again_only_when_its_feed_changes(
     assert reads == ["read"]
     assert series_rows(job._replace(code="other")) == first
     assert reads == ["read", "read"]
+
+
+def test_the_cache_key_covers_every_module_the_series_reading_imports() -> None:
+    here = Folder(build.__file__).parent
+    imported = {
+        m.group(1) + ".py"
+        for name in ("game.py", "rows.py")
+        for m in re.finditer(
+            r"^from val_scout\.ingest\.(\w+) import", (here / name).read_text(), re.MULTILINE
+        )
+    }
+    assert imported | {"game.py", "rows.py"} <= set(build.READERS)

@@ -2,6 +2,7 @@
 
 import json
 from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 from val_scout.core.floor import GRID_CM, MIN_CELL, MIN_GAMES
@@ -17,6 +18,7 @@ if TYPE_CHECKING:
 
     from val_scout.export.kept_rows import Kept
     from val_scout.export.privacy.kept import KeptUnits
+    from val_scout.export.privacy.relations import WindowTree
 
 type Row = dict[str, object]
 type Groups = dict[
@@ -53,17 +55,44 @@ def window_counts(kept: list[Kept]) -> list[tuple]:
 # A cell in a season and in its events (and in all over its seasons), and in a window and its maps,
 # must differ by 0 or 2+, or subtracting the shown ones gives one map back: hide the smallest part
 # still shown. An opponent's slice is settled in its own window "<window>><opponent>".
-def settle_windows(kept: KeptUnits, out: list[Row]) -> None:
+# A team's answers of one feature are settled without any other team's or feature's, so with
+# `workers` the groups are settled in other processes; the texts come back the same.
+def settle_windows(kept: KeptUnits, out: list[Row], workers: int = 1) -> None:
     cells: dict[tuple, dict[tuple[str, str], Row]] = defaultdict(dict)
     for r in out:
         if r["feature"] in WINDOWED and r["payload"]:
             key = AnswerKey.of_row(r)
             cells[key.team, key.feature][key.slice_window, key.map] = r
-    for (team, feature), found in cells.items():
-        bodies = {cell: json.loads(str(r["payload"])) for cell, r in found.items()}
-        settle_cells(feature, kept.tree(team), bodies)
-        for cell, r in found.items():
-            r["payload"] = json_text(bodies[cell])
+    groups = {
+        group: (
+            group[1],
+            kept.tree(group[0]),
+            {cell: str(r["payload"]) for cell, r in found.items()},
+        )
+        for group, found in cells.items()
+    }
+    if workers < 2 or len(groups) < 2:  # noqa: PLR2004
+        done = {group: settle_texts(*job) for group, job in groups.items()}
+    else:
+        # the biggest groups first, so none is left running alone at the end
+        order = sorted(groups, key=lambda g: -sum(map(len, groups[g][2].values())))
+        with ProcessPoolExecutor(workers) as pool:
+            futures = {g: pool.submit(settle_texts, *groups[g]) for g in order}
+            done = {g: f.result() for g, f in futures.items()}
+    for group, texts in done.items():
+        for cell, text in texts.items():
+            cells[group][cell]["payload"] = text
+
+
+# the answers of one team and feature as JSON texts; the texts that changed, or none when no
+# cell was hidden (an untouched text stands as stored)
+def settle_texts(
+    feature: str, tree: WindowTree, texts: dict[tuple[str, str], str]
+) -> dict[tuple[str, str], str]:
+    bodies = {cell: json.loads(text) for cell, text in texts.items()}
+    if not settle_cells(feature, tree, bodies):
+        return {}
+    return {cell: json_text(body) for cell, body in bodies.items()}
 
 
 # stored under the window, the opponent in the key

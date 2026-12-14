@@ -306,7 +306,8 @@ def test_cells_settle_over_windows_and_maps_together() -> None:
         ("cup", "lotus"): slice_players(4, 4),
         ("cup", "bind"): slice_players(1, 1),
     }
-    settle_cells("players", tree, bodies)
+    assert settle_cells("players", tree, bodies) is True
+    assert settle_cells("players", tree, bodies) is False  # settled: nothing left to hide
     for window in ("all", "cup"):
         by_map = {m: b for (w, m), b in bodies.items() if w == window}
         assert not any(one_game_left(r) for r in across_slices("players", by_map)), window

@@ -1,6 +1,7 @@
 # Change this alongside the League of Legends app's evidence rules.
 
 import math
+from functools import lru_cache
 
 from pydantic import ConfigDict, Field, computed_field
 
@@ -60,6 +61,8 @@ class Rate(Out):
         return self.n < THIN
 
 
+# `low` and `high` both ask, and the same (x, n) pairs repeat across the export's millions of rates
+@lru_cache(maxsize=1 << 16)
 def wilson(x: int, n: int, z: float = Z95) -> tuple[float | None, float | None]:
     if n <= 0:
         return None, None
