@@ -10,7 +10,7 @@ import { LABEL } from '@/lib/habits'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/api'
 
-export const Route = createFileRoute('/accuracy')({ component: Method })
+export const Route = createFileRoute('/accuracy')({ component: Accuracy })
 
 const TEST: Record<HabitTest, string> = {
   correlation: 'Teams that did it more early on kept doing it more later',
@@ -31,7 +31,7 @@ const noteName = (n: HabitNote) => [LABEL[n.key], sideWord(n.side ?? undefined)]
 const num = (v: number | null) => (v === null ? '—' : v.toFixed(2))
 const sample = (n: HabitNote) => `${n.maps.toLocaleString('en')} maps, ${n.teams} teams`
 
-function Method() {
+function Accuracy() {
   const q = useReference()
   const r = ok(q.data)
   return (
