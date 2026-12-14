@@ -255,3 +255,17 @@ Composition and patch stay as they were: patch is a `window` key, composition is
 | -- | -- | -- |
 | `/api/reference` `evaluation[]` (`EvalRow`) | `kind`, `hit`, `league`, `gain`, `gain_low`, `gain_high`, `key`, `evidence` | the same fields; the seven shared ones are the base `EvalBase` (`kind`, `hit`, `league`, `gain`, `gain_low`, `gain_high`, `evidence`), with the same names in both apps, and `key` is the row's own. `league` may be null in the contract (a test with no plain comparison); every VALORANT row has one |
 | `/api/reference` `tests[]` (`TestNote`) | typed: `key`, `evidence`, `statistic`, `value`, `low`, `high`, `baseline`, `hit`, `league`, `teams`, `maps`, `strength` | unchanged: this is the typed shape the League app moves to (it had `values{}` and `rates{}` bags) |
+
+# API changes: the Operator page per player and per agent (EXPORT_VERSION 59)
+
+`agent` and `player` on `/operator` are row-subsets of the whole page, not a filter of one list.
+
+| Where | Old | New |
+| -- | -- | -- |
+| `OperatorOut.by_agent[]` (`AgentHold`) | `agent`, `held` | plus `hold` (by side), `by_buy`, `won_with`, `won_without`, `opening_duels`: the page's figures counted for the agent's holders, x/n rounds (`HolderBlock`) |
+| `OperatorOut.by_player[]` (`PlayerHold`) | none | the same block by named player (a player of `/players`, held on 2+ maps), most rounds first, ties by handle |
+| Marshal and Odin | `by_agent` (held only) | `by_agent` and `by_player` empty: too few rounds per holder; the team summary stays |
+| `OperatorOut.changes_hands`, `pickups`, `pickups_precise` | `Rate` | `Rate` or null: null under an `agent` or `player` cut |
+| `/operator?agent=` | kept the agent's row of `by_agent`, the rest of the page unchanged | `agent` or `player` (not both): `hold`, `by_buy`, `won_with`, `won_without` and `opening_duels` are the holder's, `main_holder` the player (null for an agent), `by_agent` or `by_player` his row alone; `by_map` and `weapons` empty, `changes_hands`, `pickups`, `pickups_precise` null; `league_opening_duels` stays the league's |
+| `/operator` errors | none for the cut | Marshal or Odin with `agent` or `player`: 422 `invalid_request` (`reason` `not_stored`); both together: 422 (`reason` `with_agent`); a holder not listed: 404 `no_games_in_window` |
+| `/maps/operator` | `side`, `map`, `opponent` | unchanged: no `agent` or `player` (the layer is too thin per holder) |

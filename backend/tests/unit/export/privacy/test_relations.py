@@ -65,9 +65,10 @@ def test_an_operator_answer_against_its_buys() -> None:
 
 def test_an_operator_answer_against_its_agents() -> None:
     side = {"attacker": rate(3, unit="rounds"), "defender": rate(3, unit="rounds")}
+    zeros = {"hold": side, "by_buy": {}}
     by_agent: list[dict[str, Any]] = [
-        {"agent": "jett", "held": rate(6, x=3, unit="rounds")},
-        {"agent": "omen", "held": rate(6, x=2, unit="rounds")},
+        {"agent": "jett", "held": rate(6, x=3, unit="rounds"), **zeros},
+        {"agent": "omen", "held": rate(6, x=2, unit="rounds"), **zeros},
     ]
     body: dict[str, Any] = {
         "hold": side,

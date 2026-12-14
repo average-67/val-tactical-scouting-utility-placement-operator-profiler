@@ -129,14 +129,14 @@ def side_cut(side: SideQuery = None) -> RowCut:
     return RowCut(side=side)
 
 
-def agent_cut(agent: AgentQuery = None) -> RowCut:
-    return RowCut(agent=agent)
+def holder_cut(agent: AgentQuery = None, player: PlayerQuery = None) -> RowCut:
+    return RowCut(agent=agent, player=player)
 
 
 SpotsCut = Annotated[RowCut, Depends(spots_cut)]
 UtilityCut = Annotated[RowCut, Depends(utility_cut)]
 SideCut = Annotated[RowCut, Depends(side_cut)]
-AgentCut = Annotated[RowCut, Depends(agent_cut)]
+HolderCut = Annotated[RowCut, Depends(holder_cut)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 SheetFilters = Annotated[Scope | Matchup, Depends(sheet_filters)]
 VetoPairFilters = Annotated[VetoPair, Depends(veto_pair_filters)]

@@ -37,7 +37,7 @@ DECLARED = {
     "maps/utility": {"side", "agent", "ability"},
     "maps/operator": {"side"},
     "maps/site-read": {"side"},
-    "operator": {"agent"},
+    "operator": {"agent", "player"},
     "players": set(),
     "habits": set(),
     "overview": set(),
@@ -78,12 +78,29 @@ def test_the_operator_layer_is_cut_by_side_only(client: TestClient) -> None:
     assert defend["windows"] == whole["windows"]
 
 
-def test_the_operator_is_cut_by_agent_only(client: TestClient) -> None:
+def test_the_operator_page_is_cut_to_one_player_or_agent(client: TestClient) -> None:
     whole = client.get(f"{T}/operator", params={"window": "all"}).json()
-    agent = whole["by_agent"][0]["agent"]
-    got = client.get(f"{T}/operator", params={"window": "all", "agent": agent}).json()
-    assert got["by_agent"] == [a for a in whole["by_agent"] if a["agent"] == agent]
-    assert got | {"by_agent": whole["by_agent"]} == whole
+    player = whole["by_player"][0]
+    got = client.get(f"{T}/operator", params={"window": "all", "player": player["player"]}).json()
+    assert got["by_player"] == [player]
+    assert (got["hold"], got["won_with"], got["by_buy"]) == (
+        player["hold"],
+        player["won_with"],
+        player["by_buy"],
+    )
+    assert (got["main_holder"], got["by_map"], got["changes_hands"]) == (player["player"], [], None)
+    agent = whole["by_agent"][0]
+    got = client.get(f"{T}/operator", params={"window": "all", "agent": agent["agent"]}).json()
+    assert (got["by_agent"], got["hold"]) == ([agent], agent["hold"])
+
+
+def test_a_holder_cut_is_refused_without_a_block_and_when_unknown(client: TestClient) -> None:
+    got = client.get(f"{T}/operator", params={"window": "all", "weapon": "odin", "player": "x"})
+    assert (got.status_code, got.json()["code"]) == (422, "invalid_request")
+    got = client.get(f"{T}/operator", params={"window": "all", "agent": "x", "player": "y"})
+    assert got.status_code == 422
+    got = client.get(f"{T}/operator", params={"window": "all", "player": "nobody"})
+    assert (got.status_code, got.json()["code"]) == (404, "no_games_in_window")
 
 
 def test_the_site_read_is_of_attackers(client: TestClient) -> None:

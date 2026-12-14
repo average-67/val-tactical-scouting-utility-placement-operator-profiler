@@ -4,8 +4,9 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from val_scout.core.errors import InvalidInput
-from val_scout.schemas.enums import ErrorCode, Side
+from val_scout.core.errors import InvalidInput, NotFound
+from val_scout.schemas.enums import ErrorCode, Side, Weapon
+from val_scout.services.operator.holds import BLOCK_WEAPONS
 
 if TYPE_CHECKING:
     from val_scout.schemas.maps import MapLayer
@@ -99,7 +100,35 @@ def site_read(out: SiteReadOut, cut: RowCut) -> SiteReadOut:
     return out.model_copy(update={"cells": [], "league": []})
 
 
-def operator(out: OperatorOut, cut: RowCut) -> OperatorOut:
-    if cut.agent is None:
+# `agent` or `player` keeps one holder's block of the whole page: hold, by_buy, won_with,
+# won_without and the first duels are his; what is not counted per holder (hands changed, pickups,
+# the maps, the other weapons) is left out, null or empty. The Marshal and Odin store no block: 422.
+def operator(out: OperatorOut, cut: RowCut, weapon: Weapon = Weapon.operator) -> OperatorOut:
+    given = [n for n in ("agent", "player") if getattr(cut, n) is not None]
+    if not given:
         return out
-    return out.model_copy(update={"by_agent": [a for a in out.by_agent if a.agent == cut.agent]})
+    if len(given) > 1:
+        raise InvalidInput(ErrorCode.invalid_request, field="player", reason="with_agent")
+    name = given[0]
+    if weapon not in BLOCK_WEAPONS:
+        raise InvalidInput(ErrorCode.invalid_request, field=name, reason=NOT_STORED)
+    value = getattr(cut, name)
+    found = next((r for r in getattr(out, f"by_{name}") if getattr(r, name) == value), None)
+    if found is None:
+        raise NotFound(ErrorCode.no_games_in_window, **{name: value})
+    mine = {
+        k: getattr(found, k) for k in ("hold", "by_buy", "won_with", "won_without", "opening_duels")
+    }
+    return out.model_copy(
+        update=mine
+        | {
+            "main_holder": value if name == "player" else None,
+            "changes_hands": None,
+            "pickups": None,
+            "pickups_precise": None,
+            "by_map": [],
+            "weapons": [],
+            "by_agent": [found] if name == "agent" else [],
+            "by_player": [found] if name == "player" else [],
+        }
+    )

@@ -59,6 +59,11 @@ READ: dict[type[BaseModel], list[str]] = {
         "won_with.n",
         "won_without",
         "by_agent.held",
+        "by_agent.hold",
+        "by_agent.by_buy",
+        "by_player.held",
+        "by_player.hold",
+        "by_player.by_buy",
         "main_holder",
     ],
     VetoOut: [

@@ -72,7 +72,10 @@ from val_scout.schemas.enums import (
 # 57: a counter's `near` is `clear_with`, ranked by the share of the opponent's casts of the
 # ability near the spot (x/n)
 # 58: habits are ordered furthest from the league first (was strongest repeat first)
-EXPORT_VERSION = 58
+# 59: the Operator, Outlaw and Judge answers carry `by_player` and the whole page counted per agent
+# and per player (`hold`, `by_buy`, `won_with`, `won_without`, `opening_duels`); Marshal and Odin
+# keep no `by_agent`
+EXPORT_VERSION = 59
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%

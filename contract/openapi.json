@@ -81,21 +81,53 @@
         "type": "object"
       },
       "AgentHold": {
-        "description": "How much of the team's Operator rounds one agent's player held it.",
+        "description": "One agent's players holding the weapon.",
         "properties": {
           "agent": {
-            "description": "Agent name, lower case.",
+            "description": "Agent name, lower case: the `agent` filter value.",
             "title": "Agent",
             "type": "string"
           },
+          "by_buy": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Rate"
+            },
+            "description": "Per buy: x = rounds this holder held it; n = the team's rounds with that buy.",
+            "propertyNames": {
+              "$ref": "#/components/schemas/BuyKind"
+            },
+            "title": "By Buy",
+            "type": "object"
+          },
           "held": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds an Operator was held by a player on this agent; n = rounds the team held one. Agents held on 2+ maps only; the rest is not listed."
+            "description": "x = rounds a player of this holder held the weapon; n = rounds the team held one. Listed on 2+ maps only; the rest is not listed."
+          },
+          "hold": {
+            "$ref": "#/components/schemas/BySide",
+            "description": "x = rounds this holder held it at the end of the buy phase; n = the team's rounds on that side."
+          },
+          "opening_duels": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = first kills of the round made by this holder; n = rounds whose first kill this holder made or took (any weapon)."
+          },
+          "won_with": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds won; n = rounds this holder held it."
+          },
+          "won_without": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds won; n = the team's rounds this holder did not hold it."
           }
         },
         "required": [
-          "agent",
-          "held"
+          "held",
+          "hold",
+          "by_buy",
+          "won_with",
+          "won_without",
+          "opening_duels",
+          "agent"
         ],
         "title": "AgentHold",
         "type": "object"
@@ -1145,7 +1177,7 @@
         "properties": {
           "by_agent": {
             "default": [],
-            "description": "Who holds it, by agent: most rounds first (ties by agent). With a map: on that map alone.",
+            "description": "Who holds it, by agent, each with the whole page counted for that agent: most rounds first (ties by agent). With a map: on that map alone. Operator, Outlaw and Judge only; empty for the Marshal and Odin (too few rounds). With `agent`: that agent alone.",
             "items": {
               "$ref": "#/components/schemas/AgentHold"
             },
@@ -1164,16 +1196,32 @@
             "type": "object"
           },
           "by_map": {
-            "description": "Per map, most rounds first (ties by map).",
+            "description": "Per map, most rounds first (ties by map). Empty with `agent` or `player`.",
             "items": {
               "$ref": "#/components/schemas/MapHold"
             },
             "title": "By Map",
             "type": "array"
           },
+          "by_player": {
+            "default": [],
+            "description": "The same by named player (a player of /players, held on 2+ maps): most rounds first (ties by handle). Operator, Outlaw and Judge only. With `player`: that player alone.",
+            "items": {
+              "$ref": "#/components/schemas/PlayerHold"
+            },
+            "title": "By Player",
+            "type": "array"
+          },
           "changes_hands": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = maps where more than one player held it; n = maps where anyone did. 0/0 under 2 maps."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "x = maps where more than one player held it; n = maps where anyone did. 0/0 under 2 maps. Null with `agent` or `player`: not counted per holder."
           },
           "hold": {
             "$ref": "#/components/schemas/BySide",
@@ -1200,12 +1248,26 @@
             "description": "x = first kills of the round made by a holder; n = rounds whose first kill a holder made or took (any weapon)."
           },
           "pickups": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds where a player who held no Operator at the end of the buy phase killed with one (picked up mid-round); n = rounds where the team killed with an Operator."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "x = rounds where a player who held no Operator at the end of the buy phase killed with one (picked up mid-round); n = rounds where the team killed with an Operator. Null with `agent` or `player`."
           },
           "pickups_precise": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = those pickup rounds where every such kill has the killer's position and a round clock; n = pickup rounds. The kill is the first sign of the pickup, so the time and spot are an upper bound and the kill's, not the pickup's."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "x = those pickup rounds where every such kill has the killer's position and a round clock; n = pickup rounds. The kill is the first sign of the pickup, so the time and spot are an upper bound and the kill's, not the pickup's. Null with `agent` or `player`."
           },
           "scope": {
             "$ref": "#/components/schemas/ScopeOut",
@@ -1547,6 +1609,58 @@
           "agents"
         ],
         "title": "Player",
+        "type": "object"
+      },
+      "PlayerHold": {
+        "description": "One named player holding the weapon.",
+        "properties": {
+          "by_buy": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Rate"
+            },
+            "description": "Per buy: x = rounds this holder held it; n = the team's rounds with that buy.",
+            "propertyNames": {
+              "$ref": "#/components/schemas/BuyKind"
+            },
+            "title": "By Buy",
+            "type": "object"
+          },
+          "held": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds a player of this holder held the weapon; n = rounds the team held one. Listed on 2+ maps only; the rest is not listed."
+          },
+          "hold": {
+            "$ref": "#/components/schemas/BySide",
+            "description": "x = rounds this holder held it at the end of the buy phase; n = the team's rounds on that side."
+          },
+          "opening_duels": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = first kills of the round made by this holder; n = rounds whose first kill this holder made or took (any weapon)."
+          },
+          "player": {
+            "description": "Player handle, a player of /players: the `player` filter value.",
+            "title": "Player",
+            "type": "string"
+          },
+          "won_with": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds won; n = rounds this holder held it."
+          },
+          "won_without": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds won; n = the team's rounds this holder did not hold it."
+          }
+        },
+        "required": [
+          "held",
+          "hold",
+          "by_buy",
+          "won_with",
+          "won_without",
+          "opening_duels",
+          "player"
+        ],
+        "title": "PlayerHold",
         "type": "object"
       },
       "PlayersOut": {
@@ -4899,7 +5013,7 @@
     },
     "/api/teams/{team}/operator": {
       "get": {
-        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter). `agent` keeps that agent's row of `by_agent`.",
+        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter). `agent` or `player` (not both) cuts the whole page to one holder: `hold`, `by_buy`, `won_with`, `won_without` and `opening_duels` become his (his rounds over the team's), `main_holder` is the player, `by_agent` or `by_player` is his row alone, and what is not counted per holder (`changes_hands`, `pickups`, `pickups_precise` null; `by_map`, `weapons` empty) is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 `invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or `by_player` answers 404 `no_games_in_window`.",
         "operationId": "operator",
         "parameters": [
           {
@@ -5011,6 +5125,25 @@
               ],
               "description": "Keep the rows of this agent (lower case). Unset: all.",
               "title": "Agent"
+            }
+          },
+          {
+            "description": "Keep the rows this player handle cast. Unset: all.",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep the rows this player handle cast. Unset: all.",
+              "title": "Player"
             }
           }
         ],

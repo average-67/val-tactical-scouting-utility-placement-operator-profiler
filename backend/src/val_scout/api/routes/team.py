@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Response
 
 from val_scout.api.deps import (
-    AgentCut,
     Answers,
     CatalogDep,
+    HolderCut,
     MapFilters,
     OpponentMapFilters,
     OpponentPlaceFilters,
@@ -144,18 +144,26 @@ def router() -> APIRouter:
         "way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their "
         "numbers "
         "are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. "
-        "`opponent` counts only the maps against that team (see the parameter). `agent` keeps that "
-        "agent's row of `by_agent`.",
+        "`opponent` counts only the maps against that team (see the parameter). `agent` or "
+        "`player` (not both) cuts the whole page to one holder: `hold`, `by_buy`, `won_with`, "
+        "`won_without` and `opening_duels` become his (his rounds over the team's), `main_holder` "
+        "is the player, `by_agent` or `by_player` is his row alone, and what is not counted per "
+        "holder (`changes_hands`, `pickups`, `pickups_precise` null; `by_map`, `weapons` empty) "
+        "is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 "
+        "`invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or "
+        "`by_player` answers 404 `no_games_in_window`.",
         responses=OPPONENT_MAP_ERRORS,
     )
     def operator(
         f: OpponentMapFilters,
         answers: Answers,
         catalog: CatalogDep,
-        cut: AgentCut,
+        cut: HolderCut,
         weapon: WeaponQuery = Weapon.operator,
     ) -> Response:
-        return scoped(OperatorOut, cuts.operator(_operator(answers, f, weapon), cut), catalog, f)
+        return scoped(
+            OperatorOut, cuts.operator(_operator(answers, f, weapon), cut, weapon), catalog, f
+        )
 
     @api.get(
         "/maps/operator",

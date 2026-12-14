@@ -58,17 +58,26 @@ def inside(feature: str, body: Json) -> list[Relation]:
             Relation("by_buy", rounds, list(body["by_buy"].values())),
             Relation("by_map", rounds, [m["hold"] for m in body["by_map"]]),
             Relation("won", rounds, [body["won_with"], body["won_without"]]),
-            *_by_agent(body),
+            *_by_holder(body, "by_agent"),
+            *_by_holder(body, "by_player"),
         ]
     if feature == "veto":
         return _veto_relations(body)
     return []
 
 
-# the rounds held by agent over the rounds held, when the answer lists agents
-def _by_agent(body: Json) -> list[Relation]:
-    parts = [a["held"] for a in body.get("by_agent", [])]
-    return [Relation("by_agent", body["won_with"]["n"], parts, "x")] if parts else []
+# The rounds held, per side and per buy, over the holders' own (by agent or by player): what the
+# listed holders leave of the team's count must be 0 or 2+, whatever the cut that reads them.
+def _by_holder(body: Json, key: str) -> list[Relation]:
+    found = body.get(key, [])
+    if not found:
+        return []
+    out = [Relation(key, body["won_with"]["n"], [h["held"] for h in found], "x")]
+    for side, rate in body["hold"].items():
+        out.append(Relation(f"{key}/{side}", rate["x"], [h["hold"][side] for h in found], "x"))
+    for buy, rate in body["by_buy"].items():
+        out.append(Relation(f"{key}/{buy}", rate["x"], [h["by_buy"][buy] for h in found], "x"))
+    return out
 
 
 # the veto fields that cannot sum over n: one first ban, one pick and one decider a series
@@ -119,7 +128,19 @@ WINDOWED = {
     *OPERATOR_FEATURES,
 }
 CONTAINERS = (dict, list)  # a constant tuple: `dict | list` is rebuilt at every call
-ID_FIELDS = ("name", "agent", "map", "buy", "key", "side", "ability", "gone", "then", "action")
+ID_FIELDS = (
+    "name",
+    "agent",
+    "player",
+    "map",
+    "buy",
+    "key",
+    "side",
+    "ability",
+    "gone",
+    "then",
+    "action",
+)
 
 
 def cells(value: object, path: tuple = (), *, league: bool = False) -> dict[tuple, Json]:

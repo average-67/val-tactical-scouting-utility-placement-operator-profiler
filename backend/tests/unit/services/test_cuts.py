@@ -2,10 +2,20 @@
 
 import pytest
 
+from support.holders import block
 from support.spots import spot
-from val_scout.core.errors import InvalidInput
-from val_scout.schemas.enums import ErrorCode, Side
+from val_scout.core.errors import InvalidInput, NotFound
+from val_scout.core.evidence import Rate
+from val_scout.schemas.enums import ErrorCode, Side, Unit, Weapon
 from val_scout.schemas.maps import Frame, MapLayer
+from val_scout.schemas.operator import (
+    AgentHold,
+    BySide,
+    MapHold,
+    OperatorOut,
+    PlayerHold,
+    WeaponHeld,
+)
 from val_scout.schemas.operator_timing import OperatorTimingOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.services import cuts
@@ -81,3 +91,58 @@ def test_the_timing_windows_are_defense_rows() -> None:
     assert (got.windows, got.league) == ([], [])
     assert [r[0] for r in got.layer.rows] == [1]
     assert cuts.timing(timing, RowCut(side=Side.defender)).windows == [1]
+
+
+def holder(x: int) -> dict:
+    return block(x, 6) | {
+        "hold": BySide(
+            attacker=Rate(x=x, n=3, unit=Unit.rounds), defender=Rate(x=0, n=3, unit=Unit.rounds)
+        )
+    }
+
+
+def holders() -> OperatorOut:
+    zero = Rate(x=0, n=0, unit=Unit.rounds)
+    return OperatorOut(
+        hold=BySide(attacker=Rate(x=5, n=9, unit=Unit.rounds), defender=zero),
+        by_buy={},
+        main_holder="ann",
+        changes_hands=Rate(x=1, n=2, unit=Unit.maps),
+        pickups=zero,
+        pickups_precise=zero,
+        won_with=Rate(x=2, n=6, unit=Unit.rounds),
+        won_without=Rate(x=4, n=6, unit=Unit.rounds),
+        opening_duels=zero,
+        league_opening_duels=zero,
+        by_map=[MapHold(map="lotus", hold=zero)],
+        by_agent=[AgentHold(agent="jett", **holder(3))],
+        by_player=[PlayerHold(player="ann", **holder(3)), PlayerHold(player="bob", **holder(2))],
+        weapons=[WeaponHeld(weapon=Weapon.operator, held=zero)],
+    )
+
+
+def test_a_player_cut_makes_the_whole_page_his() -> None:
+    got = cuts.operator(holders(), RowCut(player="bob"))
+    assert [p.player for p in got.by_player] == ["bob"]
+    assert (got.hold, got.won_with) == (got.by_player[0].hold, got.by_player[0].won_with)
+    assert (got.main_holder, got.by_agent, got.by_map, got.weapons) == ("bob", [], [], [])
+    assert (got.changes_hands, got.pickups, got.pickups_precise) == (None, None, None)
+    assert got.league_opening_duels == holders().league_opening_duels
+
+
+def test_an_agent_cut_makes_the_whole_page_his_agent() -> None:
+    got = cuts.operator(holders(), RowCut(agent="jett"))
+    assert (got.hold, got.by_player, got.main_holder) == (got.by_agent[0].hold, [], None)
+
+
+def test_no_holder_cut_changes_nothing() -> None:
+    assert cuts.operator(holders(), RowCut()) == holders()
+
+
+def test_a_holder_cut_is_refused_where_it_is_not_stored_or_not_alone() -> None:
+    with pytest.raises(InvalidInput):
+        cuts.operator(holders(), RowCut(player="ann"), Weapon.odin)
+    with pytest.raises(InvalidInput):
+        cuts.operator(holders(), RowCut(player="ann", agent="jett"))
+    with pytest.raises(NotFound):
+        cuts.operator(holders(), RowCut(player="nobody"))

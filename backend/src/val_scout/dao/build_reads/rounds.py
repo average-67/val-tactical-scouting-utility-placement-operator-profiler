@@ -283,6 +283,23 @@ def holder_agents(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     return conn.execute(query)
 
 
+# Rounds a player (on an agent) held the weapon, by the round's side and buy, and those won.
+def holder_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
+    lo, tr = loadouts.c, team_round.c
+    keys = (k.c.team_id, k.c.window, k.c.map, lo.player_id, lo.agent, tr.side, tr.buy)
+    query = (
+        select(*keys, func.count(), _count(tr.won))
+        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join(
+            team_round,
+            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
+        )
+        .where(lo.sniper == weapon)
+        .group_by(*keys)
+    )
+    return conn.execute(query)
+
+
 # A duel is the round's first kill with a holder as killer or victim.
 def openings(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     lo, kl = loadouts.c, kills.c
@@ -304,6 +321,32 @@ def openings(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
         .join(k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
         .where(lo.sniper == weapon)
         .group_by(k.c.team_id, k.c.window, k.c.map)
+    )
+    return conn.execute(query)
+
+
+# The same duels by the holder: a player on an agent, the first kills he made or took.
+def holder_openings(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
+    lo, kl = loadouts.c, kills.c
+    order = func.row_number().over(
+        partition_by=(kl.game_id, kl.round), order_by=(kl.t, kl.killer_id, kl.victim_id)
+    )
+    ranked_kills = select(kl.game_id, kl.round, kl.killer_id, kl.victim_id, order.label("at"))
+    ranked_kills = ranked_kills.where(kl.t >= 0).subquery()
+    f = ranked_kills.c
+    on = and_(
+        f.game_id == lo.game_id,
+        f.round == lo.round,
+        f.at == 1,
+        or_(f.killer_id == lo.player_id, f.victim_id == lo.player_id),
+    )
+    keys = (k.c.team_id, k.c.window, k.c.map, lo.player_id, lo.agent)
+    query = (
+        select(*keys, func.count(), _count(f.killer_id == lo.player_id))
+        .join_from(loadouts, ranked_kills, on)
+        .join(k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .where(lo.sniper == weapon)
+        .group_by(*keys)
     )
     return conn.execute(query)
 

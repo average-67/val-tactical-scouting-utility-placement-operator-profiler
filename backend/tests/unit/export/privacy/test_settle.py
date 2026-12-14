@@ -2,6 +2,7 @@ from typing import Any
 
 import pytest
 
+from support.holders import block
 from support.relations import (
     KINDS,
     MEMBERS,
@@ -55,7 +56,7 @@ def operator_answer(agent_x: tuple[int, int]) -> OperatorOut:
         league_opening_duels=Rate(x=0, n=0, unit=rounds),
         by_map=[],
         by_agent=[
-            AgentHold(agent=agent, held=Rate(x=x, n=6, unit=rounds))
+            AgentHold(agent=agent, **block(x, 6))
             for agent, x in zip(("jett", "omen"), agent_x, strict=True)
         ],
     )

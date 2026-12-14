@@ -1,5 +1,6 @@
 import pytest
 
+from support.holders import block
 from val_scout.core.counters import (
     MIN_ROUNDS,
     MIN_SERIES,
@@ -33,7 +34,7 @@ def operator_out(hold: Rate, held: Rate | None = None, defender: Rate | None = N
         opening_duels=rate(0, 0),
         league_opening_duels=rate(0, 0),
         by_map=[],
-        by_agent=[] if held is None else [AgentHold(agent="jett", held=held)],
+        by_agent=[] if held is None else [AgentHold(agent="jett", **block(held.x, held.n, held))],
     )
 
 
