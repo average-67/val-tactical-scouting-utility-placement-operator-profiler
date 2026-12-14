@@ -47,7 +47,7 @@ function Utility() {
   const [agent, player] = [csv(agentParam), csv(playerParam)]
   const navigate = useNavigate()
   const { window, map } = usePageMap(opponent)
-  const enabled = { query: { enabled: !!map && !!window } as never }
+  const enabled = { query: { enabled: !!map } as never }
   const q = useMapsUtility(team, { map: map ?? '', window, opponent }, enabled)
   const sp = useSpots(team, { map: map ?? '', window, opponent }, enabled)
   const layer = ok(q.data)

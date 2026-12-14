@@ -28,9 +28,9 @@ import { rate } from '@/lib/rates'
 export const Route = createFileRoute('/matchup')({ component: Matchup })
 
 function Matchup() {
-  const { team, opponent } = Route.useSearch()
+  const { team, opponent, window: asked } = Route.useSearch()
   const { off, ready, window } = useYourTeamOff()
-  const q = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent && !!window } as never })
+  const q = useMatchup(team, { opponent: opponent ?? '', window: asked }, { query: { enabled: !!opponent } as never })
   const m = ok(q.data)
   const err = q.data?.status === 422 ? (q.data.data as { code?: string; params?: { reason?: string } }) : undefined
   const noMaps = err?.code === 'invalid_opponent' && !err.params?.reason && opponent !== team

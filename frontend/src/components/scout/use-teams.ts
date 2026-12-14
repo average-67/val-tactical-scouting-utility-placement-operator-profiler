@@ -17,7 +17,7 @@ export function useScouting() {
   const f = ok(filters.data)
   const team = list.find((t) => t.slug === search.team)
   const start = useLocation({ select: (l) => l.pathname === '/' })
-  const window = search.window ?? (start ? 'all' : (f?.meta?.value ?? 'all'))
+  const window = search.window ?? (start ? 'all' : f?.meta?.value)
   return { search, list, f, team, window }
 }
 

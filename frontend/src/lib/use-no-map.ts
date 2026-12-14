@@ -5,7 +5,7 @@ type NoMap = { what: string; why: string }
 const codeOf = (data: unknown) => (data as { code?: string } | undefined)?.code
 
 export function useNoMap(page: string, team: string, window: string | undefined, against: string | undefined, map: string | undefined): NoMap | undefined {
-  const off = !!map || !window
+  const off = !!map
   const overview = useOverview(team, { window }, { query: { enabled: !off && !against } })
   const filters = useFilterValues(team, { window }, { query: { enabled: !off && !!against } })
   const q = against ? filters : overview
