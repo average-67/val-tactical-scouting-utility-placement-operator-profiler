@@ -39,7 +39,9 @@ export function Kpi({ label, rate, league, leaguePct, note, baseline, against }:
             vs {name} {Math.round(lg!)}%
           </>
         ) : rate.thin && !empty ? (
-          'Few games: no verdict'
+          <>
+            Few games: no verdict.{note ? <> {note}</> : null}
+          </>
         ) : (
           note
         )}

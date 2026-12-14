@@ -29,4 +29,13 @@ describe('Overview totals', () => {
     expect(screen.queryByText('Maps won (published only)')).toBeNull()
     expect(screen.getAllByText('Rounds won (published only)').length).toBeGreaterThan(0)
   })
+
+  it('keeps the left-out note on a thin total', () => {
+    const thin = (unit: string): Rate => ({ x: 2, n: 4, unit, hidden: false, low: 0.1, high: 0.9, thin: true }) as Rate
+    const ascent = { map: 'ascent', maps: thin('maps'), rounds: thin('rounds') } as unknown as MapRecord
+    const bind = { map: 'bind', maps: hiddenRate('maps'), rounds: thin('rounds') } as unknown as MapRecord
+    const o = { economy: [], maps: [ascent, bind], maps_played: 8, record: null, rounds: 8, scope: { maps: 8 } } as unknown as OverviewOut
+    render(<Body o={o} />)
+    expect(screen.getAllByText(/Few games: no verdict\..*Left out: Bind/).length).toBeGreaterThan(0)
+  })
 })

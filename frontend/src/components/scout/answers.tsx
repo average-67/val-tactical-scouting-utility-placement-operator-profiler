@@ -71,7 +71,7 @@ export function Answers({ window: shown }: { window?: string } = {}) {
             {ov.record && <Kpi label="Series won" rate={ov.record} />}
             <Kpi label={`Maps won${totals.maps.suffix}`} rate={totals.maps.rate} note={same ? undefined : totals.maps.note} />
             <Kpi label={`Rounds won${totals.rounds.suffix}`} rate={totals.rounds.rate} note={same ? undefined : totals.rounds.note} />
-            {o && <Kpi label="Rounds won with the Operator" rate={o.won_with} league={o.won_without} against="rounds without" />}
+            {o && <Kpi label="Rounds won with the Operator" rate={o.won_with} league={o.won_without} baseline="rounds without" />}
           </KpiStrip>
           {same && <p className="mt-2 text-label text-muted-foreground">{totals.maps.note}</p>}
         </>
