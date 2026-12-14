@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from support import build_db, synthetic
-from val_scout.export import build
+from val_scout.export import map_jobs
 from val_scout.schemas.enums import Feature
 
 if TYPE_CHECKING:
@@ -42,7 +42,7 @@ def test_a_pair_stores_only_counters_with_8_casts_near(league: Connection) -> No
     groups = {team: [("all", [synthetic.MAP])] for team in ("tango", "oscar", "omega")}
     found = {
         (r["feature"], r["team"], r.get("opponent")): json.loads(str(r["payload"]))
-        for r in build.places(league, groups)
+        for r in map_jobs.places(league, groups)
         if r["feature"] in {Feature.counters, Feature.matchup}
     }
     base = found[Feature.counters, "tango", None]["counters"]

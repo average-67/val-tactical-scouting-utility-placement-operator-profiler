@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from support import build_db
-from val_scout.export import keep
+from val_scout.export import kept_rows
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -26,7 +26,7 @@ def test_a_unit_slice_of_one_map_in_a_season_is_left_out_of_every_window(tmp_pat
     engine = build_db.write(tmp_path / "b.duckdb", rows)
     try:
         with engine.connect() as conn:
-            found = keep.windows(conn)
+            found = kept_rows.windows(conn)
     finally:
         engine.dispose()
     sizes = Counter((k.team, k.window) for k in found)

@@ -20,9 +20,9 @@ from val_scout.schemas.overview import OverviewOut
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from val_scout.core.points import Point
     from val_scout.schemas.spots import Spot
 
-type Point = tuple[float, float]
 type Get = Callable[[Feature, str, str | None], object]
 COUNTERS = 3  # defense spots per map
 

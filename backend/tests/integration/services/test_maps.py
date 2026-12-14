@@ -5,6 +5,7 @@ import pytest
 from support import build_db, synthetic
 from val_scout.core.floor import GRID
 from val_scout.core.minimaps import cell_of, frame_image
+from val_scout.dao import run_cache
 from val_scout.services import maps
 
 if TYPE_CHECKING:
@@ -59,13 +60,13 @@ def _layer_with_off_image_casts(tmp_path: Path, copies: int) -> None:
     cast = next(c for c in rows["casts"] if c["team_id"] == "T")
     rows["casts"] += [cast | {"x": 90_000.0, "y": 90_000.0}] * copies
     engine = build_db.write(tmp_path / "build.duckdb", rows)
-    maps.cast_cells.cache_clear()
+    run_cache.clear()
     try:
         with engine.connect() as conn:
             maps.build(conn, "T", "all", synthetic.MAP)
     finally:
         engine.dispose()
-        maps.cast_cells.cache_clear()
+        run_cache.clear()
 
 
 def test_a_map_with_many_positions_off_its_image_raises(tmp_path: Path) -> None:
@@ -78,5 +79,7 @@ def test_a_stray_position_off_the_image_is_dropped(tmp_path: Path) -> None:
 
 
 def test_layer_rows_carry_their_cell_centre() -> None:
-    layer = maps.layer(synthetic.MAP, [(2 * GRID + 5, "attacker", "x", 9)], "ability")
+    layer = maps.layer(
+        synthetic.MAP, [maps.CellCount(2 * GRID + 5, "attacker", 9, "x")], with_ability=True
+    )
     assert (layer.u, layer.v) == ([0.275], [0.125])

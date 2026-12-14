@@ -7,7 +7,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from val_scout.api.app import contract, create_app
+from val_scout.api.app import contract, create_app, warm
 from val_scout.core.settings import CONTRACT, REPO, Settings
 from val_scout.dao.catalog import Catalog
 from val_scout.dao.engine import connect
@@ -52,10 +52,18 @@ def run_serve(args: argparse.Namespace) -> int:
         return 1
     finally:
         engine.dispose()
-    import uvicorn  # the optional `local` extra: not installed on Vercel
+    import uvicorn  # only `serve` needs it: the other commands start without it
 
-    uvicorn.run(create_app(settings), host=args.host, port=args.port)
+    app = create_app(settings)
+    warm(app)
+    uvicorn.run(app, host=args.host, port=args.port)
     return 0
+
+
+# worker processes by default: more than 4 run the main process no faster and, at about 1.5 GB
+# each, swap on a 16 GB machine
+WORKERS = 4
+WORKERS_HELP = f"worker processes (default {WORKERS}; 1 runs in one process)"
 
 
 def parser() -> argparse.ArgumentParser:
@@ -65,7 +73,7 @@ def parser() -> argparse.ArgumentParser:
     i = sub.add_parser("ingest", help="read the GRID data into the build database")
     i.add_argument("--data", type=Path, default=settings.data_dir)
     i.add_argument("--out", type=Path, default=settings.build_db)
-    i.add_argument("--workers", type=int, default=None)
+    i.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
     i.set_defaults(run=_job("run_ingest"))
     o = sub.add_parser("openapi", help="write contract/openapi.json from the API")
     o.add_argument("--out", type=Path, default=CONTRACT)
@@ -74,12 +82,12 @@ def parser() -> argparse.ArgumentParser:
     x = sub.add_parser("export", help="write the aggregate-only app database, then leak-scan it")
     x.add_argument("--build", type=Path, default=settings.build_db)
     x.add_argument("--out", type=Path, default=settings.app_db)
-    x.add_argument("--workers", type=int, default=None, help="processes for the per-map features")
+    x.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
     x.set_defaults(run=_job("run_export"))
     e = sub.add_parser("evaluate", help="run the habit repeat tests for the reference and docs")
     e.add_argument("--build", type=Path, default=settings.build_db)
     e.add_argument("--markdown", type=Path, default=REPO / "docs/evaluation.md")
-    e.add_argument("--workers", type=int, default=None, help="processes for the per-map tests")
+    e.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
     e.set_defaults(run=_job("run_evaluate"))
     v = sub.add_parser("serve", help="serve the API over the app database")
     v.add_argument(

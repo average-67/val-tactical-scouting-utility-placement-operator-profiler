@@ -1,4 +1,5 @@
 import base64
+import gc
 import secrets
 import time
 from collections import OrderedDict, deque
@@ -10,8 +11,8 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from val_scout.api.cache import AnswerCache, Next
-from val_scout.api.deps import GATES
 from val_scout.api.errors import error_response, install_handlers
+from val_scout.api.responses import GATES
 from val_scout.api.routes import routers
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.catalog import Catalog
@@ -54,7 +55,8 @@ history only (show as what they did, never as a forecast): `docs/decisions.md`.
 spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the \
 matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is \
 the team's latest season, only maps of a team on a map in an event with 2+ maps count, and \
-nothing stored for the request is 404 `no_games_in_window`.
+nothing stored for the request is 404 `no_games_in_window`, or `not_recorded` when the team has \
+games there but the data never recorded the feature (map vetoes).
 
 **Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map \
 outline's box (`/api/maps/{map_name}/outline`, in centimetres). A utility position is the \
@@ -104,6 +106,14 @@ def _base() -> FastAPI:
     for router in routers():
         app.include_router(router)
     return app
+
+
+# what the first request would read, read before the server takes requests; those tables live
+# as long as the process, so the collector stops walking them: a full collection over them paused
+# a request by 43-48 ms (measured 2026-12-13)
+def warm(app: FastAPI) -> None:
+    app.state.catalog.warm()
+    gc.freeze()
 
 
 # the routes read the app database only through dependencies, so the schema needs none

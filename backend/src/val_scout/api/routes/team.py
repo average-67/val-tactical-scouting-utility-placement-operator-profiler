@@ -1,60 +1,28 @@
-from functools import partial
-from typing import TYPE_CHECKING
-
 from fastapi import APIRouter, Response
 
 from val_scout.api.deps import (
     Answers,
     CatalogDep,
     MapFilters,
-    MatchupFilters,
     OpponentMapFilters,
     OpponentPlaceFilters,
-    SheetFilters,
-    VetoPairFilters,
-    WeaponQuery,
     WindowFilters,
-    problem,
-    reply,
 )
-from val_scout.api.policy import Filters, Matchup
-from val_scout.core.errors import NotFound
-from val_scout.schemas.common import Scoped, ScopeOut
-from val_scout.schemas.counters import SuggestionsOut
+from val_scout.api.params import WeaponQuery
+from val_scout.api.policy import Filters
+from val_scout.api.responses import ERRORS, problem, scoped
 from val_scout.schemas.enums import ErrorCode, Feature, Weapon, weapon_feature
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.maps import MapLayer, UtilityLayer
-from val_scout.schemas.matchup import MatchupOut
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.operator_timing import OperatorTimingOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.players import PlayersOut
-from val_scout.schemas.sheet import SheetOut
 from val_scout.schemas.spots import SpotsOut
-from val_scout.schemas.veto import VetoOut, VetoPlanOut
-from val_scout.services import counters as counters_service
+from val_scout.schemas.veto import VetoOut
 from val_scout.services import maps as maps_service
-from val_scout.services import matchup as matchup_service
-from val_scout.services import operator as operator_service
-from val_scout.services import sheet as sheet_service
-from val_scout.services import veto_plan as veto_plan_service
+from val_scout.services.operator import holds as operator_service
 
-if TYPE_CHECKING:
-    from val_scout.api.policy import VetoPair
-    from val_scout.dao.answers import AnswerDao
-    from val_scout.dao.catalog import Catalog
-
-NOT_FOUND = problem(
-    404,
-    "unknown team or window; nothing stored for it (`no_games_in_window`: no unit of 2+ maps) or "
-    "too few games to publish (`below_privacy_floor`: one vetoed series; params team, window, "
-    "feature); both also name the `map`, `opponent` and `weapon` (not the Operator) asked",
-    ErrorCode.team_not_found,
-    ErrorCode.window_not_found,
-    ErrorCode.no_games_in_window,
-    ErrorCode.below_privacy_floor,
-)
-ERRORS = NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
 MAP_NOT_FOUND = problem(
     404,
     "unknown team, window or map; nothing stored for it (params team, window and the `map`, "
@@ -65,9 +33,6 @@ MAP_NOT_FOUND = problem(
     ErrorCode.map_not_found,
 )
 MAP_ERRORS = MAP_NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
-PLACE_ERRORS = MAP_NOT_FOUND | problem(
-    422, "invalid input; no map", ErrorCode.invalid_request, ErrorCode.map_required
-)
 OPPONENT_MAP_ERRORS = MAP_NOT_FOUND | problem(
     422,
     "invalid input; the opponent is the team, has no game in the window, or the window is Last N",
@@ -83,114 +48,11 @@ OPPONENT_PLACE_ERRORS = MAP_NOT_FOUND | problem(
 )
 
 
-PAIR_ERRORS = NOT_FOUND | problem(
-    422,
-    "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N",
-    ErrorCode.invalid_request,
-    ErrorCode.invalid_opponent,
-)
-
-
-SHEET_ERRORS = NOT_FOUND | problem(
-    422,
-    "invalid input; opponent is the team, has no game in the window, or the window is Last N",
-    ErrorCode.invalid_request,
-    ErrorCode.invalid_opponent,
-)
-
-
-# the map and opponent a team answer is cut to; a pair's opponent is no cut of the team's maps
-def cut(f: Filters | Matchup) -> tuple[str | None, str | None]:
-    return (f.map, f.opponent) if isinstance(f, Filters) else (None, None)
-
-
-def stored(
-    answers: AnswerDao, feature: Feature, f: Filters | Matchup, weapon: Weapon = Weapon.operator
-) -> object:
-    map_name, opponent = cut(f)
-    found = answers.get(feature, team=f.team, window=f.window, map=map_name, opponent=opponent)
-    if found is None:
-        # the 404 names the cut that emptied it, so the client can offer to remove it
-        named = {"map": map_name, "opponent": opponent}
-        named |= {"weapon": weapon} if weapon != Weapon.operator else {}
-        named = {k: v for k, v in named.items() if v}
-        if answers.below_floor(
-            feature, team=f.team, window=f.window, map=map_name, opponent=opponent
-        ):
-            raise NotFound(
-                ErrorCode.below_privacy_floor,
-                team=f.team,
-                window=f.window,
-                feature=feature,
-                **named,
-            )
-        raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window, **named)
-    return found
-
-
-def scope(catalog: Catalog, f: Filters | Matchup) -> ScopeOut:
-    m, opponent = cut(f)
-    return ScopeOut(
-        window=f.window,
-        maps=catalog.maps_in(f.team, f.window, m, opponent),
-        map=m,
-        opponent=opponent,
-    )
-
-
-# a stored answer (or one composed from them) with what it counted
-def scoped(model: type[Scoped], body: object, catalog: Catalog, f: Filters | Matchup) -> Response:
-    found = body if isinstance(body, Scoped) else model.model_validate(body)
-    return reply(found.model_copy(update={"scope": scope(catalog, f)}))
-
-
-# a stored answer that may be missing (no veto under 2 vetoed series)
-def optional(
-    answers: AnswerDao, f: Filters | Matchup, feature: Feature, map_name: str | None
-) -> object:
-    return answers.get(feature, team=f.team, window=f.window, map=map_name)
-
-
 # the weapon's answer with every weapon's held rounds under the same key
-def _operator(answers: AnswerDao, f: Filters, weapon: Weapon) -> OperatorOut:
-    found = stored(answers, weapon_feature(Feature.operator, weapon), f, weapon)
-
-    def read(other: Feature) -> object:
-        return answers.get(other, team=f.team, window=f.window, map=f.map, opponent=f.opponent)
-
-    held = operator_service.weapons_held(read)
+def _operator(answers: Answers, f: Filters, weapon: Weapon) -> OperatorOut:
+    found = answers.read(f.key(weapon_feature(Feature.operator, weapon)), weapon=weapon)
+    held = operator_service.weapons_held(lambda other: answers.fetch(f.key(other)))
     return OperatorOut.model_validate(found).model_copy(update={"weapons": held})
-
-
-def _matchup(answers: AnswerDao, f: Matchup) -> MatchupOut:
-    def get(feature: Feature, team: str, opponent: str | None) -> object:
-        return answers.get(feature, team=team, window=f.window, opponent=opponent)
-
-    found = matchup_service.from_answers(get, f.team, f.opponent)
-    if found is None:
-        raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
-    return found
-
-
-# no stored veto for a team is `no_data` in the plan, not a 404
-def _veto_plan(answers: AnswerDao, f: VetoPair) -> VetoPlanOut:
-    def read(team: str, window: str) -> VetoOut | None:
-        found = answers.get(Feature.veto, team=team, window=window, map=None)
-        return VetoOut.model_validate(found) if found else None
-
-    return veto_plan_service.compose(
-        read(f.team, f.team_window),
-        read(f.opponent, f.opponent_window),
-        team_window=f.team_window,
-        opponent_window=f.opponent_window,
-    )
-
-
-# without an opponent the sheet leaves out the counters, the one part aimed at it
-def _sheet(answers: AnswerDao, f: Filters | Matchup) -> SheetOut:
-    counters = _matchup(answers, f).counters if isinstance(f, Matchup) else []
-    overview = OverviewOut.model_validate(stored(answers, Feature.overview, f))
-    return sheet_service.from_answers(partial(optional, answers, f), overview, counters)
 
 
 def router() -> APIRouter:
@@ -207,7 +69,7 @@ def router() -> APIRouter:
         responses=MAP_ERRORS,
     )
     def players(f: MapFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(PlayersOut, stored(answers, Feature.players, f), catalog, f)
+        return scoped(PlayersOut, answers.read(f.key(Feature.players)), catalog, f)
 
     @api.get(
         "/veto",
@@ -218,28 +80,12 @@ def router() -> APIRouter:
         "out, they pick Y' rules (history only), never one series' veto. Read from the recorded "
         "veto steps. Within one event a team's top ban repeats; across events it "
         "does not: an event window is the habit, a wider one history. Under 2 vetoed series in "
-        "the window: 404 (`below_privacy_floor` for one, `no_games_in_window` for none).",
+        "the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no "
+        "veto for the team in the window, `no_games_in_window` when it has no games).",
         responses=ERRORS,
     )
     def veto(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(VetoOut, stored(answers, Feature.veto, f), catalog, f)
-
-    @api.get(
-        "/veto/plan",
-        response_model=VetoPlanOut,
-        summary="Suggest a veto order against one opponent",
-        description="Decision: whom to ban and pick first, which map is left as the decider.\n\n"
-        "Composed from the two teams' stored veto answers (history, x/n series), with "
-        "`window` unset each read in its own meta window, else its latest season; with it, both "
-        "in it (`team_window`, `opponent_window` say which): the team's first "
-        "ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a "
-        "first ban in the meta window was tested to repeat (`habit`); the rest is `history`. A "
-        "team with under 2 repeats gets `too_few`, one without a stored veto `no_data`; no step "
-        "for it. Opponent required; the team banning first is `team`.",
-        responses=PAIR_ERRORS,
-    )
-    def veto_plan(f: VetoPairFilters, answers: Answers) -> Response:
-        return reply(_veto_plan(answers, f))
+        return scoped(VetoOut, answers.read(f.key(Feature.veto)), catalog, f)
 
     @api.get(
         "/habits",
@@ -253,7 +99,7 @@ def router() -> APIRouter:
         responses=MAP_ERRORS,
     )
     def habits(f: MapFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(HabitsOut, stored(answers, Feature.habits, f), catalog, f)
+        return scoped(HabitsOut, answers.read(f.key(Feature.habits)), catalog, f)
 
     @api.get(
         "/overview",
@@ -265,7 +111,7 @@ def router() -> APIRouter:
         responses=ERRORS,
     )
     def overview(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(OverviewOut, stored(answers, Feature.overview, f), catalog, f)
+        return scoped(OverviewOut, answers.read(f.key(Feature.overview)), catalog, f)
 
     @api.get(
         "/operator",
@@ -313,7 +159,7 @@ def router() -> APIRouter:
         weapon: WeaponQuery = Weapon.operator,
     ) -> Response:
         feature = weapon_feature(Feature.operator_timing, weapon)
-        found = stored(answers, feature, f, weapon)
+        found = answers.read(f.key(feature), weapon=weapon)
         return scoped(OperatorTimingOut, found, catalog, f)
 
     @api.get(
@@ -328,10 +174,8 @@ def router() -> APIRouter:
         responses=OPPONENT_PLACE_ERRORS,
     )
     def maps_utility(f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        layer = MapLayer.model_validate(stored(answers, Feature.maps_utility, f))
-        found = answers.get(
-            Feature.spots, team=f.team, window=f.window, map=f.map, opponent=f.opponent
-        )
+        layer = MapLayer.model_validate(answers.read(f.key(Feature.maps_utility)))
+        found = answers.fetch(f.key(Feature.spots))
         spots = SpotsOut.model_validate(found) if found else None
         abilities = maps_service.ability_casts(layer, spots)
         body = UtilityLayer(**dict(layer), abilities=abilities)
@@ -351,66 +195,7 @@ def router() -> APIRouter:
         responses=OPPONENT_PLACE_ERRORS,
     )
     def spots(f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        found = stored(answers, Feature.spots, f)
+        found = answers.read(f.key(Feature.spots))
         return scoped(SpotsOut, found, catalog, f)
 
-    _counter_routes(api)
-    _pair_routes(api)
     return api
-
-
-def _counter_routes(api: APIRouter) -> None:
-    @api.get(
-        "/counters",
-        response_model=SuggestionsOut,
-        summary="Suggest counters from the team's strongest habits",
-        description="Decision: what to prepare against them.\n\n"
-        "Plain suggestions composed from the stored answers of the window (the meta window when "
-        "unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of "
-        "those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map "
-        "banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence "
-        "and the share it had to reach (`threshold`); a habit under the floor or the share is "
-        "left out, so the list can be empty.",
-        responses=ERRORS,
-    )
-    def counters(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        def read(feature: Feature, map_name: str | None) -> object:
-            return answers.get(feature, team=f.team, window=f.window, map=map_name)
-
-        found = counters_service.from_answers(read, catalog.maps(), f.window)
-        if found is None:
-            raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
-        return scoped(SuggestionsOut, found, catalog, f)
-
-
-def _pair_routes(api: APIRouter) -> None:
-    @api.get(
-        "/matchup",
-        response_model=MatchupOut,
-        summary="Compare a team with its next opponent before the series",
-        description="Decision: where the two teams differ and which of their defense spots our "
-        "attack already plays into.\n\n"
-        "Both teams' map records and Operator in the window, their habits side by side (all "
-        "maps), and per map the team's 3 most used defense spots with 8+ rounds behind them, "
-        "each with the abilities `opponent` cast within 8 m of it on attack. Opponent "
-        "required; it must have the window too.",
-        responses=PAIR_ERRORS,
-    )
-    def matchup(f: MatchupFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(MatchupOut, _matchup(answers, f), catalog, f)
-
-    @api.get(
-        "/sheet",
-        response_model=SheetOut,
-        summary="Print the one-page sheet on a team",
-        description="Decision: what to keep on the desk for each map of the series.\n\n"
-        "Per map of the predicted pool (the team's maps in the window, most played first, "
-        "without one it bans in most vetoed series): its veto shares, pistol and post-plant "
-        "rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before "
-        "20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, "
-        "spots and matchup answers on one page, nothing counted anew. Without `opponent` the "
-        "counters are left out (empty lists), the rest is the same.",
-        responses=SHEET_ERRORS,
-    )
-    def sheet(f: SheetFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(SheetOut, _sheet(answers, f), catalog, f)

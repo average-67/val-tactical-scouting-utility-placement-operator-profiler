@@ -10,7 +10,7 @@
  *
  * **Windows.** `window` = `all`, a season year (`2025`) or an event slug; `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is 404. Windows, never day counts.
  *
- * **Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is the team's latest season, only maps of a team on a map in an event with 2+ maps count, and nothing stored for the request is 404 `no_games_in_window`.
+ * **Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is the team's latest season, only maps of a team on a map in an event with 2+ maps count, and nothing stored for the request is 404 `no_games_in_window`, or `not_recorded` when the team has games there but the data never recorded the feature (map vetoes).
  *
  * **Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map outline's box (`/api/maps/{map_name}/outline`, in centimetres). A utility position is the caster's position at the cast, not where the utility landed. Times are seconds after the buy phase ended.
  *
@@ -253,6 +253,7 @@ export const ErrorCode = {
   window_not_found: 'window_not_found',
   no_games_in_window: 'no_games_in_window',
   below_privacy_floor: 'below_privacy_floor',
+  not_recorded: 'not_recorded',
   map_not_found: 'map_not_found',
   invalid_opponent: 'invalid_opponent',
   invalid_request: 'invalid_request',
@@ -4131,7 +4132,7 @@ export const getVetoUrl = (team: string,
 /**
  * Decision: which three or four maps to prepare.
  *
- * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `no_games_in_window` for none).
+ * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
  * @summary Show a team's map bans and picks
  */
 export const veto = async (team: string,
@@ -4191,7 +4192,7 @@ export type VetoQueryError = ErrorOut
 /**
  * Decision: which three or four maps to prepare.
  *
- * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `no_games_in_window` for none).
+ * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
  * @summary Show a team's map bans and picks
  */
 export function useVeto<TData = Awaited<ReturnType<typeof veto>>, TError = ErrorOut>(
@@ -4208,7 +4209,7 @@ export function useVeto<TData = Awaited<ReturnType<typeof veto>>, TError = Error
 /**
  * Decision: which three or four maps to prepare.
  *
- * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `no_games_in_window` for none).
+ * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
  * @summary Show a team's map bans and picks
  */
 export function useVeto<TData = Awaited<ReturnType<typeof veto>>, TError = ErrorOut>(
@@ -4225,7 +4226,7 @@ export function useVeto<TData = Awaited<ReturnType<typeof veto>>, TError = Error
 /**
  * Decision: which three or four maps to prepare.
  *
- * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `no_games_in_window` for none).
+ * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
  * @summary Show a team's map bans and picks
  */
 export function useVeto<TData = Awaited<ReturnType<typeof veto>>, TError = ErrorOut>(
@@ -4236,7 +4237,7 @@ export function useVeto<TData = Awaited<ReturnType<typeof veto>>, TError = Error
 /**
  * Decision: which three or four maps to prepare.
  *
- * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `no_games_in_window` for none).
+ * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
  * @summary Show a team's map bans and picks
  */
 export function useVeto<TData = Awaited<ReturnType<typeof veto>>, TError = ErrorOut>(
