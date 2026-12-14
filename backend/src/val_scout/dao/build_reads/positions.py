@@ -134,7 +134,7 @@ def cast_off_image(conn: Connection, k: Table) -> CursorResult:
     return off_image(conn, _cast_joined(k, f), c.x, c.y, f)
 
 
-def cast_cells(conn: Connection, k: Table) -> CursorResult:
+def cast_cells(conn: Connection, k: Table, map_name: str) -> CursorResult:
     c, f = casts.c, frame_table()
     at = cell(c.x, c.y, f).label("cell")
     n = func.count().label("n")
@@ -146,6 +146,7 @@ def cast_cells(conn: Connection, k: Table) -> CursorResult:
             c.side.in_(SIDES),
             c.ability.is_not(None),
             inside(c.x, c.y, f),  # a stray position off the image has no cell
+            k.c.map == map_name,
         )
         .group_by(k.c.team_id, k.c.window, k.c.map, at, c.side, c.ability)
     )
