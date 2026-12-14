@@ -3,8 +3,9 @@ import { pageSearch } from '@/lib/page-search'
 import { useState } from 'react'
 import { useOverview } from '@/api/generated'
 import type { BuyRecord, OverviewOut } from '@/api/generated'
-import { BarList, Block, Grid2, KpiStrip, sumRate, useTop, Verdict } from '@/components/scout/dash'
+import { BarList, Block, Grid2, KpiStrip, useTop, Verdict } from '@/components/scout/dash'
 import type { Line } from '@/components/scout/dash'
+import { publishedTotals } from '@/components/scout/totals'
 import { MapImage } from '@/components/scout/map-image'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
@@ -32,7 +33,7 @@ function Overview() {
   )
 }
 
-function Body({ o }: { o: OverviewOut }) {
+export function Body({ o }: { o: OverviewOut }) {
   const [hl, setHl] = useState<string>()
   const maps = o.maps
   const best = maps.filter((m) => solid(m.rounds) && percent(m.rounds) >= 55).sort((a, b) => percent(b.rounds) - percent(a.rounds))[0]
@@ -46,8 +47,9 @@ function Body({ o }: { o: OverviewOut }) {
     lines.push({ lead: percent(pistol.won) > 50 ? 'Strong in pistol rounds.' : 'Weak in pistol rounds.', rest: <><RateText rate={pistol.won} /> won.</> })
   if (eco && solid(eco.won) && percent(eco.won) >= 35) lines.push({ lead: 'Dangerous on eco rounds.', rest: <><RateText rate={eco.won} /> won.</> })
   const shown = useTop(maps, 10)
-  const mapsWon = sumRate(maps.map((m) => m.maps), 'maps')
-  const roundsWon = sumRate(maps.map((m) => m.rounds), 'rounds')
+  const totals = publishedTotals(maps, o.scope.maps)
+  const mapsWon = totals.maps.rate
+  const roundsWon = totals.rounds.rate
   // the floor hides some maps' counts; the totals cover the rest and say which maps they leave out, and how many maps that is
   const hidden = maps.filter((m) => m.maps.hidden)
   const left = o.scope.maps - mapsWon.n
