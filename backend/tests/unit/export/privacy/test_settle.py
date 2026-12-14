@@ -416,3 +416,16 @@ def test_a_follow_up_with_a_hidden_rate_keeps_no_shrunk_rate() -> None:
     assert kid["follow_ups"][0]["rate"]["hidden"]
     assert kid["follow_ups"][0]["shrunk"] is None
     assert whole["follow_ups"][0]["shrunk"] == 0.5
+
+
+# the rounds a holder held are `won_with` n: a hidden `held` hides the rest of the row
+def test_a_holder_row_with_hidden_held_shows_no_other_count() -> None:
+    result = publish(operator_answer((3, 2)))
+    assert isinstance(result, dict)
+    omen = next(a for a in result["by_agent"] if a["agent"] == "omen")
+    assert omen["held"]["hidden"]
+    rates = [omen["won_with"], omen["won_without"], omen["opening_duels"], *omen["by_buy"].values()]
+    rates += [omen["hold"]["attacker"], omen["hold"]["defender"]]
+    assert all(r["hidden"] and (r["x"], r["n"]) == (0, 0) for r in rates)
+    jett = next(a for a in result["by_agent"] if a["agent"] == "jett")
+    assert not jett["won_with"]["hidden"]

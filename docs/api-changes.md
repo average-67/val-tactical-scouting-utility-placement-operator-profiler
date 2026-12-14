@@ -269,6 +269,7 @@ Composition and patch stay as they were: patch is a `window` key, composition is
 | `/operator?agent=` | kept the agent's row of `by_agent`, the rest of the page unchanged | `agent` or `player` (not both): `hold`, `by_buy`, `won_with`, `won_without` and `opening_duels` are the holder's, `main_holder` the player (null for an agent), `by_agent` or `by_player` his row alone; `by_map` and `weapons` empty, `changes_hands`, `pickups`, `pickups_precise` null; `league_opening_duels` stays the league's |
 | `/operator` errors | none for the cut | Marshal or Odin with `agent` or `player`: 422 `invalid_request` (`reason` `not_stored`); both together: 422 (`reason` `with_agent`); a holder not listed: 404 `no_games_in_window` |
 | `by_agent[]`, `by_player[]` listing | agents and players on 2+ maps | also 8+ rounds held (`HOLDER_LEAST`): on the 2026 data 4 in 10 holders had fewer (Operator 123 of 360 players, 173 of 478 agents; Outlaw and Judge more) |
+| a holder row with `held` hidden by the remainder rule | n/a | every other count of the row is hidden too (`won_with` n is the rounds held) |
 | `/maps/operator` | `side`, `map`, `opponent` | unchanged: no `agent` or `player` (the layer is too thin per holder) |
 
 # API changes: `side` on `/habits`, side rows on `/overview` (EXPORT_VERSION 60)

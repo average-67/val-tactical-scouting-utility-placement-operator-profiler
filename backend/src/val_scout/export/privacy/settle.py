@@ -19,7 +19,7 @@ from val_scout.export.privacy.relations import (
     one_map_left,
     window_relations,
 )
-from val_scout.schemas.enums import Feature, Stance
+from val_scout.schemas.enums import OPERATOR_FEATURES, Feature, Stance
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.veto import VetoOut
@@ -81,6 +81,33 @@ def no_single_games(value: object) -> object:
     return value
 
 
+# a holder row whose rounds held are hidden shows nothing else: its other counts would give the
+# held rounds back (`won_with` n is the rounds he held)
+def _hide_blocks(body: Json) -> bool:
+    changed = False
+
+    def hide_all(value: object) -> None:
+        nonlocal changed
+        if isinstance(value, dict):
+            if is_rate(value):
+                if not value.get("hidden"):
+                    hide(value)
+                    changed = True
+            else:
+                for v in value.values():
+                    hide_all(v)
+
+    for key in ("by_agent", "by_player"):
+        for row in body.get(key, []):
+            if row["held"].get("hidden"):
+                hide_all({k: v for k, v in row.items() if k not in ("held", key[3:])})
+    return changed
+
+
+def _hide_in_bodies(feature: str, bodies: dict[Cell, Json]) -> bool:
+    return feature in OPERATOR_FEATURES and any(_hide_blocks(b) for b in bodies.values())
+
+
 # a part hidden here no longer counts, so the loop goes on while one game is still left and a part
 # is still shown
 def _settle(relation: Relation) -> bool:
@@ -117,7 +144,10 @@ def settle_cells(feature: str, tree: WindowTree, bodies: dict[Cell, Json]) -> bo
     # a total is read when its relation is built: after a part is hidden for another relation
     # the totals change, so build them again until nothing is hidden
     changed = False
-    while settle(relations()):
+    while True:
+        found = settle(relations())
+        if not _hide_in_bodies(feature, bodies) and not found:
+            break
         changed = True
     if feature == Feature.habits and _drop_shrunk(bodies, "habits"):
         changed = True
@@ -145,7 +175,8 @@ def publish(model: BaseModel) -> object:
         type(model), ""
     )
     if isinstance(body, dict):
-        settle(inside(feature, body))
+        while settle(inside(feature, body)) | _hide_blocks(body):
+            pass
     return body
 
 
