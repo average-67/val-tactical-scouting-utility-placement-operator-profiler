@@ -9,19 +9,13 @@ from val_scout.core.points import Point
 from val_scout.core.rules import OFF_IMAGE_SHARE, SIDES
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.maps import (
-    AbilityCasts,
-    Frame,
-    MapLayer,
-)
+from val_scout.schemas.maps import Frame, MapLayer
 from val_scout.services import rows
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from sqlalchemy import Connection
-
-    from val_scout.schemas.spots import SpotsOut
 
 
 class CellCount(NamedTuple):
@@ -155,19 +149,10 @@ def build(conn: Connection, team: str, window: str, map_name: str) -> MapLayer:
     return layer(map_name, cast_cells(conn).get((team, window, map_name), []), with_ability=True)
 
 
-# Per ability, the casts the layer draws beside every cast of it: the spots answer's `uses` under
-# the same key, composed at request time so no new count is stored. A hidden `uses` hides the total.
-def ability_casts(found: MapLayer, spots: SpotsOut | None) -> list[AbilityCasts]:
+# Per ability, the casts the layer's cells draw: `AbilityRow.drawn` of /spots under the same key.
+def drawn_casts(found: MapLayer) -> Counter[str]:
     drawn: Counter[str] = Counter()
     at = found.columns.index("ability")
     for r in found.rows:
         drawn[found.names["ability"][r[at]]] += r[-1]
-    total: dict[str, int | None] = {}
-    for a in spots.abilities if spots else []:
-        before = total.get(a.ability, 0)
-        total[a.ability] = None if before is None or a.uses.hidden else before + a.uses.x
-    out = [
-        AbilityCasts(ability=a, casts_total=total.get(a), casts_drawn=drawn[a])
-        for a in {*total, *drawn}
-    ]
-    return sorted(out, key=lambda a: (-(a.casts_total or a.casts_drawn), a.ability))
+    return drawn

@@ -197,3 +197,10 @@ Same data, new paths; every drawn map layer is under `/maps/`. `operation_id` fo
 | -- | -- | -- |
 | Operator by time of the round | `GET /api/teams/{team}/operator/timing` (`operator_timing`) | `GET /api/teams/{team}/maps/operator` (`maps_operator`) |
 | Where the attackers stand by time | `GET /api/teams/{team}/site-read` (`site_read`) | `GET /api/teams/{team}/maps/site-read` (`maps_site_read`) |
+
+# API changes: the utility casts per ability are on `/spots` (EXPORT_VERSION 55)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/maps/utility` `abilities[]` (`ability`, `casts_total`, `casts_drawn`) | per ability, beside the layer | removed; the layer is `grid`, `frame`, `columns`, `rows`, `names`, `u`, `v` and `scope` only |
+| `/spots` `abilities[]` | `uses`, `rounds`, ... | plus `drawn`: the casts of the ability (all its agents) in the cells of `/maps/utility` under the same key; `casts_total` is `uses.x` (hidden when `uses.hidden`) |

@@ -75,6 +75,12 @@ class AbilityRow(Out):
         description="The sample behind `median_t`: x = casts after the buy phase; n = casts of it."
     )
     top_player: str | None = Field(description="Handle who cast it most (ties by handle).")
+    drawn: int = Field(
+        default=0,
+        description="Of the casts of this ability on the map (all its agents), those in the cells "
+        "of /maps/utility under the same key: a cell needs 8+ casts to show, so the rest of "
+        "`uses.x` are not drawn. Set by the export from that layer.",
+    )
 
 
 class SpotsOut(Scoped):

@@ -11,6 +11,7 @@ import pytest
 from support.client import client_of
 from val_scout.dao.app_schema import pack, unpack
 from val_scout.schemas.maps import UtilityLayer
+from val_scout.schemas.spots import SpotsOut
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -146,16 +147,13 @@ def test_the_spots_and_the_utility_map_share_the_opponent(client: TestClient) ->
         params = {"window": "all"} | MAPPED | extra
         spots = client.get(f"{T}/spots", params=params).json()
         layer = client.get(f"{T}/maps/utility", params=params).json()
-        uses: dict[str, int] = {}
-        for a in spots["abilities"]:
-            uses[a["ability"]] = uses.get(a["ability"], 0) + a["uses"]["x"]
-        assert {a["ability"]: a["casts_total"] for a in layer["abilities"]} == uses
         assert spots["scope"] == layer["scope"]
+        assert "abilities" not in layer
 
 
 @pytest.mark.parametrize("window", ["all", "2025"])
 @pytest.mark.parametrize("opponent", [None, "beta"])
-def test_the_layer_draws_at_most_the_casts_there_are(
+def test_the_spots_say_how_many_casts_the_layer_draws(
     client: TestClient, window: str, opponent: str | None
 ) -> None:
     params = {"window": window} | MAPPED | ({"opponent": opponent} if opponent else {})
@@ -167,11 +165,12 @@ def test_the_layer_draws_at_most_the_casts_there_are(
     for r in layer.rows:
         name = layer.names["ability"][r[ability]]
         drawn[name] = drawn.get(name, 0) + r[-1]
-    assert layer.abilities
-    assert {a.ability for a in layer.abilities} >= set(drawn)
-    for a in layer.abilities:
-        assert a.casts_drawn == drawn.get(a.ability, 0)
-        assert a.casts_total is None or a.casts_drawn <= a.casts_total
+    table = SpotsOut.model_validate(client.get(f"{T}/spots", params=params).json()).abilities
+    assert table
+    assert {a.ability for a in table} >= set(drawn)
+    for a in table:
+        assert a.drawn == drawn.get(a.ability, 0)
+        assert a.uses.hidden or a.drawn <= a.uses.x
 
 
 # a copy with the Odin on Lotus left out and the spots against beta floored

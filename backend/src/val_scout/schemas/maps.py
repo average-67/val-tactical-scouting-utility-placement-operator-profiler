@@ -60,26 +60,5 @@ class MapLayer(Out):
         return self
 
 
-class AbilityCasts(Out):
-    """How many of one ability's casts the utility map draws."""
-
-    ability: str = Field(description="Ability name, as in `names.ability`.")
-    casts_total: int | None = Field(
-        description="The team's casts of it in the window on the map (against the opponent when "
-        "set): /spots `abilities[].uses` under the same key. Null when /spots hides it (too few "
-        "to publish) or has no row for it."
-    )
-    casts_drawn: int = Field(
-        description="Of those, the casts in the layer's cells: a cell needs 8+ casts to show, so "
-        "casts_total - casts_drawn are not drawn."
-    )
-
-
 class UtilityLayer(MapLayer, Scoped):
-    """The team's utility casts on one map as cells, with the casts each ability has."""
-
-    abilities: list[AbilityCasts] = Field(
-        default=[],
-        description="Per ability cast (drawn or not), most casts first (ties by ability); "
-        "counted at export from this layer and the /spots answer of the same key.",
-    )
+    """The team's utility casts on one map as cells; the casts per ability are in /spots."""

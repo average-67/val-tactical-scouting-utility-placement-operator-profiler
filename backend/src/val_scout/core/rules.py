@@ -65,7 +65,9 @@ from val_scout.schemas.enums import (
 # 52: a follow-up whose count the remainder rule hid keeps no `shrunk`
 # 53: `/site-read`: where the attackers stand at 20, 40, 60 and 100 s and the site then planted
 # 54: the game count is `played` in the stored filters (was `maps`)
-EXPORT_VERSION = 54
+# 55: the casts per ability the utility layer draws are `drawn` on the /spots ability table, the
+# utility layer has no `abilities`
+EXPORT_VERSION = 55
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%

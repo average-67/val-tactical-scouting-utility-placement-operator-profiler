@@ -1,40 +1,6 @@
 {
   "components": {
     "schemas": {
-      "AbilityCasts": {
-        "description": "How many of one ability's casts the utility map draws.",
-        "properties": {
-          "ability": {
-            "description": "Ability name, as in `names.ability`.",
-            "title": "Ability",
-            "type": "string"
-          },
-          "casts_drawn": {
-            "description": "Of those, the casts in the layer's cells: a cell needs 8+ casts to show, so casts_total - casts_drawn are not drawn.",
-            "title": "Casts Drawn",
-            "type": "integer"
-          },
-          "casts_total": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The team's casts of it in the window on the map (against the opponent when set): /spots `abilities[].uses` under the same key. Null when /spots hides it (too few to publish) or has no row for it.",
-            "title": "Casts Total"
-          }
-        },
-        "required": [
-          "ability",
-          "casts_total",
-          "casts_drawn"
-        ],
-        "title": "AbilityCasts",
-        "type": "object"
-      },
       "AbilityRow": {
         "description": "One ability's use by the team on the map.",
         "properties": {
@@ -56,6 +22,12 @@
             "description": "Utility class: placeable | recon | smoke | stall | flash | ultimate | other.",
             "title": "Cls",
             "type": "string"
+          },
+          "drawn": {
+            "default": 0,
+            "description": "Of the casts of this ability on the map (all its agents), those in the cells of /maps/utility under the same key: a cell needs 8+ casts to show, so the rest of `uses.x` are not drawn. Set by the export from that layer.",
+            "title": "Drawn",
+            "type": "integer"
           },
           "median_t": {
             "anyOf": [
@@ -2583,17 +2555,8 @@
         "type": "string"
       },
       "UtilityLayer": {
-        "description": "The team's utility casts on one map as cells, with the casts each ability has.",
+        "description": "The team's utility casts on one map as cells; the casts per ability are in /spots.",
         "properties": {
-          "abilities": {
-            "default": [],
-            "description": "Per ability cast (drawn or not), most casts first (ties by ability); counted at export from this layer and the /spots answer of the same key.",
-            "items": {
-              "$ref": "#/components/schemas/AbilityCasts"
-            },
-            "title": "Abilities",
-            "type": "array"
-          },
           "columns": {
             "description": "Column names; the first is \"cell\", the last is \"count\".",
             "items": {
@@ -4450,7 +4413,7 @@
     },
     "/api/teams/{team}/maps/utility": {
       "get": {
-        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; cells with 8+ casts only, so `abilities` says per ability how many casts there are and how many the cells draw. Map required. `opponent` as in /operator.",
+        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; cells with 8+ casts only; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator.",
         "operationId": "maps_utility",
         "parameters": [
           {
@@ -5738,7 +5701,7 @@
     },
     "/api/teams/{team}/spots": {
       "get": {
-        "description": "Decision: what to clear and when.\n\nA spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `evidence` repeats marks a setup in 4+ maps and 80%+ of them, 10+ points above the league (`test` spots_own); history otherwise, `test` spots_standard under 40% of the maps. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share set against every other team in the window.",
+        "description": "Decision: what to clear and when.\n\nA spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `evidence` repeats marks a setup in 4+ maps and 80%+ of them, 10+ points above the league (`test` spots_own); history otherwise, `test` spots_standard under 40% of the maps. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table (`uses`, and `drawn`: the casts /maps/utility draws). Map required. `opponent` as in /operator: the team's casts against it, its share set against every other team in the window.",
         "operationId": "spots",
         "parameters": [
           {

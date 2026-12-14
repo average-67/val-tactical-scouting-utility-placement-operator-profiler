@@ -186,9 +186,9 @@ def router() -> APIRouter:
         summary="Show where a team casts its utility on a map",
         description="Decision: which areas their utility covers.\n\n"
         'Cast positions (the caster\'s, not where the utility landed) as cells: columns "cell", '
-        '"side" and "ability" (indexes into names), "count"; cells with 8+ casts only, so '
-        "`abilities` says per ability how many casts there are and how many the cells draw. Map "
-        "required. `opponent` as in /operator.",
+        '"side" and "ability" (indexes into names), "count"; cells with 8+ casts only; '
+        "/spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. "
+        "`opponent` as in /operator.",
         responses=OPPONENT_PLACE_ERRORS,
     )
     def maps_utility(f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep) -> Response:
@@ -204,7 +204,8 @@ def router() -> APIRouter:
         "every other team's share in the same window, map and side. `evidence` repeats marks a "
         "setup in 4+ maps and 80%+ of them, 10+ points above the league (`test` spots_own); "
         "history otherwise, `test` spots_standard under 40% of the maps. Per side the 8 most used "
-        "of each utility class, used in 2+ maps; with the team's ability table. Map required. "
+        "of each utility class, used in 2+ maps; with the team's ability table (`uses`, and "
+        "`drawn`: the casts /maps/utility draws). Map required. "
         "`opponent` as in /operator: the team's casts against it, its share set against every "
         "other team in the window.",
         responses=OPPONENT_PLACE_ERRORS,
