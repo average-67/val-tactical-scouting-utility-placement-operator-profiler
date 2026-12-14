@@ -6,11 +6,13 @@ import { AgentIcon } from '@/components/scout/agent-icon'
 import { AbilityIcon, SideDot } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
 import { MIN_HELD } from '@/components/scout/pickers'
-import { useYourTeamOff } from '@/components/scout/page-filters'
+import { useYourTeamOff } from '@/lib/page-scope'
 import { RateText } from '@/components/scout/rate'
 import { publishedTotals } from '@/components/scout/totals'
 import { type Meta, Cover, Paper, ReportActions, Tendencies, type Tendency, Tile, Tiles, Topic, useReportMeta } from '@/components/scout/report'
-import { NeedOpponent, NOT_IN_DATA, NotInData, OpponentField, useVersus } from '@/components/scout/team-picker'
+import { NeedOpponent } from '@/components/scout/need-opponent'
+import { NotInData, OpponentField, useVersus } from '@/components/scout/team-picker'
+import { NOT_IN_DATA } from '@/lib/my-team'
 import { type BoardDef, DragChip, Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { useChooseTeam, useTeamOption } from '@/components/scout/use-teams'
@@ -20,12 +22,12 @@ import { percent, solid } from '@/lib/rate'
 import { AGENTS, MAPS, portrait } from '@/lib/val-assets'
 import { ok } from '@/lib/api'
 
-export const Route = createFileRoute('/teams/$team/report')({ validateSearch: pageSearch('window', 'vs'), component: Brief })
+export const Route = createFileRoute('/teams/$team/report')({ validateSearch: pageSearch('window', 'vs'), component: Report })
 
 const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
 const GRID = 20 // cells per side of the spot layer, the same frame the other map pages read
 
-function Brief() {
+function Report() {
   const { team } = Route.useParams()
   const { vs: opponent, window: asked } = Route.useSearch()
   const { missing, title: head } = useVersus()
@@ -35,7 +37,7 @@ function Brief() {
   const fd = ok(filters.data)
   // without your team the sheet is read for the scouted team alone (no opponent: no counters)
   const wanted = !!opponent || missing
-  const q = useSheet(team, { opponent, window: asked }, { query: { enabled: wanted } as never })
+  const q = useSheet(team, { opponent, window: asked }, { query: { enabled: !!team && wanted } })
   const s = ok(q.data)
   const draftWindow = asked ?? (filters.data ? (fd?.meta?.value ?? 'all') : undefined)
   const window = asked ?? s?.scope.window
@@ -182,7 +184,7 @@ function Sheet({ maps, meta, team, opponent, window, draftWindow }: { maps: Shee
 
 
 function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: string }) {
-  const timing = useOperatorTiming(team, { map: m.map, window }, { query: { enabled: true } as never })
+  const timing = useOperatorTiming(team, { map: m.map, window }, { query: { enabled: !!team } })
   const layer = ok(timing.data)?.layer
   const spot = (() => {
     if (!layer) return undefined

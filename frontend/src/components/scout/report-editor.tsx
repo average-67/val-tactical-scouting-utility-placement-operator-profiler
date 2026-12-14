@@ -27,7 +27,7 @@ export function EditToggle() {
   )
 }
 
-export function useKept() {
+function useKept() {
   const ed = useContext(EditorCtx)
   const sec = useContext(SectionCtx)
   return { editing: !!ed?.editing, off: (k: string) => !!ed?.draft.off[sec]?.includes(k) }
@@ -53,7 +53,7 @@ export function Ed({ k, text, as = 'span', className }: { k: string; text: strin
   )
 }
 
-export function PickBox({ k }: { k: string }) {
+function PickBox({ k }: { k: string }) {
   const ed = useContext(EditorCtx)
   const sec = useContext(SectionCtx)
   if (!ed?.editing) return null

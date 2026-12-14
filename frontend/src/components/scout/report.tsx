@@ -10,7 +10,7 @@ import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
 import { TeamTag } from './team-tag'
 
 
-export type WindowList = { meta?: { value: string } | null }
+type WindowList = { meta?: { value: string } | null }
 
 export function useReportMeta(team: string, opponent: string | undefined, window: string | undefined, f: WindowList | undefined, used?: string) {
   const teams = useTeams()
@@ -84,7 +84,7 @@ export function Paper({ meta, credit, app, children }: { meta: Meta; credit: str
   )
 }
 
-export type Fact = { label: string; value: ReactNode }
+type Fact = { label: string; value: ReactNode }
 
 /** Page 1: who against whom, over what window; the hero sits at the right, dimmed. No kicker above the title: `kicker` is accepted and not shown. */
 export function Cover({ team, forTeam, tag, forTag, facts, hero, children }: { kicker?: string; team: string; forTeam: string; tag?: string; forTag?: string; facts: Fact[]; hero?: ReactNode; children: ReactNode }) {
