@@ -28,7 +28,7 @@ export function TeamGrid({ teams, current, onPick, autoFocus }: { teams: TeamOpt
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex min-w-0 flex-1 basis-60 items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 focus-within:outline-2 focus-within:outline-ring">
+        <label className="flex min-w-0 flex-1 basis-60 items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
           <Search aria-hidden className="size-4 shrink-0 text-faint" />
           <input autoFocus={autoFocus} value={q} onChange={(e) => (setQ(e.target.value), setPage(0))} placeholder="Search teams" aria-label="Search teams" className="w-full min-w-0 bg-transparent outline-none" />
         </label>
