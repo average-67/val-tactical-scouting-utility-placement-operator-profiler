@@ -14,10 +14,11 @@ describe('biggestText', () => {
     expect(biggestText([p(9, { of: 12 }), p(9, { of: 20 })], 9)).toBe('9/20')
     expect(biggestText([p(9, { of: 20 }), p(9, { of: 12 })], 9)).toBe('9/20')
   })
-  it('falls back to the bare count when no sample size is known', () => {
-    expect(biggestText([p(9)], 9)).toBe('9')
+  it('never shows a bare count', () => {
+    expect(biggestText([p(9)], 9)).toBeUndefined()
+    expect(biggestText([], 9)).toBeUndefined()
   })
-  it('falls back when the shared max is not on this map', () => {
-    expect(biggestText([p(2, { of: 5 })], 9)).toBe('9')
+  it('uses the biggest shown mark when the shared max is not on this map', () => {
+    expect(biggestText([p(2, { of: 5 }), p(4, { of: 11 })], 9)).toBe('4/11')
   })
 })

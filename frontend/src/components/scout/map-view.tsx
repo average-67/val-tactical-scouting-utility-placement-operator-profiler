@@ -74,7 +74,7 @@ export function MapView({
                 <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-side-2" />defence</span>
               </>
             )}
-            <span>size: {unit}, biggest {biggestText(shown, top)}</span>
+            <span>size: {unit}{biggestText(shown, top) && `, biggest ${biggestText(shown, top)}`}</span>
           </>
         )}
         <span>{shown.length} {shown.length === 1 ? 'mark' : 'marks'}, tap or focus for numbers, tap to pin, arrow keys move between marks</span>
