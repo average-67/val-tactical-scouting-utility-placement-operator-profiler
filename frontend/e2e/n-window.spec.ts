@@ -56,3 +56,22 @@ test('Start tiles rank maps in all games, the map pages in the meta window', asy
   await page.waitForLoadState('networkidle')
   expect(next.asked.filter((u) => /\/spots\?/.test(u)).every((u) => u.includes('map=lotus'))).toBe(true)
 })
+
+test('the report waits for the team window before it opens a draft', async ({ page }) => {
+  const opponent = 'sentinels'
+  const seeded = 'Seeded draft for the meta window'
+  await page.addInitScript(
+    ([key, text]) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ cover: [], later: [], hidden: [], off: {}, own: {}, text: { title: text } }))
+    },
+    [`report-draft:val:${team}:${opponent}:${meta}`, seeded],
+  )
+  await page.route(new RegExp(`/api/teams/${team}/filters(\\?|$)`), async (route) => {
+    await new Promise((r) => setTimeout(r, 2500))
+    await route.fallback()
+  })
+  await page.goto(`/report?team=${team}&opponent=${opponent}`)
+  await expect(page.getByText(seeded).first()).toBeVisible({ timeout: 20000 })
+  const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('report-draft:')))
+  expect(keys.filter((k) => k.endsWith(':all'))).toEqual([])
+})

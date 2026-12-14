@@ -34,7 +34,7 @@ function Brief() {
   const wanted = !!opponent || missing
   const q = useSheet(team, { opponent, window: asked }, { query: { enabled: wanted } as never })
   const s = ok(q.data)
-  const draftWindow = asked ?? fd?.meta?.value ?? 'all'
+  const draftWindow = asked ?? (filters.data ? (fd?.meta?.value ?? 'all') : undefined)
   const window = asked ?? s?.scope.window
   const meta = useReportMeta(team, opponent, asked, fd, s?.scope.window)
   return (
@@ -50,7 +50,7 @@ function Brief() {
       {!wanted && ready && <NeedOpponent off={off} missing="If your team is not in the list, the report still works and leaves out where your casts meet theirs." what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print." />}
       {wanted && <Status pending={q.isPending} res={q.data} />}
       {s && s.maps.length === 0 && <p className="mt-10 text-muted-foreground">No map in the predicted pool.</p>}
-      {s && s.maps.length > 0 && <Sheet maps={s.maps} meta={opponent ? meta : { ...meta, opponent: 'your team' }} team={team} opponent={opponent ?? NOT_IN_DATA} window={window} draftWindow={draftWindow} />}
+      {s && draftWindow && s.maps.length > 0 && <Sheet maps={s.maps} meta={opponent ? meta : { ...meta, opponent: 'your team' }} team={team} opponent={opponent ?? NOT_IN_DATA} window={window} draftWindow={draftWindow} />}
     </>
   )
 }
