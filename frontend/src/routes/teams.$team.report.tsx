@@ -5,10 +5,10 @@ import { useFilterValues, useOperatorTiming, useSheet } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
 import { AbilityIcon, SideDot } from '@/components/scout/dash'
 import { MapImage } from '@/components/scout/map-image'
-import { MIN_HELD } from '@/components/scout/pickers'
+import { MIN_HELD } from '@/lib/weapons'
 import { useYourTeamOff } from '@/lib/page-scope'
 import { RateText } from '@/components/scout/rate'
-import { publishedTotals } from '@/components/scout/totals'
+import { publishedTotals, roundsFact } from '@/components/scout/totals'
 import { type Meta, Cover, Paper, ReportActions, Tendencies, type Tendency, Tile, Tiles, Topic, useReportMeta } from '@/components/scout/report'
 import { NeedOpponent } from '@/components/scout/need-opponent'
 import { NotInData, OpponentField, useVersus } from '@/components/scout/team-picker'
@@ -18,8 +18,8 @@ import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { useChooseTeam, useTeamOption } from '@/components/scout/use-teams'
 import { mapTitle, sideWord, title } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
-import { percent, solid } from '@/lib/rate'
-import { AGENTS, MAPS, portrait } from '@/lib/val-assets'
+import { live, percent, solid } from '@/lib/rate'
+import { AGENTS, MAPS, portrait, weaponImage } from '@/lib/val-assets'
 import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/teams/$team/report')({ validateSearch: pageSearch('window', 'vs'), component: Report })
@@ -86,7 +86,7 @@ function Sheet({ maps, meta, team, opponent, window, draftWindow }: { maps: Shee
   if (top) items.push({ icon: <AbilityIcon ability={top.ability} size={44} />, label: `${title(top.agent)}, before 20 s`, name: abilityTitle(top.ability), sub: `${mapTitle(top.map)}, ${sideWord(top.side)}`, rate: top.rounds })
   if (operators[0]) {
     const m = operators[0]
-    items.push({ icon: <img src="/val/operator.webp" alt="Operator" className="rp-opimg h-11 w-auto" />, label: 'Operator holder', name: m.operator.main_holder ?? 'A player', sub: mapTitle(m.map), rate: m.operator.hold! })
+    items.push({ icon: <img src={weaponImage('operator')} alt="Operator" className="rp-opimg h-11 w-auto" />, label: 'Operator holder', name: m.operator.main_holder ?? 'A player', sub: mapTitle(m.map), rate: m.operator.hold! })
   }
   if (bestPlant) items.push({ icon: <MapImage map={bestPlant.map} {...BIG_MAP} />, label: 'Best post-plant', name: mapTitle(bestPlant.map), rate: bestPlant.post_plant, drag: { name: mapTitle(bestPlant.map), kind: 'map' } })
   if (hit) items.push({ icon: <AbilityIcon ability={hit.ability} size={44} />, label: 'Our casts reach', name: abilityTitle(hit.ability), sub: mapTitle(hit.map), rate: hit.hit })
@@ -102,8 +102,8 @@ function Sheet({ maps, meta, team, opponent, window, draftWindow }: { maps: Shee
         <div className="rp-block">
           <Ed k="title" text="Their veto: share of series a map is banned" as="h2" className="rp-h2" />
           <Tiles>
-            {maps.filter((m) => m.veto && !m.veto.bans.hidden && m.veto.bans.n > 0).map((m) => (
-              <Tile key={m.map} k={`veto:${m.map}`} icon={<MapImage map={m.map} {...BIG_MAP} />} name={mapTitle(m.map)} drag={{ name: mapTitle(m.map), kind: 'map' }} sub={m.veto && !m.veto.picks.hidden && m.veto.picks.n > 0 ? <>picked <RateText rate={m.veto.picks} compact /></> : undefined} rate={m.veto?.bans} />
+            {maps.filter((m) => m.veto && live(m.veto.bans)).map((m) => (
+              <Tile key={m.map} k={`veto:${m.map}`} icon={<MapImage map={m.map} {...BIG_MAP} />} name={mapTitle(m.map)} drag={{ name: mapTitle(m.map), kind: 'map' }} sub={m.veto && live(m.veto.picks) ? <>picked <RateText rate={m.veto.picks} compact /></> : undefined} rate={m.veto?.bans} />
             ))}
           </Tiles>
         </div>
@@ -171,7 +171,7 @@ function Sheet({ maps, meta, team, opponent, window, draftWindow }: { maps: Shee
           facts={[
             { label: 'Window', value: meta.window },
             { label: 'Maps in the pool', value: `${maps.length} maps` },
-            { label: `Rounds analysed${rounds.suffix}`, value: <>{rounds.rate.n} rounds{rounds.note && <span className="rp-note block">{rounds.note}</span>}</> },
+            { label: `Rounds analysed${rounds.suffix}`, value: <>{roundsFact(rounds.rate)}{rounds.note && <span className="rp-note block">{rounds.note}</span>}</> },
           ]}
         >
           <Sections group="cover" />
@@ -226,7 +226,7 @@ function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: strin
           {spot && <span className="rp-ring" style={{ left: `${spot.u * 100}%`, top: `${spot.v * 100}%` }} />}
         </div>
         <div>
-          <img src="/val/operator.webp" alt="Operator" className="rp-opimg h-4 w-auto" />
+          <img src={weaponImage('operator')} alt="Operator" className="rp-opimg h-4 w-auto" />
           <strong>{m.operator.main_holder ?? 'Nobody'}</strong>
           {hold && <RateText rate={hold} />}
         </div>

@@ -17,3 +17,5 @@ function total(rows: Row[], key: 'maps' | 'rounds', scopeMaps: number) {
 }
 
 export const publishedTotals = (rows: Row[], scopeMaps: number) => ({ maps: total(rows, 'maps', scopeMaps), rounds: total(rows, 'rounds', scopeMaps) })
+
+export const roundsFact = (rate: Rate) => (rate.hidden ? `too few ${rate.unit} to publish` : `${rate.n} rounds`)
