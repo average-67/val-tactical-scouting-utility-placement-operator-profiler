@@ -8,7 +8,7 @@ import type { Line } from '@/components/scout/dash'
 import { RateText } from '@/components/scout/rate'
 import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
-import { mapTitle, title } from '@/lib/format'
+import { mapTitle, sideWord, title } from '@/lib/format'
 import { usePageMap } from '@/components/scout/page-filters'
 import { useTeamList } from '@/components/scout/use-teams'
 import { MapImage } from '@/components/scout/map-image'
@@ -93,7 +93,7 @@ function Body({ h }: { h: HabitsOut }) {
   const rows = h.habits.filter((x) => x.key !== 'comp')
   const plan = rows.filter((x) => gap(x) !== 0 && x.repeats)
   const lines: Line[] = plan.slice(0, 3).map((x) => ({
-    lead: `${who} ${MORE[x.key][gap(x) === 1 ? 0 : 1].replace(/^./, (c) => c.toLowerCase())}${x.side ? ` on ${x.side === 'attacker' ? 'attack' : 'defence'}` : ''}.`,
+    lead: `${who} ${MORE[x.key][gap(x) === 1 ? 0 : 1].replace(/^./, (c) => c.toLowerCase())}${x.side ? ` on ${sideWord(x.side)}` : ''}.`,
     rest: (
       <>
         <RateText rate={x.rate} /> against <RateText rate={x.league} /> for the league.
@@ -102,7 +102,7 @@ function Body({ h }: { h: HabitsOut }) {
   }))
   const kpi = (['pace', 'trade', 'post_plant', 'pistol'] as HabitKey[]).flatMap((k) => rows.find((x) => x.key === k && x.side !== 'defender') ?? [])
   const all = useTop(rows, 10)
-  const name = (x: Habit) => `${LABEL[x.key]}${x.side ? `, ${x.side === 'attacker' ? 'attack' : 'defence'}` : ''}`
+  const name = (x: Habit) => `${LABEL[x.key]}${x.side ? `, ${sideWord(x.side)}` : ''}`
   const lead = comp?.comp?.[0]
   return (
     <>
@@ -178,7 +178,7 @@ function Body({ h }: { h: HabitsOut }) {
                   {x.side ? (
                     <span className="flex items-center gap-2 text-muted-foreground">
                       <SideDot side={x.side} />
-                      {x.side === 'attacker' ? 'Attack' : 'Defence'}
+                      {title(sideWord(x.side))}
                     </span>
                   ) : (
                     <span className="text-faint">Both</span>
