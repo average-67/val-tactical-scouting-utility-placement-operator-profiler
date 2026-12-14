@@ -62,7 +62,7 @@ test('utility verdict: the answer sentence names an ability, a percentage and x/
 test('utility map: heat view draws a density legend and a hover answers with a count', async ({ page }) => {
   await open(page, `/teams/${APP.team}/utility?opponent=${APP.opponent}`)
   await page.getByRole('button', { name: 'Heat', exact: true }).first().click()
-  await expect(main(page).getByText(/more: up to \d+ casts in one cell/)).toBeVisible()
+  await expect(main(page).getByText(/more: up to \d+\/\d+ casts in one cell/)).toBeVisible()
   const map = page.locator('[role=group][aria-label*="Zoom"]').first()
   await map.scrollIntoViewIfNeeded()
   const box = (await map.boundingBox())!
@@ -146,7 +146,7 @@ test('operator: holder map shows positions as dots, icons and heat', async ({ pa
   await open(page, `/teams/${APP.team}/operator?opponent=${APP.opponent}`)
   for (const m of ['Dots', 'Icons', 'Heat']) await expect(page.getByRole('button', { name: m, exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Heat', exact: true }).click()
-  await expect(main(page).getByText(/more: up to \d+ positions in one cell/)).toBeVisible()
+  await expect(main(page).getByText(/more: up to \d+\/\d+ positions in one cell/)).toBeVisible()
   await expect(main(page).getByText(/\d+\/\d+ positions/).first()).toBeVisible()
 })
 
