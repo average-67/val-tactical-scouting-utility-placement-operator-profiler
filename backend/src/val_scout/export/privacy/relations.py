@@ -25,6 +25,8 @@ class Relation:
     total: int
     parts: list[Json]  # Rate dicts, as dumped
     field: str = "n"  # the count the relation subtracts: `n`, or `x` across windows
+    # a remainder that subtracted nothing shown is the total itself, which is published as it is
+    new_only: bool = False
 
     @property
     def left(self) -> int:
@@ -32,7 +34,7 @@ class Relation:
 
 
 def one_game_left(relation: Relation) -> bool:
-    return one_game(relation.left)
+    return one_game(relation.left) and (not relation.new_only or relation.left != relation.total)
 
 
 # the totals and parts inside one answer: the maps and rounds of an overview over its map
@@ -68,19 +70,66 @@ def inside(feature: str, body: Json) -> list[Relation]:
             Relation("won", rounds, [body["won_with"], body["won_without"]]),
             *_by_holder(body, "by_agent"),
             *_by_holder(body, "by_player"),
+            *_agents_vs_players(body),
         ]
+    if feature == Feature.site_read:
+        return [r for key in ("cells", "league") for r in _site_ends(body, key)]
     if feature == "veto":
         return _veto_relations(body)
     return []
 
 
-# the rounds held by agent or by player over the rounds held, when the answer lists them: what the
-# listed holders leave of the team's held rounds must be 0 or 2+. Their per-side and per-buy
-# counts are not checked: a one-round remainder there (a holder not listed) cannot be repaired by
-# hiding a listed part, and is no more than the team's own count says.
+# the rounds of a site-read end (a time into the round) over the cells shown at it: the cells under
+# the floor are not shown, so what the shown ones leave must be 0 or 2+ (a hidden cell counts 0)
+def _site_ends(body: Json, key: str) -> list[Relation]:
+    ends: dict[int, list[Json]] = {}
+    for cell in body[key]:
+        ends.setdefault(cell["by_s"], []).append(cell["rounds"])
+    return [
+        Relation(f"{key}/{end}", max(p["n"] for p in parts), parts, "x", new_only=True)
+        for end, parts in sorted(ends.items())
+        if any(p["n"] for p in parts)
+    ]
+
+
+# The team's counts over the same counts of the holders the answer lists, by agent or by player:
+# rounds held, held per side and per buy, rounds won, and the first duels. What the listed holders
+# leave of each must be 0 or 2+, or the unlisted holders' one round is the difference. The writer
+# hides the smallest listed part (and then the rest of that row, `_hide_blocks`).
 def _by_holder(body: Json, key: str) -> list[Relation]:
-    parts = [h["held"] for h in body.get(key, [])]
-    return [Relation(key, body["won_with"]["n"], parts, "x")] if parts else []
+    found = body.get(key, [])
+    if not found:
+        return []
+    out = [
+        Relation(key, body["won_with"]["n"], [h["held"] for h in found], "x"),
+        Relation(
+            f"{key}/won", body["won_with"]["x"], [h["won_with"] for h in found], "x", new_only=True
+        ),
+    ]
+    for side, rate in body["hold"].items():
+        parts = [h["hold"][side] for h in found]
+        out.append(Relation(f"{key}/{side}", rate["x"], parts, "x", new_only=True))
+    for buy, rate in body["by_buy"].items():
+        parts = [h["by_buy"][buy] for h in found]
+        out.append(Relation(f"{key}/{buy}", rate["x"], parts, "x", new_only=True))
+    duels = body["opening_duels"]
+    parts = [h["opening_duels"] for h in found]
+    return out + [
+        Relation(f"{key}/duels/{f}", duels[f], parts, f, new_only=True) for f in ("n", "x")
+    ]
+
+
+# The agent rows and the player rows count the same rounds: what the listed agents hold over the
+# listed players (unlisted players on a listed agent), and the other way, must be 0 or 2+ too.
+def _agents_vs_players(body: Json) -> list[Relation]:
+    agents = [h["held"] for h in body.get("by_agent", [])]
+    players = [h["held"] for h in body.get("by_player", [])]
+    if not agents or not players:
+        return []
+    return [
+        Relation("by_agent/by_player", sum(a["x"] for a in agents), players, "x", new_only=True),
+        Relation("by_player/by_agent", sum(p["x"] for p in players), agents, "x", new_only=True),
+    ]
 
 
 # the veto fields that cannot sum over n: one first ban, one pick and one decider a series
@@ -128,6 +177,7 @@ WINDOWED = {
     Feature.overview,
     Feature.habits,
     Feature.spots,
+    Feature.site_read,
     *OPERATOR_FEATURES,
 }
 CONTAINERS = (dict, list)  # a constant tuple: `dict | list` is rebuilt at every call
@@ -143,6 +193,9 @@ ID_FIELDS = (
     "gone",
     "then",
     "action",
+    "by_s",
+    "area",
+    "site",
 )
 
 

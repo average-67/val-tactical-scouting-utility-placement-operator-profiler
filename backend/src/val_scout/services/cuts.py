@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.schemas.enums import ErrorCode, Side, Weapon
+from val_scout.schemas.scope import ScopeOut
 from val_scout.services.operator.holds import BLOCK_WEAPONS
 
 if TYPE_CHECKING:
@@ -48,10 +49,10 @@ def spots(out: SpotsOut, cut: RowCut) -> SpotsOut:
             "spots": [
                 s for s in out.spots if wanted(s.side, s.agent, s.ability, [*s.players, s.owner])
             ],
-            # the ability table has no side
-            "abilities": [
-                a for a in out.abilities if wanted(cut.side, a.agent, a.ability, [a.top_player])
-            ],
+            # the ability table is not counted per side: empty with `side`
+            "abilities": []
+            if cut.side is not None
+            else [a for a in out.abilities if wanted(None, a.agent, a.ability, [a.top_player])],
         }
     )
 
@@ -122,7 +123,8 @@ def operator(out: OperatorOut, cut: RowCut, weapon: Weapon = Weapon.operator) ->
         raise InvalidInput(ErrorCode.invalid_request, field=name, reason=NOT_STORED)
     value = getattr(cut, name)
     found = next((r for r in getattr(out, f"by_{name}") if getattr(r, name) == value), None)
-    if found is None:
+    # a row whose rounds held the remainder rule hid is not listed
+    if found is None or found.held.hidden:
         raise NotFound(ErrorCode.no_games_in_window, **{name: value})
     mine = {
         k: getattr(found, k) for k in ("hold", "by_buy", "won_with", "won_without", "opening_duels")
@@ -130,6 +132,8 @@ def operator(out: OperatorOut, cut: RowCut, weapon: Weapon = Weapon.operator) ->
     return out.model_copy(
         update=mine
         | {
+            # the maps behind the answer are the holder's
+            "scope": ScopeOut(window="", played=found.maps.x),
             "main_holder": value if name == "player" else None,
             "changes_hands": None,
             "pickups": None,

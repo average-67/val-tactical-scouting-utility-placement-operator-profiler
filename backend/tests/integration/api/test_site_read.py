@@ -32,11 +32,13 @@ def test_the_read_is_served_with_its_counts_and_evidence(client: TestClient) -> 
     assert (first["by_s"], first["area"], first["rounds"]["x"], first["rounds"]["n"]) == (
         20,
         "East site",
-        3,
-        3,
+        12,
+        12,
     )
     assert first["hits"][0]["site"] == "East site"
-    assert body["evidence"] == "history"
+    # the marker is the one the held-out test of /api/reference carries
+    tests = {t["key"]: t["evidence"] for t in client.get("/api/reference").json()["tests"]}
+    assert body["evidence"] == tests["site_read"]
     assert body["test"] == "site_read"
     assert body["scope"]["map"] == "lotus"
     assert body["league"][0]["area"] == "mixed"

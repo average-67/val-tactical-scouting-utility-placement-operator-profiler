@@ -93,7 +93,7 @@ def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> M
                 app = connect(tmp, read_only=True, limit=DUCK_LIMIT)
                 try:
                     with phase("checks (scan and claims)"):
-                        issues = _checks(app, build, conn, tmp, workers)
+                        issues = _checks(app, build, conn, workers, habits.strengths(evaluation))
                 finally:
                     app.dispose()
             finally:
@@ -130,7 +130,11 @@ def _scan_file(path: Path, known: Known, share: tuple[int, int]) -> tuple[list[F
 # scan runs in shares of the teams in other processes while the claims are counted here. The
 # findings are the same either way; with workers they come share by share.
 def _claim_share(
-    written: Path, build_path: str, seed: list[bytes], share: tuple[int, int]
+    written: Path,
+    build_path: str,
+    seed: list[bytes],
+    share: tuple[int, int],
+    strengths: habits.Strengths,
 ) -> tuple[list[Finding], float, float, int]:
     start = time.perf_counter()
     app = connect(written, read_only=True, limit=DUCK_LIMIT)
@@ -140,7 +144,7 @@ def _claim_share(
             for blob in seed:
                 spots.located.seed(conn, pickle.loads(blob))  # noqa: S301 - our own bytes
             seeded = time.perf_counter() - start
-            found = claims.check(app, build, conn, share)
+            found = claims.check(app, build, conn, share, strengths)
             return found, time.perf_counter() - start, seeded, spots.located.computed
     finally:
         app.dispose()
@@ -152,12 +156,13 @@ def _claim_share(
 # for their teams, so none clusters again). The findings are the same either way; with workers
 # they come share by share.
 def _checks(
-    app: Engine, build: Engine, conn: Connection, written: Path, workers: int
+    app: Engine, build: Engine, conn: Connection, workers: int, strengths: habits.Strengths
 ) -> list[Finding]:
+    written = Path(str(app.url.database))
     known = Known.of(build, conn)
     path = build.url.database
     if workers < 2 or not path:  # noqa: PLR2004
-        return [*scan(app, known), *claims.check(app, build, conn)]
+        return [*scan(app, known), *claims.check(app, build, conn, strengths=strengths)]
     start = time.perf_counter()
     n = claims.shares(workers)
     ends: dict[str, list[float]] = {"claim": [], "scan": []}
@@ -171,6 +176,7 @@ def _checks(
                 path,
                 spots.located.packed.get(k, []),
                 (k, n),
+                strengths,
             )
             for k in range(n)
         ]
@@ -205,8 +211,9 @@ def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str,
     opponents = passes.group(kept_rows.opponent_windows(conn), groups)
     suppressed: list[dict[str, object]] = []
     # the maps run in the workers while this process does the rest
+    site_evidence = reference.evidence_of(evaluation.site_read.low)
     with map_jobs.jobs(
-        conn, {t: [*ws, *opponents.get(t, [])] for t, ws in groups.items()}, workers
+        conn, {t: [*ws, *opponents.get(t, [])] for t, ws in groups.items()}, workers, site_evidence
     ) as jobs:
         with phase("catalog"):
             tables: dict[str, list[tuple]] = {"catalog_teams": teams(conn)}
@@ -240,12 +247,15 @@ def _features(
     jobs: Jobs[map_jobs.Job, map_jobs.MapRows],
 ) -> list[dict[str, object]]:
     with phase("windows of teams (this process, while the maps run)"):
-        out = _windows_of_teams(conn, groups[0], suppressed, groups[1])
+        out = _windows_of_teams(
+            conn, groups[0], suppressed, groups[1], habits.strengths(evaluation)
+        )
     with phase("map jobs: wait for results and assemble"):
         out += map_jobs.assemble(conn, jobs.results())
-    with phase("settle spots"):
+    with phase("settle spots and site reads"):
         kept = KeptUnits.of(conn)
-        passes.settle_windows(kept, [r for r in out if r["feature"] == Feature.spots], jobs.workers)
+        found = [r for r in out if r["feature"] in (Feature.spots, Feature.site_read)]
+        passes.settle_windows(kept, found, jobs.workers)
         passes.attach_drawn(out)
     with phase("reference"):
         out.append(
@@ -268,6 +278,7 @@ def _windows_of_teams(
     groups: dict,
     suppressed: list[dict[str, object]],
     opponents: dict | None = None,
+    strengths: habits.Strengths | None = None,
 ) -> list[dict[str, object]]:
     ids = rows.team_ids(conn)
     out = []
@@ -298,7 +309,9 @@ def _windows_of_teams(
                             feature, passes.dump(model), team=team, window=window, map=m
                         )
                     )
-            found = {m: habits.build(conn, tid, window, m or None) for m in ("", *kept_maps)}
+            found = {
+                m: habits.build(conn, tid, window, m or None, strengths) for m in ("", *kept_maps)
+            }
             for m, body in publish_habits(found).items():
                 out.append(
                     answer_rows.row(

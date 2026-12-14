@@ -291,6 +291,34 @@ def test_scan_catches_a_thin_counter_or_near_count(
     assert rules(tmp_app_db) == found
 
 
+def site_cell(x: int, n: int = 40, *, key: str = "cells") -> dict[str, object]:
+    cell = {
+        "by_s": 20,
+        "area": "East site",
+        "rounds": {"x": x, "n": n, "unit": "rounds"},
+        "hits": [{"site": "East site", "rate": {"x": x, "n": n, "unit": "rounds"}}],
+    }
+    return {"cells": [], "league": []} | {key: [cell]}
+
+
+# a cell of one round publishes its plant site: the floor is 8 rounds, team and league
+@pytest.mark.parametrize(
+    ("body", "found"),
+    [
+        (site_cell(1), ["thin_cell"]),
+        (site_cell(7, key="league"), ["thin_cell"]),
+        (site_cell(8), []),
+    ],
+)
+def test_scan_catches_a_site_read_cell_under_the_floor(
+    tmp_app_db: Engine, body: dict, found: list[str]
+) -> None:
+    with tmp_app_db.begin() as db:
+        values = {"feature": "site_read", "team": "alpha", "map": "lotus"}
+        db.execute(insert(answers).values(**values, payload=body))
+    assert rules(tmp_app_db) == found
+
+
 M = {"x": 2, "n": 2, "unit": "maps"}
 SPOT_OK = {"spots": [{"players": ["known"], "maps": M}], "abilities": []}
 SPOT_SUB = {"spots": [{"players": ["sub"], "maps": M}], "abilities": []}

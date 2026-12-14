@@ -20,6 +20,7 @@ from val_scout.export.privacy.relations import (
     one_game_left,
     window_tree,
 )
+from val_scout.export.privacy.settle import settle
 
 
 @pytest.mark.parametrize(("left", "flagged"), [(0, False), (1, True), (2, False)])
@@ -75,27 +76,93 @@ def test_an_operator_answer_against_its_buys() -> None:
     ]
 
 
-def test_an_operator_answer_against_its_agents() -> None:
-    side = {"attacker": rate(3, unit="rounds"), "defender": rate(3, unit="rounds")}
-    zeros = {"hold": side, "by_buy": {}}
-    by_agent: list[dict[str, Any]] = [
-        {"agent": "jett", "held": rate(6, x=3, unit="rounds"), **zeros},
-        {"agent": "omen", "held": rate(6, x=2, unit="rounds"), **zeros},
-    ]
-    body: dict[str, Any] = {
+def holder_row(key: str, name: str, *, held: int, side: int = 0, duels: int = 0) -> dict[str, Any]:
+    def rounds(x: int, n: int) -> dict[str, Any]:
+        return rate(n, x=x, unit="rounds")
+
+    return {
+        key: name,
+        "held": rounds(held, 6),
+        "maps": rate(3, x=2),
+        "hold": {"attacker": rounds(side, 5), "defender": rounds(0, 5)},
+        "by_buy": {"full": rounds(side, 5), "eco": rounds(0, 5)},
+        "won_with": rounds(0, held),
+        "won_without": rounds(0, 6 - held),
+        "opening_duels": rounds(duels, duels + 1),
+    }
+
+
+def holder_body(agents: list[dict[str, Any]], players: list[dict[str, Any]]) -> dict[str, Any]:
+    side = {"attacker": rate(5, x=5, unit="rounds"), "defender": rate(5, unit="rounds")}
+    return {
         "hold": side,
-        "by_buy": {},
+        "by_buy": {"full": rate(5, x=5, unit="rounds"), "eco": rate(5, unit="rounds")},
         "by_map": [],
         "won_with": rate(6, unit="rounds"),
         "won_without": rate(0, unit="rounds"),
-        "by_agent": by_agent,
+        "opening_duels": rate(4, x=4, unit="rounds"),
+        "by_agent": agents,
+        "by_player": players,
     }
 
-    relation = next((r for r in inside("operator", body) if r.name == "by_agent"), None)
 
-    assert relation == Relation(
-        "by_agent", body["won_with"]["n"], [a["held"] for a in by_agent], "x"
+def test_an_operator_answer_against_its_agents() -> None:
+    agents = [holder_row("agent", "jett", held=3), holder_row("agent", "omen", held=2)]
+    body = holder_body(agents, [])
+
+    found = {r.name: r for r in inside("operator", body)}
+
+    assert found["by_agent"] == Relation(
+        "by_agent", body["won_with"]["n"], [a["held"] for a in agents], "x"
     )
+    # the side, buy, win and duel counts of the team over the listed holders': per side and per buy
+    assert {n for n in found if n.startswith("by_agent")} == {
+        "by_agent",
+        "by_agent/won",
+        "by_agent/attacker",
+        "by_agent/defender",
+        "by_agent/full",
+        "by_agent/eco",
+        "by_agent/duels/n",
+        "by_agent/duels/x",
+    }
+
+
+# 5 rounds held on attack, 4 by the listed holders: the unlisted ones held the other round
+def test_a_one_round_remainder_per_side_or_buy_is_found_and_hiding_the_part_repairs_it() -> None:
+    agents = [holder_row("agent", "jett", held=4, side=4), holder_row("agent", "omen", held=2)]
+    body = holder_body(agents, [])
+    found = {r.name: r for r in inside("operator", body)}
+    assert [n for n, r in found.items() if one_game_left(r)] == [
+        "by_agent/attacker",
+        "by_agent/full",
+    ]
+
+    settle(list(found.values()))
+
+    assert agents[0]["hold"]["attacker"]["hidden"]
+    assert not any(one_game_left(r) for r in inside("operator", body))
+
+
+# a remainder that subtracted no shown count is the team's own published count
+def test_a_remainder_with_no_shown_part_is_the_teams_count_and_not_flagged() -> None:
+    body = holder_body([holder_row("agent", "jett", held=3)], [])
+    body["hold"]["defender"] = rate(5, x=1, unit="rounds")  # the team's one round, no part shows it
+    found = {r.name: r for r in inside("operator", body)}
+    assert found["by_agent/defender"].left == 1
+    assert not one_game_left(found["by_agent/defender"])
+
+
+# the agent rows and the player rows count the same rounds
+def test_the_agent_rows_and_the_player_rows_differ_by_none_or_two_or_more() -> None:
+    agents = [holder_row("agent", "jett", held=5)]
+    players = [holder_row("player", "ann", held=4)]
+    found = {r.name: r for r in inside("operator", holder_body(agents, players))}
+    assert one_game_left(found["by_agent/by_player"])
+    assert not one_game_left(found["by_player/by_agent"])
+    players = [holder_row("player", "ann", held=6)]
+    found = {r.name: r for r in inside("operator", holder_body(agents, players))}
+    assert one_game_left(found["by_player/by_agent"])
 
 
 def test_every_weapon_answer_has_the_operator_relations() -> None:

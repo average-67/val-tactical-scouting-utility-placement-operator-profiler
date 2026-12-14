@@ -1,5 +1,6 @@
 # The site read over the made-up league of support/site_league.py.
 
+from collections import Counter
 from typing import TYPE_CHECKING
 
 import pytest
@@ -26,7 +27,7 @@ def read(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
     engine.dispose()
 
 
-def _cells(found: SiteReadOut) -> list[tuple]:
+def cells_of(found: SiteReadOut) -> list[tuple]:
     return [
         (c.by_s, c.area, c.rounds.x, c.rounds.n, [(h.site, h.rate.x, h.rate.n) for h in c.hits])
         for c in found.cells
@@ -36,9 +37,9 @@ def _cells(found: SiteReadOut) -> list[tuple]:
 def test_the_area_with_three_attackers_names_the_cell_and_the_plant_site(read: Connection) -> None:
     out = site_read.build(read, TANGO, "all", "lotus")
     assert out is not None
-    assert _cells(out) == [
-        (20, "East site", 3, 3, [("East site", 3, 3)]),
-        (40, "East site", 3, 3, [("East site", 3, 3)]),
+    assert cells_of(out) == [
+        (20, "East site", 12, 12, [("East site", 12, 12)]),
+        (40, "East site", 12, 12, [("East site", 12, 12)]),
     ]
 
 
@@ -48,7 +49,7 @@ def test_no_position_from_the_plant_or_after_it_feeds_the_read(read: Connection)
     assert 60 not in {c.by_s for c in out.cells}
     other = site_read.build(read, OSCAR, "all", "lotus")
     assert other is not None
-    assert _cells(other) == [(20, "mixed", 3, 3, [("West site", 3, 3)])]
+    assert cells_of(other) == [(20, "mixed", 12, 12, [("West site", 12, 12)])]
 
 
 def test_the_league_is_every_other_team(read: Connection) -> None:
@@ -67,8 +68,40 @@ def test_a_published_read_has_no_single_round_cell(read: Connection) -> None:
     assert out is not None
     body = publish(out)
     assert isinstance(body, dict)
-    assert body["cells"][0]["rounds"]["n"] == 3
+    assert body["cells"][0]["rounds"]["n"] == 12
+
+
+# a Last N window is compared with the league of the window `rows.league_window` names
+def test_the_league_of_a_last_window_is_read_in_its_league_window(
+    read: Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[tuple[str, str]] = []
+
+    def league_window(_conn: Connection, team: str, window: str) -> str:
+        asked.append((team, window))
+        return "cup-2025"
+
+    monkeypatch.setattr(site_read.rows, "league_window", league_window)
+    out = site_read.build(read, TANGO, "all", "lotus")
+    other = site_read.build(read, OSCAR, "cup-2025", "lotus")
+    assert out is not None
+    assert other is not None
+    assert asked[0] == (TANGO, "all")
+    assert out.league == other.cells
 
 
 def test_a_map_without_plant_positions_has_no_read(read: Connection) -> None:
     assert site_read.build(read, TANGO, "all", "ascent") is None
+
+
+def test_only_cells_of_8_rounds_or_more_are_listed() -> None:
+    found = {
+        (20, "East site"): Counter({"East site": 8}),
+        (20, "West site"): Counter({"East site": 1}),
+        (40, "mixed"): Counter({"East site": 5, "West site": 3}),
+    }
+    out = site_read.cells_of("lotus", found)
+    assert [(c.by_s, c.area, c.rounds.x, c.rounds.n) for c in out] == [
+        (20, "East site", 8, 9),
+        (40, "mixed", 8, 8),
+    ]

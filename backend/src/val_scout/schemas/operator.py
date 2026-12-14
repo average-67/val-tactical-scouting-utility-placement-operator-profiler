@@ -27,6 +27,10 @@ class HolderBlock(Out):
         description="x = rounds a player of this holder held the weapon; n = rounds the team held "
         "one. Listed on 2+ maps only; the rest is not listed."
     )
+    maps: Rate = Field(
+        description="x = maps on which a player of this holder held the weapon; n = the team's "
+        "maps. Listed rows are 2+ maps."
+    )
     hold: BySide = Field(
         description="x = rounds this holder held it at the end of the buy phase; n = the team's "
         "rounds on that side."

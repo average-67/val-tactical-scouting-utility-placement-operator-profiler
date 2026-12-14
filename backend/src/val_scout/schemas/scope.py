@@ -3,6 +3,7 @@ from typing import Any
 from pydantic import ConfigDict, Field
 
 from val_scout.schemas.base import Out
+from val_scout.schemas.enums import Side
 
 
 class ScopeOut(Out):
@@ -13,13 +14,28 @@ class ScopeOut(Out):
         "default (the team's meta window, else its latest season)."
     )
     played: int = Field(
-        description="The team's maps behind the answer: in the window, on `map` when set. Print "
-        "it as the header count; 0 when the cut stores no count."
+        description="The team's maps behind the answer: in the window, on `map` when set; with "
+        "`agent` or `player` on /operator, the maps that holder held the weapon on. Print it as "
+        "the header count; 0 when the cut stores no count."
     )
     map: str | None = Field(default=None, description="The map the answer is cut to; null: all.")
     opponent: str | None = Field(
         default=None,
         description="The opponent the answer is for (matchup, sheet) or cut to; null: no opponent.",
+    )
+    side: Side | None = Field(
+        default=None,
+        description="The side the rows are cut to (habits, layers, spots); null: both.",
+    )
+    agent: str | None = Field(
+        default=None,
+        description="The agent the rows are cut to (operator, spots, utility); null: all.",
+    )
+    ability: str | None = Field(
+        default=None, description="The ability the rows are cut to (spots, utility); null: all."
+    )
+    player: str | None = Field(
+        default=None, description="The player the rows are cut to (operator, spots); null: all."
     )
 
 

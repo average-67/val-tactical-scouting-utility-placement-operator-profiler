@@ -20,9 +20,9 @@ if TYPE_CHECKING:
 
 _OLDEST = datetime.min.replace(tzinfo=UTC)  # a map without a time counts as the oldest
 SHOWN = 7  # players listed, most maps first
-# held out (research archive): agents ranked by a player's last 20 maps on the prepared map put the
-# next pick first in 34.4% of player-maps against 25.3% for all earlier maps (+0.091 [+0.077,
-# +0.106]); with none of the last 20 on the map the ranking falls back to all the last 20
+# held out (docs/evaluation.md): agents ranked by a player's last 20 maps on the prepared map put
+# the next pick first in 3180/9586 player-maps (33%) against 25% for all earlier maps (+0.086
+# [+0.077, +0.095]); with none of the last 20 on the map the ranking falls back to all the last 20
 LAST_MAPS = 20
 
 
@@ -95,13 +95,14 @@ def follow_ups(conn: Connection) -> tuple[dict[Slice, dict[str, Casts]], dict[Sl
 def _follow(conn: Connection, team: str, window: str, at: str, player: str) -> list[FollowUp]:
     own, total = follow_ups(conn)
     mine = own.get((team, window, at), {})
+    league_at = rows.league_window(conn, team, window)
     out = []
     for ability, (x, n) in sorted(mine.get(player, {}).items(), key=lambda kv: (-kv[1][1], kv[0])):
         if n < FOLLOW_LEAST:
             continue
-        # every other team's casts: the slice's total minus this team's players'
-        lx, ln = total["", window, at].get(ability, (0, 0))
-        for casts in mine.values():
+        # every other team's casts: the league window's total minus this team's players' in it
+        lx, ln = total["", league_at, at].get(ability, (0, 0))
+        for casts in own.get((team, league_at, at), {}).values():
             lx, ln = lx - casts.get(ability, (0, 0))[0], ln - casts.get(ability, (0, 0))[1]
         out.append(
             FollowUp(
@@ -145,12 +146,10 @@ def build(
                 for a, k in _ranked(p, anywhere, player, map_name)
             ],
             follow_ups=_follow(conn, team, window, map_name or "", player),
+            evidence=Evidence.repeats if map_name else Evidence.history,
+            test=AGENT_POOL_TEST if map_name else None,
         )
         for player, n in p.maps.items()
         if player in names
     ]
-    return PlayersOut(
-        players=sorted(players, key=lambda x: (-x.maps.x, x.name))[:SHOWN],
-        evidence=Evidence.repeats if map_name else Evidence.history,
-        test=AGENT_POOL_TEST if map_name else None,
-    )
+    return PlayersOut(players=sorted(players, key=lambda x: (-x.maps.x, x.name))[:SHOWN])

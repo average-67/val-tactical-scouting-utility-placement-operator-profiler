@@ -1,11 +1,6 @@
 from datetime import UTC, datetime
 
-from val_scout.core.floor import snap
 from val_scout.services.rows import handle, public_keys, slug
-
-
-def test_snap_puts_every_value_on_a_cell_centre() -> None:
-    assert [snap(v) for v in (0, 499.9, 500, -1)] == [250, 250, 750, -250]
 
 
 def test_public_keys_take_the_latest_name_and_stay_unique() -> None:

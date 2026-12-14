@@ -9,6 +9,7 @@ from itertools import groupby
 from operator import itemgetter
 from typing import TYPE_CHECKING
 
+from val_scout.core.evidence import Evidence
 from val_scout.core.windows import is_opponent_window, split_opponent
 from val_scout.dao.build_pool import Jobs
 from val_scout.export import answer_rows, claims, kept_rows
@@ -57,7 +58,11 @@ def _map_models(
 
 
 def map_rows(
-    conn: Connection, groups: dict, m: str, only: Collection[str] | None = None
+    conn: Connection,
+    groups: dict,
+    m: str,
+    only: Collection[str] | None = None,
+    site_evidence: Evidence = Evidence.history,
 ) -> MapRows:
     ids = rows.team_ids(conn)
     names = {tid: team for team, tid in ids.items() if team in groups}
@@ -89,7 +94,7 @@ def map_rows(
             for feature, model in (
                 *_map_models(conn, tid, window, m),
                 (Feature.spots, spots.build(conn, tid, window, m)),
-                (Feature.site_read, site_read.build(conn, tid, window, m)),
+                (Feature.site_read, site_read.build(conn, tid, window, m, site_evidence)),
             ):
                 result.out.append(
                     answer_rows.row(feature, dump(model), team=team, window=window, map=m)
@@ -154,9 +159,11 @@ def _cost(groups: dict, plan: dict[Job, list[str]], games: Games) -> dict[Job, i
 
 # In a worker the located spots leave as one pickle per claim share (pickling here, in parallel,
 # not in the export process); `packed` is the number of shares, 0 in one process.
-def _run_of(conn: Connection, job: Job, context: tuple[dict, dict[Job, list[str]], int]) -> MapRows:
-    groups, plan, packed = context
-    found = map_rows(conn, groups, job[0], plan[job])
+def _run_of(
+    conn: Connection, job: Job, context: tuple[dict, dict[Job, list[str]], int, Evidence]
+) -> MapRows:
+    groups, plan, packed, site_evidence = context
+    found = map_rows(conn, groups, job[0], plan[job], site_evidence)
     if packed:
         share_of = claims.share_index(rows.team_ids(conn), packed)
         by_share: dict[int, dict] = defaultdict(dict)
@@ -167,14 +174,18 @@ def _run_of(conn: Connection, job: Job, context: tuple[dict, dict[Job, list[str]
     return found
 
 
-def jobs(conn: Connection, groups: dict, workers: int) -> Jobs[Job, MapRows]:
+def jobs(
+    conn: Connection, groups: dict, workers: int, site_evidence: Evidence = Evidence.history
+) -> Jobs[Job, MapRows]:
     games = collections.Counter(
         (k.team, k.window, k.map)
         for k in (*kept_rows.windows(conn), *kept_rows.opponent_windows(conn))
     )
     plan = _plan(groups, workers, games)
     packed = claims.shares(workers) if workers >= 2 and conn.engine.url.database else 0  # noqa: PLR2004
-    return Jobs(conn, _cost(groups, plan, games), _run_of, (groups, plan, packed), workers)
+    return Jobs(
+        conn, _cost(groups, plan, games), _run_of, (groups, plan, packed, site_evidence), workers
+    )
 
 
 # the single-process entry, used by tests

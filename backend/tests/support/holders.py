@@ -13,6 +13,7 @@ def block(x: int, n: int, held: Rate | None = None) -> dict[str, Any]:
 
     return {
         "held": held or rounds(x, n),
+        "maps": Rate(x=2, n=3, unit=Unit.maps),
         "hold": BySide(attacker=rounds(0, 0), defender=rounds(0, 0)),
         "by_buy": {b: rounds(0, 0) for b in BuyKind},
         "won_with": rounds(0, x),

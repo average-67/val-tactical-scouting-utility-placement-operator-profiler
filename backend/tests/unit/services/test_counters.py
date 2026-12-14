@@ -7,7 +7,7 @@ from val_scout.core.counters import (
 )
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.floor import MIN_GAMES
-from val_scout.core.rules import COUNTER_CLAIMS
+from val_scout.core.rules import COUNTER_CLAIMS, EVENT_FIRST_BAN
 from val_scout.schemas.enums import BuyKind, CounterRule, Feature, Side, Unit
 from val_scout.schemas.maps import Frame
 from val_scout.schemas.operator import AgentHold, BySide, OperatorOut
@@ -94,8 +94,8 @@ def overview_out(won: Rate) -> OverviewOut:
 @pytest.mark.parametrize(
     ("evidence", "expected"),
     [
-        (rate(1, 10), 0),
-        (rate(2, 10), 1),
+        (rate(3, 10), 0),
+        (rate(4, 10), 1),
         (rate(0, 0, hidden=True), 0),
         (rate(MIN_ROUNDS - 1, MIN_ROUNDS - 1), 0),
     ],
@@ -291,9 +291,18 @@ def test_a_spot_must_stand_above_the_league(league: Rate, expected: int) -> None
     assert len(counters.spot_rules("Ascent", spot_out(rate(6, 10), league=league))) == expected
 
 
-def test_a_first_ban_is_tested_within_one_event_and_the_other_rules_are_counts() -> None:
-    claims = {r: COUNTER_CLAIMS[r] for r in CounterRule}
-    assert claims[CounterRule.first_ban] == (Evidence.repeats, "first_ban_in_event")
-    assert all(
-        e == Evidence.history and t is None for r, (e, t) in claims.items() if r != "first_ban"
-    )
+def test_every_counter_rule_is_a_count_unless_the_window_is_an_event() -> None:
+    assert all(e == Evidence.history and t is None for e, t in COUNTER_CLAIMS.values())
+    assert (Evidence.repeats, "first_ban_in_event") == EVENT_FIRST_BAN
+
+
+# a first ban was tested to repeat within one event, so a wider window is only history
+@pytest.mark.parametrize(
+    ("event", "evidence", "test"),
+    [(True, Evidence.repeats, "first_ban_in_event"), (False, Evidence.history, None)],
+)
+def test_a_first_ban_repeats_only_in_an_event_window(
+    *, event: bool, evidence: Evidence, test: str | None
+) -> None:
+    found = counters.veto_rules(veto_out(rate(3, MIN_SERIES, Unit.series)), event=event)
+    assert [(s.evidence, s.test) for s in found] == [(evidence, test)]

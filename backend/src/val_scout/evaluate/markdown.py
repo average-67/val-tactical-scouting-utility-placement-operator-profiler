@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.rules import FOLLOW_LEAST, FOLLOW_SHRINK, SHRINK
 from val_scout.evaluate.bootstrap import DRAWS, SEED
-from val_scout.evaluate.evaluation import LEAST, LIGHT_LEAST, PRIOR
+from val_scout.evaluate.evaluation import LEAST, LIGHT_LEAST
 from val_scout.schemas.enums import HabitKey, VetoWindow
 from val_scout.schemas.reference import (
     Evaluation,
@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from val_scout.core.evidence import Rate
 
 LIGHT_PRIOR = SHRINK[HabitKey.light_buy, None]
+SERVED_K = ", ".join(f"{key}{f' {side}' if side else ''} {k}" for (key, side), k in SHRINK.items())
 
 
 def _number(value: float | None) -> str:
@@ -38,12 +39,14 @@ INTRO = " ".join(
         "map of the GRID data. Each team's maps are put in date order: the first half is",
         "earlier, the rest later (the first ban: series within one event). A value above 0 means",
         "the earlier half forecasts the later one. correlation: rank correlation of team rates",
-        f"across teams with {LEAST}+ units in each half. brier_skill: the team's earlier rate per",
-        f"map and side, shrunk towards the league's with {PRIOR} rounds, as a forecast of every",
-        "later round, against the league rate alone. share_gain: the share of later units where",
-        "the team's earlier favourite returns, minus the baseline's share (comp: the league's",
-        "most played comp on the map; spots: other teams' maps with the same agent, map and side;",
-        "first ban: the league's most frequent earlier first ban in the event). The interval is",
+        f"across teams with {LEAST}+ units in each half. The team's earlier rate is shrunk towards",
+        "the league's earlier rate with the habit's own k, the one it is served with (pseudo-units",
+        f"in `SHRINK`: {SERVED_K}). brier_skill: the team's shrunk earlier rate per map and side,",
+        "as a forecast of every later round, against the league rate alone. share_gain: the share",
+        "of later units where the team's earlier favourite returns, minus the baseline's share",
+        "(comp: the league's most played comp on the map; spots: other teams' maps with the same",
+        "agent, map and side; first ban: the league's most frequent earlier first ban in the",
+        "event). The interval is",
         f"95%, from {DRAWS} bootstrap draws over teams (seed {SEED}), over whole series for the",
         "last three rows. Side -: sides pooled. The last three rows are forecast event by event",
         "from the games before the event's first game. Owned spots: the served rule (a setup habit",

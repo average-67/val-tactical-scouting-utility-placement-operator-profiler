@@ -76,7 +76,11 @@ from val_scout.schemas.enums import (
 # and per player (`hold`, `by_buy`, `won_with`, `won_without`, `opening_duels`); Marshal and Odin
 # keep no `by_agent`
 # 60: `/overview` `sides`: the round win rate per side
-EXPORT_VERSION = 60
+# 61: site-read cells under 8 rounds are not listed and are settled across windows; the Operator
+# holder relations (per side, buy, wins, duels, agents against players) are checked again; holder
+# rows carry `maps`; `scope` echoes the cut; `/players` marks each player, not the block; a
+# habit's strength comes from the evaluation
+EXPORT_VERSION = 61
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -106,7 +110,9 @@ SIDE_TESTED = frozenset(
 )  # the others pool the sides
 
 # pseudo-units (rounds, deaths or attackers) of the league's rate in a team's shrunk rate, tuned on
-# 2025 events and held out on 2026 events (research archive: every shrunk rate beat the raw one)
+# 2025 events and held out on 2026 events (research archive: every shrunk rate beat the raw one).
+# This is the k the habits serve and the k `val-scout evaluate` tests them with (`shrink_of`); the
+# strength of a habit is read from that evaluation (`services/habits.py` `strengths`).
 SHRINK: dict[tuple[HabitKey, Side | None], int] = {
     (HabitKey.pace, Side.attacker): 100,
     (HabitKey.pace, Side.defender): 300,
@@ -119,6 +125,18 @@ SHRINK: dict[tuple[HabitKey, Side | None], int] = {
     (HabitKey.pistol, None): 300,
     (HabitKey.light_buy, None): 100,
 }
+
+
+# a habit's k; the habits tested on the sides pooled (trade, the Operator buys) have one k for both
+def shrink_of(key: HabitKey, side: Side | None = None) -> int:
+    return SHRINK.get((key, side)) or SHRINK[key, Side.attacker]
+
+
+# the side a habit's test is keyed by: pace, post_plant and spacing are tested per side, the rest
+# pool the sides
+def tested_side(key: HabitKey, side: Side | None) -> Side | None:
+    return side if key in SIDE_TESTED else None
+
 
 # the lowest value of a held-out statistic for strong, moderate and weak (research archive: rank
 # correlation and share gain from effect sizes; Brier skill only measured as weak, 0.01 to 0.05)
@@ -139,27 +157,6 @@ def strength_of(statistic: HabitTest, value: float | None, low: float | None) ->
     if value >= moderate:
         return Strength.moderate
     return Strength.weak if value >= weak else Strength.none
-
-
-# each habit's strength is its docs/evaluation.md value put through the cutoffs
-# (tests/unit/core/test_strength.py checks it)
-HABIT_STRENGTH: dict[tuple[HabitKey, Side | None], Strength] = {
-    (HabitKey.pace, Side.attacker): Strength.strong,
-    (HabitKey.pace, Side.defender): Strength.moderate,
-    (HabitKey.trade, Side.attacker): Strength.moderate,
-    (HabitKey.trade, Side.defender): Strength.moderate,
-    (HabitKey.post_plant, Side.attacker): Strength.moderate,
-    (HabitKey.comp, None): Strength.moderate,
-    (HabitKey.operator_gun_buys, Side.attacker): Strength.weak,
-    (HabitKey.operator_gun_buys, Side.defender): Strength.weak,
-    (HabitKey.spacing, Side.attacker): Strength.weak,
-    (HabitKey.pistol, None): Strength.none,
-    (HabitKey.light_buy, None): Strength.weak,
-}
-
-
-def habit_strength(key: HabitKey, side: Side | None) -> Strength:
-    return HABIT_STRENGTH[key, side]
 
 
 # Utility follow-up (`/players` `follow_ups`): a cast of an initiator's non-ultimate ability in
@@ -188,16 +185,19 @@ VETO_TEST = "veto_first_ban"  # the test behind a first ban in the meta window
 
 # the key in /api/reference `tests` of a habit's test
 def habit_test(key: HabitKey, side: Side | None) -> str:
-    return f"habit.{key}.{side}" if key in SIDE_TESTED and side else f"habit.{key}"
+    side = tested_side(key, side)
+    return f"habit.{key}.{side}" if side else f"habit.{key}"
 
 
 def habit_evidence(key: HabitKey) -> Evidence:
     return Evidence.history if key in HISTORY_ONLY else Evidence.repeats
 
 
-# a counter rule's evidence and test: a first ban is tested within one event, the rest are counts
+# a counter rule's evidence and test: a first ban is tested within one event (EVENT_FIRST_BAN), in
+# any other window it is a count like the rest
+EVENT_FIRST_BAN = (Evidence.repeats, "first_ban_in_event")
 COUNTER_CLAIMS = {
-    CounterRule.first_ban: (Evidence.repeats, "first_ban_in_event"),
+    CounterRule.first_ban: (Evidence.history, None),
     CounterRule.operator_hold: (Evidence.history, None),
     CounterRule.operator_agent: (Evidence.history, None),
     CounterRule.spot: (Evidence.history, None),

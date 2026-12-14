@@ -1,7 +1,8 @@
 # The made-up league of support/build_db.py with attackers on Lotus: Tango attacks rounds 1-2 and
 # plants in round 2 of each kept map at the East site, at 50 s; Oscar attacks rounds 3-4 and plants
 # in round 3 at the West site, at 30 s. A read is where 3 or more alive attackers stand at 20, 40
-# and 60 s.
+# and 60 s. Each team repeats its plant round in the rounds of MORE, so a cell has 3 games x 4
+# rounds = 12 rounds (a cell under 8 rounds is not shown).
 
 from typing import Any
 
@@ -11,6 +12,7 @@ from val_scout.core.floor import GRID
 from val_scout.core.minimaps import MINIMAPS
 
 KEPT = ("g1", "g2", "g3")
+MORE = {TANGO: (2, 6, 7, 8), OSCAR: (3, 9, 10, 11)}  # the plant rounds of each team in a game
 EAST, WEST, SPAWN = (7, 16), (9, 1), (14, 11)  # (row, col) of Lotus's callouts
 
 
@@ -39,17 +41,22 @@ def tables() -> dict[str, list[dict[str, Any]]]:
     rows = build_db.tables()
     rows["plants"] = []
     for g in KEPT:
-        rows["plants"] += [_plant(g, TANGO, 2, 50.0, EAST), _plant(g, OSCAR, 3, 30.0, WEST)]
-        rows["attacker_positions"] += [
-            # Tango: 3 east at 20 s, 3 east at 40 s, and 3 east at 60 s, after its plant
-            *_stand(g, TANGO, 2, 20, t=20.5, spots=[EAST, EAST, EAST, SPAWN, SPAWN]),
-            *_stand(g, TANGO, 2, 40, t=41.0, spots=[EAST, EAST, EAST, EAST, WEST]),
-            *_stand(g, TANGO, 2, 60, t=60.0, spots=[EAST] * 5),
-            # no plant in round 1: no read
-            *_stand(g, TANGO, 1, 20, t=20.5, spots=[EAST] * 5),
-            # Oscar: a mixed 20 s, and a west majority taken at the plant's own second (30 s),
-            # which is left out
-            *_stand(g, OSCAR, 3, 20, t=20.0, spots=[WEST, WEST, EAST, SPAWN, SPAWN]),
-            *_stand(g, OSCAR, 3, 40, t=30.0, spots=[WEST] * 5),
-        ]
+        for r in MORE[TANGO]:
+            rows["plants"].append(_plant(g, TANGO, r, 50.0, EAST))
+            rows["attacker_positions"] += [
+                # Tango: 3 east at 20 s, 3 east at 40 s, and 5 east at 60 s, after its plant
+                *_stand(g, TANGO, r, 20, t=20.5, spots=[EAST, EAST, EAST, SPAWN, SPAWN]),
+                *_stand(g, TANGO, r, 40, t=41.0, spots=[EAST, EAST, EAST, EAST, WEST]),
+                *_stand(g, TANGO, r, 60, t=60.0, spots=[EAST] * 5),
+            ]
+        for r in MORE[OSCAR]:
+            rows["plants"].append(_plant(g, OSCAR, r, 30.0, WEST))
+            rows["attacker_positions"] += [
+                # Oscar: a mixed 20 s, and a west majority taken at the plant's own second (30 s),
+                # which is left out
+                *_stand(g, OSCAR, r, 20, t=20.0, spots=[WEST, WEST, EAST, SPAWN, SPAWN]),
+                *_stand(g, OSCAR, r, 40, t=30.0, spots=[WEST] * 5),
+            ]
+        # no plant in round 1: no read
+        rows["attacker_positions"] += _stand(g, TANGO, 1, 20, t=20.5, spots=[EAST] * 5)
     return rows

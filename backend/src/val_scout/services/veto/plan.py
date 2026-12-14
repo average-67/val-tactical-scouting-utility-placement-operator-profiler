@@ -19,15 +19,6 @@ class Claim:
     test: str | None = None
 
 
-# follows the first-ban step: the part that was tested; None: no stored veto
-def claim(veto: VetoOut | None, *, meta: bool) -> Claim | None:
-    if veto is None:
-        return None
-    if _next(veto, VetoAction.ban, set(), None) is None:
-        return Claim(Evidence.history)
-    return _ban(meta=meta)
-
-
 # the maps both teams' latest series had in rotation, else the one pool there is; None: any map
 def _pool(team: VetoOut | None, opponent: VetoOut | None) -> set[str] | None:
     pools = [set(v.pool) for v in (team, opponent) if v and v.pool]
@@ -90,20 +81,31 @@ def compose(
     gone: tuple[str, ...] = (),
 ) -> VetoPlanOut:
     tm, om = is_patch_window(team_window), is_patch_window(opponent_window)
-    tv, ov = claim(team, meta=tm), claim(opponent, meta=om)
     wanted = [
-        (VetoWho.team, VetoAction.ban, team, tv, _ban(meta=tm)),
-        (VetoWho.opponent, VetoAction.ban, opponent, ov, _ban(meta=om)),
-        (VetoWho.team, VetoAction.pick, team, tv, Claim(Evidence.history)),
-        (VetoWho.opponent, VetoAction.pick, opponent, ov, Claim(Evidence.history)),
+        (VetoWho.team, VetoAction.ban, team, _ban(meta=tm)),
+        (VetoWho.opponent, VetoAction.ban, opponent, _ban(meta=om)),
+        (VetoWho.team, VetoAction.pick, team, Claim(Evidence.history)),
+        (VetoWho.opponent, VetoAction.pick, opponent, Claim(Evidence.history)),
     ]
     pool = _pool(team, opponent)
+    # the held-out test named the map of the plan as it stands: a step that `gone` changed is not it
+    plain = (
+        {
+            (s.who, s.action): s.map
+            for s in compose(
+                team, opponent, team_window=team_window, opponent_window=opponent_window
+            ).order
+        }
+        if gone
+        else {}
+    )
     order: list[VetoStep] = []
     out_of_pool = set(gone)
-    for who, action, veto, state, shown in wanted:
-        if state is None:
+    for who, action, veto, shown in wanted:
+        if veto is None:
             continue
         found = _next(veto, action, out_of_pool | {s.map for s in order if s.map}, pool)
+        kept = found and (not gone or plain.get((who, action)) == found[0])
         order.append(
             VetoStep(
                 step=len(order) + 1,
@@ -111,8 +113,8 @@ def compose(
                 action=action,
                 map=found[0] if found else None,
                 rate=found[1] if found else None,
-                evidence=(shown if found else Claim(Evidence.history)).evidence,
-                test=shown.test if found else None,
+                evidence=(shown if kept else Claim(Evidence.history)).evidence,
+                test=shown.test if kept else None,
             )
         )
     if found := _decider(team, opponent, out_of_pool | {s.map for s in order if s.map}, pool):

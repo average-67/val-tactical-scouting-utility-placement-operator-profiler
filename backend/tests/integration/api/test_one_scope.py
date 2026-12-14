@@ -56,6 +56,9 @@ def meta_client(app_db: Path, tmp_path_factory: pytest.TempPathFactory) -> TestC
     return client_of(copy)
 
 
+NO_CUT = {"side": None, "agent": None, "ability": None, "player": None}
+
+
 @pytest.mark.parametrize(("path", "params"), ROUTES.items())
 def test_every_team_route_defaults_to_the_meta_window(
     meta_client: TestClient, path: str, params: dict[str, str]
@@ -80,24 +83,32 @@ def test_every_answer_says_what_it_counted(
     windows = {w["value"]: w["played"] for w in client.get(f"{T}/filters").json()["windows"]}
     on_map = client.get(f"{T}/filters", params=MAPPED).json()["windows"]
     maps = next(w["played"] for w in on_map if w["value"] == "all") if params == MAPPED else None
-    assert got.json()["scope"] == {
-        "window": "all",
-        "played": maps or windows["all"],
-        "map": params.get("map"),
-        "opponent": params.get("opponent"),
-    }
+    assert (
+        got.json()["scope"]
+        == {
+            "window": "all",
+            "played": maps or windows["all"],
+            "map": params.get("map"),
+            "opponent": params.get("opponent"),
+        }
+        | NO_CUT
+    )
 
 
 def test_a_sliced_answer_counts_the_maps_against_the_opponent(client: TestClient) -> None:
     listed = client.get(f"{T}/filters", params={"window": "all"}).json()["opponents"]
     beta = next(o for o in listed if o["team"] == "beta")
     got = client.get(f"{T}/operator", params={"window": "all", "opponent": "beta"}).json()
-    assert got["scope"] == {
-        "window": "all",
-        "played": beta["played"],
-        "map": None,
-        "opponent": "beta",
-    }
+    assert (
+        got["scope"]
+        == {
+            "window": "all",
+            "played": beta["played"],
+            "map": None,
+            "opponent": "beta",
+        }
+        | NO_CUT
+    )
 
 
 def test_the_contract_marks_the_scope_required_on_every_team_answer(client: TestClient) -> None:
@@ -261,4 +272,13 @@ def test_the_sheet_without_an_opponent_drops_only_the_counters(client: TestClien
 def test_filters_say_what_they_counted(client: TestClient) -> None:
     got = client.get(f"{T}/filters", params={"window": "all"} | MAPPED).json()
     on_map = next(w["played"] for w in got["windows"] if w["value"] == "all")
-    assert got["scope"] == {"window": "all", "played": on_map, "map": "lotus", "opponent": None}
+    assert (
+        got["scope"]
+        == {
+            "window": "all",
+            "played": on_map,
+            "map": "lotus",
+            "opponent": None,
+        }
+        | NO_CUT
+    )

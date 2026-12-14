@@ -19,8 +19,6 @@ from val_scout.schemas.team import Filters, HealthOut, OpponentEntry, TeamEntry,
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-BOX = ("x0", "x1", "y0", "y1")
-
 
 @dataclass(frozen=True, slots=True)
 class WindowRow:
@@ -34,6 +32,7 @@ class Catalog:
         self.answers = AnswerDao(engine)
         self.engine = engine
         self._meta: dict[str, str | None] = {}
+        self._events: dict[str, frozenset[str]] = {}
 
     def health(self) -> HealthOut:
         version = self.answers.manifest("version")
@@ -135,6 +134,14 @@ class Catalog:
             meta = found.get("meta")
             self._meta[team] = (meta or {}).get("value") if "meta" in found else first
         return self._meta[team]
+
+    # an event window (one split or tournament), as the team's filters answer lists them
+    def is_event(self, team: str, window: str) -> bool:
+        if team not in self._events:
+            got = self.answers.get(Feature.filters, team=team)
+            found: dict = got if isinstance(got, dict) else {}
+            self._events[team] = frozenset(e["value"] for e in found.get("events", []))
+        return window in self._events[team]
 
     def games(self, team: str, window: str) -> int:
         return next((w.games for w in self.windows(team) if w.key == window), 0)

@@ -216,3 +216,15 @@ test("nearby cast rates render as nodes with x/n", async () => {
   assert.match(report, /Smoke 3\/4 casts/);
   assert.doesNotMatch(report, /\[object Object\]/);
 });
+test("the page calls only routes of the contract and none of the removed fields", () => {
+  const paths = Object.keys(JSON.parse(readFileSync(`${__dirname}/../contract/openapi.json`, "utf8")).paths);
+  const used = [
+    ...[...script.matchAll(/\b(?:team|mine)\("([a-z/-]+)"/g)].map((m) => `/api/teams/{team}/${m[1]}`),
+    ...[...script.matchAll(/get\(["](\/api\/[a-z/]+)["]/g)].map((m) => m[1]),
+  ];
+  assert.ok(used.length > 8);
+  for (const route of used) assert.ok(paths.includes(route), `${route} is not in the contract`);
+  for (const gone of ["/outline", ".repeats", ".chips", "s.habit", ".games", "t.league", "WORDS.habit["]) {
+    assert.ok(!script.includes(gone), `${gone} is no longer in the API`);
+  }
+});

@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core import callouts
 from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.floor import keep_cell
 from val_scout.core.rules import SITE_READ_TEST
 from val_scout.core.windows import is_opponent_window
 from val_scout.dao.build_reads import positions as position_reads
@@ -83,13 +84,17 @@ def league_counts(conn: Connection, map_name: str) -> dict[str, Counts]:
     return out
 
 
-def _cells(map_name: str, found: Counts) -> list[SiteReadCell]:
+# a cell of fewer than MIN_CELL rounds can point at one round and its plant site: it is not shown;
+# the export settles what the shown cells leave of an end's rounds (export/privacy/relations.py)
+def cells_of(map_name: str, found: Counts) -> list[SiteReadCell]:
     rounds_at: Counter[int] = Counter()
     for (end, _), sites in found.items():
         rounds_at[end] += sum(sites.values())
     out = []
     for (end, area), sites in sorted(found.items()):
         total = sum(sites.values())
+        if not keep_cell(total):
+            continue
         shown = [(s, sites[s]) for s in callouts.sites(map_name)]
         hits = sorted(((s, x) for s, x in shown if x), key=lambda h: (-h[1], h[0]))
         out.append(
@@ -103,19 +108,28 @@ def _cells(map_name: str, found: Counts) -> list[SiteReadCell]:
     return out
 
 
-def build(conn: Connection, team: str, window: str, map_name: str) -> SiteReadOut | None:
+# `evidence` is the marker of the served read's held-out test (`val-scout evaluate`)
+def build(
+    conn: Connection,
+    team: str,
+    window: str,
+    map_name: str,
+    evidence: Evidence = Evidence.history,
+) -> SiteReadOut | None:
     mine = counts(conn, map_name).get((team, window), {})
     if not mine:
         return None
-    total = league_counts(conn, map_name).get(window, {})
+    # a last-N window is read against the league of the season its maps fall in
+    league_at = rows.league_window(conn, team, window)
+    own = counts(conn, map_name).get((team, league_at), {})
     rest: Counts = defaultdict(Counter)
-    for cell, sites in total.items():
-        left = sites - mine.get(cell, Counter())
+    for cell, sites in league_counts(conn, map_name).get(league_at, {}).items():
+        left = sites - own.get(cell, Counter())
         if left:
             rest[cell] = left
     return SiteReadOut(
-        evidence=Evidence.history,
+        evidence=evidence,
         test=SITE_READ_TEST,
-        cells=_cells(map_name, mine),
-        league=_cells(map_name, rest),
+        cells=cells_of(map_name, mine),
+        league=cells_of(map_name, rest),
     )

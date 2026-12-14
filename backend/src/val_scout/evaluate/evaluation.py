@@ -13,13 +13,13 @@ from val_scout.core.rules import (
     HABIT_GAMES,
     HABIT_SHARE,
     SETUP_T,
-    SHRINK,
     SITE_LEAST,
     SITE_PRIOR,
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
     STANDARD_SHARE,
     habit_evidence,
+    shrink_of,
 )
 from val_scout.core.windows import ALL
 from val_scout.dao.build_pool import per_map
@@ -47,10 +47,9 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 11  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 12  # part of the cache file name in jobs.py
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
-PRIOR = 30  # rounds: a team's earlier rate is shrunk towards the league's before it forecasts
 
 type Half = tuple[int, int]  # x, n
 type Shares = tuple[int, int, int, int]  # team x, n; baseline x, n
@@ -77,9 +76,16 @@ def _spearman(pairs: list[tuple[float, float]]) -> float | None:
         return None
 
 
-def correlation[K: str](halves: Mapping[K, tuple[Half, Half]], least: int = LEAST) -> Found:
+# The team's earlier rate, shrunk towards the league's earlier rate with `prior` pseudo-units (the
+# habit's k as served), against its later rate.
+def correlation[K: str](
+    halves: Mapping[K, tuple[Half, Half]], least: int = LEAST, prior: int = 0
+) -> Found:
+    league_x = sum(a[0] for a, _ in halves.values())
+    league_n = sum(a[1] for a, _ in halves.values())
+    rate = league_x / league_n if league_n else 0.0
     pairs = {
-        team: (xa / na, xb / nb)
+        team: ((xa + prior * rate) / (na + prior), xb / nb)
         for team, ((xa, na), (xb, nb)) in halves.items()
         if na >= least and nb >= least
     }
@@ -93,7 +99,7 @@ def _brier(p: float, x: int, n: int) -> float:
 # Skill of the team's earlier rate, shrunk towards the league's earlier rate for the same cell,
 # against the league rate alone, over every later round.
 def brier_skill[K: str, C: Hashable](
-    cells: Mapping[K, Mapping[C, tuple[Half, Half]]], prior: int = PRIOR
+    cells: Mapping[K, Mapping[C, tuple[Half, Half]]], prior: int
 ) -> Found:
     league: dict[C, Counter[str]] = defaultdict(Counter)
     for found in cells.values():
@@ -298,7 +304,7 @@ def _light_buy(conn: Connection, u: Subquery, per_game: Mapping) -> RepeatNote:
         for game, team, series, event, at in evaluation_reads.team_games(conn, u)
         if (team, game) in counts
     ]
-    return event_holdout.holdout(rows_, SHRINK[HabitKey.light_buy, None], LIGHT_LEAST, Unit.rounds)
+    return event_holdout.holdout(rows_, shrink_of(HabitKey.light_buy), LIGHT_LEAST, Unit.rounds)
 
 
 # the served follow-up rate per player and ability, held out by event; the cell is the ability
@@ -342,11 +348,18 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
 
     def halves(key: HabitKey, side: Side | None = None) -> HabitNote:
         found = [r for r in per_game[key] if side is None or r[3] == side]
-        note = _note(correlation(_halves(found, later)), HabitTest.correlation, games)
+        found_halves = _halves(found, later)
+        note = _note(
+            correlation(found_halves, prior=shrink_of(key, side)), HabitTest.correlation, games
+        )
         return _habit(key, side, note)
 
     def skill(key: HabitKey) -> HabitNote:
-        note = _note(brier_skill(_cells(per_game[key], later)), HabitTest.brier_skill, games)
+        note = _note(
+            brier_skill(_cells(per_game[key], later), shrink_of(key)),
+            HabitTest.brier_skill,
+            games,
+        )
         return _habit(key, None, note)
 
     comp = _note(share_gain(_comps(conn, later)), HabitTest.share_gain, games)

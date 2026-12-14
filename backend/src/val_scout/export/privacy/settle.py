@@ -104,7 +104,21 @@ def _hide_blocks(body: Json) -> bool:
     return changed
 
 
+# a site-read cell with a hidden count shows nothing: its hits would give the rounds back
+def _hide_cells(body: Json) -> bool:
+    changed = False
+    for cell in (c for key in ("cells", "league") for c in body[key]):
+        if cell["rounds"].get("hidden") or any(h["rate"].get("hidden") for h in cell["hits"]):
+            for rate in (cell["rounds"], *(h["rate"] for h in cell["hits"])):
+                if not rate.get("hidden"):
+                    hide(rate)
+                    changed = True
+    return changed
+
+
 def _hide_in_bodies(feature: str, bodies: dict[Cell, Json]) -> bool:
+    if feature == Feature.site_read:
+        return any(_hide_cells(b) for b in bodies.values())
     return feature in OPERATOR_FEATURES and any(_hide_blocks(b) for b in bodies.values())
 
 

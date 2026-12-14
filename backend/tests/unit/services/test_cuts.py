@@ -18,7 +18,7 @@ from val_scout.schemas.operator import (
     WeaponHeld,
 )
 from val_scout.schemas.operator_timing import OperatorTimingOut
-from val_scout.schemas.spots import SpotsOut
+from val_scout.schemas.spots import AbilityRow, SpotsOut
 from val_scout.services import cuts
 from val_scout.services.cuts import RowCut
 
@@ -134,6 +134,25 @@ def test_a_player_cut_makes_the_whole_page_his() -> None:
 def test_an_agent_cut_makes_the_whole_page_his_agent() -> None:
     got = cuts.operator(holders(), RowCut(agent="jett"))
     assert (got.hold, got.by_player, got.main_holder) == (got.by_agent[0].hold, [], None)
+
+
+def test_a_holder_cut_counts_the_holders_maps() -> None:
+    assert cuts.operator(holders(), RowCut(player="bob")).scope.played == 2
+
+
+def test_a_holder_whose_held_rounds_are_hidden_is_not_listed() -> None:
+    found = holders()
+    hidden = Rate(x=0, n=0, unit=Unit.rounds, hidden=True)
+    found.by_player[1] = found.by_player[1].model_copy(update={"held": hidden})
+    with pytest.raises(NotFound):
+        cuts.operator(found, RowCut(player="bob"))
+
+
+def test_a_side_cut_empties_the_ability_table_which_has_no_side() -> None:
+    row = AbilityRow.model_construct(ability="trap", agent="cypher", top_player="ann")
+    found = out().model_copy(update={"abilities": [row]})
+    assert cuts.spots(found, RowCut(side=Side.defender)).abilities == []
+    assert cuts.spots(found, RowCut(agent="cypher")).abilities == [row]
 
 
 def test_no_holder_cut_changes_nothing() -> None:

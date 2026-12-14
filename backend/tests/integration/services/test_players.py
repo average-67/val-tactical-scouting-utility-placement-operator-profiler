@@ -44,9 +44,9 @@ def test_agents_on_a_map_rank_by_the_last_maps_there(
     bee = next(p for p in lotus.players if p.name == "Bee")
     # Bee's last map was on sova; omen was played twice
     assert [(a.agent, a.maps.x, a.maps.n) for a in bee.agents] == [("sova", 1, 3), ("omen", 2, 3)]
-    assert (lotus.evidence, lotus.test) == (Evidence.repeats, "agent_pool_last20_on_map")
-    assert (everywhere.evidence, everywhere.test) == (Evidence.history, None)
+    assert (bee.evidence, bee.test) == (Evidence.repeats, "agent_pool_last20_on_map")
     bee_all = next(p for p in everywhere.players if p.name == "Bee")
+    assert (bee_all.evidence, bee_all.test) == (Evidence.history, None)
     assert [a.agent for a in bee_all.agents] == ["omen", "sova"]
 
 
@@ -156,6 +156,26 @@ def test_follow_ups_count_the_kills_after_a_cast_beside_the_league(
     ] == [("recon-bolt", 3, 6, Unit.casts, 3, 6, 0.5, "utility_follow_up")]
     assert all(f.evidence == Evidence.history for f in bee.follow_ups)
     assert next(p for p in out.players if p.name == "Ace").follow_ups == []  # no initiator cast
+
+
+# a Last N window is read against the league of the window `rows.league_window` names
+def test_follow_ups_of_a_last_window_read_the_league_of_its_season(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    engine = build_db.write(tmp_path / "build.duckdb", _follow_rows())
+    monkeypatch.setattr(players, "FOLLOW_LEAST", 2)
+    monkeypatch.setattr(players.rows, "league_window", lambda *_: "2025")
+    try:
+        with engine.connect() as conn:
+            out = players.build(conn, TANGO, "cup-2025")
+            season = players.build(conn, TANGO, "2025")
+    finally:
+        engine.dispose()
+    assert out is not None
+    assert season is not None
+    league = [f.league for p in out.players for f in p.follow_ups]
+    assert league
+    assert league == [f.league for p in season.players for f in p.follow_ups]
 
 
 def test_follow_ups_need_the_least_casts(league: Connection) -> None:

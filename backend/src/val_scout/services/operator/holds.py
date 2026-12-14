@@ -217,10 +217,13 @@ def build(
         blocks(conn, weapon).get((team, window, at), {}) if weapon in BLOCK_WEAPONS else {}
     )
 
-    def block(who: Who) -> dict[str, Any]:
+    team_maps = played[at] if at else sum(played.values())
+
+    def block(who: Who, maps: int) -> dict[str, Any]:
         c = mine_blocks.get(who, Counter())
         return {
             "held": _rate(c["held"], held_total),
+            "maps": Rate(x=maps, n=team_maps, unit=Unit.maps),
             "hold": BySide(**{sd: _rate(c[sd], side[sd]["n"]) for sd in BySide.model_fields}),
             "by_buy": {b: _rate(c[b], buy[b]["n"]) for b in BuyKind},
             "won_with": _rate(c["won"], c["held"]),
@@ -229,13 +232,13 @@ def build(
         }
 
     agents = [
-        AgentHold(agent=a, **block(("agent", a)))
+        AgentHold(agent=a, **block(("agent", a), maps))
         for a, (_, maps) in holder_agents(conn, weapon).get((team, window, at), {}).items()
         if weapon in BLOCK_WEAPONS and keep_group(maps) and _held(mine_blocks, ("agent", a))
     ]
     on_maps = holder_maps(conn, weapon).get((team, window, at), Counter())
     listed = [
-        PlayerHold(player=names[p], **block(("player", p)))
+        PlayerHold(player=names[p], **block(("player", p), maps))
         for p, maps in on_maps.items()
         if weapon in BLOCK_WEAPONS
         and p in named

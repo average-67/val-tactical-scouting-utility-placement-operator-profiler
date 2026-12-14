@@ -8,15 +8,27 @@ from typing import TYPE_CHECKING
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import keep_group
 from val_scout.core.order import ranked
-from val_scout.core.rules import SHRINK, habit_evidence, habit_strength, habit_test
+from val_scout.core.rules import (
+    SHRINK,
+    habit_evidence,
+    habit_test,
+    strength_of,
+    tested_side,
+)
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import HabitKey, Side, Unit
+from val_scout.schemas.enums import HabitKey, Side, Strength, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.services import rows
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from sqlalchemy import Connection, CursorResult
+
+    from val_scout.schemas.reference import Evaluation
+
+type Strengths = Mapping[tuple[HabitKey, Side | None], Strength]
 
 
 SIDES = (Side.attacker, Side.defender)
@@ -112,6 +124,18 @@ def _shrunk(key: HabitKey, side: Side | None, rate: Rate, league: Rate) -> float
     return round((rate.x + k * league.x / league.n) / (rate.n + k), 3)
 
 
+# each habit's strength is its held-out value put through the cutoffs (`val-scout evaluate`); a
+# habit with no note is none
+def strengths(evaluation: Evaluation) -> dict[tuple[HabitKey, Side | None], Strength]:
+    return {
+        (n.key, n.side): strength_of(n.statistic, n.value, n.low) for n in evaluation.habit_notes
+    }
+
+
+def strength(found: Strengths, key: HabitKey, side: Side | None) -> Strength:
+    return found.get((key, tested_side(key, side)), Strength.none)
+
+
 def _habit(
     key: HabitKey,
     side: Side | None,
@@ -127,7 +151,7 @@ def _habit(
         rate=rate,
         league=league_rate,
         shrunk=_shrunk(key, side, rate, league_rate),
-        strength=habit_strength(key, side),
+        strength=Strength.none,  # `build` sets it from the evaluation
         seen=seen_of(own_seen, key),
         evidence=habit_evidence(key),
         test=habit_test(key, side),
@@ -149,7 +173,7 @@ def _comp(mine: Counter, league: Counter) -> Habit:
         rate=rate,
         league=Rate(x=max(others.values(), default=0), n=sum(others.values()), unit=Unit.maps),
         shrunk=None,
-        strength=habit_strength(HabitKey.comp, None),
+        strength=Strength.none,
         seen=rate,
         evidence=habit_evidence(HabitKey.comp),
         test=habit_test(HabitKey.comp, None),
@@ -164,7 +188,13 @@ def gap(h: Habit) -> float:
     return abs(h.rate.x / h.rate.n - h.league.x / h.league.n)
 
 
-def build(conn: Connection, team: str, window: str, map_name: str | None = None) -> HabitsOut:
+def build(
+    conn: Connection,
+    team: str,
+    window: str,
+    map_name: str | None = None,
+    found: Strengths | None = None,
+) -> HabitsOut:
     out: list[Habit] = []
     for side in SIDES:
         mine, league = _sums(conn, team, window, map_name, side)
@@ -178,5 +208,7 @@ def build(conn: Connection, team: str, window: str, map_name: str | None = None)
     out += [_habit(k, None, mine, league, seen) for k in (HabitKey.pistol, HabitKey.light_buy)]
     if map_name:
         out.append(_comp(*_sums(conn, team, window, map_name, "")))
+    given = found or {}
+    out = [h.model_copy(update={"strength": strength(given, h.key, h.side)}) for h in out]
     # furthest from the league first; the order above breaks ties, so pace on attack leads
     return HabitsOut(habits=sorted(out, key=lambda h: -gap(h)))

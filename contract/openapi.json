@@ -107,6 +107,10 @@
             "$ref": "#/components/schemas/BySide",
             "description": "x = rounds this holder held it at the end of the buy phase; n = the team's rounds on that side."
           },
+          "maps": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = maps on which a player of this holder held the weapon; n = the team's maps. Listed rows are 2+ maps."
+          },
           "opening_duels": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = first kills of the round made by this holder; n = rounds whose first kill this holder made or took (any weapon)."
@@ -122,6 +126,7 @@
         },
         "required": [
           "held",
+          "maps",
           "hold",
           "by_buy",
           "won_with",
@@ -777,7 +782,7 @@
           },
           "strength": {
             "$ref": "#/components/schemas/Strength",
-            "description": "How strongly the habit repeated in its held-out test (the cutoffs: /api/reference): strong, moderate, weak or none."
+            "description": "How strongly the habit repeated in its held-out test, read from the same evaluation as /api/reference (the cutoffs are there): strong, moderate, weak or none."
           },
           "test": {
             "anyOf": [
@@ -1591,7 +1596,7 @@
         "type": "object"
       },
       "Player": {
-        "description": "One player of the team with their agent pool in the window.",
+        "description": "One player of the team with their agent pool in the window.\n\n`evidence` and `test` are about the agent ranking: repeats with `map`, history without. The\nfollow-up rows carry their own.",
         "properties": {
           "agents": {
             "description": "Without `map`: most maps first (ties by name). With `map`: ranked by the player's last 20 maps (of any map, in the window) played on it, then most maps on it (ties by name); x and n are the maps on that map in the window, not the last 20.",
@@ -1600,6 +1605,10 @@
             },
             "title": "Agents",
             "type": "array"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "follow_ups": {
             "default": [],
@@ -1618,9 +1627,22 @@
             "description": "Player handle, the `player` filter value.",
             "title": "Name",
             "type": "string"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "name",
           "maps",
           "agents"
@@ -1650,6 +1672,10 @@
             "$ref": "#/components/schemas/BySide",
             "description": "x = rounds this holder held it at the end of the buy phase; n = the team's rounds on that side."
           },
+          "maps": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = maps on which a player of this holder held the weapon; n = the team's maps. Listed rows are 2+ maps."
+          },
           "opening_duels": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = first kills of the round made by this holder; n = rounds whose first kill this holder made or took (any weapon)."
@@ -1670,6 +1696,7 @@
         },
         "required": [
           "held",
+          "maps",
           "hold",
           "by_buy",
           "won_with",
@@ -1681,12 +1708,8 @@
         "type": "object"
       },
       "PlayersOut": {
-        "description": "The team's players in the window: those with 2+ maps on one map of one event.\n\n`evidence` and `test` are about the agent ranking: repeats with `map`, history without.",
+        "description": "The team's players in the window: those with 2+ maps on one map of one event.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "players": {
             "description": "Up to 7, most maps first (ties by name).",
             "items": {
@@ -1698,22 +1721,9 @@
           "scope": {
             "$ref": "#/components/schemas/ScopeOut",
             "description": "What this answer counted; the header and summary print it."
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
-            "title": "Test"
           }
         },
         "required": [
-          "evidence",
           "players",
           "scope"
         ],
@@ -1841,6 +1851,30 @@
       "ScopeOut": {
         "description": "What a team answer counted: its window, the team's maps in it and the cut itself.",
         "properties": {
+          "ability": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ability the rows are cut to (spots, utility); null: all.",
+            "title": "Ability"
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agent the rows are cut to (operator, spots, utility); null: all.",
+            "title": "Agent"
+          },
           "map": {
             "anyOf": [
               {
@@ -1866,9 +1900,32 @@
             "title": "Opponent"
           },
           "played": {
-            "description": "The team's maps behind the answer: in the window, on `map` when set. Print it as the header count; 0 when the cut stores no count.",
+            "description": "The team's maps behind the answer: in the window, on `map` when set; with `agent` or `player` on /operator, the maps that holder held the weapon on. Print it as the header count; 0 when the cut stores no count.",
             "title": "Played",
             "type": "integer"
+          },
+          "player": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The player the rows are cut to (operator, spots); null: all.",
+            "title": "Player"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side the rows are cut to (habits, layers, spots); null: both."
           },
           "window": {
             "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
@@ -2049,7 +2106,7 @@
         "description": "The rounds in which one area held the attackers' majority by one second of the round.",
         "properties": {
           "area": {
-            "description": "The named area where 3 or more alive attackers stood (a site, or the attacker spawn); `mixed` when no area held 3.",
+            "description": "The named area where 3 or more alive attackers stood (a site, the attacker spawn or the defender spawn); `mixed` when no area held 3.",
             "title": "Area",
             "type": "string"
           },
@@ -2084,7 +2141,7 @@
         "description": "Where the team's attackers stand by the time into the round, and the site they then plant.",
         "properties": {
           "cells": {
-            "description": "The team's rounds on the map in the window, by `by_s` then area.",
+            "description": "The team's rounds on the map in the window, by `by_s` then area; a cell of fewer than 8 rounds is not listed, and one the remainder rule hides has hidden counts.",
             "items": {
               "$ref": "#/components/schemas/SiteReadCell"
             },
@@ -2096,7 +2153,7 @@
             "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "league": {
-            "description": "The same cells over every other team in the same window and map: the league's read to compare the team's against.",
+            "description": "The same cells over every other team in the same window and map: the league's read to compare the team's against; in a Last N window, the league of the season its maps fall in.",
             "items": {
               "$ref": "#/components/schemas/SiteReadCell"
             },
@@ -3642,7 +3699,7 @@
     },
     "/api/teams/{team}/counters": {
       "get": {
-        "description": "Decision: what to prepare against them.\n\nPlain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under the floor or the share is left out, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
+        "description": "Decision: what to prepare against them.\n\nPlain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds (8+ rounds), one agent holding it in 40%+ of the rounds held, a spot (one ability from one place) in 60%+ of the rounds on its agent and above the league's, a map banned first in 50%+ of 4+ series. Each carries its x/n and its evidence; a habit under the floor or the share is left out, so the list can be empty. Only a first ban counted in one event window was tested to repeat (`evidence` repeats, `test` first_ban_in_event); in any other window it, like every other rule, is history. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
         "operationId": "counters",
         "parameters": [
           {
@@ -5163,7 +5220,7 @@
     },
     "/api/teams/{team}/operator": {
       "get": {
-        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter). `agent` or `player` (not both) cuts the whole page to one holder: `hold`, `by_buy`, `won_with`, `won_without` and `opening_duels` become his (his rounds over the team's), `main_holder` is the player, `by_agent` or `by_player` is his row alone, and what is not counted per holder (`changes_hands`, `pickups`, `pickups_precise` null; `by_map`, `weapons` empty) is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 `invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or `by_player` answers 404 `no_games_in_window`.",
+        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter). `agent` or `player` (not both) cuts the whole page to one holder: `hold`, `by_buy`, `won_with`, `won_without` and `opening_duels` become his (his rounds over the team's), `main_holder` is the player, `by_agent` or `by_player` is his row alone, `scope.played` is the maps he held the weapon on, and what is not counted per holder (`changes_hands`, `pickups`, `pickups_precise` null; `by_map`, `weapons` empty) is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 `invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or `by_player`, or whose rounds held the floor hides, answers 404 `no_games_in_window`.",
         "operationId": "operator",
         "parameters": [
           {
@@ -6000,7 +6057,7 @@
     },
     "/api/teams/{team}/spots": {
       "get": {
-        "description": "Decision: what to clear and when.\n\nA spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `evidence` repeats marks a setup in 4+ maps and 80%+ of them, 10+ points above the league (`test` spots_own); history otherwise, `test` spots_standard under 40% of the maps. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table (`uses`, and `drawn`: the casts /maps/utility draws). Map required. `opponent` as in /operator: the team's casts against it, its share set against every other team in the window. `side`, `agent`, `ability` and `player` keep the stored rows that match (`player`: a handle of a spot, its owner, or the top player of an ability); the ability table has no side.",
+        "description": "Decision: what to clear and when.\n\nA spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `evidence` repeats marks a setup in 4+ maps and 80%+ of them, 10+ points above the league (`test` spots_own); history otherwise, `test` spots_standard under 40% of the maps. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table (`uses`, and `drawn`: the casts /maps/utility draws). Map required. `opponent` as in /operator: the team's casts against it, its share set against every other team in the window. `side`, `agent`, `ability` and `player` keep the stored rows that match (`player`: a handle of a spot, its owner, or the top player of an ability); the ability table is not counted per side, so `side` empties it. The cut is echoed in `scope`.",
         "operationId": "spots",
         "parameters": [
           {
@@ -6475,7 +6532,7 @@
     },
     "/api/teams/{team}/veto/plan": {
       "get": {
-        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, x/n series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`evidence` repeats); the rest is history. A step with no map is history; a team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names maps already out of the pool: no step names them (the what-if of /veto `after`).",
+        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, x/n series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (`evidence` repeats); the rest is history, and so is a step that `gone` moved to another map. A step with no map is history; a team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names maps already out of the pool: no step names them (the what-if of /veto `after`).",
         "operationId": "veto_plan",
         "parameters": [
           {

@@ -31,8 +31,12 @@ class FollowUp(Claimed):
     )
 
 
-class Player(Out):
-    """One player of the team with their agent pool in the window."""
+class Player(Claimed):
+    """One player of the team with their agent pool in the window.
+
+    `evidence` and `test` are about the agent ranking: repeats with `map`, history without. The
+    follow-up rows carry their own.
+    """
 
     name: str = Field(description="Player handle, the `player` filter value.")
     maps: Rate = Field(description="x = the player's maps for the team; n = the team's maps.")
@@ -48,10 +52,7 @@ class Player(Out):
     )
 
 
-class PlayersOut(Scoped, Claimed):
-    """The team's players in the window: those with 2+ maps on one map of one event.
-
-    `evidence` and `test` are about the agent ranking: repeats with `map`, history without.
-    """
+class PlayersOut(Scoped):
+    """The team's players in the window: those with 2+ maps on one map of one event."""
 
     players: list[Player] = Field(description="Up to 7, most maps first (ties by name).")

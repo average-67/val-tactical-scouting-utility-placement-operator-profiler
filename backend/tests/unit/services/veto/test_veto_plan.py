@@ -242,3 +242,18 @@ def test_a_map_already_gone_is_named_by_no_step() -> None:
     assert not named & {"bind", "split"}
     # the team's first ban falls to its next map; the decider is nobody's left
     assert [s.map for s in out.order if s.action == VetoAction.decider] == []
+
+
+# the held-out test named the first ban of the plan as it stands: a map `gone` moved is not tested
+def test_a_step_that_gone_changes_is_history_and_one_it_leaves_keeps_its_test() -> None:
+    mine = answer([vmap("bind", 4, 0, 3), vmap("lotus", 0, 3, 2)], [])
+    plain = veto_plan.compose(mine, THEIRS, team_window=META, opponent_window=META)
+    assert (plain.order[0].map, plain.order[0].evidence) == ("bind", Evidence.repeats)
+    moved = veto_plan.compose(mine, THEIRS, team_window=META, opponent_window=META, gone=("bind",))
+    assert (moved.order[0].map, moved.order[0].evidence, moved.order[0].test) == (
+        "lotus",
+        Evidence.history,
+        None,
+    )
+    # the opponent's first ban is still haven: the removed map was not its choice
+    assert (moved.order[1].map, moved.order[1].evidence) == ("haven", Evidence.repeats)

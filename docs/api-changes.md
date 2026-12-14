@@ -36,7 +36,7 @@ Every `test` in an answer is a `key` in `/api/reference` `tests`, or an `evaluat
 | `Counter` (`/matchup` `counters[]`) | no marker | `evidence` = `estimated` (caster-position proxy), `test` null |
 | `Suggestion` (`/counters`) | no marker | `evidence`, `test`: `first_ban` = `repeats` + `first_ban_in_event`; the other rules = `history`, null |
 | `CounterRule.eco_threat` | served | removed |
-| `/counters` thresholds | `operator_hold` 40%, `operator_agent` 50% | 20%, 40% |
+| `/counters` thresholds | `operator_hold` 40%, `operator_agent` 50% | 40%, 40% |
 | `GET /api/maps/{map_name}/outline` (`OutlineOut`, `LabelEntry`, `CalloutEntry`) | served | removed; `Frame` stays on every layer |
 | `/api/reference` `outline_labels`, enum `OutlineLabel` | served | removed |
 
@@ -229,7 +229,7 @@ Not moved to the row: `/veto` `after[]` (`gone` and `then` are two subjects), `/
 
 | Route | Params | Keeps |
 | -- | -- | -- |
-| `/spots` | `side`, `agent`, `ability`, `player` | `spots[]` by all four (`player` matches `players` or `owner`); `abilities[]` by `agent`, `ability`, `player` (no side there) |
+| `/spots` | `side`, `agent`, `ability`, `player` | `spots[]` by all four (`player` matches `players` or `owner`); `abilities[]` by `agent`, `ability`, `player`; the table has no side, so `side` empties it |
 | `/maps/utility` | `side`, `agent`, `ability` | cell `rows` with `u` and `v`; `agent` through the abilities of `/spots` under the same key |
 | `/maps/operator` | `side` | the layer rows on that side; the stances (`windows`, `league`, defense rows) only for `defender` |
 | `/maps/site-read` | `side` | `attacker` or unset keeps the read; `defender` empties `cells` and `league` |
@@ -308,4 +308,21 @@ Request-time only: the stored filters answers are unchanged (the export version 
 | `side` on `/players`, `/overview` | a player's maps have no side; the overview has `sides` rows instead |
 | `opponent` on `/habits`, `/players` | The slice needs 10+ teams past the unit rule (2+ meetings on a map in one event). Counted on the real build database (146 teams): the default window is the meta patch range, where at most 5 teams have any opponent unit (10 team-opponent pairs); 33 teams in 2026 and 67 in `all`, which are not the default |
 | `agent`, `player` on `/maps/operator` | the layer is too thin per holder (cells of 8+ positions) |
+| `side` on `/operator` | the page counts per side only in `hold` and in the holder blocks' `hold`; `by_buy`, `won_with`, `won_without`, `opening_duels` and `by_map` are not stored per side, and a cut must change every number on the page. Read `hold` for the sides |
 | `agent`, `player` for the Marshal and Odin | held in too few rounds per holder: the team summary only (422 `not_stored`) |
+
+# API changes: review fixes (EXPORT_VERSION 61)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `ScopeOut` | `window`, `played`, `map`, `opponent` | plus `side`, `agent`, `ability`, `player`: the cut the answer was read with, null when none |
+| `/operator?agent=` or `?player=`: `scope.played` | the team's maps | the maps the holder held the weapon on (`HolderBlock.maps.x`) |
+| `HolderBlock` (`by_agent[]`, `by_player[]`) | no maps | `maps`: x maps on which the holder held the weapon, n the team's maps |
+| `/operator?agent=` or `?player=` of a holder whose `held` the remainder rule hid | 200 with hidden counts | 404 `no_games_in_window` |
+| `/spots?side=` | `abilities[]` unchanged | `abilities[]` empty: the table has no side |
+| `PlayersOut`, `Player` | `evidence`, `test` on the answer | on each `Player` (about its `agents`); `follow_ups` rows keep their own |
+| `/counters` `first_ban` | `repeats`, `test` `first_ban_in_event` in any window | the same in an event window only, else `history` and no `test` |
+| `/veto/plan` with `gone` | the evidence of the plan without it | a step whose map `gone` changed is `history`, no `test` |
+| `/maps/site-read` `cells[]`, `league[]` | cells of any size | cells of 8+ rounds only; settled across windows; in a Last N window, `league` is the league of the season; `evidence` read from the evaluation |
+| `Habit.strength` | a table in `core/rules.py` | the cutoffs applied to the evaluation notes of the export; the habits' shrunk rates are tested with the k they are served with |
+| `/counters` `operator_hold` | 20% | 40% (counted shares, not tested: at 20% it fired for 14 of 16 teams that hold one) |

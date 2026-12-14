@@ -20,6 +20,7 @@ from val_scout.schemas.matchup import CountersOut
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.players import PlayersOut
+from val_scout.schemas.site_read import SiteReadOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
 
@@ -95,7 +96,7 @@ def test_the_veto_keys_the_scan_allows_are_the_stored_veto_fields() -> None:
 
 
 def test_the_id_fields_that_name_a_cell_are_fields_of_some_answer() -> None:
-    answers = [OverviewOut, OperatorOut, VetoOut, HabitsOut, PlayersOut, SpotsOut]
+    answers = [OverviewOut, OperatorOut, VetoOut, HabitsOut, PlayersOut, SpotsOut, SiteReadOut]
 
     def names(model: type[BaseModel]) -> set[str]:
         return set(model.model_fields) | {

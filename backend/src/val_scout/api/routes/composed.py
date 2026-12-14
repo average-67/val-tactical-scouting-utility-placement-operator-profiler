@@ -99,7 +99,8 @@ def router() -> APIRouter:
         "in it (`team_window`, `opponent_window` say which): the team's first "
         "ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a "
         "first ban in the meta window was tested to repeat (`evidence` repeats); the rest is "
-        "history. A step with no map is history; a team without a stored veto has no step. "
+        "history, and so is a step that `gone` moved to another map. A step with no map is "
+        "history; a team without a stored veto has no step. "
         "Opponent required; the team banning first is `team`. `gone` (repeated) names maps already "
         "out of the pool: no step names them (the what-if of /veto `after`).",
         responses=PAIR_ERRORS,
@@ -118,18 +119,22 @@ def router() -> APIRouter:
         summary="Suggest counters from the team's strongest habits",
         description="Decision: what to prepare against them.\n\n"
         "Plain suggestions composed from the stored answers of the window (the meta window when "
-        "unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of "
-        "those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map "
-        "banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence "
-        "and the share it had to reach (`threshold`); a habit under the floor or the share is "
-        "left out, so the list can be empty. `counters` are the spot counters of /matchup (the "
-        "same rows): with `opponent`, the abilities it cast near each of the team's defense "
-        "spots; without, the spots alone.",
+        "unset): the Operator held in 40%+ of a side's rounds (8+ rounds), one agent holding it "
+        "in 40%+ of the rounds held, a spot (one ability from one place) in 60%+ of the rounds "
+        "on its agent and above the league's, a map banned first in 50%+ of 4+ series. Each "
+        "carries its x/n and its evidence; a habit under the floor or the share is left out, so "
+        "the list can be empty. Only a first ban counted in one event window was tested to "
+        "repeat (`evidence` repeats, `test` first_ban_in_event); in any other window it, like "
+        "every other rule, is history. `counters` are the spot counters of /matchup (the same "
+        "rows): with `opponent`, the abilities it cast near each of the team's defense spots; "
+        "without, the spots alone.",
         responses=SHEET_ERRORS,
     )
     def counters(f: SheetFilters, answers: Answers, catalog: CatalogDep) -> Response:
         page = answers.page(counters_service.READS, f.team, f.window)
-        found = counters_service.from_answers(page.get, catalog.maps())
+        found = counters_service.from_answers(
+            page.get, catalog.maps(), event=catalog.is_event(f.team, f.window)
+        )
         if found is None:
             raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
         return scoped(

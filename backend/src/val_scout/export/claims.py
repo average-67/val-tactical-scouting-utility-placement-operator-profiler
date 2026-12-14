@@ -56,7 +56,12 @@ type Settled = dict[tuple[str, str, str, str], dict]  # (team, window, feature, 
 
 # The answers as the export publishes them: hidden by the one-game rule, then settled across
 # maps (habits) and across windows, as `export/passes.py` does.
-def settled(conn: Connection, ids: dict[str, str], only: set[str] | None = None) -> Settled:
+def settled(
+    conn: Connection,
+    ids: dict[str, str],
+    only: set[str] | None = None,
+    strengths: habits.Strengths | None = None,
+) -> Settled:
     kept = KeptUnits.of(conn)
     played: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     for k in kept_rows.windows(conn):
@@ -77,7 +82,9 @@ def settled(conn: Connection, ids: dict[str, str], only: set[str] | None = None)
             ):
                 if model is not None and isinstance(body := publish(model), dict):
                     group[feature][window, m] = body
-            found = {m: habits.build(conn, ids[team], window, m or None) for m in ("", *maps)}
+            found = {
+                m: habits.build(conn, ids[team], window, m or None, strengths) for m in ("", *maps)
+            }
             for m, body in publish_habits(found).items():
                 group[Feature.habits][window, m] = body
         for feature, bodies in group.items():
@@ -182,11 +189,15 @@ def share_teams(ids: dict[str, str], share: tuple[int, int]) -> set[str]:
 # `conn`: the export's open build connection, so the recount reuses the counts the export already
 # cached (the spot search above all) instead of repeating them; the comparison is unchanged
 def check(
-    app: Engine, build: Engine, conn: Connection | None = None, share: tuple[int, int] = (0, 1)
+    app: Engine,
+    build: Engine,
+    conn: Connection | None = None,
+    share: tuple[int, int] = (0, 1),
+    strengths: habits.Strengths | None = None,
 ) -> list[Finding]:
     if conn is None:
         with build.connect() as fresh:
-            return check(app, build, fresh, share)
+            return check(app, build, fresh, share, strengths)
     dao = AnswerDao(app)
     answers = dao.snapshot(READ, packed=True)
     windows: dict[str, list[str]] = {}
@@ -199,7 +210,7 @@ def check(
     pairs = defaultdict(list)
     for team, window, opponent, payload in dao.of(Feature.matchup, mine):
         pairs[team, window].append((opponent, CountersOut.model_validate(payload)))
-    everything = settled(conn, ids, mine)
+    everything = settled(conn, ids, mine, strengths)
     for window, teams in sorted(windows.items()):
         found = recount(conn, ids, window, [t for t in teams if t in mine], everything)
         for team, fresh in found.items():

@@ -8,7 +8,7 @@ from val_scout.core.counters import (
     OPERATOR_HOLD_SHARE,
     qualifies,
 )
-from val_scout.core.rules import COUNTER_CLAIMS
+from val_scout.core.rules import COUNTER_CLAIMS, EVENT_FIRST_BAN
 from val_scout.schemas.common import Suggestion
 from val_scout.schemas.counters import SuggestionsOut
 from val_scout.schemas.enums import CounterRule, Feature, Side, SuggestionAction
@@ -81,12 +81,13 @@ def spot_rules(map_name: str, out: SpotsOut) -> list[Suggestion]:
     ]
 
 
-def veto_rules(out: VetoOut) -> list[Suggestion]:
+def veto_rules(out: VetoOut, *, event: bool = False) -> list[Suggestion]:
     return [
         suggest(
             CounterRule.first_ban,
             subject=map_entry.map,
             rate=map_entry.first_bans,
+            **({"evidence": EVENT_FIRST_BAN[0], "test": EVENT_FIRST_BAN[1]} if event else {}),
         )
         for map_entry in out.maps
         if qualifies(map_entry.first_bans, MIN_SERIES, FIRST_BAN_SHARE)
@@ -106,8 +107,9 @@ READS = (Feature.overview, Feature.operator, Feature.veto, Feature.spots)
 
 
 # Composed at request time from the stored answers of the window: nothing is counted anew. None
-# when the window has no stored overview.
-def from_answers(read: Read, maps: Iterable[str]) -> SuggestionsOut | None:
+# when the window has no stored overview. `event`: the window is one event, the only window a first
+# ban was tested to repeat in.
+def from_answers(read: Read, maps: Iterable[str], *, event: bool = False) -> SuggestionsOut | None:
     overview = read(Feature.overview, None)
     if overview is None:
         return None
@@ -115,7 +117,7 @@ def from_answers(read: Read, maps: Iterable[str]) -> SuggestionsOut | None:
     if (body := read(Feature.operator, None)) is not None:
         found += operator_rules(OperatorOut.model_validate(body))
     if (body := read(Feature.veto, None)) is not None:
-        found += veto_rules(VetoOut.model_validate(body))
+        found += veto_rules(VetoOut.model_validate(body), event=event)
     for m in maps:
         if (body := read(Feature.spots, m)) is not None:
             found += spot_rules(m, SpotsOut.model_validate(body))

@@ -140,6 +140,12 @@ def _answer(r: dict, units: Units | None) -> Iterator[str]:
             yield "thin_counter"
         if any(n["count"]["x"] < MIN_CELL for c in found for n in c["clear_with"]):
             yield "thin_near"
+    if feature == "site_read" and any(
+        not c["rounds"].get("hidden") and c["rounds"]["x"] < MIN_CELL
+        for key in ("cells", "league")
+        for c in body[key]
+    ):
+        yield "thin_cell"
     if feature == "veto" and (
         set(body) - VETO_KEYS
         or any(

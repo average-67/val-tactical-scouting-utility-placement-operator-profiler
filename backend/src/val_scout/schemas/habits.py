@@ -24,8 +24,8 @@ class Habit(Claimed):
         "was counted. Null for comp or when a rate is hidden."
     )
     strength: Strength = Field(
-        description="How strongly the habit repeated in its held-out test (the cutoffs: "
-        "/api/reference): strong, moderate, weak or none."
+        description="How strongly the habit repeated in its held-out test, read from the same "
+        "evaluation as /api/reference (the cutoffs are there): strong, moderate, weak or none."
     )
     seen: Rate = Field(
         description="x = the team's maps where the habit happened at least once (its count above "

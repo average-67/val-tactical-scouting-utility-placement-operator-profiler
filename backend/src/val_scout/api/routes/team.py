@@ -119,7 +119,7 @@ def router() -> APIRouter:
     )
     def habits(f: MapFilters, answers: Answers, catalog: CatalogDep, cut: SideCut) -> Response:
         found = HabitsOut.model_validate(answers.read(f.key(Feature.habits)))
-        return scoped(HabitsOut, cuts.habits(found, cut), catalog, f)
+        return scoped(HabitsOut, cuts.habits(found, cut), catalog, f, cut)
 
     @api.get(
         "/overview",
@@ -150,11 +150,12 @@ def router() -> APIRouter:
         "`opponent` counts only the maps against that team (see the parameter). `agent` or "
         "`player` (not both) cuts the whole page to one holder: `hold`, `by_buy`, `won_with`, "
         "`won_without` and `opening_duels` become his (his rounds over the team's), `main_holder` "
-        "is the player, `by_agent` or `by_player` is his row alone, and what is not counted per "
+        "is the player, `by_agent` or `by_player` is his row alone, `scope.played` is the maps he "
+        "held the weapon on, and what is not counted per "
         "holder (`changes_hands`, `pickups`, `pickups_precise` null; `by_map`, `weapons` empty) "
         "is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 "
         "`invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or "
-        "`by_player` answers 404 `no_games_in_window`.",
+        "`by_player`, or whose rounds held the floor hides, answers 404 `no_games_in_window`.",
         responses=OPPONENT_MAP_ERRORS,
     )
     def operator(
@@ -164,9 +165,8 @@ def router() -> APIRouter:
         cut: HolderCut,
         weapon: WeaponQuery = Weapon.operator,
     ) -> Response:
-        return scoped(
-            OperatorOut, cuts.operator(_operator(answers, f, weapon), cut, weapon), catalog, f
-        )
+        out = cuts.operator(_operator(answers, f, weapon), cut, weapon)
+        return scoped(OperatorOut, out, catalog, f, cut)
 
     @api.get(
         "/maps/operator",
@@ -193,7 +193,7 @@ def router() -> APIRouter:
     ) -> Response:
         feature = weapon_feature(Feature.operator_timing, weapon)
         found = OperatorTimingOut.model_validate(answers.read(f.key(feature), weapon=weapon))
-        return scoped(OperatorTimingOut, cuts.timing(found, cut), catalog, f)
+        return scoped(OperatorTimingOut, cuts.timing(found, cut), catalog, f, cut)
 
     @api.get(
         "/maps/utility",
@@ -211,7 +211,9 @@ def router() -> APIRouter:
         f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep, cut: UtilityCut
     ) -> Response:
         found = UtilityLayer.model_validate(answers.read(f.key(Feature.maps_utility)))
-        return scoped(UtilityLayer, cuts.layer(found, cut, _agents(answers, f, cut)), catalog, f)
+        return scoped(
+            UtilityLayer, cuts.layer(found, cut, _agents(answers, f, cut)), catalog, f, cut
+        )
 
     @api.get(
         "/spots",
@@ -228,14 +230,15 @@ def router() -> APIRouter:
         "`opponent` as in /operator: the team's casts against it, its share set against every "
         "other team in the window. `side`, `agent`, `ability` and `player` keep the stored rows "
         "that match (`player`: a handle of a spot, its owner, or the top player of an ability); "
-        "the ability table has no side.",
+        "the ability table is not counted per side, so `side` empties it. The cut is echoed in "
+        "`scope`.",
         responses=OPPONENT_PLACE_ERRORS,
     )
     def spots(
         f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep, cut: SpotsCut
     ) -> Response:
         found = SpotsOut.model_validate(answers.read(f.key(Feature.spots)))
-        return scoped(SpotsOut, cuts.spots(found, cut), catalog, f)
+        return scoped(SpotsOut, cuts.spots(found, cut), catalog, f, cut)
 
     @api.get(
         "/maps/site-read",
@@ -254,6 +257,6 @@ def router() -> APIRouter:
         f: PlaceFilters, answers: Answers, catalog: CatalogDep, cut: SideCut
     ) -> Response:
         found = SiteReadOut.model_validate(answers.read(f.key(Feature.site_read)))
-        return scoped(SiteReadOut, cuts.site_read(found, cut), catalog, f)
+        return scoped(SiteReadOut, cuts.site_read(found, cut), catalog, f, cut)
 
     return api

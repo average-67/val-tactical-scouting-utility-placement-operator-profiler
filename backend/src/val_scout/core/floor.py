@@ -44,7 +44,3 @@ def one_game(n: int) -> bool:
 # a Rate as dumped: its count, sample and unit
 def is_rate(d: dict) -> bool:
     return "x" in d and "n" in d and "unit" in d  # three lookups: no set built per call
-
-
-def snap(v: float) -> int:
-    return int(v // GRID_CM * GRID_CM + GRID_CM // 2)

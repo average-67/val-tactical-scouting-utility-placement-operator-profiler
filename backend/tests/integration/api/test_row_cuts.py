@@ -116,6 +116,20 @@ def test_the_site_read_is_of_attackers(client: TestClient) -> None:
     whole = client.get(f"{T}/maps/site-read", params=LOTUS).json()
     assert whole["cells"]
     same = client.get(f"{T}/maps/site-read", params=LOTUS | {"side": "attacker"}).json()
-    assert same == whole
+    assert same == whole | {"scope": same["scope"]}
+    assert same["scope"]["side"] == "attacker"
     other = client.get(f"{T}/maps/site-read", params=LOTUS | {"side": "defender"}).json()
     assert (other["cells"], other["league"]) == ([], [])
+
+
+def test_a_cut_is_echoed_in_the_scope(client: TestClient) -> None:
+    got = client.get(f"{T}/spots", params=LOTUS | {"side": "attacker", "agent": "sova"}).json()
+    assert {k: got["scope"][k] for k in ("side", "agent", "ability", "player")} == {
+        "side": "attacker",
+        "agent": "sova",
+        "ability": None,
+        "player": None,
+    }
+    assert client.get(f"{T}/habits", params=LOTUS | {"side": "defender"}).json()["scope"][
+        "side"
+    ] == ("defender")

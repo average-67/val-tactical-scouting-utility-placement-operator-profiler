@@ -76,7 +76,7 @@ VETO_KINDS = {
 }
 
 
-def _evidence(low: float | None) -> Evidence:
+def evidence_of(low: float | None) -> Evidence:
     if low is None:
         return Evidence.untested
     return Evidence.repeats if low > 0 else Evidence.history
@@ -93,7 +93,7 @@ def _row(kind: EvalKind, note: RepeatNote, key: str) -> EvalRow | None:
         gain=note.value,
         gain_low=note.low,
         gain_high=note.high,
-        evidence=_evidence(note.low),
+        evidence=evidence_of(note.low),
     )
 
 
@@ -109,7 +109,7 @@ def held_out(evaluation: Evaluation) -> list[EvalRow]:
             gain=n.gain,
             gain_low=n.gain_low,
             gain_high=n.gain_high,
-            evidence=_evidence(n.gain_low),
+            evidence=evidence_of(n.gain_low),
         )
         for n in evaluation.veto_holdout.by_window
         if n.window == VetoWindow.meta and keep_group(n.steps)
@@ -149,7 +149,7 @@ def reference_tests(evaluation: Evaluation) -> list[TestNote]:
     return out + [
         TestNote(
             key=key,
-            evidence=_evidence(n.low),
+            evidence=evidence_of(n.low),
             strength=strength_of(n.statistic, n.value, n.low),
             **n.model_dump(),
         )

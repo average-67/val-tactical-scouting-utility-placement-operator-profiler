@@ -429,3 +429,44 @@ def test_a_holder_row_with_hidden_held_shows_no_other_count() -> None:
     assert all(r["hidden"] and (r["x"], r["n"]) == (0, 0) for r in rates)
     jett = next(a for a in result["by_agent"] if a["agent"] == "jett")
     assert not jett["won_with"]["hidden"]
+
+
+def site_body(*cells: tuple[int, str, int, int]) -> dict[str, Any]:
+    def cell(end: int, area: str, x: int, n: int) -> dict[str, Any]:
+        return {
+            "by_s": end,
+            "area": area,
+            "rounds": rate(n, x=x, unit="rounds"),
+            "hits": [{"site": "East site", "rate": rate(x, x=x, unit="rounds")}],
+        }
+
+    return {"cells": [cell(*c) for c in cells], "league": []}
+
+
+# 20 rounds planted after 20 s, 19 in the cell shown: the other cell (under the floor) was 1 round
+def test_the_cells_shown_at_an_end_leave_none_or_two_or_more_rounds() -> None:
+    body = site_body((20, "East site", 19, 20))
+    found = inside("site_read", body)
+    assert [(r.name, r.left, one_game_left(r)) for r in found] == [("cells/20", 1, True)]
+    bodies = {("all", "lotus"): body}
+    assert settle_cells("site_read", [], bodies)
+    cell = body["cells"][0]
+    assert cell["rounds"]["hidden"]
+    # a hidden cell shows no hit either: the hits would give its rounds back
+    assert cell["hits"][0]["rate"]["hidden"]
+    assert not any(one_game_left(r) for r in inside("site_read", body))
+
+
+def test_a_cell_in_a_window_and_the_windows_under_it_differs_by_none_or_two_or_more() -> None:
+    parent = site_body((20, "East site", 9, 20))
+    kids = {
+        "a": site_body((20, "East site", 8, 20)),  # 9 - 8 = 1 round left by the kid
+        "b": site_body(),
+    }
+    tree = [("all", ["a", "b"])]
+    bodies = {("all", "lotus"): parent, ("a", "lotus"): kids["a"], ("b", "lotus"): kids["b"]}
+    assert settle_cells("site_read", tree, bodies)
+    # the smallest part still shown goes: the kid's cell, whole
+    assert kids["a"]["cells"][0]["rounds"]["hidden"]
+    assert kids["a"]["cells"][0]["hits"][0]["rate"]["hidden"]
+    assert not parent["cells"][0]["rounds"]["hidden"]
