@@ -14,6 +14,7 @@ from val_scout.export.privacy.relations import (
     Relation,
     across_maps,
     across_slices,
+    filter_window_relations,
     inside,
     one_game_left,
     one_map_left,
@@ -214,3 +215,8 @@ def settle_opponent_maps(relations: list[MapRelation]) -> None:
         sizes = {i: p["played"] for i, p in enumerate(parts) if p["played"] is not None}
         for i in sizes.keys() - without_remainder(sizes, whole).keys():
             parts[i]["played"] = None
+
+
+def settle_filter_windows(tree: WindowTree, entries: list[dict]) -> list[dict]:
+    settle_opponent_maps(filter_window_relations(tree, entries))
+    return [entry for entry in entries if entry["played"] is not None]

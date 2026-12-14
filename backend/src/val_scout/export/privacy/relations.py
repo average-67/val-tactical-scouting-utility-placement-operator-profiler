@@ -342,6 +342,19 @@ def catalog_relations(team: str, games: dict[str, int], kept: KeptUnits) -> list
 type MapRelation = tuple[int | dict, list[dict]]
 
 
+def filter_window_relations(tree: WindowTree, entries: list[dict]) -> list[MapRelation]:
+    found = {
+        entry["value"]: entry
+        for entry in entries
+        if isinstance(entry, dict) and "value" in entry and "played" in entry
+    }
+    return [
+        (found[parent], [found[kid] for kid in kids if kid in found])
+        for parent, kids in tree
+        if parent in found and any(kid in found for kid in kids)
+    ]
+
+
 def map_relations(entries: list[dict], total: Callable[[str], int]) -> list[MapRelation]:
     out: list[MapRelation] = [(total(""), entries)]
     out += [

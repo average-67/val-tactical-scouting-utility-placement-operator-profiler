@@ -76,6 +76,47 @@ def test_filters_list_the_last_windows(tmp_path: Path) -> None:
     assert not {u["value"] for u in body["unavailable"]} & set(kinds)
 
 
+def test_a_map_window_that_leaves_one_map_is_not_listed(tmp_path: Path) -> None:
+    at = datetime(2025, 6, 1, tzinfo=UTC)
+    maps = ("lotus", "bind", "lotus", "lotus", "lotus", "lotus", "bind")
+    engine = build_db.write(
+        tmp_path / "build.duckdb",
+        {
+            "game_team": [
+                {
+                    "game_id": f"g{i}",
+                    "series_id": f"s{i}",
+                    "game_number": 1,
+                    "team_id": "1",
+                    "team_name": "T",
+                    "map": m,
+                    "event": "Cup A",
+                    "patch": "1.0",
+                    "started_at": at + timedelta(days=i),
+                }
+                for i, m in enumerate(maps)
+            ]
+        },
+    )
+    try:
+        with engine.connect() as c:
+            grouped = defaultdict(lambda: defaultdict(list))
+            for k in kept_rows.windows(c):
+                grouped[k.team][k.window].append(k.map)
+            groups = {
+                t: sorted((w, sorted(set(m))) for w, m in ws.items()) for t, ws in grouped.items()
+            }
+            found = answer_rows.filters(c, groups)
+    finally:
+        engine.dispose()
+        run_cache.clear()
+
+    body = next(r["payload"] for r in found if r.get("map") == "lotus")
+    windows = {w["value"]: w["played"] for w in body["windows"]}
+    assert windows["all"] == 5
+    assert "last-5" not in windows
+
+
 def test_a_cut_the_remainder_rule_blocks_is_listed_as_unavailable(tmp_path: Path) -> None:
     # 11 maps of one unit: last-10 would leave one map of all outside it
     engine = _league(tmp_path, maps=11, same_map=True)

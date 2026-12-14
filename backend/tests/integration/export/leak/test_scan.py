@@ -443,6 +443,34 @@ def test_a_hidden_player_cell_and_a_hidden_usual_veto_are_not_leaks(tmp_app_db: 
     assert [f.rule for f in found if f.rule in {"one_game_player", "veto_sequence"}] == []
 
 
+def test_a_filter_map_cannot_leave_one_map_across_nested_windows(tmp_app_db: Engine) -> None:
+    kept = KeptUnits(
+        {"all", "last-5"},
+        {},
+        {},
+        window_kinds={("alpha", "all"): "all", ("alpha", "last-5"): "last"},
+        members={
+            ("alpha", "all"): frozenset({"g1", "g2", "g3", "g4", "g5"}),
+            ("alpha", "last-5"): frozenset({"g2", "g3", "g4", "g5"}),
+        },
+    )
+    body = {
+        "values": [],
+        "windows": [
+            {"value": "all", "played": 5, "kind": "all", "also": []},
+            {"value": "last-5", "played": 4, "kind": "last", "also": []},
+        ],
+    }
+    with tmp_app_db.begin() as db:
+        db.execute(
+            insert(answers).values(feature="filters", team="alpha", map="lotus", payload=body)
+        )
+
+    found = scan(tmp_app_db, Known(set(), frozenset(), kept))
+
+    assert any(f.table == "answers" and f.rule == "one_game_remainder" for f in found)
+
+
 def test_the_shares_of_a_scan_find_what_one_scan_finds(tmp_app_db: Engine) -> None:
     one_game = {"x": 1, "n": 1, "unit": "map"}
     with tmp_app_db.begin() as db:

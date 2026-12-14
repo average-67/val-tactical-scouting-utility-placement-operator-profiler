@@ -98,6 +98,19 @@ def test_the_scan_finds_all_maps_filter_values_that_are_not_the_sum_of_the_maps(
     assert not filter_sums({"": values(6), "ascent": values(2), "bind": values(3)})
 
 
+def test_filter_window_sums_allow_safe_omissions_but_not_one_map() -> None:
+    def body(*windows: tuple[str, int]) -> dict:
+        return {
+            "values": [],
+            "windows": [{"value": window, "played": played} for window, played in windows],
+        }
+
+    assert filter_sums({"": body(("all", 5), ("last-5", 5)), "lotus": body(("all", 5))})
+    assert not filter_sums(
+        {"": body(("all", 5), ("last-5", 5)), "lotus": body(("all", 5), ("last-5", 4))}
+    )
+
+
 def test_a_season_against_its_events_and_all_against_its_seasons() -> None:
     def games(**by_window: int) -> list[Any]:
         return [{"team": "t", "window": w, "games": g} for w, g in by_window.items()]

@@ -81,12 +81,20 @@ def answers_across_windows(
 
 # The all-maps filter values are the sum of the per-map ones: a difference would show one game.
 def filter_sums(by_map: dict[str, object]) -> bool:
-    def counts(body: object) -> Counter[tuple[str, str]]:
+    def values(body: object) -> Counter[tuple[str, str]]:
         row_values = body["values"] if isinstance(body, dict) else []
-        found = body["windows"] if isinstance(body, dict) else []
-        return Counter({(r["kind"], r["value"]): r["played"] for r in row_values}) + Counter(
-            {("window", w["value"]): w["played"] for w in found}
-        )
+        return Counter({(r["kind"], r["value"]): r["played"] for r in row_values})
 
-    per_map = sum((counts(b) for m, b in by_map.items() if m), Counter())
-    return "" not in by_map or counts(by_map[""]) == per_map
+    def windows(body: object) -> Counter[str]:
+        found = body["windows"] if isinstance(body, dict) else []
+        return Counter({w["value"]: w["played"] for w in found})
+
+    if "" not in by_map:
+        return True
+    if values(by_map[""]) != sum((values(b) for m, b in by_map.items() if m), Counter()):
+        return False
+    whole, parts = windows(by_map[""]), sum((windows(b) for m, b in by_map.items() if m), Counter())
+    return all(
+        (left := whole.get(window, 0) - parts.get(window, 0)) >= 0 and not one_game(left)
+        for window in whole.keys() | parts.keys()
+    )

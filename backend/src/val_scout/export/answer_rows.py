@@ -7,8 +7,9 @@ from val_scout.core.floor import MIN_GAMES
 from val_scout.core.windows import ALL, patch_version, split_opponent
 from val_scout.dao.build_reads import kept as kept_reads
 from val_scout.export import kept_rows
+from val_scout.export.privacy.kept import KeptUnits
 from val_scout.export.privacy.relations import map_relations
-from val_scout.export.privacy.settle import settle_opponent_maps
+from val_scout.export.privacy.settle import settle_filter_windows, settle_opponent_maps
 from val_scout.schemas.enums import Feature
 from val_scout.services import rows
 
@@ -18,6 +19,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from sqlalchemy import Connection
+
+    from val_scout.export.privacy.relations import WindowTree
 
 
 def row(feature: str, payload: object, **key: str | None) -> dict[str, object]:
@@ -30,7 +33,9 @@ def _shown(counts: Counter[str]) -> list[tuple[str, int]]:
     )
 
 
-def _windows(found: Iterable[kept_rows.Kept], dropped: Mapping[str, str]) -> dict[str, object]:
+def _windows(
+    found: Iterable[kept_rows.Kept], dropped: Mapping[str, str], tree: WindowTree | None = None
+) -> dict[str, object]:
     kept = list(found)
     counts = Counter(k.window for k in kept)
     kinds = {k.window: k.kind for k in kept}
@@ -48,6 +53,8 @@ def _windows(found: Iterable[kept_rows.Kept], dropped: Mapping[str, str]) -> dic
         mine = same[frozenset(games[w])]
         keys = [o for o in mine if o != w] + [a for a, c in dropped.items() if c in mine]
         entries.append({"value": w, "played": n, "kind": kinds[w], "also": sorted(keys)})
+    if tree is not None:
+        entries = settle_filter_windows(tree, entries)
     return {
         "windows": entries,
         "meta": next((e for e in entries if e["kind"] == "meta"), None),
@@ -89,6 +96,7 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
             played[r.team, r.map]["agent"][r.agent].add(r.game)
         played[r.team, r.map]["player"][r.player].add(r.game)
     patch_of = {g: p for g, p in kept_reads.game_patches(conn) if p}
+    kept = KeptUnits.of(conn)
     ids, plan, last = rows.team_ids(conn), rows.range_plan(conn), rows.last_plan(conn)
     out: list[dict] = []
     for team, by_window in groups.items():
@@ -108,7 +116,7 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
             here = [k for k in by_team[team] if k.map == m]
             body = {
                 "values": values,
-                **_windows(here, dropped),
+                **_windows(here, dropped, kept.tree(team)),
                 "patches": _patches(here, patch_of),
             }
             out.append(row(Feature.filters, body | {"unavailable": []}, team=team, map=m))

@@ -18,6 +18,7 @@ from val_scout.export.leak.remainders import (
 )
 from val_scout.export.privacy.relations import (
     SLICED,
+    filter_window_relations,
     inside,
     map_relations,
     one_map_left,
@@ -100,11 +101,28 @@ def scan_answers(found: list[Row], known: Known) -> Iterator[Finding]:
         if units and (rule := units.unit(r["team"], r["map"], w)):
             yield Finding("answers", at, rule)
         yield from (Finding("answers", at, rule) for rule in _answer({**r, "window": w}, units))
-    for by_map_filters in filters.values():
-        if not filter_sums(by_map_filters):
-            yield Finding("answers", "filters", "difference")
+    for team, by_map_filters in filters.items():
+        yield from _filter_remainders(team, by_map_filters, known.kept)
     yield from answers_across_windows(windowed, known)
     yield from answers_across_maps(by_map)
+
+
+def _filter_remainders(
+    team: str, by_map: dict[str, object], kept: KeptUnits | None
+) -> Iterator[Finding]:
+    if not filter_sums(by_map):
+        yield Finding("answers", "filters", "difference")
+    if kept is None:
+        return
+    tree = kept.tree(team)
+    for map_name, body in by_map.items():
+        if not isinstance(body, dict):
+            continue
+        entries = body.get("windows", [])
+        if isinstance(entries, list) and any(
+            one_map_left(relation) for relation in filter_window_relations(tree, entries)
+        ):
+            yield Finding("answers", f"{team}/{map_name}/filters", "one_game_remainder")
 
 
 # a menu row is summed later; an opponents row holds no menu, only its map counts
