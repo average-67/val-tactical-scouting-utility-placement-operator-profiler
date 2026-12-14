@@ -111,11 +111,11 @@ def test_the_shrunk_rate_pulls_the_team_towards_the_league(league: Connection) -
     assert next(h for h in with_map.habits if h.key == HabitKey.comp).shrunk is None
 
 
-def test_habits_lead_with_the_strongest_repeat_and_pace_on_attack(league: Connection) -> None:
+def test_habits_lead_with_the_one_furthest_from_the_league(league: Connection) -> None:
     out = habits.build(league, TANGO, "cup-2025", "lotus")
-    assert (out.habits[0].key, out.habits[0].side) == (HabitKey.pace, Side.attacker)
-    ranks = [list(Strength).index(h.strength) for h in out.habits]
-    assert ranks == sorted(ranks)
+    gaps = [habits.gap(h) for h in out.habits]
+    assert gaps == sorted(gaps, reverse=True)
+    assert len(set(gaps)) > 1  # an order, not a tie
     by_key = {h.key: h.strength for h in out.habits}
     assert by_key[HabitKey.spacing] == Strength.weak
     assert by_key[HabitKey.operator_gun_buys] == Strength.weak

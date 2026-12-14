@@ -839,7 +839,7 @@
         "description": "The team's habits on one map, or on all maps, in the window.",
         "properties": {
           "habits": {
-            "description": "Strongest repeat first (pace on attack leads), then in the order pace, trade, operator_gun_buys on defense, post_plant, comp, spacing, pistol; comp only with a map.",
+            "description": "Furthest from the league first (the gap between `rate` and `league` as shares); ties in the order pace, trade, operator_gun_buys on defense, post_plant, comp, spacing, pistol; comp only with a map.",
             "items": {
               "$ref": "#/components/schemas/Habit"
             },

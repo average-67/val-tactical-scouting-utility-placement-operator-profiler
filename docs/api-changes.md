@@ -247,3 +247,9 @@ Composition and patch stay as they were: patch is a `window` key, composition is
 | Where | Old | New |
 | -- | -- | -- |
 | `Counter.near` (`/matchup`, `/sheet`, `/counters` `counters[]`) | abilities `opponent` cast near the spot, most casts first | `clear_with`: the same `[{ability, count: Rate}]`, ranked by `count` as a rate (x/n: the share of the opponent's casts of the ability on the map that fall within 8 m of the spot), then x, then name. The opponent is usually our own team: these are the abilities we would clear that defense spot with |
+
+# API changes: habits furthest from the league first (EXPORT_VERSION 58)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/habits` `habits[]` order | strongest repeat first (`strength`) | furthest from the league first: the gap between the share `rate.x/rate.n` and `league.x/league.n` (a hidden or empty count counts as no gap); ties in the order pace, trade, operator_gun_buys, post_plant, spacing, pistol. The team's own scouting (Cloud9 as `team`) reads its biggest departures from the league at the top. `strength` is unchanged and still tells how well the habit repeated |

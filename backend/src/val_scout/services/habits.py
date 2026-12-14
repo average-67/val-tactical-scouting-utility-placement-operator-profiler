@@ -11,7 +11,7 @@ from val_scout.core.order import ranked
 from val_scout.core.rules import SHRINK, habit_evidence, habit_strength, habit_test
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import HabitKey, Side, Strength, Unit
+from val_scout.schemas.enums import HabitKey, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.services import rows
 
@@ -157,6 +157,13 @@ def _comp(mine: Counter, league: Counter) -> Habit:
     )
 
 
+# how far the team's share is from the league's, 0..1; a hidden or empty count is no gap
+def gap(h: Habit) -> float:
+    if h.rate.hidden or h.league.hidden or not h.rate.n or not h.league.n:
+        return 0.0
+    return abs(h.rate.x / h.rate.n - h.league.x / h.league.n)
+
+
 def build(conn: Connection, team: str, window: str, map_name: str | None = None) -> HabitsOut:
     out: list[Habit] = []
     for side in SIDES:
@@ -171,6 +178,5 @@ def build(conn: Connection, team: str, window: str, map_name: str | None = None)
     out += [_habit(k, None, mine, league, seen) for k in (HabitKey.pistol, HabitKey.light_buy)]
     if map_name:
         out.append(_comp(*_sums(conn, team, window, map_name, "")))
-    # strongest repeat first; the order above breaks ties, so pace on attack leads
-    order = list(Strength)
-    return HabitsOut(habits=sorted(out, key=lambda h: order.index(h.strength)))
+    # furthest from the league first; the order above breaks ties, so pace on attack leads
+    return HabitsOut(habits=sorted(out, key=lambda h: -gap(h)))
