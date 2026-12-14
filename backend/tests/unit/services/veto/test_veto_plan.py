@@ -83,6 +83,17 @@ def test_evidence_is_history_outside_the_meta_window() -> None:
     assert {(s.evidence, s.test) for s in out.order} == {(Evidence.history, None)}
 
 
+def test_evidence_is_history_for_a_patch_range_other_than_meta() -> None:
+    out = veto_plan.compose(
+        MINE,
+        THEIRS,
+        team_window=veto_plan.PlanWindow(key="patches-12.00-12.00", meta=False),
+        opponent_window=veto_plan.PlanWindow(key="patches-12.00-12.00", meta=False),
+    )
+
+    assert {(s.evidence, s.test) for s in out.order} == {(Evidence.history, None)}
+
+
 def test_too_few_vetoes_gives_no_step_for_that_team() -> None:
     thin = answer([vmap("bind", 1, 0, 0, n=3)], [])
     out = veto_plan.compose(thin, THEIRS, team_window=META, opponent_window=META)

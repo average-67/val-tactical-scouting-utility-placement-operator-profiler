@@ -316,6 +316,46 @@ def test_veto_plan_reads_each_team_in_its_own_meta_window(app_db: Path, tmp_path
     assert (same["team_window"], same["opponent_window"]) == ("cup", "cup")
 
 
+def test_veto_plan_marks_repeats_only_for_the_meta_patch_range(
+    app_db: Path, tmp_path: Path
+) -> None:
+    copy = tmp_path / "app.duckdb"
+    shutil.copy(app_db, copy)
+    meta, other = "patches-11.00-11.00", "patches-12.00-12.00"
+    r = Rate(x=3, n=6, unit=Unit.series)
+
+    def veto(first: str) -> str:
+        m = VetoMap(map=first, bans=r, picks=r, first_bans=r, decider=r)
+        return VetoOut(maps=[m], after=[], usual=[], thin=True).model_dump_json()
+
+    con = duckdb.connect(str(copy))
+    for team, first in (("alpha", "bind"), ("beta", "haven")):
+        for window in (meta, other):
+            con.execute("INSERT INTO catalog_windows VALUES (?, ?, 6)", [team, window])
+            con.execute(
+                "INSERT INTO answers VALUES ('veto', ?, ?, '', '', ?)",
+                [team, window, pack(veto(first))],
+            )
+        meta_entry = {"value": meta, "maps": 6, "kind": "meta"}
+        other_entry = {"value": other, "maps": 6, "kind": "range"}
+        payload = {"values": [], "windows": [meta_entry, other_entry], "meta": meta_entry}
+        con.execute(
+            "UPDATE answers SET payload = ? WHERE feature = 'filters' AND team = ? AND map = ''",
+            [pack(json.dumps(payload)), team],
+        )
+    con.close()
+
+    client = client_of(copy)
+    meta_plan = client.get(f"{T}/veto/plan", params={"opponent": "beta", "window": meta}).json()
+    other_plan = client.get(f"{T}/veto/plan", params={"opponent": "beta", "window": other}).json()
+
+    assert meta_plan["order"][0]["evidence"] == "repeats"
+    assert [(s["evidence"], s["test"]) for s in other_plan["order"][:2]] == [
+        ("history", None),
+        ("history", None),
+    ]
+
+
 # the plan names only maps of the active pool, and a first ban seen in one series
 def test_veto_plan_stays_in_the_active_pool(app_db: Path, tmp_path: Path) -> None:
     copy = tmp_path / "app.duckdb"

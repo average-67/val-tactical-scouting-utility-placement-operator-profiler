@@ -28,6 +28,7 @@ from val_scout.services.veto import plan as veto_plan_service
 
 if TYPE_CHECKING:
     from val_scout.api.policy import VetoPair
+    from val_scout.dao.catalog import Catalog
 
 PAIR_ERRORS = NOT_FOUND | problem(
     422,
@@ -56,7 +57,9 @@ def _matchup(answers: Answers, f: Matchup) -> MatchupOut:
 
 
 # no stored veto for a team is `no_data` in the plan, not a 404
-def _veto_plan(answers: Answers, f: VetoPair, gone: tuple[str, ...]) -> VetoPlanOut:
+def _veto_plan(
+    answers: Answers, catalog: Catalog, f: VetoPair, gone: tuple[str, ...]
+) -> VetoPlanOut:
     def read(team: str, window: str) -> VetoOut | None:
         found = answers.get(Feature.veto, team=team, window=window, map=None)
         return VetoOut.model_validate(found) if found else None
@@ -64,8 +67,12 @@ def _veto_plan(answers: Answers, f: VetoPair, gone: tuple[str, ...]) -> VetoPlan
     return veto_plan_service.compose(
         read(f.team, f.team_window),
         read(f.opponent, f.opponent_window),
-        team_window=f.team_window,
-        opponent_window=f.opponent_window,
+        team_window=veto_plan_service.PlanWindow(
+            f.team_window, f.team_window == catalog.meta_window(f.team)
+        ),
+        opponent_window=veto_plan_service.PlanWindow(
+            f.opponent_window, f.opponent_window == catalog.meta_window(f.opponent)
+        ),
         gone=gone,
     )
 
@@ -111,7 +118,7 @@ def router() -> APIRouter:
         for name in gone or []:
             if name not in catalog.maps():
                 raise NotFound(ErrorCode.map_not_found, map=name)
-        return reply(_veto_plan(answers, f, tuple(gone or [])))
+        return reply(_veto_plan(answers, catalog, f, tuple(gone or [])))
 
     @api.get(
         "/counters",

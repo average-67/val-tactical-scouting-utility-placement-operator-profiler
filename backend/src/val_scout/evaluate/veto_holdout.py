@@ -125,8 +125,8 @@ class Holdout:
         plan = veto_plan.compose(
             self._veto(a, index, window),
             self._veto(b, index, window),
-            team_window=key,
-            opponent_window=key,
+            team_window=veto_plan.PlanWindow(key, window == VetoWindow.meta),
+            opponent_window=veto_plan.PlanWindow(key, window == VetoWindow.meta),
         )
         return {(s.who, s.action): s for s in plan.order}
 

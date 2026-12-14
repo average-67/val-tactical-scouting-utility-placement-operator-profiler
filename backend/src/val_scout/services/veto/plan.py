@@ -19,6 +19,18 @@ class Claim:
     test: str | None = None
 
 
+@dataclass(frozen=True)
+class PlanWindow:
+    key: str
+    meta: bool
+
+
+def _window(window: str | PlanWindow) -> tuple[str, bool]:
+    if isinstance(window, PlanWindow):
+        return window.key, window.meta
+    return window, is_patch_window(window)
+
+
 # the maps both teams' latest series had in rotation, else the one pool there is; None: any map
 def _pool(team: VetoOut | None, opponent: VetoOut | None) -> set[str] | None:
     pools = [set(v.pool) for v in (team, opponent) if v and v.pool]
@@ -76,11 +88,12 @@ def compose(
     team: VetoOut | None,
     opponent: VetoOut | None,
     *,
-    team_window: str,
-    opponent_window: str,
+    team_window: str | PlanWindow,
+    opponent_window: str | PlanWindow,
     gone: tuple[str, ...] = (),
 ) -> VetoPlanOut:
-    tm, om = is_patch_window(team_window), is_patch_window(opponent_window)
+    team_window, tm = _window(team_window)
+    opponent_window, om = _window(opponent_window)
     wanted = [
         (VetoWho.team, VetoAction.ban, team, _ban(meta=tm)),
         (VetoWho.opponent, VetoAction.ban, opponent, _ban(meta=om)),
@@ -93,7 +106,10 @@ def compose(
         {
             (s.who, s.action): s.map
             for s in compose(
-                team, opponent, team_window=team_window, opponent_window=opponent_window
+                team,
+                opponent,
+                team_window=PlanWindow(team_window, tm),
+                opponent_window=PlanWindow(opponent_window, om),
             ).order
         }
         if gone
