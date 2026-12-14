@@ -123,7 +123,7 @@ def scoped() -> APIRouter:
         met = catalog.teams_with_maps(team, chosen) if chosen else []
         counted = ScopeOut(
             window=chosen,
-            maps=catalog.maps_in(team, chosen, map_name or None),
+            played=catalog.maps_in(team, chosen, map_name or None),
             map=map_name or None,
         )
         update = {"opponents": listed, "teams_with_maps": met, "scope": counted}

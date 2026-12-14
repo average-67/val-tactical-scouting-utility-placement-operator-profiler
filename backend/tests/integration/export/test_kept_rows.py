@@ -41,16 +41,16 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
     same = ["2025", "all", "cup", "2025~patches-11.0-11.0", "cup~patches-11.0-11.0"]
     same += ["patches-11.0-11.0"]
     windows = [
-        {"value": w, "maps": 2, "kind": kinds[w], "also": sorted(set(same) - {w})}
+        {"value": w, "played": 2, "kind": kinds[w], "also": sorted(set(same) - {w})}
         for w in ("2025", "all", "cup")
     ]
     extra = {
         "seasons": [windows[0]],
         "events": [windows[2]],
-        "patches": [{"patch": "11.0", "maps": 2, "seasons": ["2025"], "events": ["cup"]}],
+        "patches": [{"patch": "11.0", "played": 2, "seasons": ["2025"], "events": ["cup"]}],
         "unavailable": [],
     }
-    shown = [{"kind": "player", "value": "one", "maps": 2}]  # jett and omen: 1 map each
+    shown = [{"kind": "player", "value": "one", "played": 2}]  # jett and omen: 1 map each
     assert answer_rows.filters(conn, groups) == [
         answer_rows.row(
             "filters",

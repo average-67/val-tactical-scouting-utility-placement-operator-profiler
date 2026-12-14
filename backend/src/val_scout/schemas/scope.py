@@ -12,7 +12,7 @@ class ScopeOut(Out):
         description="The window the answer counts, as `window` takes it: the one asked, else the "
         "default (the team's meta window, else its latest season)."
     )
-    maps: int = Field(
+    played: int = Field(
         description="The team's maps behind the answer: in the window, on `map` when set. Print "
         "it as the header count; 0 when the cut stores no count."
     )
@@ -35,6 +35,6 @@ class Scoped(Out):
     model_config = ConfigDict(json_schema_extra=_scope_required)
 
     scope: ScopeOut = Field(
-        default=ScopeOut(window="", maps=0),
+        default=ScopeOut(window="", played=0),
         description="What this answer counted; the header and summary print it.",
     )

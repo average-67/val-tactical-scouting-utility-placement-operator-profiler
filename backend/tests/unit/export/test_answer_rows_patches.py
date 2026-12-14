@@ -31,10 +31,10 @@ def test_patches_list_the_seasons_and_events_they_fall_in() -> None:
             "game-5": "10.03",
         },
     ) == [
-        {"patch": "10.01", "maps": 2, "seasons": ["2024"], "events": ["event-a"]},
+        {"patch": "10.01", "played": 2, "seasons": ["2024"], "events": ["event-a"]},
         {
             "patch": "10.02",
-            "maps": 2,
+            "played": 2,
             "seasons": ["2024", "2025"],
             "events": ["event-a", "event-b"],
         },

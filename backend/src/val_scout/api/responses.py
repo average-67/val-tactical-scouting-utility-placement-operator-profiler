@@ -74,7 +74,7 @@ def scope(catalog: CatalogDep, f: Scope | Matchup) -> ScopeOut:
     m = f.map if isinstance(f, Scope) else None
     return ScopeOut(
         window=f.window,
-        maps=catalog.maps_in(f.team, f.window, m, f.opponent if isinstance(f, Scope) else None),
+        played=catalog.maps_in(f.team, f.window, m, f.opponent if isinstance(f, Scope) else None),
         map=m,
         opponent=f.opponent,
     )

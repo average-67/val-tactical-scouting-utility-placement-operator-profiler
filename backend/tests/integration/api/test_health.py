@@ -30,7 +30,7 @@ def test_health_gives_the_cut_counts_and_export(client: TestClient) -> None:
     assert client.get("/api/health").json() == {
         "status": "ok",
         "data_cut": "Cup",  # an event label, never a date
-        "maps": 2,  # published units only
+        "played": 2,  # published units only
         "teams": 2,
         "export_version": str(EXPORT_VERSION),
     }
@@ -55,7 +55,7 @@ def test_an_empty_app_database_has_no_data(tmp_path: Path) -> None:
     assert body == {
         "status": "no_data",
         "data_cut": "",
-        "maps": 0,
+        "played": 0,
         "teams": 0,
         "export_version": "",
     }

@@ -165,7 +165,7 @@ def publish_habits(models: dict[str, HabitsOut]) -> dict[str, Json]:
 def settle_opponent_maps(relations: list[MapRelation]) -> None:
     while bad := next((r for r in relations if one_map_left(r)), None):
         total, parts = bad
-        whole = total["maps"] if isinstance(total, dict) else total
-        sizes = {i: p["maps"] for i, p in enumerate(parts) if p["maps"] is not None}
+        whole = total["played"] if isinstance(total, dict) else total
+        sizes = {i: p["played"] for i, p in enumerate(parts) if p["played"] is not None}
         for i in sizes.keys() - without_remainder(sizes, whole).keys():
-            parts[i]["maps"] = None
+            parts[i]["played"] = None

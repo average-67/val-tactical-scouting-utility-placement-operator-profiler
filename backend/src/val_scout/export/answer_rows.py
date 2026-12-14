@@ -47,7 +47,7 @@ def _windows(found: Iterable[kept_rows.Kept], dropped: Mapping[str, str]) -> dic
     for w, n in shown:
         mine = same[frozenset(games[w])]
         keys = [o for o in mine if o != w] + [a for a, c in dropped.items() if c in mine]
-        entries.append({"value": w, "maps": n, "kind": kinds[w], "also": sorted(keys)})
+        entries.append({"value": w, "played": n, "kind": kinds[w], "also": sorted(keys)})
     return {
         "windows": entries,
         "meta": next((e for e in entries if e["kind"] == "meta"), None),
@@ -66,7 +66,7 @@ def _patches(found: Iterable[kept_rows.Kept], patch_of: dict[str, str]) -> list[
     return [
         {
             "patch": patch,
-            "maps": len(games),
+            "played": len(games),
             "seasons": sorted({k.window for k in kept if k.kind == "season" and k.game in games}),
             "events": sorted({k.window for k in kept if k.kind == "event" and k.game in games}),
         }
@@ -104,7 +104,7 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
                 for v, n in _shown(Counter({v: len(g) for v, g in found.items()}))
             ]
             total.update({(k, v): n for k, v, n in shown})
-            values = [{"kind": k, "value": v, "maps": n} for k, v, n in shown]
+            values = [{"kind": k, "value": v, "played": n} for k, v, n in shown]
             here = [k for k in by_team[team] if k.map == m]
             body = {
                 "values": values,
@@ -113,7 +113,7 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
             }
             out.append(row(Feature.filters, body | {"unavailable": []}, team=team, map=m))
         values = [
-            {"kind": k, "value": v, "maps": n}
+            {"kind": k, "value": v, "played": n}
             for (k, v), n in sorted(total.items(), key=lambda kv: (kv[0][0], -kv[1], kv[0][1]))
         ]
         body = {"values": values, **_windows(by_team[team], dropped)}
@@ -121,13 +121,13 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
         # ranges with 2+ maps that are not served, with their maps: the floor drops the rest
         body["unavailable"] = (
             [
-                {"value": k, "maps": n, "kind": kind}
+                {"value": k, "played": n, "kind": kind}
                 for k, (kind, n) in sorted(tr.unavailable.items(), key=lambda r: (-r[1][1], r[0]))
             ]
             if tr
             else []
         ) + (
-            [{"value": k, "maps": n, "kind": "last"} for k, n in sorted(lp.unavailable.items())]
+            [{"value": k, "played": n, "kind": "last"} for k, n in sorted(lp.unavailable.items())]
             if lp
             else []
         )
@@ -157,12 +157,12 @@ def opponent_rows(conn: Connection, found: Iterable[dict]) -> list[dict]:
         if (Feature.operator, team, window, "", opponent) not in stored:
             continue
         on = [
-            {"map": m, "maps": len(g)}
+            {"map": m, "played": len(g)}
             for m, g in sorted(maps.items())
             if all((f, team, window, m, opponent) in stored for f in SLICE_FEATURES)
         ]
         total = sum(len(g) for g in maps.values())
-        by_window[team, window].append({"team": opponent, "maps": total, "by_map": on})
+        by_window[team, window].append({"team": opponent, "played": total, "by_map": on})
     base: Counter[tuple[str, str, str]] = Counter()  # kept maps per team, window and map ("" all)
     for k in kept_rows.windows(conn):
         base[k.team, k.window, k.map] += 1

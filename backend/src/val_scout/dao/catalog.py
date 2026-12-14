@@ -39,14 +39,14 @@ class Catalog:
         version = self.answers.manifest("version")
         if version is None:
             return HealthOut(
-                status=HealthStatus.no_data, data_cut="", teams=0, maps=0, export_version=""
+                status=HealthStatus.no_data, data_cut="", teams=0, played=0, export_version=""
             )
         maps = int(str(self.answers.manifest("maps")))
         return HealthOut(
             status=HealthStatus.ok if maps else HealthStatus.no_data,
             data_cut=str(self.answers.manifest("data_cut")),
             teams=int(str(self.answers.manifest("teams"))),
-            maps=maps,
+            played=maps,
             export_version=str(version),
         )
 
@@ -69,7 +69,7 @@ class Catalog:
                 name=r["name"],
                 tag=r["tag"],
                 competition=r["league"],
-                maps=r["maps"],
+                played=r["maps"],
                 wins=r["wins"],
                 series=Rate(
                     x=r["series_won"], n=r["series"], unit=Unit.series, hidden=r["series_hidden"]
@@ -148,7 +148,7 @@ class Catalog:
         if last_count(window) is not None:
             return []
         found = {t: self.games(t, window) for t in self.slugs - {team}}
-        return [TeamMapsEntry(team=t, maps=n) for t, n in ranked(found) if n > 0]
+        return [TeamMapsEntry(team=t, played=n) for t, n in ranked(found) if n > 0]
 
     @cached_property
     def _maps(self) -> list[str]:
@@ -170,7 +170,7 @@ class Catalog:
         if not map_name:
             return entries
         return [
-            e.model_copy(update={"maps": m.maps})
+            e.model_copy(update={"played": m.played})
             for e in entries
             for m in e.by_map
             if m.map == map_name
@@ -182,11 +182,11 @@ class Catalog:
     ) -> int:
         if opponent:
             found = self.opponent_maps(team, window, map_name)
-            return next((e.maps or 0 for e in found if e.team == opponent), 0)
+            return next((e.played or 0 for e in found if e.team == opponent), 0)
         if not map_name:
             return self.games(team, window)
         on_map = self.filter_values(team, map_name).windows
-        return next((w.maps for w in on_map if w.value == window), 0)
+        return next((w.played for w in on_map if w.value == window), 0)
 
     def filter_values(self, team: str, map_name: str | None) -> Filters:
         if team not in self.slugs:

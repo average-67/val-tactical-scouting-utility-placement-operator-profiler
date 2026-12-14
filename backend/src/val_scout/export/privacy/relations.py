@@ -277,6 +277,6 @@ def map_relations(entries: list[dict], total: Callable[[str], int]) -> list[MapR
 
 def one_map_left(relation: MapRelation) -> bool:
     total, parts = relation
-    found = total["maps"] if isinstance(total, dict) else total
-    shown = sum(p["maps"] for p in parts if p["maps"] is not None)
+    found = total["played"] if isinstance(total, dict) else total
+    shown = sum(p["played"] for p in parts if p["played"] is not None)
     return found is not None and one_game(found - shown)

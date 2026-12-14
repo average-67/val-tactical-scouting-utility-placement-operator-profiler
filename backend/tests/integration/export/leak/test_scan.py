@@ -128,7 +128,7 @@ def test_findings_never_echo_rejected_identifiers_in_their_locations(tmp_app_db:
                     "opponent": "",
                     "map": "",
                     "payload": {
-                        "values": [{"kind": "player", "value": "Alice", "maps": 2}],
+                        "values": [{"kind": "player", "value": "Alice", "played": 2}],
                         "windows": [],
                     },
                 },

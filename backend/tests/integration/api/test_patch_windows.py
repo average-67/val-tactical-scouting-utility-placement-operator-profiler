@@ -57,8 +57,8 @@ def test_a_team_without_the_range_is_unknown_too(policy: RequestPolicy) -> None:
 def test_filters_list_windows_patches_and_unavailable_ranges(app_db: Path) -> None:
     body = client_of(app_db).get("/api/teams/alpha/filters").json()
     assert {"values", "windows", "meta", "seasons", "events", "patches", "unavailable"} <= set(body)
-    assert all({"value", "maps", "kind"} <= set(w) for w in body["windows"])
-    assert all({"patch", "maps", "seasons", "events"} <= set(p) for p in body["patches"])
+    assert all({"value", "played", "kind"} <= set(w) for w in body["windows"])
+    assert all({"patch", "played", "seasons", "events"} <= set(p) for p in body["patches"])
     served = {w["value"] for w in body["windows"]}
     assert not served & {u["value"] for u in body["unavailable"]}
     on_map = client_of(app_db).get("/api/teams/alpha/filters", params={"map": "lotus"}).json()
@@ -106,7 +106,7 @@ def test_teams_with_maps_list_the_teams_an_opponent_check_accepts(
     last_policy: RequestPolicy,
 ) -> None:
     found = last_policy.catalog.teams_with_maps("alpha", "all")
-    assert [(e.team, e.maps) for e in found] == [("beta", 5), ("gamma", 3)]
+    assert [(e.team, e.played) for e in found] == [("beta", 5), ("gamma", 3)]
     assert [e.team for e in last_policy.catalog.teams_with_maps("alpha", "2026")] == ["beta"]
     assert last_policy.catalog.teams_with_maps("alpha", "last-5") == []
 

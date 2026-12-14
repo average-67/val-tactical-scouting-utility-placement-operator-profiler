@@ -16,7 +16,7 @@ class HealthOut(Out):
                 {
                     "status": "ok",
                     "data_cut": "Game Changers NA - Split 2 2026",
-                    "maps": 1881,
+                    "played": 1881,
                     "teams": 146,
                     "export_version": "7",
                 }
@@ -31,7 +31,7 @@ class HealthOut(Out):
         description="the latest event in the data, a window label (never a date): every answer "
         'counts games up to it; "" with no data'
     )
-    maps: int = Field(
+    played: int = Field(
         description="maps in published units (a team on a map in an event with 2+ maps)"
     )
     teams: int = Field(description="teams with a published unit")
@@ -51,7 +51,7 @@ class TeamEntry(Out):
                     "name": "Cloud9",
                     "tag": "CLO",
                     "competition": "VCT Americas",
-                    "maps": 30,
+                    "played": 30,
                     "wins": 17,
                     "series": example(7, 9, Unit.series),
                 }
@@ -63,8 +63,8 @@ class TeamEntry(Out):
     name: str = Field(description="team display name")
     tag: str = Field(description="initials for the badge")
     competition: str = Field(description='league of its latest event, e.g. "VCT Americas"')
-    maps: int = Field(description="maps played in published units")
-    wins: int = Field(description="maps won, of `maps`")
+    played: int = Field(description="maps played in published units")
+    wins: int = Field(description="maps won, of `played`")
     series: Rate = Field(description=rated("x of n series: series won, of series played"))
 
 
@@ -73,7 +73,7 @@ class FilterEntry(Out):
 
     kind: str = Field(description="agent | player")
     value: str = Field(description="send it back as the query parameter named by `kind`")
-    maps: int = Field(description="the team's maps with this value: 2 or more")
+    played: int = Field(description="the team's maps with this value: 2 or more")
 
 
 class WindowEntry(Out):
@@ -81,7 +81,7 @@ class WindowEntry(Out):
     maps in it."""
 
     value: str = Field(description="send it back as `window`")
-    maps: int = Field(
+    played: int = Field(
         description="the team's maps in the window (on the map, when given): 2 or more"
     )
     kind: WindowKind = Field(description="what the window is; `meta` is the default patch range")
@@ -97,7 +97,7 @@ class PatchEntry(Out):
     """One patch the team played, with its maps."""
 
     patch: str = Field(description="the patch, e.g. 11.04: a start or end of a patch range")
-    maps: int = Field(description="the team's maps on this patch (on the map, when given): 2+")
+    played: int = Field(description="the team's maps on this patch (on the map, when given): 2+")
     seasons: list[str] = Field(
         default=[],
         description="the season window keys the team has maps on this patch in (on the map, when "
@@ -112,7 +112,7 @@ class OpponentMapEntry(Out):
     """One map the team played against an opponent in the window."""
 
     map: str = Field(description="Map name: send it back as `map` with `opponent`.")
-    maps: int | None = Field(
+    played: int | None = Field(
         description="The team's maps on it against the opponent: 2 or more; null when hidden "
         "(the window's other maps there would be one map)."
     )
@@ -122,7 +122,7 @@ class OpponentEntry(Out):
     """An opponent with a stored slice in the window, and the maps the team played against it."""
 
     team: str = Field(description="The opponent's slug: send it back as `opponent`.")
-    maps: int | None = Field(
+    played: int | None = Field(
         description="The team's maps against it in the window (on `map`, when given): 2 or more; "
         "null when hidden (the maps left in the window would be one map)."
     )
@@ -136,7 +136,7 @@ class TeamMapsEntry(Out):
     """Another team with maps in the window: one the head to head accepts as `opponent`."""
 
     team: str = Field(description="The team's slug: send it back as `opponent`.")
-    maps: int | None = Field(
+    played: int | None = Field(
         description="Its maps in the window (2 or more, as its own /filters lists them); null "
         "when hidden."
     )
@@ -149,11 +149,11 @@ class Filters(Scoped):
         json_schema_extra={
             "examples": [
                 {
-                    "values": [{"kind": "agent", "value": "omen", "maps": 12}],
+                    "values": [{"kind": "agent", "value": "omen", "played": 12}],
                     "windows": [
-                        {"value": "all", "maps": 30},
-                        {"value": "2025", "maps": 30},
-                        {"value": "example-event-2025", "maps": 9},
+                        {"value": "all", "played": 30},
+                        {"value": "2025", "played": 30},
+                        {"value": "example-event-2025", "played": 9},
                     ],
                 }
             ]

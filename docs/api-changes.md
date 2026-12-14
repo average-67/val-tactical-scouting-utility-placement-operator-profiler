@@ -159,3 +159,17 @@ EXPORT_VERSION 52: a `follow_ups` entry whose count the remainder rule hid keeps
 | `/api/reference` `tests` | no key for it | `site_read`: Brier skill of the team's cell split against the league's cell split |
 
 The build database gains `attacker_positions` (alive attackers' positions once at each window end, 20/40/60/100 s; the app database holds only the counts).
+
+# API changes: one name for the game count (EXPORT_VERSION 54)
+
+The count of games behind a row is `played` in both apps (the LoL app's `games` becomes `played` there too). The league baseline is already `league` in every VAL row; the League app renames its own.
+
+| Where | Old | New |
+| -- | -- | -- |
+| `scope.maps` (every team answer, `/filters`) | `maps` | `played` |
+| `/api/health` | `maps` | `played` |
+| `/api/teams` `TeamEntry` | `maps` (`wins` unchanged: maps won, of `played`) | `played` |
+| `/filters` `windows[]`, `seasons[]`, `events[]`, `unavailable[]`, `meta` | `maps` | `played` |
+| `/filters` `values[]`, `patches[]`, `opponents[]`, `opponents[].by_map[]`, `teams_with_maps[]` | `maps` | `played` |
+
+Rates named `maps` (`/players`, `/spots` `maps`, `/overview` `maps` and `maps_played`) are unchanged: they are Rates or lists of maps, not the game count.
