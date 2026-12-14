@@ -35,6 +35,8 @@ CI (`.github/workflows/ci.yml`) runs lint, build and unit tests for `frontend/`,
 | [x] B21 | Operator pins and hover survive a map change | `routes/operator.tsx` `Timing` |
 | [ ] B22 | The report cover reads "0 rounds" when every map's rounds are hidden (`sumRate` drops hidden rows); the note lists the maps, but the zero is false. Found by Junie Lite | `routes/teams.$team.report.tsx:174`, `components/scout/totals.ts` |
 | [ ] B23 | Matchup's "biggest mark: N rounds" scale hint has no x/n. Found by Junie Lite | `routes/teams.$team.matchup.tsx:110` |
+| [ ] B24 | Heat and mark legends show the largest count without its sample size. Found by Junie Lite | `components/scout/map-view.tsx:143,152` |
+| [ ] B25 | Matchup says how many spots are unmatched without the total checked. Found by Junie Lite | `routes/teams.$team.matchup.tsx:284` |
 
 B17 and B20 share one rule and are fixed together: keep the last answer as placeholder only when team, opponent, against and map all match (`teamsOf` adds `params.map`); filter menus drop `keepPreviousData` and get that default. A map change then shows loading instead of the old map's spots, the same choice `ScoutClient` already makes for a team change.
 
@@ -50,7 +52,7 @@ Measured with `vite build --sourcemap` (sizes per module in the entry chunk) on 
 | [x] P4 | Backdrop canvas (`backdrop/engine.ts`, `scenes/contour.ts`) redraws full screen at device pixel ratio up to its FPS cap for as long as the page is open; the first pointer move can stamp one point 1,000+ times | Continuous CPU and GPU on laptops | Stop when idle, cap resolution, fix the stamp count |
 | [x] P6 | `main.tsx` reveal MutationObserver runs `querySelectorAll` over the whole document on every DOM change (tooltips, hover rows) | A full scan per mutation batch | Move it to `lib/reveal.ts`; observe added nodes only; unobserve removed ones. |
 | [x] P7 | `/filters` is asked with three keys for the same answer: no params (`usePageWindow`, `useScouting`), `{ window: undefined }` (hashes as `{}`, not as no params) and `{ window: meta }` | Extra requests per page | One key: drop undefined params before calling the hooks |
-| [ ] P8 | Request waterfall on map pages: `/filters` then overview then the page answer then the map outline | Four round trips before the map draws | Prefetch overview and outline in the `$team` layout loader (needs the team in the path) |
+| [x] P8 | Request waterfall on map pages: `/filters` then overview then the page answer then the map outline | Four round trips before the map draws | Prefetch overview and outline in the `$team` layout loader (needs the team in the path) |
 | [x] P10 | Utility row hover rebuilds the marks and repaints the heat canvas | ~68k pixels per hover on a 520 px map | Hover changes highlight only; repaint on data change |
 | [x] P12 | Flag SVGs: `public/flags/mx.svg` 85 kB, `es.svg` 81 kB, drawn at 16 x 12 px | 166 kB for two tiny flags | Optimise with svgo or use small PNGs. Phase 0 used 64 x 48 renders of the original flags, about 1.5 kB each. |
 | [x] P13 | The generated client resolves a 429 or 5xx as a value, so it is cached as a success: for the 5-minute default `staleTime`, and for good on the outline, which asks with `staleTime: Infinity` (`map-view.tsx:94`, `minimap.tsx:22`, `answers.tsx:68`, `routes/index.tsx:52`). `retry: 1` never fires, since nothing throws | Recovery waits 5 minutes, or a reload for the outline | `staleTime` as a function in `main.tsx`: the default for a 200, `0` otherwise. One exported `staleUnlessOk(ms)` in `lib/query.ts`, used by the outline calls with `Infinity`. Phase 0 (lane P) added `staleUnlessOk` and the `main.tsx` default; the four outline callers move in Phase 1. |
@@ -62,13 +64,14 @@ Starting request counts with a cold cache, from Junie round 3 (estimates): Start
 
 ### Type escapes
 
-- 28 `as never` (on 26 lines). Orval query options: the generated options spread the caller's `enabled` after the team check, so a helper must combine both: `enabled: !!team && !!map`, never a bare `true`. Better: orval `override.query` so no cast is needed. `Link search={search as never}`: goes away with the team in the path.
-- `__root.tsx:12` `team: undefined as unknown as string`.
-- 3 `eslint-disable-line react-hooks/exhaustive-deps` (`intro.tsx:69`, `start-blocks.tsx:91`, `team-picker.tsx:295`); the last auto-navigates from an effect.
+- `as never`: 28 at the start of Phase 3; 16 left after #59 and #61, all `Link` `to`/`params`/`search` casts (`shell`, `feature-tile`, `start-blocks`, `not-found`, `error-notice`) plus the redirect in `routes/teams.$team.tsx`. Every query-option cast is gone (`enabled: !!team && ...`).
+- `__root.tsx:12` `team: undefined as unknown as string`: gone with the team in the path (N2).
+- `eslint-disable-line react-hooks/exhaustive-deps`: none left (`team-picker.tsx` in #58, `intro.tsx` and `start-blocks.tsx` in #61, all through `useEffectEvent`).
+- Casts on endpoint shapes in `lib/use-no-map.ts` go with orval `override.query`. Owner decision 2026-12-14: Phase 4 takes `frontend/orval.config.ts` and regenerates `frontend/src/api/generated.ts` (no backend or contract change).
 
 ### Code quality, by principle
 
-Six headings, `frontend/` only: DRY, god objects, single responsibility, tight coupling, naming, dead code. The rows not ticked come from a read-only audit on 2026-12-14 (lines as on `refactor/frontend-quality` at `4d92138`, before lane S). **Owner** is the lane that does the row: R and M in Phase 3, 4 in Phase 4. A row in a file that lane S changed is rechecked after #58 merges.
+Six headings, `frontend/` only: DRY, god objects, single responsibility, tight coupling, naming, dead code. The rows not ticked come from a read-only audit on 2026-12-14 (lines as on `refactor/frontend-quality` at `4d92138`, before lane S). **Owner** is the lane that does the row: R and M in Phase 3, 4 in Phase 4. X (#60) added the helpers for the DRY rows `live`, `capitalise`, `errorOf`, `teamFromPath` and the asset URLs; those rows stay open until Phase 4 moves the callers. A row in a file that lane S changed is rechecked after #58 merges.
 
 Every split keeps the original module and its public exports where importers find them today, so a split never edits another lane's files. Importers move to the new paths in Phase 4, when every lane is merged. The splits also aim at the 72 `only-export-components` warnings: each new file exports components only or helpers only.
 
@@ -78,7 +81,7 @@ Every split keeps the original module and its public exports where importers fin
 | -- | -- | -- | -- |
 | [x] Default window | `usePageWindow`, `useScouting`, `useStart`, `components/scout/report.tsx`, `page-filters.tsx` | One `usePageWindow` on the API's `scope.window` (N1). Start's `all` and Veto's unset window are deliberate and stay. | N |
 | [x] Default map | `useMapOrDefault` (`pickers.tsx`), `usePageMap` (`page-filters.tsx`) | Same ranking; Start tiles on `usePageMap` (N1). Answers keeps its own rule (busiest Operator map) on purpose. | N |
-| [ ] Side words | `SIDE`, `sideName`, `noteName` and inline ternaries | `sideWord(side)` in `lib/format.ts` (Phase 0). Every caller moved in Phase 1 except three inline copies in `routes/teams.$team.habits.tsx`. | M |
+| [x] Side words | `SIDE`, `sideName`, `noteName` and inline ternaries | `sideWord(side)` in `lib/format.ts` (Phase 0). Every caller moved in Phase 1 except three inline copies in `routes/teams.$team.habits.tsx`. | M |
 | [x] Agent portrait path | Utility, Spots, Operator, Report | `portrait(agent)` in `lib/val-assets.ts` | A, C |
 | [x] Pin reset during render | Spots, Utility | `usePin(deps)` in `lib/use-pin.ts` | A |
 | [x] Buy labels | Operator, Overview | One `BUY` in `lib/format.ts` | A |
@@ -104,8 +107,8 @@ Not merged: Operator's "held enough" (side counts against `MIN_HELD`) and Report
 | [x] `main.tsx` | 83 | Reveal observer to `lib/reveal.ts` (P6) | P |
 | [x] `components/scout/team-picker.tsx` | 343 to 187 | `team-grid.tsx`, `lib/my-team.ts`, `need-opponent.tsx` (#58) | S |
 | [ ] `components/scout/page-filters.tsx` | 222 | Hooks to `lib/page-scope.ts` (#58); then one small builder per field in `useFilterFields` | S, 4 |
-| [ ] `routes/teams.$team.index.tsx` | 412 | `Start()` fetches six answers, builds the cards and held rows and renders; the file also holds nine tiles. Tiles to `components/scout/start-tiles.tsx`, card building to `lib/start-cards.ts` | M |
-| [ ] `components/scout/error-screens.tsx` | 206 | Six jobs: `error-copy.ts` (code to words), `error-notice.tsx` (`ErrorNotice` and its "remove this filter" links), `not-found.tsx` (404 panels), `api-down.tsx` (the module-level store and its banner) | M |
+| [x] `routes/teams.$team.index.tsx` | 412 | `Start()` fetches six answers, builds the cards and held rows and renders; the file also holds nine tiles. Tiles to `components/scout/start-tiles.tsx`, card building to `lib/start-cards.ts` | M |
+| [x] `components/scout/error-screens.tsx` | 206 | Six jobs: `error-copy.ts` (code to words), `error-notice.tsx` (`ErrorNotice` and its "remove this filter" links), `not-found.tsx` (404 panels), `api-down.tsx` (the module-level store and its banner) | M |
 | [ ] `components/scout/dash.tsx` | 241 | `layout.tsx`, `icons.tsx`, `bars.tsx`; 16 files import it | 4 |
 | [ ] `components/scout/page-head.tsx` | 96 | Team KPIs and the title animation (module-level `lastHeading`) to their own files; the head keeps the layout | 4 |
 
@@ -113,7 +116,7 @@ Not merged: Operator's "held enough" (side counts against `MIN_HELD`) and Report
 
 | Unit | Where | Fix | Owner |
 | -- | -- | -- | -- |
-| [ ] `Utility()` | `routes/teams.$team.utility.tsx:47-190`, about 140 lines: fetch, caster map, row and cell filters, map points with tooltips, verdict sentences, render | `useUtilityView()` returns rows, points and lines; the page renders. Do it before the rest of B2, so the fix has one place | M |
+| [x] `Utility()` | `routes/teams.$team.utility.tsx:47-190`, about 140 lines: fetch, caster map, row and cell filters, map points with tooltips, verdict sentences, render | `useUtilityView()` returns rows, points and lines; the page renders. Do it before the rest of B2, so the fix has one place | M |
 | [ ] `usePageMap` | `page-filters.tsx:56-71` (in `lib/page-scope.ts` after #58): fetches two answers, builds the played table, ranks and picks | Split ranking (pure, unit-tested) from fetching | 4 |
 | [ ] `useFilterFields` | `page-filters.tsx:79-218`: every field's choices and words in one hook; at `:213` both arms of the `answer:` ternary are the same object | One builder per field; collapse `:213` | 4 |
 
@@ -123,8 +126,8 @@ Not merged: Operator's "held enough" (side counts against `MIN_HELD`) and Report
 | -- | -- | -- | -- |
 | [ ] Import cycle | `use-teams.ts` imports `TeamOption` from the picker, which imports hooks from `use-teams.ts`; after #58 the type comes from `team-grid.tsx` | Recheck after #58; if a cycle is left, move `TeamOption` to `lib/team-option.ts` | 4 |
 | [ ] Shared hook in a component file | `useTeamDialog` (`team-picker.tsx:142`), imported by `error-screens.tsx`, `page-head.tsx`, `routes/teams.$team.matchup.tsx`; it returns `{ teams, ask }` and opens nothing | Move to `use-teams.ts` beside `useTeamList` and `lib/team-dialog.ts`, as `useTeamAsker` | 4 |
-| [ ] Routes import storage through the picker | `routes/teams.$team.matchup.tsx:14` takes `rememberMyTeam`, `YOURS` and three more from `team-picker.tsx` | Import from `lib/my-team.ts` and the split files (#58); then drop the re-exports | R |
-| [ ] Storage read in components | `theme-toggle.tsx:17`, `intro.tsx:11-12` | `lib/theme.ts`; `lib/intro-seen.ts` | 4, M |
+| [x] Routes import storage through the picker | `routes/teams.$team.matchup.tsx:14` takes `rememberMyTeam`, `YOURS` and three more from `team-picker.tsx` | Import from `lib/my-team.ts` and the split files (#58); then drop the re-exports | R |
+| [x] Storage read in components | `theme-toggle.tsx:17`, `intro.tsx:11-12` | `lib/theme.ts`; `lib/intro-seen.ts` | 4, M |
 | [ ] Endpoint shapes known by casts | `lib/use-no-map.ts:5,16-17` (`opponent_maps`, `maps`) | The generated types; cast-free once `override.query` lands (lane D) | 4 |
 
 Checked and clean: no `lib` file imports from `components`, and no route imports another route.
@@ -134,31 +137,43 @@ Checked and clean: no `lib` file imports from `components`, and no route imports
 | Name | Where | Fix | Owner |
 | -- | -- | -- | -- |
 | [x] `opponent` meaning "your team" | Matchup, Veto, Report URLs | `vs` in the URL; the API keeps `opponent` (N3) | N |
-| [ ] `against` read as `opponent` | `routes/teams.$team.utility.tsx:48,123`, `routes/teams.$team.operator.tsx:31,48` destructure the `against` param as `opponent` and name the display name `against`; `useWeaponRounds(p.opponent)` in `pickers.tsx` | `against` and `againstName` | M |
+| [x] `against` read as `opponent` | `routes/teams.$team.utility.tsx:48,123`, `routes/teams.$team.operator.tsx:31,48` destructure the `against` param as `opponent` and name the display name `against`; `useWeaponRounds(p.opponent)` in `pickers.tsx` | `against` and `againstName` | M |
 | [ ] `pickers.tsx` | Holds weapon constants and `useWeaponRounds`; no picker is left | Rename to `weapons.ts`; `useMapOrDefault` moves beside `usePageMap` | 4 |
 | [ ] `title`, `norm`, `csv` | `lib/format.ts:3,5,7`; `title` also clashes with many `title` props | `capitalise`, `agentKey`, `splitCsv` | 4 |
 | [ ] `lib/rate.ts` and `lib/rates.ts` | One letter apart; `rates.ts` holds one constructor | Move `rate()` into `rate.ts` as `makeRate`; delete `rates.ts` | 4 |
 | [ ] Same name, two things | `Note` in `dash.tsx:65` and `routes/teams.$team.index.tsx:28`; `Kpi`'s `against` prop (`viz.tsx:10,29`) is the comparison label, not a team | `StartNote` or reuse the dash one; `baseline` | 4 |
 | [ ] `map-labels.ts` | Holds label collision geometry | `label-layout.ts` | 4 |
 | [ ] `windowLabel(value, _filters)` | `lib/window.ts:9`: unused parameter | Drop it; edits every caller | 4 |
-| [ ] Page components | `Method` (`routes/accuracy.tsx:34`), `Brief` (`routes/teams.$team.report.tsx:27`) | `Accuracy`, `Report` | M, R |
+| [x] Page components | `Method` (`routes/accuracy.tsx:34`), `Brief` (`routes/teams.$team.report.tsx:27`) | `Accuracy`, `Report` | M, R |
 
 #### Dead code
 
 | Dead | Where | Fix | Owner |
 | -- | -- | -- | -- |
 | [x] `OpponentSelect`, `Minimap`, `CellDots`, `frameUV` | `pickers.tsx`, `minimap.tsx`, `heat-layer.tsx` | Deleted in Phase 1 (A, E) | A, E |
-| [ ] A whole file | `components/scout/pixel-field.tsx` (46 lines, with `SNOW`): nothing imports it | Delete | 4 |
-| [ ] Unused exports | `RateBar` (`rate.tsx:28`), `Card` (`section.tsx:17`), `Showcase` (`feature-tile.tsx:8`), `PORTRAITS` (`lib/val-assets.ts:29`); `confident` (`lib/rate.ts:10`) only by its test | Delete (with the test) | M (`Showcase`), 4 |
-| [ ] LoL leftovers | `error-screens.tsx:20-41`: 11 draft error codes the VAL API never sends (`champion_not_found`, `invalid_draft_action`, `picked_earlier`, `banned_this_game`, `wrong_turn`, `wrong_teams`, `same_team`, `too_many_actions`, `invalid_winner`, `series_over`, `game_incomplete`), the `game_number` cut (`:49`), `REASONS.same_team` and `REASONS.last_with_opponent` (`:57-58`) | Delete; keep `last_window` | M |
+| [x] A whole file | `components/scout/pixel-field.tsx` (46 lines, with `SNOW`): nothing imports it | Delete | 4 |
+| [x] Unused exports | `RateBar` (`rate.tsx:28`), `Card` (`section.tsx:17`), `Showcase` (`feature-tile.tsx:8`), `PORTRAITS` (`lib/val-assets.ts:29`); `confident` (`lib/rate.ts:10`) only by its test | Delete (with the test) | M (`Showcase`), 4 |
+| [x] LoL leftovers | `error-screens.tsx:20-41`: 11 draft error codes the VAL API never sends (`champion_not_found`, `invalid_draft_action`, `picked_earlier`, `banned_this_game`, `wrong_turn`, `wrong_teams`, `same_team`, `too_many_actions`, `invalid_winner`, `series_over`, `game_incomplete`), the `game_number` cut (`:49`), `REASONS.same_team` and `REASONS.last_with_opponent` (`:57-58`) | Delete; keep `last_window` | M |
 | [ ] Unused prop | `games` on `PageHead` and `PageFilters` (`page-head.tsx:28,37,82`, `page-filters.tsx:73,76`): no caller passes it | Drop it; the head reads `scope.maps` | 4 |
-| [ ] Exported, used only inside | `map-zoom.tsx` (`AREA_ZOOM`, `viewOf`, `AreaButtons`), `heat-layer.tsx` (`HEAT_RAMP`), `pickers.tsx` (`WeaponRounds`), `report-editor.tsx` (`useKept`, `PickBox`), `start-blocks.tsx` (`HeldItem`, `Gap`), `report.tsx` (`WindowList`, `Fact`), `lib/report-store.ts` (`clamp01`), `lib/nav.ts` (`START`, `PAGES`) | Drop `export` (keep it where a test imports the name) | owner of the file: R (`report*`), M (`start-blocks`), else 4 |
+| [x] Exported, used only inside | `map-zoom.tsx` (`AREA_ZOOM`, `viewOf`, `AreaButtons`), `heat-layer.tsx` (`HEAT_RAMP`), `pickers.tsx` (`WeaponRounds`), `report-editor.tsx` (`useKept`, `PickBox`), `start-blocks.tsx` (`HeldItem`, `Gap`), `report.tsx` (`WindowList`, `Fact`), `lib/report-store.ts` (`clamp01`), `lib/nav.ts` (`START`, `PAGES`) | Drop `export` (keep it where a test imports the name) | owner of the file: R (`report*`), M (`start-blocks`), else 4 |
 
-Not covered by the audit: `report/*`, `backdrop/*`, `window-fields.tsx`, `filter-panel.tsx`, the Matchup, Veto, Players and Habits bodies, `map-view.tsx` in depth, and unused e2e helpers. Phase 4 reads them before it starts.
+#### From the Junie Lite audit of the files above left out (2026-12-14)
+
+`report/*`, `backdrop/**`, `window-fields.tsx`, `filter-panel.tsx`, `map-view.tsx` and the Matchup, Veto, Players and Habits routes; x/n gaps are B24 and B25.
+
+| Principle | Where | Fix | Owner |
+| -- | -- | -- | -- |
+| [ ] God object | `map-view.tsx:59`: outline loading, layout, view state, interactions and drawing in one component | Data and view state to a hook; the component draws | 4 |
+| [ ] Single responsibility | `report/panel.tsx:74`: section editing, block creation and template saving with undo | Template handling to its own hook or file | 4 |
+| [ ] DRY | A random-range helper in `backdrop/scenes/contour.ts:12` and `backdrop/scenes/numbers.ts:11` | One shared helper in `backdrop/` | 4 |
+| [ ] Tight coupling | Child components read the router in `routes/teams.$team.players.tsx:48`, `habits.tsx:73,91`, `matchup.tsx:64` | Pass data and callbacks from the page | 4 |
+| [ ] Dead code | Exported types nothing imports: `Mark` (`backdrop/scenes/numbers.ts:9`), `Glyphs` (`contour.ts:14`), `WindowKind` (`filter-panel.tsx:13`), `MapMode`, `MapSide` (`map-view.tsx:34-35`) | Drop `export` | 4 |
+
+Unused e2e helpers are still unchecked.
 
 ### LoL drift
 
-`report-editor.tsx`, `report.tsx`, `report-store.ts`, `filter-panel.tsx`, `error-screens.tsx`, `helpers.ts`, `start.spec.ts`, `report.spec.ts`, `motion.css` differ from the LoL copies; `about.tsx`, `e2e/fixtures.ts`, `e2e/report-print.spec.ts` are still identical (step 0 left them untouched). Decide: share as a package, or accept the fork.
+`report-editor.tsx`, `report.tsx`, `report-store.ts`, `filter-panel.tsx`, `error-screens.tsx`, `helpers.ts`, `start.spec.ts`, `report.spec.ts`, `motion.css` differ from the LoL copies; `about.tsx`, `e2e/fixtures.ts`, `e2e/report-print.spec.ts` are still identical. Owner decision 2026-12-14: no shared package. When the VAL frontend refactor is finished, its shared logic is copied into the LoL app (a separate task after Phase 4).
 
 ## Navigation: team in the path
 
@@ -220,7 +235,8 @@ The work runs in phases. Inside a phase, lanes run in parallel, one agent per la
 | `package.json`, `package-lock.json`, `vite.config.ts`, `playwright*.config.ts`, `.github/workflows/ci.yml` | Phase 0 lane P; later the lead only |
 | `src/main.tsx`, `src/lib/notices.ts`, `src/lib/reveal.ts`, `src/lib/use-pin.ts`, `src/lib/format.ts`, `src/lib/val-assets.ts` | Phase 0 lane P; in later phases only the lane listed for them |
 | `src/routeTree.gen.ts`, every file in `src/routes/` | Phase 2 lane N. In Phases 1 and 3 the route files belong to the lanes listed there; only N adds, renames or deletes a route |
-| `contract/openapi.json`, `frontend/orval.config.ts`, `frontend/src/api/generated.ts`, `backend/**` | Lane D, in every phase |
+| `contract/openapi.json`, `backend/**` | Lane D, in every phase |
+| `frontend/orval.config.ts`, `frontend/src/api/generated.ts` | Lane D until Phase 3; in Phase 4 the lane named for `override.query` |
 | `e2e/app.ts`, `e2e/helpers.ts`, `e2e/fixtures.ts`, `e2e/global-setup.ts` | Phase 0 lane T, then Phase 2 lane N |
 | `docs/jetbrains.md`, this plan, `CHANGELOG.md` (generated) | The lead only |
 
@@ -336,13 +352,13 @@ Notes from this phase:
 - Found in the N2 review, older than N2, no owner yet (Phase 3 S or Phase 4): the shared `button` and `primary` classes in `error-screens.tsx` give about 30 px tap targets (rules: 44 px), as do the "more" and "How we test them" links in `start-blocks.tsx`; the API-down copy speaks to developers ("check that the API is running on localhost"), and `team_not_found` says "from the sidebar", which phones do not show.
 - The 4 skipped tests are `test.fixme` placeholders in `e2e/spec.spec.ts:195-198`. Two look stale (the weapon switch exists and is tested in `operator.spec.ts`; counter suggestions landed in #33): for N, turn them into checks or delete them.
 
-### Phase 3: navigation hooks and follow-ups (3 lanes + D)
+### Phase 3: navigation hooks and follow-ups (lanes S, R, M, X)
 
 | Lane | Work | Files |
 | -- | -- | -- |
 | [x] S: scope | Hooks out of `page-filters.tsx` into `lib/page-scope.ts`; B4 (if confirmed), B10, B17 with B20 (one placeholder rule), P7, B11 (team picker), the `team-picker.tsx` split and its `eslint-disable` | `components/scout/{page-filters,team-picker,use-teams,page-head}.tsx`, new `lib/page-scope.ts`, new `components/scout/{team-grid,need-opponent}.tsx`, `lib/my-team.ts`, `lib/query.ts` (+ test) |
 | [x] R: report and matchup | B9 (report part), `as never` on its routes, and the "Code quality" rows owned by R: `Brief` to `Report`, Matchup imports from `lib/my-team.ts` and the split files, `export` dropped from `report*` internals | `routes/teams.$team.{report,matchup,veto}.tsx`, `components/scout/report.tsx`, `components/scout/report/**` |
-| [ ] M: pages | P8 (prefetch in the `$team` layout), `as never` on the other routes and components, the `start-blocks.tsx` and `intro.tsx` `eslint-disable`s, P2 if Phase 0 left it, and the "Code quality" rows owned by M: Start tiles to `start-tiles.tsx` and cards to `lib/start-cards.ts`, the `error-screens.tsx` split with its LoL leftovers deleted, `useUtilityView`, `against` naming on Utility and Operator, side words in Habits, `intro.tsx` storage, `Showcase` deleted, `Method` to `Accuracy` | `routes/teams.$team.tsx` and every other `routes/teams.$team.*.tsx` not in R, `routes/accuracy.tsx`, `components/scout/{answers,start-blocks,feature-tile,error-screens,intro,shell}.tsx`, new `components/scout/{start-tiles,error-notice,not-found,api-down}.tsx`, new `components/scout/error-copy.ts`, new `lib/{start-cards,utility-view,intro-seen}.ts`, `package.json` (only if P2 drops `motion`) |
+| [x] M: pages | P8 (prefetch in the `$team` layout), `as never` on the other routes and components, the `start-blocks.tsx` and `intro.tsx` `eslint-disable`s, P2 if Phase 0 left it, and the "Code quality" rows owned by M: Start tiles to `start-tiles.tsx` and cards to `lib/start-cards.ts`, the `error-screens.tsx` split with its LoL leftovers deleted, `useUtilityView`, `against` naming on Utility and Operator, side words in Habits, `intro.tsx` storage, `Showcase` deleted, `Method` to `Accuracy` | `routes/teams.$team.tsx` and every other `routes/teams.$team.*.tsx` not in R, `routes/accuracy.tsx`, `components/scout/{answers,start-blocks,feature-tile,error-screens,intro,shell}.tsx`, new `components/scout/{start-tiles,error-notice,not-found,api-down}.tsx`, new `components/scout/error-copy.ts`, new `lib/{start-cards,utility-view,intro-seen}.ts`, `package.json` (only if P2 drops `motion`) |
 
 Merge order: S, R, M, then D.
 
@@ -353,11 +369,28 @@ Status, 2026-12-14:
 - Owner decision 2026-12-14: run lanes in parallel where their files do not overlap. M started in `../wt-M` (5184) and X in `../wt-X` (5186), both off `206af3a`, beside R. X is the part of Phase 4 that can run now: dead code in files R and M do not own, and the new DRY helpers added without moving callers (`live`, `capitalise`, `errorOf`, `teamFromPath`, asset helpers), with a caller list for Phase 4. Each lane runs only its own specs; the lead runs one full e2e suite at a time, per pull request. Merge order: R, M, X (any order if no conflict), each rebased on the last merge before its final gate.
 - X: six commits (dead code: `pixel-field.tsx`, `RateBar`, `Card`, `PORTRAITS`, `confident`, eight needless exports; helpers `live`, `capitalise`, `errorOf`, `teamFromPath`, `abilityIcon`, `roleIcon`, `mapImage`, `weaponImage`, each with tests, no callers moved). Lane gate: lint 70, 108 tests in 29 files, entry 512.11 kB. Rebased on `c7d023f`: lint 69, full local e2e (5186) 309 passed, 0 failed, 1 skipped. Merged in [#60](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/pull/60), CI green. Callers for Phase 4 to move: `live`: `dash.tsx:153,155,202`, `report-editor.tsx:80` (needs a null guard), `teams.$team.index.tsx:195`, `teams.$team.matchup.tsx:134`, `teams.$team.operator.tsx:88`, `teams.$team.report.tsx:102,103`, `teams.$team.veto.tsx:64`; `capitalise`: `error-screens.tsx:60` (`cap`), `report/panel.tsx:30`, `lib/layer.ts:17`, and `title`/`mapTitle` can become it; `errorOf`: `answers.tsx:34`, `page-head.tsx:92`, `lib/use-no-map.ts:5`, `teams.$team.matchup.tsx:37` (keeps its 422 check); `teamFromPath`: `lib/query.ts:5`, `error-screens.tsx:122`; `abilityIcon`: `dash.tsx:122`; `roleIcon`: `dash.tsx:132,136`; `mapImage`: `map-image.tsx:9`, `map-view.tsx:235`, `teams.$team.index.tsx:43`; `weaponImage`: `dash.tsx:143`, `teams.$team.report.tsx:86,226`; an `agentImage` for `agent-icon.tsx:13`. Lines as at `206af3a`; M moves some of them.
 - M: ten commits (dead code and LoL error codes, `error-screens.tsx` split, Start tiles and `lib/start-cards.ts`, `useUtilityView`, `against`/`againstName`, `Accuracy`, Habits side words, `lib/intro-seen.ts` and both `eslint-disable`s gone, `as never` 28 to 16 in its files, P8 prefetch: the map answer about 1.2 s sooner on a cold `/spots`). Lane gate: lint 62, 115 tests in 29 files, entry 512.13 kB, 135 specs passed. Code review: no behaviour change. Back to the lane: one shared `topMap` for the loader and `usePageMap`, the prefetch reads the value it fetched, `m-p8` covers Utility and the outline, 44 px tap targets in `error-copy.ts` and `start-blocks.tsx`, coach-facing API-down and `team_not_found` copy (the N2 review notes). Fixed in three commits (`topMap`, `topOverviewMap` in `lib/page-scope.ts`; `m-p8` on both pages; `m-tap.spec.ts`). Rebased on #59: lint 61, 119 tests in 29 files, entry 512.35 kB, full local e2e (5184) 314 passed, 0 failed, 1 skipped. Pull request [#61](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/pull/61); rebased again on #60: lint 59, 126 tests, build OK.
+- M merged in [#61](https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler/pull/61) (`bdd018a`), CI green.
+- Phase 3 gate on `bdd018a` (dev server 5180, API 8202 at `EXPORT_VERSION` 35): `tsc -b` clean, lint 59 (Phase 2 72), 126 tests in 31 files, build OK (entry 512.35 kB, report chunk 100.26 kB, CSS 55.01 kB), full local e2e 314 passed, 0 failed, 1 skipped. Phase 3 is done; lane D stays with bury7.
 - Junie Lite (read-only) reviewed S and R, X and M: B22 and B23 are new (older than the lanes); the rest checked and left as is (log in `docs/jetbrains.md`).
 
-### Phase 4: cross-cutting cleanup (1 lane, several pull requests)
+### Phase 4: cross-cutting cleanup (three waves)
 
-One agent, alone, because each change edits many importers. It does every "Code quality" row owned by 4, in small pull requests in this order: dead code; naming (with `windowLabel` without `_filters`); DRY helpers; tight coupling (importers moved to the split files from Phases 2 and 3, then the re-exports dropped); the `dash.tsx` and `page-head.tsx` splits and the `useFilterFields` builders. Then the remaining performance items measured before and after (request counts from the network panel, a performance trace for P4, P6 and P10). Then the LoL drift decision, which is a choice for the team, not code.
+Split by files, not by principle: renames and re-export removal touch every importer, so two lanes split by principle would edit the same import lines. Each lane does every open "Code quality" row and bug in its own files; old names stay as aliases or re-exports until Wave 2. Lane prompts re-grep by pattern (`hidden &&.*n > 0`, `/val/`, `as { code`, `/teams/`), not by the line numbers above, which predate #61. Lint ceiling: 59, the Phase 3 gate's count. Every pull request gets a Junie Lite read-only review and a short `docs/jetbrains.md` row; the lead runs one full e2e suite at a time.
+
+Wave 0, one small pull request: every new name the moves need, the old names kept. `lib/weapons.ts` (`pickers.tsx` re-exports it), `makeRate` in `lib/rate.ts` (`rates.ts` re-exports it), `windowLabel` with its second parameter optional, `useTeamAsker` in `use-teams.ts` (`useTeamDialog` an alias), `agentImage` in `lib/val-assets.ts`, `agentKey` and `splitCsv` beside `norm` and `csv`, `lib/label-layout.ts` (`map-labels.ts` re-exports it), `TeamOption` in `lib/team-option.ts` if the import cycle is still there, `sideTone(side)`, one percent text helper. After Wave 0 no lane edits a shared `lib/` helper.
+
+Wave 1, four lanes in parallel, one owner per file:
+
+| Lane | Files | Rows |
+| -- | -- | -- |
+| [ ] 4P: primitives and map | `dash.tsx` (split to `layout.tsx`, `icons.tsx`, `bars.tsx`, re-exported), `viz.tsx`, `rate.tsx`, `section.tsx`, `hint.tsx`, `horizon.tsx`, `counter-lines.tsx`, `map-view.tsx` (+ new hook file), `map-image.tsx`, `map-zoom.tsx`, `heat-layer.tsx`, `agent-icon.tsx`, `player-flag.tsx`, `team-badge.tsx`, `team-tag.tsx`, `theme-toggle.tsx`, `intro.tsx`, `backdrop/**`, `lib/{theme,layer}.ts` | B24; `dash.tsx` split; `map-view.tsx` god object; DRY live, asset URLs, percent, side colour, theme, random helper; `Note` and `Kpi` `against` names; dead types |
+| [ ] 4S: scope and shell | `page-head.tsx` (split), `page-filters.tsx`, `filter-panel.tsx`, `select.tsx`, `window-fields.tsx`, `use-teams.ts`, `team-picker.tsx`, `team-grid.tsx`, `team-list.tsx`, `need-opponent.tsx`, `team-layout.tsx`, `shell.tsx`, `feature-tile.tsx`, `about.tsx`, `error-*.ts(x)`, `not-found.tsx`, `api-down.tsx`, `no-map.ts`, `lib/{query,use-no-map,page-scope,page-search,nav,my-team,team-dialog}.ts`, `routes/{__root,$,index,about,teams.index}.tsx`, `frontend/orval.config.ts` and `src/api/generated.ts` (`override.query`) | `page-head.tsx` split; `useFilterFields` builders and `:213`; `usePageMap` ranking; `games` prop; DRY team name, error body, team from a path; coupling: import cycle, `useTeamDialog`, endpoint casts; `Link` casts in its files |
+| [ ] 4G: pages and Start | `routes/teams.$team.{tsx,index,counters,habits,operator,overview,players,spots,utility}.tsx`, `routes/accuracy.tsx`, `start-tiles.tsx`, `start-blocks.tsx`, `answers.tsx`, `pickers.tsx`, `lib/{start-cards,utility-view,habits,role-share,utility-marks}.ts` | DRY live, asset URLs, percent, team name, error body in its files; Players and Habits router coupling; `against` in `useWeaponRounds`; `Link` casts in its files |
+| [ ] 4R: report, Matchup, Veto | `routes/teams.$team.{report,matchup,veto}.tsx`, `report.tsx`, `report-editor.tsx`, `report/**`, `totals.ts`, `lib/report-store.ts` | B22 (check what Start and Overview show when every row is hidden), B23, B25; `report/panel.tsx` templates; Matchup router coupling; DRY live, capitalise, asset URLs, error body in its files |
+
+Wave 2, one lane after Wave 1: delete the old names and re-exports (`pickers.tsx`, `rates.ts`, `map-labels.ts`, `title`/`norm`/`csv`, `windowLabel`'s second parameter, and the `page-filters`, `team-picker`, `error-screens` and `dash` re-exports), each gated on a grep that finds no importer; then the performance items measured before and after (request counts from the network panel, a performance trace for P4, P6 and P10).
+
+After Phase 4: the shared logic is copied into the LoL app (owner decision, see "LoL drift").
 
 ## Screenshots per step
 
