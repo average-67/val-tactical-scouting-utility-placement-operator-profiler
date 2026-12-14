@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { placeLabels, placeTags } from './map-labels'
+import { placeLabels, placeTags } from './label-layout'
 
 const whole = { s: 1, tx: 0, ty: 0 }
 

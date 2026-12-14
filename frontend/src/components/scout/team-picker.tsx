@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { type TeamOption } from './team-grid'
 import { TeamGrid } from './team-grid'
 import { TeamTag } from './team-tag'
-import { usePageSearch, useRouteTeam, useTeamList } from './use-teams'
+import { usePageSearch, useRouteTeam, useTeamAsker, useTeamList } from './use-teams'
 
 export function TeamPicker({ open, title, hint, teams, current, onPick, onClose }: {
   open: boolean
@@ -63,7 +63,7 @@ function leagueFirst(teams: TeamOption[], scouted?: string) {
   return teams.filter((t) => t.slug !== scouted).sort((a, b) => Number(b.group === group) - Number(a.group === group))
 }
 
-export const useTeamDialog = () => ({ teams: useTeamList().options, ask: useTeamAsk((s) => s.ask) })
+export const useTeamDialog = useTeamAsker
 
 export function TeamDialog() {
   const teams = useTeamList().options
