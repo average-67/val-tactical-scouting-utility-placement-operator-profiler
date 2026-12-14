@@ -4,7 +4,7 @@ import { ok } from '@/lib/api'
 import { chooseTarget, pageOf } from '@/lib/nav'
 import type { PageSearch } from '@/lib/page-search'
 import { teamTag } from '@/lib/team-tag'
-import type { TeamOption } from './team-picker'
+import type { TeamOption } from './team-grid'
 
 export function useTeamList() {
   const list = ok(useTeams().data) ?? []
