@@ -6,21 +6,20 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from val_scout.dao.answers import AnswerDao, AnswerSnapshot
-from val_scout.export import keep
-from val_scout.export.check import Finding, Kept
-from val_scout.export.remainder import (
-    published,
-    published_habits,
-    settle_cells,
-    window_tree,
-)
+from val_scout.export import kept_rows
+from val_scout.export.leak.payload import Finding
+from val_scout.export.privacy.kept import KeptUnits
+from val_scout.export.privacy.settle import publish, publish_habits, settle_cells
 from val_scout.schemas.enums import Feature
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.matchup import CountersOut
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.veto import VetoOut
-from val_scout.services import habits, matchup, operator, overview, rows, sheet, spots, veto
+from val_scout.services import habits, matchup, overview, rows, sheet
+from val_scout.services.operator import holds as operator
+from val_scout.services.spots import build as spots
+from val_scout.services.veto import history as veto
 
 if TYPE_CHECKING:
     from pydantic import BaseModel
@@ -55,11 +54,11 @@ type Settled = dict[tuple[str, str, str, str], dict]  # (team, window, feature, 
 
 
 # The answers as the export publishes them: hidden by the one-game rule, then settled across
-# maps (habits) and across windows, as `export/build.py` does.
+# maps (habits) and across windows, as `export/passes.py` does.
 def settled(conn: Connection, ids: dict[str, str]) -> Settled:
-    kept = Kept.of(conn)
+    kept = KeptUnits.of(conn)
     played: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
-    for k in keep.windows(conn):
+    for k in kept_rows.windows(conn):
         played[k.team][k.window].add(k.map)
     out: Settled = {}
     for team, by_window in played.items():
@@ -73,14 +72,13 @@ def settled(conn: Connection, ids: dict[str, str]) -> Settled:
                     for m in ("", *sorted(maps))
                 ),
             ):
-                if model is not None and isinstance(body := published(model), dict):
+                if model is not None and isinstance(body := publish(model), dict):
                     group[feature][window, m] = body
             found = {m: habits.build(conn, ids[team], window, m or None) for m in ("", *maps)}
-            for m, body in published_habits(found).items():
+            for m, body in publish_habits(found).items():
                 group[Feature.habits][window, m] = body
-        tree = window_tree(team, kept.window_kinds, kept.season_events, kept.members)
         for feature, bodies in group.items():
-            settle_cells(feature, tree, bodies)
+            settle_cells(feature, kept.tree(team), bodies)
             out |= {(team, w, feature, m): body for (w, m), body in bodies.items()}
     return out
 
@@ -99,7 +97,7 @@ def _start(shown: Settled, team: str, window: str) -> Recount | None:
 
 # Match export privacy rules: hide rates with n = 1, whatever their unit.
 def _shown[T: BaseModel](model: T | None) -> T | None:
-    return None if model is None else type(model).model_validate(published(model))
+    return None if model is None else type(model).model_validate(publish(model))
 
 
 # Count map by map so `spots.map_places` reads each map's casts once.
@@ -107,14 +105,10 @@ def recount(
     conn: Connection, ids: dict[str, str], window: str, teams: list[str], shown: Settled
 ) -> dict[str, Recount]:
     found = {t: r for t in teams if (r := _start(shown, t, window)) is not None}
-    kept = defaultdict(set)
-    for k in keep.windows(conn):
-        if k.window == window:
-            kept[k.team].add(k.map)
-    habit_maps = {
-        t: {m: b for (tt, w, f, m), b in shown.items() if (tt, w, f) == (t, window, Feature.habits)}
-        for t in found
-    }
+    habit_maps: dict[str, dict[str, dict]] = {t: {} for t in found}
+    for (t, w, f, m), b in shown.items():
+        if t in habit_maps and (w, f) == (window, Feature.habits):
+            habit_maps[t][m] = b
     for m in sorted({m for r in found.values() for m in r.pool}):
         for team, r in found.items():
             if m not in r.pool:
@@ -142,14 +136,11 @@ def _sheet(
     def get(feature: Feature, who: str, other: str | None) -> object:
         return answers.get(feature, team=who, window=window, opponent=other)
 
-    def read(feature: Feature, map_name: str | None) -> object:
-        return answers.get(feature, team=team, window=window, map=map_name)
-
     paired = matchup.from_answers(get, team, opponent)
     if paired is None:
         return []
     stored_overview = OverviewOut.model_validate(get(Feature.overview, team, None))
-    stored = sheet.from_answers(read, stored_overview, paired.counters)
+    stored = sheet.from_answers(answers.page(team, window).get, stored_overview, paired.counters)
     expected = sheet.compose(fresh.maps, fresh.veto, fresh.operator, paired.counters)
     here = f"{team}/{window}/{opponent}"
     out = [

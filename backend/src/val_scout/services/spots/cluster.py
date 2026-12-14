@@ -1,0 +1,227 @@
+import math
+from collections import Counter, defaultdict
+from itertools import groupby
+from operator import attrgetter
+from typing import TYPE_CHECKING, NamedTuple
+from typing import cast as typing_cast
+
+from val_scout.core.points import Point
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Hashable, Iterable, Sequence
+
+UTILITY_RADIUS = 350.0  # cm: casts this close to a spot's centre count for it
+PEAK_CAP = 1200  # casts of one ability at most in the spot search (a 1200 x 1200 table)
+
+
+# `player` is the caster's handle.
+class Cast(NamedTuple):
+    team_id: str
+    game_id: str
+    round: int
+    t: float | None
+    player_id: str | None
+    side: str | None
+    ability: str | None
+    x: float | None
+    y: float | None
+    agent: str | None
+    player: str | None
+    cls: str
+    decided: bool = True
+
+
+class Indexed(NamedTuple):
+    index: int
+    x: float
+    y: float
+
+
+class AbilityPoint(NamedTuple):
+    ability: str
+    x: float
+    y: float
+
+
+class TeamCast(NamedTuple):
+    team_id: str
+    game_id: str
+    round: int
+    x: float
+    y: float
+
+
+class CastRow(NamedTuple):
+    ability: str
+    game_id: str
+    round: int
+    t: float | None
+    player_id: str | None
+    x: float
+    y: float
+    agent: str
+
+
+class Base(NamedTuple):
+    agent: str
+    game_id: str
+    round: int
+    team_id: str
+    side: str | None
+
+
+# Non-maximum suppression selects real casts as centres; each needs `min_rounds` distinct rounds.
+def select_peaks(near: list[list[int]], rid: Sequence[Hashable], min_rounds: int) -> list[int]:
+    taken = [False] * len(near)
+    out = []
+    for i in sorted(range(len(near)), key=lambda idx: -len(near[idx])):  # ties: the first cast
+        if len(near[i]) < min_rounds:
+            break  # fewer casts than rounds needed, and the rest score lower
+        if taken[i]:
+            continue
+        if len({rid[j] for j in near[i]}) >= min_rounds:
+            out.append(i)
+            for j in near[i]:
+                taken[j] = True
+    return out
+
+
+# Radius-sized squares limit neighbour searches to the surrounding nine squares.
+def neighbours(xy: Sequence[Point]) -> list[list[int]]:
+    squares: dict[tuple[int, int], list[Indexed]] = defaultdict(list)
+    for j, (x, y) in enumerate(xy):
+        squares[math.floor(x / UTILITY_RADIUS), math.floor(y / UTILITY_RADIUS)].append(
+            Indexed(j, x, y)
+        )
+    r2 = UTILITY_RADIUS * UTILITY_RADIUS
+    out = []
+    for hx, hy in xy:
+        sx, sy = math.floor(hx / UTILITY_RADIUS), math.floor(hy / UTILITY_RADIUS)
+        # `close`, inlined: this loop runs once per cast pair
+        out.append(
+            sorted(
+                j
+                for dx in (-1, 0, 1)
+                for dy in (-1, 0, 1)
+                for j, x, y in squares.get((sx + dx, sy + dy), ())
+                if (x - hx) * (x - hx) + (y - hy) * (y - hy) < r2
+            )
+        )
+    return out
+
+
+def close(a: Point, b: Point, radius: float) -> bool:
+    return (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) < radius * radius
+
+
+def is_near(x: float | None, y: float | None, spot: Point, radius: float) -> bool:
+    return x is not None and y is not None and close(Point(x, y), spot, radius)
+
+
+# Team and league hits use the same ability and radius rule, counted once per round; spots sit in
+# radius-sized squares, so each cast is checked against the nine squares around it only.
+def spot_hits(
+    found: Iterable[Cast], spots: list[AbilityPoint], radius: float
+) -> set[tuple[int, str, int, str]]:
+    squares: dict[tuple[str | None, int, int], list[Indexed]] = defaultdict(list)
+    for i, (ability, x, y) in enumerate(spots):
+        squares[ability, math.floor(x / radius), math.floor(y / radius)].append(Indexed(i, x, y))
+    r2 = radius * radius
+    out = set()
+    for c in found:
+        if c.x is None or c.y is None:
+            continue
+        sx, sy = math.floor(c.x / radius), math.floor(c.y / radius)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for i, x, y in squares.get((c.ability, sx + dx, sy + dy), ()):
+                    if (c.x - x) * (c.x - x) + (c.y - y) * (c.y - y) < r2:
+                        out.add((i, c.game_id, c.round, c.team_id))
+    return out
+
+
+type SideIndex = dict[tuple[str, int, int], list[TeamCast]]
+MAX_INDEXES = 64
+_indexes: dict[tuple[int, str], tuple[object, object]] = {}
+
+
+# A derived index is kept while its source list lives (compared by identity), so every team of a
+# window shares it.
+def memo[T](source: object, tag: str, build: Callable[[], T]) -> T:
+    key = (id(source), tag)
+    if (hit := _indexes.get(key)) is not None and hit[0] is source:
+        return typing_cast("T", hit[1])
+    if len(_indexes) > MAX_INDEXES:  # windows of the maps already done
+        _indexes.clear()
+    index = build()
+    _indexes[key] = (source, index)
+    return index
+
+
+# One window's casts on one side in radius-sized squares by ability, built once and shared by
+# every team of the window, so each team's league count walks only the squares around its spots.
+def side_index(found: list[Cast], side: str) -> SideIndex:
+    def build() -> SideIndex:
+        index: SideIndex = defaultdict(list)
+        for c in found:
+            if c.side == side and c.ability is not None and c.x is not None and c.y is not None:
+                sq = (c.ability, math.floor(c.x / UTILITY_RADIUS), math.floor(c.y / UTILITY_RADIUS))
+                index[sq].append(TeamCast(c.team_id, c.game_id, c.round, c.x, c.y))
+        return index
+
+    return memo(found, f"side:{side}", build)
+
+
+def casts_by_team(found: list[Cast]) -> dict[str, list[Cast]]:
+    def build() -> dict[str, list[Cast]]:
+        out: dict[str, list[Cast]] = defaultdict(list)
+        for c in found:
+            out[c.team_id].append(c)
+        return out
+
+    return memo(found, "team", build)
+
+
+# The same hits as `spot_hits` over every other team's casts on the indexed side; the index
+# squares must be `radius` wide.
+def league_hits(
+    index: SideIndex, team: str, spots: list[AbilityPoint], radius: float
+) -> set[tuple[int, str, int, str]]:
+    r2 = radius * radius
+    out = set()
+    for i, (ability, x, y) in enumerate(spots):
+        sx, sy = math.floor(x / radius), math.floor(y / radius)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for cast_team, game, rnd, cx, cy in index.get((ability, sx + dx, sy + dy), ()):
+                    if cast_team != team and (cx - x) * (cx - x) + (cy - y) * (cy - y) < r2:
+                        out.add((i, game, rnd, cast_team))
+    return out
+
+
+# A spot uses the agent that cast its ability most often near the centre.
+def candidates(found: Iterable[Cast], min_rounds: int = 3) -> list[dict]:
+    def key(v: object) -> tuple[bool, object]:
+        return v is None, v
+
+    ordered = sorted(
+        (
+            CastRow(c.ability, c.game_id, c.round, c.t, c.player_id, c.x, c.y, c.agent)
+            for c in found
+            if c.x is not None and c.y is not None and c.agent is not None and c.ability is not None
+        ),
+        key=lambda r: (r.ability, r.game_id, r.round, key(r.t), key(r.player_id), r.x, r.y),
+    )
+    out = []
+    for ability, group in groupby(ordered, key=attrgetter("ability")):
+        run = list(group)
+        # shortcut: thins an ability to `PEAK_CAP` casts (n^2 step); raise it if spots look thin
+        run = run[:: -(-len(run) // PEAK_CAP)]
+        pts = [Point(r.x, r.y) for r in run]
+        near = neighbours(pts)  # each cast's casts within the radius, itself included
+        for best in select_peaks(near, [(r.game_id, r.round) for r in run], min_rounds):
+            counts = Counter(run[j].agent for j in near[best])
+            # ties go to the first name in name order
+            agent = min(counts, key=lambda a: (-counts[a], a))
+            out.append({"ability": ability, "agent": agent, "x": pts[best].x, "y": pts[best].y})
+    return out

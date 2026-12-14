@@ -1,5 +1,7 @@
+from val_scout.core.points import Point
 from val_scout.export.near import near_casts
-from val_scout.services.spots import Cast, Place
+from val_scout.services.spots.build import Place
+from val_scout.services.spots.cluster import Cast
 
 
 def cast(team: str, rnd: int, ability: str, side: str, x: float, *, game: str = "g1") -> Cast:
@@ -18,7 +20,9 @@ def test_near_casts_list_each_opponent_on_attack_within_8_m_from_8_casts() -> No
         cast("B", 5, "flash", "attacker", 900.0),  # 9 m off
         *[cast("A", r, "dart", "attacker", 0.0) for r in range(9)],
     ]
-    near = near_casts(Place(casts=found, base=[], rounds={}), {"A": [(0.0, 0.0), (5000.0, 5000.0)]})
+    near = near_casts(
+        Place(casts=found, base=[], rounds={}), {"A": [Point(0.0, 0.0), Point(5000.0, 5000.0)]}
+    )
     assert set(near) == {("A", "B")}  # never the team itself
     first, second = near["A", "B"]
     assert [(c.ability, c.count.x) for c in first] == [("flash", 8)]  # 3 smokes are too few
@@ -35,6 +39,6 @@ def test_near_casts_require_two_games_of_support_before_ranking() -> None:
         ],
     ]
 
-    near = near_casts(Place(casts=found, base=[], rounds={}), {"A": [(0.0, 0.0)]})
+    near = near_casts(Place(casts=found, base=[], rounds={}), {"A": [Point(0.0, 0.0)]})
 
     assert [(c.ability, c.count.x) for c in near["A", "B"][0]] == [("smoke", 8)]

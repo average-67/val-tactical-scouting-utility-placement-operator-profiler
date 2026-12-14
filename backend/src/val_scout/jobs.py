@@ -4,7 +4,6 @@
 import contextlib
 import json
 import logging
-import os
 import time
 from typing import TYPE_CHECKING
 
@@ -12,8 +11,9 @@ from pydantic import ValidationError
 
 from val_scout.core.settings import BACKEND
 from val_scout.dao.engine import connect
+from val_scout.evaluate.evaluation import EVALUATION_VERSION, evaluate
+from val_scout.evaluate.markdown import to_markdown
 from val_scout.export.build import run, same_output
-from val_scout.export.evaluation import EVALUATION_VERSION, evaluate, to_markdown
 from val_scout.ingest.build import ingest
 from val_scout.schemas.reference import Evaluation
 
@@ -24,10 +24,6 @@ if TYPE_CHECKING:
     from sqlalchemy import Engine
 
 log = logging.getLogger("val_scout")
-
-
-def worker_count(asked: int | None) -> int:
-    return asked or max(1, (os.cpu_count() or 2) - 2)
 
 
 def run_ingest(args: argparse.Namespace) -> int:
@@ -47,7 +43,7 @@ def run_export(args: argparse.Namespace) -> int:
         log.error("export output must not replace the build database")
         return 1
     start = time.perf_counter()
-    workers = worker_count(args.workers)
+    workers = args.workers
     build = connect(args.build, read_only=True)
     try:
         manifest = run(build, args.out, cached_evaluation(args.build, build, workers), workers)
@@ -74,7 +70,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
     build = connect(args.build, read_only=True)
     try:
         with build.connect() as conn:
-            evaluation = evaluate(conn, worker_count(args.workers))
+            evaluation = evaluate(conn, args.workers)
     finally:
         build.dispose()
     evaluation_path(args.build).write_text(evaluation.model_dump_json())

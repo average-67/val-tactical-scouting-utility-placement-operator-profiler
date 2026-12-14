@@ -23,5 +23,10 @@ def one_game(n: int) -> bool:
     return n > 0 and not keep_group(n)
 
 
+# a Rate as dumped: its count, sample and unit
+def is_rate(d: dict) -> bool:
+    return {"x", "n", "unit"} <= d.keys()
+
+
 def snap(v: float) -> int:
     return int(v // GRID_CM * GRID_CM + GRID_CM // 2)

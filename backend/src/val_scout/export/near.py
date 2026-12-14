@@ -12,8 +12,8 @@ from val_scout.schemas.enums import Unit
 from val_scout.schemas.matchup import NearCast
 
 if TYPE_CHECKING:
-    from val_scout.services.matchup import Point
-    from val_scout.services.spots import Place
+    from val_scout.core.points import Point
+    from val_scout.services.spots.build import Place
 
 type CastLocation = tuple[str, str, str, float, float]
 
@@ -49,8 +49,8 @@ def near_casts(p: Place, spots: dict[str, list[Point]]) -> dict[tuple[str, str],
         squares[math.floor(cast[3] / NEAR), math.floor(cast[4] / NEAR)].append(cast)
     out: dict[tuple[str, str], list[list]] = {}
     for team, points in spots.items():
-        for i, (x, y) in enumerate(points):
-            nearby = _nearby(squares, team, (x, y))
+        for i, point in enumerate(points):
+            nearby = _nearby(squares, team, point)
             counted = Counter((other, ability) for other, ability, _ in nearby)
             support: dict[tuple[str, str], set[str]] = defaultdict(set)
             for other, ability, game in nearby:
