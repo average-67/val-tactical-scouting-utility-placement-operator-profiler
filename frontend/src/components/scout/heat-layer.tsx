@@ -129,14 +129,14 @@ export function HeatLayer({ points, max, radius = 0.08, ramp = HEAT_RAMP, contou
   return <canvas ref={ref} aria-hidden className={`pointer-events-none absolute inset-0 size-full ${className ?? ''}`} />
 }
 
-export function HeatLegend({ max, unit, ramp = HEAT_RAMP }: { max: string; unit: string; ramp?: string[] }) {
+export function HeatLegend({ max, unit, ramp = HEAT_RAMP }: { max?: string; unit: string; ramp?: string[] }) {
   const stops = ramp.map((c, i) => `color-mix(in oklab, ${c} ${i === 0 ? 55 : 100}%, transparent) ${(100 * i) / (ramp.length - 1)}%`).join(', ')
   return (
     <div className="flex items-center gap-3 text-label text-muted-foreground">
       <span>fewer</span>
       <span aria-hidden className="h-2 w-44 rounded-full bg-track" style={{ backgroundImage: `linear-gradient(90deg, ${stops})` }} />
       <span>
-        more: up to {max} {unit}
+        {max ? `more: up to ${max} ${unit}` : 'more'}
       </span>
     </div>
   )

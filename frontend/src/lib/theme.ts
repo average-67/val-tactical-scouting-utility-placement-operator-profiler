@@ -8,6 +8,11 @@ export const useTheme = create<{ theme: Theme; setTheme: (theme: Theme) => void 
   theme: current(),
   setTheme: (theme) => {
     document.documentElement.dataset.theme = theme
+    try {
+      localStorage.setItem('theme', theme)
+    } catch {
+      // storage blocked: the theme holds for this visit
+    }
   },
 }))
 
