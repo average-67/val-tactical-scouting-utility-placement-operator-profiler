@@ -25,7 +25,8 @@ describe('Overview totals', () => {
     const bind = { map: 'bind', maps: shown('maps', 10), rounds: hiddenRate('rounds') } as unknown as MapRecord
     const o = { economy: [], maps: [ascent, bind], maps_played: 20, record: null, rounds: 100, scope: { maps: 20 } } as unknown as OverviewOut
     render(<Body o={o} />)
-    expect(screen.getByText('Maps won')).toBeTruthy()
-    expect(screen.getByText('Rounds won (published only)')).toBeTruthy()
+    expect(screen.getAllByText('Maps won').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Maps won (published only)')).toBeNull()
+    expect(screen.getAllByText('Rounds won (published only)').length).toBeGreaterThan(0)
   })
 })
