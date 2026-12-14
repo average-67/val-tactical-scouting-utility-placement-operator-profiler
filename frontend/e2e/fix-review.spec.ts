@@ -58,10 +58,10 @@ test('an empty ?window= does not crash a page', async ({ page }) => {
 })
 
 test('veto: clearing your team leaves no stale order, and the block offers the team picker', async ({ page }) => {
-  await open(page, `/teams/${APP.team}/veto?opponent=${APP.opponent}`)
+  await open(page, `/teams/${APP.team}/veto?vs=${APP.opponent}`)
   await expect(page.getByTestId('veto-windows')).toBeVisible()
   await page.getByRole('button', { name: 'Clear all' }).click()
-  await expect(page).not.toHaveURL(/opponent=/)
+  await expect(page).not.toHaveURL(/vs=/)
   await expect(page.getByTestId('veto-windows')).toHaveCount(0)
   await expect(main(page)).not.toContainText('undefined')
   await main(page).getByRole('button', { name: 'Pick a team' }).click()
@@ -109,7 +109,7 @@ test('habits: with no map the comp block lists the maps as buttons', async ({ pa
 })
 
 test('head to head: a team with no maps in the window says so and widens on one click', async ({ page }) => {
-  await open(page, `/teams/made-in-brazil/matchup?opponent=${APP.team}`)
+  await open(page, `/teams/made-in-brazil/matchup?vs=${APP.team}`)
   const card = main(page).getByRole('status').filter({ hasText: /^Cloud9 has no maps in / })
   await expect(card).toContainText('do not need to have met')
   await card.getByRole('button', { name: 'Widen to All games' }).click()
@@ -147,7 +147,7 @@ test('operator: who holds it names the agent from the same cut, no dash; labels 
 })
 
 test('head to head: the Operator line names both holders in one sentence', async ({ page }) => {
-  await open(page, `/teams/${APP.team}/matchup?opponent=${APP.opponent}`)
+  await open(page, `/teams/${APP.team}/matchup?vs=${APP.opponent}`)
   await expect(main(page)).toContainText(/Operator holders: \w+ \(Cloud9\) and \w+ \(Sentinels\)\./)
   await expect(main(page)).not.toContainText('held in hidden')
 })

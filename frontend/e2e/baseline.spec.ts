@@ -17,14 +17,14 @@ const urlOf = (path: string) => (OPEN.includes(path) ? path : `${APP.teamPath}${
 
 const ROUTES: { path: string; extra?: string; ready: (p: Page) => Locator }[] = [
   { path: '/', ready: (p) => verdict(p).locator('li').first() },
-  { path: '/report', extra: `&opponent=${APP.opponent}`, ready: (p) => p.getByRole('heading', { name: /^Maps: their comp/ }) },
+  { path: '/report', extra: `&vs=${APP.opponent}`, ready: (p) => p.getByRole('heading', { name: /^Maps: their comp/ }) },
   { path: '/spots', ready: verdict },
   { path: '/players', ready: verdict },
   { path: '/habits', ready: verdict },
   { path: '/overview', ready: verdict },
   { path: '/veto', ready: verdict },
   { path: '/counters', ready: verdict },
-  { path: '/matchup', extra: `&opponent=${APP.opponent}`, ready: verdict },
+  { path: '/matchup', extra: `&vs=${APP.opponent}`, ready: verdict },
   { path: '/operator', ready: verdict },
   { path: '/maps/utility', ready: verdict },
   { path: '/accuracy', ready: verdict },

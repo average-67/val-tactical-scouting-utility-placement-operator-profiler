@@ -8,7 +8,7 @@ import { useTeamList } from '@/components/scout/use-teams'
 import { isPage, type PageName, teamTarget } from '@/lib/nav'
 import { pageSearch } from '@/lib/page-search'
 
-const everyFilter = pageSearch('window', 'opponent', 'against', 'map', 'side', 'player', 'agent', 'ability', 'weapon')
+const everyFilter = pageSearch('window', 'vs', 'against', 'map', 'side', 'player', 'agent', 'ability', 'weapon')
 
 export const Route = createFileRoute('/teams/')({
   validateSearch: (raw: Record<string, unknown>) => {

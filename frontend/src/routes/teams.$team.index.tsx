@@ -23,7 +23,7 @@ import { percent, solid } from '@/lib/rate'
 import { ok } from '@/lib/api'
 import { MAPS } from '@/lib/val-assets'
 
-export const Route = createFileRoute('/teams/$team/')({ validateSearch: pageSearch('window', 'map', 'side', 'opponent'), component: Start })
+export const Route = createFileRoute('/teams/$team/')({ validateSearch: pageSearch('window', 'map', 'side', 'vs'), component: Start })
 
 const Note = ({ children }: { children: React.ReactNode }) => <p className="text-label text-muted-foreground">{children}</p>
 
@@ -403,10 +403,10 @@ function SpotsTile() {
 }
 
 function MatchupTile() {
-  const { opponent } = Route.useSearch()
+  const { vs } = Route.useSearch()
   return (
     <FeatureTile to="/teams/$team/matchup" name="Head to head" line="Their team and yours side by side on one map.">
-      <Note>{opponent ? 'Open it to see both teams on the same spots.' : 'Tell us which team you are to compare the two.'}</Note>
+      <Note>{vs ? 'Open it to see both teams on the same spots.' : 'Tell us which team you are to compare the two.'}</Note>
     </FeatureTile>
   )
 }
