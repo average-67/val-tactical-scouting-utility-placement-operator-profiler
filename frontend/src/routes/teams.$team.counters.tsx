@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/page-search'
 import { useCounters } from '@/api/generated'
-import { Block, Note, Verdict } from '@/components/scout/dash'
+import { Block, Note, Verdict } from '@/components/scout/layout'
 import { icon, words } from '@/components/scout/counter-lines'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { ok } from '@/lib/api'

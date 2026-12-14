@@ -4,8 +4,10 @@ import { useState } from 'react'
 import { useSpots } from '@/api/generated'
 import type { Spot } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
-import { AbilityIcon, Block, KpiStrip, Seg, SideDot, useTop, Verdict } from '@/components/scout/dash'
-import type { Line } from '@/components/scout/dash'
+import { AbilityIcon, SideDot } from '@/components/scout/icons'
+import { Block, KpiStrip, Seg, Verdict } from '@/components/scout/layout'
+import { useTop } from '@/components/scout/use-top'
+import type { Line } from '@/components/scout/layout'
 import { MapView } from '@/components/scout/map-view'
 import type { MapPoint } from '@/components/scout/map-view'
 import { usePageMap } from '@/lib/page-scope'
@@ -14,7 +16,7 @@ import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
 import { Kpi } from '@/components/scout/viz'
 import { abilityTitle } from '@/lib/layer'
-import { splitCsv, mapTitle, sideWord, title } from '@/lib/format'
+import { splitCsv, mapTitle, sideWord, capitalise } from '@/lib/format'
 import { useNoMap } from '@/lib/use-no-map'
 import { usePin } from '@/lib/use-pin'
 import { portrait } from '@/lib/val-assets'
@@ -43,8 +45,8 @@ function Spots() {
   const d = ok(q.data)
   const setAgent = (a: string) => navigate({ to: '.', search: (x) => ({ ...x, agent: agent.includes(a) ? undefined : a }) })
   const active = [
-    sideParam && { label: `Remove Side: ${title(sideWord(sideParam))}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, side: undefined }) }) },
-    agent.length > 0 && { label: `Remove Agent: ${agent.map(title).join(', ')}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, agent: undefined }) }) },
+    sideParam && { label: `Remove Side: ${capitalise(sideWord(sideParam))}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, side: undefined }) }) },
+    agent.length > 0 && { label: `Remove Agent: ${agent.map(capitalise).join(', ')}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, agent: undefined }) }) },
     player.length > 0 && { label: `Remove Player: ${player.join(', ')}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, player: undefined }) }) },
     ability && { label: `Remove Ability: ${abilityTitle(ability)}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, ability: undefined }) }) },
     theirs && { label: 'Show all spots', run: () => setTheirs(false) },
@@ -70,7 +72,7 @@ function Spots() {
       v: (Math.floor(s.cell / g) + 0.5) / g,
       weight: s.rounds.x,
       side: s.side,
-      agent: title(s.agent),
+      agent: capitalise(s.agent),
       ability: s.ability,
       label: `${abilityTitle(s.ability)}${s.habit === 'theirs' ? ', their habit' : ''}`,
       rate: s.rounds,
@@ -82,11 +84,11 @@ function Spots() {
   const repeated = [...kept].filter((s) => solid(s.rounds)).sort((a, b) => share(b) - share(a))
   const lines: Line[] = habits.length
     ? habits.slice(0, 3).map((s) => ({
-        lead: `Expect ${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideWord(s.side)}.`,
+        lead: `Expect ${capitalise(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideWord(s.side)}.`,
         rest: <>Same place in <RateText rate={s.rounds} />, league <RateText rate={s.league} />.</>,
       }))
     : repeated.slice(0, 2).map((s, i) => ({
-        lead: `${title(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} repeats on ${sideWord(s.side)}.`,
+        lead: `${capitalise(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} repeats on ${sideWord(s.side)}.`,
         rest: <>Same place in <RateText rate={s.rounds} />, league <RateText rate={s.league} />.{i === 0 && ' Not yet their habit: that takes a setup in 4 or more maps, well above the league.'}</>,
       }))
   const kpiSpots = (habits.length ? habits : [...kept].sort((a, b) => share(b) - share(a))).slice(0, 4)
@@ -122,7 +124,7 @@ function Spots() {
             {kpiSpots.map((s) => (
               <Kpi
                 key={`${s.cell}${s.ability}${s.side}`}
-                label={`${title(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideWord(s.side)}`}
+                label={`${capitalise(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideWord(s.side)}`}
                 rate={s.rounds}
                 league={s.league}
                 note={`rounds with this cast, ${s.habit === 'theirs' ? 'their habit' : s.habit === 'standard' ? 'league standard' : 'repeated spot'}`}
@@ -186,7 +188,7 @@ function Spots() {
                               <SideDot side={s.side} />
                               <button
                                 type="button"
-                                aria-label={`Filter by ${title(s.agent)}`}
+                                aria-label={`Filter by ${capitalise(s.agent)}`}
                                 aria-pressed={agent.includes(s.agent)}
                                 onClick={(e) => {
                                   e.stopPropagation()
@@ -194,7 +196,7 @@ function Spots() {
                                 }}
                                 className="grid min-h-6 min-w-6 shrink-0 cursor-pointer place-items-center rounded-md outline-offset-1 hover:ring-2 hover:ring-brand focus-visible:outline-2 focus-visible:outline-ring"
                               >
-                                <AgentIcon name={title(s.agent)} size={22} />
+                                <AgentIcon name={capitalise(s.agent)} size={22} />
                               </button>
                               <AbilityIcon ability={s.ability} size={20} />
                               <span className="min-w-0 truncate" title={abilityTitle(s.ability)}>{abilityTitle(s.ability)}</span>

@@ -63,8 +63,6 @@ function leagueFirst(teams: TeamOption[], scouted?: string) {
   return teams.filter((t) => t.slug !== scouted).sort((a, b) => Number(b.group === group) - Number(a.group === group))
 }
 
-export const useTeamDialog = useTeamAsker
-
 export function TeamDialog() {
   const teams = useTeamList().options
   const { asked, open, close } = useTeamAsk()
@@ -116,12 +114,6 @@ export function TeamField({ label, value, onPick, exclude, disabled, reason }: {
   )
 }
 
-export type { OffReason } from '@/lib/page-scope'
-export type { TeamOption } from './team-grid'
-export { TeamGrid } from './team-grid'
-export { NeedOpponent } from './need-opponent'
-
-export { NOT_IN_DATA, rememberMyTeam, useMyTeam, YOURS } from '@/lib/my-team'
 /**
  * The head of Match report and Head to head: "<scouted> vs <yours>". `missing`: the coach said their team is not in the data, so the page shows the
  * scouted team alone, without the parts aimed at them.

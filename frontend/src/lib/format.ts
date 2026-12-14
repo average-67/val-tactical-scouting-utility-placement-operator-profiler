@@ -2,13 +2,7 @@ export const mapTitle = (map: string) => map[0].toUpperCase() + map.slice(1)
 
 export const splitCsv = (s?: string) => (s ? s.split(',') : [])
 
-export const csv = splitCsv
-
-export const title = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
-
 export const agentKey = (a: string) => a.toLowerCase().replace(/[^a-z]/g, '')
-
-export const norm = agentKey
 
 export const sideWord = (side?: string) => (side === 'attacker' ? 'attack' : side === 'defender' ? 'defence' : '')
 

@@ -3,12 +3,15 @@ import { pageSearch } from '@/lib/page-search'
 import { useHabits } from '@/api/generated'
 import type { Habit, HabitKey, HabitsOut } from '@/api/generated'
 import { AgentIcon } from '@/components/scout/agent-icon'
-import { BarList, Block, Grid2, KpiStrip, RoleIcon, SideDot, useTop, Verdict } from '@/components/scout/dash'
-import type { Line } from '@/components/scout/dash'
+import { BarList } from '@/components/scout/bars'
+import { Block, Grid2, KpiStrip, Verdict } from '@/components/scout/layout'
+import { RoleIcon, SideDot } from '@/components/scout/icons'
+import { useTop } from '@/components/scout/use-top'
+import type { Line } from '@/components/scout/layout'
 import { RateText } from '@/components/scout/rate'
 import { EmptyState } from '@/components/scout/section'
 import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
-import { mapTitle, sideWord, title } from '@/lib/format'
+import { mapTitle, sideWord, capitalise } from '@/lib/format'
 import { usePageMap } from '@/lib/page-scope'
 import { useTeamList } from '@/components/scout/use-teams'
 import { MapImage } from '@/components/scout/map-image'
@@ -132,7 +135,7 @@ function Body({ h, who, maps, onPickMap }: { h: HabitsOut; who: string; maps: st
                       <AgentIcon name={a} size={56} />
                       <span className="flex items-center gap-1 text-label text-muted-foreground">
                         <RoleIcon agent={a} size={14} />
-                        {title(a)}
+                        {capitalise(a)}
                       </span>
                     </li>
                   ))}
@@ -178,7 +181,7 @@ function Body({ h, who, maps, onPickMap }: { h: HabitsOut; who: string; maps: st
                   {x.side ? (
                     <span className="flex items-center gap-2 text-muted-foreground">
                       <SideDot side={x.side} />
-                      {title(sideWord(x.side))}
+                      {capitalise(sideWord(x.side))}
                     </span>
                   ) : (
                     <span className="text-faint">Both</span>

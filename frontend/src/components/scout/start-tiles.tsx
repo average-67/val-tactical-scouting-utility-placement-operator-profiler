@@ -7,7 +7,7 @@ import { FeatureTile, Peek } from '@/components/scout/feature-tile'
 import { MapImage } from '@/components/scout/map-image'
 import { usePageMap } from '@/lib/page-scope'
 import { RateText } from '@/components/scout/rate'
-import { mapTitle, sideWord, title } from '@/lib/format'
+import { mapTitle, sideWord, capitalise } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { percent, solid } from '@/lib/rate'
 import { ok } from '@/lib/api'
@@ -54,7 +54,7 @@ export function UtilityTile() {
         {({ lead, map }) => (
           <>
             <div className="text-label text-muted-foreground">
-              {title(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()} on {mapTitle(map)}
+              {capitalise(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()} on {mapTitle(map)}
             </div>
             <RateText rate={lead.rounds} className="text-kpi" />
           </>
@@ -131,8 +131,8 @@ export function PlayersTile() {
       <Peek pending={q.isPending} data={top}>
         {(pl) => (
           <div className="flex items-center gap-2">
-            <AgentIcon name={title(pl.agents[0].agent)} size={22} />
-            <span className="min-w-0 flex-1 truncate">{pl.name} on {title(pl.agents[0].agent)}</span>
+            <AgentIcon name={capitalise(pl.agents[0].agent)} size={22} />
+            <span className="min-w-0 flex-1 truncate">{pl.name} on {capitalise(pl.agents[0].agent)}</span>
             <RateText rate={pl.agents[0].maps} compact />
           </div>
         )}

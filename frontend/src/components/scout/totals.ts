@@ -1,6 +1,6 @@
 import type { Rate } from '@/api/generated'
 import { mapTitle } from '@/lib/format'
-import { sumRate } from './dash'
+import { sumRate } from './sum-rate'
 
 type Row = { map: string; maps: Rate; rounds: Rate }
 

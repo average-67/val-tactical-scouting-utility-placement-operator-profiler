@@ -1,4 +1,4 @@
-import { title } from '@/lib/format'
+import { capitalise } from '@/lib/format'
 import { abilityTitle } from '@/lib/layer'
 import { cn } from '@/lib/utils'
 import { ABILITIES, abilityIcon, ROLE_NAME, roleIcon, roleOf, weaponImage } from '@/lib/val-assets'
@@ -45,6 +45,6 @@ export const RoleGlyph = ({ role, size = 18 }: { role: keyof typeof ROLE_NAME; s
 const WEAPON_H = { operator: 104, outlaw: 109, marshal: 89, odin: 139, judge: 150 } as const
 
 export const WeaponImage = ({ weapon = 'operator', width = 260, className }: { weapon?: keyof typeof WEAPON_H; width?: number; className?: string }) => (
-  <Glyph src={weaponImage(weapon)} w={width} h={Math.round((width * WEAPON_H[weapon]) / 512)} label={title(weapon)} className={cn('bg-foreground', className)} />
+  <Glyph src={weaponImage(weapon)} w={width} h={Math.round((width * WEAPON_H[weapon]) / 512)} label={capitalise(weapon)} className={cn('bg-foreground', className)} />
 )
 

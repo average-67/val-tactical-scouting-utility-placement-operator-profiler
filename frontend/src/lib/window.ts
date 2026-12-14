@@ -1,12 +1,10 @@
-import type { Filters } from '@/api/generated'
-
 const eventLabel = (value: string) =>
   value
     .split('-')
     .map((w) => (/^\d/.test(w) ? w : /^(br|na|latam|emea|vct|gc)$/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(' ')
 
-export function windowLabel(value: string, _filters?: Filters) {
+export function windowLabel(value: string) {
   if (value === 'all') return 'All games'
   if (/^\d{4}$/.test(value)) return `Season ${value}`
   const combined = value.match(/^(?:(\d{4})|(.+))~patches-(.+)-(.+)$/)
