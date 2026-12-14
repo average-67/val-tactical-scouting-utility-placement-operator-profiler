@@ -37,16 +37,6 @@ class Pools:
         self.last_on: dict[str, Counter[str]] = defaultdict(
             Counter
         )  # the same, on this slice's map only
-        # player -> ((start, game), agent) of the latest map of the slice; the slice's last start
-        self.latest: dict[str, tuple[tuple[datetime, str], str]] = {}
-        self.ended: datetime | None = None
-
-    # the player's latest map with an agent, and the slice's last start
-    def played(self, player: str, agent: str | None, at_game: tuple[datetime, str]) -> None:
-        if agent is not None and (player not in self.latest or at_game > self.latest[player][0]):
-            self.latest[player] = (at_game, agent)
-        if self.ended is None or at_game[0] > self.ended:
-            self.ended = at_game[0]
 
 
 type Slice = tuple[str, str, str]  # team, window, map ("" for all maps)
@@ -66,7 +56,6 @@ def pools(conn: Connection) -> dict[Slice, Pools]:
         first = (team, window, player, game) not in seen
         seen.add((team, window, player, game))
         for at in ("", m):
-            out[team, window, at].played(player, agent, (started or _OLDEST, game))
             if first:
                 out[team, window, at].maps[player] += 1
             if agent is not None:

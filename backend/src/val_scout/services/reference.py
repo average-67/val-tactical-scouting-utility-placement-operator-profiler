@@ -5,7 +5,6 @@ from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.floor import keep_group
 from val_scout.core.rules import (
     AGENT_POOL_TEST,
-    HOLDER_TESTS,
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
     habit_test,
@@ -21,7 +20,6 @@ from val_scout.schemas.enums import (
     Unit,
     VetoAction,
     VetoWindow,
-    Weapon,
 )
 from val_scout.schemas.reference import BuyLeague, EvalRow, ReferenceOut, TestNote, WeaponLeague
 from val_scout.services import rows
@@ -162,8 +160,6 @@ def reference_tests(evaluation: Evaluation) -> list[TestNote]:
         (EvalKind.spots_own.value, evaluation.spots_own),
         (EvalKind.spots_standard.value, evaluation.spots_standard),
         (EvalKind.first_ban_in_event.value, evaluation.first_ban),
-        (HOLDER_TESTS[Weapon.operator], evaluation.operator_holder),
-        (HOLDER_TESTS[Weapon.outlaw], evaluation.outlaw_holder),
         (AGENT_POOL_TEST, evaluation.agent_pool),
     ]
     out = [

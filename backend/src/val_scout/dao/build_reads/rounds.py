@@ -246,24 +246,6 @@ def holder_agents(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     return conn.execute(query)
 
 
-# Per kept game and agent over the all window: rounds with `weapon` held, rounds played.
-def agent_holds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
-    lo, tr = loadouts.c, team_round.c
-    keys = (k.c.started_at, lo.agent)
-    query = (
-        select(*keys, func.sum(cast(lo.sniper == weapon, Integer)), func.count())
-        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
-        .join(
-            team_round,
-            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
-        )
-        .where(k.c.window == ALL, lo.agent.is_not(None))
-        .group_by(*keys)
-        .order_by(*keys)
-    )
-    return conn.execute(query)
-
-
 # A duel is the round's first kill with a holder as killer or victim.
 def openings(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     lo, kl = loadouts.c, kills.c

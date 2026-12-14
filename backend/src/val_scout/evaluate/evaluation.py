@@ -15,14 +15,13 @@ from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.evaluate import player_holdout
 from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.evaluate.veto_holdout import holdout
-from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit, Weapon
+from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit
 from val_scout.schemas.reference import (
     Evaluation,
     HabitNote,
     RepeatNote,
 )
 from val_scout.services import habits, rows
-from val_scout.services.operator import holds as operator
 from val_scout.services.spots import build as spots
 from val_scout.services.spots.cluster import UTILITY_RADIUS, AbilityPoint, candidates, spot_hits
 from val_scout.services.spots.shares import shares
@@ -31,9 +30,9 @@ if TYPE_CHECKING:
     from collections.abc import Hashable, Iterable, Mapping
     from datetime import datetime
 
-    from sqlalchemy import Connection, Subquery
+    from sqlalchemy import Connection
 
-EVALUATION_VERSION = 5  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 6  # part of the cache file name in jobs.py
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 PRIOR = 30  # rounds: a team's earlier rate is shrunk towards the league's before it forecasts
 
@@ -253,18 +252,6 @@ def _tested(tested: player_holdout.Tested, unit: Unit) -> RepeatNote:
     return note.model_copy(update={"maps": tested.games, "teams": 0})  # series are the clusters
 
 
-def _holder(conn: Connection, u: Subquery, played: list, weapon: Weapon) -> RepeatNote:
-    def by_cell(*, sole: bool) -> dict:
-        out: dict = defaultdict(Counter)
-        for game, team, player, n in evaluation_reads.held_by_player(conn, u, weapon, sole=sole):
-            out[game, team][player] = n
-        return out
-
-    rates = operator.agent_rates(conn, weapon)
-    test = player_holdout.holder_test(played, by_cell(sole=True), by_cell(sole=False), rates)
-    return _tested(test, Unit.rounds)
-
-
 def _habit(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
     return HabitNote(key=key, side=side, evidence=habit_evidence(key), **note.model_dump())
 
@@ -307,8 +294,6 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     played = player_holdout.from_rows(evaluation_reads.player_maps(conn, u))
     return Evaluation(
         habit_notes=notes,
-        operator_holder=_holder(conn, u, played, Weapon.operator),
-        outlaw_holder=_holder(conn, u, played, Weapon.outlaw),
         agent_pool=_tested(player_holdout.pool_test(played), Unit.maps),
         spots_own=_note(share_gain(own), HabitTest.share_gain, games),
         spots_standard=_note(share_gain(standard), HabitTest.share_gain, games),

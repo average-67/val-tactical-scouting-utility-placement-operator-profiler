@@ -48,8 +48,6 @@ def side(overview: OverviewOut, op: OperatorOut | None) -> MatchupSide:
         OperatorSummary(
             hold=held_both(op.hold),
             main_holder=op.main_holder,
-            holder_evidence=op.holder_evidence,
-            holder_test=op.holder_test,
         )
         if op
         else None

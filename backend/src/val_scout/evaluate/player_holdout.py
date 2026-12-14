@@ -1,26 +1,20 @@
-# Two held-out tests on players, rolling by event: every event is forecast from the games that
-# started before its first game. The likely holder of a weapon (the player on the agent that holds
-# it most league-wide, against the team's earlier main holder) and a player's next agent (the last
-# 20 maps ranked on the map, against the most played agent over all earlier maps). Hits are
-# counted per series, and the bootstrap resamples whole series.
+# A held-out test on players, rolling by event: every event is forecast from the games that started
+# before its first game. A player's next agent (the last 20 maps ranked on the map, against the
+# most played agent over all earlier maps). Hits are counted per series, and the bootstrap
+# resamples whole series.
 
 from bisect import bisect_left
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.evaluate.bootstrap import Found, share_gain
-from val_scout.services.operator.holds import agent_holder
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Iterable, Sequence
     from datetime import datetime
-
-    from val_scout.services.operator.holds import AgentRates
 
 LAST_MAPS = 20  # the pool test's window: a player's last maps, as the players answer
 MIN_MAPS = 3  # earlier maps a player needs before a map of his is forecast
-MIN_ROSTER = 5  # players on the roster of a forecast team-map
-type Cell = tuple[str, str]  # (game, team)
 
 
 class Played(NamedTuple):
@@ -44,58 +38,6 @@ def _starts(played: Sequence[Played]) -> dict[str, datetime]:
     for p in played:
         out[p.event] = min(out.get(p.event, p.at), p.at)
     return out
-
-
-def _events(played: Sequence[Played]) -> list[tuple[datetime, str]]:
-    return sorted((at, event) for event, at in _starts(played).items())
-
-
-# Each team-map with one holder in some rounds: the agent rule names the roster player whose latest
-# earlier agent holds the weapon most league-wide (rates before the event); the baseline is the
-# roster player who held it most in the team's earlier maps (the agent rule's pick when none did).
-# x, n: rounds with the one holder where the rule named him; bx: the baseline.
-def holder_test(
-    played: Sequence[Played],
-    sole: Mapping[Cell, Counter[str]],
-    held: Mapping[Cell, Counter[str]],
-    rates: AgentRates,
-) -> Tested:
-    roster: dict[Cell, dict[str, str]] = defaultdict(dict)
-    for p in played:
-        roster[p.game, p.team][p.player] = p.agent
-    at = {(p.game, p.team): p.at for p in played}
-    by_time = sorted(roster, key=lambda c: (at[c], c))
-    team_held: dict[str, Counter[str]] = defaultdict(Counter)
-    latest: dict[str, str] = {}
-    seen = 0
-    out: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
-    games: set[str] = set()
-    series = {p.game: p.series for p in played}
-    event = {p.game: p.event for p in played}
-    for cut, name in _events(played):
-        while seen < len(by_time) and at[by_time[seen]] < cut:  # the games before the event
-            cell = by_time[seen]
-            team_held[cell[1]].update(held.get(cell, {}))
-            latest.update(roster[cell])
-            seen += 1
-        for cell in (c for c in by_time if event[c[0]] == name and c in sole):
-            players = roster[cell]
-            known = {who: latest[who] for who in players if who in latest}
-            if len(players) < MIN_ROSTER or not known:
-                continue
-            pick = agent_holder(known, lambda a, at=cut: rates.before(a, at))
-            if pick is None:
-                continue
-            earlier = {who: team_held[cell[1]][who] for who in players if team_held[cell[1]][who]}
-            base = max(earlier, key=lambda who: (earlier[who], who)) if earlier else pick
-            counts = sole[cell]
-            row = out[series[cell[0]]]
-            row[0] += counts[pick]
-            row[1] += sum(counts.values())
-            row[2] += counts[base]
-            row[3] += sum(counts.values())
-            games.add(cell[0])
-    return Tested(share_gain(out), len(games))
 
 
 # Each player-map with 3+ earlier maps: the agent ranked first by his last 20 maps, those on this

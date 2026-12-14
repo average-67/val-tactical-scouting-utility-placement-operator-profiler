@@ -110,3 +110,13 @@ Every `test` in an answer is a `key` in `/api/reference` `tests`, or an `evaluat
 | `/maps/utility` `abilities` | composed per request from the layer and the `/spots` answer | stored in the layer at export, after the spots are settled; same fields |
 | `HabitKey.operator`, `/habits` and `/api/reference` key `habit.operator[.side]` | `operator`: Operators held in half and full buys | `operator_gun_buys`, `habit.operator_gun_buys[.side]`: the same count under a name that says its rounds; `/operator` `hold` counts every buy |
 | `SuggestionsOut.window` (`/counters`) | the window | removed: `scope.window` carries it |
+
+# API changes: the Operator holder is the player with most rounds again (EXPORT_VERSION 47)
+
+Held out by event with the latest agent known, the agent rule tied the most-rounds rule (+0.016 [-0.007, +0.038]); the 86% in the research used the agent of the map being forecast.
+
+| Where | Old | New |
+| -- | -- | -- |
+| `OperatorOut.main_holder` (`weapon=operator` and `outlaw`) | the player whose latest agent holds the weapon most league-wide | the player who held it in most rounds (ties by handle), as for every other weapon |
+| `OperatorOut.holder_evidence`, `OperatorOut.holder_test`, `OperatorSummary.holder_evidence`, `OperatorSummary.holder_test` | served | removed |
+| `/api/reference` `tests` | `operator_holder_agent`, `outlaw_holder_agent` | removed; `agent_pool_last20_on_map` stays |

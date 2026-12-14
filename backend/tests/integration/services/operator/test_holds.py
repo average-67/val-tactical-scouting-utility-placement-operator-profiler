@@ -5,7 +5,7 @@ import pytest
 
 from support import build_db
 from support.build_db import OSCAR, TANGO
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Rate
 from val_scout.schemas.enums import BuyKind, Unit, Weapon
 from val_scout.services.operator import holds as operator
 
@@ -54,66 +54,6 @@ def test_operator_holders_and_first_duels(league: Connection) -> None:
     assert xn(out.changes_hands) == (3, 3)  # two holders on every kept map
     assert xn(out.opening_duels) == (0, 3)  # Dot kills the holder Bee first in round 2
     assert xn(out.league_opening_duels) == (0, 0)  # Oscar never holds it
-
-
-def _rates(*rows: tuple[int, str, int, int]) -> operator.AgentRates:
-    return operator.AgentRates([(build_db._day(day), a, x, n) for day, a, x, n in rows])  # noqa: SLF001
-
-
-# the likely holder is the player on the agent that holds the weapon most league-wide, not the
-# player with the most rounds; the agent is the one of the player's latest map: Bee played Omen in
-# two maps and Sova in the last
-def test_the_holder_is_the_player_on_the_agent_that_holds_it_most(
-    league: Connection, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    sova = _rates((1, "sova", 9, 10), (1, "omen", 0, 10), (1, "jett", 1, 10))
-    monkeypatch.setattr(operator, "agent_rates", lambda _conn, _weapon: sova)
-    out = operator.build(league, TANGO, "cup-2025")
-    assert out is not None
-    assert out.main_holder == "Bee"  # Ace holds as often, so the old rule named Ace
-    assert (out.holder_evidence, out.holder_test) == (Evidence.history, "operator_holder_agent")
-    omen = _rates((1, "sova", 0, 10), (1, "omen", 9, 10), (1, "jett", 1, 10))
-    monkeypatch.setattr(operator, "agent_rates", lambda _conn, _weapon: omen)
-    named = operator.build(league, TANGO, "cup-2025")
-    assert named is not None
-    assert named.main_holder == "Ace"  # Omen was Bee's main agent but not his latest
-
-
-# league rates read only games before the window's end: the last map of the window is day 10
-def test_league_agent_rates_stop_before_the_end_of_the_window(
-    league: Connection, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    walked = _rates((1, "sova", 0, 10), (1, "jett", 5, 10), (15, "sova", 10, 10))
-    monkeypatch.setattr(operator, "agent_rates", lambda _conn, _weapon: walked)
-    out = operator.build(league, TANGO, "cup-2025")
-    assert out is not None
-    assert out.main_holder == "Ace"  # the day-15 Sova rounds came after the window
-
-
-# the Odin keeps the most-rounds rule: the agent rule was a tie there
-def test_the_odin_keeps_the_most_rounds_holder(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    engine = _with_weapon(tmp_path, "odin")
-    jett = _rates((1, "jett", 9, 10))
-    monkeypatch.setattr(operator, "agent_rates", lambda _conn, _weapon: jett)
-    try:
-        with engine.connect() as conn:
-            out = operator.build(conn, TANGO, "all", None, Weapon.odin)
-    finally:
-        engine.dispose()
-    assert out is not None
-    assert out.main_holder == "Bee"  # the only one to hold it; the Jett rate is not read
-    assert (out.holder_evidence, out.holder_test) == (Evidence.history, None)
-
-
-def test_league_agent_rates_count_held_rounds_over_agent_rounds(league: Connection) -> None:
-    rates = operator.agent_rates(league, Weapon.operator)
-    got = {a: rates.before(a, None) for a in ("jett", "kayo", "omen", "sova", "yoru")}
-    assert got == {"jett": 3 / 12, "kayo": 0, "omen": 2 / 8, "sova": 1 / 4, "yoru": 0}
-    day = build_db._day  # noqa: SLF001
-    assert rates.before("jett", day(2)) == 1 / 4  # the first map only: round 4 held, 4 rounds
-    assert rates.before("jett", day(1)) == 0  # nothing before the first map
 
 
 def test_a_team_without_an_operator_has_no_holder(league: Connection) -> None:
@@ -171,11 +111,7 @@ def test_an_unnamed_leader_does_not_promote_the_runner_up(tmp_path: Path, leader
     assert out.main_holder is None
 
 
-def test_tied_holders_are_ordered_by_handle_not_player_id(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    tied = _rates((1, "jett", 1, 4), (1, "sova", 1, 4))
-    monkeypatch.setattr(operator, "agent_rates", lambda _conn, _weapon: tied)
+def test_tied_holders_are_ordered_by_handle_not_player_id(tmp_path: Path) -> None:
     data = build_db.tables()
     for row in data["rosters"]:
         if row["player_id"] == build_db.ACE[0]:

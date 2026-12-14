@@ -8,7 +8,6 @@ from val_scout.schemas.enums import (
     Side,
     SpotHabit,
     Strength,
-    Weapon,
 )
 
 # the app database's shape: bump when an exported table or answer changes, so a database exported
@@ -44,20 +43,21 @@ from val_scout.schemas.enums import (
 # 36: veto answers carry the active map `pool`; the plan names a first ban after one series
 # 38: Operator timing, overview and matchup counters carry the evidence marker; counters carry
 # `evidence` and `test`, eco_threat and the outline tables are gone
-# 39: the likely Operator and Outlaw holder is the player on the agent that holds it most
-# league-wide (`holder_evidence`, `holder_test`)
+# 39: the likely Operator and Outlaw holder by agent (undone in 47)
 # 40: `/players` with a map ranks agents by the last 20 maps on it (`evidence`, `test`)
 # 41: `/spots` spots carry `callout`, the nearest named area of the map (core/callouts.py)
 # 37: one evidence marker (`evidence`, `test`) replaces repeats, verdicts, chips and the spot habit
 # 42: habits carry `shrunk` and `strength`, strongest first; reference tests carry `strength`
-# 44: the Operator holder reads each player's latest agent and the league rates before the
-# window's end; the holder and agent pool tests come from `val-scout evaluate`
+# 44: the Operator holder by latest agent (undone in 47); the agent pool test comes from
+# `val-scout evaluate`
 # 43: a spot cast by one player carries `owner` and the player spot tests
 # 45: aligned with the League app: `maps` on every filters count, `opponents` with their maps
 # in /filters, `competition` on a team, `scope` on /filters, `reason` on every invalid opponent
 # 46: one spot-selection module, the sheet pool is `VetoOut.pool`, `abilities` of the utility layer
 # stored at export, habit `operator` named `operator_gun_buys`, no `window` on /counters
-EXPORT_VERSION = 46
+# 47: the Operator `main_holder` is the player with most rounds again, no `holder_evidence` or
+# `holder_test`
+EXPORT_VERSION = 47
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -136,10 +136,6 @@ HABIT_STRENGTH: dict[tuple[HabitKey, Side | None], Strength] = {
 def habit_strength(key: HabitKey, side: Side | None) -> Strength:
     return HABIT_STRENGTH[key, side]
 
-
-# the tests `val-scout evaluate` runs on the likely holder (the player on his latest agent that
-# holds the weapon most league-wide) against the team's earlier main holder; the key is the link
-HOLDER_TESTS = {Weapon.operator: "operator_holder_agent", Weapon.outlaw: "outlaw_holder_agent"}
 
 AGENT_POOL_TEST = "agent_pool_last20_on_map"
 

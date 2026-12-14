@@ -1,16 +1,13 @@
 # Loadouts record the sniper (or Odin) each player held at the end of the buy phase; every reader
 # takes the weapon, the Operator by default in the routes.
 
-from bisect import bisect_left
 from collections import Counter, defaultdict
-from datetime import UTC, datetime
 from functools import cache
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Rate
 from val_scout.core.floor import keep_group, one_game
 from val_scout.core.order import ranked
-from val_scout.core.rules import HOLDER_TESTS
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import BuyKind, Feature, Unit, Weapon, weapon_feature
@@ -19,7 +16,7 @@ from val_scout.services import rows
 from val_scout.services.players import Pools, pools
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping
+    from collections.abc import Callable
 
     from sqlalchemy import Connection
 
@@ -78,49 +75,6 @@ def holder_agents(
     return {
         key: {a: (n, maps) for a, (n, maps) in agents.items()} for key, agents in rounds.items()
     }
-
-
-_OLDEST = datetime.min.replace(tzinfo=UTC)  # a map without a time counts as the oldest
-
-
-# The league's rate of holding the weapon per agent, as it stood before a date: rounds held over
-# rounds played in kept games strictly before it, so a window never reads games after its end.
-class AgentRates:
-    def __init__(self, found: Iterable[tuple[datetime | None, str, int, int]]) -> None:
-        by_agent: dict[str, list[tuple[datetime, int, int]]] = defaultdict(list)
-        for at, agent, held, n in sorted(found, key=lambda r: (r[0] or _OLDEST, r[1])):
-            by_agent[agent].append((at or _OLDEST, held, n))
-        self.times = {a: [at for at, _, _ in held_in] for a, held_in in by_agent.items()}
-        self.totals: dict[str, list[tuple[int, int]]] = {}
-        for agent, held_in in by_agent.items():
-            held = n = 0
-            self.totals[agent] = []
-            for _, x, played in held_in:
-                held, n = held + x, n + played
-                self.totals[agent].append((held, n))
-
-    # `cutoff` None: every game
-    def before(self, agent: str, cutoff: datetime | None) -> float:
-        times = self.times.get(agent, [])
-        i = len(times) if cutoff is None else bisect_left(times, cutoff)
-        if not i:
-            return 0.0
-        held, n = self.totals[agent][i - 1]
-        return held / n if n else 0.0
-
-
-@per_run
-@cache
-def agent_rates(conn: Connection, weapon: Weapon = Weapon.operator) -> AgentRates:
-    found = round_reads.agent_holds(conn, rows.kept(conn), weapon)
-    return AgentRates((at, agent, int(held or 0), n) for at, agent, held, n in found)
-
-
-# The player whose current agent holds the weapon most league-wide, ties by handle (agents: handle
-# to agent).
-def agent_holder(agents: Mapping[str, str], rate: Callable[[str], float]) -> str | None:
-    best = [(-rate(agent), who) for who, agent in agents.items()]
-    return min(best)[1] if best else None
 
 
 # A duel is the round's first kill with a holder as killer or victim.
@@ -182,23 +136,11 @@ def build(
             into.update(c)
     held_by, changed = holders(conn, weapon).get((team, window, at), (Counter(), Counter()))
     # a handle is named only for a player on the players answer: the same `MIN_GAMES` maps floor
-    found_pools = pools(conn).get((team, window, at), Pools())
-    named = found_pools.maps
+    named = pools(conn).get((team, window, at), Pools()).maps
     names = rows.handles(conn)
     top = ranked({(p not in names, names.get(p, ""), p or ""): n for p, n in held_by.items()}, 1)
     leader = top[0][0][2] if top else None
     # an unnamed leader is never replaced by a runner-up, whatever the rule
-    holder = names.get(leader) if leader in named else None
-    by_agent_rule = weapon in HOLDER_TESTS and holder is not None
-    if by_agent_rule:
-        # the agent of each player's latest map in the slice, the league's rates as of its end
-        rates = agent_rates(conn, weapon)
-        current = {
-            names[p]: found_pools.latest[p][1]
-            for p in found_pools.maps
-            if p in names and p in found_pools.latest
-        }
-        holder = agent_holder(current, lambda a: rates.before(a, found_pools.ended)) or holder
     hands = changed[True] + changed[False]
     played = maps_played(conn)[team, window]
     league_at = rows.league_window(conn, team, window)
@@ -219,11 +161,7 @@ def build(
     return OperatorOut(
         hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),
         by_buy={b: _rate(buy[b]["held"], buy[b]["n"]) for b in BuyKind},
-        main_holder=holder,
-        # held out by event with the latest agent known, the agent rule only ties the earlier
-        # holder (docs/features.md): a count, never a forecast
-        holder_evidence=Evidence.history if holder else None,
-        holder_test=HOLDER_TESTS[weapon] if by_agent_rule else None,
+        main_holder=names.get(leader) if leader in named else None,
         changes_hands=(
             Rate(x=0, n=0, unit=Unit.maps, hidden=True)
             if one_game(hands)

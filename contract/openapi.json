@@ -1144,29 +1144,6 @@
             "$ref": "#/components/schemas/BySide",
             "description": "x = rounds where a player held an Operator at the end of the buy phase; n = the team's rounds on that side."
           },
-          "holder_evidence": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Evidence"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Evidence behind `main_holder`: history (a count): held out, the agent rule only tied the team's earlier holder; null without a holder."
-          },
-          "holder_test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `holder_evidence` in /api/reference `tests[].key`; null when none was run.",
-            "title": "Holder Test"
-          },
           "league_opening_duels": {
             "$ref": "#/components/schemas/Rate",
             "description": "The same over every other team in the window."
@@ -1180,7 +1157,7 @@
                 "type": "null"
               }
             ],
-            "description": "Likely holder, a handle. Operator and Outlaw: the player whose agent in his latest map of the window holds the weapon most league-wide, in games before the window's end (ties by handle); the other weapons: the player who held it in most rounds (ties by handle). Null when nobody held it or the player has too few maps to be named.",
+            "description": "Handle of the player who held it in most rounds (ties by handle); null when nobody did or the player has too few maps to be named.",
             "title": "Main Holder"
           },
           "opening_duels": {
@@ -1248,29 +1225,6 @@
             ],
             "description": "x = rounds where a player held an Operator at the end of the buy phase; n = the team's rounds (both sides); null when the team has no rounds there."
           },
-          "holder_evidence": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Evidence"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Evidence behind `main_holder`; null without a holder."
-          },
-          "holder_test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key in /api/reference `tests[].key`; null when none was run.",
-            "title": "Holder Test"
-          },
           "main_holder": {
             "anyOf": [
               {
@@ -1280,7 +1234,7 @@
                 "type": "null"
               }
             ],
-            "description": "Likely holder, a handle: the same rule as `main_holder` of /operator; null when there is none.",
+            "description": "Handle of the player who held it in most rounds of the window (ties by handle); null when nobody did.",
             "title": "Main Holder"
           }
         },
