@@ -5,7 +5,14 @@ from enum import StrEnum
 from functools import lru_cache
 from typing import ClassVar, Self
 
-from pydantic import ConfigDict, Field, computed_field, model_serializer
+from pydantic import (
+    ConfigDict,
+    Field,
+    ValidatorFunctionWrapHandler,
+    computed_field,
+    model_serializer,
+    model_validator,
+)
 
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import Unit
@@ -46,6 +53,16 @@ class Rate(Out):
     # construction, and the export builds millions of rates; this is a class default that an
     # instance overrides in its __dict__
     _game_samples: ClassVar[int | None] = None
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def _restore_game_samples(cls, value: object, handler: ValidatorFunctionWrapHandler) -> Self:
+        if not isinstance(value, dict) or "_game_samples" not in value:
+            return handler(value)
+        samples = value["_game_samples"]
+        out = handler({k: v for k, v in value.items() if k != "_game_samples"})
+        out.__dict__["_game_samples"] = samples
+        return out
 
     model_config = ConfigDict(
         json_schema_extra={
