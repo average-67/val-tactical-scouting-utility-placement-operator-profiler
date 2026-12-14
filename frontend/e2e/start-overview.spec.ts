@@ -23,8 +23,8 @@ test('Start leads with 0 to 3 tested findings, each with its x/n sample, the hel
   const n = await cards.count()
   expect(n).toBeLessThanOrEqual(3)
   for (const card of await cards.all()) {
-    await expect(card).toContainText(/\d+% \d+\/\d+ (games|rounds|maps)/)
-    await expect(card).toContainText(/(\d+\/\d+ times in \d{4}|Tested on [\d,]+ maps of \d+ teams)/)
+    await expect(card).toContainText(/\d+% \d+\/\d+ (games|rounds|maps|series)/)
+    await expect(card).toContainText(/(\d+\/\d+ times in \d{4}|Tested on [\d,]+ maps of \d+ teams|Checked on later (series|maps))/)
     await expect(card.getByRole('link')).toHaveCount(1)
   }
 })

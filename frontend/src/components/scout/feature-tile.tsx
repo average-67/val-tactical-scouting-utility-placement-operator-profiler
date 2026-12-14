@@ -21,7 +21,7 @@ export function TileGrid({ children }: { children: ReactNode }) {
   return <div className="mt-3 grid gap-4 md:grid-cols-3 md:[&>:last-child:nth-child(3n+1)]:col-span-3 md:[&>:last-child:nth-child(3n+2)]:col-span-2">{children}</div>
 }
 
-export function FeatureTile({ to, name, line, lead, empty, children }: { to: ComponentProps<typeof Link>['to']; name: string; line: string; lead?: boolean; empty?: boolean; children: ReactNode }) {
+export function FeatureTile({ to, name, line, lead, empty, why, children }: { to: ComponentProps<typeof Link>['to']; name: string; line: string; lead?: boolean; empty?: boolean; why?: string; children: ReactNode }) {
   const search = useSearch({ from: '__root__' }) as { window?: string }
   const start = useStartSearch()
   const navigate = useNavigate()
@@ -31,7 +31,7 @@ export function FeatureTile({ to, name, line, lead, empty, children }: { to: Com
     empty
       ? {
           title: name,
-          reason: wide ? 'No answer for this team here yet: too few games, or the page could not load.' : 'No answer in this window: too few games, or the page could not load.',
+          reason: why ?? (wide ? 'No answer for this team here yet: too few games, or the page could not load.' : 'No answer in this window: too few games, or the page could not load.'),
           fix: wide ? undefined : { label: 'Try all games', run: () => navigate({ to: '.', search: { ...search, window: undefined } as never }) },
         }
       : undefined,

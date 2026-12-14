@@ -14,7 +14,10 @@ export function useStartSearch() {
 
 const COLS = ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3']
 
-export type Sure = { key: string; visual: ReactNode; sentence: ReactNode; rate: Rate; held?: ReactNode; to: To; more: string }
+export type Sure = { key: string; visual: ReactNode; sentence: ReactNode; rate: Rate; held?: ReactNode; margin?: number; to: To; more: string; map?: string }
+
+const margin = (c: Sure) => c.margin ?? -Infinity
+const byMargin = (a: Sure, b: Sure) => (margin(a) === margin(b) ? 0 : margin(b) > margin(a) ? 1 : -1)
 
 export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean }) {
   const search = useStartSearch()
@@ -30,7 +33,7 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
       <h2 id="sure-h" className="text-section font-semibold">What we're sure of</h2>
       <p className="mt-0.5 text-label text-faint">Only findings of a kind that held up in later games, across every team</p>
       <ul className={`mt-3 grid gap-4 ${COLS[Math.min(cards.length, 3)]}`}>
-        {cards.slice(0, 3).map((c) => (
+        {[...cards].sort(byMargin).slice(0, 3).map((c) => (
           <li key={c.key} data-attn="sure-card" className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-1">
             <div className="flex items-start gap-3">
               <span className="shrink-0">{c.visual}</span>
@@ -38,7 +41,7 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
             </div>
             <RateText rate={c.rate} />
             {c.held && <p className="text-label text-muted-foreground">{c.held}</p>}
-            <Link to={c.to} search={search as never} className="mt-auto text-label text-accent-text hover:underline">
+            <Link to={c.to} search={{ ...search, ...(c.map ? { map: c.map } : {}) } as never} className="mt-auto text-label text-accent-text hover:underline">
               {c.more}
             </Link>
           </li>
