@@ -11,7 +11,7 @@ from typing import cast as typing_cast
 
 from sqlalchemy import Connection
 
-from val_scout.dao.engine import connect
+from val_scout.dao.engine import BUILD_LIMIT, connect
 
 log = logging.getLogger("val_scout")
 
@@ -22,7 +22,7 @@ type JobWork[K, T] = Callable[[Connection, K, Any], T]
 
 
 def _open(path: str, work: JobWork, context: object) -> None:
-    _STATE["conn"] = connect(Path(path), read_only=True, limit="1GB").connect()
+    _STATE["conn"] = connect(Path(path), read_only=True, limit=BUILD_LIMIT).connect()
     _STATE["work"], _STATE["context"] = work, context
 
 

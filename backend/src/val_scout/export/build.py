@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 from val_scout.dao import app_schema, run_cache
 from val_scout.dao.answers import AnswerKey
 from val_scout.dao.build_store import write
-from val_scout.dao.engine import connect
+from val_scout.dao.engine import BUILD_LIMIT, connect
 from val_scout.export import answer_rows, claims, kept_rows, layout, map_jobs, passes
 from val_scout.export.catalog_rows import teams
 from val_scout.export.leak.payload import Finding, Known
@@ -67,9 +67,6 @@ def same_output(build: Path, out: Path) -> bool:
     )
 
 
-DUCK_LIMIT = "1GB"  # DuckDB's own memory in each export process; it spills to disk past it
-
-
 def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> Manifest:
     if build.url.database and same_output(Path(build.url.database), out):
         msg = "export output must not replace the build database"
@@ -90,7 +87,7 @@ def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> M
                 # the answers are in the file: the checks read them back, so free these (the
                 # checks' processes hold their own copies)
                 del tables
-                app = connect(tmp, read_only=True, limit=DUCK_LIMIT)
+                app = connect(tmp, read_only=True, limit=BUILD_LIMIT)
                 try:
                     with phase("checks (scan and claims)"):
                         issues = _checks(app, build, conn, workers, habits.strengths(evaluation))
@@ -118,7 +115,7 @@ def _no_gc() -> Generator[None]:
 
 def _scan_file(path: Path, known: Known, share: tuple[int, int]) -> tuple[list[Finding], float]:
     start = time.perf_counter()
-    app = connect(path, read_only=True, limit=DUCK_LIMIT)
+    app = connect(path, read_only=True, limit=BUILD_LIMIT)
     try:
         with _no_gc():
             return scan(app, known, share), time.perf_counter() - start
@@ -137,8 +134,8 @@ def _claim_share(
     strengths: habits.Strengths,
 ) -> tuple[list[Finding], float, float, int]:
     start = time.perf_counter()
-    app = connect(written, read_only=True, limit=DUCK_LIMIT)
-    build = connect(Path(build_path), read_only=True, limit=DUCK_LIMIT)
+    app = connect(written, read_only=True, limit=BUILD_LIMIT)
+    build = connect(Path(build_path), read_only=True, limit=BUILD_LIMIT)
     try:
         with build.connect() as conn, _no_gc():
             for blob in seed:

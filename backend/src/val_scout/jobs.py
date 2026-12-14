@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from pydantic import ValidationError
 
 from val_scout.core.settings import BACKEND
-from val_scout.dao.engine import connect
+from val_scout.dao.engine import BUILD_LIMIT, connect
 from val_scout.evaluate.evaluation import EVALUATION_VERSION, evaluate
 from val_scout.evaluate.markdown import to_markdown
 from val_scout.export.build import run, same_output
@@ -44,7 +44,7 @@ def run_export(args: argparse.Namespace) -> int:
         return 1
     start = time.perf_counter()
     workers = args.workers
-    build = connect(args.build, read_only=True, limit="1GB")
+    build = connect(args.build, read_only=True, limit=BUILD_LIMIT)
     try:
         manifest = run(build, args.out, cached_evaluation(args.build, build, workers), workers)
     finally:
@@ -67,7 +67,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
         log.error("evaluation output must not replace the build database")
         return 1
     start = time.perf_counter()
-    build = connect(args.build, read_only=True, limit="1GB")
+    build = connect(args.build, read_only=True, limit=BUILD_LIMIT)
     try:
         with build.connect() as conn:
             evaluation = evaluate(conn, args.workers)

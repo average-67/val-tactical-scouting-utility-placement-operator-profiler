@@ -10,12 +10,15 @@ if TYPE_CHECKING:
 
 
 # a read-only reader (the API, possibly on a read-only disk) spills to the system temp folder; the
-# writer spills next to its database
-# `limit` caps DuckDB's own memory (spilling to disk past it): the export and the evaluation open
-# one build connection per worker process, and DuckDB's default is 80% of the machine's memory each
+# writer spills next to its database. `limit` caps the connection's own memory (DuckDB defaults
+# to 80% of the machine for each connection, so two workers and the parent would each take that),
+# and two threads per capped connection.
+BUILD_LIMIT = "1GB"
+
+
 def connect(path: Path, *, read_only: bool, limit: str | None = None) -> Engine:
     temp = tempfile.gettempdir() if read_only else str(path.parent)
-    config = {"temp_directory": temp, **({"memory_limit": limit, "threads": 2} if limit else {})}
+    config = {"temp_directory": temp} | ({"memory_limit": limit, "threads": 2} if limit else {})
     return create_engine(
         f"duckdb:///{path}", connect_args={"read_only": read_only, "config": config}
     )
