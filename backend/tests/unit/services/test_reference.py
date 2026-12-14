@@ -104,10 +104,12 @@ def test_held_out_rows_carry_both_counts_and_whether_they_beat_the_league() -> N
     ]
     ban = rows[EvalKind.veto_first_ban]
     assert (ban.hit.x, ban.hit.n, ban.hit.unit) == (20, 40, Unit.steps)
+    assert ban.league is not None
     assert (ban.league.x, ban.league.n) == (5, 40)
     assert ban.evidence == Evidence.repeats
     assert rows[EvalKind.veto_pick].evidence == Evidence.history
     comp = rows[EvalKind.comp]
+    assert comp.league is not None
     assert (comp.hit.x, comp.hit.n, comp.league.x, comp.hit.unit) == (6, 10, 2, Unit.maps)
     assert comp.evidence == Evidence.repeats
     assert comp.key == "habit.comp"

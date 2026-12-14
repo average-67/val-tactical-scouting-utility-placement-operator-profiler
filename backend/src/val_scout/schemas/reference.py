@@ -169,33 +169,38 @@ class Evaluation(Out):
     )
 
 
-class EvalRow(Out):
-    """One held-out test with counts: how often the team's earlier habit named what came next."""
+class EvalBase(Out):
+    """The fields every held-out test row has, the same names in both apps."""
 
-    kind: EvalKind = Field(
-        description="veto_first_ban, veto_pick, veto_decider: the veto plan's step from the meta "
-        "window, on the later series (unit steps); first_ban_in_event: the team's earlier first "
-        "ban within one event (unit series); comp: the earlier top comp on the map (unit maps); "
-        "spots_own: utility spots in 4+ maps and 80%+ of them; spots_standard: spots in under "
-        "40% of maps (unit maps, with the agent on the map and side)."
-    )
+    kind: EvalKind = Field(description="What the test counts; the row's `key` names the test.")
     hit: Rate = Field(
         description="x = later units the team's earlier habit named right; n = units."
     )
-    league: Rate = Field(
-        description="x = units the league's plain pick named right (the most common map, comp or "
-        "first ban, on the team's own later units, so n equals hit's n; spots: other teams' maps "
-        "with the agent on the map and side, so n differs); n = those units."
+    league: Rate | None = Field(
+        description="x = units the league's plain pick named right, in the same unit; null where "
+        "there is no plain comparison."
     )
     gain: float | None = Field(description="hit x/n minus league x/n; null: nothing to test.")
     gain_low: float | None = Field(description="95% interval of the gain, low end (bootstrap).")
     gain_high: float | None = Field(description="95% interval of the gain, high end.")
-    key: str = Field(
-        description="The test key a `test` value names: the kind, `habit.comp` for comp."
-    )
     evidence: Evidence = Field(
         description="repeats when the gain's 95% interval is above 0: only then the habit beat "
         "the league; history when the interval touches 0; untested: there is no interval."
+    )
+
+
+class EvalRow(EvalBase):
+    """One held-out test with counts: how often the team's earlier habit named what came next.
+
+    Kinds: veto_first_ban, veto_pick, veto_decider: the veto plan's step from the meta window, on
+    the later series (unit steps); first_ban_in_event: the team's earlier first ban within one
+    event (unit series); comp: the earlier top comp on the map (unit maps); spots_own: utility
+    spots in 4+ maps and 80%+ of them; spots_standard: spots in under 40% of maps (unit maps, with
+    the agent on the map and side). `league` is the plain pick on the team's own later units, so
+    its n equals hit's n; for the spots, other teams' maps with the agent on the map and side."""
+
+    key: str = Field(
+        description="The test key a `test` value names: the kind, `habit.comp` for comp."
     )
 
 

@@ -253,3 +253,10 @@ Composition and patch stay as they were: patch is a `window` key, composition is
 | Where | Old | New |
 | -- | -- | -- |
 | `/habits` `habits[]` order | strongest repeat first (`strength`) | furthest from the league first: the gap between the share `rate.x/rate.n` and `league.x/league.n` (a hidden or empty count counts as no gap); ties in the order pace, trade, operator_gun_buys, post_plant, spacing, pistol. The team's own scouting (Cloud9 as `team`) reads its biggest departures from the league at the top. `strength` is unchanged and still tells how well the habit repeated |
+
+# API changes: shared test rows
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/api/reference` `evaluation[]` (`EvalRow`) | `kind`, `hit`, `league`, `gain`, `gain_low`, `gain_high`, `key`, `evidence` | the same fields; the seven shared ones are the base `EvalBase` (`kind`, `hit`, `league`, `gain`, `gain_low`, `gain_high`, `evidence`), with the same names in both apps, and `key` is the row's own. `league` may be null in the contract (a test with no plain comparison); every VALORANT row has one |
+| `/api/reference` `tests[]` (`TestNote`) | typed: `key`, `evidence`, `statistic`, `value`, `low`, `high`, `baseline`, `hit`, `league`, `teams`, `maps`, `strength` | unchanged: this is the typed shape the League app moves to (it had `values{}` and `rates{}` bags) |

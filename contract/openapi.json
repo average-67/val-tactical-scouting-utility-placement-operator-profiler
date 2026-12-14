@@ -349,7 +349,7 @@
         "type": "string"
       },
       "EvalRow": {
-        "description": "One held-out test with counts: how often the team's earlier habit named what came next.",
+        "description": "One held-out test with counts: how often the team's earlier habit named what came next.\n\nKinds: veto_first_ban, veto_pick, veto_decider: the veto plan's step from the meta window, on\nthe later series (unit steps); first_ban_in_event: the team's earlier first ban within one\nevent (unit series); comp: the earlier top comp on the map (unit maps); spots_own: utility\nspots in 4+ maps and 80%+ of them; spots_standard: spots in under 40% of maps (unit maps, with\nthe agent on the map and side). `league` is the plain pick on the team's own later units, so\nits n equals hit's n; for the spots, other teams' maps with the agent on the map and side.",
         "properties": {
           "evidence": {
             "$ref": "#/components/schemas/Evidence",
@@ -402,11 +402,18 @@
           },
           "kind": {
             "$ref": "#/components/schemas/EvalKind",
-            "description": "veto_first_ban, veto_pick, veto_decider: the veto plan's step from the meta window, on the later series (unit steps); first_ban_in_event: the team's earlier first ban within one event (unit series); comp: the earlier top comp on the map (unit maps); spots_own: utility spots in 4+ maps and 80%+ of them; spots_standard: spots in under 40% of maps (unit maps, with the agent on the map and side)."
+            "description": "What the test counts; the row's `key` names the test."
           },
           "league": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = units the league's plain pick named right (the most common map, comp or first ban, on the team's own later units, so n equals hit's n; spots: other teams' maps with the agent on the map and side, so n differs); n = those units."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "x = units the league's plain pick named right, in the same unit; null where there is no plain comparison."
           }
         },
         "required": [
@@ -416,8 +423,8 @@
           "gain",
           "gain_low",
           "gain_high",
-          "key",
-          "evidence"
+          "evidence",
+          "key"
         ],
         "title": "EvalRow",
         "type": "object"
