@@ -41,6 +41,22 @@ describe('ScoutClient placeholder', () => {
   })
 })
 
+describe('ScoutClient key', () => {
+  const keyOf = (key: unknown[]) => new ScoutClient().defaultQueryOptions({ queryKey: key }).queryHash
+
+  it('asks one question once, whether an unset param is absent or undefined', () => {
+    const bare = keyOf(['/api/teams/a/filters'])
+    expect(keyOf(['/api/teams/a/filters', { window: undefined }])).toBe(bare)
+    expect(keyOf(['/api/teams/a/filters', { window: undefined, map: undefined }])).toBe(bare)
+  })
+
+  it('still tells a named window or map apart', () => {
+    const bare = keyOf(['/api/teams/a/filters'])
+    expect(keyOf(['/api/teams/a/filters', { window: 'all' }])).not.toBe(bare)
+    expect(keyOf(['/api/teams/a/filters', { window: 'all', map: undefined }])).toBe(keyOf(['/api/teams/a/filters', { window: 'all' }]))
+  })
+})
+
 describe('staleUnlessOk', () => {
   const at = (data: unknown) => staleUnlessOk(300_000)({ state: { data } })
 

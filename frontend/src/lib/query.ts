@@ -7,6 +7,13 @@ export function teamsOf(key: QueryKey) {
   return `${team}|${params?.opponent ?? ''}|${params?.against ?? ''}|${params?.map ?? ''}`
 }
 
+export function withoutUnset(key: QueryKey): QueryKey {
+  const [path, params, ...rest] = key
+  if (!params || typeof params !== 'object' || Array.isArray(params)) return key
+  const set = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined))
+  return Object.keys(set).length ? [path, set, ...rest] : [path, ...rest]
+}
+
 export const isApi = (key: QueryKey) => typeof key[0] === 'string' && key[0].startsWith('/api/')
 
 /**
@@ -17,7 +24,7 @@ export class ScoutClient extends QueryClient {
   defaultQueryOptions<TQueryFnData = unknown, TError = DefaultError, TData = TQueryFnData, TQueryData = TQueryFnData, TQueryKey extends QueryKey = QueryKey, TPageParam = never>(
     options: QueryObserverOptions<TQueryFnData, TError, TData, TQueryData, TQueryKey, TPageParam> | DefaultedQueryObserverOptions<TQueryFnData, TError, TData, TQueryData, TQueryKey>,
   ): DefaultedQueryObserverOptions<TQueryFnData, TError, TData, TQueryData, TQueryKey> {
-    const o = super.defaultQueryOptions(options)
+    const o = super.defaultQueryOptions(options.queryKey ? { ...options, queryKey: withoutUnset(options.queryKey) as typeof options.queryKey } : options)
     if (o.placeholderData !== undefined || !o.queryKey) return o
     const who = teamsOf(o.queryKey)
     return { ...o, placeholderData: (prev: TQueryData | undefined, q?: { queryKey: QueryKey }) => (q && teamsOf(q.queryKey) === who ? prev : undefined) } as typeof o
