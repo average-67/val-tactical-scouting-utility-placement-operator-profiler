@@ -1,4 +1,3 @@
-import { useParams, useSearch } from '@tanstack/react-router'
 import type {
   EvalKind,
   EvalRow,
@@ -60,9 +59,3 @@ export const heldRows = (evaluation: EvalRow[] | undefined) =>
 
 export const heldNote = (held: HabitNote[]) =>
   `Each habit was read on every team's earlier maps, then checked on its later ones. ${held.length ? `Held: ${held.map((n) => `${LABEL[n.key].toLowerCase()}${n.side ? ` on ${sideWord(n.side)}` : ''}`).join(', ')}.` : 'None held.'}`
-
-export const useStart = () => {
-  const { team } = useParams({ from: '/teams/$team/' })
-  const s = useSearch({ from: '/teams/$team/' })
-  return { ...s, team, window: s.window ?? 'all' }
-}

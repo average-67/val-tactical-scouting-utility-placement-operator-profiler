@@ -1,32 +1,4 @@
-import { useOperator, useOverview } from '@/api/generated'
 import type { Weapon } from '@/api/generated'
-import { ok } from '@/lib/query/api'
-
-export function useMapOrDefault(team: string, window: string | undefined, map: string | undefined) {
-  const overview = useOverview(team, { window })
-  return map ?? [...(ok(overview.data)?.maps ?? [])].sort((a, b) => b.rounds.n - a.rounds.n)[0]?.map
-}
 
 export const WEAPONS: Weapon[] = ['operator', 'outlaw', 'odin', 'judge', 'marshal']
 export const MIN_HELD = 8
-
-type WeaponRounds = { held: number; of: number; hidden: boolean }
-
-export function useWeaponRounds(
-  team: string,
-  p: { window?: string; map?: string; against?: string },
-  enabled = true,
-) {
-  const q = useOperator(
-    team,
-    { window: p.window, map: p.map, opponent: p.against, weapon: 'operator' },
-    { query: { enabled } },
-  )
-  const list = ok(q.data)?.weapons
-  return Object.fromEntries(
-    WEAPONS.map((w) => {
-      const h = list?.find((x) => x.weapon === w)?.held
-      return [w, h ? { held: h.hidden ? 0 : h.x, of: h.n, hidden: h.hidden } : undefined]
-    }),
-  ) as Record<Weapon, WeaponRounds | undefined>
-}

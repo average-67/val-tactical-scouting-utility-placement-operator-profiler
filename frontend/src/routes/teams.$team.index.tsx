@@ -53,8 +53,8 @@ import {
   pickSpot,
   strongestSide,
   tested,
-  useStart,
 } from '@/lib/stats/start-cards'
+import { useStart } from '@/hooks/use-start'
 import { mapImage, MAPS } from '@/lib/game/val-assets'
 
 export const Route = createFileRoute('/teams/$team/')({

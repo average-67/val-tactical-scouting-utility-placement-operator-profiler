@@ -3,9 +3,26 @@
   "plugins": ["react", "typescript", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }],
-    "max-lines": ["warn", { "max": 400, "skipBlankLines": true }],
-    "max-lines-per-function": ["warn", { "max": 150, "skipBlankLines": true }],
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
+    "max-lines": [
+      "warn",
+      {
+        "max": 400,
+        "skipBlankLines": true
+      }
+    ],
+    "max-lines-per-function": [
+      "warn",
+      {
+        "max": 150,
+        "skipBlankLines": true
+      }
+    ],
     "max-statements": ["warn", 30],
     "complexity": ["warn", 20],
     "max-depth": ["warn", 4],
@@ -13,6 +30,38 @@
     "max-nested-callbacks": ["warn", 4]
   },
   "overrides": [
+    {
+      "files": ["src/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/hooks/**", "@/components/**", "**/hooks/**", "**/components/**"],
+                "message": "lib holds pure helpers and stores: it never imports hooks or components."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/hooks/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/components/**", "**/components/**"],
+                "message": "hooks never import components."
+              }
+            ]
+          }
+        ]
+      }
+    },
     {
       "files": ["e2e/**", "**/*.test.ts", "**/*.test.tsx"],
       "rules": {

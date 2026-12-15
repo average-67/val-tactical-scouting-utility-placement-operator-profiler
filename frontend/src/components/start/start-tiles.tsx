@@ -19,7 +19,8 @@ import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { percent, solid } from '@/lib/stats/rate'
 import { ok } from '@/lib/query/api'
-import { strongestSide, useStart } from '@/lib/stats/start-cards'
+import { strongestSide } from '@/lib/stats/start-cards'
+import { useStart } from '@/hooks/use-start'
 
 const StartNote = ({ children }: { children: React.ReactNode }) => (
   <p className="text-label text-muted-foreground">{children}</p>
