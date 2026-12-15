@@ -71,11 +71,11 @@ def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) 
 
     def keep(row: list[int]) -> bool:
         side, ability = at["side"], at["ability"]
-        name = found.names["ability"][row[ability]] if ability is not None else ""
+        used = found.names["ability"][row[ability]] if ability is not None else ""
         return (
             (cut.side is None or (side is not None and found.names["side"][row[side]] == cut.side))
-            and cut.ability in (None, name)
-            and (cut.agent is None or (abilities or {}).get(name) == cut.agent)
+            and cut.ability in (None, used)
+            and (cut.agent is None or (abilities or {}).get(used) == cut.agent)
         )
 
     kept = [i for i, r in enumerate(found.rows) if keep(r)]

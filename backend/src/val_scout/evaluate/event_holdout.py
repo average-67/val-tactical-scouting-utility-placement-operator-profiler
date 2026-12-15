@@ -33,7 +33,7 @@ def _brier(p: float, x: int, n: int) -> float:
 
 
 def holdout(rows: Iterable[Row], prior: int, least: int, count: Unit) -> RepeatNote:
-    played = sorted(rows, key=lambda r: (r.at, r.game, r.unit, r.cell))
+    played = sorted(rows, key=lambda row: (row.at, row.game, row.unit, row.cell))
     first: dict[str, datetime] = {}
     for r in played:
         first[r.event] = min(first.get(r.event, r.at), r.at)
@@ -69,7 +69,7 @@ def holdout(rows: Iterable[Row], prior: int, least: int, count: Unit) -> RepeatN
             hit[1] += r.n
 
     def skill(pairs: list[tuple[float, float]]) -> float | None:
-        ref = sum(r for _, r in pairs)
+        ref = sum(w for _, w in pairs)
         return 1 - sum(o for o, _ in pairs) / ref if ref else None
 
     found = resampled(scores, skill)

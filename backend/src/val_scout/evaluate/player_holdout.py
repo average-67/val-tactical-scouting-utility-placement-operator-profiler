@@ -44,7 +44,7 @@ def starts(played: Sequence[Played]) -> dict[str, datetime]:
 # map before the rest, against the agent he played most over every earlier map. x, n: player-maps.
 def pool_test(played: Sequence[Played]) -> Tested:
     by_player: dict[str, list[Played]] = defaultdict(list)
-    for p in sorted(played, key=lambda p: (p.at, p.game)):
+    for p in sorted(played, key=lambda q: (q.at, q.game)):
         by_player[p.player].append(p)
     first = starts(played)
     out: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])

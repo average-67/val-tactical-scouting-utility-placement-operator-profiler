@@ -318,8 +318,8 @@ def test_veto_plan_marks_repeats_only_for_the_meta_patch_range(
     meta, other = "patches-11.00-11.00", "patches-12.00-12.00"
     r = Rate(x=3, n=6, unit=Unit.series)
 
-    def veto(first: str) -> str:
-        m = VetoMap(map=first, bans=r, picks=r, first_bans=r, decider=r)
+    def veto(start: str) -> str:
+        m = VetoMap(map=start, bans=r, picks=r, first_bans=r, decider=r)
         return VetoOut(maps=[m], after=[], usual=[], thin=True).model_dump_json()
 
     con = duckdb.connect(str(copy))

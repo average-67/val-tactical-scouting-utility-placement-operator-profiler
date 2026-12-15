@@ -130,6 +130,7 @@ def test_a_cut_is_echoed_in_the_scope(client: TestClient) -> None:
         "ability": None,
         "player": None,
     }
-    assert client.get(f"{T}/habits", params=LOTUS | {"side": "defender"}).json()["scope"][
-        "side"
-    ] == ("defender")
+    assert (
+        client.get(f"{T}/habits", params=LOTUS | {"side": "defender"}).json()["scope"]["side"]
+        == "defender"
+    )

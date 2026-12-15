@@ -204,15 +204,15 @@ def build(
     team_maps = played[at] if at else sum(played.values())
 
     def block(who: Who, maps: int) -> dict[str, Any]:
-        c = mine_blocks.get(who, Counter())
+        mine = mine_blocks.get(who, Counter())
         return {
-            "held": _rate(c["held"], held_total),
+            "held": _rate(mine["held"], held_total),
             "maps": Rate(x=maps, n=team_maps, unit=Unit.maps),
-            "hold": BySide(**{sd: _rate(c[sd], side[sd]["n"]) for sd in BySide.model_fields}),
-            "by_buy": {b: _rate(c[b], buy[b]["n"]) for b in BuyKind},
-            "won_with": _rate(c["won"], c["held"]),
-            "won_without": _rate(total["won"] - c["won"], total["n"] - c["held"]),
-            "opening_duels": _duels(Counter(x=c["duels_won"], n=c["duels"])),
+            "hold": BySide(**{p: _rate(mine[p], side[p]["n"]) for p in BySide.model_fields}),
+            "by_buy": {b: _rate(mine[b], buy[b]["n"]) for b in BuyKind},
+            "won_with": _rate(mine["won"], mine["held"]),
+            "won_without": _rate(total["won"] - mine["won"], total["n"] - mine["held"]),
+            "opening_duels": _duels(Counter(x=mine["duels_won"], n=mine["duels"])),
         }
 
     agents = [

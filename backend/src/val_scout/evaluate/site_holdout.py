@@ -87,7 +87,7 @@ class Counts:
 
 
 def scored(rows: Iterable[Row], prior: float, least: int) -> dict[str, list[Scored]]:
-    played = sorted(rows, key=lambda r: (r.at, r.game, r.team, r.end, r.area))
+    played = sorted(rows, key=lambda row: (row.at, row.game, row.team, row.end, row.area))
     first: dict[str, datetime] = {}
     for r in played:
         first[r.event] = min(first.get(r.event, r.at), r.at)
