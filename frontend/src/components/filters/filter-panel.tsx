@@ -89,7 +89,7 @@ export function Control({ f }: { f: Field }) {
   const container = useContext(Portal)
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span id={id} className="min-w-16 text-label text-muted-foreground">
+      <span id={id} className="min-w-12 text-label text-muted-foreground">
         {f.label}
         {f.page && <span className="ml-1 text-caption text-faint">(this page)</span>}
       </span>
@@ -180,7 +180,10 @@ export function FilterPanel(p: PanelProps) {
   const required = p.fields.filter((f) => f.required)
   const optional = p.fields.filter((f) => !f.required)
   const active = optional.filter((f) => f.values.length > 0)
-  const n = active.reduce((a, f) => a + f.values.length, 0) + (p.window !== p.defaultWindow ? 1 : 0)
+  const timed = !!p.window
+  const n =
+    active.reduce((a, f) => a + f.values.length, 0) +
+    (timed && p.window !== p.defaultWindow ? 1 : 0)
   const onDefault = p.window === p.defaultWindow
   useEffect(() => {
     if (focusAt.current === null) return
@@ -194,7 +197,7 @@ export function FilterPanel(p: PanelProps) {
   }
   const body = (
     <div className="space-y-3">
-      <WindowFields p={p} />
+      {timed && <WindowFields p={p} />}
       <div className="flex flex-wrap gap-x-6 gap-y-3">
         {optional.map((f) => (
           <Control key={f.key} f={f} />
@@ -229,11 +232,14 @@ export function FilterPanel(p: PanelProps) {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
-          align="end"
+          align={timed ? 'end' : 'start'}
           sideOffset={6}
           collisionPadding={12}
           aria-label="All filters"
-          className="z-50 max-h-[75svh] w-[min(46rem,94vw)] overflow-y-auto rounded-lg border border-border bg-popover p-4 text-foreground shadow-3"
+          className={cn(
+            'z-50 max-h-[75svh] overflow-y-auto rounded-lg border border-border bg-popover p-4 text-foreground shadow-3',
+            timed ? 'w-[min(46rem,94vw)]' : 'w-max max-w-[94vw]',
+          )}
         >
           {body}
         </Popover.Content>
@@ -245,7 +251,8 @@ export function FilterPanel(p: PanelProps) {
       <div className="flex items-center gap-2">
         <span className="sr-only" aria-live="polite">
           {p.total !== undefined ? `${p.total} ${p.unit}, ` : ''}
-          {winText}, {n} {n === 1 ? 'filter' : 'filters'}
+          {timed && `${winText}, `}
+          {n} {n === 1 ? 'filter' : 'filters'}
         </span>
         {narrow && all}
         <ul
@@ -253,16 +260,20 @@ export function FilterPanel(p: PanelProps) {
           aria-label="Active filters"
           className="flex min-w-0 flex-1 items-center gap-2 max-sm:overflow-x-auto max-sm:py-0.5 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap"
         >
-          <FilterChip
-            label="window"
-            text={winText}
-            wide
-            remove={
-              onDefault ? undefined : drop(0, () => p.defaultWindow && p.onWindow(p.defaultWindow))
-            }
-          >
-            <WindowFields p={p} />
-          </FilterChip>
+          {timed && (
+            <FilterChip
+              label="window"
+              text={winText}
+              wide
+              remove={
+                onDefault
+                  ? undefined
+                  : drop(0, () => p.defaultWindow && p.onWindow(p.defaultWindow))
+              }
+            >
+              <WindowFields p={p} />
+            </FilterChip>
+          )}
           {active.flatMap((f, fi) =>
             f.values.map((v) => {
               const text = `${f.label}: ${f.choices.find((c) => c.value === v)?.label ?? v}`
@@ -271,7 +282,9 @@ export function FilterPanel(p: PanelProps) {
                   key={`${f.key}:${v}`}
                   label={f.label.toLowerCase()}
                   text={text}
-                  remove={drop(fi + 1, () => f.onChange(f.values.filter((x) => x !== v)))}
+                  remove={drop(fi + Number(timed), () =>
+                    f.onChange(f.values.filter((x) => x !== v)),
+                  )}
                 >
                   <FieldBody f={f} done={() => {}} />
                 </FilterChip>
@@ -315,7 +328,7 @@ export function FilterPanel(p: PanelProps) {
             onClick={() => dialog?.close()}
             className="mt-4 w-full rounded-md bg-primary px-3 py-2 text-label font-medium text-primary-foreground"
           >
-            Show {p.total ?? winCount ?? ''} {p.unit}
+            {timed ? `Show ${p.total ?? winCount ?? ''} ${p.unit}` : 'Done'}
           </button>
         </dialog>
       )}

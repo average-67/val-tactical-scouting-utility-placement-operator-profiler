@@ -34,7 +34,7 @@ import {
   Sections,
 } from '@/components/report/report-editor'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
-import { useChooseTeam, useTeamOption } from '@/hooks/use-teams'
+import { useTeamOption } from '@/hooks/use-teams'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { live, percent, solid } from '@/lib/stats/rate'
@@ -53,7 +53,6 @@ function Report() {
   const { team } = Route.useParams()
   const { vs: opponent, window: asked } = Route.useSearch()
   const { missing, title: head } = useVersus()
-  const choose = useChooseTeam()
   const { off, ready } = useYourTeamOff()
   const filters = useFilterValues(team)
   const fd = ok(filters.data)
@@ -65,23 +64,27 @@ function Report() {
   const meta = useReportMeta(team, opponent, asked, fd, s?.scope.window)
   return (
     <>
-      <PageHead title={head} scope={scopeOf(q.data)}>
-        <button
-          type="button"
-          onClick={choose}
-          className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Change their team
-        </button>
-        <OpponentField off={off} />
-        {wanted && <ReportActions ready={!!s} />}
+      <PageHead
+        title={head}
+        scope={scopeOf(q.data)}
+        sub={
+          wanted
+            ? undefined
+            : 'The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print.'
+        }
+      >
+        {wanted && (
+          <>
+            <OpponentField off={off} />
+            <ReportActions ready={!!s} />
+          </>
+        )}
       </PageHead>
       {missing && <NotInData what="this report leaves out where your casts meet theirs." />}
       {!wanted && ready && (
         <NeedOpponent
           off={off}
           missing="If your team is not in the list, the report still works and leaves out where your casts meet theirs."
-          what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print."
         />
       )}
       {wanted && <Status pending={q.isPending} res={q.data} />}

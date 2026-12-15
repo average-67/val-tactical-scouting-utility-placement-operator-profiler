@@ -1,7 +1,6 @@
-import { useLocation, useMatch, useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { useMatch, useParams, useSearch } from '@tanstack/react-router'
 import { useFilterValues, useTeams } from '@/api/generated'
 import { ok } from '@/lib/query/api'
-import { chooseTarget, pageOf } from '@/lib/nav/nav'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { teamTag } from '@/lib/teams/team-tag'
 import type { TeamOption } from '@/lib/teams/team-option'
@@ -44,11 +43,4 @@ export function useScouting() {
 
 export function useTeamOption(slug?: string): TeamOption | undefined {
   return useTeamList().options.find((t) => t.slug === slug)
-}
-
-export function useChooseTeam() {
-  const { window } = usePageSearch()
-  const page = useLocation({ select: (l) => pageOf(l.pathname) })
-  const navigate = useNavigate()
-  return () => navigate(chooseTarget(page, { window }))
 }
