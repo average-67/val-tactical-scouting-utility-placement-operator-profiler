@@ -264,3 +264,18 @@ What it says: by a window end, the area most alive attackers are nearest to (a s
 - Memory (measured on the real export with `--workers 2` under a 5 GB cap): the ingest took 991 s with 2 workers, its largest process 3.6 GB; the export took 315 s with the leak scan clean (largest process 3.8 GB). To fit, DuckDB's own memory is capped at 1 GB per build or app connection (`connect(limit=)`), the checks run in 8 shares (`claims.shares`) in `workers - 1` processes, the claim check keeps its answers packed and reads only its teams' matchups, and the export frees its answer rows once they are written.
 
 - Real export: 5,270 `site_read` answers, none suppressed.
+
+## 20. Pipeline speed and memory (2026-12-16)
+
+Measured on the real data, every command with `--workers 1` inside `systemd-run --user --scope -p MemoryMax=5G -p MemorySwapMax=1G` (peak from the scope's journal line, one command at a time).
+
+| Command (VALORANT) | Before | After |
+| -- | -- | -- |
+| ingest, cold, all feeds | over 40 min (measured with other jobs running) | 1688 s, 4.2 GB |
+| export, wall | 802 to 875 s at about 7.9 GB; killed at 5 GB in the map jobs (5.7 GB peak) | 816 s, 4.5 GB, leak scan clean |
+| export, peak of the export process | 5068 MB in the map jobs, before the kill | 3939 MB in the map jobs, 4465 MB in the checks |
+| evaluate | 296 s, 2.5 GB | 229 s, 2.4 GB |
+
+What changed: an answer is packed to its zstd frame when built (`passes.dump`), and the spots answer takes its `drawn` count from the utility layer of the same key in the same map job (`passes.dump_spots`), so no JSON text of an answer is held; in one process the located spots of each map are kept as zstd frames of their pickle and unpickled when a claim reads them (`LocatedCache`), where live objects were the largest part of the process; evaluate places each map's casts once for both spot tests (`evaluation._spots_of_map`). Not kept: a single compiled regex for the ingest's line filter (10% on that step, about 2% of a feed).
+
+Answers: the app database tables hash the same between two exports with the final code, `docs/evaluation.md` is byte for byte the same, and the golden test passes. The hash of the code before could not be taken: that export needs about 7.9 GB, so it does not run inside the 5 GB scope.
