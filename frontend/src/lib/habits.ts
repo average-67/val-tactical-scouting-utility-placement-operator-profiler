@@ -22,7 +22,14 @@ export const SHORT: Record<HabitKey, string> = {
 }
 
 export function apart(a: Rate, b: Rate): 1 | 0 | -1 {
-  if (!solid(a) || !solid(b) || a.low === null || a.high === null || b.low === null || b.high === null) return 0
+  if (
+    !solid(a) ||
+    !solid(b) ||
+    a.low === null ||
+    a.high === null ||
+    b.low === null ||
+    b.high === null
+  )
+    return 0
   return a.low > b.high ? 1 : a.high < b.low ? -1 : 0
 }
-

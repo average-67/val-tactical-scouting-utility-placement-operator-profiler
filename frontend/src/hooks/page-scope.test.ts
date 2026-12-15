@@ -51,11 +51,14 @@ describe('useYourTeamOff', () => {
   })
 })
 
-const record = (map: string, rounds: number, maps: number, hidden = false) => ({ map, rounds: { n: rounds }, maps: { n: maps, hidden } }) as unknown as MapRecord
+const record = (map: string, rounds: number, maps: number, hidden = false) =>
+  ({ map, rounds: { n: rounds }, maps: { n: maps, hidden } }) as unknown as MapRecord
 
 describe('topMap', () => {
   it('ranks the overview maps by rounds', () => {
-    expect(topOverviewMap([record('a', 100, 9), record('b', 300, 3), record('c', 200, 5)])).toBe('b')
+    expect(topOverviewMap([record('a', 100, 9), record('b', 300, 3), record('c', 200, 5)])).toBe(
+      'b',
+    )
   })
 
   it('ranks a map whose count the floor hides by its rounds', () => {
@@ -63,7 +66,16 @@ describe('topMap', () => {
   })
 
   it('falls back to the played count when no rounds are known', () => {
-    expect(topMap(new Map([['a', 2], ['b', 7], ['c', null]]), new Map())).toBe('b')
+    expect(
+      topMap(
+        new Map([
+          ['a', 2],
+          ['b', 7],
+          ['c', null],
+        ]),
+        new Map(),
+      ),
+    ).toBe('b')
   })
 
   it('is undefined with no maps', () => {
@@ -73,11 +85,19 @@ describe('topMap', () => {
 
 describe('rankPageMaps', () => {
   it('ranks the maps met against an opponent by their counts', () => {
-    const met = { by_map: [{ map: 'ascent', maps: 2 }, { map: 'lotus', maps: 5 }] }
+    const met = {
+      by_map: [
+        { map: 'ascent', maps: 2 },
+        { map: 'lotus', maps: 5 },
+      ],
+    }
     expect(rankPageMaps('x', met, undefined).top).toBe('lotus')
   })
 
   it('reads nothing without an opponent or an overview', () => {
-    expect(rankPageMaps(undefined, undefined, undefined)).toEqual({ played: new Map(), top: undefined })
+    expect(rankPageMaps(undefined, undefined, undefined)).toEqual({
+      played: new Map(),
+      top: undefined,
+    })
   })
 })

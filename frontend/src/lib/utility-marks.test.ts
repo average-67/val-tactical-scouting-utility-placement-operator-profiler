@@ -10,8 +10,25 @@ describe('utilityMarks', () => {
       { u: 0.1, v: 0.2, side: 'attacker', ability: 'smoke', count: 4 },
     ])
     expect(marks).toEqual([
-      { id: '0.1,0.2,attacker', u: 0.1, v: 0.2, side: 'attacker', weight: 11, abilities: [['smoke', 6], ['flash', 5]] },
-      { id: '0.1,0.2,defender', u: 0.1, v: 0.2, side: 'defender', weight: 1, abilities: [['smoke', 1]] },
+      {
+        id: '0.1,0.2,attacker',
+        u: 0.1,
+        v: 0.2,
+        side: 'attacker',
+        weight: 11,
+        abilities: [
+          ['smoke', 6],
+          ['flash', 5],
+        ],
+      },
+      {
+        id: '0.1,0.2,defender',
+        u: 0.1,
+        v: 0.2,
+        side: 'defender',
+        weight: 1,
+        abilities: [['smoke', 1]],
+      },
     ])
   })
 })

@@ -10,7 +10,13 @@ export default defineConfig({
     ...base.use,
     launchOptions: {
       ...base.use?.launchOptions,
-      args: ['--disable-checker-imaging', '--disable-gpu', '--disable-gpu-rasterization', '--force-color-profile=srgb', '--disable-lcd-text'],
+      args: [
+        '--disable-checker-imaging',
+        '--disable-gpu',
+        '--disable-gpu-rasterization',
+        '--force-color-profile=srgb',
+        '--disable-lcd-text',
+      ],
     },
   },
 })

@@ -4,7 +4,9 @@ import data from '@/data/player-countries.json'
 
 describe('playerCountry', () => {
   it('ignores case and spaces in the handle', () => {
-    const [handle, code] = Object.entries(data.countries).find(([, c]) => !HIDDEN_COUNTRIES.includes(c))!
+    const [handle, code] = Object.entries(data.countries).find(
+      ([, c]) => !HIDDEN_COUNTRIES.includes(c),
+    )!
     expect(playerCountry(handle)).toBe(code)
     expect(playerCountry(`  ${handle.toUpperCase()} `)).toBe(code)
   })

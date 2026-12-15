@@ -7,10 +7,30 @@ import { useGap, useStartSearch } from './start-blocks'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 
 export function TileGrid({ children }: { children: ReactNode }) {
-  return <div className="mt-3 grid gap-4 md:grid-cols-3 md:[&>:last-child:nth-child(3n+1)]:col-span-3 md:[&>:last-child:nth-child(3n+2)]:col-span-2">{children}</div>
+  return (
+    <div className="mt-3 grid gap-4 md:grid-cols-3 md:[&>:last-child:nth-child(3n+1)]:col-span-3 md:[&>:last-child:nth-child(3n+2)]:col-span-2">
+      {children}
+    </div>
+  )
 }
 
-export function FeatureTile({ to, name, line, lead, empty, why, children }: { to: Extract<FileRouteTypes['to'], `/teams/$team/${string}`>; name: string; line: string; lead?: boolean; empty?: boolean; why?: string; children: ReactNode }) {
+export function FeatureTile({
+  to,
+  name,
+  line,
+  lead,
+  empty,
+  why,
+  children,
+}: {
+  to: Extract<FileRouteTypes['to'], `/teams/$team/${string}`>
+  name: string
+  line: string
+  lead?: boolean
+  empty?: boolean
+  why?: string
+  children: ReactNode
+}) {
   const search = usePageSearch()
   const team = useRouteTeam()
   const start = useStartSearch()
@@ -21,8 +41,17 @@ export function FeatureTile({ to, name, line, lead, empty, why, children }: { to
     empty
       ? {
           title: name,
-          reason: why ?? (wide ? 'No answer for this team here yet: too few games, or the page could not load.' : 'No answer in this window: too few games, or the page could not load.'),
-          fix: wide ? undefined : { label: 'Try all games', run: () => navigate({ to: '.', search: { ...search, window: undefined } }) },
+          reason:
+            why ??
+            (wide
+              ? 'No answer for this team here yet: too few games, or the page could not load.'
+              : 'No answer in this window: too few games, or the page could not load.'),
+          fix: wide
+            ? undefined
+            : {
+                label: 'Try all games',
+                run: () => navigate({ to: '.', search: { ...search, window: undefined } }),
+              },
         }
       : undefined,
   )
@@ -33,21 +62,37 @@ export function FeatureTile({ to, name, line, lead, empty, why, children }: { to
         to={to}
         params={{ team: team ?? '' }}
         search={start}
-        className={cn('lift flex min-w-0 flex-1 flex-col rounded-lg border bg-card p-5 shadow-1', lead ? 'border-brand/50' : 'border-border')}
+        className={cn(
+          'lift flex min-w-0 flex-1 flex-col rounded-lg border bg-card p-5 shadow-1',
+          lead ? 'border-brand/50' : 'border-border',
+        )}
       >
-        <h3 className={cn('pr-8', lead ? 'text-kpi font-semibold' : 'text-section font-semibold')}>{name}</h3>
+        <h3 className={cn('pr-8', lead ? 'text-kpi font-semibold' : 'text-section font-semibold')}>
+          {name}
+        </h3>
         <div className="mt-4 flex min-h-20 min-w-0 flex-col gap-3">{children}</div>
       </Link>
-      <Hint label={name} className="absolute top-4 right-4">{line}</Hint>
+      <Hint label={name} className="absolute top-4 right-4">
+        {line}
+      </Hint>
     </div>
   )
 }
 
-export function Peek<T>({ pending, data, children }: { pending: boolean; data: T | undefined; children: (d: T) => ReactNode }) {
+export function Peek<T>({
+  pending,
+  data,
+  children,
+}: {
+  pending: boolean
+  data: T | undefined
+  children: (d: T) => ReactNode
+}) {
   if (pending)
     return (
       <div role="status" aria-label="Loading" className="h-20 animate-pulse rounded-md bg-track" />
     )
-  if (data === undefined) return <p className="text-label text-muted-foreground">Too few games to show in this window.</p>
+  if (data === undefined)
+    return <p className="text-label text-muted-foreground">Too few games to show in this window.</p>
   return <>{children(data)}</>
 }

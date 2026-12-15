@@ -1,6 +1,15 @@
 import { useEffect } from 'react'
 
-const CODE = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright']
+const CODE = [
+  'arrowup',
+  'arrowup',
+  'arrowdown',
+  'arrowdown',
+  'arrowleft',
+  'arrowright',
+  'arrowleft',
+  'arrowright',
+]
 
 export function konamiStep(progress: number, key: string) {
   const k = key.toLowerCase()
@@ -9,7 +18,9 @@ export function konamiStep(progress: number, key: string) {
   return 0
 }
 
-export const typingIn = (target: EventTarget | null) => target instanceof Element && !!target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
+export const typingIn = (target: EventTarget | null) =>
+  target instanceof Element &&
+  !!target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
 
 export function useKonami(onDone: () => void) {
   useEffect(() => {

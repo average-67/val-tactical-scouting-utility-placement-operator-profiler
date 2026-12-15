@@ -14,7 +14,13 @@ async function start(page: Page) {
   await page.getByRole('button', { name: 'Reset all' }).click()
 }
 
-const draft = (page: Page) => page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('report-draft:')).map(([, v]) => v).join('|'))
+const draft = (page: Page) =>
+  page.evaluate(() =>
+    Object.entries(localStorage)
+      .filter(([k]) => k.startsWith('report-draft:'))
+      .map(([, v]) => v)
+      .join('|'),
+  )
 
 test('B13 typed text is saved while typing, without leaving the field', async ({ page }) => {
   await start(page)
@@ -27,14 +33,18 @@ test('B13 typed text is saved while typing, without leaving the field', async ({
   await page.getByRole('button', { name: 'Reset all' }).click()
 })
 
-test('B13 text typed in the last moment is saved when edit mode is switched off', async ({ page }) => {
+test('B13 text typed in the last moment is saved when edit mode is switched off', async ({
+  page,
+}) => {
   await start(page)
   const field = page.getByRole('textbox', { name: /^Edit text/ }).first()
   await field.click()
   await page.keyboard.press('End')
   await page.keyboard.type(' typed late')
   await page.evaluate(() => {
-    const done = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Done editing')
+    const done = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'Done editing',
+    )
     done?.click()
   })
   await expect.poll(() => draft(page), { timeout: 3000 }).toContain('typed late')
@@ -69,11 +79,16 @@ test('B13 applying a template can be undone', async ({ page }) => {
   await panel(page).getByRole('button', { name: 'Save current' }).click()
   await panel(page).getByRole('button', { name: 'Checklist' }).click()
   await expect(rows).toHaveCount(base + 2)
-  await panel(page).locator('li', { hasText: 'c-undo' }).getByRole('button', { name: 'Apply' }).click()
+  await panel(page)
+    .locator('li', { hasText: 'c-undo' })
+    .getByRole('button', { name: 'Apply' })
+    .click()
   await expect(rows).toHaveCount(base + 1)
   const note = panel(page).getByText('replaced your sections')
   await expect(note).toBeVisible()
-  await expect(panel(page).getByRole('status').filter({ hasText: 'replaced your sections' })).toHaveCount(0)
+  await expect(
+    panel(page).getByRole('status').filter({ hasText: 'replaced your sections' }),
+  ).toHaveCount(0)
   const undo = panel(page).getByRole('button', { name: 'Undo', exact: true })
   expect((await undo.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   await undo.focus()
@@ -84,7 +99,9 @@ test('B13 applying a template can be undone', async ({ page }) => {
   await page.getByRole('button', { name: 'Reset all' }).click()
 })
 
-test('outline: a block dragged with the mouse lands where it is dropped, across the cover and later pages', async ({ page }) => {
+test('outline: a block dragged with the mouse lands where it is dropped, across the cover and later pages', async ({
+  page,
+}) => {
   await start(page)
   await panel(page).getByRole('button', { name: 'Note' }).click()
   const titles = () => panel(page).locator('.ed-title > span:first-of-type').allTextContents()
@@ -94,16 +111,23 @@ test('outline: a block dragged with the mouse lands where it is dropped, across 
   const b = (await panel(page).locator('.ed-row').first().boundingBox())!
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
   await page.mouse.down()
-  for (let i = 1; i <= 15; i += 1) await page.mouse.move(a.x + a.width / 2 + ((b.x + b.width / 2 - a.x - a.width / 2) * i) / 15, a.y + a.height / 2 + ((b.y + b.height / 2 - a.y - a.height / 2) * i) / 15)
+  for (let i = 1; i <= 15; i += 1)
+    await page.mouse.move(
+      a.x + a.width / 2 + ((b.x + b.width / 2 - a.x - a.width / 2) * i) / 15,
+      a.y + a.height / 2 + ((b.y + b.height / 2 - a.y - a.height / 2) * i) / 15,
+    )
   await page.mouse.up()
   await expect.poll(titles).toEqual(['Notes', ...before.slice(0, -1)])
   await page.getByRole('button', { name: 'Reset all' }).click()
 })
 
-test('keyboard drag of a data tile moves it one place, once, and keeps the focus on its grip', async ({ page }) => {
+test('keyboard drag of a data tile moves it one place, once, and keeps the focus on its grip', async ({
+  page,
+}) => {
   await start(page)
   const list = page.locator('.rp-cover .rp-grid').first()
-  const names = () => list.locator('.ed-grab').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+  const names = () =>
+    list.locator('.ed-grab').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
   const before = await names()
   await list.locator('.ed-grab').nth(1).focus()
   await page.keyboard.press('Space')

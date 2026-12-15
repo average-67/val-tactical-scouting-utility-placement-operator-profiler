@@ -11,9 +11,16 @@ test('the team picker search shows a focus ring', async ({ page }) => {
   await expect(input).toBeFocused()
   const ring = await input.evaluate((el) => {
     const s = getComputedStyle(el.closest('label')!)
-    return { style: s.outlineStyle, width: parseFloat(s.outlineWidth), offset: parseFloat(s.outlineOffset) }
+    return {
+      style: s.outlineStyle,
+      width: parseFloat(s.outlineWidth),
+      offset: parseFloat(s.outlineOffset),
+    }
   })
-  if (process.env.S_SHOT) await page.screenshot({ path: `../docs/img/2026-12-14-claude-S-b11-focus-${process.env.S_SHOT}.png` })
+  if (process.env.S_SHOT)
+    await page.screenshot({
+      path: `../docs/img/2026-12-14-claude-S-b11-focus-${process.env.S_SHOT}.png`,
+    })
   expect(ring.style).not.toBe('none')
   expect(ring.width).toBeGreaterThanOrEqual(2)
   expect(ring.offset).toBeGreaterThanOrEqual(2)

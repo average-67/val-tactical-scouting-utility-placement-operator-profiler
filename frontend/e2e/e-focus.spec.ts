@@ -5,7 +5,15 @@ import { open, setTheme } from './helpers'
 
 const ring = (input: Locator) =>
   input.evaluate((el) => {
-    const outlined = [el, el.closest('label')].map((n) => (n ? getComputedStyle(n) : null)).find((s) => s && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2 && parseFloat(s.outlineOffset) >= 2)
+    const outlined = [el, el.closest('label')]
+      .map((n) => (n ? getComputedStyle(n) : null))
+      .find(
+        (s) =>
+          s &&
+          s.outlineStyle !== 'none' &&
+          parseFloat(s.outlineWidth) >= 2 &&
+          parseFloat(s.outlineOffset) >= 2,
+      )
     return outlined ? { width: outlined.outlineWidth, colour: outlined.outlineColor } : null
   })
 

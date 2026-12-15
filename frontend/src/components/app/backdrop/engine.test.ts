@@ -7,9 +7,16 @@ function start(reduced: boolean) {
   const raf = vi.fn(() => 1)
   vi.stubGlobal('requestAnimationFrame', raf)
   vi.stubGlobal('cancelAnimationFrame', vi.fn())
-  vi.stubGlobal('matchMedia', () => ({ matches: reduced, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  vi.stubGlobal('matchMedia', () => ({
+    matches: reduced,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
   const ctx = { fillStyle: '#000000' } as unknown as CanvasRenderingContext2D
-  const engine = createEngine(document.createElement('canvas'), ctx, { light: () => false, subscribe: () => () => {} })
+  const engine = createEngine(document.createElement('canvas'), ctx, {
+    light: () => false,
+    subscribe: () => () => {},
+  })
   return { engine, raf }
 }
 
@@ -48,7 +55,11 @@ function run(reduced = false) {
   vi.spyOn(performance, 'now').mockImplementation(() => clock)
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => (queue.set(++id, cb), id))
   vi.stubGlobal('cancelAnimationFrame', (n: number) => queue.delete(n))
-  vi.stubGlobal('matchMedia', () => ({ matches: reduced, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  vi.stubGlobal('matchMedia', () => ({
+    matches: reduced,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
   const ctx = { fillStyle: '#000000' } as unknown as CanvasRenderingContext2D
   const canvas = document.createElement('canvas')
   const engine = createEngine(canvas, ctx, { light: () => false, subscribe: () => () => {} })
@@ -56,7 +67,7 @@ function run(reduced = false) {
   engine.setScene(s)
   s.frame.mockClear()
   const advance = (ms: number) => {
-    for (const end = clock + ms; clock < end; ) {
+    for (const end = clock + ms; clock < end;) {
       clock += 8
       const due = [...queue]
       queue.clear()
@@ -73,7 +84,9 @@ it('draws nothing once the pointer has been still past the wake window, and resu
   advance(4000)
   expect(s.frame).not.toHaveBeenCalled()
   expect(queue.size).toBe(0)
-  window.dispatchEvent(Object.assign(new Event('pointermove'), { pointerType: 'mouse', clientX: 5, clientY: 5 }))
+  window.dispatchEvent(
+    Object.assign(new Event('pointermove'), { pointerType: 'mouse', clientX: 5, clientY: 5 }),
+  )
   advance(1000)
   expect(s.frame.mock.calls.length).toBeGreaterThanOrEqual(25)
   engine.destroy()
@@ -81,7 +94,9 @@ it('draws nothing once the pointer has been still past the wake window, and resu
 
 it('leaves the last still frame cooled with the pointer off when it stops from idle', () => {
   const { engine, s, advance } = run()
-  window.dispatchEvent(Object.assign(new Event('pointermove'), { pointerType: 'mouse', clientX: 5, clientY: 5 }))
+  window.dispatchEvent(
+    Object.assign(new Event('pointermove'), { pointerType: 'mouse', clientX: 5, clientY: 5 }),
+  )
   advance(4000)
   const [c, , dt] = s.frame.mock.lastCall as [{ pointer: { on: boolean } }, number, number]
   expect(c.pointer.on).toBe(false)

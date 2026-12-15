@@ -13,8 +13,16 @@ import { type MapMode, type MapPoint, type MapSide, useMapView } from './use-map
 
 export type { MapPoint }
 
-const MODES = [['dots', 'Dots'], ['icons', 'Icons'], ['heat', 'Heat']] as const
-const SIDES = [['both', 'Both sides'], ['attacker', 'Attack'], ['defender', 'Defence']] as const
+const MODES = [
+  ['dots', 'Dots'],
+  ['icons', 'Icons'],
+  ['heat', 'Heat'],
+] as const
+const SIDES = [
+  ['both', 'Both sides'],
+  ['attacker', 'Attack'],
+  ['defender', 'Defence'],
+] as const
 
 const sideColour = (s?: string) => `var(--${sideTone(s)})`
 
@@ -55,46 +63,108 @@ export function MapView({
   bare?: boolean
   className?: string
 }) {
-  const { zoom, mode, setMode, hovered, hasSides, shown, top, active, labels, tags, size, heatPoints, nearest, ordered, rovingId, setRoving, set } = useMapView({ map, points, max, unit, mode: modeProp, defaultMode, side, hover, onHover, selected, grid, bare })
+  const {
+    zoom,
+    mode,
+    setMode,
+    hovered,
+    hasSides,
+    shown,
+    top,
+    active,
+    labels,
+    tags,
+    size,
+    heatPoints,
+    nearest,
+    ordered,
+    rovingId,
+    setRoving,
+    set,
+  } = useMapView({
+    map,
+    points,
+    max,
+    unit,
+    mode: modeProp,
+    defaultMode,
+    side,
+    hover,
+    onHover,
+    selected,
+    grid,
+    bare,
+  })
   const isLit = (p: MapPoint) => !!lit && (p.abilities ?? [p.ability]).includes(lit)
   const LEGEND = (
-      <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-faint', bare ? 'mt-3' : 'mb-3')}>
-        {mode === 'heat' ? (
-          <HeatLegend max={biggestText(shown, top)} unit={`${unit} in one cell`} />
-        ) : (
-          <>
-            {hasSides && (
-              <>
-                <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-side-1" />attack</span>
-                <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-side-2" />defence</span>
-              </>
-            )}
-            <span>size: {unit}{biggestText(shown, top) && `, biggest ${biggestText(shown, top)}`}</span>
-          </>
-        )}
-        <span>{shown.length} {shown.length === 1 ? 'mark' : 'marks'}, tap or focus for numbers, tap to pin, arrow keys move between marks</span>
-        {hint}
-      </div>
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-faint',
+        bare ? 'mt-3' : 'mb-3',
+      )}
+    >
+      {mode === 'heat' ? (
+        <HeatLegend max={biggestText(shown, top)} unit={`${unit} in one cell`} />
+      ) : (
+        <>
+          {hasSides && (
+            <>
+              <span className="flex items-center gap-1.5">
+                <span aria-hidden className="size-2 rounded-full bg-side-1" />
+                attack
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span aria-hidden className="size-2 rounded-full bg-side-2" />
+                defence
+              </span>
+            </>
+          )}
+          <span>
+            size: {unit}
+            {biggestText(shown, top) && `, biggest ${biggestText(shown, top)}`}
+          </span>
+        </>
+      )}
+      <span>
+        {shown.length} {shown.length === 1 ? 'mark' : 'marks'}, tap or focus for numbers, tap to
+        pin, arrow keys move between marks
+      </span>
+      {hint}
+    </div>
   )
   return (
     <div className={cn('w-full max-w-[640px]', className)}>
-      {!bare && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        {onSide && hasSides ? <Seg label="Side" value={side ?? 'both'} options={SIDES} onChange={onSide} /> : <span />}
-        {!modeProp && <Seg label="Map view" value={mode} options={MODES} onChange={setMode} />}
-      </div>}
+      {!bare && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          {onSide && hasSides ? (
+            <Seg label="Side" value={side ?? 'both'} options={SIDES} onChange={onSide} />
+          ) : (
+            <span />
+          )}
+          {!modeProp && <Seg label="Map view" value={mode} options={MODES} onChange={setMode} />}
+        </div>
+      )}
       {!bare && LEGEND}
       <ZoomFrame
         zoom={zoom}
         label={`${mapTitle(map)} minimap`}
         ui={bare ? 'hover' : 'always'}
-        className={cn('aspect-square w-full rounded-lg bg-raised', mode === 'heat' && 'cursor-crosshair')}
+        className={cn(
+          'aspect-square w-full rounded-lg bg-raised',
+          mode === 'heat' && 'cursor-crosshair',
+        )}
         overlay={
           <>
             {labels.map((l) => (
               <span
                 key={l.name}
                 className="absolute -translate-x-1/2 -translate-y-1/2 text-[12px] leading-none whitespace-nowrap text-muted-foreground"
-                style={{ left: l.x, top: l.y, textShadow: '0 0 3px var(--background), 0 0 3px var(--background), 0 0 2px var(--background)' }}
+                style={{
+                  left: l.x,
+                  top: l.y,
+                  textShadow:
+                    '0 0 3px var(--background), 0 0 3px var(--background), 0 0 2px var(--background)',
+                }}
               >
                 {l.name}
               </span>
@@ -108,39 +178,79 @@ export function MapView({
                 {t.text}
               </span>
             ))}
-            {mode === 'heat' && lit && shown.filter(isLit).map((p) => {
-              const w = zoom.toScreen(p.u, p.v)
-              return <span key={p.id} aria-hidden className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-foreground" style={{ left: `${w.fx * 100}%`, top: `${w.fy * 100}%`, width: `${(100 / grid) * zoom.view.s}%`, height: `${(100 / grid) * zoom.view.s}%` }} />
-            })}
-            {mode === 'heat' && active && (() => {
-              const w = zoom.toScreen(active.u, active.v)
-              return <span aria-hidden className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-foreground" style={{ left: `${w.fx * 100}%`, top: `${w.fy * 100}%`, width: `${(100 / grid) * zoom.view.s}%`, height: `${(100 / grid) * zoom.view.s}%` }} />
-            })()}
-            {active && (() => {
-              const w = zoom.toScreen(active.u, active.v)
-              return (
-                <MapTip fx={w.fx} fy={w.fy}>
-                <div className="flex items-center gap-1.5 font-medium text-foreground">
-                  {active.agent && <AgentIcon name={active.agent} size={18} />}
-                  {active.ability && <AbilityIcon ability={active.ability} size={16} />}
-                  <span>{active.label}</span>
-                </div>
-                <div className="mt-1 text-muted-foreground">
-                  {active.rate ? (
-                    <>
-                      <span className="font-medium text-foreground">{percentText(active.rate)}</span> <span className="xn">{active.rate.x}/{active.rate.n} {active.rate.unit}</span>
-                      {active.rate.thin && ', few games'}
-                    </>
-                  ) : (
-                    <span className="xn">{active.weight}{active.of ? `/${active.of}` : ''} {unit}</span>
-                  )}
-                  {active.side && <span>, {sideWord(active.side)}</span>}
-                </div>
-                {active.tip}
-                {onSelect && <div className="mt-1 text-caption text-faint">{selected === active.id ? 'Pinned: click to unpin' : 'Click to pin'}</div>}
-                </MapTip>
-              )
-            })()}
+            {mode === 'heat' &&
+              lit &&
+              shown.filter(isLit).map((p) => {
+                const w = zoom.toScreen(p.u, p.v)
+                return (
+                  <span
+                    key={p.id}
+                    aria-hidden
+                    className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-foreground"
+                    style={{
+                      left: `${w.fx * 100}%`,
+                      top: `${w.fy * 100}%`,
+                      width: `${(100 / grid) * zoom.view.s}%`,
+                      height: `${(100 / grid) * zoom.view.s}%`,
+                    }}
+                  />
+                )
+              })}
+            {mode === 'heat' &&
+              active &&
+              (() => {
+                const w = zoom.toScreen(active.u, active.v)
+                return (
+                  <span
+                    aria-hidden
+                    className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-foreground"
+                    style={{
+                      left: `${w.fx * 100}%`,
+                      top: `${w.fy * 100}%`,
+                      width: `${(100 / grid) * zoom.view.s}%`,
+                      height: `${(100 / grid) * zoom.view.s}%`,
+                    }}
+                  />
+                )
+              })()}
+            {active &&
+              (() => {
+                const w = zoom.toScreen(active.u, active.v)
+                return (
+                  <MapTip fx={w.fx} fy={w.fy}>
+                    <div className="flex items-center gap-1.5 font-medium text-foreground">
+                      {active.agent && <AgentIcon name={active.agent} size={18} />}
+                      {active.ability && <AbilityIcon ability={active.ability} size={16} />}
+                      <span>{active.label}</span>
+                    </div>
+                    <div className="mt-1 text-muted-foreground">
+                      {active.rate ? (
+                        <>
+                          <span className="font-medium text-foreground">
+                            {percentText(active.rate)}
+                          </span>{' '}
+                          <span className="xn">
+                            {active.rate.x}/{active.rate.n} {active.rate.unit}
+                          </span>
+                          {active.rate.thin && ', few games'}
+                        </>
+                      ) : (
+                        <span className="xn">
+                          {active.weight}
+                          {active.of ? `/${active.of}` : ''} {unit}
+                        </span>
+                      )}
+                      {active.side && <span>, {sideWord(active.side)}</span>}
+                    </div>
+                    {active.tip}
+                    {onSelect && (
+                      <div className="mt-1 text-caption text-faint">
+                        {selected === active.id ? 'Pinned: click to unpin' : 'Click to pin'}
+                      </div>
+                    )}
+                  </MapTip>
+                )
+              })()}
           </>
         }
         onClick={(e) => {
@@ -152,12 +262,27 @@ export function MapView({
         onMouseLeave={mode === 'heat' ? () => set(undefined) : undefined}
       >
         {MAPS.has(map) ? (
-          <img src={mapImage(map)} alt={`${mapTitle(map)} minimap`} className={cn('absolute inset-0 size-full opacity-80', mode === 'heat' && 'opacity-60 saturate-50 [[data-theme=light]_&]:opacity-50')} />
+          <img
+            src={mapImage(map)}
+            alt={`${mapTitle(map)} minimap`}
+            className={cn(
+              'absolute inset-0 size-full opacity-80',
+              mode === 'heat' && 'opacity-60 saturate-50 [[data-theme=light]_&]:opacity-50',
+            )}
+          />
         ) : (
-          <span className="absolute bottom-2 left-3 text-caption text-faint">No minimap image for {mapTitle(map)}</span>
+          <span className="absolute bottom-2 left-3 text-caption text-faint">
+            No minimap image for {mapTitle(map)}
+          </span>
         )}
-        {mode === 'heat' && <HeatLayer points={heatPoints} max={top} radius={1.35 / grid} detail={zoom.detail} />}
-        <div role="group" aria-label={`${mapTitle(map)} marks`} className="pointer-events-none absolute inset-0">
+        {mode === 'heat' && (
+          <HeatLayer points={heatPoints} max={top} radius={1.35 / grid} detail={zoom.detail} />
+        )}
+        <div
+          role="group"
+          aria-label={`${mapTitle(map)} marks`}
+          className="pointer-events-none absolute inset-0"
+        >
           {ordered.map((p) => {
             const d = size(p)
             const on = hovered === p.id || selected === p.id || isLit(p)
@@ -167,7 +292,8 @@ export function MapView({
                 className={cn(
                   'absolute grid -translate-x-1/2 -translate-y-1/2 pointer-events-auto cursor-pointer place-items-center rounded-full border-2 border-background text-[12px] font-semibold text-primary-foreground transition-[width,height] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                   mode === 'icons' && 'bg-card',
-                  mode === 'heat' && '!pointer-events-none border-transparent opacity-0 focus-visible:opacity-100',
+                  mode === 'heat' &&
+                    '!pointer-events-none border-transparent opacity-0 focus-visible:opacity-100',
                   on && 'z-10 ring-2 ring-foreground',
                   p.ring && !on && 'ring-2 ring-foreground/60',
                   mode !== 'heat' && (selected || lit) && !on && selected !== p.id && 'opacity-45',
@@ -184,9 +310,20 @@ export function MapView({
                     onSelect?.(undefined)
                     return
                   }
-                  const marks = [...e.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>('[data-mark]')]
+                  const marks = [
+                    ...e.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>(
+                      '[data-mark]',
+                    ),
+                  ]
                   const at = marks.indexOf(e.currentTarget)
-                  const next = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: marks.length - 1 }[e.key]
+                  const next = {
+                    ArrowRight: at + 1,
+                    ArrowDown: at + 1,
+                    ArrowLeft: at - 1,
+                    ArrowUp: at - 1,
+                    Home: 0,
+                    End: marks.length - 1,
+                  }[e.key]
                   if (next === undefined || next === at || !marks[next]) return
                   marks[next].focus()
                   e.preventDefault()
@@ -213,8 +350,19 @@ export function MapView({
                 }}
               >
                 {mode === 'dots' && p.badge !== undefined && d >= 18 && <span>{p.badge}</span>}
-                {mode === 'icons' && (p.ability ? <AbilityIcon ability={p.ability} size={d - 8} className="!bg-foreground" /> : p.agent ? <AgentIcon name={p.agent} size={d - 4} /> : null)}
-                {mode === 'icons' && p.side && <span aria-hidden className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full border border-background" style={{ background: sideColour(p.side) }} />}
+                {mode === 'icons' &&
+                  (p.ability ? (
+                    <AbilityIcon ability={p.ability} size={d - 8} className="!bg-foreground" />
+                  ) : p.agent ? (
+                    <AgentIcon name={p.agent} size={d - 4} />
+                  ) : null)}
+                {mode === 'icons' && p.side && (
+                  <span
+                    aria-hidden
+                    className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full border border-background"
+                    style={{ background: sideColour(p.side) }}
+                  />
+                )}
               </button>
             )
           })}

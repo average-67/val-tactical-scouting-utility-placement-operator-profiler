@@ -11,7 +11,13 @@ const player = (name: string, own: number, team: number, agents: [string, number
 
 describe('roleShare', () => {
   it('divides by the maps each player played, not the maps of the team', () => {
-    const players = [player('main', 10, 10, [['jett', 5], ['sova', 5]]), player('sub', 2, 10, [['jett', 2]])]
+    const players = [
+      player('main', 10, 10, [
+        ['jett', 5],
+        ['sova', 5],
+      ]),
+      player('sub', 2, 10, [['jett', 2]]),
+    ]
     const r = roleShare(players, 'duelist')
     expect([r.x, r.n]).toEqual([7, 12])
   })

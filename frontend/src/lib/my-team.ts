@@ -19,11 +19,14 @@ export function rememberMyTeam(slug: string) {
   try {
     if (slug) localStorage.setItem(MINE, slug)
     else localStorage.removeItem(MINE)
-  } catch {
-  }
+  } catch {}
   listeners.forEach((l) => l())
 }
 
 export function useMyTeam() {
-  return useSyncExternalStore((cb) => (listeners.add(cb), () => listeners.delete(cb)), readMine, () => undefined)
+  return useSyncExternalStore(
+    (cb) => (listeners.add(cb), () => listeners.delete(cb)),
+    readMine,
+    () => undefined,
+  )
 }

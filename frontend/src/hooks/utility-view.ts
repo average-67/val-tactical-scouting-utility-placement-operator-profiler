@@ -22,7 +22,10 @@ export const CLASSES = [
   ['ultimate', 'Ultimates', ''],
   ['other', 'Other', ''],
 ] as const
-export const CLS_OPTIONS = [['all', 'All classes'], ...CLASSES.map(([k, l]) => [k, l] as const)] as const
+export const CLS_OPTIONS = [
+  ['all', 'All classes'],
+  ...CLASSES.map(([k, l]) => [k, l] as const),
+] as const
 export const classHeading = (c: string) => CLASSES.find(([k]) => k === c)
 const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
 
@@ -31,7 +34,10 @@ export const casts = (x: number, n: number) => makeRate(x, n, 'casts')
 export const castersOf = (rows: AbilityRow[], spots: Spot[] | undefined) => {
   const casters = new Map<string, Set<string>>()
   for (const r of rows) if (r.top_player) casters.set(r.ability, new Set([r.top_player]))
-  for (const x of spots ?? []) x.players.forEach((p) => (casters.get(x.ability) ?? casters.set(x.ability, new Set()).get(x.ability)!).add(p))
+  for (const x of spots ?? [])
+    x.players.forEach((p) =>
+      (casters.get(x.ability) ?? casters.set(x.ability, new Set()).get(x.ability)!).add(p),
+    )
   return casters
 }
 
@@ -49,16 +55,46 @@ export const onSideOf = (all: Cell[], spots: Spot[] | undefined, side: string | 
   return (a: string) => !side || here.has(a) || !seen.has(a)
 }
 
-type Shape = { rowsAll: AbilityRow[]; spots: Spot[] | undefined; all: Cell[]; side?: string; agent: string[]; player: string[]; ability?: string; cls: string; pin?: string }
+type Shape = {
+  rowsAll: AbilityRow[]
+  spots: Spot[] | undefined
+  all: Cell[]
+  side?: string
+  agent: string[]
+  player: string[]
+  ability?: string
+  cls: string
+  pin?: string
+}
 
-export function shapeUtility({ rowsAll, spots, all, side, agent, player, ability, cls, pin }: Shape) {
+export function shapeUtility({
+  rowsAll,
+  spots,
+  all,
+  side,
+  agent,
+  player,
+  ability,
+  cls,
+  pin,
+}: Shape) {
   const casters = castersOf(rowsAll, spots)
   const onSide = onSideOf(all, spots, side)
-  const base = rowsAll.filter((r) => matchesAgent(r.agent, agent) && (!player.length || player.some((p) => casters.get(r.ability)?.has(p))) && (!ability || r.ability === ability) && onSide(r.ability))
-  const rows = base.filter((r) => cls === 'all' || r.cls === cls).sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.x - a.rounds.x)
+  const base = rowsAll.filter(
+    (r) =>
+      matchesAgent(r.agent, agent) &&
+      (!player.length || player.some((p) => casters.get(r.ability)?.has(p))) &&
+      (!ability || r.ability === ability) &&
+      onSide(r.ability),
+  )
+  const rows = base
+    .filter((r) => cls === 'all' || r.cls === cls)
+    .sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.x - a.rounds.x)
   const allowed = new Set(rows.map((r) => r.ability))
   const inCell = (c: Cell) => (side ? c.side === side : true) && allowed.has(c.ability ?? '')
-  const pinned = pin ? new Set(all.filter((c) => markId(c) === pin).map((c) => c.ability)) : undefined
+  const pinned = pin
+    ? new Set(all.filter((c) => markId(c) === pin).map((c) => c.ability))
+    : undefined
   const visible = rows.filter((r) => !pinned || pinned.has(r.ability))
   const drawnCells = all.filter(inCell)
   const total = drawnCells.reduce((t, c) => t + c.count, 0)
@@ -68,22 +104,44 @@ export function shapeUtility({ rowsAll, spots, all, side, agent, player, ability
     agent: agentOf(best[0][0]) && capitalise(agentOf(best[0][0])!),
     ability: best[0][0],
     abilities: best.map(([a]) => a),
-    label: best.length > 1 ? `${abilityTitle(best[0][0])} and ${best.length - 1} more` : abilityTitle(best[0][0]),
+    label:
+      best.length > 1
+        ? `${abilityTitle(best[0][0])} and ${best.length - 1} more`
+        : abilityTitle(best[0][0]),
     rate: casts(m.weight, total),
     best,
   }))
   const sum = (f: (c: Cell) => boolean) => drawnCells.filter(f).reduce((t, c) => t + c.count, 0)
-  const placed = base.filter((r) => r.cls === 'placeable' && solid(r.rounds)).sort((a, b) => b.rounds.x - a.rounds.x)
+  const placed = base
+    .filter((r) => r.cls === 'placeable' && solid(r.rounds))
+    .sort((a, b) => b.rounds.x - a.rounds.x)
   const lines = placed.slice(0, 3).map((r) => ({
     row: r,
     lead: `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()} goes down in ${percentText(r.rounds)} of rounds${side ? ' on both sides' : ''}.`,
   }))
-  return { base, rows, allowed, visible, total, points, sum, placed, lines, top: rows[0] ?? placed[0] }
+  return {
+    base,
+    rows,
+    allowed,
+    visible,
+    total,
+    points,
+    sum,
+    placed,
+    lines,
+    top: rows[0] ?? placed[0],
+  }
 }
 
 export function useUtilityView() {
   const { team } = useParams({ from: '/teams/$team/utility' })
-  const { side, against, agent: agentParam, player: playerParam, ability } = useSearch({ from: '/teams/$team/utility' })
+  const {
+    side,
+    against,
+    agent: agentParam,
+    player: playerParam,
+    ability,
+  } = useSearch({ from: '/teams/$team/utility' })
   const [agent, player] = [splitCsv(agentParam), splitCsv(playerParam)]
   const navigate = useNavigate()
   const { window, map } = usePageMap(against)
@@ -96,12 +154,59 @@ export function useUtilityView() {
   const noMap = useNoMap('Utility', team, window, against, map)
   const [cls, setCls] = useState<string>('all')
   const [hover, setHover] = useState<string>()
-  const [pin, setPin] = usePin([team, window, map, against, side, agentParam, playerParam, ability, cls])
+  const [pin, setPin] = usePin([
+    team,
+    window,
+    map,
+    against,
+    side,
+    agentParam,
+    playerParam,
+    ability,
+    cls,
+  ])
   const [dot, setDot] = useState<string>()
   const all = layer ? cells(layer) : []
-  const shaped = shapeUtility({ rowsAll, spots: ok(sp.data)?.spots, all, side, agent, player, ability, cls, pin })
+  const shaped = shapeUtility({
+    rowsAll,
+    spots: ok(sp.data)?.spots,
+    all,
+    side,
+    agent,
+    player,
+    ability,
+    cls,
+    pin,
+  })
   const on = hover ?? (ability && shaped.allowed.has(ability) ? ability : undefined)
   const againstName = against && teamName(against)
   const drawn = drawnLine(layer?.abilities ?? [], ability)
-  return { team, side, against, againstName, agent, player, ability, window, map, q, sp, layer, rowsAll, noMap, cls, setCls, setHover, pin, setPin, dot, setDot, all, on, drawn, navigate, ...shaped }
+  return {
+    team,
+    side,
+    against,
+    againstName,
+    agent,
+    player,
+    ability,
+    window,
+    map,
+    q,
+    sp,
+    layer,
+    rowsAll,
+    noMap,
+    cls,
+    setCls,
+    setHover,
+    pin,
+    setPin,
+    dot,
+    setDot,
+    all,
+    on,
+    drawn,
+    navigate,
+    ...shaped,
+  }
 }

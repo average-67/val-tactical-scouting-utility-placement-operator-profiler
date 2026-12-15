@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { biggestText } from './map-legend'
 
-const p = (weight: number, extra = {}) => ({ id: String(weight), u: 0, v: 0, weight, label: '', ...extra })
+const p = (weight: number, extra = {}) => ({
+  id: String(weight),
+  u: 0,
+  v: 0,
+  weight,
+  label: '',
+  ...extra,
+})
 
 describe('biggestText', () => {
   it('carries the sample size of the biggest mark', () => {

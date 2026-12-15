@@ -6,7 +6,8 @@ test.use({ viewport: { width: 375, height: 812 } })
 const tall = async (locator: import('@playwright/test').Locator) => {
   const count = await locator.count()
   expect(count).toBeGreaterThan(0)
-  for (let i = 0; i < count; i++) expect((await locator.nth(i).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  for (let i = 0; i < count; i++)
+    expect((await locator.nth(i).boundingBox())!.height).toBeGreaterThanOrEqual(44)
 }
 
 test('the not-found buttons are 44 px tall', async ({ page }) => {

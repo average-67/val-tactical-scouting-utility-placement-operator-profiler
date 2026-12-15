@@ -1,18 +1,36 @@
-
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Hint } from './hint'
 
 export type Line = { lead: string; rest: ReactNode }
 
-export function Verdict({ lines, empty, image, compact }: { lines: Line[]; empty: string; image?: ReactNode; compact?: boolean }) {
+export function Verdict({
+  lines,
+  empty,
+  image,
+  compact,
+}: {
+  lines: Line[]
+  empty: string
+  image?: ReactNode
+  compact?: boolean
+}) {
   return (
-    <section data-attn="verdict" className={cn('relative mt-[18px] overflow-hidden rounded-lg border border-border bg-card', compact ? 'px-5 py-4' : 'p-6')}>
+    <section
+      data-attn="verdict"
+      className={cn(
+        'relative mt-[18px] overflow-hidden rounded-lg border border-border bg-card',
+        compact ? 'px-5 py-4' : 'p-6',
+      )}
+    >
       {image && !compact && (
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/3 items-center justify-end opacity-35 sm:flex"
-          style={{ maskImage: 'linear-gradient(90deg, transparent, black 60%)', WebkitMaskImage: 'linear-gradient(90deg, transparent, black 60%)' }}
+          style={{
+            maskImage: 'linear-gradient(90deg, transparent, black 60%)',
+            WebkitMaskImage: 'linear-gradient(90deg, transparent, black 60%)',
+          }}
         >
           {image}
         </div>
@@ -23,7 +41,17 @@ export function Verdict({ lines, empty, image, compact }: { lines: Line[]; empty
         <ol className={cn('relative space-y-3', !compact && 'max-w-[62%] max-sm:max-w-none')}>
           {lines.slice(0, 3).map((l, i) => (
             <li key={l.lead} className="max-w-[65ch]">
-              <div className={cn('font-semibold', i === 0 && (compact ? 'text-page' : 'text-[22px] leading-7 tracking-[-0.01em] sm:text-answer sm:leading-[38px]'))}>{l.lead}</div>
+              <div
+                className={cn(
+                  'font-semibold',
+                  i === 0 &&
+                    (compact
+                      ? 'text-page'
+                      : 'text-[22px] leading-7 tracking-[-0.01em] sm:text-answer sm:leading-[38px]'),
+                )}
+              >
+                {l.lead}
+              </div>
               <div className="mt-0.5 text-muted-foreground">{l.rest}</div>
             </li>
           ))}
@@ -33,13 +61,32 @@ export function Verdict({ lines, empty, image, compact }: { lines: Line[]; empty
   )
 }
 
-export const KpiStrip = ({ children }: { children: ReactNode }) => <div className="mt-[18px] grid grid-cols-2 gap-[18px] lg:grid-cols-4">{children}</div>
+export const KpiStrip = ({ children }: { children: ReactNode }) => (
+  <div className="mt-[18px] grid grid-cols-2 gap-[18px] lg:grid-cols-4">{children}</div>
+)
 
-export const Grid2 = ({ children }: { children: ReactNode }) => <div className="mt-[18px] grid items-start gap-[18px] xl:grid-cols-2">{children}</div>
+export const Grid2 = ({ children }: { children: ReactNode }) => (
+  <div className="mt-[18px] grid items-start gap-[18px] xl:grid-cols-2">{children}</div>
+)
 
-export function Block({ title, sub, children, className }: { title: string; sub?: string; children: ReactNode; className?: string }) {
+export function Block({
+  title,
+  sub,
+  children,
+  className,
+}: {
+  title: string
+  sub?: string
+  children: ReactNode
+  className?: string
+}) {
   return (
-    <section className={cn('min-w-0 rounded-lg border border-border bg-card px-5 pt-[18px] pb-4', className)}>
+    <section
+      className={cn(
+        'min-w-0 rounded-lg border border-border bg-card px-5 pt-[18px] pb-4',
+        className,
+      )}
+    >
       <div className="flex items-start gap-1.5">
         <h2 className="text-base font-bold">{title}</h2>
         {sub && <Hint label={title}>{sub}</Hint>}
@@ -49,9 +96,21 @@ export function Block({ title, sub, children, className }: { title: string; sub?
   )
 }
 
-export const Note = ({ children }: { children: ReactNode }) => <p className="text-muted-foreground">{children}</p>
+export const Note = ({ children }: { children: ReactNode }) => (
+  <p className="text-muted-foreground">{children}</p>
+)
 
-export function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+export function Seg<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: T
+  options: readonly (readonly [T, string])[]
+  onChange: (v: T) => void
+}) {
   return (
     <div className="flex flex-wrap gap-1" role="group" aria-label={label}>
       {options.map(([v, text]) => (
@@ -71,4 +130,3 @@ export function Seg<T extends string>({ label, value, options, onChange }: { lab
     </div>
   )
 }
-

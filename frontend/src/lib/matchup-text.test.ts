@@ -8,6 +8,8 @@ it('gives the biggest mark its x/n', () => {
 })
 
 it('says how many of the checked spots have no cast near them', () => {
-  expect(unmatchedNote(3, 10)).toBe('3/10 of their spots have no attack cast of ours near them (8 or more casts needed).')
+  expect(unmatchedNote(3, 10)).toBe(
+    '3/10 of their spots have no attack cast of ours near them (8 or more casts needed).',
+  )
   expect(unmatchedNote(0, 10)).toBeUndefined()
 })

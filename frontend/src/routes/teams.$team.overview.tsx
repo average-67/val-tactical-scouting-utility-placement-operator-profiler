@@ -5,7 +5,10 @@ import { Body } from '@/components/overview/overview-body'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { ok } from '@/lib/api'
 
-export const Route = createFileRoute('/teams/$team/overview')({ validateSearch: pageSearch('window'), component: Overview })
+export const Route = createFileRoute('/teams/$team/overview')({
+  validateSearch: pageSearch('window'),
+  component: Overview,
+})
 
 function Overview() {
   const { team } = Route.useParams()

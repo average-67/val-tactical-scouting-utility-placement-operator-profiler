@@ -15,7 +15,8 @@ export type PageSearch = {
 const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
 
 const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
-  window: (v) => ((typeof v === 'string' || typeof v === 'number') && String(v) ? String(v) : undefined),
+  window: (v) =>
+    (typeof v === 'string' || typeof v === 'number') && String(v) ? String(v) : undefined,
   vs: text,
   against: text,
   map: text,
@@ -23,7 +24,10 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   player: text,
   agent: text,
   ability: text,
-  weapon: (v) => (typeof v === 'string' && Object.hasOwn(Weapon, v) && v !== 'operator' ? (v as Weapon) : undefined),
+  weapon: (v) =>
+    typeof v === 'string' && Object.hasOwn(Weapon, v) && v !== 'operator'
+      ? (v as Weapon)
+      : undefined,
 }
 
 export const pageSearch =
@@ -35,5 +39,10 @@ export const dropTeam = ({ team: _team, ...rest }: Record<string, unknown>) => r
 
 const VERSUS_PAGES: readonly (string | undefined)[] = [undefined, 'matchup', 'veto', 'report']
 
-export const renameOpponent = (page: string | undefined, { opponent, ...rest }: Record<string, unknown>) =>
-  typeof opponent === 'string' && opponent && rest.vs === undefined && VERSUS_PAGES.includes(page) ? { ...rest, vs: opponent } : rest
+export const renameOpponent = (
+  page: string | undefined,
+  { opponent, ...rest }: Record<string, unknown>,
+) =>
+  typeof opponent === 'string' && opponent && rest.vs === undefined && VERSUS_PAGES.includes(page)
+    ? { ...rest, vs: opponent }
+    : rest

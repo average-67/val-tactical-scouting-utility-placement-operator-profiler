@@ -18,7 +18,15 @@ export function TeamBadge({ slug, tag }: { slug: string; tag: string }) {
       <g fill={colour} stroke="var(--badge-ink)" strokeOpacity={0.25} strokeWidth={2.5}>
         {SHAPES[KINDS[Math.floor(h / COLOURS) % KINDS.length]]}
       </g>
-      <text x="24" y="25" textAnchor="middle" dominantBaseline="middle" fill="var(--badge-ink)" fontSize={tag.length > 3 ? 11 : 13} fontWeight={700}>
+      <text
+        x="24"
+        y="25"
+        textAnchor="middle"
+        dominantBaseline="middle"
+        fill="var(--badge-ink)"
+        fontSize={tag.length > 3 ? 11 : 13}
+        fontWeight={700}
+      >
         {tag}
       </text>
     </svg>

@@ -5,7 +5,12 @@ const LINKS = [
   {
     group: 'GitHub',
     items: [
-      { name: 'average-67', note: 'team', href: 'https://github.com/average-67', text: 'github.com/average-67' },
+      {
+        name: 'average-67',
+        note: 'team',
+        href: 'https://github.com/average-67',
+        text: 'github.com/average-67',
+      },
       { name: 'bury7', href: 'https://github.com/bury7', text: 'github.com/bury7' },
       { name: 'zdtexus', href: 'https://github.com/zdtexus', text: 'github.com/zdtexus' },
     ],
@@ -13,7 +18,11 @@ const LINKS = [
   {
     group: 'LinkedIn',
     items: [
-      { name: 'Vladyslav Chelyk', href: 'https://www.linkedin.com/in/vladyslav-chelyk', text: 'linkedin.com/in/vladyslav-chelyk' },
+      {
+        name: 'Vladyslav Chelyk',
+        href: 'https://www.linkedin.com/in/vladyslav-chelyk',
+        text: 'linkedin.com/in/vladyslav-chelyk',
+      },
       { name: 'bury7', href: 'https://www.linkedin.com/in/bury7', text: 'linkedin.com/in/bury7' },
     ],
   },
@@ -27,14 +36,19 @@ export function AboutTeam({ app, sibling }: { app: string; sibling: string }) {
           <img src="/favicon.png" alt="average-67 logo" className="size-16 rounded-lg" />
           <div>
             <h2 className="text-page leading-tight font-semibold">average-67</h2>
-            <p className="text-muted-foreground">Just an average team with above-average ambitions. Ukraine.</p>
+            <p className="text-muted-foreground">
+              Just an average team with above-average ambitions. Ukraine.
+            </p>
           </div>
         </div>
         <p className="mt-5 max-w-[62ch] text-muted-foreground">
-          We built {app} and its sibling, {sibling}, for the Cloud9 × JetBrains “Sky’s the Limit” Hackathon 2026, with JetBrains IDEs, Junie and Air. Every
-          number in the app comes with the games behind it, so a coach can tell a habit from a coincidence.
+          We built {app} and its sibling, {sibling}, for the Cloud9 × JetBrains “Sky’s the Limit”
+          Hackathon 2026, with JetBrains IDEs, Junie and Air. Every number in the app comes with the
+          games behind it, so a coach can tell a habit from a coincidence.
         </p>
-        <p className="mt-3 max-w-[62ch] text-label text-faint">Player countries from Liquipedia, CC BY-SA 3.0.</p>
+        <p className="mt-3 max-w-[62ch] text-label text-faint">
+          Player countries from Liquipedia, CC BY-SA 3.0.
+        </p>
       </div>
       <Section title="Links">
         <div className="space-y-4">
@@ -53,11 +67,20 @@ export function AboutTeam({ app, sibling }: { app: string; sibling: string }) {
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium text-foreground">
                           {l.name}
-                          {'note' in l && <span className="ml-1.5 text-label font-normal text-faint">{l.note}</span>}
+                          {'note' in l && (
+                            <span className="ml-1.5 text-label font-normal text-faint">
+                              {l.note}
+                            </span>
+                          )}
                         </span>
-                        <span className="block truncate font-mono text-label text-muted-foreground">{l.text}</span>
+                        <span className="block truncate font-mono text-label text-muted-foreground">
+                          {l.text}
+                        </span>
                       </span>
-                      <ArrowUpRight className="size-4 shrink-0 text-faint group-hover:text-accent-text" aria-hidden />
+                      <ArrowUpRight
+                        className="size-4 shrink-0 text-faint group-hover:text-accent-text"
+                        aria-hidden
+                      />
                     </a>
                   </li>
                 ))}

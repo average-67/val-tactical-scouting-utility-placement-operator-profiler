@@ -3,7 +3,15 @@ import { Popover } from 'radix-ui'
 import { type PointerEvent, type ReactNode, useState } from 'react'
 import { cn } from '@/lib/utils'
 
-export function Hint({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+export function Hint({
+  label,
+  children,
+  className,
+}: {
+  label: string
+  children: ReactNode
+  className?: string
+}) {
   const [open, setOpen] = useState(false)
   const hover = (on: boolean) => (e: PointerEvent) => e.pointerType === 'mouse' && setOpen(on)
   return (
@@ -16,7 +24,10 @@ export function Hint({ label, children, className }: { label: string; children: 
           onPointerLeave={hover(false)}
           onFocus={(e) => e.currentTarget.matches(':focus-visible') && setOpen(true)}
           onBlur={() => setOpen(false)}
-          className={cn('inline-grid size-6 shrink-0 place-items-center rounded-sm text-faint hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring', className)}
+          className={cn(
+            'inline-grid size-6 shrink-0 place-items-center rounded-sm text-faint hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+            className,
+          )}
         >
           <Info className="size-4" />
         </button>

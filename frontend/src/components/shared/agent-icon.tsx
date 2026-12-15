@@ -2,15 +2,30 @@ import { AGENTS, agentImage } from '@/lib/val-assets'
 import { cn } from '@/lib/utils'
 import { agentKey } from '@/lib/format'
 
-export function AgentIcon({ name, size = 24, className }: { name: string; size?: number; className?: string }) {
+export function AgentIcon({
+  name,
+  size = 24,
+  className,
+}: {
+  name: string
+  size?: number
+  className?: string
+}) {
   const f = agentKey(name)
   return (
     <span
-      className={cn('relative inline-grid shrink-0 place-items-center overflow-hidden rounded-sm bg-secondary text-caption text-muted-foreground', className)}
+      className={cn(
+        'relative inline-grid shrink-0 place-items-center overflow-hidden rounded-sm bg-secondary text-caption text-muted-foreground',
+        className,
+      )}
       style={{ width: size, height: size }}
       title={name}
     >
-      {AGENTS.has(f) ? <img src={agentImage(name)} alt={name} className="size-full" /> : name.slice(0, 1).toUpperCase()}
+      {AGENTS.has(f) ? (
+        <img src={agentImage(name)} alt={name} className="size-full" />
+      ) : (
+        name.slice(0, 1).toUpperCase()
+      )}
     </span>
   )
 }

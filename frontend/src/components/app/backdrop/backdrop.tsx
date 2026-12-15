@@ -19,7 +19,10 @@ export function Backdrop() {
     const cv = ref.current
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return
-    const created = createEngine(cv, ctx, { light: () => useTheme.getState().theme === 'light', subscribe: (onChange) => useTheme.subscribe(onChange) })
+    const created = createEngine(cv, ctx, {
+      light: () => useTheme.getState().theme === 'light',
+      subscribe: (onChange) => useTheme.subscribe(onChange),
+    })
     engine.current = created
     return () => {
       created.destroy()
@@ -45,5 +48,12 @@ export function Backdrop() {
     return () => clearTimeout(timer)
   }, [scene])
 
-  return <canvas ref={ref} data-scene={scene} aria-hidden className="pointer-events-none fixed inset-0 -z-10 size-full transition-opacity duration-300 print:hidden" />
+  return (
+    <canvas
+      ref={ref}
+      data-scene={scene}
+      aria-hidden
+      className="pointer-events-none fixed inset-0 -z-10 size-full transition-opacity duration-300 print:hidden"
+    />
+  )
 }

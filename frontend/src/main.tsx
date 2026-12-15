@@ -1,5 +1,10 @@
 import { MutationCache, QueryCache, QueryClientProvider } from '@tanstack/react-query'
-import { createRouter, parseSearchWith, RouterProvider, stringifySearchWith } from '@tanstack/react-router'
+import {
+  createRouter,
+  parseSearchWith,
+  RouterProvider,
+  stringifySearchWith,
+} from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/index.css'
@@ -13,12 +18,28 @@ import { routeTree } from './routeTree.gen'
 import { FEATURED } from './lib/nav'
 
 const queryClient = new ScoutClient({
-  queryCache: new QueryCache({ onError: (_, q) => isApi(q.queryKey) && setApiDown(true), onSuccess: (_, q) => isApi(q.queryKey) && setApiDown(false) }),
-  mutationCache: new MutationCache({ onError: () => setApiDown(true), onSuccess: () => setApiDown(false) }),
-  defaultOptions: { queries: { staleTime: staleUnlessOk(5 * 60_000), refetchOnWindowFocus: false, retry: 1, retryDelay: 400 } },
+  queryCache: new QueryCache({
+    onError: (_, q) => isApi(q.queryKey) && setApiDown(true),
+    onSuccess: (_, q) => isApi(q.queryKey) && setApiDown(false),
+  }),
+  mutationCache: new MutationCache({
+    onError: () => setApiDown(true),
+    onSuccess: () => setApiDown(false),
+  }),
+  defaultOptions: {
+    queries: {
+      staleTime: staleUnlessOk(5 * 60_000),
+      refetchOnWindowFocus: false,
+      retry: 1,
+      retryDelay: 400,
+    },
+  },
 })
 
-startReveal({ isFetching: () => queryClient.isFetching(), subscribe: (fn) => queryClient.getQueryCache().subscribe(fn) })
+startReveal({
+  isFetching: () => queryClient.isFetching(),
+  subscribe: (fn) => queryClient.getQueryCache().subscribe(fn),
+})
 
 const router = createRouter({
   routeTree,

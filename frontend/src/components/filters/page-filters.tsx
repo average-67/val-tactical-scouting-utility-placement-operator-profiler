@@ -13,12 +13,37 @@ import { AbilityIcon, WeaponImage } from '@/components/shared/icons'
 import { type Choice, type Field, FilterPanel, type WindowChoice } from './filter-panel'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
-export type FilterKey = 'map' | 'vs' | 'against' | 'side' | 'player' | 'agent' | 'ability' | 'weapon'
+export type FilterKey =
+  | 'map'
+  | 'vs'
+  | 'against'
+  | 'side'
+  | 'player'
+  | 'agent'
+  | 'ability'
+  | 'weapon'
 
-type FilterProps = { keys: FilterKey[]; abilities?: Choice[]; required?: FilterKey[]; labels?: Partial<Record<FilterKey, string>>; scope?: ScopeOut; extra?: Field[]; defaultWindow?: string; quick?: boolean; yours?: boolean }
+type FilterProps = {
+  keys: FilterKey[]
+  abilities?: Choice[]
+  required?: FilterKey[]
+  labels?: Partial<Record<FilterKey, string>>
+  scope?: ScopeOut
+  extra?: Field[]
+  defaultWindow?: string
+  quick?: boolean
+  yours?: boolean
+}
 
 export function PageFilters(props: FilterProps) {
-  return <FilterPanel {...useFilterFields(props)} quick={props.quick} total={props.scope?.maps} unit="maps" />
+  return (
+    <FilterPanel
+      {...useFilterFields(props)}
+      quick={props.quick}
+      total={props.scope?.maps}
+      unit="maps"
+    />
+  )
 }
 
 type Search = ReturnType<typeof usePageSearch>
@@ -48,7 +73,16 @@ type Ctx = {
 
 const byOff = (a: Choice, b: Choice) => Number(!!a.off) - Number(!!b.off)
 
-const multiField = (c: Ctx, key: 'player' | 'agent', label: string, any: string): Field => ({ key, label, any, multi: true, page: true, choices: c.choicesOf(key), values: splitCsv(c.search[key]), onChange: (v) => c.set({ [key]: v.join(',') || undefined }) })
+const multiField = (c: Ctx, key: 'player' | 'agent', label: string, any: string): Field => ({
+  key,
+  label,
+  any,
+  multi: true,
+  page: true,
+  choices: c.choicesOf(key),
+  values: splitCsv(c.search[key]),
+  onChange: (v) => c.set({ [key]: v.join(',') || undefined }),
+})
 
 const mapField = (c: Ctx, against: boolean): Field => ({
   key: 'map',
@@ -62,7 +96,14 @@ const mapField = (c: Ctx, against: boolean): Field => ({
       value: m,
       label: mapTitle(m),
       note: c.played.get(m) ? `${c.played.get(m)} maps` : undefined,
-      off: c.played.has(m) && c.played.get(m) !== 0 ? undefined : against ? `No maps against ${c.name(c.search.against ?? '')} on ${mapTitle(m)} in ${windowLabel(c.used)}` : c.played.size > 0 ? `No maps on ${mapTitle(m)} in ${windowLabel(c.used)}` : undefined,
+      off:
+        c.played.has(m) && c.played.get(m) !== 0
+          ? undefined
+          : against
+            ? `No maps against ${c.name(c.search.against ?? '')} on ${mapTitle(m)} in ${windowLabel(c.used)}`
+            : c.played.size > 0
+              ? `No maps on ${mapTitle(m)} in ${windowLabel(c.used)}`
+              : undefined,
     })),
   onChange: (v) => c.set({ map: v[0] }),
 })
@@ -75,7 +116,16 @@ const vsField = (c: Ctx): Field => ({
   values: c.search.vs ? [c.search.vs] : [],
   choices: c.teams
     .filter((t) => t.slug !== c.team)
-    .map((t) => ({ value: t.slug, label: t.name, note: c.inWindow.get(t.slug)?.maps ? `met in ${c.inWindow.get(t.slug)?.maps} maps` : c.yours && c.yourMaps.get(t.slug) ? `${c.yourMaps.get(t.slug)} maps` : undefined, off: c.yours ? c.yourOff(t.slug) : c.isLast ? LAST_N_OFF : undefined }))
+    .map((t) => ({
+      value: t.slug,
+      label: t.name,
+      note: c.inWindow.get(t.slug)?.maps
+        ? `met in ${c.inWindow.get(t.slug)?.maps} maps`
+        : c.yours && c.yourMaps.get(t.slug)
+          ? `${c.yourMaps.get(t.slug)} maps`
+          : undefined,
+      off: c.yours ? c.yourOff(t.slug) : c.isLast ? LAST_N_OFF : undefined,
+    }))
     .sort(byOff),
   onChange: (v) => {
     if (v[0]) rememberMyTeam(v[0])
@@ -94,7 +144,11 @@ const againstField = (c: Ctx): Field => ({
       value: t.slug,
       label: t.name,
       note: c.listed.get(t.slug)?.maps ? `${c.listed.get(t.slug)?.maps} maps` : undefined,
-      off: c.isLast ? LAST_N_OFF : c.slices && !c.listed.has(t.slug) ? `Under 2 maps against ${t.name} on one map in ${windowLabel(c.used)}` : undefined,
+      off: c.isLast
+        ? LAST_N_OFF
+        : c.slices && !c.listed.has(t.slug)
+          ? `Under 2 maps against ${t.name} on one map in ${windowLabel(c.used)}`
+          : undefined,
     }))
     .sort(byOff),
   onChange: (v) => c.set({ against: v[0] }),
@@ -110,14 +164,36 @@ const weaponField = (c: Ctx): Field => ({
   choices: WEAPONS.map((w) => ({
     value: w,
     label: capitalise(w),
-    icon: <span aria-hidden className="inline-flex"><WeaponImage weapon={w} width={52} /></span>,
-    note: c.rounds[w] && !c.rounds[w].hidden && c.rounds[w].held >= MIN_HELD ? `${c.rounds[w].held}/${c.rounds[w].of} rounds` : undefined,
-    off: c.rounds[w] && w !== (c.search.weapon ?? 'operator') && c.rounds[w].held < MIN_HELD ? `Held in too few rounds${c.search.against ? ` against ${c.name(c.search.against)}` : ''}${c.search.map ? ` on ${mapTitle(c.search.map)}` : ''}; ${MIN_HELD}+ needed` : undefined,
+    icon: (
+      <span aria-hidden className="inline-flex">
+        <WeaponImage weapon={w} width={52} />
+      </span>
+    ),
+    note:
+      c.rounds[w] && !c.rounds[w].hidden && c.rounds[w].held >= MIN_HELD
+        ? `${c.rounds[w].held}/${c.rounds[w].of} rounds`
+        : undefined,
+    off:
+      c.rounds[w] && w !== (c.search.weapon ?? 'operator') && c.rounds[w].held < MIN_HELD
+        ? `Held in too few rounds${c.search.against ? ` against ${c.name(c.search.against)}` : ''}${c.search.map ? ` on ${mapTitle(c.search.map)}` : ''}; ${MIN_HELD}+ needed`
+        : undefined,
   })),
   onChange: (v) => c.set({ weapon: v[0] === 'operator' ? undefined : v[0] }),
 })
 
-const sideField = (c: Ctx): Field => ({ key: 'side', label: 'Side', any: 'Both', segmented: true, page: true, values: c.search.side ? [c.search.side] : [], choices: [{ value: 'attacker', label: 'Attack' }, { value: 'defender', label: 'Defence' }], onChange: (v) => c.set({ side: v[0] }) })
+const sideField = (c: Ctx): Field => ({
+  key: 'side',
+  label: 'Side',
+  any: 'Both',
+  segmented: true,
+  page: true,
+  values: c.search.side ? [c.search.side] : [],
+  choices: [
+    { value: 'attacker', label: 'Attack' },
+    { value: 'defender', label: 'Defence' },
+  ],
+  onChange: (v) => c.set({ side: v[0] }),
+})
 
 const abilityField = (c: Ctx): Field => ({
   key: 'ability',
@@ -125,11 +201,24 @@ const abilityField = (c: Ctx): Field => ({
   any: 'All abilities',
   page: true,
   values: c.search.ability ? [c.search.ability] : [],
-  choices: (c.abilities ?? []).map((o) => ({ ...o, label: o.label || abilityTitle(o.value), icon: <AbilityIcon ability={o.value} size={16} /> })),
+  choices: (c.abilities ?? []).map((o) => ({
+    ...o,
+    label: o.label || abilityTitle(o.value),
+    icon: <AbilityIcon ability={o.value} size={16} />,
+  })),
   onChange: (v) => c.set({ ability: v[0] }),
 })
 
-function useFilterFields({ keys, abilities, required = [], labels = {}, scope, extra = [], defaultWindow: pageDefault, yours }: FilterProps) {
+function useFilterFields({
+  keys,
+  abilities,
+  required = [],
+  labels = {},
+  scope,
+  extra = [],
+  defaultWindow: pageDefault,
+  yours,
+}: FilterProps) {
   const { off: yourOff, maps: yourMaps } = useYourTeamOff()
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
@@ -137,15 +226,27 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
   const maps = useMaps()
   const wantsMap = keys.includes('map')
   const { list: teams, name } = useTeamList()
-  const all = useFilterValues(team, { window: search.window ?? pageDefault }, { query: { enabled: !!team } })
-  const onMap = useFilterValues(team, { window: search.window ?? pageDefault, map: search.map }, { query: { enabled: !!team && !!search.map } })
+  const all = useFilterValues(
+    team,
+    { window: search.window ?? pageDefault },
+    { query: { enabled: !!team } },
+  )
+  const onMap = useFilterValues(
+    team,
+    { window: search.window ?? pageDefault, map: search.map },
+    { query: { enabled: !!team && !!search.map } },
+  )
   const page = usePageMap(keys.includes('against') ? search.against : undefined, wantsMap)
   const f = ok(all.data)
   const g = (search.map ? ok(onMap.data) : undefined) ?? f
   const listed = new Map(g?.opponent_maps?.map((o) => [o.team, o]))
   const inWindow = new Map(f?.opponent_maps?.map((o) => [o.team, o]))
-  const rounds = useWeaponRounds(team, { window: search.window, map: search.map, against: search.against }, keys.includes('weapon'))
-  const values = ((search.map ? ok(onMap.data) : undefined)?.values ?? f?.values) ?? []
+  const rounds = useWeaponRounds(
+    team,
+    { window: search.window, map: search.map, against: search.against },
+    keys.includes('weapon'),
+  )
+  const values = (search.map ? ok(onMap.data) : undefined)?.values ?? f?.values ?? []
   const map = search.map ?? (required.includes('map') ? page.map : undefined)
   const defaultWindow = pageDefault ?? f?.meta?.value ?? scope?.window
   const current = search.window ?? defaultWindow ?? ''
@@ -156,13 +257,22 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
     value: w.value,
     label: windowLabel(w.value),
     count: search.map ? (onThisMap.get(w.value) ?? 0) : w.games,
-    off: search.map && !onThisMap.get(w.value) ? `No games for this team on ${mapTitle(search.map)} in ${windowLabel(w.value)}` : undefined,
+    off:
+      search.map && !onThisMap.get(w.value)
+        ? `No games for this team on ${mapTitle(search.map)} in ${windowLabel(w.value)}`
+        : undefined,
     kind: w.kind,
     also: 'also' in w ? w.also?.filter((x) => !listedWindows.has(x)) : undefined,
   }))
-  const patches = (f?.patches ?? []).map((x) => ({ value: x.patch, label: x.patch, count: x.games, scopes: [...(x.seasons ?? []), ...(x.events ?? [])] }))
+  const patches = (f?.patches ?? []).map((x) => ({
+    value: x.patch,
+    label: x.patch,
+    count: x.games,
+    scopes: [...(x.seasons ?? []), ...(x.events ?? [])],
+  }))
   const hidden = Object.fromEntries((f?.unavailable ?? []).map((w) => [w.value, w.games]))
-  const set = (patch: Record<string, string | undefined>) => navigate({ to: '.', search: { ...search, ...patch } })
+  const set = (patch: Record<string, string | undefined>) =>
+    navigate({ to: '.', search: { ...search, ...patch } })
   const ctx: Ctx = {
     search,
     team,
@@ -184,10 +294,19 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
     yourOff,
     yourMaps,
     rounds,
-    choicesOf: (kind) => values.filter((x) => x.kind === kind).map((x) => ({ value: x.value, label: capitalise(x.value), count: x.games, icon: kind === 'agent' ? <AgentIcon name={x.value} size={18} /> : undefined })),
+    choicesOf: (kind) =>
+      values
+        .filter((x) => x.kind === kind)
+        .map((x) => ({
+          value: x.value,
+          label: capitalise(x.value),
+          count: x.games,
+          icon: kind === 'agent' ? <AgentIcon name={x.value} size={18} /> : undefined,
+        })),
   }
   const out: Record<FilterKey, () => Field> = {
-    map: () => mapField(ctx, !!(search.against && keys.includes('against') && inWindow.get(search.against))),
+    map: () =>
+      mapField(ctx, !!(search.against && keys.includes('against') && inWindow.get(search.against))),
     vs: () => vsField(ctx),
     against: () => againstField(ctx),
     weapon: () => weaponField(ctx),
@@ -197,13 +316,18 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
     ability: () => abilityField(ctx),
   }
   const fields = [...keys.map((k) => out[k]()), ...extra]
-  const winCount = (f?.windows ?? []).find((w) => w.value === used || (w as { also?: string[] }).also?.includes(used))?.games
+  const winCount = (f?.windows ?? []).find(
+    (w) => w.value === used || (w as { also?: string[] }).also?.includes(used),
+  )?.games
   return {
     windows,
     patches,
     hidden,
     labelOf: (v: string) => windowLabel(v),
-    lastOff: (search.vs && keys.includes('vs')) || (search.against && keys.includes('against')) ? 'Not with an opponent: clear the opponent first' : undefined,
+    lastOff:
+      (search.vs && keys.includes('vs')) || (search.against && keys.includes('against'))
+        ? 'Not with an opponent: clear the opponent first'
+        : undefined,
     window: current,
     answer: winCount !== undefined ? { value: used, games: winCount } : undefined,
     defaultWindow,

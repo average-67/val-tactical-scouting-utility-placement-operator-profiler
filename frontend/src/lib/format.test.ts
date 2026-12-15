@@ -25,7 +25,7 @@ describe('capitalise', () => {
   it('raises the first letter', () => {
     expect(capitalise('operator')).toBe('Operator')
     expect(capitalise('Odin')).toBe('Odin')
-    expect(capitalise('')).toBe('')
+    expect(capitalise('')).toBe('')
   })
 })
 

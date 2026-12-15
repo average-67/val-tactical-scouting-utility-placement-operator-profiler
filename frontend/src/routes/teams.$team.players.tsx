@@ -20,9 +20,13 @@ import { ok } from '@/lib/api'
 import { matchesAgent } from '@/lib/agents'
 import { roleShare } from '@/lib/role-share'
 
-export const Route = createFileRoute('/teams/$team/players')({ validateSearch: pageSearch('window', 'map', 'player', 'agent'), component: Players })
+export const Route = createFileRoute('/teams/$team/players')({
+  validateSearch: pageSearch('window', 'map', 'player', 'agent'),
+  component: Players,
+})
 
-const pick = 'cursor-pointer rounded-sm text-left hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-ring'
+const pick =
+  'cursor-pointer rounded-sm text-left hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-ring'
 
 const toggle = (list: string | undefined, v: string) => {
   const now = splitCsv(list)
@@ -37,17 +41,33 @@ function Players() {
   const navigate = Route.useNavigate()
   const q = usePlayers(team, { window, map })
   const raw = ok(q.data)
-  const p = raw && { ...raw, players: raw.players.filter((pl) => !player.length || player.includes(pl.name)).map((pl) => ({ ...pl, agents: pl.agents.filter((a) => matchesAgent(a.agent, agent)) })) }
+  const p = raw && {
+    ...raw,
+    players: raw.players
+      .filter((pl) => !player.length || player.includes(pl.name))
+      .map((pl) => ({ ...pl, agents: pl.agents.filter((a) => matchesAgent(a.agent, agent)) })),
+  }
   return (
     <>
       <PageHead art={false} scope={scopeOf(q.data)} filters={['map', 'player', 'agent']} />
       <Status pending={q.isPending} res={q.data} />
-      {p && <Body p={p} onFilter={(key, v) => navigate({ search: (x) => ({ ...x, [key]: toggle(x[key], v) }) })} />}
+      {p && (
+        <Body
+          p={p}
+          onFilter={(key, v) => navigate({ search: (x) => ({ ...x, [key]: toggle(x[key], v) }) })}
+        />
+      )}
     </>
   )
 }
 
-function Body({ p, onFilter }: { p: PlayersOut; onFilter: (key: 'player' | 'agent', v: string) => void }) {
+function Body({
+  p,
+  onFilter,
+}: {
+  p: PlayersOut
+  onFilter: (key: 'player' | 'agent', v: string) => void
+}) {
   const leans = p.players
     .flatMap((pl) => {
       const top = pl.agents[0]
@@ -63,10 +83,19 @@ function Body({ p, onFilter }: { p: PlayersOut; onFilter: (key: 'player' | 'agen
     ),
   }))
   const total = new Map<string, number>()
-  p.players.forEach((pl) => pl.agents.forEach((a) => total.set(a.agent, (total.get(a.agent) ?? 0) + a.maps.x)))
-  const cols = [...total.entries()].sort((a, b) => b[1] - a[1]).map(([a]) => a).slice(0, 10)
-  const rate = (pl: PlayersOut['players'][number], agent: string): Rate | undefined => pl.agents.find((a) => a.agent === agent)?.maps
-  const roles = (['duelist', 'initiator', 'controller', 'sentinel'] as Role[]).map((r) => ({ role: r, rate: roleShare(p.players, r) }))
+  p.players.forEach((pl) =>
+    pl.agents.forEach((a) => total.set(a.agent, (total.get(a.agent) ?? 0) + a.maps.x)),
+  )
+  const cols = [...total.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([a]) => a)
+    .slice(0, 10)
+  const rate = (pl: PlayersOut['players'][number], agent: string): Rate | undefined =>
+    pl.agents.find((a) => a.agent === agent)?.maps
+  const roles = (['duelist', 'initiator', 'controller', 'sentinel'] as Role[]).map((r) => ({
+    role: r,
+    rate: roleShare(p.players, r),
+  }))
   const kpis = [...p.players]
     .flatMap((pl) => (pl.agents[0] ? [{ pl, top: pl.agents[0] }] : []))
     .sort((a, b) => percent(b.top.maps) - percent(a.top.maps))
@@ -86,7 +115,10 @@ function Body({ p, onFilter }: { p: PlayersOut; onFilter: (key: 'player' | 'agen
         ))}
       </KpiStrip>
       <Grid2>
-        <Block title="Which agents does each player use?" sub="Share of the player's maps on each agent; hatched: fewer than 8 maps">
+        <Block
+          title="Which agents does each player use?"
+          sub="Share of the player's maps on each agent; hatched: fewer than 8 maps"
+        >
           <div className="overflow-x-auto">
             <table className="w-full min-w-[460px] border-separate border-spacing-0">
               <thead>
@@ -105,10 +137,19 @@ function Body({ p, onFilter }: { p: PlayersOut; onFilter: (key: 'player' | 'agen
               <tbody>
                 {p.players.map((pl) => (
                   <tr key={pl.name}>
-                    <td className="pr-2 font-medium"><PlayerFlag handle={pl.name} />{pl.name}</td>
+                    <td className="pr-2 font-medium">
+                      <PlayerFlag handle={pl.name} />
+                      {pl.name}
+                    </td>
                     {cols.map((a) => {
                       const r = rate(pl, a)
-                      return r ? <HeatCell key={a} rate={r} /> : <td key={a} className="p-0.5"><div className="h-10" /></td>
+                      return r ? (
+                        <HeatCell key={a} rate={r} />
+                      ) : (
+                        <td key={a} className="p-0.5">
+                          <div className="h-10" />
+                        </td>
+                      )
                     })}
                   </tr>
                 ))}
@@ -117,8 +158,18 @@ function Body({ p, onFilter }: { p: PlayersOut; onFilter: (key: 'player' | 'agen
           </div>
           <HeatCellLegend />
         </Block>
-        <Block title="Which roles do they play?" sub="Player-maps on agents of each role, out of all player-maps in the window">
-          <BarList items={roles.map(({ role, rate }) => ({ key: role, label: ROLE_NAME[role], icon: <RoleGlyph role={role} size={20} />, rate }))} />
+        <Block
+          title="Which roles do they play?"
+          sub="Player-maps on agents of each role, out of all player-maps in the window"
+        >
+          <BarList
+            items={roles.map(({ role, rate }) => ({
+              key: role,
+              label: ROLE_NAME[role],
+              icon: <RoleGlyph role={role} size={20} />,
+              rate,
+            }))}
+          />
         </Block>
       </Grid2>
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
@@ -135,17 +186,30 @@ function Body({ p, onFilter }: { p: PlayersOut; onFilter: (key: 'player' | 'agen
             {rows.rows.map((pl) => (
               <tr key={pl.name} className="row-live border-b border-border align-top">
                 <td className="py-2 font-medium">
-                  <button type="button" aria-label={`Filter by ${pl.name}`} onClick={() => onFilter('player', pl.name)} className={pick}>
+                  <button
+                    type="button"
+                    aria-label={`Filter by ${pl.name}`}
+                    onClick={() => onFilter('player', pl.name)}
+                    className={pick}
+                  >
                     <PlayerFlag handle={pl.name} />
                     {pl.name}
                   </button>
                 </td>
-                <td className="py-2 text-right"><RateText rate={pl.maps} compact /><span className="xn"> maps</span></td>
+                <td className="py-2 text-right">
+                  <RateText rate={pl.maps} compact />
+                  <span className="xn"> maps</span>
+                </td>
                 <td className="py-2 pl-6">
                   <ul className="space-y-1.5">
                     {pl.agents.map((a) => (
                       <li key={a.agent} className="flex items-center gap-2.5">
-                        <button type="button" aria-label={`Filter by ${capitalise(a.agent)}`} onClick={() => onFilter('agent', a.agent)} className={`flex items-center gap-2.5 ${pick}`}>
+                        <button
+                          type="button"
+                          aria-label={`Filter by ${capitalise(a.agent)}`}
+                          onClick={() => onFilter('agent', a.agent)}
+                          className={`flex items-center gap-2.5 ${pick}`}
+                        >
                           <AgentIcon name={capitalise(a.agent)} size={22} />
                           <RoleIcon agent={a.agent} size={14} />
                           <span className="w-24 truncate">{capitalise(a.agent)}</span>

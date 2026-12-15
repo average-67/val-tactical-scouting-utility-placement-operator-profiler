@@ -4,13 +4,30 @@ import { APP } from './app'
 import { VIEWPORTS, open } from './helpers'
 
 const team = APP.team
-const pages = ['operator', 'utility', 'spots', 'players', 'habits', 'overview', 'veto', 'counters', 'matchup', 'report']
+const pages = [
+  'operator',
+  'utility',
+  'spots',
+  'players',
+  'habits',
+  'overview',
+  'veto',
+  'counters',
+  'matchup',
+  'report',
+]
 const teamsApi = (u: URL) => u.pathname === '/api/teams'
-const changeLink = (page: Page) => page.locator('aside a[href^="/teams?"], aside a[href="/teams"]').first()
+const changeLink = (page: Page) =>
+  page.locator('aside a[href^="/teams?"], aside a[href="/teams"]').first()
 
 const pickSentinels = async (page: Page) => {
   await page.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
-  await page.getByRole('main').getByRole('listitem').getByRole('button', { name: /Sentinels/ }).first().click()
+  await page
+    .getByRole('main')
+    .getByRole('listitem')
+    .getByRole('button', { name: /Sentinels/ })
+    .first()
+    .click()
 }
 
 test.beforeEach(async ({ page }) => {
@@ -19,16 +36,25 @@ test.beforeEach(async ({ page }) => {
 
 test('the canonical address of a team page keeps the team in the path', async ({ page }) => {
   await open(page, `/teams/${team}/habits?window=all`)
-  await expect(page).toHaveURL((u) => u.pathname === `/teams/${team}/habits` && !u.searchParams.has('team'))
+  await expect(page).toHaveURL(
+    (u) => u.pathname === `/teams/${team}/habits` && !u.searchParams.has('team'),
+  )
   await expect(page.locator('h1').first()).toHaveText('Habits')
 })
 
 for (const name of pages) {
-  test(`the old link /${name === 'utility' ? 'maps/utility' : name}?team= redirects with its filters and without team`, async ({ page }) => {
+  test(`the old link /${name === 'utility' ? 'maps/utility' : name}?team= redirects with its filters and without team`, async ({
+    page,
+  }) => {
     const old = name === 'utility' ? '/maps/utility' : `/${name}`
     await page.goto('/about')
     await page.goto(`${old}?team=${team}&window=all&side=attacker`)
-    await expect(page).toHaveURL((u) => u.pathname === `/teams/${team}/${name}` && !u.searchParams.has('team') && u.searchParams.get('window') === 'all')
+    await expect(page).toHaveURL(
+      (u) =>
+        u.pathname === `/teams/${team}/${name}` &&
+        !u.searchParams.has('team') &&
+        u.searchParams.get('window') === 'all',
+    )
     await page.goBack()
     await expect(page).toHaveURL((u) => u.pathname === '/about')
   })
@@ -36,7 +62,12 @@ for (const name of pages) {
 
 test('the old link / with a team opens that team and keeps its filters', async ({ page }) => {
   await page.goto(`/?team=${team}&window=all`)
-  await expect(page).toHaveURL((u) => u.pathname === `/teams/${team}` && u.searchParams.get('window') === 'all' && !u.searchParams.has('team'))
+  await expect(page).toHaveURL(
+    (u) =>
+      u.pathname === `/teams/${team}` &&
+      u.searchParams.get('window') === 'all' &&
+      !u.searchParams.has('team'),
+  )
 })
 
 test('the old link /method reaches Accuracy with no team', async ({ page }) => {
@@ -55,14 +86,28 @@ test('with a saved team, / and an old page link open that team', async ({ page }
   await page.goto('/')
   await expect(page).toHaveURL((u) => u.pathname === '/teams/sentinels')
   await page.goto('/operator?window=all')
-  await expect(page).toHaveURL((u) => u.pathname === '/teams/sentinels/operator' && u.searchParams.get('window') === 'all')
+  await expect(page).toHaveURL(
+    (u) => u.pathname === '/teams/sentinels/operator' && u.searchParams.get('window') === 'all',
+  )
 })
 
-test('an old page link with no team lands on the list and the pick lands on that page with its filters', async ({ page }) => {
+test('an old page link with no team lands on the list and the pick lands on that page with its filters', async ({
+  page,
+}) => {
   await page.goto('/operator?window=all&side=attacker')
-  await expect(page).toHaveURL((u) => u.pathname === '/teams' && u.searchParams.get('from') === '/operator' && u.searchParams.get('window') === 'all')
+  await expect(page).toHaveURL(
+    (u) =>
+      u.pathname === '/teams' &&
+      u.searchParams.get('from') === '/operator' &&
+      u.searchParams.get('window') === 'all',
+  )
   await pickSentinels(page)
-  await expect(page).toHaveURL((u) => u.pathname === '/teams/sentinels/operator' && u.searchParams.get('window') === 'all' && u.searchParams.get('side') === 'attacker')
+  await expect(page).toHaveURL(
+    (u) =>
+      u.pathname === '/teams/sentinels/operator' &&
+      u.searchParams.get('window') === 'all' &&
+      u.searchParams.get('side') === 'attacker',
+  )
 })
 
 test('Accuracy and About open with no team in the path', async ({ page }) => {
@@ -77,7 +122,9 @@ test('the last team is saved once its page has opened', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem('team'))).toBe('sentinels')
 })
 
-test('an unknown team shows "Team not found", saves nothing and offers the team list', async ({ page }) => {
+test('an unknown team shows "Team not found", saves nothing and offers the team list', async ({
+  page,
+}) => {
   await page.goto('/teams/no-such-team/operator')
   await expect(page.getByRole('heading', { name: 'Team not found' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'API not reachable' })).toHaveCount(0)
@@ -86,9 +133,19 @@ test('an unknown team shows "Team not found", saves nothing and offers the team 
   await expect(page).toHaveURL((u) => u.pathname === '/teams')
 })
 
-test('a team list that answers 429 shows the API banner, never "Team not found", and recovers on retry', async ({ page }) => {
+test('a team list that answers 429 shows the API banner, never "Team not found", and recovers on retry', async ({
+  page,
+}) => {
   let limited = true
-  await page.route(teamsApi, (r) => (limited ? r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ code: 'rate_limited', params: {} }) }) : r.fallback()))
+  await page.route(teamsApi, (r) =>
+    limited
+      ? r.fulfill({
+          status: 429,
+          contentType: 'application/json',
+          body: JSON.stringify({ code: 'rate_limited', params: {} }),
+        })
+      : r.fallback(),
+  )
   await page.goto(`/teams/${team}/operator`)
   await expect(page.getByRole('heading', { name: 'API not reachable' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Team not found' })).toHaveCount(0)
@@ -101,7 +158,15 @@ test('a team list that answers 429 shows the API banner, never "Team not found",
 test('a cached 429 list is asked again when a team page opens', async ({ page }) => {
   let limited = true
   await page.addInitScript(() => localStorage.setItem('team', 'sentinels'))
-  await page.route(teamsApi, (r) => (limited ? r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ code: 'rate_limited', params: {} }) }) : r.fallback()))
+  await page.route(teamsApi, (r) =>
+    limited
+      ? r.fulfill({
+          status: 429,
+          contentType: 'application/json',
+          body: JSON.stringify({ code: 'rate_limited', params: {} }),
+        })
+      : r.fallback(),
+  )
   await open(page, '/about')
   limited = false
   await page.locator('aside').getByRole('link', { name: 'Roundbook' }).click()
@@ -109,11 +174,15 @@ test('a cached 429 list is asked again when a team page opens', async ({ page })
   await expect(page.locator('h1').first()).toHaveText(/^Scouting /)
 })
 
-test('a team list that fails on the network shows the API banner and recovers on retry', async ({ page }) => {
+test('a team list that fails on the network shows the API banner and recovers on retry', async ({
+  page,
+}) => {
   let down = true
   await page.route(teamsApi, (r) => (down ? r.abort() : r.fallback()))
   await page.goto(`/teams/${team}/spots`)
-  await expect(page.getByRole('heading', { name: 'API not reachable' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('heading', { name: 'API not reachable' })).toBeVisible({
+    timeout: 20_000,
+  })
   await expect(page.getByRole('heading', { name: 'Team not found' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(1)
   down = false
@@ -134,8 +203,17 @@ test('back and forward move between team pages', async ({ page }) => {
   await expect(page.locator('h1').first()).toHaveText('Players')
 })
 
-test('a report draft saved under the key of today is found through the old link', async ({ page }) => {
-  const draft = { cover: [], later: [], hidden: [], off: {}, own: {}, text: { 'cover/title': 'Draft saved before the move' } }
+test('a report draft saved under the key of today is found through the old link', async ({
+  page,
+}) => {
+  const draft = {
+    cover: [],
+    later: [],
+    hidden: [],
+    off: {},
+    own: {},
+    text: { 'cover/title': 'Draft saved before the move' },
+  }
   await page.addInitScript(
     ([key, value]) => {
       if (!localStorage.getItem(key)) localStorage.setItem(key, value)
@@ -144,13 +222,20 @@ test('a report draft saved under the key of today is found through the old link'
   )
   await page.goto(`/report?team=${team}&opponent=${APP.opponent}&window=all`)
   await expect(page).toHaveURL((u) => u.pathname === `/teams/${team}/report`)
-  await expect(page.getByText('Draft saved before the move').first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('Draft saved before the move').first()).toBeVisible({
+    timeout: 20_000,
+  })
 })
 
 for (const name of ['start', ...pages]) {
-  test(`changing team on ${name} keeps the page and window and drops the filters of the old team`, async ({ page }) => {
+  test(`changing team on ${name} keeps the page and window and drops the filters of the old team`, async ({
+    page,
+  }) => {
     const here = name === 'start' ? `/teams/${team}` : `/teams/${team}/${name}`
-    await open(page, `${here}?window=all&map=lotus&side=attacker&player=OXY&agent=jett&ability=x&against=${APP.opponent}&vs=fnatic`)
+    await open(
+      page,
+      `${here}?window=all&map=lotus&side=attacker&player=OXY&agent=jett&ability=x&against=${APP.opponent}&vs=fnatic`,
+    )
     await changeLink(page).click()
     await expect(page).toHaveURL((u) => u.pathname === '/teams')
     await pickSentinels(page)
@@ -161,7 +246,13 @@ for (const name of ['start', ...pages]) {
 
 test('Start links keep the map and the opponent of the page they leave', async ({ page }) => {
   await open(page, `/teams/${team}?window=all&map=bind&vs=${APP.opponent}`)
-  const hrefs = await page.locator('main a.lift').evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).href))
-  expect(hrefs.some((h) => /\/spots\?/.test(h) && new URL(h).searchParams.get('map') === 'bind')).toBe(true)
-  expect(hrefs.some((h) => /\/matchup\?/.test(h) && new URL(h).searchParams.get('vs') === APP.opponent)).toBe(true)
+  const hrefs = await page
+    .locator('main a.lift')
+    .evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).href))
+  expect(
+    hrefs.some((h) => /\/spots\?/.test(h) && new URL(h).searchParams.get('map') === 'bind'),
+  ).toBe(true)
+  expect(
+    hrefs.some((h) => /\/matchup\?/.test(h) && new URL(h).searchParams.get('vs') === APP.opponent),
+  ).toBe(true)
 })

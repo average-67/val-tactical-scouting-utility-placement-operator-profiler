@@ -10,9 +10,11 @@ export const useTheme = create<{ theme: Theme; setTheme: (theme: Theme) => void 
     document.documentElement.dataset.theme = theme
     try {
       localStorage.setItem('theme', theme)
-    } catch {
-    }
+    } catch {}
   },
 }))
 
-new MutationObserver(() => useTheme.setState({ theme: current() })).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+new MutationObserver(() => useTheme.setState({ theme: current() })).observe(
+  document.documentElement,
+  { attributes: true, attributeFilter: ['data-theme'] },
+)

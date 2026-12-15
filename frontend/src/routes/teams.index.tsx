@@ -8,12 +8,25 @@ import { useTeamList } from '@/hooks/use-teams'
 import { isPage, type PageName, teamTarget } from '@/lib/nav'
 import { pageSearch } from '@/lib/page-search'
 
-const everyFilter = pageSearch('window', 'vs', 'against', 'map', 'side', 'player', 'agent', 'ability', 'weapon')
+const everyFilter = pageSearch(
+  'window',
+  'vs',
+  'against',
+  'map',
+  'side',
+  'player',
+  'agent',
+  'ability',
+  'weapon',
+)
 
 export const Route = createFileRoute('/teams/')({
   validateSearch: (raw: Record<string, unknown>) => {
     const from = typeof raw.from === 'string' ? raw.from : undefined
-    return { ...everyFilter(raw), ...(from && isPage(from.slice(1)) ? { from: from as `/${PageName}` } : {}) }
+    return {
+      ...everyFilter(raw),
+      ...(from && isPage(from.slice(1)) ? { from: from as `/${PageName}` } : {}),
+    }
   },
   component: Teams,
 })
@@ -41,7 +54,11 @@ function Teams() {
     segmented: true,
     page: true,
     values: region ? [region] : [],
-    choices: regions.map((r) => ({ value: r, label: r, note: `${all.filter((t) => regionOf(t.group) === r).length} teams` })),
+    choices: regions.map((r) => ({
+      value: r,
+      label: r,
+      note: `${all.filter((t) => regionOf(t.group) === r).length} teams`,
+    })),
     onChange: (v) => setRegion(v[0]),
   }
 
@@ -49,7 +66,10 @@ function Teams() {
     <div className="mx-auto max-w-[1300px]">
       <PageHead title="Choose your team" />
       <PageFilters keys={[]} extra={regions.length > 1 ? [regionField] : []} />
-      <TeamList teams={all.filter((t) => !region || regionOf(t.group) === region)} onPick={(team) => navigate(teamTarget(team, from && (from.slice(1) as PageName), filters))} />
+      <TeamList
+        teams={all.filter((t) => !region || regionOf(t.group) === region)}
+        onPick={(team) => navigate(teamTarget(team, from && (from.slice(1) as PageName), filters))}
+      />
     </div>
   )
 }

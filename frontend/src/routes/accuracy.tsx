@@ -28,8 +28,13 @@ const EVAL: Record<EvalKind, string> = {
   spots_own: 'Their habit spots',
   spots_standard: 'League-standard spots',
 }
-const OUTLINE: Record<string, string> = { attacker_spawn: 'Attacker spawn', defender_spawn: 'Defender spawn', plant_site: 'Plant site' }
-const noteName = (n: HabitNote) => [LABEL[n.key], sideWord(n.side ?? undefined)].filter(Boolean).join(', ')
+const OUTLINE: Record<string, string> = {
+  attacker_spawn: 'Attacker spawn',
+  defender_spawn: 'Defender spawn',
+  plant_site: 'Plant site',
+}
+const noteName = (n: HabitNote) =>
+  [LABEL[n.key], sideWord(n.side ?? undefined)].filter(Boolean).join(', ')
 const num = (v: number | null) => (v === null ? '—' : v.toFixed(2))
 const sample = (n: HabitNote) => `${n.maps.toLocaleString('en')} maps, ${n.teams} teams`
 
@@ -56,7 +61,8 @@ function Body({ r }: { r: ReferenceOut }) {
           <span className="xn">
             {held}/{total} habits
           </span>{' '}
-          were tested on every team in the data: a team's earlier maps predicted its later ones. Habits that did not hold are shown as history only.
+          were tested on every team in the data: a team's earlier maps predicted its later ones.
+          Habits that did not hold are shown as history only.
         </>
       ),
     },
@@ -65,21 +71,37 @@ function Body({ r }: { r: ReferenceOut }) {
     <>
       <Verdict lines={lines} empty="No test results yet." />
       <Grid2>
-        <Block title="Which habits held up?" sub="Tested on all teams: earlier maps against later maps. Held habits get a plan line on the Habits page.">
+        <Block
+          title="Which habits held up?"
+          sub="Tested on all teams: earlier maps against later maps. Held habits get a plan line on the Habits page."
+        >
           <ul className="divide-y divide-border">
             {r.habit_notes.map((n) => (
-              <li key={`${n.key}${n.side}`} className="grid grid-cols-[1fr_auto] gap-x-3 py-2 first:pt-0 last:pb-0">
+              <li
+                key={`${n.key}${n.side}`}
+                className="grid grid-cols-[1fr_auto] gap-x-3 py-2 first:pt-0 last:pb-0"
+              >
                 <span className="flex items-center gap-2 font-medium">
                   {n.side ? <SideDot side={n.side} /> : null}
                   {noteName(n)}
                 </span>
-                <span className={cn('text-right', n.repeats ? 'font-medium text-positive' : 'text-faint')}>{n.repeats ? 'Held' : 'History only'}</span>
+                <span
+                  className={cn(
+                    'text-right',
+                    n.repeats ? 'font-medium text-positive' : 'text-faint',
+                  )}
+                >
+                  {n.repeats ? 'Held' : 'History only'}
+                </span>
                 <span className="xn col-span-2">{sample(n)}</span>
               </li>
             ))}
           </ul>
         </Block>
-        <Block title="Operator rounds across the league" sub="All teams, all kept maps; the baseline behind the Operator page.">
+        <Block
+          title="Operator rounds across the league"
+          sub="All teams, all kept maps; the baseline behind the Operator page."
+        >
           <BarList
             refName="none"
             items={[
@@ -92,8 +114,13 @@ function Body({ r }: { r: ReferenceOut }) {
       </Grid2>
       {!!r.evaluation?.length && (
         <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card p-5 shadow-1">
-          <h2 className="text-section font-semibold">How often did the earlier habit name what came next?</h2>
-          <p className="mt-0.5 text-label text-faint">Each team's earlier maps against its later ones, next to the league's most common choice on the same later maps</p>
+          <h2 className="text-section font-semibold">
+            How often did the earlier habit name what came next?
+          </h2>
+          <p className="mt-0.5 text-label text-faint">
+            Each team's earlier maps against its later ones, next to the league's most common choice
+            on the same later maps
+          </p>
           <table className="mt-3 w-full min-w-[560px] border-collapse">
             <thead>
               <tr className="border-b border-border text-left text-label text-muted-foreground">
@@ -106,10 +133,23 @@ function Body({ r }: { r: ReferenceOut }) {
             <tbody>
               {r.evaluation.map((e) => (
                 <tr key={e.kind} className="row-live h-9 border-b border-border">
-                  <th scope="row" className="text-left font-normal">{EVAL[e.kind] ?? e.kind}</th>
-                  <td className="text-right"><RateText rate={e.hit} /></td>
-                  <td className="text-right"><RateText rate={e.league} /></td>
-                  <td className={cn('pl-6', e.beats_league ? 'font-medium text-positive' : 'text-faint')}>{e.beats_league ? 'Beats the league' : 'No clear gain'}</td>
+                  <th scope="row" className="text-left font-normal">
+                    {EVAL[e.kind] ?? e.kind}
+                  </th>
+                  <td className="text-right">
+                    <RateText rate={e.hit} />
+                  </td>
+                  <td className="text-right">
+                    <RateText rate={e.league} />
+                  </td>
+                  <td
+                    className={cn(
+                      'pl-6',
+                      e.beats_league ? 'font-medium text-positive' : 'text-faint',
+                    )}
+                  >
+                    {e.beats_league ? 'Beats the league' : 'No clear gain'}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -136,7 +176,9 @@ function Body({ r }: { r: ReferenceOut }) {
                   <td>{noteName(n)}</td>
                   <td className="text-muted-foreground">
                     {TEST[n.test]}
-                    {n.baseline !== null && <span className="text-faint"> (chance level {n.baseline.toFixed(2)})</span>}
+                    {n.baseline !== null && (
+                      <span className="text-faint"> (chance level {n.baseline.toFixed(2)})</span>
+                    )}
                   </td>
                   <td className="xn text-right">
                     {n.maps.toLocaleString('en')} / {n.teams}
@@ -155,8 +197,14 @@ function Body({ r }: { r: ReferenceOut }) {
       <details className="mt-3 rounded-lg border border-border bg-card shadow-1 p-5">
         <summary className="cursor-pointer text-section font-semibold">Accuracy notes</summary>
         <ul className="mt-3 space-y-2 text-muted-foreground">
-          <li>A habit holds when a team's earlier maps predict its later ones across all teams. Otherwise it is history only.</li>
-          <li>Score above 0 means earlier games forecast later ones; the range comes from resampling teams.</li>
+          <li>
+            A habit holds when a team's earlier maps predict its later ones across all teams.
+            Otherwise it is history only.
+          </li>
+          <li>
+            Score above 0 means earlier games forecast later ones; the range comes from resampling
+            teams.
+          </li>
           <li>Map outline labels: {r.outline_labels.map((l) => OUTLINE[l] ?? l).join(', ')}.</li>
         </ul>
       </details>
