@@ -108,6 +108,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-14 | zdtexus | Junie CLI (Junie Lite, read-only) | Review Phase 4 lane 4G: pages, Start, Overview totals | Three findings: the Rounds won tile took its note from the map counts; two percent claims in sentences without x/n | The tile now uses its own total's note; the sentences already carry x/n in the line below | #66 |
 | 2026-12-15 | zdtexus | Junie CLI (Junie Lite, read-only) | Review Phase 4 Wave 2 (#67): old names and re-exports removed | One finding: the deleted `rates.test.ts` held the only check that 8 samples are not thin | Restored in `rate.test.ts` | #67 |
 | 2026-12-15 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the `components/scout` split into folders by area (#69) | No findings: checked moved imports, mock paths, import direction and the docs; ran `error-notice.test.tsx` (3 passed). Wrote no files | Merged as is | #69 |
+| 2026-12-15 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the `oxfmt` setup and reformat (#70) | Two findings: the LF rule also matched PNGs, and depth and parameter limits were still on in tests | Both fixed before merging | #70 |
 
 ## Air review findings and their fixes
 
