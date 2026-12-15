@@ -5,8 +5,8 @@ import { PageFilters } from '@/components/filters/page-filters'
 import { PageHead } from '@/components/page-head/page-head'
 import { TeamList } from '@/components/teams/team-list'
 import { useTeamList } from '@/hooks/use-teams'
-import { isPage, type PageName, teamTarget } from '@/lib/nav'
-import { pageSearch } from '@/lib/page-search'
+import { isPage, type PageName, teamTarget } from '@/lib/nav/nav'
+import { pageSearch } from '@/lib/nav/page-search'
 
 const everyFilter = pageSearch(
   'window',

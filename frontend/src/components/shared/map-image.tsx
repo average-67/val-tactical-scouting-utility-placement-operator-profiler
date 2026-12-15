@@ -1,6 +1,6 @@
-import { mapTitle } from '@/lib/format'
+import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
-import { MAPS, mapImage } from '@/lib/val-assets'
+import { MAPS, mapImage } from '@/lib/game/val-assets'
 
 export function MapImage({
   map,

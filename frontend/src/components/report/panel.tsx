@@ -16,8 +16,8 @@ import {
   insertAfter,
   moveAcross,
   moveBy,
-} from '@/lib/report-store'
-import { capitalise } from '@/lib/format'
+} from '@/lib/report/report-store'
+import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { Select } from '@/components/filters/filter-panel'
 import { useTemplates } from './use-templates'

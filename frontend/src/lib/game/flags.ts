@@ -1,4 +1,4 @@
-import data from '@/data/player-countries.json'
+import data from '@/lib/game/player-countries.json'
 
 export const HIDDEN_COUNTRIES: string[] = ['ru', 'by']
 

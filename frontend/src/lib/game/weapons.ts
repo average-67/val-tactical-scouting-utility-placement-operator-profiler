@@ -1,6 +1,6 @@
 import { useOperator, useOverview } from '@/api/generated'
 import type { Weapon } from '@/api/generated'
-import { ok } from '@/lib/api'
+import { ok } from '@/lib/query/api'
 
 export function useMapOrDefault(team: string, window: string | undefined, map: string | undefined) {
   const overview = useOverview(team, { window })

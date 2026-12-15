@@ -10,16 +10,16 @@ import {
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { noMapWhy } from '@/components/start/no-map'
 import { icon as counterIcon, words as counterWords } from '@/components/shared/counter-lines'
-import { publishedTotals } from '@/lib/totals'
+import { publishedTotals } from '@/lib/stats/totals'
 import { FeatureTile, Peek } from '@/components/start/feature-tile'
 import { MapImage } from '@/components/shared/map-image'
 import { usePageMap } from '@/hooks/page-scope'
 import { RateText } from '@/components/shared/rate'
-import { mapTitle, sideWord, capitalise } from '@/lib/format'
-import { abilityTitle } from '@/lib/layer'
-import { percent, solid } from '@/lib/rate'
-import { ok } from '@/lib/api'
-import { strongestSide, useStart } from '@/lib/start-cards'
+import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
+import { abilityTitle } from '@/lib/map/layer'
+import { percent, solid } from '@/lib/stats/rate'
+import { ok } from '@/lib/query/api'
+import { strongestSide, useStart } from '@/lib/stats/start-cards'
 
 const StartNote = ({ children }: { children: React.ReactNode }) => (
   <p className="text-label text-muted-foreground">{children}</p>

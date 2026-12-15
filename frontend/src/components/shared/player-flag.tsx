@@ -1,4 +1,4 @@
-import { countryName, playerCountry } from '@/lib/flags'
+import { countryName, playerCountry } from '@/lib/game/flags'
 
 export function PlayerFlag({
   handle,

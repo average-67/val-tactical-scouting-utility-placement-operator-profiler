@@ -11,8 +11,8 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { createContext, type ReactNode } from 'react'
-import type { BoardRow, Draft, Group, Place } from '@/lib/report-store'
-import { moveToken } from '@/lib/report-store'
+import type { BoardRow, Draft, Group, Place } from '@/lib/report/report-store'
+import { moveToken } from '@/lib/report/report-store'
 
 export type SectionDef = { id: string; title: string; group: Group; render: () => ReactNode }
 export type Entity = { name: string; icon: ReactNode }

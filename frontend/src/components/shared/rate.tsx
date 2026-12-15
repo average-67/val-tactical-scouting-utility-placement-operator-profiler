@@ -1,5 +1,5 @@
 import type { Rate } from '@/api/generated'
-import { live, percentText } from '@/lib/rate'
+import { live, percentText } from '@/lib/stats/rate'
 import { cn } from '@/lib/utils'
 
 export function RateText({

@@ -1,4 +1,4 @@
-import { rangeKey, splitWindow } from '@/lib/window'
+import { rangeKey, splitWindow } from '@/lib/nav/window'
 import { type Choice, Control, type Field, type PanelProps, Pick, Reasons } from './filter-panel'
 
 const lastN = (v: string) => Number(v.slice(5))

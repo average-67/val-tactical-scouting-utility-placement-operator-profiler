@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { chooseTarget, teamTarget } from '@/lib/nav'
-import { dropTeam, renameOpponent } from '@/lib/page-search'
-import { getSavedTeam } from '@/lib/saved-team'
+import { chooseTarget, teamTarget } from '@/lib/nav/nav'
+import { dropTeam, renameOpponent } from '@/lib/nav/page-search'
+import { getSavedTeam } from '@/lib/teams/saved-team'
 
 export const Route = createFileRoute('/')({
   validateSearch: (raw: Record<string, unknown>) => raw,

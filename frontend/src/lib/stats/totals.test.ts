@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { makeRate } from '@/lib/rate'
+import { makeRate } from '@/lib/stats/rate'
 import { publishedTotals, roundsFact } from './totals'
 
 const hidden = { ...makeRate(0, 0, 'rounds'), hidden: true }

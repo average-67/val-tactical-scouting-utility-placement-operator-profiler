@@ -1,5 +1,5 @@
 import { useFilterValues, useOverview } from '@/api/generated'
-import { errorOf, ok } from '@/lib/api'
+import { errorOf, ok } from '@/lib/query/api'
 
 type NoMap = { what: string; why: string }
 

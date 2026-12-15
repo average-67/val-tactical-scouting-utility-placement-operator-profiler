@@ -1,7 +1,14 @@
-import { capitalise } from '@/lib/format'
-import { abilityTitle } from '@/lib/layer'
+import { capitalise } from '@/lib/text/format'
+import { abilityTitle } from '@/lib/map/layer'
 import { cn } from '@/lib/utils'
-import { ABILITIES, abilityIcon, ROLE_NAME, roleIcon, roleOf, weaponImage } from '@/lib/val-assets'
+import {
+  ABILITIES,
+  abilityIcon,
+  ROLE_NAME,
+  roleIcon,
+  roleOf,
+  weaponImage,
+} from '@/lib/game/val-assets'
 
 export const SideDot = ({ side }: { side: string }) => (
   <span

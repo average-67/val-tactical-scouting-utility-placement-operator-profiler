@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Rate } from '@/api/generated'
-import { live, percent } from '@/lib/rate'
+import { live, percent } from '@/lib/stats/rate'
 import { cn } from '@/lib/utils'
 import { RateText } from './rate'
 

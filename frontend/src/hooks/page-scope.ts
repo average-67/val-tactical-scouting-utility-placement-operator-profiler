@@ -1,6 +1,6 @@
 import type { MapRecord } from '@/api/generated'
 import { useFilterValues, useOverview } from '@/api/generated'
-import { windowLabel } from '@/lib/window'
+import { windowLabel } from '@/lib/nav/window'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 
 export type OffReason = (slug: string) => string | undefined

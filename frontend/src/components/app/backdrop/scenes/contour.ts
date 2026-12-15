@@ -1,5 +1,5 @@
 import type { Rgb, Scene, SceneContext } from '../scene'
-import { between } from '@/lib/random'
+import { between } from '@/lib/app/random'
 
 const CELL = 8
 const GAP = 0.55

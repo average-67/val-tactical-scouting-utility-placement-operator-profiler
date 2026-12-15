@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { pageSearch } from '@/lib/page-search'
+import { pageSearch } from '@/lib/nav/page-search'
 import { useVeto, useVetoPlan } from '@/api/generated'
 import type { Rate, VetoMap, VetoOut, VetoPlanOut, VetoStep, VetoVerdict } from '@/api/generated'
 import { Block, Grid2, KpiStrip, Note, Verdict } from '@/components/shared/layout'
@@ -13,11 +13,11 @@ import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { OpponentField } from '@/components/teams/team-picker'
 import { type OffReason, useYourTeamOff } from '@/hooks/page-scope'
 import { HeatCell, HeatCellLegend, Kpi } from '@/components/shared/viz'
-import { mapTitle } from '@/lib/format'
-import { windowLabel } from '@/lib/window'
-import { live, percent, solid } from '@/lib/rate'
+import { mapTitle } from '@/lib/text/format'
+import { windowLabel } from '@/lib/nav/window'
+import { live, percent, solid } from '@/lib/stats/rate'
 import { cn } from '@/lib/utils'
-import { ok } from '@/lib/api'
+import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/veto')({
   validateSearch: pageSearch('window', 'vs'),

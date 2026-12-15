@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useMatch, useNavigate } from '@tanstack/react-router'
-import { capitalise } from '@/lib/format'
+import { capitalise } from '@/lib/text/format'
 import { button, CODES, CUTS, type Fix, primary, REASONS } from './error-copy'
 import { StartLink } from './not-found'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'

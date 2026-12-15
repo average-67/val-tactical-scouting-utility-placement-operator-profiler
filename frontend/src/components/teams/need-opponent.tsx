@@ -1,9 +1,9 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent } from 'react'
-import { NOT_IN_DATA, rememberMyTeam, useMyTeam, YOURS } from '@/lib/my-team'
+import { NOT_IN_DATA, rememberMyTeam, useMyTeam, YOURS } from '@/lib/teams/my-team'
 import { type OffReason, useYourTeamOff } from '@/hooks/page-scope'
-import { useTeamAsk } from '@/lib/team-dialog'
-import type { TeamOption } from '@/lib/team-option'
+import { useTeamAsk } from '@/lib/teams/team-dialog'
+import type { TeamOption } from '@/lib/teams/team-option'
 import { TeamList } from './team-list'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 

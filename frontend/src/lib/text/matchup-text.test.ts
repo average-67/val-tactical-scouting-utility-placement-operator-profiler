@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { makeRate } from '@/lib/rate'
+import { makeRate } from '@/lib/stats/rate'
 import { biggestMark, unmatchedNote } from './matchup-text'
 
 it('gives the biggest mark its x/n', () => {

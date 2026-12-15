@@ -1,5 +1,5 @@
 import type { HabitKey, Rate } from '@/api/generated'
-import { solid } from '@/lib/rate'
+import { solid } from '@/lib/stats/rate'
 
 export const LABEL: Record<HabitKey, string> = {
   pace: 'Early first kill',

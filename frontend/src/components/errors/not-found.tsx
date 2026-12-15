@@ -1,8 +1,8 @@
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { Link, useLocation } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
-import { teamFromPath } from '@/lib/nav'
-import { getSavedTeam } from '@/lib/saved-team'
+import { teamFromPath } from '@/lib/nav/nav'
+import { getSavedTeam } from '@/lib/teams/saved-team'
 import { button, primary } from './error-copy'
 import { useRouteTeam } from '@/hooks/use-teams'
 

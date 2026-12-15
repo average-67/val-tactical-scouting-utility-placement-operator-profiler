@@ -1,7 +1,7 @@
 import type { Player, Rate } from '@/api/generated'
 import { makeRate } from './rate'
-import { roleOf } from './val-assets'
-import type { Role } from './val-assets'
+import { roleOf } from '@/lib/game/val-assets'
+import type { Role } from '@/lib/game/val-assets'
 
 export function roleShare(players: Player[], role: Role): Rate {
   const [x, n] = players

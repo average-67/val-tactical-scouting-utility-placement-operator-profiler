@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react'
 import { X } from 'lucide-react'
-import type { OwnBlock } from '@/lib/report-store'
+import type { OwnBlock } from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
 import { Select } from '@/components/filters/filter-panel'
 import { EditorCtx } from './dnd'

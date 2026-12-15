@@ -9,9 +9,9 @@ import type {
   SpotsOut,
   VetoOut,
 } from '@/api/generated'
-import { LABEL } from '@/lib/habits'
-import { sideWord } from '@/lib/format'
-import { live, percent, solid } from '@/lib/rate'
+import { LABEL } from '@/lib/stats/habits'
+import { sideWord } from '@/lib/text/format'
+import { live, percent, solid } from '@/lib/stats/rate'
 
 export const HELD_LABEL: Partial<Record<EvalKind, string>> = {
   veto_first_ban: 'First ban repeats in later series',

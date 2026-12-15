@@ -4,8 +4,8 @@ import { AbilityIcon } from '@/components/shared/icons'
 import type { Line } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { RateText } from '@/components/shared/rate'
-import { mapTitle, sideWord, capitalise } from '@/lib/format'
-import { abilityTitle } from '@/lib/layer'
+import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
+import { abilityTitle } from '@/lib/map/layer'
 
 const where = (s: Suggestion) =>
   [s.map && `on ${mapTitle(s.map)}`, s.side && `on ${sideWord(s.side)}`].filter(Boolean).join(' ')

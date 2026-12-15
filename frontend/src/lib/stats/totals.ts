@@ -1,6 +1,6 @@
 import type { Rate, Unit } from '@/api/generated'
-import { mapTitle } from '@/lib/format'
-import { makeRate } from '@/lib/rate'
+import { mapTitle } from '@/lib/text/format'
+import { makeRate } from '@/lib/stats/rate'
 
 const sumRate = (parts: Rate[], unit: Unit): Rate => {
   const [x, n] = parts.filter((p) => !p.hidden).reduce(([a, b], p) => [a + p.x, b + p.n], [0, 0])

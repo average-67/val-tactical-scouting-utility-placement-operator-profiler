@@ -1,6 +1,6 @@
 import { getRouteApi, Outlet } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { saveTeam } from '@/lib/saved-team'
+import { saveTeam } from '@/lib/teams/saved-team'
 
 const route = getRouteApi('/teams/$team')
 
