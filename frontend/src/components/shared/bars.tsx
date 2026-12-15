@@ -1,0 +1,165 @@
+import type { ReactNode } from 'react'
+import type { Rate } from '@/api/generated'
+import { live, percent } from '@/lib/stats/rate'
+import { cn } from '@/lib/utils'
+import { RateText } from './rate'
+
+export type BarItem = {
+  key: string
+  label: ReactNode
+  icon?: ReactNode
+  rate: Rate
+  ref?: Rate | number
+  refLabel?: string
+  hint?: string
+}
+
+export function BarList({
+  items,
+  hl,
+  onHover,
+  onPick,
+  refName = 'league',
+}: {
+  items: BarItem[]
+  hl?: string
+  onHover?: (k?: string) => void
+  onPick?: (k: string) => void
+  refName?: string
+}) {
+  return (
+    <ul className="space-y-1">
+      {items.map((it) => {
+        const r = it.rate
+        const has = live(r)
+        const w = has ? (100 * r.x) / r.n : 0
+        const tick =
+          typeof it.ref === 'number'
+            ? it.ref
+            : it.ref && live(it.ref)
+              ? (100 * it.ref.x) / it.ref.n
+              : undefined
+        const tip = `${it.hint ?? ''}${has ? `${percent(r)}%, ${r.x}/${r.n} ${r.unit}${r.thin ? ', few games' : ''}` : 'not enough games to show'}${
+          tick !== undefined ? `, ${refName} ${Math.round(tick)}%` : ''
+        }`
+        const row = cn(
+          'grid w-full grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]',
+          hl === it.key && 'bg-accent-tint',
+        )
+        const inner = (
+          <>
+            <span className="flex min-w-0 items-center gap-2">
+              {onPick && <span className="sr-only">Filter by </span>}
+              {it.icon}
+              <span className="truncate">{it.label}</span>
+            </span>
+            <span className="relative h-2 rounded-full bg-track">
+              {has && (
+                <span
+                  className="bar-fill absolute inset-y-0 left-0 block rounded-full bg-primary"
+                  style={{
+                    width: `${w}%`,
+                    ...(r.thin
+                      ? {
+                          background:
+                            'repeating-linear-gradient(45deg, var(--primary) 0 3px, transparent 3px 6px)',
+                          opacity: 0.5,
+                        }
+                      : {}),
+                  }}
+                />
+              )}
+              {tick !== undefined && (
+                <span
+                  aria-hidden
+                  className="absolute -inset-y-1 w-0.5 bg-foreground"
+                  style={{ left: `${tick}%` }}
+                />
+              )}
+            </span>
+            <RateText rate={r} compact className="text-right" />
+          </>
+        )
+        return (
+          <li
+            key={it.key}
+            onMouseEnter={() => onHover?.(it.key)}
+            onMouseLeave={() => onHover?.(undefined)}
+            title={tip}
+            className={onPick ? undefined : row}
+          >
+            {onPick ? (
+              <button
+                type="button"
+                aria-pressed={hl === it.key}
+                onClick={() => onPick(it.key)}
+                className={cn(
+                  row,
+                  'cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
+                )}
+              >
+                {inner}
+              </button>
+            ) : (
+              inner
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+export type PairItem = { key: string; label: ReactNode; icon?: ReactNode; a: Rate; b: Rate }
+
+export function PairBars({ items, names }: { items: PairItem[]; names: [string, string] }) {
+  const bar = (r: Rate, cls: string) => {
+    const has = live(r)
+    return (
+      <span className="relative block h-2 rounded-full bg-track">
+        {has && (
+          <span
+            className={cn('bar-fill absolute inset-y-0 left-0 block rounded-full', cls)}
+            style={{ width: `${(100 * r.x) / r.n}%`, ...(r.thin ? { opacity: 0.5 } : {}) }}
+          />
+        )}
+      </span>
+    )
+  }
+  return (
+    <>
+      <ul className="space-y-2">
+        {items.map((it) => (
+          <li
+            key={it.key}
+            className="grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 px-1.5 max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              {it.icon}
+              <span className="truncate">{it.label}</span>
+            </span>
+            <span className="space-y-1">
+              {bar(it.a, 'bg-chart-1')}
+              {bar(it.b, 'bg-chart-2')}
+            </span>
+            <span className="space-y-0.5 text-right">
+              <RateText rate={it.a} compact className="block" />
+              <RateText rate={it.b} compact className="block" />
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 flex flex-wrap items-center gap-3 text-caption text-faint">
+        <span>
+          <span aria-hidden className="mr-1 inline-block size-2 bg-chart-1" />
+          {names[0]}
+        </span>
+        <span>
+          <span aria-hidden className="mr-1 inline-block size-2 bg-chart-2" />
+          {names[1]}
+        </span>
+        <span>dimmed: fewer than 8</span>
+      </p>
+    </>
+  )
+}

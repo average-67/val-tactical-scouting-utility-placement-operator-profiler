@@ -11,11 +11,17 @@ VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Ca
 ## Prerequisites
 
 - Python 3.14 and [uv](https://docs.astral.sh/uv/).
+- Node 24 and npm, for the frontend.
+- Google Chrome, for the frontend e2e tests (no browser is downloaded).
 - The GRID data repo next to this one (`../stl-hackathon-2026-grid-starter`), or set `STL_DATA_DIR`.
 
 ## Commands
 
-```sh
+### Backend
+
+Run from the repo root:
+
+```text
 uv sync
 uv run val-scout ingest        # about 5 minutes: builds the build database .cache/build.duckdb
 uv run val-scout export        # the results-only backend/data/app.duckdb, leak-scanned
@@ -27,7 +33,30 @@ uv run prek install            # once
 uv run prek run --all-files    # lint and format
 ```
 
-CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check, the demo page tests and the frontend checks; e2e runs locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed. `demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
+### Frontend
+
+React app in `frontend/` (Vite, TanStack Router and Query, Tailwind). It calls the API through the dev server's `/api` proxy to port 8200, so start `uv run val-scout serve` first. Run from `frontend/`:
+
+```text
+npm ci                         # install
+npm run api                    # regenerate src/api/generated.ts from contract/openapi.json after API changes
+npm run dev                    # http://localhost:5173, the API proxied from port 8200
+npm run build                  # typecheck (tsc -b) and production build into dist/
+npm run lint                   # oxlint
+npm test                       # vitest unit tests
+npm run e2e                    # Playwright over the running app, see below
+npm run e2e:visual             # screenshot comparison against e2e-baseline/
+```
+
+The e2e tests start no servers. Run the API and the dev server on port 5174 first, and point Playwright at your Chrome:
+
+```text
+uv run val-scout serve                 # repo root
+npm run dev -- --port 5174             # frontend/
+CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" npm run e2e   # default: /usr/bin/google-chrome-stable
+```
+
+CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check, the demo page tests and the frontend checks (`npm run lint`, `npm run build`, `npm test` on Node 24); both e2e suites run locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed. `demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
 
 ## Environment
 
@@ -38,6 +67,8 @@ CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract 
 | `VAL_SCOUT_PASSWORD` | unset | Password gate (HTTP Basic, any user name) on every route |
 | `VAL_SCOUT_CORS_ORIGINS` | unset | Comma list of browser origins allowed to call the API; unset: localhost, 127.0.0.1 and `file://` pages only |
 | `VAL_SCOUT_RATE_LIMIT` | `1200` | Requests a minute per client IP (Vercel's platform-supplied header there; socket peer otherwise) before 429; counted per instance, so on Vercel the WAF rate rule is the real limit |
+| `E2E_BASE_URL` | `http://localhost:5174` | The running frontend the Playwright tests open |
+| `CHROME` | `/usr/bin/google-chrome-stable` | Chrome the Playwright tests launch |
 
 ## One data path
 
@@ -57,6 +88,14 @@ CI has no GRID data, so the deploy runs from a machine that has it:
 ## Data rule
 
 GRID data is licensed for this hackathon only. Never commit it, or anything built from it: `.cache/`, `backend/data/`, CSV and `.zst` files are git-ignored. Results, statistics and charts may appear in the hosted demo, single-match counts included; GRID files, raw event data and GRID IDs never.
+
+## Team logos
+
+Team logos come from Liquipedia, which shows them as fair use, and for teams Liquipedia has no logo for, the newest logo on Logopedia (logos.fandom.com) when its page is an esports team's. A Game Changers team without its own logo takes its organisation's (Team Liquid Visa takes Team Liquid's). The logos belong to the teams, and none is committed.
+
+1. With the API running, run `uv run --no-project --with pillow --python <python.org python.exe> python -I backend/scripts/fetch_team_info.py --api http://localhost:8200`. Logopedia's image host refuses uv's own Python builds, so point `--python` at a python.org install; with uv's Python the script skips the Logopedia images. It writes `frontend/src/lib/teams/team-info.json` (country, or region for a team spread over several countries, and badge colours, from Liquipedia text under CC BY-SA 3.0; a team Liquipedia cannot confirm gets its league's region), the region flags into `frontend/public/flags/regions/` and the logos into the git-ignored `frontend/src/assets/logos/` and `frontend/src/assets/logos-dev/`.
+1. `logos-dev/` holds the teams whose organisations' terms forbid using their logos without written permission: 100 Thieves, G2 Esports, MIBR, Fnatic, Paper Rex, GIANTX, Karmine Corp, Shopify Rebellion, FlyQuest, Barça eSports and SK Gaming. Only the dev server shows them; a production build leaves them out and shows those teams' badges in their own colour.
+1. After judging, delete both folders: every team falls back to its badge.
 
 ## Riot legal notice
 
