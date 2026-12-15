@@ -1,5 +1,6 @@
 {
   "private": true,
+  "type": "module",
   "scripts": {
     "setup": "npm --prefix frontend install",
     "dev": "npm --prefix frontend run dev",
@@ -8,5 +9,8 @@
     "preview": "npm --prefix frontend run preview",
     "api": "npm --prefix frontend run api",
     "test": "npm --prefix frontend test"
+  },
+  "devDependencies": {
+    "railway": "3.22.0"
   }
 }

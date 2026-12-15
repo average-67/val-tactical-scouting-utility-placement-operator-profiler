@@ -1,8 +1,0 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "functions": {
-    "src/val_scout/api/vercel.py": {
-      "maxDuration": 10
-    }
-  }
-}
