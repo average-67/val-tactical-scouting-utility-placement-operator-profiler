@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from val_scout.evaluate.veto_holdout import Held, Holdout, Played, summarise
+from val_scout.evaluate.veto_holdout import Held, Holdout, Played, replay_records, summarise
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWindow
 
 type Steps = list[tuple[str | None, str, str]]
@@ -181,3 +181,35 @@ def test_the_plan_names_only_maps_of_the_pool_of_the_latest_series() -> None:
     got = {(t.sid, t.who, t.step): t for t in _run(held)}
     # fracture is the team's usual first ban, but out of the pool at series 3 and 4: not named
     assert got["s04", "team", VetoAction.ban].app is False
+
+
+def _replay(trials: list) -> list:
+    labels = {t.sid: (f"2025-01-{t.sid[1:]}-a-b", "a", "b") for t in trials}
+    return replay_records(trials, labels)
+
+
+def test_the_replay_counts_equal_the_holdout_counts() -> None:
+    same = _steps("ascent", "bind", "lotus", "split", "haven")
+    other = _steps("fracture", "bind", "lotus", "split", "haven")
+    held = [_series(d, same if d % 3 else other) for d in range(1, 9)]
+    trials = _run(held)
+    records = _replay(trials)
+    assert len(records) == len(trials)
+    note = summarise(trials, len(held))
+    for found in note.by_verdict:
+        steps = [r for r in records if r.action == found.step and r.verdict == found.verdict]
+        assert len(steps) == found.steps
+        if found.verdict != VetoVerdict.too_few:
+            assert sum(r.shown in r.played for r in steps) == found.hits
+
+
+def test_a_step_never_sees_its_own_series_or_a_later_one() -> None:
+    same = _steps("ascent", "bind", "lotus", "split", "haven")
+    other = _steps("fracture", "icebox", "abyss", "sunset", "haven")
+    held = [_series(d, same) for d in range(1, 5)]
+    before = {(r.key, r.step): r.shown for r in _replay(_run(held))}
+    changed = [*held[:3], _series(4, other), _series(5, other), _series(6, other)]
+    after = {(r.key, r.step): r.shown for r in _replay(_run(changed))}
+    # the series on days 1-4 are forecast from earlier days only: later series change nothing, and
+    # the changed steps of day 4 are not read by day 4 itself
+    assert {k: v for k, v in after.items() if k[0] <= "2025-01-04-a-b"} == before

@@ -11,6 +11,7 @@ from val_scout.schemas.enums import (
     Strength,
     VetoAction,
     VetoVerdict,
+    VetoWho,
     VetoWindow,
 )
 from val_scout.schemas.rating import WinBand
@@ -139,6 +140,20 @@ class FeatureNote(RepeatNote):
     )
 
 
+class ReplayRecord(Out):
+    """One scored step of the veto plan, kept for the replay. Never part of /api/reference."""
+
+    key: str = Field(description="The series, `date-team-team`.")
+    team: str = Field(description="The slug of the plan's team, the one with the lower ID.")
+    opponent: str = Field(description="The slug of the other team.")
+    step: int = Field(description="Place among the plan's steps, from 1.")
+    who: VetoWho = Field(description="The acting side relative to `team`.")
+    action: VetoAction = Field(description="ban, pick or decider.")
+    shown: str | None = Field(description="The map the plan named; null when it named none.")
+    played: list[str] = Field(description="The maps played in the slot.")
+    verdict: VetoVerdict = Field(description="habit, history or too_few.")
+
+
 class Evaluation(Out):
     """Every repeat test, as `val-scout evaluate` caches it beside the build database."""
 
@@ -147,6 +162,9 @@ class Evaluation(Out):
     )
     win_bands: list[WinBand] = Field(
         default=[], description="Per band of the map win chance, how often a team in it won."
+    )
+    replay: list[ReplayRecord] = Field(
+        default=[], description="Every scored veto step with the plan's map, for /replay."
     )
 
     habit_notes: list[HabitNote] = Field(description="The habit tests.")

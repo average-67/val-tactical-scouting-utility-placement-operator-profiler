@@ -5,7 +5,7 @@ import pytest
 
 from support.build_db import TANGO
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.rules import SHRINK, UTILITY_KEYS
+from val_scout.core.rules import SHRINK
 from val_scout.schemas.enums import HabitKey, Side, Strength, Unit
 from val_scout.services import habits
 
@@ -99,17 +99,14 @@ def test_a_habit_carries_the_strength_of_its_evaluation_note(league: Connection)
     }
 
 
-def test_the_early_cast_habits_are_history_with_a_share_of_casts_and_of_rounds(
+def test_the_early_cast_habit_is_history_with_a_share_of_casts_per_side(
     league: Connection,
 ) -> None:
     out = habits.build(league, TANGO, "all")
-    early = [h for h in out.habits if h.key in UTILITY_KEYS]
-    assert len(early) == 6  # three habits, once per side
-    assert {(h.evidence, h.test) for h in early} == {
-        (Evidence.history, f"habit.{key}") for key in UTILITY_KEYS
-    }
-    assert all(h.rate.n >= h.rate.x for h in early)
-    assert {h.rate.unit for h in early} == {Unit.casts, Unit.rounds}
+    early = [h for h in out.habits if h.key == HabitKey.utility_5]
+    assert {h.side for h in early} == {Side.attacker, Side.defender}
+    assert {(h.evidence, h.test) for h in early} == {(Evidence.history, "habit.utility_5")}
+    assert all(h.rate.n >= h.rate.x and h.rate.unit == Unit.casts for h in early)
 
 
 def test_no_lost_pistol_means_no_recent_blend_and_no_field_in_the_answer(

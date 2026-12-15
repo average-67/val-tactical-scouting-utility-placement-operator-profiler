@@ -26,6 +26,8 @@ ROUTE_OF = {
     Feature.reference: "reference",
     Feature.rating: "win_chance",
     Feature.protect: "protect",
+    Feature.history: "history",
+    Feature.replay: "replay",
     Feature.filters: "filter_values",
 }
 

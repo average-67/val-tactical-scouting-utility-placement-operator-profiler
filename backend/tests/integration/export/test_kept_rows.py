@@ -41,7 +41,15 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
     same = ["2025", "all", "cup", "2025~patches-11.0-11.0", "cup~patches-11.0-11.0"]
     same += ["patches-11.0-11.0"]
     windows = [
-        {"value": w, "played": 2, "kind": kinds[w], "also": sorted(set(same) - {w})}
+        {
+            "value": w,
+            "played": 2,
+            "kind": kinds[w],
+            "also": sorted(set(same) - {w}),
+            "first": "2025-01-01",
+            "last": "2025-03-01",
+            "thin": True,
+        }
         for w in ("2025", "all", "cup")
     ]
     extra = {

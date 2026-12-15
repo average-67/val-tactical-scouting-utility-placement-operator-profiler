@@ -34,7 +34,7 @@ def policy(tmp_path: Path) -> RequestPolicy:
 
 @pytest.fixture
 def last_policy(tmp_path: Path) -> RequestPolicy:
-    games = GAMES | {"alpha": GAMES["alpha"] | LAST_WINDOWS}
+    games = GAMES | {"alpha": GAMES["alpha"] | LAST_WINDOWS, "beta": GAMES["beta"] | LAST_WINDOWS}
     return RequestPolicy(catalog_of(tmp_path / "app.duckdb", games))
 
 
@@ -97,24 +97,22 @@ def test_every_listed_window_is_served_by_a_route(app_db: Path) -> None:
 
 
 @pytest.mark.parametrize("key", LAST_WINDOWS)
-def test_filters_rejects_last_window_for_opponent(last_policy: RequestPolicy, key: str) -> None:
-    with pytest.raises(InvalidInput) as e:
-        last_policy.filters("alpha", key, "beta")
-    assert (e.value.code, e.value.params) == (ErrorCode.invalid_opponent, LAST | {"window": key})
+def test_an_opponent_with_the_same_last_window_is_accepted(
+    last_policy: RequestPolicy, key: str
+) -> None:
+    assert last_policy.filters("alpha", key, "beta").window == key
+    assert last_policy.matchup("alpha", "beta", key).window == key
+    assert last_policy.veto_pair("alpha", "beta", key).team_window == key
 
 
 @pytest.mark.parametrize("key", LAST_WINDOWS)
-def test_matchup_rejects_last_window(last_policy: RequestPolicy, key: str) -> None:
+def test_an_opponent_without_the_last_window_is_refused(
+    last_policy: RequestPolicy, key: str
+) -> None:
     with pytest.raises(InvalidInput) as e:
-        last_policy.matchup("alpha", "beta", key)
-    assert (e.value.code, e.value.params) == (ErrorCode.invalid_opponent, LAST | {"window": key})
-
-
-@pytest.mark.parametrize("key", LAST_WINDOWS)
-def test_veto_pair_rejects_last_window(last_policy: RequestPolicy, key: str) -> None:
-    with pytest.raises(InvalidInput) as e:
-        last_policy.veto_pair("alpha", "beta", key)
-    assert (e.value.code, e.value.params) == (ErrorCode.invalid_opponent, LAST | {"window": key})
+        last_policy.filters("alpha", key, "gamma")
+    assert e.value.code == ErrorCode.invalid_opponent
+    assert e.value.params["reason"] == "no_games_in_window"
 
 
 # head to head: the other teams with maps in the window, none in a Last N window
@@ -124,7 +122,6 @@ def test_teams_with_maps_list_the_teams_an_opponent_check_accepts(
     found = last_policy.catalog.teams_with_maps("alpha", "all")
     assert [(e.team, e.played) for e in found] == [("beta", 5), ("gamma", 3)]
     assert [e.team for e in last_policy.catalog.teams_with_maps("alpha", "2026")] == ["beta"]
-    assert last_policy.catalog.teams_with_maps("alpha", "last-5") == []
 
 
 def test_a_served_last_window_is_a_window_and_an_unserved_one_is_not(

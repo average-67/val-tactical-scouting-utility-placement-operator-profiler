@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from val_scout.core.rules import WIN_CHANCE_TEST
+from val_scout.core.windows import ALL
 from val_scout.dao import app_schema, run_cache
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import BUILD_LIMIT, connect
@@ -23,7 +24,17 @@ from val_scout.export.catalog_rows import teams
 from val_scout.export.leak.payload import Finding, Known
 from val_scout.export.leak.scan import scan
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
-from val_scout.services import habits, overview, players, protect, rating, reference, rows
+from val_scout.services import (
+    habits,
+    history,
+    overview,
+    players,
+    protect,
+    rating,
+    reference,
+    replay,
+    rows,
+)
 from val_scout.services.operator import holds as operator
 from val_scout.services.spots import build as spots
 from val_scout.services.veto import history as veto
@@ -244,6 +255,8 @@ def _features(
     passes.attach_drawn(out)
     with phase("rating"):
         out += _rating_rows(conn, evaluation)
+    with phase("history and replay"):
+        out += _history_rows(conn, evaluation)
     with phase("reference"):
         out.append(
             answer_rows.row(Feature.reference, passes.dump(reference.build(conn, evaluation)))
@@ -258,6 +271,21 @@ def _rating_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, obj
     return [
         answer_rows.row(Feature.rating, passes.dump(fit)),
         *(answer_rows.row(Feature.rating, passes.dump(t), team=slug) for slug, t in teams.items()),
+    ]
+
+
+def _history_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, object]]:
+    replays = replay.build(evaluation.replay)
+    histories = history.build(conn, replay.keys(evaluation.replay))
+    return [
+        *(
+            answer_rows.row(Feature.history, passes.dump(h), team=team, window=ALL)
+            for team, h in histories.items()
+        ),
+        *(
+            answer_rows.row(Feature.replay, passes.dump(r), team=team, window=ALL)
+            for team, r in replays.items()
+        ),
     ]
 
 

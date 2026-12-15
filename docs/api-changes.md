@@ -114,7 +114,7 @@ Every `test` in an answer is a `key` in `/api/reference` `tests`, or an `evaluat
 | `Filters.opponents`, `Filters.opponent_maps` | slugs, and `[{team, maps, by_map}]` | one list `opponents`: `[{team, maps, by_map}]`; `opponent_maps` removed |
 | `TeamEntry.games`, `FilterEntry.games`, `WindowEntry.games`, `PatchEntry.games` | `games` | `maps` (the field is named by the unit) |
 | `TeamEntry.league` (a league name) | `league` | `competition`; `league_<field>` stays for baselines |
-| `ErrorOut` `invalid_opponent` params | `reason` only for a Last N window | `reason` always: `same_team`, `last_window`, `no_games_in_window` (enum `OpponentReason`) |
+| `ErrorOut` `invalid_opponent` params | `reason` only for a Last N window | `reason` always: `same_team`, `no_games_in_window` (`last_window` is gone since 2026-12-16) (enum `OpponentReason`) |
 
 # API changes: one owner per fact (EXPORT_VERSION 46)
 
@@ -341,3 +341,8 @@ Request-time only: the stored filters answers are unchanged (the export version 
 | `/maps/site-read` `cells[]`, `league[]` | cells of any size | cells of 8+ rounds only; settled across windows; in a Last N window, `league` is the league of the season; `evidence` read from the evaluation |
 | `Habit.strength` | a table in `core/rules.py` | the cutoffs applied to the evaluation notes of the export; the habits' shrunk rates are tested with the k they are served with |
 | `/counters` `operator_hold` | 20% | 40% (counted shares, not tested: at 20% it fired for 14 of 16 teams that hold one) |
+| `OpponentReason` | `last_window` | removed: a Last N window takes an opponent when both teams have it (`no_games_in_window` when they never met inside it) |
+| `WindowEntry` (`/filters` `windows[]`) | `key`, `label`, `maps` | plus `first`, `last` (ISO dates of the window's maps; null for a range with none) and `thin` (under 8 maps) |
+| `GET /teams/{team}/history` | none | new: `record`, `series_record`, `matches[]` (`key`, `date`, `event`, `opponent`, `score`, `won`, `replay`, `veto[]`, `maps[]`); query `window`, `opponent`, `map`, `agent`; `history` marker |
+| `GET /teams/{team}/replay` | none | new: without `series` the index of replayable series; with `series` the five veto steps with `shown`, `played`, `verdict`, `hit` and a running `Rate` of steps |
+| `HabitKey` | `utility_5`, `utility_10`, `first_cast` | `utility_5` only |

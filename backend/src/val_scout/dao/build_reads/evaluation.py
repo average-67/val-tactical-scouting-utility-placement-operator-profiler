@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, and_, case, cast, distinct, exists, func, select
+from sqlalchemy import Integer, and_, cast, exists, func, select
 
 from val_scout.core.rules import ROUND_SECONDS
 from val_scout.dao.build_schema import casts, comps, kills, loadouts, team_round
@@ -154,25 +154,6 @@ def early_casts(conn: Connection, u: Subquery, within: float) -> Sequence[Row]:
     keys = (c.game_id, c.team_id, c.side)
     query = (
         select(*keys, _count(c.t < within), func.count())
-        .join_from(casts, u, and_(c.game_id == u.c.game_id, c.team_id == u.c.team_id))
-        .where(c.t.between(0, ROUND_SECONDS), c.ability.is_not(None))
-        .group_by(*keys)
-        .order_by(*keys)
-    )
-    return conn.execute(query).all()
-
-
-# per kept team-game and side: rounds with a cast in the first `within` seconds after the buy
-# phase, and the rounds with a cast
-def first_casts(conn: Connection, u: Subquery, within: float) -> Sequence[Row]:
-    c = casts.c
-    keys = (c.game_id, c.team_id, c.side)
-    query = (
-        select(
-            *keys,
-            func.count(distinct(case((c.t < within, c.round)))),
-            func.count(distinct(c.round)),
-        )
         .join_from(casts, u, and_(c.game_id == u.c.game_id, c.team_id == u.c.team_id))
         .where(c.t.between(0, ROUND_SECONDS), c.ability.is_not(None))
         .group_by(*keys)

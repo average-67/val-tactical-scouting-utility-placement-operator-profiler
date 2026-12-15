@@ -157,7 +157,7 @@ Keys `last-5`, `last-10`, `last-20` (`core/last.py`, kind `last`): the team's mo
 
 - No unit floor: a map seen once in the last N is published like any other.
 - Served for every team with more than N maps (else it is `all`). Since 2026-12-14 no pair check holds a last window back, and `unavailable` no longer lists last-N windows.
-- Team only: the opponent side takes no last-N key (`RequestPolicy.filters` with an opponent, hence the matchup, the veto plan and the sheet, answer 404 `window_not_found`).
+- Opponent routes take a last-N key (decided 2026-12-16): `last` is in `OPPONENT_BASES`, so the slice `<last-N>>opponent` is stored for each opponent the team met inside its last N maps, and a pair is served when both teams have that Last N window (else 404 `window_not_found`). A 5-map slice is thin (under 8), as any count. The matchup, the veto plan and the sheet use the same pair rule.
 - League figures (habits, the Operator's opening duels, the spots' league share) of a last-N answer are read in the latest season the team's newest map falls in (`rows.league_window`), minus the team's own maps there; other teams' last N maps are not the same stretch of games.
 - A last-N window is stored like any other window; nothing is settled against other windows.
 

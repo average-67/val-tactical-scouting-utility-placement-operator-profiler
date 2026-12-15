@@ -37,6 +37,8 @@ LAYOUT: Mapping[Feature, Stored] = {
     Feature.veto: _window(),
     Feature.overview: _window(),
     Feature.protect: _window(),
+    Feature.history: _window(),
+    Feature.replay: _window(),
     Feature.habits: _window(by_map=True),
     **_per_weapon(Feature.operator, _window(by_map=True, opponent=True)),
     **_per_weapon(Feature.operator_timing, _window(whole=False, by_map=True, opponent=True)),

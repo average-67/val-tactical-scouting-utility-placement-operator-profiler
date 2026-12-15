@@ -12,7 +12,6 @@ from val_scout.core.rules import (
     LIGHT_RECENT_TEST,
     LIGHT_RECENT_WEIGHT,
     SHRINK,
-    UTILITY_KEYS,
     habit_evidence,
     habit_test,
     strength_of,
@@ -48,8 +47,6 @@ UNITS = {
     HabitKey.pistol: Unit.rounds,
     HabitKey.light_buy: Unit.rounds,
     HabitKey.utility_5: Unit.casts,
-    HabitKey.utility_10: Unit.casts,
-    HabitKey.first_cast: Unit.rounds,
 }
 
 
@@ -245,7 +242,7 @@ def build(
         mine, league = _sums(conn, team, window, map_name, side)
         out += [_habit(k, side, mine, league) for k in (HabitKey.pace, HabitKey.trade)]
         out.append(_habit(HabitKey.operator_gun_buys, side, mine, league))
-        out += [_habit(k, side, mine, league) for k in UTILITY_KEYS]
+        out.append(_habit(HabitKey.utility_5, side, mine, league))
     mine, league = _sums(conn, team, window, map_name, "attacker")
     out += [_habit(k, Side.attacker, mine, league) for k in (HabitKey.post_plant, HabitKey.spacing)]
     both = [_sums(conn, team, window, map_name, side) for side in SIDES]

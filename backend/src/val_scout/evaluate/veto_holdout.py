@@ -15,8 +15,13 @@ from val_scout.core.windows import META_MAPS, PATCHES, patch_version
 from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho, VetoWindow
-from val_scout.schemas.reference import VetoHoldoutNote, VetoVerdictNote, VetoWindowNote
-from val_scout.services import rows
+from val_scout.schemas.reference import (
+    ReplayRecord,
+    VetoHoldoutNote,
+    VetoVerdictNote,
+    VetoWindowNote,
+)
+from val_scout.services import history, rows
 from val_scout.services.veto import history as veto
 from val_scout.services.veto import plan as veto_plan
 
@@ -61,6 +66,9 @@ class Trial(NamedTuple):
     step: VetoAction
     verdict: VetoVerdict  # the plan as the app shows it: the meta window when the team has one
     app: bool | None  # None: no map named
+    seq: int  # place among the plan's steps, from 1
+    shown: str | None  # the map the plan named
+    played: tuple[str, ...]  # the maps played in the slot
     windows: dict[VetoWindow, bool | None]
     league: bool
 
@@ -162,6 +170,9 @@ class Holdout:
                         *slot,
                         verdict=_verdict(found),
                         app=_hit(found, actual[slot]),
+                        seq=SLOTS.index(slot) + 1,
+                        shown=found.map if found else None,
+                        played=tuple(sorted(actual[slot])),
                         windows={w: _hit(p.get(slot), actual[slot]) for w, p in plans.items()},
                         league=league[slot] in actual[slot],
                     )
@@ -250,7 +261,29 @@ def summarise(trials: Sequence[Trial], vetoed: int) -> VetoHoldoutNote:
     )
 
 
-def holdout(conn: Connection) -> VetoHoldoutNote:
+# the trials of each series as the replay shows them, oriented as scored: the team with the lower ID
+# is `team`; `labels` is series ID -> (key, team slug, opponent slug), a series without one is left
+def replay_records(
+    trials: Iterable[Trial], labels: Mapping[str, tuple[str, str, str]]
+) -> list[ReplayRecord]:
+    return [
+        ReplayRecord(
+            key=labels[t.sid][0],
+            team=labels[t.sid][1],
+            opponent=labels[t.sid][2],
+            step=t.seq,
+            who=t.who,
+            action=t.step,
+            shown=t.shown,
+            played=list(t.played),
+            verdict=t.verdict,
+        )
+        for t in trials
+        if t.sid in labels
+    ]
+
+
+def holdout(conn: Connection) -> tuple[VetoHoldoutNote, list[ReplayRecord]]:
     steps: dict[str, Steps] = defaultdict(list)
     for sid, team, action, m in veto_reads.steps(conn):
         steps[sid].append((team, action, m))
@@ -268,4 +301,12 @@ def holdout(conn: Connection) -> VetoHoldoutNote:
         for sid, (a, b) in ((s, sorted(t)) for s, t in teams.items())
         if len(teams[sid]) == 2 and sid in at  # noqa: PLR2004 - a series is two teams
     ]
-    return summarise(Holdout(held, plays).trials(), len(steps))
+    trials = Holdout(held, plays).trials()
+    slugs = {gid: slug for slug, gid in rows.team_ids(conn).items()}
+    keys = history.series_keys(conn)
+    labels = {
+        h.sid: (keys[h.sid], slugs[h.teams[0]], slugs[h.teams[1]])
+        for h in held
+        if h.sid in keys and set(h.teams) <= slugs.keys()
+    }
+    return summarise(trials, len(steps)), replay_records(trials, labels)

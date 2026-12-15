@@ -31,8 +31,6 @@ from val_scout.core.rules import (
     SPOTS_STANDARD_ACROSS_TEST,
     STANDARD_SHARE,
     UTILITY_EARLY_5_TEST,
-    UTILITY_EARLY_10_TEST,
-    UTILITY_FIRST_CAST_TEST,
     habit_evidence,
     shrink_of,
 )
@@ -75,7 +73,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 18  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 19  # part of the cache file name in jobs.py
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 FLAG_HOLD_LABEL = (
     "Operator hold flag: a side the team held an Operator on in 30%+ of 8+ earlier rounds, its "
@@ -468,10 +466,6 @@ LEFTOVER_LABELS = {
     f"Brier skill over rounds (team, map and window with {WINDOW_LEAST}+ earlier rounds)",
     UTILITY_EARLY_5_TEST: "share of a team-side's casts in the first 5 s after the buy phase, "
     "forecast event by event, Brier skill over casts",
-    UTILITY_EARLY_10_TEST: "share of a team-side's casts in the first 10 s after the buy phase, "
-    "forecast event by event, Brier skill over casts",
-    UTILITY_FIRST_CAST_TEST: "rounds whose first cast came within 5 s of the buy phase's end, by "
-    "team-side, forecast event by event, Brier skill over rounds",
     SPOTS_OWN_ACROSS_TEST: "setup spots from the earlier events, seen again at the team's latest "
     "event, against the league's rate of the same spots (share gain)",
     SPOTS_STANDARD_ACROSS_TEST: "the league's standard spots from the team's earlier events, seen "
@@ -514,23 +508,14 @@ def _operator_windows(conn: Connection, u: Subquery) -> RepeatNote:
     return event_holdout.holdout(found, ECONOMY_PRIOR, WINDOW_LEAST, Unit.rounds)
 
 
-def _utility_timing(conn: Connection, u: Subquery) -> list[tuple[RepeatNote, str]]:
+def _utility_timing(conn: Connection, u: Subquery) -> RepeatNote:
     info = {(g, t): (s, e, at) for g, t, s, e, at in evaluation_reads.team_games(conn, u)}
-    out = []
-    first, second = EARLY_CAST_SECONDS
-    for key, within, reader in (
-        (UTILITY_EARLY_5_TEST, first, evaluation_reads.early_casts),
-        (UTILITY_EARLY_10_TEST, second, evaluation_reads.early_casts),
-        (UTILITY_FIRST_CAST_TEST, first, evaluation_reads.first_casts),
-    ):
-        found = [
-            event_holdout.Row(game, *info[game, team], f"{team}/{side}", side, int(x or 0), n)
-            for game, team, side, x, n in reader(conn, u, within)
-            if (game, team) in info
-        ]
-        unit = Unit.casts if reader is evaluation_reads.early_casts else Unit.rounds
-        out.append((event_holdout.holdout(found, ECONOMY_PRIOR, EARLY_LEAST, unit), key))
-    return out
+    found = [
+        event_holdout.Row(game, *info[game, team], f"{team}/{side}", side, int(x or 0), n)
+        for game, team, side, x, n in evaluation_reads.early_casts(conn, u, EARLY_CAST_SECONDS)
+        if (game, team) in info
+    ]
+    return event_holdout.holdout(found, ECONOMY_PRIOR, EARLY_LEAST, Unit.casts)
 
 
 def _latest_event(conn: Connection, u: Subquery) -> set[tuple[str, str]]:
@@ -584,7 +569,7 @@ def _leftovers(
     notes = [
         (_light_recent(conn, u, per_game), LIGHT_RECENT_TEST),
         (_operator_windows(conn, u), OPERATOR_WINDOWS_TEST),
-        *_utility_timing(conn, u),
+        (_utility_timing(conn, u), UTILITY_EARLY_5_TEST),
         (
             _note(gains[0], HabitTest.share_gain, games).model_copy(update={"p": gains[0].p}),
             SPOTS_OWN_ACROSS_TEST,
@@ -649,6 +634,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     player_spots = _player_spots(conn, played, Counter(m for *_, m in units), workers)
     read, read_plain, read_league = _site_read(conn, u, (m for *_, m in units))
     win_note, win_bands = win_chance.run(conn)
+    vetoed, replay = holdout(conn)
     return Evaluation(
         features=[
             win_note,
@@ -673,5 +659,6 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
         spots_own=_note(share_gain(own), HabitTest.share_gain, games),
         spots_standard=_note(share_gain(standard), HabitTest.share_gain, games),
         first_ban=_note(share_gain(bans), HabitTest.share_gain, series_games, Unit.series),
-        veto_holdout=holdout(conn),
+        veto_holdout=vetoed,
+        replay=replay,
     )

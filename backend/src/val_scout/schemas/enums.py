@@ -19,7 +19,6 @@ class ErrorCode(StrEnum):
 # why a 422 `invalid_opponent` names a `reason` param
 class OpponentReason(StrEnum):
     same_team = "same_team"
-    last_window = "last_window"
     no_games_in_window = "no_games_in_window"
 
 
@@ -80,6 +79,8 @@ class Feature(StrEnum):
     reference = "reference"  # the one league-wide answer, keyed by nothing else
     rating = "rating"
     protect = "protect"
+    history = "history"  # stored only: a team's series and maps, cut by the route
+    replay = "replay"  # stored only: a team's veto replays
     filters = "filters"  # stored only: the filter menus, per team and map
 
 
@@ -119,8 +120,6 @@ class HabitKey(StrEnum):
     spacing = "spacing"
     pistol = "pistol"
     utility_5 = "utility_5"  # share of casts in the first 5 s after the buy phase
-    utility_10 = "utility_10"  # the same for the first 10 s
-    first_cast = "first_cast"  # rounds whose first cast came within 5 s of the buy phase's end
     light_buy = "light_buy"  # the round after a lost pistol: a loadout of 4,000 credits or more
     comp = "comp"
 

@@ -55,6 +55,7 @@ All from the repo root with `uv run val-scout ...` ([cli.py](../backend/src/val_
 | `export [--build FILE] [--out FILE] [--workers N]` | Write the app database `backend/data/app.duckdb` and leak-scan it; exit 1 on findings. The per-map features and the leak scan run in `N` worker processes (default 4; 1 runs in one process). |
 | `evaluate [--build FILE] [--markdown FILE] [--workers N]` | Run the repeat tests (the per-map spot test in `N` worker processes, same default). |
 | `serve [--data FILE] [--host H] [--port P]` | Serve the API over the app database (defaults 127.0.0.1:8200); refuses to start without the file. The repo `demo/` page is served at `/`. |
+| `mcp [--api URL]` | Serve the read endpoints as MCP tools over stdio (JSON-RPC, one message a line) for a running `serve`; the address is `--api`, else `VAL_SCOUT_API`, else 127.0.0.1:8200, and `VAL_SCOUT_PASSWORD` is sent as HTTP Basic. One tool per read endpoint (`list_teams`, `get_history`, `get_replay`, `get_habits`, `get_veto_plan`, ...), the League app's names where the feature exists in both; `mcp/tools.py` is the table and a test checks every tool against the contract. |
 | `openapi [--out FILE] [--check]` | Write `contract/openapi.json`; `--check` fails if out of date (CI). |
 
 Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e2e`, `uv run prek run --all-files`. CI: prek; `uv run pytest -m "not e2e"`, the contract check and the demo page tests; the frontend job.
@@ -88,11 +89,19 @@ Filters: `agents`, `players` (from the stored `values`), `sides`, `slices` (the 
 
 ### 4.5 Signals added in export 66 to 69
 
-- `GET /teams/{team}/win-chance?opponent=` and `matchup.win` (`WinChance`: `p`, `n_a`, `n_b`, `ready`, `bin`): `Feature.rating` stores the scale fit at shape `()` and each team's rating at `("team",)`; `services/rating.py` composes `p` at request time and the marker comes from the stored reference test `win_chance`. `core/rating.py` is plain Elo with no side term.
+- `GET /teams/{team}/win-chance?opponent=` and `matchup.win` (`WinEstimate`: `chance`, `band`, `ready`, `records`): `Feature.rating` stores the scale fit at shape `()` and each team's rating at `("team",)`; `services/rating.py` composes `chance` at request time and the marker `estimated` comes from the stored reference test `win_estimate`. `core/rating.py` is plain Elo with no side term.
 - `GET /teams/{team}/protect`: `Feature.protect`, built by `services/protect.py` from the series pool; the test is leave-one-series-out (`evaluate/protect.py`). Veto events exist for 2025 only, so rows are thin.
 - `/players` `traits[]` (`core/traits.py`, `services/traits.py`): survived per round (`repeats`, ranked within the main agent) and Operator survival (`history`).
 - `GET /teams/{team}/flags`: every flag fires at one threshold (`FLAG_SHARE` 0.3 over 8+ rounds, `core/counters.py`); `/counters` `suggestions` repeats the same rows. Markers come from the stored `reference` answer (`Claims`), not from constants.
 - `Evaluation.features` (`FeatureNote`) holds the tests added here; `evaluate/family.py` `settle` sets `repeats` only when the interval is above 0 and the Benjamini-Hochberg cut passes. `Rate.series_count` exists for bans; VAL never sets it.
+
+### 4.6 Signals added in export 70 to 72
+
+- `habit.utility_5` (`/habits`, per side, history): the share of casts in the first 5 s after the buy phase. The 10 s share and the first-cast share were dropped: no forecast skill and near constant between teams (`docs/evaluation.md`). `/habits` light_buy carries `recent`, the last 3 series blended with the shrunk rate (test `habit_light_buy_recent`).
+- `GET /teams/{team}/history` (`?opponent=&agent=&map=&window=`): `Feature.history`, built once per team by `services/history.py` at window `all` (`StoredHistory`: every series with its maps, plus which windows each map falls in). The route cuts the stored record at request time: the window, then `opponent`, `map` and `agent` choose the listed maps, and the score and `record` count the maps in the window. A series key is `date-team-team` (slugs sorted, `-2` on a repeat); no GRID ID is stored. Marker `history`, never tested. Head to head is the same route with `opponent`.
+- `GET /teams/{team}/replay` (`?series=`): `Feature.replay`, built from `Evaluation.replay` (`ReplayRecord`, written by `evaluate/veto_holdout.py` while it scores the veto plan) by `services/replay.py`. Without `series` the index of replayable series, with it the five steps, each with `shown`, `played`, `verdict`, `hit` and a running `Rate` of steps. A step with no named map is not counted. A test holds the replay sums equal to the hold-out counts and a step never sees its own series or a later one. Needs `val-scout evaluate` before `export`.
+- `WindowEntry` (`/filters` `windows[]`): `first` and `last` date of the maps in the window and `thin` under 8 maps; null for a range with no maps.
+- Last 5, 10 and 20 maps (`kind` last) are in `OPPONENT_BASES`, so a team's opponent routes can be sliced by a Last N window when both teams have it.
 
 ## Diagrams
 

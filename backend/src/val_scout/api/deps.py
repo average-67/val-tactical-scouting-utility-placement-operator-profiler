@@ -1,10 +1,11 @@
-from typing import Annotated
+from typing import Annotated, NamedTuple
 
 from fastapi import Depends, Request
 
 from val_scout.api.params import (  # noqa: TC001 - FastAPI reads these annotations at runtime
     AbilityQuery,
     AgentQuery,
+    HistoryOpponent,
     MapQuery,
     Opponent,
     PlayerQuery,
@@ -17,6 +18,7 @@ from val_scout.api.params import (  # noqa: TC001 - FastAPI reads these annotati
 from val_scout.api.policy import Filters as Scope
 from val_scout.api.policy import Matchup, RequestPolicy, VetoPair
 from val_scout.core.errors import InvalidInput, NotFound
+from val_scout.core.windows import ALL
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.catalog import Catalog
 from val_scout.schemas.enums import ErrorCode
@@ -59,6 +61,31 @@ def map_filters(
 ) -> Scope:
     check_map(request, map_name)
     return policy.filters(team, window, None, map_name or None, meta=True)
+
+
+# the history is read over all games and cut by the window; with no window that is every game
+def history_filters(team: Team, policy: Policy, window: WindowKey = None) -> Scope:
+    return policy.filters(team, window or ALL, None)
+
+
+class HistoryCut(NamedTuple):
+    opponent: str | None
+    map: str | None
+    agent: str | None
+
+
+# the cuts of the history: an opponent that exists and is not the team, a known map, an agent
+def history_cut(
+    request: Request,
+    scope: Annotated[Scope, Depends(history_filters)],
+    opponent: HistoryOpponent = None,
+    map_name: MapQuery = None,
+    agent: AgentQuery = None,
+) -> HistoryCut:
+    check_map(request, map_name)
+    if opponent:
+        get_policy(request).pair(scope.team, opponent)
+    return HistoryCut(opponent, map_name or None, agent)
 
 
 def matchup_filters(
@@ -146,6 +173,8 @@ SheetFilters = Annotated[Scope | Matchup, Depends(sheet_filters)]
 TeamPair = Annotated[tuple[str, str], Depends(team_pair)]
 VetoPairFilters = Annotated[VetoPair, Depends(veto_pair_filters)]
 WindowFilters = Annotated[Scope, Depends(window_filters)]
+HistoryFilters = Annotated[Scope, Depends(history_filters)]
+HistoryCutFilter = Annotated[HistoryCut, Depends(history_cut)]
 MapFilters = Annotated[Scope, Depends(map_filters)]
 OpponentMapFilters = Annotated[Scope, Depends(opponent_map_filters)]
 OpponentPlaceFilters = Annotated[Scope, Depends(opponent_place_filters)]

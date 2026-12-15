@@ -61,7 +61,7 @@ SheetOpponent = Annotated[
         max_length=40,
         description="The other team's slug from /api/teams: adds the counters aimed at it. "
         "Unset: the sheet without them. Unknown: 404; the team itself, a team without the "
-        "window or a Last N window: 422.",
+        "window: 422.",
         examples=["cloud9"],
     ),
 ]
@@ -72,10 +72,11 @@ SliceOpponent = Annotated[
     Query(
         max_length=40,
         description="The other team's slug from /api/teams: the answer counts only the maps the "
-        "team played against it, in `all`, a season or the meta window, on a map where they met "
-        "2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: "
-        "every opponent. Unknown: 404; the team itself or a team without the window: 422; no "
-        "such slice stored: 404 `no_games_in_window` with `opponent` in its params.",
+        "team played against it, in `all`, a season, the meta window or a Last N window, on a "
+        "map where they met 2+ times in one event; `opponent_maps` of /filters lists them with "
+        "their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the "
+        "window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its "
+        "params.",
         examples=["cloud9"],
     ),
 ]
@@ -105,5 +106,16 @@ GoneQuery = Annotated[
         "names none of them (the what-if of /veto `after[].gone`). Map names from /api/maps; "
         "unknown: 404 `map_not_found`.",
         examples=[["bind"]],
+    ),
+]
+
+
+HistoryOpponent = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="Keep only the series against this team (its slug from /api/teams). Unset: "
+        "every opponent. Unknown: 404; the team itself: 422. No meeting: an empty list.",
+        examples=["cloud9"],
     ),
 ]

@@ -117,6 +117,17 @@ class WindowEntry(Out):
         "event with a patch range whose maps equal a bare range, the meta window or a season); "
         "every team route accepts them and answers as this window. Show one entry, not each key.",
     )
+    first: str | None = Field(
+        default=None,
+        description="Date (YYYY-MM-DD) of the team's earliest map in the window; null when no map "
+        "of it has a start time.",
+    )
+    last: str | None = Field(
+        default=None, description="Date (YYYY-MM-DD) of the team's latest map in the window."
+    )
+    thin: bool = Field(
+        default=False, description="True when `played` is under 8: a lead, not a pattern."
+    )
 
 
 class PatchEntry(Out):
