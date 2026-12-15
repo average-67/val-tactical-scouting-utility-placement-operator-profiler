@@ -6,7 +6,7 @@ The VALORANT scouting app lets a coach pick a team, narrow the games to study an
 
 ### Find a page
 
-The [navigation table](../frontend/src/lib/nav/nav.ts) is a quick map from a coaching task to its route. The featured links are Operator and Utility; the rest are grouped in the app menu.
+The [navigation table](../frontend/src/lib/nav/nav.ts) is a quick map from a coaching task to its route. The featured links are Operator, Utility, Economy and Match report; the rest are grouped in the app menu.
 
 | Group | Route | Page |
 | -- | -- | -- |
@@ -14,13 +14,13 @@ The [navigation table](../frontend/src/lib/nav/nav.ts) is a quick map from a coa
 | Scout | `/spots` | Spots |
 | Scout | `/players` | Players |
 | Scout | `/habits` | Habits |
-| Scout | `/overview` | Maps and buys |
 | Scout | `/veto` | Map veto |
 | Prepare | `/counters` | Counters |
 | Prepare | `/matchup` | Head to head |
-| Prepare | `/report` | Match report |
 | Featured | `/operator` | Operator and other selected weapons |
 | Featured | `/maps/utility` | Utility placement and abilities |
+| Featured | `/overview` | Economy: which maps and buys win rounds |
+| Featured | `/report` | Match report |
 | Help | `/accuracy` | Accuracy |
 | Help | `/about` | About |
 

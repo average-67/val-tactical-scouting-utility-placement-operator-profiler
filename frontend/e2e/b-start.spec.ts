@@ -59,7 +59,7 @@ test('Start says which maps its Maps won and Rounds won leave out when the priva
   await expect(
     main.getByText('Left out: Lotus (13/41 maps). Too few games to publish.'),
   ).toHaveCount(2)
-  await expect(page.locator('main a.lift').filter({ hasText: /^Maps and buys/ })).toContainText(
+  await expect(page.locator('main a.lift').filter({ hasText: /^Economy/ })).toContainText(
     'Left out: Lotus',
   )
 })
@@ -77,7 +77,7 @@ test('Start labels only the total that lost rows: hidden rounds do not make Maps
   await expect(
     main.getByText('Left out: Lotus, Haven and Pearl (26/41 maps). Too few games to publish.'),
   ).toHaveCount(1)
-  await expect(page.locator('main a.lift').filter({ hasText: /^Maps and buys/ })).not.toContainText(
+  await expect(page.locator('main a.lift').filter({ hasText: /^Economy/ })).not.toContainText(
     'Left out',
   )
 })

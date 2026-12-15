@@ -152,7 +152,7 @@ export function MapsTile() {
   return (
     <FeatureTile
       to="/teams/$team/overview"
-      name="Maps and buys"
+      name="Economy"
       line="Which maps and buys win rounds."
       empty={!q.isPending && !ov}
     >

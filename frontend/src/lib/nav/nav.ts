@@ -1,4 +1,4 @@
-import { Crosshair, MapPinned } from 'lucide-react'
+import { Coins, Crosshair, FileText, MapPinned } from 'lucide-react'
 import type { PageSearch } from './page-search'
 
 const START = '/teams/$team'
@@ -27,6 +27,18 @@ export const FEATURED = [
     icon: Crosshair,
   },
   { to: '/teams/$team/utility', label: 'Utility', sub: 'Placement and abilities', icon: MapPinned },
+  {
+    to: '/teams/$team/overview',
+    label: 'Economy',
+    sub: 'Which maps and buys win rounds',
+    icon: Coins,
+  },
+  {
+    to: '/teams/$team/report',
+    label: 'Match report',
+    sub: 'One to three printable pages for the desk',
+    icon: FileText,
+  },
 ] as const
 export const NAV = [
   {
@@ -36,7 +48,6 @@ export const NAV = [
       { to: '/teams/$team/spots', label: 'Spots' },
       { to: '/teams/$team/players', label: 'Players' },
       { to: '/teams/$team/habits', label: 'Habits' },
-      { to: '/teams/$team/overview', label: 'Maps and buys' },
       { to: '/teams/$team/veto', label: 'Map veto' },
     ],
   },
@@ -45,7 +56,6 @@ export const NAV = [
     items: [
       { to: '/teams/$team/counters', label: 'Counters' },
       { to: '/teams/$team/matchup', label: 'Head to head' },
-      { to: '/teams/$team/report', label: 'Match report' },
     ],
   },
   {

@@ -34,7 +34,7 @@ export const APP = {
     ['/sheet', `${TEAM}/report`],
     ['/method', '/accuracy'],
   ],
-  tools: ['Operator', 'Utility'],
+  tools: ['Operator', 'Utility', 'Economy', 'Match report'],
   percentAllowlist: [] as string[],
   unusedEndpoints: {} as Record<string, string>,
   anyPage: `${TEAM}/players`,
