@@ -128,7 +128,6 @@ export function Panel({ game, sections, poolLabel, hasMaps, board, pages }: { ga
       <ul>
         {order(g).map((id, i, list) => {
           const own = draft.own[id]
-          // own blocks may cross between the cover and the later pages; data sections stay in their group
           const atStart = i === 0 && !(own && g === 'later')
           const atEnd = i === list.length - 1 && !(own && g === 'cover')
           const step = (by: number) => {

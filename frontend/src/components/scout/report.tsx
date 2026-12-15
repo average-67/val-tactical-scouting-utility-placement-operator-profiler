@@ -9,13 +9,11 @@ import { useTeamList } from './use-teams'
 import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
 import { TeamTag } from './team-tag'
 
-
 type WindowList = { meta?: { value: string } | null }
 
 export function useReportMeta(team: string, opponent: string | undefined, window: string | undefined, f: WindowList | undefined, used?: string) {
   const { name } = useTeamList()
   const win = used ?? window ?? f?.meta?.value
-  // the local date, read when the sheet renders: a tab left open overnight prints today
   const date = new Date().toLocaleDateString('en-CA')
   return { team: name(team), opponent: opponent ? name(opponent) : 'your team', window: win ? windowLabel(win) : '', date }
 }
@@ -48,14 +46,10 @@ function SheetThemePicker() {
   )
 }
 
-/** Riot's required notice, word for word, with the app's name; and the data licence sentence, on screen and on paper. */
 export { LICENCE, riotNotice } from '@/lib/notices'
 
-/** Running header and footer of every printed page as @page margin boxes: the only place a repeating, dynamic text fits on paper. */
-/** The page colour of a dark sheet: each game's ink, the same as .paper[data-sheet="dark"] in report-editor.css. */
 const DARK_PAGE: Record<string, string> = { lol: '#0a1428', val: '#0f1923' }
 
-/** Margin boxes take one rule each: a comma list of margin boxes is not valid CSS and is dropped. */
 const boxStyle = (box: string, dark: boolean) =>
   `color: ${dark ? '#a7b0bc' : '#586372'}; border-${box.startsWith('top') ? 'bottom' : 'top'}: 1px solid ${dark ? '#3c4a60' : '#d8dee5'};` +
   (box.startsWith('top') ? ' font: 500 7.5pt "Inter Variable", sans-serif; vertical-align: bottom; padding-bottom: 3mm;' : '')
@@ -84,7 +78,6 @@ export function Paper({ meta, credit, app, children }: { meta: Meta; credit: str
 
 type Fact = { label: string; value: ReactNode }
 
-/** Page 1: who against whom, over what window; the hero sits at the right, dimmed. No kicker above the title: `kicker` is accepted and not shown. */
 export function Cover({ team, forTeam, tag, forTag, facts, hero, children }: { kicker?: string; team: string; forTeam: string; tag?: string; forTag?: string; facts: Fact[]; hero?: ReactNode; children: ReactNode }) {
   return (
     <section className="rp-cover">

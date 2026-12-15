@@ -24,7 +24,6 @@ export function TeamPicker({ open, title, hint, teams, current, onPick, onClose 
     const d = ref.current
     if (open && d && !d.open) {
       d.showModal()
-      // the search box, not Close, takes focus: a coach opens the window to find a team
       d.querySelector('input')?.focus()
     }
     if (!open && d?.open) d.close()
@@ -99,7 +98,6 @@ export function TeamField({ label, value, onPick, exclude, disabled, reason }: {
         onClick={() => !disabled && ask({ title: `Choose ${label.toLowerCase()}`, current: value, exclude, onPick })}
         className={cn('flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 text-foreground focus-visible:outline-2 focus-visible:outline-ring', disabled && 'cursor-not-allowed opacity-60')}
       >
-        {/* tag and name stay in the accessible name, so it holds the visible text */}
         {value ? (
           <>
             <TeamTag tag={now?.tag ?? value} />
@@ -114,10 +112,6 @@ export function TeamField({ label, value, onPick, exclude, disabled, reason }: {
   )
 }
 
-/**
- * The head of Match report and Head to head: "<scouted> vs <yours>". `missing`: the coach said their team is not in the data, so the page shows the
- * scouted team alone, without the parts aimed at them.
- */
 export function useVersus() {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
@@ -153,7 +147,6 @@ export function OpponentField({ label = 'Your team', title = YOURS, required, of
   const { teams, ask } = useTeamAsker()
   const now = teams.find((t) => t.slug === search.vs)
   const set = (vs?: string) => {
-    // a clear forgets the team too, or the page would fill it straight back in
     rememberMyTeam(vs ?? '')
     navigate({ to: '.', search: { ...search, vs } })
   }

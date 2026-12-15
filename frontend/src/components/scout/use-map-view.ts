@@ -7,7 +7,6 @@ import { staleUnlessOk } from '@/lib/query'
 import { nearestPoint } from './heat-layer'
 import { type MapArea, useMapZoom } from './map-zoom'
 
-/** One mark on the map: a cell where something happened, in the 0..1 frame (u across, v down) of the API. */
 export type MapPoint = {
   id: string
   u: number
@@ -75,7 +74,6 @@ export function useMapView({ map, points, max, unit, mode: modeProp, defaultMode
   const top = max ?? Math.max(1, ...shown.map((p) => p.weight))
   const active = shown.find((p) => p.id === hovered) ?? shown.find((p) => p.id === selected)
   const labels = o ? placeLabels(o.callouts, o.callout_grid, width, zoom.view) : []
-  // the three biggest clusters, at least 0.12 of the map apart, named like a coach's sheet: "9/20 rounds"
   const tags = bare ? [] : (() => {
     const picked: MapPoint[] = []
     for (const p of [...shown].sort((a, b) => b.weight - a.weight)) {
@@ -86,7 +84,6 @@ export function useMapView({ map, points, max, unit, mode: modeProp, defaultMode
     return placeTags(seen.map((p) => ({ u: p.fx, v: p.fy, text: p.text })), labels.map((l) => ({ x: l.x, y: l.y, hw: (l.name.length * 6.6 + 10) / 2 })), width)
   })()
   const size = (p: MapPoint) => Math.round((mode === 'icons' ? 22 : 10) + (mode === 'icons' ? 8 : 18) * Math.sqrt(p.weight / top))
-  // keyed by content: callers rebuild `points` every render and the layer must not repaint on hover
   const heatKey = mode === 'heat' ? shown.map((p) => `${p.u},${p.v},${p.weight}`).join(';') : ''
   const heatPoints = useMemo(() => (heatKey ? heatKey.split(';').map((t) => { const [u, v, w] = t.split(',').map(Number); return { u, v, w } }) : []), [heatKey])
   const nearest = (e: React.MouseEvent<HTMLElement>) => {

@@ -1,7 +1,6 @@
 import { type CSSProperties, type HTMLAttributes, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 
-/** The view of a map, in fractions of the frame: a map point (u, v) sits at (u * s + tx, v * s + ty). */
 export type ZoomView = { s: number; tx: number; ty: number }
 export type MapArea = { name: string; u: number; v: number }
 const AREA_ZOOM = 2
@@ -16,14 +15,12 @@ function viewOf(area?: MapArea): ZoomView {
 
 export const KEEP_SIZE: CSSProperties = { scale: 'calc(1 / var(--s, 1))' }
 
-/** Zoom by named area. `shared` is a [name, set] pair from the page, so maps side by side zoom together. */
 export function useMapZoom(areas: MapArea[] = [], shared?: [string | undefined, (name?: string) => void]) {
   const frame = useRef<HTMLDivElement>(null)
   const own = useState<string>()
   const [area, setArea] = shared ?? own
   const view = viewOf(areas.find((a) => a.name === area))
   const [detail, setDetail] = useState(1)
-  // the heat canvas repaints at the settled zoom, after the glide
   useEffect(() => {
     const t = setTimeout(() => setDetail(view.s), 260)
     return () => clearTimeout(t)
@@ -68,10 +65,6 @@ function AreaButtons({ zoom, className }: { zoom: Pick<MapZoom, 'areas' | 'area'
 
 type Ui = 'always' | 'hover' | 'none'
 
-/**
- * The square frame of a map. Children draw in the zoomed layer (map units, 0..1; give marks `KEEP_SIZE`); `overlay` draws in
- * screen space on top (labels, tooltips) and is never scaled. The area buttons above it zoom; `ui` other than 'always' (small maps) hides them.
- */
 export function ZoomFrame({ zoom, label, ui = 'always', overlay, children, className, ...rest }: { zoom: MapZoom; label: string; ui?: Ui; overlay?: ReactNode } & HTMLAttributes<HTMLDivElement>) {
   const { frame, view } = zoom
   return (

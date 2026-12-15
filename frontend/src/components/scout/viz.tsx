@@ -4,7 +4,6 @@ import { live, percent, percentText, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { RateText } from './rate'
 
-// Heat fill tops out at 45% of the ink, so foreground text on it stays at 4.5:1 or better in both themes.
 const HATCH = 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparent 3px 6px)'
 
 export function Kpi({ label, rate, league, leaguePct, note, baseline }: { label: ReactNode; rate: Rate; league?: Rate; leaguePct?: number; note?: ReactNode; baseline?: string }) {
@@ -34,7 +33,6 @@ export function Kpi({ label, rate, league, leaguePct, note, baseline }: { label:
       <div className="mt-2 text-label text-faint">
         {delta !== undefined ? (
           <>
-            {/* sign and arrow carry the direction in one ink in both apps; zero has no arrow */}
             <span className="font-medium text-foreground">{delta === 0 ? 'Even' : `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)} pts`}</span>{' '}
             vs {name} {Math.round(lg!)}%
           </>

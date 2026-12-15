@@ -11,7 +11,6 @@ export const useTheme = create<{ theme: Theme; setTheme: (theme: Theme) => void 
     try {
       localStorage.setItem('theme', theme)
     } catch {
-      // storage blocked: the theme holds for this visit
     }
   },
 }))

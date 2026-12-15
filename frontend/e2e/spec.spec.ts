@@ -3,8 +3,6 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open, openFilters } from './helpers'
 
-/** One test per row of SPEC.md that is done or partial: it asserts what a coach sees, not that a page loads. */
-
 const main = (p: Page) => p.locator('main')
 const has = (l: Locator, re: RegExp) => expect.poll(() => l.innerText()).toMatch(re)
 const XN_ROUNDS = /\d+\/\d+ rounds/g
@@ -122,14 +120,12 @@ test('operator: names the holder with a rate and x/n, and the agent the Operator
   await expect(main(page)).toContainText(/Operator rounds on [A-Z][a-z]+: \d+% \d+\/\d+ rounds/)
 })
 
-// all games: the default patch hides the thin counts these rows need
 test('operator: buy breakdown shows pistol, eco, half buy and full buy with x/n', async ({ page }) => {
   await open(page, `/teams/${APP.team}/operator?opponent=${APP.opponent}&window=all`)
   const section = main(page).locator('section').filter({ hasText: 'Who holds it?' })
   for (const k of ['Pistol rounds', 'Eco', 'Half buy', 'Full buy', 'Attack', 'Defence']) await has(section, new RegExp(`${k}\\s+\\d+% \\d+/\\d+`))
 })
 
-// all games: the default patch hides the thin counts these rows need
 test('operator: hand-offs, how often the Operator changes hands between players', async ({ page }) => {
   await open(page, `/teams/${APP.team}/operator?opponent=${APP.opponent}&window=all`)
   await has(main(page), /Maps where it changed hands\s+\d+%\s+\d+\/\d+ maps/)

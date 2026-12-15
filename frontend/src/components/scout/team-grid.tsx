@@ -5,14 +5,12 @@ import { useMedia } from '@/lib/use-media'
 import { Select } from './filter-panel'
 import { TeamTag } from './team-tag'
 
-/** One team to choose: `tag` its short name, `sub` its sample (games or maps, record), `tags` plain text facts (league, latest event); `off` is the reason it cannot be chosen now (shown, never hidden). */
 export type TeamOption = { slug: string; name: string; tag: string; sub: string; group: string; tags?: string[]; off?: string }
 
 export function TeamGrid({ teams, current, onPick, autoFocus }: { teams: TeamOption[]; current?: string; onPick: (slug: string) => void; autoFocus?: boolean }) {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState('All')
   const [page, setPage] = useState(0)
-  // one screen of cards: 3 x 3 from 480 px, 4 in one column on a phone, so the window never scrolls
   const PAGE = useMedia('(min-width: 480px)') ? 9 : 4
   const groups = useMemo(() => ['All', ...new Set(teams.map((t) => t.group))], [teams])
   const ordered = useMemo(() => [...teams.filter((t) => t.slug === current), ...teams.filter((t) => t.slug !== current && !t.off), ...teams.filter((t) => t.slug !== current && t.off)], [teams, current])

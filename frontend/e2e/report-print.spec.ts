@@ -3,8 +3,6 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open } from './helpers'
 
-/** Shared by both apps: byte-identical. The printed report is compact: 1 to 3 A4 pages of large icons and a few values, the same as on screen. */
-
 const base = `team=${APP.team}&opponent=${APP.opponent}`
 
 async function sheet(page: Page, theme: 'light' | 'dark') {
@@ -12,11 +10,9 @@ async function sheet(page: Page, theme: 'light' | 'dark') {
   await page.addInitScript((t) => localStorage.setItem('report-sheet-theme', JSON.stringify(t)), theme)
   await open(page, `${APP.report.path}?${base}`)
   await page.locator('.rp-cover .rp-tile').first().waitFor()
-  // the operator timing of each map is drawn after the page; wait until the network is quiet again
   await page.waitForLoadState('networkidle')
 }
 
-/** Page objects of the PDF, counted in the file; Chromium writes `/Type /Page` once per page. */
 const pages = (pdf: Buffer) => pdf.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g)?.length ?? 0
 
 for (const theme of ['light', 'dark'] as const) {
@@ -38,7 +34,6 @@ test('compact cover: a few large icons, each value with its x/n, no server PDF',
     const icon = await tile.locator('.rp-ico > *').first().boundingBox()
     expect(icon!.height).toBeGreaterThanOrEqual(40)
   }
-  // short labels, not paragraphs
   const words = await page.locator('.rp-cover').evaluate((el) => (el.textContent ?? '').split(/\s+/).length)
   expect(words).toBeLessThan(160)
   await expect(page.locator('a[href*="sheet.pdf"]')).toHaveCount(0)

@@ -17,10 +17,6 @@ export function withoutUnset(key: QueryKey): QueryKey {
 
 export const isApi = (key: QueryKey) => typeof key[0] === 'string' && key[0].startsWith('/api/')
 
-/**
- * A page keeps its last answer while a filter changes, so it does not blink. A new team or opponent shows loading instead:
- * the old team's numbers never sit under the new name.
- */
 export class ScoutClient extends QueryClient {
   defaultQueryOptions<TQueryFnData = unknown, TError = DefaultError, TData = TQueryFnData, TQueryData = TQueryFnData, TQueryKey extends QueryKey = QueryKey, TPageParam = never>(
     options: QueryObserverOptions<TQueryFnData, TError, TData, TQueryData, TQueryKey, TPageParam> | DefaultedQueryObserverOptions<TQueryFnData, TError, TData, TQueryData, TQueryKey>,

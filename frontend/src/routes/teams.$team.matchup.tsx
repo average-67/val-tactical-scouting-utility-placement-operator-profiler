@@ -64,7 +64,6 @@ function Matchup() {
   )
 }
 
-/** Your team has no maps in the window: say so, then offer a wider window or another team. The teams need not have met: the page sets habits side by side. */
 function NoMaps({ team, opponent, window, off, onWiden, onPick, ask }: { team: string; opponent: string; window: string; off: OffReason; onWiden: () => void; onPick: (slug: string) => void; ask: ReturnType<typeof useTeamAsker>['ask'] }) {
   const { name } = useTeamList()
   return (
@@ -79,7 +78,6 @@ function NoMaps({ team, opponent, window, off, onWiden, onPick, ask }: { team: s
   )
 }
 
-/** Both teams' repeated spots on one map, drawn on the same size scale so the two maps compare by eye. */
 function SideBySide({ team, opponent, map, window, names, children }: { team: string; opponent: string; map: string; window?: string; names: [string, string]; children?: ReactNode }) {
   const a = useSpots(team, { map, window })
   const b = useSpots(opponent, { map, window })
@@ -131,7 +129,6 @@ function SideBySide({ team, opponent, map, window, names, children }: { team: st
 
 function Holders({ m, names }: { m: MatchupOut; names: [string, string] }) {
   const sides = [m.team.operator, m.opponent.operator].map((o, i) => ({ who: o?.main_holder, team: names[i], hold: o?.hold })).filter((x) => x.who)
-  // shares where the privacy floor publishes them, the same counts the Operator page shows
   const shown = sides.filter((x) => x.hold && live(x.hold))
   return (
     <p className="mt-4 border-t border-border pt-3 text-muted-foreground">
@@ -173,7 +170,6 @@ function Body({ m, team, opponent, window }: { m: MatchupOut; team: string; oppo
   const unmatched = unmatchedNote(m.counters.length - hits.length, m.counters.length)
   const onMap = hits.filter((c) => c.map === shownMap)
   const rows = useTop(hits.filter((c) => (!shownMap || c.map === shownMap) && (!pin || cid(c) === pin)), 10)
-  // Their defence spots sit on the same 20-cell grid as the spots page.
   const G = 20
   const points: MapPoint[] = onMap.map((c) => ({
     id: cid(c),

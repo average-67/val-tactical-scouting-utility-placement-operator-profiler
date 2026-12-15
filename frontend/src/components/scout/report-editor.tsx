@@ -16,7 +16,6 @@ import { usePageOverflow } from './report/page-overflow'
 
 export { draftKey } from '@/lib/report-store'
 
-/** The Edit button for the page head; the state is shared through the store because the head sits outside the report. */
 export function EditToggle() {
   const editing = useEditMode((s) => s.editing)
   const set = useEditMode((s) => s.set)
@@ -111,7 +110,6 @@ export function KeptTile({ k, label, drag, rate, className, children }: { k: str
   )
 }
 
-/** A click on a tile's grip: one place earlier, the first goes last. For a pointer that cannot drag. */
 function earlier(ed: Api, section: string, keys: string[], k: string, label: string) {
   const now = ordered(keys, ed.draft.order?.[section])
   const i = now.indexOf(k)
@@ -186,7 +184,6 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
   const layout = useRef<HTMLDivElement>(null)
   const pages = usePageOverflow(layout, editing)
   const sensors = useDragSensors(keyboardSlots)
-  // leave edit mode when the report goes away, so the next page starts as a plain report
   useLayoutEffect(() => () => useEditMode.getState().set(false), [])
 
   const update = (fn: (d: Draft) => Draft) => {
@@ -213,7 +210,6 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
     if (a.type === 'token') {
       const rows = rowsOf(a.block)
       if (!o) {
-        // only a drop away from its board removes it; let go over a row that cannot take it, it goes back
         const start = getEventCoordinates(activatorEvent)
         const under = start ? document.elementsFromPoint(start.x + delta.x, start.y + delta.y) : []
         if (!start || under.some((el) => el.closest(`[data-board="${CSS.escape(a.block)}"]`))) return say('Cannot move there: the row is full, holds it already or takes another kind.')
@@ -240,7 +236,6 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
     }
     if (!o) return say(`${a.label} put back where it was.`)
     if (o.type === 'mini' && (a.type === 'pin' || a.type === 'copy') && a.name) {
-      // a mouse or a finger drops where it points; the keyboard drops where the arrows took the copy, the map's middle
       const start = getEventCoordinates(activatorEvent)
       const r = active.rect.current.translated
       const at = start ? { x: start.x + delta.x, y: start.y + delta.y } : r && { x: r.left + r.width / 2, y: r.top + r.height / 2 }

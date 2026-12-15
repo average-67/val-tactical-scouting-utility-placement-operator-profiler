@@ -28,7 +28,6 @@ test('moveToken reorders in a row and moves between rows of the same kind', () =
   const moved = moveToken(rows(), { row: 'bans', index: 1 }, { row: 'picks', index: 0 })
   expect(moved[0].items).toEqual(['Ahri'])
   expect(moved[1].items).toEqual(['Azir', 'Rell'])
-  // an index past the end lands last
   expect(moveToken(rows(), { row: 'bans', index: 0 }, { row: 'picks', index: 9 })[1].items).toEqual(['Rell', 'Ahri'])
 })
 
@@ -64,13 +63,11 @@ test('addToken copies a tile at a place with its x/n badge; the badge moves with
   const r = addToken(rows(), 'picks', 'Orianna', 0, '7/12')
   expect(r[1].items).toEqual(['Orianna', 'Rell'])
   expect(r[1].badges).toEqual({ Orianna: '7/12' })
-  // a full row or a duplicate refuses the copy
   expect(addToken(r, 'picks', 'Azir', 0, '1/2')).toBe(r)
   const moved = moveToken(r, { row: 'picks', index: 0 }, { row: 'bans', index: 0 })
   expect(moved[0].badges).toEqual({ Orianna: '7/12' })
   expect(moved[1].badges).toEqual({})
   expect(removeToken(moved, 'bans', 0)[0].badges).toEqual({})
-  // a name added by search carries no badge
   expect(addToken(rows(), 'bans', 'Orianna')[0].badges).toBeUndefined()
 })
 

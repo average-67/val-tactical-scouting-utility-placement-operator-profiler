@@ -37,7 +37,6 @@ function Players() {
   const navigate = Route.useNavigate()
   const q = usePlayers(team, { window, map })
   const raw = ok(q.data)
-  // Player and agent filters narrow the rows already loaded; the API has no parameter for them.
   const p = raw && { ...raw, players: raw.players.filter((pl) => !player.length || player.includes(pl.name)).map((pl) => ({ ...pl, agents: pl.agents.filter((a) => matchesAgent(a.agent, agent)) })) }
   return (
     <>

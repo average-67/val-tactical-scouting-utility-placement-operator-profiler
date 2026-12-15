@@ -20,7 +20,6 @@ import { roleOf } from '@/lib/val-assets'
 import { errorOf, ok } from '@/lib/api'
 import { useGap } from './start-blocks'
 
-
 export function callout(o: OutlineOut | undefined, cell: number, grid: number) {
   if (!o) return undefined
   const at = (c: number, g: number) => [(c % g) / g, Math.floor(c / g) / g]
@@ -49,7 +48,6 @@ export function Answers({ window: shown }: { window?: string } = {}) {
   const op = useOperator(team, { window })
   const o = ok(op.data)
   const playedMap = useMapOrDefault(team, window, mapParam)
-  // One map for both answers: the one where they hold the Operator most, unless a map is chosen.
   const heldMap = mapParam ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map ?? playedMap
   const why = mapParam ? '' : ', their most played Operator map'
   const sentinelTeam = name(team)
@@ -94,7 +92,6 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: { team: str
   const lead = pool((s) => s.habit === 'theirs' && roleOf(s.agent) === 'sentinel')[0] ?? pool((s) => s.habit === 'theirs')[0] ?? pool(() => true)[0]
   const g = d?.grid ?? 20
   const top = [...rows].sort((a, b) => b.rounds.x / (b.rounds.n || 1) - a.rounds.x / (a.rounds.n || 1)).slice(0, 10)
-  // one mark per spot: the API can list a spot twice (once per caster), and the map keys marks by spot
   const marks = [...new Map((lead && !top.includes(lead) ? [lead, ...top] : top).map((s) => [id(s), s])).values()]
   const points: MapPoint[] = marks.map((s) => ({
     id: id(s),

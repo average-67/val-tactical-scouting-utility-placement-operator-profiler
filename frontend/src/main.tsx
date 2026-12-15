@@ -12,7 +12,6 @@ import { isApi, ScoutClient, staleUnlessOk } from './lib/query'
 import { routeTree } from './routeTree.gen'
 import { FEATURED } from './lib/nav'
 
-// A thrown fetch to this app's API means the data server did not answer; the banner in the shell shows it until an answer arrives.
 const queryClient = new ScoutClient({
   queryCache: new QueryCache({ onError: (_, q) => isApi(q.queryKey) && setApiDown(true), onSuccess: (_, q) => isApi(q.queryKey) && setApiDown(false) }),
   mutationCache: new MutationCache({ onError: () => setApiDown(true), onSuccess: () => setApiDown(false) }),

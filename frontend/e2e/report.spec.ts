@@ -3,7 +3,6 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open } from './helpers'
 
-
 const { board } = APP.report
 
 async function start(page: Page, width = VIEWPORTS[0]) {
@@ -29,7 +28,6 @@ const reach = async (from: Locator, to: Locator) => {
 async function key(page: Page, k: string, heard: string | RegExp) {
   const region = page.locator('[id^="DndLiveRegion"]').filter({ hasText: heard })
   await page.keyboard.press(k)
-  // dnd-kit starts listening for the arrows a tick after the pick-up; on a busy machine an arrow pressed before that is lost, so it is pressed again
   let tries = 0
   await expect(async () => {
     if (tries++ > 0 && k !== 'Space' && (await region.count()) === 0) await page.keyboard.press(k)
@@ -37,7 +35,6 @@ async function key(page: Page, k: string, heard: string | RegExp) {
   }).toPass({ timeout: 10_000 })
 }
 
-/** A pointer drag in small steps, as a hand moves: dnd-kit starts after a few pixels and follows each move. */
 async function drag(page: Page, from: Locator, to: Locator, at?: { x: number; y: number }) {
   await reach(from, to)
   const a = await center(from)

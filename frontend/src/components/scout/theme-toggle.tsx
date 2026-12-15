@@ -1,7 +1,6 @@
 import { Moon, Sun } from 'lucide-react'
 import { useTheme } from '@/lib/theme'
 
-/** Dark or light; the first choice comes from the system (see the script in index.html), then from this button. */
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
   const next = theme === 'dark' ? 'light' : 'dark'

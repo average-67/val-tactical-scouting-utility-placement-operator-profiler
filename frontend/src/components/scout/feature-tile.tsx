@@ -36,7 +36,6 @@ export function FeatureTile({ to, name, line, lead, empty, why, children }: { to
         className={cn('lift flex min-w-0 flex-1 flex-col rounded-lg border bg-card p-5 shadow-1', lead ? 'border-brand/50' : 'border-border')}
       >
         <h3 className={cn('pr-8', lead ? 'text-kpi font-semibold' : 'text-section font-semibold')}>{name}</h3>
-        {/* a fixed preview height: the skeleton and the answer take the same room, so the grid does not jump */}
         <div className="mt-4 flex min-h-20 min-w-0 flex-col gap-3">{children}</div>
       </Link>
       <Hint label={name} className="absolute top-4 right-4">{line}</Hint>

@@ -75,7 +75,6 @@ test('head to head: going back to no team renders nothing stale', async ({ page 
   await page.getByRole('dialog').getByRole('textbox', { name: 'Search teams' }).fill('Sentinels')
   await page.getByRole('dialog').getByRole('button', { name: /Sentinels/ }).first().click()
   await expect(main(page)).toContainText('Operator holders:')
-  // record every text the page shows while it goes back, so a stale frame cannot slip between two checks
   await page.evaluate(() => {
     const w = window as unknown as { seen: string[] }
     w.seen = []

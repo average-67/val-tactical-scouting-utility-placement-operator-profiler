@@ -171,7 +171,6 @@ function Utility() {
                               className={cn('cursor-pointer border-b border-border hover:bg-accent', (on === r.ability || ability === r.ability) && 'bg-accent')}
                             >
                               <td className="py-1.5">
-                                {/* the row is clickable by mouse; this button is the same action for keyboard and screen readers */}
                                 <button
                                   type="button"
                                   aria-label={`Filter by ${abilityTitle(r.ability)}`}
