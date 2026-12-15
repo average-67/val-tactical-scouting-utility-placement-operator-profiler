@@ -82,6 +82,41 @@ LEAGUE_REGIONS = {
     "Game Changers Oceania": ("asia-pacific", "ap", "oce", "pacific", "oceania"),
     "VCT Americas": ("na", "br", "latam", "latin america", "sa", "north america", "south america"),
 }
+LEAGUE_FALLBACK = {
+    "Game Changers NA": "North America",
+    "Game Changers BR": "Brazil",
+    "Game Changers LATAM": "Latin America",
+    "Game Changers EMEA": "EMEA",
+    "Game Changers KR": "Korea",
+    "Game Changers JPN": "Japan",
+    "Game Changers Pacific": "Asia-Pacific",
+    "Game Changers SEA": "Southeast Asia",
+    "Game Changers Oceania": "Oceania",
+    "Game Changers Championship": "International",
+    "VCT Americas": "Americas",
+    "VALORANT Masters": "International",
+}
+REGION_FLAGS = {
+    "North America": "UsCa hd.png",
+    "Europe": "eu_hd.png",
+    "EMEA": "eu_hd.png",
+    "Asia-Pacific": "Asia-pacific flag hd.png",
+    "Pacific": "Asia flag hd.png",
+    "South America": "Unasur hd.png",
+    "Latin America": "MxUnasur hd.png",
+    "Brazil": "br",
+    "Korea": "kr",
+    "Japan": "jp",
+    "China": "cn",
+    "Oceania": "anz hd.png",
+    "Southeast Asia": "asean hd.png",
+    "Middle East and North Africa": "Arab league hd.png",
+    "CIS": "Cis hd.png",
+    "Americas": "Americas flag hd.png",
+    "Asia": "Asia flag hd.png",
+    "Middle East": "Middle east flag hd.png",
+    "International": "World hd.png",
+}
 HANDLE = re.compile(r"[\w.\-]+")
 
 
@@ -278,7 +313,7 @@ def main():
     fetch(found.values())
     page_of.update(found)
 
-    info, logos, missing, unverified, codes = {}, {}, [], [], set()
+    info, logos, missing, unverified, codes, fallback = {}, {}, [], [], set(), []
     for t in teams:
         name = page_of[t["slug"]]
         text = pages.get(name, "")
@@ -305,10 +340,29 @@ def main():
             row["country"] = places[0]
         elif region in REGIONS:
             row["region"] = REGIONS[region]
+        else:
+            row["region"] = LEAGUE_FALLBACK[t["league"]]
+            fallback.append(t["slug"])
         info[t["slug"]] = row
         logos[t["slug"]] = {"light": lp.field(box, "image"), "dark": lp.field(box, "imagedark")}
 
-    files = sorted({g for v in logos.values() for f in v.values() if f for g in (f, icon(f))})
+    for t in teams:
+        if t["slug"] not in info:
+            info[t["slug"]] = {"region": LEAGUE_FALLBACK[t["league"]]}
+            fallback.append(t["slug"])
+    region_files = {}
+    for row in info.values():
+        flag = REGION_FLAGS[row["region"]] if "region" in row else None
+        if flag and flag.endswith(".png"):
+            row["flag"] = "regions/" + re.sub(r"\W+", "-", row["region"].lower()) + ".png"
+            region_files[row["flag"]] = flag
+        elif flag:
+            row["flag"] = flag + ".svg"
+
+    files = sorted(
+        {g for v in logos.values() for f in v.values() if f for g in (f, icon(f))}
+        | set(region_files.values())
+    )
     urls = {}
     for i in range(0, len(files), lp.BATCH):
         q = commons(files[i : i + lp.BATCH], cache)["query"]
@@ -345,6 +399,15 @@ def main():
         if dark and dark != light:
             shutil.copyfile(download(dark, cache), dest / f"{slug}.dark{ext}")
 
+    flags = front / "public/flags"
+    shutil.rmtree(flags / "regions", ignore_errors=True)
+    (flags / "regions").mkdir(parents=True)
+    for dest, file in sorted(region_files.items()):
+        shutil.copyfile(download(urls[file], cache), flags / dest)
+    shown = {r.get("flag") or r["country"] + ".svg" for r in info.values()}
+    absent = sorted(f for f in shown if not (flags / f).exists())
+    assert not absent, f"flag files missing in {flags}: {absent}"
+
     (front / "src/lib/teams/team-info.json").write_text(
         json.dumps(
             {
@@ -359,8 +422,9 @@ def main():
         newline="\n",
     )
     print(
-        f"requests={lp.REQUESTS} teams={len(teams)} matched={len(info)} logos={len(info) - len(no_logo)} "
-        f"missing={len(missing)} unverified={len(unverified)} no_logo={len(no_logo)}"
+        f"requests={lp.REQUESTS} teams={len(teams)} matched={len(logos)} logos={len(logos) - len(no_logo)} "
+        f"missing={len(missing)} unverified={len(unverified)} no_logo={len(no_logo)} "
+        f"league_fallback={len(fallback)}"
     )
     print("missing:", missing)
     print("unverified:", unverified)
