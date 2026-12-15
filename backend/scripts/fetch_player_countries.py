@@ -138,15 +138,15 @@ def main():
     cache = Path(a.cache)
     cache.mkdir(parents=True, exist_ok=True)
 
-    def j(p):
+    def j(path):
         for _ in range(20):
             try:
-                return json.load(urllib.request.urlopen(a.api + p, timeout=60))
+                return json.load(urllib.request.urlopen(a.api + path, timeout=60))
             except urllib.error.HTTPError as e:
                 if e.code != 429:
                     raise
                 time.sleep(15)  # the local API rate-limits too
-        raise RuntimeError(p)
+        raise RuntimeError(path)
 
     teams_of = {}
     for t in j("/api/teams"):

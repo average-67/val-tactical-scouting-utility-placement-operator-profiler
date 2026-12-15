@@ -28,7 +28,7 @@ def veto_status(games: list[Row], vetoes: list[Row]) -> dict[str, str]:
     for g in games:
         played.setdefault(g["series_id"], {})[g["game_number"]] = g["map"]
     picked: dict[str, list[str]] = {}
-    for v in sorted(vetoes, key=lambda v: (v["series_id"], v["seq"])):
+    for v in sorted(vetoes, key=lambda x: (x["series_id"], x["seq"])):
         if v["action"] != "ban":
             picked.setdefault(v["series_id"], []).append(v["map"])
     return {

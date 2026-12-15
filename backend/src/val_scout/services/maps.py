@@ -36,6 +36,9 @@ class Box(NamedTuple):
     y0: float
     y1: float
 
+    def rounded(self) -> dict[str, float]:
+        return {k: round(v, 3) for k, v in self._asdict().items()}
+
 
 class CellCount(NamedTuple):
     cell: int
@@ -145,7 +148,7 @@ def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
         map=map_name,
         bins=bins,
         # quantiles differ in the last bits between engines: centimetres to 3 decimals
-        **{k_: round(v, 3) for k_, v in zip(Box._fields, box, strict=True)},
+        **box.rounded(),
         cells=[tuple(r) for r in position_reads.outline_cells(conn, u, map_name, box, bins)],
         labels=sorted(labels, key=lambda lb: (lb.label, lb.x, lb.y)),
         callout_grid=GRID,
@@ -219,4 +222,4 @@ def ability_casts(found: MapLayer, spots: SpotsOut | None) -> list[AbilityCasts]
         AbilityCasts(ability=a, casts_total=total.get(a), casts_drawn=drawn[a])
         for a in {*total, *drawn}
     ]
-    return sorted(out, key=lambda a: (-(a.casts_total or a.casts_drawn), a.ability))
+    return sorted(out, key=lambda c: (-(c.casts_total or c.casts_drawn), c.ability))
