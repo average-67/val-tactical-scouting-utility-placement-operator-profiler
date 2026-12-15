@@ -94,17 +94,17 @@ test('veto: clearing your team leaves no stale order, and the block offers the t
   await expect(page).not.toHaveURL(/vs=/)
   await expect(page.getByTestId('veto-windows')).toHaveCount(0)
   await expect(main(page)).not.toContainText('undefined')
-  await main(page).getByRole('button', { name: 'Pick a team' }).click()
-  await expect(page.getByRole('dialog', { name: 'Which team are you?' })).toBeVisible()
+  await main(page).getByRole('button', { name: 'Your team: Choose a team' }).click()
+  await expect(page.getByRole('listbox', { name: 'Your team' })).toBeVisible()
 })
 
 test('head to head: going back to no team renders nothing stale', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('my-team', 'none'))
   await open(page, `/teams/${APP.team}/matchup`)
   await main(page).getByRole('button', { name: 'Pick your team' }).click()
-  await page.getByRole('dialog').getByRole('textbox', { name: 'Search teams' }).fill('Sentinels')
-  await page
-    .getByRole('dialog')
+  const list = page.getByRole('region', { name: 'Pick your team' })
+  await list.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
+  await list
     .getByRole('button', { name: /Sentinels/ })
     .first()
     .click()

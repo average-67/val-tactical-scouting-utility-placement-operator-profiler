@@ -1,21 +1,18 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent } from 'react'
-import { NOT_IN_DATA, rememberMyTeam, useMyTeam, YOURS } from '@/lib/teams/my-team'
+import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
 import { type OffReason, useYourTeamOff } from '@/hooks/page-scope'
-import { useTeamAsk } from '@/lib/teams/team-dialog'
 import type { TeamOption } from '@/lib/teams/team-option'
 import { TeamList } from './team-list'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
 export function NeedOpponent({
   what,
-  title = YOURS,
   off,
   met = [],
   missing,
 }: {
   what?: string
-  title?: string
   off?: OffReason
   met?: string[]
   missing?: string
@@ -24,7 +21,6 @@ export function NeedOpponent({
   const search = usePageSearch()
   const navigate = useNavigate()
   const teams = useTeamList().options
-  const ask = useTeamAsk((s) => s.ask)
   const mine = useMyTeam()
   const { verified } = useYourTeamOff()
   const remembered = verified
@@ -55,20 +51,9 @@ export function NeedOpponent({
   return (
     <section aria-label="Pick your team" className={what ? 'mt-8' : undefined}>
       {what && (
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="max-w-[65ch]">
-            <h2 className="text-section font-semibold">Pick your team</h2>
-            <p className="mt-1 text-muted-foreground">{what}</p>
-          </div>
-          {title && (
-            <button
-              type="button"
-              onClick={() => ask({ title, current: search.vs, exclude: team, off, onPick: set })}
-              className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {title}
-            </button>
-          )}
+        <div className="max-w-[65ch]">
+          <h2 className="text-section font-semibold">Pick your team</h2>
+          <p className="mt-1 text-muted-foreground">{what}</p>
         </div>
       )}
       <TeamList teams={shown} onPick={set} />

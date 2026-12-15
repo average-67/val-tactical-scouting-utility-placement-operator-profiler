@@ -1,7 +1,5 @@
 import { useSyncExternalStore } from 'react'
 
-export const YOURS = 'Which team are you?'
-
 export const NOT_IN_DATA = 'none'
 const MINE = 'my-team'
 let kept: string | undefined

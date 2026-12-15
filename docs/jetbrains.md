@@ -110,6 +110,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-15 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the `components/scout` split into folders by area (#69) | No findings: checked moved imports, mock paths, import direction and the docs; ran `error-notice.test.tsx` (3 passed). Wrote no files | Merged as is | #69 |
 | 2026-12-15 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the `oxfmt` setup and reformat (#70) | Two findings: the LF rule also matched PNGs, and depth and parameter limits were still on in tests | Both fixed before merging | #70 |
 | 2026-12-15 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the `lib` split by topic (#71) | Two findings: `useKonami` ran an effect from `lib`, and `lib` could still import API and router hooks by name | Both fixed before merging | #71 |
+| 2026-12-15 | zdtexus | Junie CLI (Junie Lite, read-only) | Review removing the team dialog (#72): pick your team from the inline list or the dropdown | No findings: checked the removed names, the dropdown, the report, veto and head to head flows and the e2e selectors. Wrote no files | No change needed | #72 |
 
 ## Air review findings and their fixes
 

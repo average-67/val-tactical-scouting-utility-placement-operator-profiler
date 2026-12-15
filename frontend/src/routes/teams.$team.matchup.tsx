@@ -12,13 +12,12 @@ import { Hint } from '@/components/shared/hint'
 import { MapImage } from '@/components/shared/map-image'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
-import { useTeamAsker, useTeamList, useTeamOption } from '@/hooks/use-teams'
+import { useTeamList, useTeamOption } from '@/hooks/use-teams'
 import { RateText } from '@/components/shared/rate'
 import { NeedOpponent } from '@/components/teams/need-opponent'
 import { NotInData, useVersus } from '@/components/teams/team-picker'
-import type { OffReason } from '@/hooks/page-scope'
 import { biggestMark, unmatchedNote } from '@/lib/text/matchup-text'
-import { rememberMyTeam, YOURS } from '@/lib/teams/my-team'
+import { rememberMyTeam } from '@/lib/teams/my-team'
 import { useYourTeamOff } from '@/hooks/page-scope'
 import { EmptyState } from '@/components/shared/section'
 import { windowLabel } from '@/lib/nav/window'
@@ -52,7 +51,6 @@ function Matchup() {
   const { missing, title } = useVersus()
   const choose = useChooseTeam()
   const navigate = useNavigate()
-  const { ask } = useTeamAsker()
   const met = ok(useFilterValues(team, { window }).data)?.opponent_maps?.map((o) => o.team)
   return (
     <>
@@ -89,13 +87,11 @@ function Matchup() {
           team={team}
           opponent={opponent}
           window={window}
-          off={off}
           onWiden={() => navigate({ to: '.', search: (s) => ({ ...s, window: 'all' }) })}
-          onPick={(slug) => {
-            rememberMyTeam(slug)
-            navigate({ to: '.', search: (s) => ({ ...s, vs: slug }) })
+          onClear={() => {
+            rememberMyTeam('')
+            navigate({ to: '.', search: (s) => ({ ...s, vs: undefined }) })
           }}
-          ask={ask}
         />
       )}
       {opponent && !noMaps && <Status pending={q.isPending} res={q.data} />}
@@ -108,18 +104,14 @@ function NoMaps({
   team,
   opponent,
   window,
-  off,
   onWiden,
-  onPick,
-  ask,
+  onClear,
 }: {
   team: string
   opponent: string
   window: string
-  off: OffReason
   onWiden: () => void
-  onPick: (slug: string) => void
-  ask: ReturnType<typeof useTeamAsker>['ask']
+  onClear: () => void
 }) {
   const { name } = useTeamList()
   return (
@@ -128,10 +120,7 @@ function NoMaps({
       why={`Head to head sets both teams' habits side by side, so they do not need to have met. It still needs maps from both teams in the same window, and ${name(team)} is read in ${windowLabel(window)}.`}
       remove={[
         ...(window !== 'all' ? [{ label: 'Widen to All games', run: onWiden }] : []),
-        {
-          label: 'Pick another team',
-          run: () => ask({ title: YOURS, current: opponent, exclude: team, off, onPick }),
-        },
+        { label: 'Pick another team', run: onClear },
       ]}
     />
   )
