@@ -15,10 +15,7 @@ exclude:
   - name: PyMethodMayBeStaticInspection
     paths:
       - backend/tests
-      - backend/src/val_scout/dao/app_schema.py
-  # SQLAlchemy's TypeDecorator hooks are instance methods with a fixed (self, value, dialect) signature
-  - name: PyUnusedLocalInspection
-    paths:
+      # SQLAlchemy's TypeDecorator hooks are instance methods with a fixed signature
       - backend/src/val_scout/dao/app_schema.py
   - name: All
     paths:
