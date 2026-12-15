@@ -140,11 +140,11 @@ def search(name, cache):
     return titles
 
 
-def fits(league, region):
+def same_team(league, region, handles_seen):
     allowed = next((v for k, v in LEAGUE_REGIONS.items() if league.startswith(k)), None)
-    return bool(region) and (
-        allowed is None or any(region == a or region.startswith(a + " ") for a in allowed)
-    )
+    if region and allowed:
+        return any(region == a or region.startswith(a + " ") for a in allowed)
+    return handles_seen >= (1 if region else 2)
 
 
 def download(url, cache):
@@ -290,7 +290,7 @@ def main():
         box = box[: box.find("\n}}")]
         region = lp.field(box, "region").lower()
         seen = len(handles[t["slug"]] & set(HANDLE.findall(text.lower())))
-        if not (fits(t["league"], region) if region else seen >= 2):
+        if not same_team(t["league"], region, seen):
             unverified.append(t["slug"])
             continue
         places = [

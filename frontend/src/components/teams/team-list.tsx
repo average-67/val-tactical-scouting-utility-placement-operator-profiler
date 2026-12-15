@@ -100,7 +100,7 @@ function TeamPlace({ slug }: { slug: string }) {
   if (!place) return null
   return (
     <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
-      {place.flag && <CountryFlag code={place.flag} />}
+      {place.flag && <CountryFlag code={place.flag} named />}
       {place.label}
     </span>
   )
