@@ -1833,6 +1833,18 @@
             "title": "N",
             "type": "integer"
           },
+          "series_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bans only: the distinct series the x games fall in (x games can repeat a ban inside one series; a pick cannot under Fearless); left out when not counted.",
+            "title": "Series Count"
+          },
           "thin": {
             "description": "True when n < 8: too few chances; show the count, no verdict.",
             "readOnly": true,
@@ -2751,6 +2763,18 @@
             "description": "Maps of the teams in the test, the whole kept data.",
             "title": "Maps",
             "type": "integer"
+          },
+          "p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Two-sided bootstrap p-value of the value against 0, where set.",
+            "title": "P"
           },
           "statistic": {
             "$ref": "#/components/schemas/HabitTest",

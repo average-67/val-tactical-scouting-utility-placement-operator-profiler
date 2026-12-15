@@ -131,3 +131,17 @@ def holder_agent_games(conn: Connection, u: Subquery, weapon: Weapon) -> Sequenc
         .order_by(*keys)
     )
     return conn.execute(query).all()
+
+
+# per kept team-game and buy kind: the rounds the team won and played
+def buy_games(conn: Connection, u: Subquery) -> Sequence[Row]:
+    tr = team_round.c
+    keys = (tr.game_id, tr.team_id, tr.buy)
+    query = (
+        select(*keys, _count(tr.won), func.count())
+        .join_from(team_round, u, and_(tr.game_id == u.c.game_id, tr.team_id == u.c.team_id))
+        .where(tr.buy.is_not(None))
+        .group_by(*keys)
+        .order_by(*keys)
+    )
+    return conn.execute(query).all()

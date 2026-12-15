@@ -38,6 +38,9 @@ class RepeatNote(Out):
         description="share_gain only: the baseline's share of later units (the value is the gain "
         "over it); null for the other tests."
     )
+    p: float | None = Field(
+        default=None, description="Two-sided bootstrap p-value of the value against 0, where set."
+    )
     hit: Rate | None = Field(
         default=None,
         description="share_gain only: x = later units where the team's earlier favourite "
@@ -133,9 +136,6 @@ class FeatureNote(RepeatNote):
     evidence: Evidence = Field(
         description="repeats: the interval is above 0 and passes the Benjamini-Hochberg cut over "
         "the tests of its family; history: it does not; untested: nothing to test."
-    )
-    p: float | None = Field(
-        default=None, description="Two-sided bootstrap p-value of the value against 0."
     )
 
 

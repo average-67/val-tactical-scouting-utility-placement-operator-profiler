@@ -82,4 +82,5 @@ def holdout(rows: Iterable[Row], prior: int, least: int, count: Unit) -> RepeatN
         low=found.low,
         high=found.high,
         baseline=None,
+        p=found.p,
     )

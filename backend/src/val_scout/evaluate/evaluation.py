@@ -6,15 +6,17 @@ from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
 from val_scout.core.counters import FLAG_SHARE, MIN_ROUNDS
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.order import ranked
 from val_scout.core.rules import (
+    ECONOMY_ACROSS_TEST,
     FLAG_AGENT_TEST,
     FLAG_HOLD_TEST,
     FOLLOW_LEAST,
     FOLLOW_SHRINK,
     HABIT_GAMES,
     HABIT_SHARE,
+    PACE_ACROSS_TEST,
     SETUP_T,
     SITE_LEAST,
     SITE_PRIOR,
@@ -61,7 +63,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 14  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 15  # part of the cache file name in jobs.py
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 FLAG_HOLD_LABEL = (
     "Operator hold flag: a side the team held an Operator on in 30%+ of 8+ earlier rounds, its "
@@ -70,6 +72,18 @@ FLAG_HOLD_LABEL = (
 FLAG_AGENT_LABEL = (
     "Operator agent flag: an agent whose players held 30%+ of 8+ earlier Operator rounds, its "
     "share of the team's Operator rounds at the next event against the league's (rounds)"
+)
+ACROSS_LEAST = 20  # earlier rounds a team needs before its own rate forecasts an event
+ECONOMY_PRIOR = 100  # rounds of the league's rate in a team's round win rate on one buy
+PACE_ACROSS_LABEL = (
+    "pace on attack, forecast event by event from the games before the event: the team's rate "
+    "shrunk with the served k against the league's, Brier skill over rounds (teams with "
+    f"{ACROSS_LEAST}+ earlier rounds)"
+)
+ECONOMY_ACROSS_LABEL = (
+    "round win rate by buy kind, forecast event by event from the games before the event: "
+    "the team's rate on the buy shrunk with 100 rounds against the league's on it, Brier skill "
+    f"over rounds (team and buy with {ACROSS_LEAST}+ earlier rounds)"
 )
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 
@@ -389,6 +403,45 @@ def _flags(conn: Connection, u: Subquery) -> list[FeatureNote]:
     )
 
 
+def _feature(note: RepeatNote, key: str, label: str) -> FeatureNote:
+    return FeatureNote(**note.model_dump(), key=key, label=label, evidence=Evidence.untested)
+
+
+# habits the served answers count, forecast event by event from the games before the event
+def _across_events(conn: Connection, u: Subquery, per_game: Mapping) -> list[FeatureNote]:
+    info = {(g, t): (s, e, at) for g, t, s, e, at in evaluation_reads.team_games(conn, u)}
+    pace: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
+    for team, game, _, side, x, n in per_game[HabitKey.pace]:
+        if side == Side.attacker:
+            pace[team, game][0] += x
+            pace[team, game][1] += n
+    pace_rows = [
+        event_holdout.Row(game, *info[game, team], team, "", *counts)
+        for (team, game), counts in pace.items()
+        if (game, team) in info
+    ]
+    buys = [
+        event_holdout.Row(game, *info[game, team], f"{team}/{buy}", buy, int(won or 0), n)
+        for game, team, buy, won, n in evaluation_reads.buy_games(conn, u)
+        if (game, team) in info
+    ]
+    notes = [
+        _feature(
+            event_holdout.holdout(
+                pace_rows, shrink_of(HabitKey.pace, Side.attacker), ACROSS_LEAST, Unit.rounds
+            ),
+            PACE_ACROSS_TEST,
+            PACE_ACROSS_LABEL,
+        ),
+        _feature(
+            event_holdout.holdout(buys, ECONOMY_PRIOR, ACROSS_LEAST, Unit.rounds),
+            ECONOMY_ACROSS_TEST,
+            ECONOMY_ACROSS_LABEL,
+        ),
+    ]
+    return settle(notes)
+
+
 def _habit(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
     return HabitNote(key=key, side=side, evidence=habit_evidence(key), **note.model_dump())
 
@@ -441,7 +494,13 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     read, read_plain, read_league = _site_read(conn, u, (m for *_, m in units))
     win_note, win_bands = win_chance.run(conn)
     return Evaluation(
-        features=[win_note, *_protect(conn, u), *_traits(conn, u), *_flags(conn, u)],
+        features=[
+            win_note,
+            *_protect(conn, u),
+            *_traits(conn, u),
+            *_flags(conn, u),
+            *_across_events(conn, u, per_game),
+        ],
         win_bands=win_bands,
         habit_notes=notes,
         site_read=read,
