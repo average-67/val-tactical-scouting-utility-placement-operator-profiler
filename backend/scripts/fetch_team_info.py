@@ -1,4 +1,4 @@
-import argparse, datetime, hashlib, importlib, importlib.util, json, re, shutil, time, urllib.error, urllib.parse, urllib.request
+import argparse, datetime, difflib, hashlib, importlib, io, importlib.util, json, re, shutil, time, urllib.error, urllib.parse, urllib.request
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -52,6 +52,7 @@ REGIONS = {
     "las": "Latin America",
     "me": "Middle East",
     "asia-pacific": "Asia-Pacific",
+    "apac": "Asia-Pacific",
     "latin america north": "Latin America",
     "japan": "Japan",
     "korea": "Korea",
@@ -68,6 +69,7 @@ LEAGUE_REGIONS = {
     "Game Changers JPN": ("jp", "japan"),
     "Game Changers Pacific": (
         "asia-pacific",
+        "apac",
         "jp",
         "kr",
         "ap",
@@ -78,8 +80,8 @@ LEAGUE_REGIONS = {
         "southeast asia",
         "oceania",
     ),
-    "Game Changers SEA": ("asia-pacific", "ap", "sea", "pacific", "asia", "southeast asia"),
-    "Game Changers Oceania": ("asia-pacific", "ap", "oce", "pacific", "oceania"),
+    "Game Changers SEA": ("asia-pacific", "apac", "ap", "sea", "pacific", "asia", "southeast asia"),
+    "Game Changers Oceania": ("asia-pacific", "apac", "ap", "oce", "pacific", "oceania"),
     "VCT Americas": ("na", "br", "latam", "latin america", "sa", "north america", "south america"),
 }
 LEAGUE_FALLBACK = {
@@ -118,6 +120,8 @@ REGION_FLAGS = {
     "International": "World hd.png",
 }
 HANDLE = re.compile(r"[\w.\-]+")
+SISTERS = {"made-in-brazil": "mibr-1", "visa-kr-blaze": "kr-esports"}
+NOISE = {"gc", "team", "esports", "gaming"}
 
 
 def commons(files, cache):
@@ -173,6 +177,139 @@ def search(name, cache):
         )[1]
     key.write_text(json.dumps(titles))
     return titles
+
+
+def wiki_search(query, cache):
+    key = cache / ("fulltext-" + hashlib.md5(query.encode()).hexdigest() + ".json")
+    if key.exists():
+        return json.loads(key.read_text())
+    params = {
+        "action": "query",
+        "list": "search",
+        "srsearch": query,
+        "srlimit": 8,
+        "srnamespace": 0,
+        "srprop": "",
+        "format": "json",
+    }
+    req = urllib.request.Request(
+        "https://liquipedia.net/valorant/api.php?" + urllib.parse.urlencode(params),
+        headers={"User-Agent": lp.UA, "Accept-Encoding": "gzip"},
+    )
+    time.sleep(lp.SLEEP)
+    lp.REQUESTS += 1
+    with urllib.request.urlopen(req, timeout=60) as r:
+        raw = r.read()
+        data = json.loads(
+            lp.gzip.decompress(raw) if r.headers.get("Content-Encoding") == "gzip" else raw
+        )
+    titles = [x["title"] for x in data["query"]["search"] if "/" not in x["title"]]
+    key.write_text(json.dumps(titles))
+    return titles
+
+
+def logopedia(params, cache):
+    key = cache / (
+        "fandom-" + hashlib.md5(json.dumps(params, sort_keys=True).encode()).hexdigest() + ".json"
+    )
+    if key.exists():
+        return json.loads(key.read_text())
+    req = urllib.request.Request(
+        "https://logos.fandom.com/api.php?" + urllib.parse.urlencode({**params, "format": "json"}),
+        headers={"User-Agent": lp.UA, "Accept-Encoding": "gzip"},
+    )
+    time.sleep(lp.SLEEP)
+    lp.REQUESTS += 1
+    with urllib.request.urlopen(req, timeout=60) as r:
+        raw = r.read()
+        data = json.loads(
+            lp.gzip.decompress(raw) if r.headers.get("Content-Encoding") == "gzip" else raw
+        )
+    key.write_text(json.dumps(data))
+    return data
+
+
+def newest_logopedia_logo(name, cache):
+    hits = logopedia(
+        {
+            "action": "query",
+            "list": "search",
+            "srsearch": name,
+            "srlimit": 5,
+            "srnamespace": 0,
+            "srprop": "",
+        },
+        cache,
+    )["query"]["search"]
+    for title in [h["title"] for h in hits if "/" not in h["title"]]:
+        if not (similar(title, name) or name.casefold().startswith(title.casefold() + " ")):
+            continue
+        q = logopedia(
+            {
+                "action": "query",
+                "prop": "revisions",
+                "rvprop": "content",
+                "rvslots": "main",
+                "titles": title,
+                "redirects": 1,
+            },
+            cache,
+        )["query"]
+        page = next(iter(q["pages"].values()))
+        text = page.get("revisions", [{}])[0].get("slots", {}).get("main", {}).get("*", "")
+        if not re.search(r"\[\[Category:(Esports|Valorant) teams", text):
+            continue
+        files = re.findall(r"^\[\[File:([^|\]]+)", text, re.M)
+        if not files:
+            continue
+        q = logopedia(
+            {
+                "action": "query",
+                "prop": "imageinfo",
+                "iiprop": "url",
+                "iiurlwidth": 96,
+                "titles": "File:" + files[-1],
+            },
+            cache,
+        )["query"]
+        ii = (next(iter(q["pages"].values())).get("imageinfo") or [{}])[0]
+        url = ii.get("thumburl") or ii.get("url")
+        if url:
+            return title, url
+    return None
+
+
+def download_png(url, cache):
+    path = cache / "img" / ("fandom-" + hashlib.md5(url.encode()).hexdigest() + ".png")
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        time.sleep(lp.SLEEP)
+        lp.REQUESTS += 1
+        req = urllib.request.Request(
+            url, headers={"User-Agent": lp.UA, "Referer": "https://logos.fandom.com/"}
+        )
+        with urllib.request.urlopen(req, timeout=60) as r:
+            raw = r.read()
+        image = importlib.import_module("PIL.Image")
+        image.open(io.BytesIO(raw)).convert("RGBA").save(path)
+    return path
+
+
+def name_words(name):
+    return [
+        w for w in re.findall(r"\w+", re.sub(r"\(\d+\)", "", name).casefold()) if w not in NOISE
+    ]
+
+
+def similar(a, b):
+    wa, wb = name_words(a), name_words(b)
+    if not wa or not wb:
+        return False
+    short, long = sorted((wa, wb), key=len)
+    inside = len(short) >= 2 and any(
+        long[i : i + len(short)] == short for i in range(len(long) - len(short) + 1)
+    )
+    return inside or difflib.SequenceMatcher(None, " ".join(wa), " ".join(wb)).ratio() >= 0.85
 
 
 def same_team(league, region, handles_seen):
@@ -307,7 +444,16 @@ def main():
         name = page_of[t["slug"]]
         if has_box(name) or len(re.sub(r"\W", "", name)) < 3:
             continue
-        exact = [x for x in search(name, cache) if x.casefold() == name.casefold()]
+        exact = [
+            x
+            for x in search(name, cache)
+            if x.casefold() in (name.casefold(), name.casefold() + " gc")
+        ]
+        if not exact and name_words(name):
+            fuzzy = " ".join(f"intitle:{w}~" for w in name_words(name))
+            exact = [
+                x for x in wiki_search(name, cache) + wiki_search(fuzzy, cache) if similar(x, name)
+            ]
         if exact:
             found[t["slug"]] = exact[0]
     fetch(found.values())
@@ -324,6 +470,9 @@ def main():
         box = text[start.start() :]
         box = box[: box.find("\n}}")]
         region = lp.field(box, "region").lower()
+        location = lp.field(box, "location").lower()
+        if not region:
+            region = next((k for k, v in REGIONS.items() if v.lower() == location), "")
         seen = len(handles[t["slug"]] & set(HANDLE.findall(text.lower())))
         if not same_team(t["league"], region, seen):
             unverified.append(t["slug"])
@@ -399,6 +548,49 @@ def main():
         if dark and dark != light:
             shutil.copyfile(download(dark, cache), dest / f"{slug}.dark{ext}")
 
+    base_name = {t["slug"]: re.sub(r"\s*\(\d+\)$", "", t["name"]).casefold() for t in teams}
+    drawn = {f.name.split(".")[0] for d in out_dirs.values() for f in d.iterdir()}
+    sisters = []
+    for t in teams:
+        slug = t["slug"]
+        if slug in drawn:
+            continue
+        parent = SISTERS.get(slug) or max(
+            (s for s in drawn if base_name[slug].startswith(base_name[s] + " ")),
+            key=lambda s: len(base_name[s]),
+            default=None,
+        )
+        if not parent:
+            continue
+        dest = out_dirs[slug in RESTRICTED or parent in RESTRICTED]
+        for d in out_dirs.values():
+            for f in d.glob(f"{parent}.*"):
+                shutil.copyfile(f, dest / (slug + f.name[len(parent) :]))
+        row = info.setdefault(slug, {})
+        row.update({k: info[parent][k] for k in ("colour", "ink") if k in info[parent]})
+        sisters.append(f"{slug} < {parent}")
+
+    from_logopedia = []
+    for t in teams:
+        slug = t["slug"]
+        if slug in drawn or slug in unverified or any(x.startswith(slug + " <") for x in sisters):
+            continue
+        hit = newest_logopedia_logo(page_of[slug], cache)
+        if not hit:
+            continue
+        try:
+            src = download_png(hit[1], cache)
+        except urllib.error.HTTPError as e:
+            print(f"logopedia image refused for {slug}: {e}")
+            continue
+        shutil.copyfile(src, out_dirs[slug in RESTRICTED] / f"{slug}.png")
+        row = info.setdefault(slug, {})
+        c = colour(src)
+        if c:
+            row["colour"] = c
+            row["ink"] = ink(c)
+        from_logopedia.append(f"{slug} = {hit[0]}")
+
     flags = front / "public/flags"
     shutil.rmtree(flags / "regions", ignore_errors=True)
     (flags / "regions").mkdir(parents=True)
@@ -411,7 +603,7 @@ def main():
     (front / "src/lib/teams/team-info.json").write_text(
         json.dumps(
             {
-                "source": "Liquipedia (CC BY-SA 3.0)",
+                "source": "Liquipedia and Logopedia (CC BY-SA 3.0)",
                 "fetched": datetime.date.today().isoformat(),
                 "teams": dict(sorted(info.items())),
             },
@@ -422,13 +614,16 @@ def main():
         newline="\n",
     )
     print(
-        f"requests={lp.REQUESTS} teams={len(teams)} matched={len(logos)} logos={len(logos) - len(no_logo)} "
+        f"requests={lp.REQUESTS} teams={len(teams)} matched={len(logos)} "
+        f"logos={len(drawn) + len(sisters) + len(from_logopedia)} "
         f"missing={len(missing)} unverified={len(unverified)} no_logo={len(no_logo)} "
         f"league_fallback={len(fallback)}"
     )
     print("missing:", missing)
     print("unverified:", unverified)
     print("no_logo:", no_logo)
+    print("sisters:", sisters)
+    print("logopedia:", from_logopedia)
     print("region codes:", sorted(codes), "unmapped:", sorted(codes - REGIONS.keys()))
 
 
