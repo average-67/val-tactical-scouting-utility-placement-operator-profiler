@@ -17,6 +17,13 @@ log = logging.getLogger("val_scout")
 type Command = Callable[[argparse.Namespace], int]
 
 
+def run_mcp(args: argparse.Namespace) -> int:
+    from val_scout.mcp.server import run
+
+    settings = Settings.from_env()
+    return run(args.api or settings.mcp_api, settings.password)
+
+
 # Keep ingest and export imports out of serve and openapi.
 def _job(name: str) -> Command:
     def run(args: argparse.Namespace) -> int:
@@ -99,6 +106,13 @@ def parser() -> argparse.ArgumentParser:
     v.add_argument("--host", default="127.0.0.1")
     v.add_argument("--port", type=int, default=8200)
     v.set_defaults(run=run_serve)
+    m = sub.add_parser(
+        "mcp", help="serve the read endpoints as MCP tools over stdio, for a running `serve`"
+    )
+    m.add_argument(
+        "--api", default=None, help="the API address (default: VAL_SCOUT_API, else :8200)"
+    )
+    m.set_defaults(run=run_mcp)
     return root
 
 
