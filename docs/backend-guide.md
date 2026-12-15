@@ -86,6 +86,14 @@ Opponent slices: `operator`, `maps/operator`, `maps/utility` and `spots` take `o
 
 Filters: `agents`, `players` (from the stored `values`), `sides`, `slices` (the maps) and `weapons` are the League app's key names; the last three are composed per request in `api/routes/catalog.py` from the stored per-map filters and Operator answers. `windows[].also` lists the other keys with exactly the same maps and every team route answers them as that window; `patches[]` has `seasons` and `events`; `/filters?window=` (default: the default window) adds `opponents` (`[{team, played, by_map: [{map, played}]}]`), the teams with an Operator slice there (decisions.md section 17): the export writes one row per team and window from the answers it stored, so an opponent is listed only when its all-maps Operator is stored and a map only when the Operator, its timing, the utility map and spots are; the route keeps the opponents the request check accepts in that window. With `map` the list holds the opponents met there, `maps` counted on it. `teams_with_maps` (`[{team, played}]`) is the head to head list: every other team with maps in the window (as its own `/filters` counts them, so 2+), the teams the opponent check of `/matchup`, `/sheet` and `/veto/plan` accepts there; empty in a Last N window.
 
+### 4.5 Signals added in export 66 to 69
+
+- `GET /teams/{team}/win-chance?opponent=` and `matchup.win` (`WinChance`: `p`, `n_a`, `n_b`, `ready`, `bin`): `Feature.rating` stores the scale fit at shape `()` and each team's rating at `("team",)`; `services/rating.py` composes `p` at request time and the marker comes from the stored reference test `win_chance`. `core/rating.py` is plain Elo with no side term.
+- `GET /teams/{team}/protect`: `Feature.protect`, built by `services/protect.py` from the series pool; the test is leave-one-series-out (`evaluate/protect.py`). Veto events exist for 2025 only, so rows are thin.
+- `/players` `traits[]` (`core/traits.py`, `services/traits.py`): survived per round (`repeats`, ranked within the main agent) and Operator survival (`history`).
+- `GET /teams/{team}/flags`: every flag fires at one threshold (`FLAG_SHARE` 0.3 over 8+ rounds, `core/counters.py`); `/counters` `suggestions` repeats the same rows. Markers come from the stored `reference` answer (`Claims`), not from constants.
+- `Evaluation.features` (`FeatureNote`) holds the tests added here; `evaluate/family.py` `settle` sets `repeats` only when the interval is above 0 and the Benjamini-Hochberg cut passes. `Rate.series_count` exists for bans; VAL never sets it.
+
 ## Diagrams
 
 - [Architecture](img/2026-12-12-architecture.svg): GRID files to the React app, with the leak scan.
