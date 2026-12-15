@@ -91,9 +91,9 @@ GRID data is licensed for this hackathon only. Never commit it, or anything buil
 
 ## Team logos
 
-Team logos come from Liquipedia, which shows them as fair use; they belong to the teams, and none is committed.
+Team logos come from Liquipedia, which shows them as fair use, and for teams Liquipedia has no logo for, the newest logo on Logopedia (logos.fandom.com) when its page is an esports team's. A Game Changers team without its own logo takes its organisation's (Team Liquid Visa takes Team Liquid's). The logos belong to the teams, and none is committed.
 
-1. With the API running, run `uv run --with pillow python -I backend/scripts/fetch_team_info.py --api http://localhost:8200`. It writes `frontend/src/lib/teams/team-info.json` (country, or region for a team spread over several countries, and badge colours, from Liquipedia text under CC BY-SA 3.0; a team Liquipedia cannot confirm gets its league's region), the region flags into `frontend/public/flags/regions/` and the logos into the git-ignored `frontend/src/assets/logos/` and `frontend/src/assets/logos-dev/`.
+1. With the API running, run `uv run --no-project --with pillow --python <python.org python.exe> python -I backend/scripts/fetch_team_info.py --api http://localhost:8200`. Logopedia's image host refuses uv's own Python builds, so point `--python` at a python.org install; with uv's Python the script skips the Logopedia images. It writes `frontend/src/lib/teams/team-info.json` (country, or region for a team spread over several countries, and badge colours, from Liquipedia text under CC BY-SA 3.0; a team Liquipedia cannot confirm gets its league's region), the region flags into `frontend/public/flags/regions/` and the logos into the git-ignored `frontend/src/assets/logos/` and `frontend/src/assets/logos-dev/`.
 1. `logos-dev/` holds the teams whose organisations' terms forbid using their logos without written permission: 100 Thieves, G2 Esports, MIBR, Fnatic, Paper Rex, GIANTX, Karmine Corp, Shopify Rebellion, FlyQuest, Barça eSports and SK Gaming. Only the dev server shows them; a production build leaves them out and shows those teams' badges in their own colour.
 1. After judging, delete both folders: every team falls back to its badge.
 
