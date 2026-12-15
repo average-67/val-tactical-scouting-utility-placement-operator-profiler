@@ -81,7 +81,7 @@ CI has no GRID data and deploys nothing: hosting is Railway, set up and deployed
 
 1. `uv run val-scout ingest` and `uv run val-scout export`; the export fails if its leak scan finds anything and leaves the previous `backend/data/app.duckdb` as it was, so check its exit code before you upload.
 1. Check it locally: `uv run val-scout serve`.
-1. Railway, once per app, by hand in the dashboard: create the service from the repo (`railway.json` sets the `Dockerfile` build, the health check `/api/health` and the restart policy), add a volume mounted at `/data`, generate a domain and set `VAL_SCOUT_PASSWORD`. No GitHub workflow deploys or calls Railway; deploys are manual.
+1. Railway, once per app, by hand: create the project, `railway login`, `railway link`, then `npm install` and `railway config apply` (`.railway/railway.ts`: the `roundbook` service from the `Dockerfile`, a volume at `/data`, Amsterdam, health check, restart policy, no sleep, 1 vCPU and 1 GB at most). In the dashboard generate a domain and set `VAL_SCOUT_PASSWORD`. Code goes up with `railway up`. No GitHub workflow deploys or calls Railway; deploys are manual.
 1. Data (manual script, never run by CI): `deploy/railway-data.sh roundbook` uploads `backend/data/app.duckdb` to the volume and restarts the service. GitHub never sees the file; until the first upload the container waits. The password gate lets `/api/health` through. The rate limit counts per replica and per client from Railway's `X-Real-IP` header (`VAL_SCOUT_CLIENT_IP_HEADER`, set in the image).
 
 `backend/data/` never goes into git.

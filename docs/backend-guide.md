@@ -68,7 +68,7 @@ Serving (`api/app.py`): `create_app(settings)` over `settings.app_db` (`VAL_SCOU
 - `VAL_SCOUT_RATE_LIMIT`: requests per minute per client (default 1200, so automated crawlers do not hit 429; kept in the process, so per instance).
 - `VAL_SCOUT_CLIENT_IP_HEADER`: the header that names the client behind a proxy (`x-real-ip` in the image, for Railway). Unset: the socket peer, forwarded headers ignored.
 
-### 4.3 Railway ([Dockerfile](../Dockerfile), [railway.json](../railway.json))
+### 4.3 Railway ([Dockerfile](../Dockerfile), [.railway/railway.ts](../.railway/railway.ts))
 
 One image from the root `Dockerfile`: the React app and the API on one origin, health check `/api/health`. Deploys are manual: no workflow deploys or calls Railway. The app database, git-ignored and built only where the GRID data is, goes to the service's volume with the manual script `deploy/railway-data.sh <service>` after `val-scout export`. See the README and [decisions.md](decisions.md).
 
