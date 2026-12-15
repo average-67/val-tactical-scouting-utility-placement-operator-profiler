@@ -278,7 +278,7 @@
   .bar-fill { transition: width 300ms ease-out; }
   .row-live { transition: background-color 120ms; }
   .row-live:hover { background: var(--accent-tint); }
-  .lift { transition: box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
+  .lift { transition: translate 150ms ease, box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
   @media (hover: hover) and (pointer: fine) { .lift:hover { box-shadow: var(--shadow-2); border-color: var(--line-strong); background-color: var(--lift-bg); } }
 }
 

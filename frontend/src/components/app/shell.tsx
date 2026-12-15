@@ -63,7 +63,7 @@ function TeamCard({ team }: { team: string }) {
           slug={team}
           name={current?.name ?? team}
           current
-          className="text-section font-semibold"
+          className="text-section font-semibold lg:[&_img]:size-12"
         />
         <ChevronsUpDown className="size-4 shrink-0 text-faint" />
       </Link>
