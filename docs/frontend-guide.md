@@ -44,7 +44,7 @@ The [Operator route](../frontend/src/routes/operator.tsx) shows how to follow a 
 
 ## 2. Showing evidence
 
-The API returns counts and codes; the frontend supplies the coach-facing words. Use [RateText](../frontend/src/components/scout/rate.tsx) for a `Rate` and the [rate helpers](../frontend/src/lib/rate.ts) when deciding whether it supports a verdict. Check `hidden` **before** interpreting a zero denominator.
+The API returns counts and codes; the frontend supplies the coach-facing words. Use [RateText](../frontend/src/components/shared/rate.tsx) for a `Rate` and the [rate helpers](../frontend/src/lib/rate.ts) when deciding whether it supports a verdict. Check `hidden` **before** interpreting a zero denominator.
 
 | Answer | What to show |
 | -- | -- |
