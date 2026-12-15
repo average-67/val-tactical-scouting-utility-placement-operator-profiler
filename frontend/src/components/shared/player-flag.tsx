@@ -8,16 +8,27 @@ export function PlayerFlag({
   className?: string
 }) {
   const code = playerCountry(handle)
-  if (!code) return null
+  return code ? <CountryFlag code={code} className={`mr-1.5 ${className}`} /> : null
+}
+
+export function CountryFlag({
+  code,
+  named = false,
+  className = '',
+}: {
+  code: string
+  named?: boolean
+  className?: string
+}) {
   const name = countryName(code)
   return (
     <img
       src={`/flags/${code}.svg`}
-      alt={name}
-      title={name}
+      alt={named ? '' : name}
+      title={named ? undefined : name}
       width={16}
       height={12}
-      className={`mr-1.5 inline-block h-3 w-4 rounded-[2px] align-baseline ${className}`}
+      className={`inline-block h-3 w-4 rounded-[2px] align-baseline ${className}`}
     />
   )
 }

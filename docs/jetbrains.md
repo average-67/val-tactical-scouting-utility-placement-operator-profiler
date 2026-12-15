@@ -112,6 +112,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-15 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the `lib` split by topic (#71) | Two findings: `useKonami` ran an effect from `lib`, and `lib` could still import API and router hooks by name | Both fixed before merging | #71 |
 | 2026-12-15 | zdtexus | Junie CLI (Junie Lite, read-only) | Review removing the team dialog (#72): pick your team from the inline list or the dropdown | No findings: checked the removed names, the dropdown, the report, veto and head to head flows and the e2e selectors. Wrote no files | No change needed | #72 |
 | 2026-12-15 | zdtexus | Junie CLI (Junie Lite, read-only) | Review splitting `public/val` into `map`, `agent` and `weapon` folders (#73) | No findings: checked for stale `/val/` paths, missed references and generated paths with no file. Wrote no files | No change needed | #73 |
+| 2026-12-15 | zdtexus | Junie CLI (Junie Lite, read-only) | Review team logos, country or region and team colours in the team picker | Two findings: teams from leagues outside the region map matched on region alone, and the picker's flag repeated the country name to screen readers | Both fixed: those leagues also need a roster handle on the page, and the flag is silent next to its name | #74 |
 
 ## Air review findings and their fixes
 

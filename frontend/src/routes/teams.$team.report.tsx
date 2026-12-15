@@ -326,6 +326,8 @@ function Sheet({
           forTeam={meta.opponent}
           tag={tag}
           forTag={forTag}
+          slug={team}
+          forSlug={opponent}
           hero={top ? <img src={portrait(top.agent)} alt="" /> : undefined}
           facts={[
             { label: 'Window', value: meta.window },
