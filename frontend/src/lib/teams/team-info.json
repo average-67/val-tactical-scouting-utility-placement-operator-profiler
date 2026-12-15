@@ -12,30 +12,98 @@
       "colour": "#ee3231",
       "ink": "#111111"
     },
+    "1up-esports": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
+    },
+    "2game": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
     "2game-esports": {
       "country": "br",
       "colour": "#794afc",
       "ink": "#ffffff"
+    },
+    "3": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
     },
     "akave-esports": {
       "country": "mx",
       "colour": "#00bcd4",
       "ink": "#111111"
     },
+    "alliance-angels": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
     "alternate-attax-ruby": {
       "country": "de",
       "colour": "#ef1b23",
       "ink": "#ffffff"
+    },
+    "angels-of-delusion": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
+    "antares-esports": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
+    },
+    "arashi": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
+    "artificial-intelligence": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "ascend": {
+      "region": "Southeast Asia",
+      "flag": "regions/southeast-asia.png"
+    },
+    "asterisk-women": {
+      "region": "Asia-Pacific",
+      "flag": "regions/asia-pacific.png"
+    },
+    "auraboros": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "ballerina-cappucina": {
+      "region": "Brazil",
+      "flag": "br.svg"
     },
     "bar-a-esports": {
       "country": "es",
       "colour": "#eeb802",
       "ink": "#111111"
     },
+    "berzerkers-dawn": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "beta-division-gc": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
     "bilibili-gaming": {
       "country": "cn",
       "colour": "#34d1f5",
       "ink": "#111111"
+    },
+    "bon-bon-bum": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
+    },
+    "caramelin": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
+    "catnappers": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
     },
     "cloud9": {
       "country": "us",
@@ -52,6 +120,22 @@
       "colour": "#e41634",
       "ink": "#ffffff"
     },
+    "curralzinho": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
+    "daruma-synergy": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
+    },
+    "delight-gc": {
+      "region": "Japan",
+      "flag": "jp.svg"
+    },
+    "divine": {
+      "region": "Oceania",
+      "flag": "regions/oceania.png"
+    },
     "drx-academy-gc": {
       "country": "kr",
       "colour": "#0f02a3",
@@ -59,13 +143,46 @@
     },
     "drx-changers": {
       "region": "Japan",
+      "flag": "jp.svg",
       "colour": "#0f02a3",
       "ink": "#ffffff"
+    },
+    "empire-gc": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "eoto": {
+      "region": "Japan",
+      "flag": "jp.svg"
+    },
+    "eternal-valor-esports": {
+      "region": "Oceania",
+      "flag": "regions/oceania.png"
+    },
+    "evictix-gc": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
     },
     "evil-geniuses": {
       "country": "us",
       "colour": "#000000",
       "ink": "#ffffff"
+    },
+    "evil-geniuses-2": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
+    "evolution": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "fennel-hotelava": {
+      "region": "Japan",
+      "flag": "jp.svg"
+    },
+    "fisher-fumblers": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
     },
     "flyquest-red": {
       "country": "us",
@@ -81,6 +198,14 @@
       "country": "de",
       "colour": "#e52528",
       "ink": "#ffffff"
+    },
+    "forged-to-shine": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
+    "frost-white": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
     },
     "furia": {
       "country": "br",
@@ -104,6 +229,7 @@
     },
     "gen-g": {
       "region": "Korea",
+      "flag": "kr.svg",
       "colour": "#d2b984",
       "ink": "#111111"
     },
@@ -115,6 +241,10 @@
     "gentle-mates-2": {
       "country": "fr"
     },
+    "gg-gc": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
     "ghost-gaming": {
       "country": "us",
       "colour": "#000000",
@@ -122,18 +252,64 @@
     },
     "giantx-2": {
       "region": "Europe",
+      "flag": "regions/europe.png",
       "colour": "#000000",
       "ink": "#ffffff"
+    },
+    "hellguardians-esports": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
+    },
+    "hypa-hypa-esports": {
+      "region": "Asia-Pacific",
+      "flag": "regions/asia-pacific.png"
+    },
+    "hyperspeed-golden": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
     },
     "karmine-corp-gc": {
       "country": "fr",
       "colour": "#000000",
       "ink": "#ffffff"
     },
+    "kessoku-band": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "kimmy-s-kitchen": {
+      "region": "Southeast Asia",
+      "flag": "regions/southeast-asia.png"
+    },
+    "kiri-magenta": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "kiss": {
+      "region": "Oceania",
+      "flag": "regions/oceania.png"
+    },
+    "kitty-nya-nya": {
+      "region": "Southeast Asia",
+      "flag": "regions/southeast-asia.png"
+    },
+    "kiwizitos": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
     "kr-esports": {
       "region": "Latin America",
+      "flag": "regions/latin-america.png",
       "colour": "#fe198f",
       "ink": "#111111"
+    },
+    "ktana-gc": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
+    },
+    "las-cabras-gc": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
     },
     "leviat-n-esports": {
       "country": "ar",
@@ -145,28 +321,97 @@
       "colour": "#6aabdc",
       "ink": "#111111"
     },
+    "lilax": {
+      "region": "Southeast Asia",
+      "flag": "regions/southeast-asia.png"
+    },
+    "looking-for-laburo-gc": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
+    },
     "loud-1": {
       "country": "br",
       "colour": "#13ff00",
       "ink": "#111111"
+    },
+    "low-cortisol": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
+    "lux-gc": {
+      "region": "Southeast Asia",
+      "flag": "regions/southeast-asia.png"
+    },
+    "mad-army": {
+      "region": "Southeast Asia",
+      "flag": "regions/southeast-asia.png"
+    },
+    "made-in-brazil": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
+    "mak-n-cheese": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "malvadinhas-3-0": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
+    "maui-wowie": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "meikai-dolls": {
+      "region": "Korea",
+      "flag": "kr.svg"
+    },
+    "meteor": {
+      "region": "Japan",
+      "flag": "jp.svg"
     },
     "mibr-1": {
       "country": "br",
       "colour": "#0f1820",
       "ink": "#ffffff"
     },
+    "mix": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
+    },
+    "monarch-x-gc": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "mvsk-treasure": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
     "myvra": {
       "country": "co",
       "colour": "#5322c5",
       "ink": "#ffffff"
+    },
+    "n-o-estamos-aqui": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
+    "nekoma-club": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
     },
     "ninetails": {
       "country": "kr",
       "colour": "#000000",
       "ink": "#ffffff"
     },
+    "nos-sweat-blossom": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
+    },
     "nova-esports-gc": {
       "region": "China",
+      "flag": "cn.svg",
       "colour": "#814192",
       "ink": "#ffffff"
     },
@@ -175,25 +420,82 @@
       "colour": "#f73d09",
       "ink": "#111111"
     },
+    "oi-posso-fala": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
     "olimpo-gold": {
       "country": "pe",
       "colour": "#d2b474",
       "ink": "#111111"
     },
+    "ouroboros": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
+    "p-o-com-rato": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
     "paper-rex": {
       "region": "Asia-Pacific",
+      "flag": "regions/asia-pacific.png",
       "colour": "#000000",
       "ink": "#ffffff"
+    },
+    "polar-squad-esports": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
+    },
+    "prasso-clan": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
+    },
+    "precision-power-quickness": {
+      "region": "Southeast Asia",
+      "flag": "regions/southeast-asia.png"
+    },
+    "prosperity-x": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "puppy-thieves": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "quero-injusti-a": {
+      "region": "Brazil",
+      "flag": "br.svg"
     },
     "reignite-lily": {
       "country": "jp",
       "colour": "#ff0037",
       "ink": "#111111"
     },
+    "ret": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
     "rex-regum-qeon": {
       "country": "id",
       "colour": "#f4ab36",
       "ink": "#111111"
+    },
+    "rising-esports-gc": {
+      "region": "Oceania",
+      "flag": "regions/oceania.png"
+    },
+    "sad-gc": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "salapao": {
+      "region": "Southeast Asia",
+      "flag": "regions/southeast-asia.png"
+    },
+    "sasanqua": {
+      "region": "Japan",
+      "flag": "jp.svg"
     },
     "sen-otters": {
       "country": "us",
@@ -220,28 +522,101 @@
       "colour": "#000000",
       "ink": "#ffffff"
     },
+    "soleil-gaming-gc": {
+      "region": "Japan",
+      "flag": "jp.svg"
+    },
     "stellae-gaming-2": {
       "country": "br",
       "colour": "#64ddd9",
       "ink": "#111111"
+    },
+    "stray-cats-2": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
+    },
+    "suz": {
+      "region": "Korea",
+      "flag": "kr.svg"
+    },
+    "swimtrek-blue": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "team": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "team-brave-soldiers-2": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
+    "team-falcons-vega": {
+      "region": "Asia-Pacific",
+      "flag": "regions/asia-pacific.png"
     },
     "team-heretics": {
       "country": "es",
       "colour": "#8f6d0d",
       "ink": "#ffffff"
     },
+    "team-leveling": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
     "team-liquid": {
       "country": "nl",
       "colour": "#031737",
       "ink": "#ffffff"
+    },
+    "team-liquid-visa": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
+    "teddy-tactics": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "teevee": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "tenax-gc": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
+    "the-luizas": {
+      "region": "Brazil",
+      "flag": "br.svg"
     },
     "twisted-minds-orchid": {
       "country": "sa",
       "colour": "#f94b69",
       "ink": "#111111"
     },
+    "university-war": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
+    },
+    "uwinks": {
+      "region": "Japan",
+      "flag": "jp.svg"
+    },
+    "vila-das-flores-v2": {
+      "region": "Brazil",
+      "flag": "br.svg"
+    },
+    "visa-kr-blaze": {
+      "region": "Latin America",
+      "flag": "regions/latin-america.png"
+    },
+    "wadadaa": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
+    },
     "wolves-esports": {
       "region": "China",
+      "flag": "cn.svg",
       "colour": "#faa619",
       "ink": "#111111"
     },
@@ -249,6 +624,10 @@
       "country": "sg",
       "colour": "#d00000",
       "ink": "#ffffff"
+    },
+    "ydz-black": {
+      "region": "North America",
+      "flag": "regions/north-america.png"
     },
     "yfp-x": {
       "country": "us",
@@ -259,6 +638,10 @@
       "country": "cr",
       "colour": "#e02f2f",
       "ink": "#ffffff"
+    },
+    "zennit-orange": {
+      "region": "EMEA",
+      "flag": "regions/emea.png"
     }
   }
 }

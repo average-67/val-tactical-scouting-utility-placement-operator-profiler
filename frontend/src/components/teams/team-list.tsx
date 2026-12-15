@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { CountryFlag } from '@/components/shared/player-flag'
+import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
 import { Control, type Field } from '@/components/filters/filter-panel'
 import { TeamBadge } from './team-badge'
@@ -156,7 +156,7 @@ function TeamPlace({ slug }: { slug: string }) {
   if (!place) return null
   return (
     <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
-      {place.flag && <CountryFlag code={place.flag} named />}
+      {place.flag && <Flag src={place.flag} />}
       {place.label}
     </span>
   )
