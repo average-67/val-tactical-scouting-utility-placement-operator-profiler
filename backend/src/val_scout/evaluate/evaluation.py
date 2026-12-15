@@ -195,20 +195,26 @@ def _first_bans(conn: Connection) -> tuple[dict[str, Shares], dict[str, set[str]
 # A team's setup spots from its earlier maps, by the share of earlier maps they were seen in: a
 # later map with the agent counts when the team casts there again; the baseline is every other
 # team's maps with that agent on that map and side.
-def _spots(
-    conn: Connection, later: set[tuple[str, str]], cost: Mapping[str, int], workers: int
-) -> tuple[dict, dict]:
+def _spots(by_map: Iterable[tuple[dict, dict]]) -> tuple[dict, dict]:
     own: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     standard: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
-    for found in per_map(conn, cost, _spots_of_map, later, workers).values():
+    for found in by_map:
         for total, part in ((own, found[0]), (standard, found[1])):
             for team, counts in part.items():
                 total[team] = [a + b for a, b in zip(total[team], counts, strict=True)]
     return own, standard
 
 
+# both spot tests of one map in one job: the map's casts are read and placed once
+def _spots_of_map(
+    conn: Connection, m: str, context: tuple[set[tuple[str, str]], list[player_holdout.Played]]
+) -> tuple[tuple[dict, dict], tuple[spots_player.Counts, spots_player.Maps]]:
+    later, played = context
+    return _team_spots_of_map(conn, m, later), spots_player.of_map(conn, m, played)
+
+
 # one map's counts, to be added over the maps
-def _spots_of_map(conn: Connection, m: str, later: set[tuple[str, str]]) -> tuple[dict, dict]:
+def _team_spots_of_map(conn: Connection, m: str, later: set[tuple[str, str]]) -> tuple[dict, dict]:
     own: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     standard: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     radius = UTILITY_RADIUS
@@ -276,11 +282,11 @@ def _tested(tested: player_holdout.Tested, unit: Unit) -> RepeatNote:
 
 # the served player tier, held out by event: one note per test key
 def _player_spots(
-    conn: Connection, played: list[player_holdout.Played], cost: Mapping[str, int], workers: int
+    found_by_map: Iterable[tuple[spots_player.Counts, spots_player.Maps]],
 ) -> dict[str, RepeatNote]:
     counts: dict[str, dict[str, list[int]]] = defaultdict(dict)
     maps: dict[str, set[str]] = defaultdict(set)
-    for found, seen in per_map(conn, cost, spots_player.of_map, played, workers).values():
+    for found, seen in found_by_map:
         for test, by_series in found.items():
             for series, row in by_series.items():
                 total = counts[test].setdefault(series, [0, 0, 0, 0])
@@ -374,14 +380,17 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
         _habit(HabitKey.comp, None, comp),
         _habit(HabitKey.light_buy, None, _light_buy(conn, u, per_game)),
     ]
-    own, standard = _spots(conn, later, Counter(m for *_, m in units), workers)
     bans, series = _first_bans(conn)
     series_games: dict[str, set[str]] = defaultdict(set)
     sid_of = dict(evaluation_reads.game_series(conn, u))
     for team, sids in series.items():
         series_games[team] = {g for g in games[team] if sid_of.get(g) in sids}
     played = player_holdout.from_rows(evaluation_reads.player_maps(conn, u))
-    player_spots = _player_spots(conn, played, Counter(m for *_, m in units), workers)
+    done = per_map(
+        conn, Counter(m for *_, m in units), _spots_of_map, (later, played), workers
+    ).values()
+    own, standard = _spots(found[0] for found in done)
+    player_spots = _player_spots(found[1] for found in done)
     read, read_plain, read_league = _site_read(conn, u, (m for *_, m in units))
     return Evaluation(
         habit_notes=notes,
