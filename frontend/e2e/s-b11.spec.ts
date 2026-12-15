@@ -5,9 +5,10 @@ import { open } from './helpers'
 test('the team picker search shows a focus ring', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 })
   await open(page, `/teams/${APP.team}/report`)
-  await page.getByRole('main').getByRole('button', { name: 'Which team are you?' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Which team are you?' })
-  const input = dialog.getByRole('textbox', { name: 'Search teams' })
+  const input = page
+    .getByRole('region', { name: 'Pick your team' })
+    .getByRole('searchbox', { name: 'Search teams' })
+  await input.focus()
   await expect(input).toBeFocused()
   const ring = await input.evaluate((el) => {
     const s = getComputedStyle(el.closest('label')!)

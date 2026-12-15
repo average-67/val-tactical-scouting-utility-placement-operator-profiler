@@ -96,13 +96,13 @@ test('blocked storage: the page still gets a theme, and the theme button still s
   expect(errors.filter((e) => /storage blocked/.test(e))).toEqual([])
 })
 
-test('the team search box takes focus when the team window opens', async ({ page }) => {
+test('the team search box takes focus when the your team list opens', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/teams/${APP.team}/veto`)
-  await page.getByRole('main').getByRole('button', { name: 'Pick a team' }).first().click()
-  await expect(
-    page
-      .getByRole('dialog', { name: 'Which team are you?' })
-      .getByRole('textbox', { name: 'Search teams' }),
-  ).toBeFocused()
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: 'Your team: Choose a team' })
+    .first()
+    .click()
+  await expect(page.getByRole('textbox', { name: 'Search your team' })).toBeFocused()
 })

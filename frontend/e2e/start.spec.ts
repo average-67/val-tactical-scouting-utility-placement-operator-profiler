@@ -83,22 +83,17 @@ for (const vp of VIEWPORTS.concat([{ name: '1024', width: 1024, height: 800 }]))
   })
 }
 
-test('Match report without an opponent explains itself and opens the dialog "Which team are you?"', async ({
+test('Match report without your team explains itself and lists the teams inline, with no dialog button', async ({
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `${APP.report.url}`)
   const empty = page.getByRole('region', { name: 'Pick your team' })
   await expect(empty).toContainText('for the desk')
-  await empty.getByRole('button', { name: 'Which team are you?' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Which team are you?' })
-  await expect(dialog).toBeVisible()
-  await dialog
-    .getByRole('button')
-    .filter({ hasText: /\d+ (games|maps)/ })
-    .first()
-    .click()
-  await expect(page).toHaveURL(/vs=/)
+  await expect(empty.getByRole('button', { name: 'Which team are you?' })).toHaveCount(0)
+  await empty.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
+  await empty.getByRole('button', { name: /Sentinels/ }).click()
+  await expect(page).toHaveURL(/vs=sentinels/)
   await expect(page.getByRole('region', { name: 'Pick your team' })).toHaveCount(0)
 })
 

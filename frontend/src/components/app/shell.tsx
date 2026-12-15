@@ -8,7 +8,6 @@ import { ApiDownBanner } from '@/components/errors/api-down'
 import { Hint } from '@/components/shared/hint'
 import { Intro } from './intro'
 import { LICENCE, riotNotice } from '@/lib/text/notices'
-import { TeamDialog } from '@/components/teams/team-picker'
 import { TeamTag } from '@/components/teams/team-tag'
 import { ThemeToggle } from './theme-toggle'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
@@ -204,7 +203,6 @@ export function AppShell() {
           </footer>
         </div>
       </div>
-      <TeamDialog />
     </>
   )
 }

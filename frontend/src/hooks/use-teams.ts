@@ -3,7 +3,6 @@ import { useFilterValues, useTeams } from '@/api/generated'
 import { ok } from '@/lib/query/api'
 import { chooseTarget, pageOf } from '@/lib/nav/nav'
 import type { PageSearch } from '@/lib/nav/page-search'
-import { useTeamAsk } from '@/lib/teams/team-dialog'
 import { teamTag } from '@/lib/teams/team-tag'
 import type { TeamOption } from '@/lib/teams/team-option'
 
@@ -53,5 +52,3 @@ export function useChooseTeam() {
   const navigate = useNavigate()
   return () => navigate(chooseTarget(page, { window }))
 }
-
-export const useTeamAsker = () => ({ teams: useTeamList().options, ask: useTeamAsk((s) => s.ask) })
