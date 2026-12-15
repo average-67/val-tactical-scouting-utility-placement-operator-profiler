@@ -40,6 +40,11 @@
               {
                 "group": ["@/hooks/**", "@/components/**", "**/hooks/**", "**/components/**"],
                 "message": "lib holds pure helpers and stores: it never imports hooks or components."
+              },
+              {
+                "group": ["@/api/generated", "@tanstack/react-query", "@tanstack/react-router"],
+                "importNamePattern": "^use",
+                "message": "lib never calls the API or the router: put the hook in src/hooks."
               }
             ]
           }
