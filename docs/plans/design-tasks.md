@@ -84,7 +84,7 @@ Source: Junie's approved plan `.junie/plans/design-tasks-scout-v4.md`. Junie did
 ## [x] 5. Page header with map art and pixel horizon
 
 - Agent: layout-designer
-- Files: `frontend/src/components/scout/shell.tsx` (`PageHead`), `frontend/public/val/splash-ascent.webp`, `frontend/public/val/SOURCE.md`
+- Files: `frontend/src/components/scout/shell.tsx` (`PageHead`), `frontend/public/val/map/splash-ascent.webp`, `frontend/public/val/SOURCE.md`
 - Change: the splash sits on the right of `PageHead` with a fade mask (as in `Verdict`), opacity 0.28, `center 22%`. The horizon is a canvas drawn once. Bottom pad about 48 px on phones and 72 px from `lg` up. Top and side padding 30 px 32 px on desktop, 20 px 16 px on phones. Text unchanged. At 375 px the title is about 35 px. One key-art image per screen. Hidden in print. Add the splash line to `SOURCE.md`.
 - Done when: at 375 px the first panel starts no more than about 180 px below the top of the header; at 1440 px no more than about 220 px; 768 px in between; no added comments.
 - Checks: `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `npm --prefix frontend run test`
