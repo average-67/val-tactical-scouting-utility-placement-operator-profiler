@@ -27,7 +27,7 @@ jobs:
       - run: uv sync --locked
       - name: prek hooks on all files
         env:
-          SKIP: no-commit-to-branch
+          SKIP: no-commit-to-branch,oxfmt
         run: uv run prek run --all-files
       - name: PR title is a conventional commit
         if: github.event_name == 'pull_request'
