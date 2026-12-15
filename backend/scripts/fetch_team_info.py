@@ -82,7 +82,17 @@ LEAGUE_REGIONS = {
     ),
     "Game Changers SEA": ("asia-pacific", "apac", "ap", "sea", "pacific", "asia", "southeast asia"),
     "Game Changers Oceania": ("asia-pacific", "apac", "ap", "oce", "pacific", "oceania"),
-    "VCT Americas": ("na", "br", "latam", "latin america", "sa", "north america", "south america"),
+    "VCT Americas": (
+        "na",
+        "br",
+        "latam",
+        "latin america",
+        "sa",
+        "am",
+        "americas",
+        "north america",
+        "south america",
+    ),
 }
 LEAGUE_FALLBACK = {
     "Game Changers NA": "North America",
@@ -120,7 +130,11 @@ REGION_FLAGS = {
     "International": "World hd.png",
 }
 HANDLE = re.compile(r"[\w.\-]+")
-SISTERS = {"made-in-brazil": "mibr-1", "visa-kr-blaze": "kr-esports"}
+SISTERS = {
+    "made-in-brazil": "mibr-1",
+    "visa-kr-blaze": "kr-esports",
+    "team-liquid-visa": "team-liquid",
+}
 NOISE = {"gc", "team", "esports", "gaming"}
 
 
@@ -203,7 +217,7 @@ def wiki_search(query, cache):
         data = json.loads(
             lp.gzip.decompress(raw) if r.headers.get("Content-Encoding") == "gzip" else raw
         )
-    titles = [x["title"] for x in data["query"]["search"] if "/" not in x["title"]]
+    titles = [x["title"] for x in data.get("query", {}).get("search", []) if "/" not in x["title"]]
     key.write_text(json.dumps(titles))
     return titles
 
@@ -230,19 +244,23 @@ def logopedia(params, cache):
 
 
 def newest_logopedia_logo(name, cache):
-    hits = logopedia(
-        {
-            "action": "query",
-            "list": "search",
-            "srsearch": name,
-            "srlimit": 5,
-            "srnamespace": 0,
-            "srprop": "",
-        },
-        cache,
-    )["query"]["search"]
+    hits = (
+        logopedia(
+            {
+                "action": "query",
+                "list": "search",
+                "srsearch": name,
+                "srlimit": 5,
+                "srnamespace": 0,
+                "srprop": "",
+            },
+            cache,
+        )
+        .get("query", {})
+        .get("search", [])
+    )
     for title in [h["title"] for h in hits if "/" not in h["title"]]:
-        if not (similar(title, name) or name.casefold().startswith(title.casefold() + " ")):
+        if not similar(title, name):
             continue
         q = logopedia(
             {
@@ -254,9 +272,9 @@ def newest_logopedia_logo(name, cache):
                 "redirects": 1,
             },
             cache,
-        )["query"]
-        page = next(iter(q["pages"].values()))
-        text = page.get("revisions", [{}])[0].get("slots", {}).get("main", {}).get("*", "")
+        ).get("query", {})
+        page = next(iter(q.get("pages", {}).values()), {})
+        text = (page.get("revisions") or [{}])[0].get("slots", {}).get("main", {}).get("*", "")
         if not re.search(r"\[\[Category:(Esports|Valorant) teams", text):
             continue
         files = re.findall(r"^\[\[File:([^|\]]+)", text, re.M)
@@ -271,8 +289,8 @@ def newest_logopedia_logo(name, cache):
                 "titles": "File:" + files[-1],
             },
             cache,
-        )["query"]
-        ii = (next(iter(q["pages"].values())).get("imageinfo") or [{}])[0]
+        ).get("query", {})
+        ii = (next(iter(q.get("pages", {}).values()), {}).get("imageinfo") or [{}])[0]
         url = ii.get("thumburl") or ii.get("url")
         if url:
             return title, url
@@ -555,12 +573,8 @@ def main():
         slug = t["slug"]
         if slug in drawn:
             continue
-        parent = SISTERS.get(slug) or max(
-            (s for s in drawn if base_name[slug].startswith(base_name[s] + " ")),
-            key=lambda s: len(base_name[s]),
-            default=None,
-        )
-        if not parent:
+        parent = SISTERS.get(slug)
+        if parent not in drawn:
             continue
         dest = out_dirs[slug in RESTRICTED or parent in RESTRICTED]
         for d in out_dirs.values():
@@ -583,7 +597,10 @@ def main():
         except urllib.error.HTTPError as e:
             print(f"logopedia image refused for {slug}: {e}")
             continue
-        shutil.copyfile(src, out_dirs[slug in RESTRICTED] / f"{slug}.png")
+        restricted = slug in RESTRICTED or any(
+            similar(hit[0], base_name[s]) for s in RESTRICTED if s in base_name
+        )
+        shutil.copyfile(src, out_dirs[restricted] / f"{slug}.png")
         row = info.setdefault(slug, {})
         c = colour(src)
         if c:
