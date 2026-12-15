@@ -71,9 +71,9 @@ def test_a_series_is_read_again_only_when_its_feed_changes(
     reads: list[str] = []
     real = build.read_series
 
-    def counted(series_id: str, feed: Path, supplement: Path | None, valid: set[str]) -> SeriesRows:
+    def counted(series_id: str, path: Path, supplement: Path | None, valid: set[str]) -> SeriesRows:
         reads.append("read")
-        return real(series_id, feed, supplement, valid)
+        return real(series_id, path, supplement, valid)
 
     monkeypatch.setattr(build, "read_series", counted)
     assert series_rows(job) == first

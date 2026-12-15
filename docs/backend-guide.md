@@ -52,24 +52,25 @@ All from the repo root with `uv run val-scout ...` ([cli.py](../backend/src/val_
 | `ingest [--data DIR] [--out FILE] [--workers N]` | Read the GRID data into the build database `.cache/build.duckdb` (defaults: `STL_DATA_DIR` or `../stl-hackathon-2026-grid-starter`). A feed line is parsed only if it names an event the reader keeps (`FeedReader.feed`); the state of the other lines waits as text in `StateTracker` and is merged only if the state is read before a full state replaces it (their full and partial flags are still counted for the report). The biggest feeds run first. Each series' rows are kept in `.cache/series/` with what they depend on (the feed and supplement as last written, the series' counted games, a digest of `ingest/{game,stream,metrics}.py`); a rerun reads a series again only when one of these changed. |
 | `export [--build FILE] [--out FILE] [--workers N]` | Write the app database `backend/data/app.duckdb` and leak-scan it; exit 1 on findings. The per-map features and the leak scan run in `N` worker processes (default 4; 1 runs in one process). |
 | `evaluate [--build FILE] [--markdown FILE] [--workers N]` | Run the repeat tests (the per-map spot test in `N` worker processes, same default). |
-| `serve [--data FILE] [--host H] [--port P]` | Serve the API over the app database (defaults 127.0.0.1:8200); refuses to start without the file. The repo `demo/` page is served at `/` unless `VERCEL` is set. |
+| `serve [--data FILE] [--host H] [--port P]` | Serve the API over the app database (defaults 127.0.0.1:8200); refuses to start without the file. The repo `demo/` page is served at `/`. |
 | `openapi [--out FILE] [--check]` | Write `contract/openapi.json`; `--check` fails if out of date (CI). |
 
 Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e2e`, `uv run prek run --all-files`. CI: prek; `uv run pytest -m "not e2e"`, the contract check and the demo page tests; the frontend job.
 
 ### 4.2 Environment
 
-Serving (`api/app.py`): `create_app(settings)` over `settings.app_db` (`VAL_SCOUT_APP_DB`, default `backend/data/app.duckdb`; anchored to the repo, so the same file from any directory). Plain middleware: `VAL_SCOUT_RATE_LIMIT` requests a minute per client IP (default 300; the first hop of `x-forwarded-for`, which Vercel sets), `VAL_SCOUT_PASSWORD` adds HTTP Basic on everything, `VAL_SCOUT_CORS_ORIGINS` is a comma list of allowed browser origins (unset: localhost, 127.0.0.1 and `file://` pages), `AnswerCache` (`api/cache.py`, LRU) keeps the last 64 GET answers of `/api/`, keyed by path and the query parameters the route declares (the database is read-only while the app runs), gzip. CORS is the outermost middleware, so a preflight is answered before the password gate. An unknown `window` answers 404 and `/filters` lists the valid windows with their games.
+Serving (`api/app.py`): `create_app(settings)` over `settings.app_db` (`VAL_SCOUT_APP_DB`, default `backend/data/app.duckdb`; anchored to the repo, so the same file from any directory). Plain middleware: `VAL_SCOUT_RATE_LIMIT` requests a minute per client IP (default 300; the client is the header `VAL_SCOUT_CLIENT_IP_HEADER` names, else the socket peer), `VAL_SCOUT_PASSWORD` adds HTTP Basic on everything but `/api/health`, `VAL_SCOUT_CORS_ORIGINS` is a comma list of allowed browser origins (unset: localhost, 127.0.0.1 and `file://` pages), `AnswerCache` (`api/cache.py`, LRU) keeps the last 64 GET answers of `/api/`, keyed by path and the query parameters the route declares (the database is read-only while the app runs), gzip. CORS is the outermost middleware, so a preflight is answered before the password gate. An unknown `window` answers 404 and `/filters` lists the valid windows with their games.
 
 - `STL_DATA_DIR`: the GRID data repo (ingest only).
 - `VAL_SCOUT_APP_DB`: the app database (default `backend/data/app.duckdb`). Paths and settings live in `core/settings.py`.
-- `VAL_SCOUT_PASSWORD`: when set, HTTP Basic (any user name) in front of every page and answer.
+- `VAL_SCOUT_PASSWORD`: when set, HTTP Basic (any user name) in front of every page and answer but `/api/health` (the host's health check).
 - `VAL_SCOUT_CORS_ORIGINS`: comma-separated browser origins allowed to call the API. Unset: local pages only.
 - `VAL_SCOUT_RATE_LIMIT`: requests per minute per client (default 1200, so automated crawlers do not hit 429; kept in the process, so per instance).
+- `VAL_SCOUT_CLIENT_IP_HEADER`: the header that names the client behind a proxy (`x-real-ip` in the image, for Railway). Unset: the socket peer, forwarded headers ignored.
 
-### 4.3 Vercel ([backend/vercel.json](../backend/vercel.json))
+### 4.3 Railway ([Dockerfile](../Dockerfile), [.railway/railway.ts](../.railway/railway.ts))
 
-Project root `backend/`, entrypoint `src.val_scout.api.vercel:app` in `[tool.vercel]`. Deploy with `vercel deploy` from `backend/` after `val-scout export`: `backend/data/app.duckdb` is git-ignored, so a Git-connected deploy would ship without it. `backend/.vercelignore` lets only `data/app.duckdb` through from `data/`. See the README and [decisions.md](decisions.md).
+One image from the root `Dockerfile`: the React app and the API on one origin, health check `/api/health`. Deploys are manual: no workflow deploys or calls Railway. The app database, git-ignored and built only where the GRID data is, goes to the service's volume with the manual script `deploy/railway-data.sh <service>` after `val-scout export`. See the README and [decisions.md](decisions.md).
 
 ### 4.4 The `.http` files ([backend/http/](../backend/http/))
 

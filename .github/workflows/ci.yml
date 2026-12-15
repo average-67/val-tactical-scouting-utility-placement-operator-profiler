@@ -47,7 +47,7 @@ jobs:
           enable-cache: true
       - run: uv sync --locked
       - name: Demo page tests
-        run: node --test demo/test.js
+        run: node --test demo/test.cjs
       - name: Unit and integration tests
         run: uv run pytest -m "not e2e"
       - name: Contract is up to date

@@ -12,6 +12,10 @@ VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Ca
 - Never commit to `main`: branch, pull request, green CI. Commit messages: `type(scope): summary`.
 - Credit JetBrains AI tools: Junie adds `Co-authored-by: Junie <junie@jetbrains.com>` itself; for the others add a trailer such as `Assisted-by: AI Assistant`. Tick the tools used in the pull request template.
 
+## Hosting
+
+Hosting: Railway (Docker image, data on a volume). No Vercel. No automatic deploy from CI; deploys are manual.
+
 ## Layout
 
 - `backend/` (bury7): Python API over the GRID data. Read `backend/AGENTS.md` before working there. Storage is DuckDB through SQLAlchemy Core (build database `.cache/build.duckdb`, app database `backend/data/app.duckdb`, results only): [docs/decisions.md](docs/decisions.md).
