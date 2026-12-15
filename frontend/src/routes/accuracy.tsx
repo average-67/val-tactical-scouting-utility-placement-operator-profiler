@@ -7,10 +7,10 @@ import { Block, Grid2, Verdict } from '@/components/shared/layout'
 import { SideDot } from '@/components/shared/icons'
 import type { Line } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { sideWord } from '@/lib/format'
-import { LABEL } from '@/lib/habits'
+import { sideWord } from '@/lib/text/format'
+import { LABEL } from '@/lib/stats/habits'
 import { cn } from '@/lib/utils'
-import { ok } from '@/lib/api'
+import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/accuracy')({ component: Accuracy })
 

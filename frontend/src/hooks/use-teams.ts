@@ -1,11 +1,11 @@
 import { useLocation, useMatch, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useFilterValues, useTeams } from '@/api/generated'
-import { ok } from '@/lib/api'
-import { chooseTarget, pageOf } from '@/lib/nav'
-import type { PageSearch } from '@/lib/page-search'
-import { useTeamAsk } from '@/lib/team-dialog'
-import { teamTag } from '@/lib/team-tag'
-import type { TeamOption } from '@/lib/team-option'
+import { ok } from '@/lib/query/api'
+import { chooseTarget, pageOf } from '@/lib/nav/nav'
+import type { PageSearch } from '@/lib/nav/page-search'
+import { useTeamAsk } from '@/lib/teams/team-dialog'
+import { teamTag } from '@/lib/teams/team-tag'
+import type { TeamOption } from '@/lib/teams/team-option'
 
 export function useTeamList() {
   const list = ok(useTeams().data) ?? []

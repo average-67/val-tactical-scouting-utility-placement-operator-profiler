@@ -1,6 +1,6 @@
 import { useIsFetching } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { claimIntro } from '@/lib/intro-seen'
+import { claimIntro } from '@/lib/app/intro-seen'
 
 const MIN = 900
 const MAX = 2600

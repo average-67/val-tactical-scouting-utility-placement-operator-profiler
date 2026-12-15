@@ -1,7 +1,7 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
-import { chooseTarget, isPage, teamTarget } from '@/lib/nav'
-import { dropTeam, renameOpponent } from '@/lib/page-search'
-import { getSavedTeam } from '@/lib/saved-team'
+import { chooseTarget, isPage, teamTarget } from '@/lib/nav/nav'
+import { dropTeam, renameOpponent } from '@/lib/nav/page-search'
+import { getSavedTeam } from '@/lib/teams/saved-team'
 
 const OLD_NAMES: Record<string, string> = {
   '/maps/utility': 'utility',

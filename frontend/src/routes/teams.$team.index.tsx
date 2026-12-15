@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { pageSearch } from '@/lib/page-search'
+import { pageSearch } from '@/lib/nav/page-search'
 import type { HabitNote, OperatorOut, Rate } from '@/api/generated'
 import {
   useHabits,
@@ -34,11 +34,11 @@ import {
   VetoTile,
 } from '@/components/start/start-tiles'
 import { useChooseTeam, useTeamList } from '@/hooks/use-teams'
-import { mapTitle, sideWord, capitalise } from '@/lib/format'
-import { staleUnlessOk } from '@/lib/query'
-import { abilityTitle, cells } from '@/lib/layer'
-import { percent } from '@/lib/rate'
-import { ok } from '@/lib/api'
+import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
+import { staleUnlessOk } from '@/lib/query/query'
+import { abilityTitle, cells } from '@/lib/map/layer'
+import { percent } from '@/lib/stats/rate'
+import { ok } from '@/lib/query/api'
 import {
   heldLine,
   heldNote,
@@ -53,9 +53,9 @@ import {
   pickSpot,
   strongestSide,
   tested,
-  useStart,
-} from '@/lib/start-cards'
-import { mapImage, MAPS } from '@/lib/val-assets'
+} from '@/lib/stats/start-cards'
+import { useStart } from '@/hooks/use-start'
+import { mapImage, MAPS } from '@/lib/game/val-assets'
 
 export const Route = createFileRoute('/teams/$team/')({
   validateSearch: pageSearch('window', 'map', 'side', 'vs'),

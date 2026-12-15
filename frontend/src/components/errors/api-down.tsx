@@ -3,7 +3,7 @@ import type { ErrorComponentProps } from '@tanstack/react-router'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useSyncExternalStore } from 'react'
 import { getTeamsQueryKey } from '@/api/generated'
-import { TeamListFailed } from '@/lib/load-teams'
+import { TeamListFailed } from '@/lib/query/load-teams'
 import { API_DOWN_TEXT, API_DOWN_TITLE, primary } from './error-copy'
 import { RouteError } from './not-found'
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { useKonami } from '@/lib/konami'
-import { useTheme } from '@/lib/theme'
+import { useKonami } from '@/hooks/use-konami'
+import { useTheme } from '@/lib/app/theme'
 import { createEngine } from './engine'
 import { contour } from './scenes/contour'
 import { numbers } from './scenes/numbers'

@@ -1,4 +1,3 @@
-import { useParams, useSearch } from '@tanstack/react-router'
 import type {
   EvalKind,
   EvalRow,
@@ -9,9 +8,9 @@ import type {
   SpotsOut,
   VetoOut,
 } from '@/api/generated'
-import { LABEL } from '@/lib/habits'
-import { sideWord } from '@/lib/format'
-import { live, percent, solid } from '@/lib/rate'
+import { LABEL } from '@/lib/stats/habits'
+import { sideWord } from '@/lib/text/format'
+import { live, percent, solid } from '@/lib/stats/rate'
 
 export const HELD_LABEL: Partial<Record<EvalKind, string>> = {
   veto_first_ban: 'First ban repeats in later series',
@@ -60,9 +59,3 @@ export const heldRows = (evaluation: EvalRow[] | undefined) =>
 
 export const heldNote = (held: HabitNote[]) =>
   `Each habit was read on every team's earlier maps, then checked on its later ones. ${held.length ? `Held: ${held.map((n) => `${LABEL[n.key].toLowerCase()}${n.side ? ` on ${sideWord(n.side)}` : ''}`).join(', ')}.` : 'None held.'}`
-
-export const useStart = () => {
-  const { team } = useParams({ from: '/teams/$team/' })
-  const s = useSearch({ from: '/teams/$team/' })
-  return { ...s, team, window: s.window ?? 'all' }
-}

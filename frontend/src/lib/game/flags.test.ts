@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HIDDEN_COUNTRIES, countryName, playerCountry } from './flags'
-import data from '@/data/player-countries.json'
+import data from '@/lib/game/player-countries.json'
 
 describe('playerCountry', () => {
   it('ignores case and spaces in the handle', () => {

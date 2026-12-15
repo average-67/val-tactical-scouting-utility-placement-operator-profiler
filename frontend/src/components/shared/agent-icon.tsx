@@ -1,6 +1,6 @@
-import { AGENTS, agentImage } from '@/lib/val-assets'
+import { AGENTS, agentImage } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
-import { agentKey } from '@/lib/format'
+import { agentKey } from '@/lib/text/format'
 
 export function AgentIcon({
   name,

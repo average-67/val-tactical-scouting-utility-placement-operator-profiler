@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open, watch } from './helpers'
-import { windowLabel } from '../src/lib/window'
+import { windowLabel } from '../src/lib/nav/window'
 
 const main = (p: import('@playwright/test').Page) => p.locator('main')
 

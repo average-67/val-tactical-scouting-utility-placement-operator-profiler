@@ -4,12 +4,12 @@ import { BarList } from '@/components/shared/bars'
 import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
 import { useTop } from '@/hooks/use-top'
 import type { Line } from '@/components/shared/layout'
-import { publishedTotals } from '@/lib/totals'
+import { publishedTotals } from '@/lib/stats/totals'
 import { MapImage } from '@/components/shared/map-image'
 import { RateText } from '@/components/shared/rate'
 import { Kpi } from '@/components/shared/viz'
-import { BUY, mapTitle } from '@/lib/format'
-import { percent, solid } from '@/lib/rate'
+import { BUY, mapTitle } from '@/lib/text/format'
+import { percent, solid } from '@/lib/stats/rate'
 
 const credits = (b: BuyRecord) =>
   b.loadout_from === null

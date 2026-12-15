@@ -5,7 +5,7 @@ import {
   loadTemplates,
   saveTemplates,
   withoutBadges,
-} from '@/lib/report-store'
+} from '@/lib/report/report-store'
 
 type Params = {
   game: string

@@ -30,8 +30,8 @@ import {
   reorderIn,
   saveDraft,
   useEditMode,
-} from '@/lib/report-store'
-import { live } from '@/lib/rate'
+} from '@/lib/report/report-store'
+import { live } from '@/lib/stats/rate'
 import { cn } from '@/lib/utils'
 import { Board, MapDrop } from './board'
 import {
@@ -59,7 +59,7 @@ import { OwnView, Editable } from './own-blocks'
 import { Panel } from './panel'
 import { usePageOverflow } from './page-overflow'
 
-export { draftKey } from '@/lib/report-store'
+export { draftKey } from '@/lib/report/report-store'
 
 export function EditToggle() {
   const editing = useEditMode((s) => s.editing)

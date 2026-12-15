@@ -1,9 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { pageSearch } from '@/lib/page-search'
+import { pageSearch } from '@/lib/nav/page-search'
 import { useOverview } from '@/api/generated'
 import { Body } from '@/components/overview/overview-body'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
-import { ok } from '@/lib/api'
+import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/overview')({
   validateSearch: pageSearch('window'),

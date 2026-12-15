@@ -6,7 +6,7 @@ The VALORANT scouting app lets a coach pick a team, narrow the games to study an
 
 ### Find a page
 
-The [navigation table](../frontend/src/lib/nav.ts) is a quick map from a coaching task to its route. The featured links are Operator and Utility; the rest are grouped in the app menu.
+The [navigation table](../frontend/src/lib/nav/nav.ts) is a quick map from a coaching task to its route. The featured links are Operator and Utility; the rest are grouped in the app menu.
 
 | Group | Route | Page |
 | -- | -- | -- |
@@ -30,7 +30,7 @@ The [navigation table](../frontend/src/lib/nav.ts) is a quick map from a coachin
 
 [The root route](../frontend/src/routes/__root.tsx) validates the shared search parameters: `team`, `window`, `map`, `against`, `opponent`, `side`, `player`, `agent`, `ability` and `weapon`. These are not filters on every page: each route reads the subset it supports. `team` selects the scouting team; the remaining values scope the sample or narrow a page. An empty `window` is treated as absent, not as a named window. On pages that require a team, if `team` is absent the root route restores the saved team or redirects to `/teams`.
 
-For example, the [Operator page](../frontend/src/routes/operator.tsx) sends `against` as the API's `opponent`; its `side` choice changes the display but is not part of that request. The [Utility page](../frontend/src/routes/maps.utility.tsx) reads `against` as its opponent and uses `side`, `agent`, `player` and `ability` to filter what it displays. Check the route before assuming a query parameter has the same effect everywhere. Report edits do **not** travel in the URL: the [report store](../frontend/src/lib/report-store.ts) saves drafts in local storage by game, team, opponent and window. Sharing a scouting link shares the selection, not the coach's notes or layout.
+For example, the [Operator page](../frontend/src/routes/operator.tsx) sends `against` as the API's `opponent`; its `side` choice changes the display but is not part of that request. The [Utility page](../frontend/src/routes/maps.utility.tsx) reads `against` as its opponent and uses `side`, `agent`, `player` and `ability` to filter what it displays. Check the route before assuming a query parameter has the same effect everywhere. Report edits do **not** travel in the URL: the [report store](../frontend/src/lib/report/report-store.ts) saves drafts in local storage by game, team, opponent and window. Sharing a scouting link shares the selection, not the coach's notes or layout.
 
 ### Trace an Operator request
 
@@ -39,12 +39,12 @@ For example, the [Operator page](../frontend/src/routes/operator.tsx) sends `aga
 The [Operator route](../frontend/src/routes/operator.tsx) shows how to follow a selection through the app:
 
 1. The route reads `team`, `window`, `map`, `against`, `weapon` and `side` from the URL. It calls `useOperator` with the team, window, map, weapon and `against` as the API's `opponent`. Side is a display choice, not a filter on this request.
-1. The hook comes from [the generated client](../frontend/src/api/generated.ts). [ScoutClient](../frontend/src/lib/query.ts) can keep the previous answer visible while a filter changes, but not when the team or opponent changes. This keeps the old team's numbers out of the new team's view.
+1. The hook comes from [the generated client](../frontend/src/api/generated.ts). [ScoutClient](../frontend/src/lib/query/query.ts) can keep the previous answer visible while a filter changes, but not when the team or opponent changes. This keeps the old team's numbers out of the new team's view.
 1. `PageHead` receives the scope returned by the API; `Status` handles loading and unsuccessful responses. `ok()` unwraps only a 200 response. If the selected weapon has too few held rounds, the page offers a different weapon or a broader filter instead of drawing a holder profile.
 
 ## 2. Showing evidence
 
-The API returns counts and codes; the frontend supplies the coach-facing words. Use [RateText](../frontend/src/components/shared/rate.tsx) for a `Rate` and the [rate helpers](../frontend/src/lib/rate.ts) when deciding whether it supports a verdict. Check `hidden` **before** interpreting a zero denominator.
+The API returns counts and codes; the frontend supplies the coach-facing words. Use [RateText](../frontend/src/components/shared/rate.tsx) for a `Rate` and the [rate helpers](../frontend/src/lib/stats/rate.ts) when deciding whether it supports a verdict. Check `hidden` **before** interpreting a zero denominator.
 
 | Answer | What to show |
 | -- | -- |

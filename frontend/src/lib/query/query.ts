@@ -5,7 +5,7 @@ import {
   QueryClient,
   type QueryObserverOptions,
 } from '@tanstack/react-query'
-import { teamFromPath } from './nav'
+import { teamFromPath } from '@/lib/nav/nav'
 
 export function teamsOf(key: QueryKey) {
   const [path, params] = key as [unknown, Record<string, unknown> | undefined]

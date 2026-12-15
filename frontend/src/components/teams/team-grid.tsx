@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useMedia } from '@/hooks/use-media'
 import { Select } from '@/components/filters/filter-panel'
-import type { TeamOption } from '@/lib/team-option'
+import type { TeamOption } from '@/lib/teams/team-option'
 import { TeamTag } from './team-tag'
 
 export function TeamGrid({

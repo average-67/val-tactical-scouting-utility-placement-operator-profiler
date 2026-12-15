@@ -1,7 +1,7 @@
 """One-off snapshot of player countries from the Liquipedia MediaWiki API.
 
 Run: python -I backend/scripts/fetch_player_countries.py --wiki leagueoflegends \
-  --api http://localhost:8100 --out frontend/src/data/player-countries.json
+  --api http://localhost:8100 --out frontend/src/lib/game/player-countries.json
 
 Liquipedia API terms (https://liquipedia.net/api-terms-of-use), followed here:
 - Only https://liquipedia.net/<wiki>/api.php; never normal HTML pages.

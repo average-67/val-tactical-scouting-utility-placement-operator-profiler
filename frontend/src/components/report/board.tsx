@@ -11,7 +11,7 @@ import {
   moveBy,
   placePin,
   removeToken,
-} from '@/lib/report-store'
+} from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
 import { Editable } from './own-blocks'
 import { DIRS, EditorCtx, focusToken, type Entity, type Spot, tokenMove } from './dnd'

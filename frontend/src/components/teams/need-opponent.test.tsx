@@ -5,13 +5,13 @@ import { NeedOpponent } from './need-opponent'
 const state = vi.hoisted(() => ({ navigate: vi.fn(), status: 200 }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
-vi.mock('@/lib/my-team', () => ({
+vi.mock('@/lib/teams/my-team', () => ({
   NOT_IN_DATA: 'none',
   YOURS: 'Which team are you?',
   rememberMyTeam: vi.fn(),
   useMyTeam: () => 'g2',
 }))
-vi.mock('@/lib/team-dialog', () => ({ useTeamAsk: () => vi.fn() }))
+vi.mock('@/lib/teams/team-dialog', () => ({ useTeamAsk: () => vi.fn() }))
 vi.mock('@/hooks/page-scope', () => ({
   useYourTeamOff: () => ({
     off: () => undefined,

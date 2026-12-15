@@ -1,5 +1,5 @@
 import type { Rgb, Scene, SceneContext } from '../scene'
-import { between } from '@/lib/random'
+import { between } from '@/lib/app/random'
 import { contour, INK, LIT } from './contour'
 
 const GLYPHS = ['111100111101111', '111001001010010']

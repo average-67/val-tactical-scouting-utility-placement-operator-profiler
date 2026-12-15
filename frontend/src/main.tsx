@@ -12,10 +12,10 @@ import './styles/motion.css'
 import { setApiDown } from './components/errors/api-down'
 import { NotFound, RouteError } from './components/errors/not-found'
 import { Backdrop } from './components/app/backdrop/backdrop'
-import { startReveal } from './lib/reveal'
-import { isApi, ScoutClient, staleUnlessOk } from './lib/query'
+import { startReveal } from './lib/app/reveal'
+import { isApi, ScoutClient, staleUnlessOk } from './lib/query/query'
 import { routeTree } from './routeTree.gen'
-import { FEATURED } from './lib/nav'
+import { FEATURED } from './lib/nav/nav'
 
 const queryClient = new ScoutClient({
   queryCache: new QueryCache({

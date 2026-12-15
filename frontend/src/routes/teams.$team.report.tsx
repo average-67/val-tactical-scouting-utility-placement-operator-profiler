@@ -1,14 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { pageSearch } from '@/lib/page-search'
+import { pageSearch } from '@/lib/nav/page-search'
 import type { SheetMap } from '@/api/generated'
 import { useFilterValues, useOperatorTiming, useSheet } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon, SideDot } from '@/components/shared/icons'
 import { MapImage } from '@/components/shared/map-image'
-import { MIN_HELD } from '@/lib/weapons'
+import { MIN_HELD } from '@/lib/game/weapons'
 import { useYourTeamOff } from '@/hooks/page-scope'
 import { RateText } from '@/components/shared/rate'
-import { publishedTotals, roundsFact } from '@/lib/totals'
+import { publishedTotals, roundsFact } from '@/lib/stats/totals'
 import {
   type Meta,
   Cover,
@@ -23,7 +23,7 @@ import {
 } from '@/components/report/report'
 import { NeedOpponent } from '@/components/teams/need-opponent'
 import { NotInData, OpponentField, useVersus } from '@/components/teams/team-picker'
-import { NOT_IN_DATA } from '@/lib/my-team'
+import { NOT_IN_DATA } from '@/lib/teams/my-team'
 import {
   type BoardDef,
   DragChip,
@@ -35,11 +35,11 @@ import {
 } from '@/components/report/report-editor'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { useChooseTeam, useTeamOption } from '@/hooks/use-teams'
-import { mapTitle, sideWord, capitalise } from '@/lib/format'
-import { abilityTitle } from '@/lib/layer'
-import { live, percent, solid } from '@/lib/rate'
-import { AGENTS, MAPS, portrait, weaponImage } from '@/lib/val-assets'
-import { ok } from '@/lib/api'
+import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
+import { abilityTitle } from '@/lib/map/layer'
+import { live, percent, solid } from '@/lib/stats/rate'
+import { AGENTS, MAPS, portrait, weaponImage } from '@/lib/game/val-assets'
+import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/report')({
   validateSearch: pageSearch('window', 'vs'),

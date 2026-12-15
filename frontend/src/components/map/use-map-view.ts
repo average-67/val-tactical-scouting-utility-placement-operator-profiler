@@ -1,9 +1,9 @@
 import { type ReactNode, type RefObject, useEffect, useMemo, useState } from 'react'
 import { useOutline } from '@/api/generated'
 import type { Rate } from '@/api/generated'
-import { ok } from '@/lib/api'
-import { placeLabels, placeTags } from '@/lib/label-layout'
-import { staleUnlessOk } from '@/lib/query'
+import { ok } from '@/lib/query/api'
+import { placeLabels, placeTags } from '@/lib/map/label-layout'
+import { staleUnlessOk } from '@/lib/query/query'
 import { nearestPoint } from './heat-layer'
 import { type MapArea, useMapZoom } from './map-zoom'
 
