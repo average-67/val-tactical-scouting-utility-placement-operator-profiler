@@ -2,13 +2,9 @@ from collections import defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.rules import (
-    PROTECT_BEST_LEAST,
-    PROTECT_BEST_TEST,
-    PROTECT_PLAYED_LEAST,
-    PROTECT_PLAYED_TEST,
-)
+from val_scout.core.counters import UNTESTED, Claims
+from val_scout.core.evidence import Rate
+from val_scout.core.rules import PROTECT_BEST_LEAST, PROTECT_PLAYED_LEAST
 from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.common import Suggestion
@@ -23,14 +19,6 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
 type Record = Mapping[str, tuple[int, int]]  # map -> (won, played)
-type Claims = Mapping[CounterRule, tuple[Evidence, str]]
-CLAIMED = {
-    CounterRule.best_win_rate: PROTECT_BEST_TEST,
-    CounterRule.most_played: PROTECT_PLAYED_TEST,
-}
-
-
-UNTESTED: Claims = {rule: (Evidence.untested, test) for rule, test in CLAIMED.items()}
 
 
 def best_win_rate(record: Record, least: int = PROTECT_BEST_LEAST) -> str | None:
@@ -67,7 +55,7 @@ def window_teams(conn: Connection) -> dict[str, dict[str, set[str]]]:
     return out
 
 
-def build(conn: Connection, team: str, window: str, claims: Claims) -> ProtectOut | None:
+def build(conn: Connection, team: str, window: str, claims: Claims = UNTESTED) -> ProtectOut | None:
     record = overview.records(conn).get((team, window))
     vetoed = veto.series(conn).get((team, window))
     if record is None or not vetoed:
@@ -98,8 +86,8 @@ def build(conn: Connection, team: str, window: str, claims: Claims) -> ProtectOu
             rate=Rate(x=faced.count(m), n=len(faced), unit=Unit.series),
             league=Rate(x=league[m], n=slots, unit=Unit.series),
             why=rule,
-            evidence=claims[rule][0],
-            test=claims[rule][1],
+            evidence=claims.rules[rule][0],
+            test=claims.rules[rule][1],
         )
         for rule, m in picks.items()
         if m is not None and faced

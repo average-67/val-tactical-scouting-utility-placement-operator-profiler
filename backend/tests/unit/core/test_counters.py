@@ -29,4 +29,4 @@ def test_the_thresholds_are_the_documented_ones() -> None:
         c.FIRST_BAN_SHARE,
         c.MIN_SERIES,
         c.SPOT_LEAGUE_GAP,
-    ) == (0.4, 0.4, 0.6, 0.5, 4, 0.10)
+    ) == (0.3, 0.3, 0.6, 0.5, 4, 0.10)

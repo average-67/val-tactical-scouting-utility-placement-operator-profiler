@@ -135,21 +135,23 @@ def router() -> APIRouter:
         summary="Suggest counters from the team's strongest habits",
         description="Decision: what to prepare against them.\n\n"
         "Plain suggestions composed from the stored answers of the window (the meta window when "
-        "unset): the Operator held in 40%+ of a side's rounds (8+ rounds), one agent holding it "
-        "in 40%+ of the rounds held, a spot (one ability from one place) in 60%+ of the rounds "
+        "unset): the Operator held in 30%+ of a side's rounds (8+ rounds), one agent holding it "
+        "in 30%+ of the rounds held, a spot (one ability from one place) in 60%+ of the rounds "
         "on its agent and above the league's, a map banned first in 50%+ of 4+ series. Each "
-        "carries its x/n and its evidence; a habit under the floor or the share is left out, so "
-        "the list can be empty. Only a first ban counted in one event window was tested to "
-        "repeat (`evidence` repeats, `test` first_ban_in_event); in any other window it, like "
-        "every other rule, is history. `counters` are the spot counters of /matchup (the same "
-        "rows): with `opponent`, the abilities it cast near each of the team's defense spots; "
-        "without, the spots alone.",
+        "carries its x/n and the evidence of its own held-out test (`test`); a habit under the "
+        "floor or the share is left out, so the list can be empty. A first ban counts as tested "
+        "only in an event window, a spot is history. The same suggestions as /flags. "
+        "`counters` are the spot counters of /matchup (the same rows): with `opponent`, the "
+        "abilities it cast near each of the team's defense spots; without, the spots alone.",
         responses=SHEET_ERRORS,
     )
     def counters(f: SheetFilters, answers: Answers, catalog: CatalogDep) -> Response:
         page = answers.page(counters_service.READS, f.team, f.window)
         found = counters_service.from_answers(
-            page.get, catalog.maps(), event=catalog.is_event(f.team, f.window)
+            page.get,
+            catalog.maps(),
+            counters_service.claims_of(answers.get(Feature.reference)),
+            event=catalog.is_event(f.team, f.window),
         )
         if found is None:
             raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)

@@ -1,12 +1,8 @@
 import pytest
 
 from support.holders import block
-from val_scout.core.counters import (
-    MIN_ROUNDS,
-    MIN_SERIES,
-)
+from val_scout.core.counters import MIN_ROUNDS, MIN_SERIES, UNTESTED, Claims
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.rules import COUNTER_CLAIMS, EVENT_FIRST_BAN
 from val_scout.schemas.enums import BuyKind, CounterRule, Feature, Side, Unit
 from val_scout.schemas.maps import Frame
 from val_scout.schemas.operator import AgentHold, BySide, OperatorOut
@@ -93,8 +89,8 @@ def overview_out(won: Rate) -> OverviewOut:
 @pytest.mark.parametrize(
     ("evidence", "expected"),
     [
-        (rate(3, 10), 0),
-        (rate(4, 10), 1),
+        (rate(2, 10), 0),
+        (rate(3, 10), 1),
         (rate(0, 0, hidden=True), 0),
         (rate(MIN_ROUNDS - 1, MIN_ROUNDS - 1), 0),
     ],
@@ -107,6 +103,7 @@ def test_operator_hold_threshold_cases(evidence: Rate, expected: int) -> None:
         assert found == [
             counters.suggest(
                 CounterRule.operator_hold,
+                UNTESTED,
                 side=Side.attacker,
                 map=None,
                 subject=None,
@@ -116,7 +113,7 @@ def test_operator_hold_threshold_cases(evidence: Rate, expected: int) -> None:
 
 
 def test_operator_hold_includes_both_sides() -> None:
-    out = operator_out(rate(4, 10), defender=rate(4, 10))
+    out = operator_out(rate(3, 10), defender=rate(3, 10))
 
     assert [suggestion.side for suggestion in counters.operator_rules(out)] == [
         Side.attacker,
@@ -127,8 +124,8 @@ def test_operator_hold_includes_both_sides() -> None:
 @pytest.mark.parametrize(
     ("evidence", "expected"),
     [
-        (rate(3, 10), 0),
-        (rate(4, 10), 1),
+        (rate(2, 10), 0),
+        (rate(3, 10), 1),
         (rate(0, 0, hidden=True), 0),
         (rate(MIN_ROUNDS - 1, MIN_ROUNDS - 1), 0),
     ],
@@ -141,6 +138,7 @@ def test_operator_agent_threshold_cases(evidence: Rate, expected: int) -> None:
         assert found == [
             counters.suggest(
                 CounterRule.operator_agent,
+                UNTESTED,
                 side=None,
                 map=None,
                 subject="jett",
@@ -171,6 +169,7 @@ def test_spot_threshold_cases(evidence: Rate, maps: Rate, expected: int) -> None
         assert found == [
             counters.suggest(
                 CounterRule.spot,
+                UNTESTED,
                 side=Side.attacker,
                 map="Ascent",
                 subject="recon-bolt",
@@ -197,6 +196,7 @@ def test_first_ban_threshold_cases(evidence: Rate, expected: int) -> None:
         assert found == [
             counters.suggest(
                 CounterRule.first_ban,
+                UNTESTED,
                 side=None,
                 map=None,
                 subject="Ascent",
@@ -209,6 +209,7 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
     found = [
         counters.suggest(
             CounterRule.first_ban,
+            UNTESTED,
             side=None,
             map="Ascent",
             subject="Split",
@@ -216,6 +217,7 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
         ),
         counters.suggest(
             CounterRule.spot,
+            UNTESTED,
             side=Side.attacker,
             map="Lotus",
             subject="recon-bolt",
@@ -223,6 +225,7 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
         ),
         counters.suggest(
             CounterRule.first_ban,
+            UNTESTED,
             side=None,
             map=None,
             subject="Haven",
@@ -230,6 +233,7 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
         ),
         counters.suggest(
             CounterRule.first_ban,
+            UNTESTED,
             side=None,
             map="Ascent",
             subject="Bind",
@@ -290,9 +294,13 @@ def test_a_spot_must_stand_above_the_league(league: Rate, expected: int) -> None
     assert len(counters.spot_rules("Ascent", spot_out(rate(6, 10), league=league))) == expected
 
 
-def test_every_counter_rule_is_a_count_unless_the_window_is_an_event() -> None:
-    assert all(e == Evidence.history and t is None for e, t in COUNTER_CLAIMS.values())
-    assert (Evidence.repeats, "first_ban_in_event") == EVENT_FIRST_BAN
+def test_the_claims_come_from_the_tests_and_the_rest_is_history() -> None:
+    claims = Claims.of(lambda key: Evidence.repeats if key.startswith("flag") else Evidence.history)
+    assert claims.rules[CounterRule.operator_hold] == (Evidence.repeats, "flag_operator_hold")
+    assert claims.rules[CounterRule.operator_agent] == (Evidence.repeats, "flag_operator_agent")
+    assert claims.rules[CounterRule.first_ban] == (Evidence.history, None)
+    assert claims.rules[CounterRule.spot] == (Evidence.history, None)
+    assert claims.first_ban_in_event == (Evidence.history, "first_ban_in_event")
 
 
 # a first ban was tested to repeat within one event, so a wider window is only history
@@ -303,5 +311,26 @@ def test_every_counter_rule_is_a_count_unless_the_window_is_an_event() -> None:
 def test_a_first_ban_repeats_only_in_an_event_window(
     *, event: bool, evidence: Evidence, test: str | None
 ) -> None:
-    found = counters.veto_rules(veto_out(rate(3, MIN_SERIES, Unit.series)), event=event)
+    found = counters.veto_rules(
+        veto_out(rate(3, MIN_SERIES, Unit.series)),
+        Claims.of(lambda _: Evidence.repeats),
+        event=event,
+    )
     assert [(s.evidence, s.test) for s in found] == [(evidence, test)]
+
+
+def test_a_flag_carries_the_evidence_of_its_test_from_the_reference() -> None:
+    stored: dict[tuple[Feature, str | None], object] = {
+        (Feature.overview, None): overview_out(rate(3, 8)).model_dump(),
+        (Feature.operator, None): operator_out(rate(3, 10), rate(3, 10)).model_dump(),
+    }
+    read, _ = _read(stored)
+    claims = Claims.of(
+        lambda key: Evidence.repeats if key == "flag_operator_hold" else Evidence.history
+    )
+    out = counters.from_answers(read, [], claims)
+    assert out is not None
+    assert {(s.why, s.evidence, s.test) for s in out.suggestions} == {
+        (CounterRule.operator_hold, Evidence.repeats, "flag_operator_hold"),
+        (CounterRule.operator_agent, Evidence.history, "flag_operator_agent"),
+    }

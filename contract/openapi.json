@@ -637,6 +637,29 @@
         "title": "Filters",
         "type": "object"
       },
+      "FlagsOut": {
+        "description": "The team's habits that cleared the one flag threshold in the window.",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
+          },
+          "suggestions": {
+            "description": "Strongest share first (ties by rule, map, subject): the Operator held on a side or by one agent in 30%+ of 8+ rounds, a spot, a map banned first. Each carries its x/n and the evidence of its own held-out test; empty when nothing clears it.",
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "suggestions",
+          "scope"
+        ],
+        "title": "FlagsOut",
+        "type": "object"
+      },
       "FollowUp": {
         "description": "What a player's team did after he cast one ability: a proxy, the caster's position.",
         "properties": {
@@ -1637,6 +1660,15 @@
             ],
             "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
             "title": "Test"
+          },
+          "traits": {
+            "default": [],
+            "description": "Per-round figures over every map of the window, empty with `map`: survived_per_round first (`repeats` when its held-out test passed, else history), then operator_survival (history) when he held the Operator.",
+            "items": {
+              "$ref": "#/components/schemas/Trait"
+            },
+            "title": "Traits",
+            "type": "array"
           }
         },
         "required": [
@@ -2792,6 +2824,88 @@
         "title": "TimingWindow",
         "type": "object"
       },
+      "Trait": {
+        "description": "One per-round figure of a player against the league's players on the same agent.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "league": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same share over every other team's players with that main agent (the player's most played one) in the window, 0..1; null without any round.",
+            "title": "League"
+          },
+          "of": {
+            "description": "Players in that ranking; 0 when `rank` is null.",
+            "title": "Of",
+            "type": "integer"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "1 = the highest value among the window's players with the same main agent and 150+ rounds; null under 150 rounds, and for operator_survival.",
+            "title": "Rank"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds survived; n = rounds played (held, for the Operator)."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
+          "trait": {
+            "$ref": "#/components/schemas/TraitKey",
+            "description": "survived_per_round: rounds the player was not killed in; operator_survival: the same in the rounds he held the Operator at the end of the buy phase."
+          },
+          "value": {
+            "description": "x/n of `rate`, 0..1, 3 decimals.",
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "evidence",
+          "trait",
+          "rate",
+          "value",
+          "league",
+          "rank",
+          "of"
+        ],
+        "title": "Trait",
+        "type": "object"
+      },
+      "TraitKey": {
+        "enum": [
+          "survived_per_round",
+          "operator_survival"
+        ],
+        "title": "TraitKey",
+        "type": "string"
+      },
       "Unit": {
         "enum": [
           "rounds",
@@ -3798,7 +3912,7 @@
     },
     "/api/teams/{team}/counters": {
       "get": {
-        "description": "Decision: what to prepare against them.\n\nPlain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds (8+ rounds), one agent holding it in 40%+ of the rounds held, a spot (one ability from one place) in 60%+ of the rounds on its agent and above the league's, a map banned first in 50%+ of 4+ series. Each carries its x/n and its evidence; a habit under the floor or the share is left out, so the list can be empty. Only a first ban counted in one event window was tested to repeat (`evidence` repeats, `test` first_ban_in_event); in any other window it, like every other rule, is history. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
+        "description": "Decision: what to prepare against them.\n\nPlain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 30%+ of a side's rounds (8+ rounds), one agent holding it in 30%+ of the rounds held, a spot (one ability from one place) in 60%+ of the rounds on its agent and above the league's, a map banned first in 50%+ of 4+ series. Each carries its x/n and the evidence of its own held-out test (`test`); a habit under the floor or the share is left out, so the list can be empty. A first ban counts as tested only in an event window, a spot is history. The same suggestions as /flags. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
         "operationId": "counters",
         "parameters": [
           {
@@ -4156,6 +4270,172 @@
         "summary": "List the filter values a team has",
         "tags": [
           "data"
+        ]
+      }
+    },
+    "/api/teams/{team}/flags": {
+      "get": {
+        "description": "Decision: which habits to plan against first.\n\nOne rule for every line: a share of 30%+ over 8+ rounds (a map banned first: 50%+ over 4+ series, a spot: 60%+ and above the league). Composed from the stored answers of the window. Each row carries its x/n, the league's, and the evidence of its own held-out test: the Operator hold on a side and the Operator agent repeat across events (`repeats`) when `test` says so in /api/reference; a spot is history, a first ban repeats only in an event window.",
+        "operationId": "flags",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "examples": [
+                "2025"
+              ],
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlagsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "map": "lotus",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "not_recorded": {
+                    "value": {
+                      "code": "not_recorded",
+                      "params": {
+                        "feature": "veto",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show the habits of a team that cleared the flag threshold",
+        "tags": [
+          "team"
         ]
       }
     },

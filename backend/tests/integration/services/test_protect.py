@@ -4,6 +4,7 @@ import pytest
 
 from support import build_db
 from support.build_db import TANGO
+from val_scout.core.counters import Claims
 from val_scout.core.evidence import Evidence
 from val_scout.schemas.enums import CounterRule
 from val_scout.services import protect
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection
 
-CLAIMS = {rule: (Evidence.repeats, test) for rule, test in protect.CLAIMED.items()}
+CLAIMS = Claims.of(lambda _: Evidence.repeats)
 
 
 # the last series (s3) also vetoes lotus, so Tango's pool holds the map it plays most
@@ -38,7 +39,7 @@ def test_the_best_map_is_taken_by_the_opponents_first_ban_x_of_n_series(
     best = found[CounterRule.best_win_rate]
     assert (best.subject, best.action, best.evidence) == ("lotus", "ban", Evidence.repeats)
     assert (best.rate.x, best.rate.n, best.rate.unit) == (2, 3, "series")
-    assert best.test == protect.CLAIMED[CounterRule.best_win_rate]
+    assert best.test == "protect_best_win_rate"
     assert best.league is not None
     assert (best.league.x, best.league.n) == (0, 0)
 

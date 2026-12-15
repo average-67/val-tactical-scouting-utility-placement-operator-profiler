@@ -449,3 +449,21 @@ def test_the_win_chance_refuses_unknown_and_same_teams(local: TestClient) -> Non
     assert local.get(f"{T}/win-chance", params={"opponent": "nope"}).status_code == 404
     assert local.get(f"{T}/win-chance", params={"opponent": "alpha"}).status_code == 422
     assert local.get(f"{T}/win-chance").status_code == 422
+
+
+def test_the_players_carry_their_traits_over_every_map_only(local: TestClient) -> None:
+    player = local.get(f"{T}/players").json()["players"][0]
+    survived = next(t for t in player["traits"] if t["trait"] == "survived_per_round")
+    assert survived["rate"]["unit"] == "rounds"
+    assert survived["value"] == round(survived["rate"]["x"] / survived["rate"]["n"], 3)
+    assert survived["evidence"] in {"repeats", "history", "untested"}
+    on_map = local.get(f"{T}/players", params={"map": "lotus"}).json()["players"][0]
+    assert on_map["traits"] == []
+
+
+def test_the_flags_are_the_counter_suggestions(
+    local: TestClient,
+) -> None:
+    flags = local.get(f"{T}/flags").json()
+    assert flags["suggestions"] == local.get(f"{T}/counters").json()["suggestions"]
+    assert "counters" not in flags

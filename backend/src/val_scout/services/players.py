@@ -10,7 +10,7 @@ from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import Unit
 from val_scout.schemas.players import AgentRate, FollowUp, Player, PlayersOut
-from val_scout.services import rows
+from val_scout.services import rows, traits
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -125,7 +125,11 @@ def _ranked(p: Pools, anywhere: Pools, player: str, map_name: str | None) -> lis
 
 
 def build(
-    conn: Connection, team: str, window: str, map_name: str | None = None
+    conn: Connection,
+    team: str,
+    window: str,
+    map_name: str | None = None,
+    survived: Evidence = Evidence.untested,
 ) -> PlayersOut | None:
     p = pools(conn).get((team, window, map_name or ""))
     if p is None:
@@ -140,6 +144,7 @@ def build(
                 AgentRate(agent=a, maps=Rate(x=k, n=n, unit=Unit.maps))
                 for a, k in _ranked(p, anywhere, player, map_name)
             ],
+            traits=[] if map_name else traits.build(conn, team, window, player, survived),
             follow_ups=_follow(conn, team, window, map_name or "", player),
             evidence=Evidence.repeats if map_name else Evidence.history,
             test=AGENT_POOL_TEST if map_name else None,

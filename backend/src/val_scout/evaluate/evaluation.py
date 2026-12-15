@@ -5,9 +5,12 @@ import statistics
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
+from val_scout.core.counters import FLAG_SHARE, MIN_ROUNDS
 from val_scout.core.evidence import Rate
 from val_scout.core.order import ranked
 from val_scout.core.rules import (
+    FLAG_AGENT_TEST,
+    FLAG_HOLD_TEST,
     FOLLOW_LEAST,
     FOLLOW_SHRINK,
     HABIT_GAMES,
@@ -28,16 +31,18 @@ from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.evaluate import (
     event_holdout,
+    flags,
     player_holdout,
     protect,
     site_holdout,
     spots_player,
+    traits,
     win_chance,
 )
 from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.evaluate.family import settle
 from val_scout.evaluate.veto_holdout import holdout
-from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit
+from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit, Weapon
 from val_scout.schemas.reference import (
     Evaluation,
     FeatureNote,
@@ -58,6 +63,14 @@ if TYPE_CHECKING:
 
 EVALUATION_VERSION = 14  # part of the cache file name in jobs.py
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
+FLAG_HOLD_LABEL = (
+    "Operator hold flag: a side the team held an Operator on in 30%+ of 8+ earlier rounds, its "
+    "hold share at the next event against the league's on that side (rounds)"
+)
+FLAG_AGENT_LABEL = (
+    "Operator agent flag: an agent whose players held 30%+ of 8+ earlier Operator rounds, its "
+    "share of the team's Operator rounds at the next event against the league's (rounds)"
+)
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 
 type Half = tuple[int, int]  # x, n
@@ -348,6 +361,34 @@ def _protect(conn: Connection, u: Subquery) -> list[FeatureNote]:
     return settle(protect.holdout(results, steps))
 
 
+def _traits(conn: Connection, u: Subquery) -> list[FeatureNote]:
+    found = [traits.PlayerEvent(*r) for r in evaluation_reads.player_events(conn, u)]
+    return settle([traits.test(found)])
+
+
+def _flags(conn: Connection, u: Subquery) -> list[FeatureNote]:
+    info = {(g, t): (s, e, at) for g, t, s, e, at in evaluation_reads.team_games(conn, u)}
+    hold = [
+        flags.Game(game, *info[game, team], team, side, n, {"held": int(held or 0)})
+        for game, team, side, n, held in evaluation_reads.hold_games(conn, u, Weapon.operator)
+        if (game, team) in info
+    ]
+    agents: dict[tuple[str, str], dict[str, int]] = defaultdict(dict)
+    for game, team, agent, n in evaluation_reads.holder_agent_games(conn, u, Weapon.operator):
+        agents[game, team][agent] = n
+    by_agent = [
+        flags.Game(game, *info[game, team], team, "", sum(found.values()), found)
+        for (game, team), found in agents.items()
+        if (game, team) in info
+    ]
+    return settle(
+        [
+            flags.later_use(hold, FLAG_SHARE, MIN_ROUNDS, FLAG_HOLD_TEST, FLAG_HOLD_LABEL),
+            flags.later_use(by_agent, FLAG_SHARE, MIN_ROUNDS, FLAG_AGENT_TEST, FLAG_AGENT_LABEL),
+        ]
+    )
+
+
 def _habit(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
     return HabitNote(key=key, side=side, evidence=habit_evidence(key), **note.model_dump())
 
@@ -400,7 +441,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     read, read_plain, read_league = _site_read(conn, u, (m for *_, m in units))
     win_note, win_bands = win_chance.run(conn)
     return Evaluation(
-        features=[win_note, *_protect(conn, u)],
+        features=[win_note, *_protect(conn, u), *_traits(conn, u), *_flags(conn, u)],
         win_bands=win_bands,
         habit_notes=notes,
         site_read=read,

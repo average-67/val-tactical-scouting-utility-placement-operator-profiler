@@ -1,6 +1,8 @@
 from collections import Counter
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from val_scout.core.counters import UNTESTED, Claims
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.rules import (
     AGENT_POOL_TEST,
@@ -8,13 +10,13 @@ from val_scout.core.rules import (
     SITE_READ_TEST,
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
+    TRAIT_SURVIVED_TEST,
     habit_test,
     strength_of,
 )
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.schemas.enums import (
-    CounterRule,
     EvalKind,
     HabitKey,
     LeagueWeapon,
@@ -23,9 +25,8 @@ from val_scout.schemas.enums import (
     VetoWindow,
 )
 from val_scout.schemas.reference import BuyLeague, EvalRow, ReferenceOut, TestNote, WeaponLeague
-from val_scout.services import rows
+from val_scout.services import habits, rows
 from val_scout.services.operator import holds as operator
-from val_scout.services.protect import CLAIMED
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -164,8 +165,19 @@ def reference_tests(evaluation: Evaluation) -> list[TestNote]:
     ]
 
 
-def protect_claims(evaluation: Evaluation) -> dict[CounterRule, tuple[Evidence, str]]:
-    return {rule: (evidence_for(evaluation, test), test) for rule, test in CLAIMED.items()}
+@dataclass(frozen=True, slots=True)
+class Served:
+    strengths: habits.Strengths | None = None
+    claims: Claims = UNTESTED
+    survived: Evidence = Evidence.untested
+
+
+def served(evaluation: Evaluation) -> Served:
+    return Served(
+        habits.strengths(evaluation),
+        Claims.of(lambda key: evidence_for(evaluation, key)),
+        evidence_for(evaluation, TRAIT_SURVIVED_TEST),
+    )
 
 
 def evidence_for(evaluation: Evaluation, key: str) -> Evidence:

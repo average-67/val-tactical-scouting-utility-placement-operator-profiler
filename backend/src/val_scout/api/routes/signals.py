@@ -2,8 +2,11 @@ from fastapi import APIRouter, Response
 
 from val_scout.api.deps import Answers, CatalogDep, WindowFilters
 from val_scout.api.responses import ERRORS, scoped
-from val_scout.schemas.enums import Feature
+from val_scout.core.errors import NotFound
+from val_scout.schemas.counters import FlagsOut
+from val_scout.schemas.enums import ErrorCode, Feature
 from val_scout.schemas.veto import ProtectOut
+from val_scout.services import counters as counters_service
 
 
 def router() -> APIRouter:
@@ -24,5 +27,30 @@ def router() -> APIRouter:
     )
     def protect(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
         return scoped(ProtectOut, answers.read(f.key(Feature.protect)), catalog, f)
+
+    @api.get(
+        "/flags",
+        response_model=FlagsOut,
+        summary="Show the habits of a team that cleared the flag threshold",
+        description="Decision: which habits to plan against first.\n\n"
+        "One rule for every line: a share of 30%+ over 8+ rounds (a map banned first: 50%+ over "
+        "4+ series, a spot: 60%+ and above the league). Composed from the stored answers of the "
+        "window. Each row carries its x/n, the league's, and the evidence of its own held-out "
+        "test: the Operator hold on a side and the Operator agent repeat across events "
+        "(`repeats`) when `test` says so in /api/reference; a spot is history, a first ban "
+        "repeats only in an event window.",
+        responses=ERRORS,
+    )
+    def flags(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
+        page = answers.page(counters_service.READS, f.team, f.window)
+        found = counters_service.from_answers(
+            page.get,
+            catalog.maps(),
+            counters_service.claims_of(answers.get(Feature.reference)),
+            event=catalog.is_event(f.team, f.window),
+        )
+        if found is None:
+            raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
+        return scoped(FlagsOut, FlagsOut(suggestions=found.suggestions), catalog, f)
 
     return api

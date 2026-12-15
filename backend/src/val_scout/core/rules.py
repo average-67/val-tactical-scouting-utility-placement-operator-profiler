@@ -2,7 +2,6 @@
 
 from val_scout.core.evidence import Evidence
 from val_scout.schemas.enums import (
-    CounterRule,
     HabitKey,
     HabitTest,
     Side,
@@ -87,7 +86,9 @@ from val_scout.schemas.enums import (
 # 63: site-read league cells are settled across windows sharing the same league population
 # 65: the map win chance (`rating` answers, `/win-chance`, `/matchup` `win`, reference `win_bands`)
 # 66: `/protect`: the maps of the team the opponents' first ban takes (`protect` answers)
-EXPORT_VERSION = 66
+# 67: `/players` `traits`: survived per round (ranked in its main agent) and Operator survival
+# 68: `/flags`; one flag threshold (30%+ over 8+ rounds); counter evidence from the tests
+EXPORT_VERSION = 68
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -188,6 +189,11 @@ SITE_PRIOR = (
 SITE_LEAST = 4  # earlier rounds of the team and of the league in a cell before it is forecast
 
 WIN_CHANCE_TEST = "win_chance"
+FIRST_BAN_EVENT_TEST = "first_ban_in_event"
+FLAG_HOLD_TEST = "flag_operator_hold"
+FLAG_AGENT_TEST = "flag_operator_agent"
+TRAIT_SURVIVED_TEST = "trait_survived_per_round"
+TRAIT_LEAST_ROUNDS = 150  # rounds: a trait is ranked from this many
 PROTECT_BEST_TEST = "protect_best_win_rate"
 PROTECT_PLAYED_TEST = "protect_most_played"
 PROTECT_BEST_LEAST = 3  # maps: a map needs this many before it is the best by win rate
@@ -204,16 +210,6 @@ def habit_test(key: HabitKey, side: Side | None) -> str:
 def habit_evidence(key: HabitKey) -> Evidence:
     return Evidence.history if key in HISTORY_ONLY else Evidence.repeats
 
-
-# a counter rule's evidence and test: a first ban is tested within one event (EVENT_FIRST_BAN), in
-# any other window it is a count like the rest
-EVENT_FIRST_BAN = (Evidence.repeats, "first_ban_in_event")
-COUNTER_CLAIMS = {
-    CounterRule.first_ban: (Evidence.history, None),
-    CounterRule.operator_hold: (Evidence.history, None),
-    CounterRule.operator_agent: (Evidence.history, None),
-    CounterRule.spot: (Evidence.history, None),
-}
 
 # a spot's evidence and test: theirs repeats, standard is tested history, seen has no test
 SPOT_CLAIMS = {

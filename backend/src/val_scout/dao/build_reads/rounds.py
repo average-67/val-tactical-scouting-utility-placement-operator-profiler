@@ -232,6 +232,23 @@ def player_maps(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
+# Player-rounds of the kept maps by player and agent, and those the player was killed in; with a
+# weapon, only the rounds he held it at the end of the buy phase.
+def player_survival(conn: Connection, k: Table, weapon: Weapon | None = None) -> CursorResult:
+    lo, kl = loadouts.c, kills.c
+    died = exists().where(
+        kl.game_id == lo.game_id, kl.round == lo.round, kl.victim_id == lo.player_id
+    )
+    keys = (lo.team_id, k.c.window, lo.player_id, lo.agent)
+    query = (
+        select(*keys, func.count(), _count(died))
+        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .where(lo.agent.is_not(None), *([lo.sniper == weapon] if weapon else []))
+        .group_by(*keys)
+    )
+    return conn.execute(query)
+
+
 def held_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     tr, lo = team_round.c, loadouts.c
     held = exists().where(

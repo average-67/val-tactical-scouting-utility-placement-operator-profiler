@@ -208,3 +208,8 @@ class SpotHabit(StrEnum):
     theirs = "theirs"
     seen = "seen"
     standard = "standard"
+
+
+class TraitKey(StrEnum):
+    survived_per_round = "survived_per_round"
+    operator_survival = "operator_survival"

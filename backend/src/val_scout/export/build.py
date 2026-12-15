@@ -238,13 +238,7 @@ def _features(
     jobs: Jobs[map_jobs.Job, map_jobs.MapRows],
 ) -> list[dict[str, object]]:
     with phase("windows of teams (this process, while the maps run)"):
-        out = _windows_of_teams(
-            conn,
-            groups[0],
-            groups[1],
-            habits.strengths(evaluation),
-            reference.protect_claims(evaluation),
-        )
+        out = _windows_of_teams(conn, groups[0], groups[1], reference.served(evaluation))
     with phase("map jobs: wait for results and assemble"):
         out += map_jobs.assemble(conn, jobs.results())
     passes.attach_drawn(out)
@@ -280,19 +274,19 @@ def _windows_of_teams(
     conn: Connection,
     groups: dict,
     opponents: dict | None = None,
-    strengths: habits.Strengths | None = None,
-    claims: protect.Claims = protect.UNTESTED,
+    served: reference.Served | None = None,
 ) -> list[dict[str, object]]:
+    served = served or reference.Served()
     ids = rows.team_ids(conn)
     out = []
     for team, by_window in groups.items():
         tid = ids[team]
         for window, kept_maps in by_window:
             for feature, model in (
-                (Feature.players, players.build(conn, tid, window)),
+                (Feature.players, players.build(conn, tid, window, None, served.survived)),
                 (Feature.veto, veto.build(conn, tid, window)),
                 (Feature.overview, overview.build(conn, tid, window)),
-                (Feature.protect, protect.build(conn, tid, window, claims)),
+                (Feature.protect, protect.build(conn, tid, window, served.claims)),
                 *_weapon_models(conn, tid, window, None),
             ):
                 out.append(answer_rows.row(feature, passes.dump(model), team=team, window=window))
@@ -307,7 +301,7 @@ def _windows_of_teams(
                         )
                     )
             for m in ("", *kept_maps):
-                model = habits.build(conn, tid, window, m or None, strengths)
+                model = habits.build(conn, tid, window, m or None, served.strengths)
                 out.append(
                     answer_rows.row(
                         Feature.habits, passes.dump(model), team=team, window=window, map=m

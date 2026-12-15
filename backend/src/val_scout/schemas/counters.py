@@ -18,3 +18,13 @@ class SuggestionsOut(Scoped):
         "map the team's 3 most used defense spots with n >= 8; with `opponent`, the abilities "
         "it cast near each one (`clear_with`), else `clear_with` is empty.",
     )
+
+
+class FlagsOut(Scoped):
+    """The team's habits that cleared the one flag threshold in the window."""
+
+    suggestions: list[Suggestion] = Field(
+        description="Strongest share first (ties by rule, map, subject): the Operator held on a "
+        "side or by one agent in 30%+ of 8+ rounds, a spot, a map banned first. Each carries "
+        "its x/n and the evidence of its own held-out test; empty when nothing clears it."
+    )
