@@ -1,6 +1,8 @@
 import { Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
+import { CountryFlag } from '@/components/shared/player-flag'
+import { teamPlace } from '@/lib/teams/team-info'
 import { TeamBadge } from './team-badge'
 import type { TeamOption } from '@/lib/teams/team-option'
 
@@ -68,6 +70,7 @@ export function TeamList({
               <TeamBadge slug={t.slug} tag={t.tag} />
               <span className="min-w-0">
                 <span className="block font-semibold break-words">{t.name}</span>
+                <TeamPlace slug={t.slug} />
                 {t.off && <span className="block text-caption text-faint">{t.off}</span>}
               </span>
             </button>
@@ -89,5 +92,16 @@ export function TeamList({
         </div>
       )}
     </>
+  )
+}
+
+function TeamPlace({ slug }: { slug: string }) {
+  const place = teamPlace(slug)
+  if (!place) return null
+  return (
+    <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
+      {place.flag && <CountryFlag code={place.flag} />}
+      {place.label}
+    </span>
   )
 }

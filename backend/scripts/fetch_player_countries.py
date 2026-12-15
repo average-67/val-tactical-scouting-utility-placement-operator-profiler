@@ -205,4 +205,5 @@ def main():
     print("nocountry:", nocountry)
 
 
-main()
+if __name__ == "__main__":
+    main()

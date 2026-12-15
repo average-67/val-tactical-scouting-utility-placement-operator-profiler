@@ -1,0 +1,264 @@
+{
+  "source": "Liquipedia (CC BY-SA 3.0)",
+  "fetched": "2026-12-15",
+  "teams": {
+    "100-thieves": {
+      "country": "us",
+      "colour": "#ee3231",
+      "ink": "#111111"
+    },
+    "100-thieves-gc": {
+      "country": "us",
+      "colour": "#ee3231",
+      "ink": "#111111"
+    },
+    "2game-esports": {
+      "country": "br",
+      "colour": "#794afc",
+      "ink": "#ffffff"
+    },
+    "akave-esports": {
+      "country": "mx",
+      "colour": "#00bcd4",
+      "ink": "#111111"
+    },
+    "alternate-attax-ruby": {
+      "country": "de",
+      "colour": "#ef1b23",
+      "ink": "#ffffff"
+    },
+    "bar-a-esports": {
+      "country": "es",
+      "colour": "#eeb802",
+      "ink": "#111111"
+    },
+    "bilibili-gaming": {
+      "country": "cn",
+      "colour": "#34d1f5",
+      "ink": "#111111"
+    },
+    "cloud9": {
+      "country": "us",
+      "colour": "#00aeef",
+      "ink": "#111111"
+    },
+    "cloud9-gc": {
+      "country": "us",
+      "colour": "#00aeef",
+      "ink": "#111111"
+    },
+    "corinthians-esports-2": {
+      "country": "br",
+      "colour": "#e41634",
+      "ink": "#ffffff"
+    },
+    "drx-academy-gc": {
+      "country": "kr",
+      "colour": "#0f02a3",
+      "ink": "#ffffff"
+    },
+    "drx-changers": {
+      "region": "Japan",
+      "colour": "#0f02a3",
+      "ink": "#ffffff"
+    },
+    "evil-geniuses": {
+      "country": "us",
+      "colour": "#000000",
+      "ink": "#ffffff"
+    },
+    "flyquest-red": {
+      "country": "us",
+      "colour": "#e92a46",
+      "ink": "#ffffff"
+    },
+    "fnatic": {
+      "country": "gb",
+      "colour": "#ff5900",
+      "ink": "#111111"
+    },
+    "fokus-sakura": {
+      "country": "de",
+      "colour": "#e52528",
+      "ink": "#ffffff"
+    },
+    "furia": {
+      "country": "br",
+      "colour": "#000000",
+      "ink": "#ffffff"
+    },
+    "fusion": {
+      "country": "us",
+      "colour": "#ebba6f",
+      "ink": "#111111"
+    },
+    "g2-esports": {
+      "country": "de",
+      "colour": "#fbfbfb",
+      "ink": "#111111"
+    },
+    "g2-gozen": {
+      "country": "de",
+      "colour": "#fbfbfb",
+      "ink": "#111111"
+    },
+    "gen-g": {
+      "region": "Korea",
+      "colour": "#d2b984",
+      "ink": "#111111"
+    },
+    "gen-g-gc": {
+      "country": "us",
+      "colour": "#d2b984",
+      "ink": "#111111"
+    },
+    "gentle-mates-2": {
+      "country": "fr"
+    },
+    "ghost-gaming": {
+      "country": "us",
+      "colour": "#000000",
+      "ink": "#ffffff"
+    },
+    "giantx-2": {
+      "region": "Europe",
+      "colour": "#000000",
+      "ink": "#ffffff"
+    },
+    "karmine-corp-gc": {
+      "country": "fr",
+      "colour": "#000000",
+      "ink": "#ffffff"
+    },
+    "kr-esports": {
+      "region": "Latin America",
+      "colour": "#fe198f",
+      "ink": "#111111"
+    },
+    "leviat-n-esports": {
+      "country": "ar",
+      "colour": "#6aabdc",
+      "ink": "#111111"
+    },
+    "leviatan": {
+      "country": "ar",
+      "colour": "#6aabdc",
+      "ink": "#111111"
+    },
+    "loud-1": {
+      "country": "br",
+      "colour": "#13ff00",
+      "ink": "#111111"
+    },
+    "mibr-1": {
+      "country": "br",
+      "colour": "#0f1820",
+      "ink": "#ffffff"
+    },
+    "myvra": {
+      "country": "co",
+      "colour": "#5322c5",
+      "ink": "#ffffff"
+    },
+    "ninetails": {
+      "country": "kr",
+      "colour": "#000000",
+      "ink": "#ffffff"
+    },
+    "nova-esports-gc": {
+      "region": "China",
+      "colour": "#814192",
+      "ink": "#ffffff"
+    },
+    "nrg": {
+      "country": "us",
+      "colour": "#f73d09",
+      "ink": "#111111"
+    },
+    "olimpo-gold": {
+      "country": "pe",
+      "colour": "#d2b474",
+      "ink": "#111111"
+    },
+    "paper-rex": {
+      "region": "Asia-Pacific",
+      "colour": "#000000",
+      "ink": "#ffffff"
+    },
+    "reignite-lily": {
+      "country": "jp",
+      "colour": "#ff0037",
+      "ink": "#111111"
+    },
+    "rex-regum-qeon": {
+      "country": "id",
+      "colour": "#f4ab36",
+      "ink": "#111111"
+    },
+    "sen-otters": {
+      "country": "us",
+      "colour": "#e4052e",
+      "ink": "#ffffff"
+    },
+    "sentinels": {
+      "country": "us",
+      "colour": "#e5052f",
+      "ink": "#ffffff"
+    },
+    "shopify-rebellion-gold": {
+      "country": "ca",
+      "colour": "#edcf8f",
+      "ink": "#111111"
+    },
+    "shopify-rebellion-gold-2": {
+      "country": "ca",
+      "colour": "#edcf8f",
+      "ink": "#111111"
+    },
+    "sk-nebula": {
+      "country": "de",
+      "colour": "#000000",
+      "ink": "#ffffff"
+    },
+    "stellae-gaming-2": {
+      "country": "br",
+      "colour": "#64ddd9",
+      "ink": "#111111"
+    },
+    "team-heretics": {
+      "country": "es",
+      "colour": "#8f6d0d",
+      "ink": "#ffffff"
+    },
+    "team-liquid": {
+      "country": "nl",
+      "colour": "#031737",
+      "ink": "#ffffff"
+    },
+    "twisted-minds-orchid": {
+      "country": "sa",
+      "colour": "#f94b69",
+      "ink": "#111111"
+    },
+    "wolves-esports": {
+      "region": "China",
+      "colour": "#faa619",
+      "ink": "#111111"
+    },
+    "xipto-esports": {
+      "country": "sg",
+      "colour": "#d00000",
+      "ink": "#ffffff"
+    },
+    "yfp-x": {
+      "country": "us",
+      "colour": "#f7d001",
+      "ink": "#111111"
+    },
+    "zen-esports-2": {
+      "country": "cr",
+      "colour": "#e02f2f",
+      "ink": "#ffffff"
+    }
+  }
+}

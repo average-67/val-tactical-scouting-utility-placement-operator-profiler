@@ -7,7 +7,7 @@ import { getSavedTeam } from '@/lib/teams/saved-team'
 import { ApiDownBanner } from '@/components/errors/api-down'
 import { Hint } from '@/components/shared/hint'
 import { Intro } from './intro'
-import { LICENCE, riotNotice } from '@/lib/text/notices'
+import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 import { TeamTag } from '@/components/teams/team-tag'
 import { ThemeToggle } from './theme-toggle'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
@@ -60,6 +60,7 @@ function TeamCard({ team }: { team: string }) {
       >
         <TeamTag
           tag={current?.tag ?? team}
+          slug={team}
           name={current?.name ?? team}
           current
           className="text-section font-semibold"
@@ -188,7 +189,7 @@ export function AppShell() {
             <div className="mx-auto max-w-[1300px] space-y-1.5">
               <p>{riotNotice(APP.name)}</p>
               <p>
-                {APP.credit} {LICENCE}
+                {APP.credit} {LICENCE} {TEAM_MARKS}
               </p>
               <p className="text-faint">
                 By average-67, not affiliated with Cloud9, JetBrains or GRID. Player countries:

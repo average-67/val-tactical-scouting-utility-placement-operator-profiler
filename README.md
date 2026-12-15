@@ -89,6 +89,14 @@ CI has no GRID data, so the deploy runs from a machine that has it:
 
 GRID data is licensed for this hackathon only. Never commit it, or anything built from it: `.cache/`, `backend/data/`, CSV and `.zst` files are git-ignored. Only aggregated results may appear in the hosted demo.
 
+## Team logos
+
+Team logos come from Liquipedia, which shows them as fair use; they belong to the teams, and none is committed.
+
+1. With the API running, run `uv run --with pillow python -I backend/scripts/fetch_team_info.py --api http://localhost:8200`. It writes `frontend/src/lib/teams/team-info.json` (country, or region for a team spread over several countries, and badge colours, from Liquipedia text under CC BY-SA 3.0) and the logos into the git-ignored `frontend/src/assets/logos/` and `frontend/src/assets/logos-dev/`.
+1. `logos-dev/` holds the teams whose organisations' terms forbid using their logos without written permission: 100 Thieves, G2 Esports, MIBR, Fnatic, Paper Rex, GIANTX, Karmine Corp, Shopify Rebellion, FlyQuest, Barça eSports and SK Gaming. Only the dev server shows them; a production build leaves them out and shows those teams' badges in their own colour.
+1. After judging, delete both folders: every team falls back to its badge.
+
 ## Riot legal notice
 
 val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. No Riot art, logos or icons are used. The `demo/index.html` footer shows this notice.

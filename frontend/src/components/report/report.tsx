@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { Rate } from '@/api/generated'
-import { LICENCE, riotNotice } from '@/lib/text/notices'
+import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 import { useSheetTheme } from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
 import { windowLabel } from '@/lib/nav/window'
@@ -117,7 +117,8 @@ export function Paper({
       <div className="rp-foot">
         <p>{riotNotice(app)}</p>
         <p>
-          {credit} {LICENCE} Every figure is a share with x/n: the count and the sample behind it.
+          {credit} {LICENCE} {TEAM_MARKS} Every figure is a share with x/n: the count and the sample
+          behind it.
         </p>
       </div>
     </article>
@@ -131,6 +132,8 @@ export function Cover({
   forTeam,
   tag,
   forTag,
+  slug,
+  forSlug,
   facts,
   hero,
   children,
@@ -140,6 +143,8 @@ export function Cover({
   forTeam: string
   tag?: string
   forTag?: string
+  slug?: string
+  forSlug?: string
   facts: Fact[]
   hero?: ReactNode
   children: ReactNode
@@ -154,13 +159,13 @@ export function Cover({
         )}
         <div className="rp-who">
           <div>
-            {tag && <TeamTag tag={tag} current />}
+            {tag && <TeamTag tag={tag} slug={slug} current />}
             <Ed k="title" text={team} as="h1" className="rp-title" />
           </div>
           <div>
             <span className="rp-vs">vs</span>
             {forTag ? (
-              <TeamTag tag={forTag} name={forTeam} className="rp-foe" />
+              <TeamTag tag={forTag} slug={forSlug} name={forTeam} className="rp-foe" />
             ) : (
               <strong className="rp-foe">{forTeam}</strong>
             )}
