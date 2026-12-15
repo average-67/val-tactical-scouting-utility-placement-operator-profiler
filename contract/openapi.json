@@ -777,6 +777,17 @@
             "$ref": "#/components/schemas/Rate",
             "description": "The team's count, in the unit given."
           },
+          "recent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Recent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "light_buy on all maps only: the last 3 series blended into the rate."
+          },
           "seen": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = the team's maps where the habit happened at least once (its count above 0); n = its maps with a sample; comp: maps on the top comp of its maps."
@@ -896,6 +907,9 @@
           "post_plant",
           "spacing",
           "pistol",
+          "utility_5",
+          "utility_10",
+          "first_cast",
           "light_buy",
           "comp"
         ],
@@ -1870,6 +1884,49 @@
           "thin"
         ],
         "title": "Rate",
+        "type": "object"
+      },
+      "Recent": {
+        "description": "The team's last series of a habit blended into its rate.",
+        "properties": {
+          "blend": {
+            "description": "`rate` and 10 pseudo-rounds of `shrunk`, 0..1: what to expect next when the last series count more; /api/reference `test` says whether that beat `shrunk`.",
+            "title": "Blend",
+            "type": "number"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "The team's count in its last 3 series of the window."
+          },
+          "series": {
+            "description": "Series in `rate`, at most 3.",
+            "title": "Series",
+            "type": "integer"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "rate",
+          "series",
+          "blend"
+        ],
+        "title": "Recent",
         "type": "object"
       },
       "ReferenceOut": {

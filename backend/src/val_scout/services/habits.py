@@ -5,19 +5,24 @@ from collections import Counter, defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.order import ranked
 from val_scout.core.rules import (
+    LIGHT_RECENT_SERIES,
+    LIGHT_RECENT_TEST,
+    LIGHT_RECENT_WEIGHT,
     SHRINK,
+    UTILITY_KEYS,
     habit_evidence,
     habit_test,
     strength_of,
     tested_side,
 )
+from val_scout.dao.build_reads import evaluation as evaluation_reads
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import HabitKey, Side, Strength, Unit
-from val_scout.schemas.habits import Habit, HabitsOut
+from val_scout.schemas.habits import Habit, HabitsOut, Recent
 from val_scout.services import rows
 
 if TYPE_CHECKING:
@@ -42,6 +47,9 @@ UNITS = {
     HabitKey.spacing: Unit.attackers,
     HabitKey.pistol: Unit.rounds,
     HabitKey.light_buy: Unit.rounds,
+    HabitKey.utility_5: Unit.casts,
+    HabitKey.utility_10: Unit.casts,
+    HabitKey.first_cast: Unit.rounds,
 }
 
 
@@ -89,6 +97,51 @@ def counts(conn: Connection) -> Counts:
         out[team, window, "", ""]["comp", comp] += n
         out["", window, m, ""]["comp", comp] += n
     return out
+
+
+# (team, window) -> the last series' light-buy rounds: x, n and the series in them
+@per_run
+@cache
+def _last_series(conn: Connection) -> dict[tuple[str, str], tuple[int, int, int]]:
+    u = rows.units(conn)
+    series_of = dict(evaluation_reads.game_series(conn, u))
+    at_of = {(game, team): at for team, game, at, _ in evaluation_reads.unit_games(conn, u)}
+    played: dict[tuple[str, str, str], list] = {}
+    for team, window, _, _, game, x, n in round_reads.light_buy_rows(conn, rows.kept(conn)):
+        if (game, team) not in at_of or game not in series_of:
+            continue
+        cell = played.setdefault((team, window, series_of[game]), [at_of[game, team], 0, 0])
+        cell[0] = min(cell[0], at_of[game, team])
+        cell[1] += int(x or 0)
+        cell[2] += int(n or 0)
+    by_team: dict[tuple[str, str], list[tuple]] = defaultdict(list)
+    for (team, window, sid), (at, x, n) in played.items():
+        by_team[team, window].append((at, sid, x, n))
+    return {
+        key: (
+            sum(x for *_, x, _ in last),
+            sum(n for *_, n in last),
+            len(last),
+        )
+        for key, found in by_team.items()
+        for last in [sorted(found)[-LIGHT_RECENT_SERIES:]]
+    }
+
+
+def _recent(
+    conn: Connection, team: str, window: str, habit: Habit, evidence: Evidence
+) -> Recent | None:
+    found = _last_series(conn).get((team, window))
+    if found is None or habit.shrunk is None or not found[1]:
+        return None
+    x, n, series = found
+    return Recent(
+        evidence=evidence,
+        test=LIGHT_RECENT_TEST,
+        rate=Rate(x=x, n=n, unit=Unit.rounds),
+        series=series,
+        blend=round((x + LIGHT_RECENT_WEIGHT * habit.shrunk) / (n + LIGHT_RECENT_WEIGHT), 3),
+    )
 
 
 def _sums(conn: Connection, team: str, window: str, map_name: str | None, side: str) -> tuple:
@@ -192,6 +245,7 @@ def build(
         mine, league = _sums(conn, team, window, map_name, side)
         out += [_habit(k, side, mine, league) for k in (HabitKey.pace, HabitKey.trade)]
         out.append(_habit(HabitKey.operator_gun_buys, side, mine, league))
+        out += [_habit(k, side, mine, league) for k in UTILITY_KEYS]
     mine, league = _sums(conn, team, window, map_name, "attacker")
     out += [_habit(k, Side.attacker, mine, league) for k in (HabitKey.post_plant, HabitKey.spacing)]
     both = [_sums(conn, team, window, map_name, side) for side in SIDES]
@@ -204,3 +258,17 @@ def build(
     out = [h.model_copy(update={"strength": strength(given, h.key, h.side)}) for h in out]
     # furthest from the league first; the order above breaks ties, so pace on attack leads
     return HabitsOut(habits=sorted(out, key=lambda h: -gap(h)))
+
+
+# the last series blended into the light-buy habit of an all-maps page, marked by its test
+def with_recent(
+    conn: Connection, team: str, window: str, page: HabitsOut, evidence: Evidence
+) -> HabitsOut:
+    return HabitsOut(
+        habits=[
+            h.model_copy(update={"recent": _recent(conn, team, window, h, evidence)})
+            if h.key == HabitKey.light_buy
+            else h
+            for h in page.habits
+        ]
+    )

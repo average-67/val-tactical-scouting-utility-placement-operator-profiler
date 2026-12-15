@@ -9,6 +9,7 @@ from val_scout.core.counters import FLAG_SHARE, MIN_ROUNDS
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.order import ranked
 from val_scout.core.rules import (
+    EARLY_CAST_SECONDS,
     ECONOMY_ACROSS_TEST,
     FLAG_AGENT_TEST,
     FLAG_HOLD_TEST,
@@ -16,13 +17,22 @@ from val_scout.core.rules import (
     FOLLOW_SHRINK,
     HABIT_GAMES,
     HABIT_SHARE,
+    HOLDER_AGENT_TEST,
+    LIGHT_RECENT_TEST,
+    OPERATOR_WINDOWS_TEST,
+    OUTLAW_HOLDER_AGENT_TEST,
     PACE_ACROSS_TEST,
     SETUP_T,
     SITE_LEAST,
     SITE_PRIOR,
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
+    SPOTS_OWN_ACROSS_TEST,
+    SPOTS_STANDARD_ACROSS_TEST,
     STANDARD_SHARE,
+    UTILITY_EARLY_5_TEST,
+    UTILITY_EARLY_10_TEST,
+    UTILITY_FIRST_CAST_TEST,
     habit_evidence,
     shrink_of,
 )
@@ -34,8 +44,10 @@ from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.evaluate import (
     event_holdout,
     flags,
+    holder,
     player_holdout,
     protect,
+    recent,
     site_holdout,
     spots_player,
     traits,
@@ -63,7 +75,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 16  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 17  # part of the cache file name in jobs.py
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 FLAG_HOLD_LABEL = (
     "Operator hold flag: a side the team held an Operator on in 30%+ of 8+ earlier rounds, its "
@@ -85,6 +97,8 @@ ECONOMY_ACROSS_LABEL = (
     "the team's rate on the buy shrunk with 100 rounds against the league's on it, Brier skill "
     f"over rounds (team and buy with {ACROSS_LEAST}+ earlier rounds)"
 )
+EARLY_LEAST = 50  # earlier casts a team-side needs before its own share forecasts an event
+WINDOW_LEAST = 8  # earlier rounds a team needs on a map and window before its own rate forecasts
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 
 type Half = tuple[int, int]  # x, n
@@ -442,6 +456,141 @@ def _across_events(conn: Connection, u: Subquery, per_game: Mapping) -> list[Fea
     return settle(notes)
 
 
+def _labelled(notes: list[tuple[RepeatNote, str]], labels: dict[str, str]) -> list[FeatureNote]:
+    return settle([_feature(note, key, labels[key]) for note, key in notes])
+
+
+LEFTOVER_LABELS = {
+    LIGHT_RECENT_TEST: "light buy after a lost pistol: the team's last 3 series blended (10 rounds "
+    "of its shrunk rate) against its shrunk rate, series by series, Brier skill over rounds",
+    OPERATOR_WINDOWS_TEST: "Operator on defense, forward or held back in each 20 s window: the "
+    "team's rate on the map shrunk with 100 rounds against the league's, forecast event by event, "
+    f"Brier skill over rounds (team, map and window with {WINDOW_LEAST}+ earlier rounds)",
+    UTILITY_EARLY_5_TEST: "share of a team-side's casts in the first 5 s after the buy phase, "
+    "forecast event by event, Brier skill over casts",
+    UTILITY_EARLY_10_TEST: "share of a team-side's casts in the first 10 s after the buy phase, "
+    "forecast event by event, Brier skill over casts",
+    UTILITY_FIRST_CAST_TEST: "rounds whose first cast came within 5 s of the buy phase's end, by "
+    "team-side, forecast event by event, Brier skill over rounds",
+    SPOTS_OWN_ACROSS_TEST: "setup spots from the earlier events, seen again at the team's latest "
+    "event, against the league's rate of the same spots (share gain)",
+    SPOTS_STANDARD_ACROSS_TEST: "the league's standard spots from the team's earlier events, seen "
+    "again at its latest event, against the league's rate (share gain)",
+    HOLDER_AGENT_TEST: "Operator holder named by agent: of the players in the team's latest "
+    "earlier map, the one whose agent the league holds it on most, against the one who held it "
+    "most, event by event, hits on maps where the team held it",
+    OUTLAW_HOLDER_AGENT_TEST: "Outlaw holder named by agent, the same",
+}
+
+
+def _light_recent(conn: Connection, u: Subquery, per_game: Mapping) -> RepeatNote:
+    counts: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
+    for team, game, _, _, x, n in per_game[HabitKey.light_buy]:
+        counts[team, game][0] += x
+        counts[team, game][1] += n
+    by_series: dict[tuple[str, str], list] = {}
+    for game, team, series, _, at in evaluation_reads.team_games(conn, u):
+        if (team, game) not in counts:
+            continue
+        cell = by_series.setdefault((team, series), [at, 0, 0])
+        cell[0] = min(cell[0], at)
+        cell[1] += counts[team, game][0]
+        cell[2] += counts[team, game][1]
+    played = [recent.Played(t, s, at, x, n) for (t, s), (at, x, n) in by_series.items()]
+    return recent.holdout(played, shrink_of(HabitKey.light_buy), LIGHT_LEAST)
+
+
+# the served Operator windows (services/operator/timing.py): a team's forward share per map and
+# 20 s window, shrunk towards the league's on the same map and window, held out by event
+def _operator_windows(conn: Connection, u: Subquery) -> RepeatNote:
+    info = {(g, t): (s, e, at) for g, t, s, e, at in evaluation_reads.team_games(conn, u)}
+    found = []
+    for m in sorted({m for *_, m in evaluation_reads.unit_games(conn, u)}):
+        for (team, game, i), (x, n) in operator_timing.game_stances(conn, m).items():
+            if (game, team) in info:
+                found.append(
+                    event_holdout.Row(game, *info[game, team], f"{team}/{m}/{i}", f"{m}/{i}", x, n)
+                )
+    return event_holdout.holdout(found, ECONOMY_PRIOR, WINDOW_LEAST, Unit.rounds)
+
+
+def _utility_timing(conn: Connection, u: Subquery) -> list[tuple[RepeatNote, str]]:
+    info = {(g, t): (s, e, at) for g, t, s, e, at in evaluation_reads.team_games(conn, u)}
+    out = []
+    first, second = EARLY_CAST_SECONDS
+    for key, within, reader in (
+        (UTILITY_EARLY_5_TEST, first, evaluation_reads.early_casts),
+        (UTILITY_EARLY_10_TEST, second, evaluation_reads.early_casts),
+        (UTILITY_FIRST_CAST_TEST, first, evaluation_reads.first_casts),
+    ):
+        found = [
+            event_holdout.Row(game, *info[game, team], f"{team}/{side}", side, int(x or 0), n)
+            for game, team, side, x, n in reader(conn, u, within)
+            if (game, team) in info
+        ]
+        unit = Unit.casts if reader is evaluation_reads.early_casts else Unit.rounds
+        out.append((event_holdout.holdout(found, ECONOMY_PRIOR, EARLY_LEAST, unit), key))
+    return out
+
+
+def _latest_event(conn: Connection, u: Subquery) -> set[tuple[str, str]]:
+    latest: dict[str, tuple[datetime, str]] = {}
+    for _, team, _, event, at in evaluation_reads.team_games(conn, u):
+        latest[team] = max(latest.get(team, (at, event)), (at, event))
+    return {
+        (team, game)
+        for game, team, _, event, _ in evaluation_reads.team_games(conn, u)
+        if latest[team][1] == event
+    }
+
+
+def _holder_agent(conn: Connection, u: Subquery) -> list[tuple[RepeatNote, str]]:
+    info = {(g, t): (s, e, at) for g, t, s, e, at in evaluation_reads.team_games(conn, u)}
+    out = []
+    for weapon, key in (
+        (Weapon.operator, HOLDER_AGENT_TEST),
+        (Weapon.outlaw, OUTLAW_HOLDER_AGENT_TEST),
+    ):
+        played: dict[tuple[str, str], dict[str, tuple[str, int]]] = defaultdict(dict)
+        agents: dict[tuple[str, str], dict[str, list[int]]] = defaultdict(dict)
+        for game, team, player, agent, rounds, held in evaluation_reads.agent_rounds(
+            conn, u, weapon
+        ):
+            played[game, team][player] = (agent, int(held or 0))
+            cell = agents[game, team].setdefault(agent, [0, 0])
+            cell[0] += rounds
+            cell[1] += int(held or 0)
+        games = [
+            holder.Game(
+                game,
+                *info[game, team],
+                team,
+                {a: (r, h) for a, (r, h) in found.items()},
+                played[game, team],
+            )
+            for (game, team), found in agents.items()
+            if (game, team) in info
+        ]
+        out.append((holder.holdout(games), key))
+    return out
+
+
+def _leftovers(
+    conn: Connection, u: Subquery, per_game: Mapping, games: dict[str, set[str]], workers: int
+) -> list[FeatureNote]:
+    cost = Counter(m for *_, m in evaluation_reads.unit_games(conn, u))
+    own, standard = _spots(conn, _latest_event(conn, u), cost, workers)
+    notes = [
+        (_light_recent(conn, u, per_game), LIGHT_RECENT_TEST),
+        (_operator_windows(conn, u), OPERATOR_WINDOWS_TEST),
+        *_utility_timing(conn, u),
+        (_note(share_gain(own), HabitTest.share_gain, games), SPOTS_OWN_ACROSS_TEST),
+        (_note(share_gain(standard), HabitTest.share_gain, games), SPOTS_STANDARD_ACROSS_TEST),
+        *_holder_agent(conn, u),
+    ]
+    return _labelled(notes, LEFTOVER_LABELS)
+
+
 def _habit(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
     return HabitNote(key=key, side=side, evidence=habit_evidence(key), **note.model_dump())
 
@@ -500,6 +649,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
             *_traits(conn, u),
             *_flags(conn, u),
             *_across_events(conn, u, per_game),
+            *_leftovers(conn, u, per_game, games, workers),
         ],
         win_bands=win_bands,
         habit_notes=notes,

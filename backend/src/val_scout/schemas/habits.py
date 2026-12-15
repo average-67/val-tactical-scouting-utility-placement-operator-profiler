@@ -5,6 +5,17 @@ from val_scout.schemas.enums import HabitKey, Side, Strength
 from val_scout.schemas.scope import Scoped
 
 
+class Recent(Claimed):
+    """The team's last series of a habit blended into its rate."""
+
+    rate: Rate = Field(description="The team's count in its last 3 series of the window.")
+    series: int = Field(description="Series in `rate`, at most 3.")
+    blend: float = Field(
+        description="`rate` and 10 pseudo-rounds of `shrunk`, 0..1: what to expect next when the "
+        "last series count more; /api/reference `test` says whether that beat `shrunk`."
+    )
+
+
 class Habit(Claimed):
     """One habit of the team with the league figure beside it, and the evidence behind it."""
 
@@ -34,6 +45,11 @@ class Habit(Claimed):
     comp: list[str] | None = Field(
         description="comp only: the five agents of the team's top comp; null otherwise or with "
         "no comp."
+    )
+    recent: Recent | None = Field(
+        default=None,
+        exclude_if=lambda v: v is None,
+        description="light_buy on all maps only: the last 3 series blended into the rate.",
     )
 
 

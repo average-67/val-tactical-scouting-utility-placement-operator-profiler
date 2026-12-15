@@ -302,6 +302,8 @@ def _windows_of_teams(
                     )
             for m in ("", *kept_maps):
                 model = habits.build(conn, tid, window, m or None, served.strengths)
+                if not m:
+                    model = habits.with_recent(conn, tid, window, model, served.light_recent)
                 out.append(
                     answer_rows.row(
                         Feature.habits, passes.dump(model), team=team, window=window, map=m

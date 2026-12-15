@@ -3,10 +3,11 @@
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, and_, cast, distinct, exists, func, or_, select
+from sqlalchemy import Integer, and_, case, cast, distinct, exists, func, or_, select
 
 from val_scout.core.rules import (
     EARLY,
+    EARLY_CAST_SECONDS,
     FOLLOW_RADIUS,
     FOLLOW_SECONDS,
     GUN_BUYS,
@@ -131,6 +132,34 @@ def _light_buy(r: _Rounds) -> Select:
     )
 
 
+# casts after the buy phase in the first seconds: one share per window of EARLY_CAST_SECONDS
+def _utility(r: _Rounds) -> Select:
+    c, k = casts.c, r.k.c
+    first, second = EARLY_CAST_SECONDS
+    keys = (k.team_id, k.window, k.map, c.side, k.game_id)
+    on = and_(c.game_id == k.game_id, c.team_id == k.team_id)
+    return (
+        select(*keys, _count(c.t < first), func.count(), _count(c.t < second), func.count())
+        .select_from(casts.join(r.k, on))
+        .where(c.t.between(0, ROUND_SECONDS), c.ability.is_not(None))
+        .group_by(*keys)
+    )
+
+
+# rounds whose first cast after the buy phase came within the first seconds: those with a cast then
+def _first_cast(r: _Rounds) -> Select:
+    c, k = casts.c, r.k.c
+    keys = (k.team_id, k.window, k.map, c.side, k.game_id)
+    on = and_(c.game_id == k.game_id, c.team_id == k.team_id)
+    early = distinct(case((c.t < EARLY_CAST_SECONDS[0], c.round)))
+    return (
+        select(*keys, func.count(early), func.count(distinct(c.round)))
+        .select_from(casts.join(r.k, on))
+        .where(c.t.between(0, ROUND_SECONDS), c.ability.is_not(None))
+        .group_by(*keys)
+    )
+
+
 def _queries(r: _Rounds) -> list[tuple[Select, tuple[HabitKey, ...]]]:
     return [
         (_pace(r), (HabitKey.pace,)),
@@ -139,7 +168,14 @@ def _queries(r: _Rounds) -> list[tuple[Select, tuple[HabitKey, ...]]]:
         (_post_plant(r), (HabitKey.post_plant, HabitKey.spacing)),
         (_pistol(r), (HabitKey.pistol,)),
         (_light_buy(r), (HabitKey.light_buy,)),
+        (_utility(r), (HabitKey.utility_5, HabitKey.utility_10)),
+        (_first_cast(r), (HabitKey.first_cast,)),
     ]
+
+
+# the light-buy rows alone, every kept window: (team, window, map, side, game, x, n)
+def light_buy_rows(conn: Connection, k: Table) -> CursorResult:
+    return conn.execute(_light_buy(_Rounds(k)))
 
 
 # each habit's rows (team, window, map, side, game, then x and n per habit), one query at a time:

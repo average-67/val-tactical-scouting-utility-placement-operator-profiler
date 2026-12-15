@@ -90,7 +90,8 @@ from val_scout.schemas.enums import (
 # 68: `/flags`; one flag threshold (30%+ over 8+ rounds); counter evidence from the tests
 # 69: the tests also hold attack pace and economy by buy out across events
 # 70: the map win chance is `WinEstimate` (`chance`, `band`, `records`), test `win_estimate`
-EXPORT_VERSION = 70
+# 71: early-cast habits (history), `recent` on the light-buy habit, tests of the leftovers
+EXPORT_VERSION = 71
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -114,10 +115,15 @@ TIME_WINDOWS = ((0, 20), (20, 40), (40, 60), (60, ROUND_SECONDS))
 FORWARD = 0.05  # share of the spawn-to-spawn distance past the nearest site: a forward setup
 
 # habits the repeat tests showed as history only: earlier games do not forecast later ones
-HISTORY_ONLY = frozenset({HabitKey.pistol})
+HISTORY_ONLY = frozenset(
+    {HabitKey.pistol, HabitKey.utility_5, HabitKey.utility_10, HabitKey.first_cast}
+)
 SIDE_TESTED = frozenset(
     {HabitKey.pace, HabitKey.post_plant, HabitKey.spacing}
 )  # the others pool the sides
+
+UTILITY_KEYS = (HabitKey.utility_5, HabitKey.utility_10, HabitKey.first_cast)
+EARLY_CAST_SECONDS = (5, 10)  # s after the buy phase: the first casts the early shares count
 
 # pseudo-units (rounds, deaths or attackers) of the league's rate in a team's shrunk rate, tuned on
 # 2025 events and held out on 2026 events (research archive: every shrunk rate beat the raw one).
@@ -134,6 +140,7 @@ SHRINK: dict[tuple[HabitKey, Side | None], int] = {
     (HabitKey.spacing, Side.attacker): 300,
     (HabitKey.pistol, None): 300,
     (HabitKey.light_buy, None): 100,
+    **{(k, side): 100 for k in UTILITY_KEYS for side in (Side.attacker, Side.defender)},
 }
 
 
@@ -193,6 +200,17 @@ SITE_LEAST = 4  # earlier rounds of the team and of the league in a cell before 
 WIN_CHANCE_TEST = "win_estimate"
 PACE_ACROSS_TEST = "habit_pace_attacker_across_events"
 ECONOMY_ACROSS_TEST = "overview_economy_across_events"
+LIGHT_RECENT_TEST = "habit_light_buy_recent"
+LIGHT_RECENT_SERIES = 3  # the last series blended into a light-buy rate
+LIGHT_RECENT_WEIGHT = 10  # pseudo-rounds of the shrunk rate in that blend
+OPERATOR_WINDOWS_TEST = "operator_timing_windows"
+UTILITY_EARLY_5_TEST = "habit.utility_5"
+UTILITY_EARLY_10_TEST = "habit.utility_10"
+UTILITY_FIRST_CAST_TEST = "habit.first_cast"
+SPOTS_OWN_ACROSS_TEST = "spots_own_across_events"
+SPOTS_STANDARD_ACROSS_TEST = "spots_standard_across_events"
+HOLDER_AGENT_TEST = "operator_holder_agent"
+OUTLAW_HOLDER_AGENT_TEST = "outlaw_holder_agent"
 FIRST_BAN_EVENT_TEST = "first_ban_in_event"
 FLAG_HOLD_TEST = "flag_operator_hold"
 FLAG_AGENT_TEST = "flag_operator_agent"

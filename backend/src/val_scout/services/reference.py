@@ -7,6 +7,7 @@ from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.rules import (
     AGENT_POOL_TEST,
     FOLLOW_TEST,
+    LIGHT_RECENT_TEST,
     SITE_READ_TEST,
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
@@ -170,6 +171,7 @@ class Served:
     strengths: habits.Strengths | None = None
     claims: Claims = UNTESTED
     survived: Evidence = Evidence.untested
+    light_recent: Evidence = Evidence.untested
 
 
 def served(evaluation: Evaluation) -> Served:
@@ -177,6 +179,7 @@ def served(evaluation: Evaluation) -> Served:
         habits.strengths(evaluation),
         Claims.of(lambda key: evidence_for(evaluation, key)),
         evidence_for(evaluation, TRAIT_SURVIVED_TEST),
+        evidence_for(evaluation, LIGHT_RECENT_TEST),
     )
 
 

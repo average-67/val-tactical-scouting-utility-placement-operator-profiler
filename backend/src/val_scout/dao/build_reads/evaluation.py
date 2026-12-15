@@ -2,9 +2,10 @@
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, and_, cast, exists, func, select
+from sqlalchemy import Integer, and_, case, cast, distinct, exists, func, select
 
-from val_scout.dao.build_schema import comps, kills, loadouts, team_round
+from val_scout.core.rules import ROUND_SECONDS
+from val_scout.dao.build_schema import casts, comps, kills, loadouts, team_round
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -141,6 +142,53 @@ def buy_games(conn: Connection, u: Subquery) -> Sequence[Row]:
         select(*keys, _count(tr.won), func.count())
         .join_from(team_round, u, and_(tr.game_id == u.c.game_id, tr.team_id == u.c.team_id))
         .where(tr.buy.is_not(None))
+        .group_by(*keys)
+        .order_by(*keys)
+    )
+    return conn.execute(query).all()
+
+
+# per kept team-game and side: casts after the buy phase, and those in its first `within` seconds
+def early_casts(conn: Connection, u: Subquery, within: float) -> Sequence[Row]:
+    c = casts.c
+    keys = (c.game_id, c.team_id, c.side)
+    query = (
+        select(*keys, _count(c.t < within), func.count())
+        .join_from(casts, u, and_(c.game_id == u.c.game_id, c.team_id == u.c.team_id))
+        .where(c.t.between(0, ROUND_SECONDS), c.ability.is_not(None))
+        .group_by(*keys)
+        .order_by(*keys)
+    )
+    return conn.execute(query).all()
+
+
+# per kept team-game and side: rounds with a cast in the first `within` seconds after the buy
+# phase, and the rounds with a cast
+def first_casts(conn: Connection, u: Subquery, within: float) -> Sequence[Row]:
+    c = casts.c
+    keys = (c.game_id, c.team_id, c.side)
+    query = (
+        select(
+            *keys,
+            func.count(distinct(case((c.t < within, c.round)))),
+            func.count(distinct(c.round)),
+        )
+        .join_from(casts, u, and_(c.game_id == u.c.game_id, c.team_id == u.c.team_id))
+        .where(c.t.between(0, ROUND_SECONDS), c.ability.is_not(None))
+        .group_by(*keys)
+        .order_by(*keys)
+    )
+    return conn.execute(query).all()
+
+
+# per kept team-game, player and agent: rounds he played and those he held the weapon
+def agent_rounds(conn: Connection, u: Subquery, weapon: Weapon) -> Sequence[Row]:
+    lo = loadouts.c
+    keys = (lo.game_id, lo.team_id, lo.player_id, lo.agent)
+    query = (
+        select(*keys, func.count(), _count(lo.sniper == weapon))
+        .join_from(loadouts, u, and_(lo.game_id == u.c.game_id, lo.team_id == u.c.team_id))
+        .where(lo.agent.is_not(None))
         .group_by(*keys)
         .order_by(*keys)
     )
