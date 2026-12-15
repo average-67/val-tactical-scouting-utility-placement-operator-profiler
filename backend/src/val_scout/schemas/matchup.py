@@ -4,7 +4,7 @@ from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import HabitKey, Side
 from val_scout.schemas.overview import MapRecord
-from val_scout.schemas.rating import WinChance
+from val_scout.schemas.rating import WinEstimate
 from val_scout.schemas.scope import Scoped
 
 
@@ -86,7 +86,7 @@ class MatchupOut(Scoped):
         description="Per map of `team`, its 3 most used defense spots with n >= 8 (most rounds "
         "first, ties by cell and ability)."
     )
-    win: WinChance | None = Field(
+    win: WinEstimate | None = Field(
         default=None,
         description="`team`'s chance of winning one map against `opponent` from both teams' map "
         "results; null when either has no stored rating.",

@@ -89,7 +89,8 @@ from val_scout.schemas.enums import (
 # 67: `/players` `traits`: survived per round (ranked in its main agent) and Operator survival
 # 68: `/flags`; one flag threshold (30%+ over 8+ rounds); counter evidence from the tests
 # 69: the tests also hold attack pace and economy by buy out across events
-EXPORT_VERSION = 69
+# 70: the map win chance is `WinEstimate` (`chance`, `band`, `records`), test `win_estimate`
+EXPORT_VERSION = 70
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -189,7 +190,7 @@ SITE_PRIOR = (
 )
 SITE_LEAST = 4  # earlier rounds of the team and of the league in a cell before it is forecast
 
-WIN_CHANCE_TEST = "win_chance"
+WIN_CHANCE_TEST = "win_estimate"
 PACE_ACROSS_TEST = "habit_pace_attacker_across_events"
 ECONOMY_ACROSS_TEST = "overview_economy_across_events"
 FIRST_BAN_EVENT_TEST = "first_ban_in_event"

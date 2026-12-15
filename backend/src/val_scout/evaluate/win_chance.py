@@ -1,7 +1,7 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.rating import BAND_KEYS, band_of, walk
 from val_scout.core.rules import WIN_CHANCE_TEST
 from val_scout.evaluate.bootstrap import resampled
@@ -9,7 +9,6 @@ from val_scout.schemas.enums import HabitTest, Unit
 from val_scout.schemas.rating import WinBand
 from val_scout.schemas.reference import FeatureNote
 from val_scout.services.rating import map_results
-from val_scout.services.reference import evidence_of
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -40,7 +39,7 @@ def score(results: list[dict]) -> tuple[FeatureNote, list[WinBand]]:
     favourite = sum((c.p_first > EVEN) == c.first_won for c in scored)
     note = FeatureNote(
         key=WIN_CHANCE_TEST,
-        evidence=evidence_of(found.low if found else None),
+        evidence=Evidence.estimated if found and found.low and found.low > 0 else Evidence.history,
         p=found.p if found else None,
         label=LABEL,
         statistic=HabitTest.brier_skill,
@@ -53,7 +52,9 @@ def score(results: list[dict]) -> tuple[FeatureNote, list[WinBand]]:
         hit=Rate(x=favourite, n=len(scored), unit=Unit.maps) if scored else None,
     )
     return note, [
-        WinBand(bin=key, rate=Rate(x=x, n=n, unit=Unit.maps)) for key, (x, n) in bands.items() if n
+        WinBand(band=f"band_{key}", rate=Rate(x=x, n=n, unit=Unit.maps))
+        for key, (x, n) in bands.items()
+        if n
     ]
 
 

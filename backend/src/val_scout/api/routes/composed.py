@@ -20,7 +20,7 @@ from val_scout.schemas.counters import SuggestionsOut
 from val_scout.schemas.enums import ErrorCode, Feature
 from val_scout.schemas.matchup import Counter, CountersOut, MatchupOut
 from val_scout.schemas.overview import OverviewOut
-from val_scout.schemas.rating import WinChance
+from val_scout.schemas.rating import WinEstimate
 from val_scout.schemas.sheet import SheetOut
 from val_scout.schemas.veto import VetoOut, VetoPlanOut
 from val_scout.services import counters as counters_service
@@ -59,7 +59,7 @@ def _matchup(answers: Answers, f: Matchup) -> MatchupOut:
     return found.model_copy(update={"win": _win(answers, f.team, f.opponent)})
 
 
-def _win(answers: Answers, team: str, opponent: str) -> WinChance | None:
+def _win(answers: Answers, team: str, opponent: str) -> WinEstimate | None:
     return rating_service.from_answers(
         lambda key: answers.get(Feature.rating, team=key), team, opponent
     )
@@ -161,12 +161,12 @@ def router() -> APIRouter:
 
     @api.get(
         "/win-chance",
-        response_model=WinChance,
+        response_model=WinEstimate,
         summary="The chance of winning one map against an opponent",
         description="Decision: how strong the two teams are against each other before the "
         "veto.\n\nFrom both teams' map results up to their latest map, over every window "
-        "(`window` is not a cut). `p` is `team`'s chance on a map; `n_a` and `n_b` the maps "
-        "behind each rating; `ready` is false under 10 maps each; `bin` points to "
+        "(`window` is not a cut). `chance` is `team`'s chance on a map; `records` the maps "
+        "behind each rating; `ready` is false under 10 maps each; `band` points to "
         "/api/reference `win_bands`. Never a ranking of teams.",
         responses=PAIR_ERRORS,
     )

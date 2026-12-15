@@ -1,8 +1,10 @@
 from typing import TYPE_CHECKING
 
+from val_scout.core.evidence import Rate
 from val_scout.core.rating import Fit, Ratings, band_of, rated
 from val_scout.dao.build_reads import results as result_reads
-from val_scout.schemas.rating import RatingFitOut, RatingOut, WinChance
+from val_scout.schemas.enums import Unit
+from val_scout.schemas.rating import RatingFitOut, RatingOut, WinEstimate
 from val_scout.services import rows
 
 if TYPE_CHECKING:
@@ -45,7 +47,7 @@ def build(
 
 def chance(
     first: RatingOut, second: RatingOut, fit: RatingFitOut, slugs: tuple[str, str]
-) -> WinChance:
+) -> WinEstimate:
     ratings = Ratings.stored(
         [
             (slug, found.rating, found.played, found.won)
@@ -54,18 +56,20 @@ def chance(
         Fit(fit.scale),
     )
     p = round(ratings.p_first(*slugs), 3)
-    return WinChance(
+    return WinEstimate(
         evidence=fit.evidence,
         test=fit.test,
-        p=p,
-        n_a=first.played,
-        n_b=second.played,
+        chance=p,
+        band=band_of(p),
         ready=ratings.ready(*slugs),
-        bin=band_of(p),
+        records={
+            slug: Rate(x=found.won, n=found.played, unit=Unit.maps)
+            for slug, found in zip(slugs, (first, second), strict=True)
+        },
     )
 
 
-def from_answers(read: Callable[[str], object], team: str, opponent: str) -> WinChance | None:
+def from_answers(read: Callable[[str], object], team: str, opponent: str) -> WinEstimate | None:
     first, second, fit = read(team), read(opponent), read("")
     if first is None or second is None or fit is None:
         return None

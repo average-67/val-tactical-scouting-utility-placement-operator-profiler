@@ -437,12 +437,12 @@ def test_the_win_chance_is_one_map_against_the_opponent(local: TestClient) -> No
     got = local.get(f"{T}/win-chance", params={"opponent": "beta"})
     assert got.status_code == 200
     body = got.json()
-    assert (body["n_a"], body["n_b"], body["ready"]) == (3, 3, False)
-    assert 0 < body["p"] < 1
-    assert body["evidence"] in {"repeats", "history", "untested"}
+    assert ([r["n"] for r in body["records"].values()], body["ready"]) == ([3, 3], False)
+    assert 0 < body["chance"] < 1
+    assert body["evidence"] in {"estimated", "history", "untested"}
     assert local.get(f"{T}/matchup", params={"opponent": "beta"}).json()["win"] == body
     swapped = local.get("/api/teams/beta/win-chance", params={"opponent": "alpha"}).json()
-    assert swapped["p"] == pytest.approx(1 - body["p"], abs=0.002)
+    assert swapped["chance"] == pytest.approx(1 - body["chance"], abs=0.002)
 
 
 def test_the_win_chance_refuses_unknown_and_same_teams(local: TestClient) -> None:

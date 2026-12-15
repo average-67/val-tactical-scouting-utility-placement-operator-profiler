@@ -1151,7 +1151,7 @@
           "win": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/WinChance"
+                "$ref": "#/components/schemas/WinEstimate"
               },
               {
                 "type": "null"
@@ -3473,11 +3473,11 @@
         "type": "object"
       },
       "WinBand": {
-        "description": "How often a team in one band of `p` won its map, over the latest season.",
+        "description": "How often a team in one band of `chance` won its map, over the latest season.",
         "properties": {
-          "bin": {
-            "description": "The band, `<low>_<high>` in percent.",
-            "title": "Bin",
+          "band": {
+            "description": "The band, `band_<low>_<high>` in percent.",
+            "title": "Band",
             "type": "string"
           },
           "rate": {
@@ -3486,43 +3486,41 @@
           }
         },
         "required": [
-          "bin",
+          "band",
           "rate"
         ],
         "title": "WinBand",
         "type": "object"
       },
-      "WinChance": {
-        "description": "A team's chance of winning one map against another, from both teams' map results.",
+      "WinEstimate": {
+        "description": "The first team's chance of winning one map against the second, from both teams' map results.\n\n`test` is win_estimate: in /api/reference `win_bands` give, per band, how often a team in\nthat band won (`band_<low>_<high>`). There is no side term: a map has no home side.",
         "properties": {
-          "bin": {
-            "description": "The band of `p`: /api/reference `win_bands` gives, per `bin`, how often a team in that band won (x/n maps).",
-            "title": "Bin",
+          "band": {
+            "description": "The band of `chance`: the key of /api/reference `win_bands` is `band_` plus this.",
+            "title": "Band",
             "type": "string"
+          },
+          "chance": {
+            "description": "`team`'s chance of winning the map, 0..1, 3 decimals.",
+            "title": "Chance",
+            "type": "number"
           },
           "evidence": {
             "$ref": "#/components/schemas/Evidence",
             "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
-          "n_a": {
-            "description": "Maps behind the first team's rating: the sample size of `p`.",
-            "title": "N A",
-            "type": "integer"
-          },
-          "n_b": {
-            "description": "Maps behind the second team's rating.",
-            "title": "N B",
-            "type": "integer"
-          },
-          "p": {
-            "description": "The first team's chance of winning the map, 0..1, 3 decimals.",
-            "title": "P",
-            "type": "number"
-          },
           "ready": {
-            "description": "True when both teams have 10+ maps; under that `p` is a lead, not a chance.",
+            "description": "True when both teams have 10+ maps; under that `chance` is a lead, not an estimate.",
             "title": "Ready",
             "type": "boolean"
+          },
+          "records": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Rate"
+            },
+            "description": "Team slug -> the maps its rating was built from, all windows up to its latest map: x = maps won; n = maps played.",
+            "title": "Records",
+            "type": "object"
           },
           "test": {
             "anyOf": [
@@ -3539,13 +3537,12 @@
         },
         "required": [
           "evidence",
-          "p",
-          "n_a",
-          "n_b",
+          "chance",
+          "band",
           "ready",
-          "bin"
+          "records"
         ],
-        "title": "WinChance",
+        "title": "WinEstimate",
         "type": "object"
       },
       "WindowEntry": {
@@ -7269,7 +7266,7 @@
     },
     "/api/teams/{team}/win-chance": {
       "get": {
-        "description": "Decision: how strong the two teams are against each other before the veto.\n\nFrom both teams' map results up to their latest map, over every window (`window` is not a cut). `p` is `team`'s chance on a map; `n_a` and `n_b` the maps behind each rating; `ready` is false under 10 maps each; `bin` points to /api/reference `win_bands`. Never a ranking of teams.",
+        "description": "Decision: how strong the two teams are against each other before the veto.\n\nFrom both teams' map results up to their latest map, over every window (`window` is not a cut). `chance` is `team`'s chance on a map; `records` the maps behind each rating; `ready` is false under 10 maps each; `band` points to /api/reference `win_bands`. Never a ranking of teams.",
         "operationId": "win_chance",
         "parameters": [
           {
@@ -7308,7 +7305,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WinChance"
+                  "$ref": "#/components/schemas/WinEstimate"
                 }
               }
             },

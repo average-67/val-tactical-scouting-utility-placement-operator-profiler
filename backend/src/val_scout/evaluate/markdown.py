@@ -173,7 +173,8 @@ def _curve_markdown(curve: list[Rate]) -> list[str]:
 
 
 BANDS_INTRO = (
-    "Map win chance, latest season: how often a team in each band of `p` won its map, both teams "
+    "Map win chance, latest season: how often a team in each band of `chance` won its map, "
+    "both teams "
     "of every map with 10+ earlier maps each counted (x/n maps)."
 )
 
@@ -183,7 +184,7 @@ def _bands_markdown(evaluation: Evaluation) -> list[str]:
         return []
     out = ["| Band | Won | Share |", "| -- | -: | -: |"]
     out += [
-        f"| {b.bin} | {b.rate.x}/{b.rate.n} | {_share(b.rate.x / b.rate.n)} |"
+        f"| {b.band} | {b.rate.x}/{b.rate.n} | {_share(b.rate.x / b.rate.n)} |"
         for b in evaluation.win_bands
     ]
     return ["", "## Map win chance by band", "", BANDS_INTRO, "", *out]

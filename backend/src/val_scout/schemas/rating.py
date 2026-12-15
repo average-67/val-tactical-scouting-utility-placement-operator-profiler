@@ -4,25 +4,32 @@ from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.base import Out
 
 
-class WinChance(Claimed):
-    """A team's chance of winning one map against another, from both teams' map results."""
+class WinEstimate(Claimed):
+    """The first team's chance of winning one map against the second, from both teams' map results.
 
-    p: float = Field(description="The first team's chance of winning the map, 0..1, 3 decimals.")
-    n_a: int = Field(description="Maps behind the first team's rating: the sample size of `p`.")
-    n_b: int = Field(description="Maps behind the second team's rating.")
-    ready: bool = Field(
-        description="True when both teams have 10+ maps; under that `p` is a lead, not a chance."
+    `test` is win_estimate: in /api/reference `win_bands` give, per band, how often a team in
+    that band won (`band_<low>_<high>`). There is no side term: a map has no home side.
+    """
+
+    chance: float = Field(description="`team`'s chance of winning the map, 0..1, 3 decimals.")
+    band: str = Field(
+        description="The band of `chance`: the key of /api/reference `win_bands` is `band_` plus "
+        "this."
     )
-    bin: str = Field(
-        description="The band of `p`: /api/reference `win_bands` gives, per `bin`, how often a "
-        "team in that band won (x/n maps)."
+    ready: bool = Field(
+        description="True when both teams have 10+ maps; under that `chance` is a lead, not an "
+        "estimate."
+    )
+    records: dict[str, Rate] = Field(
+        description="Team slug -> the maps its rating was built from, all windows up to its "
+        "latest map: x = maps won; n = maps played."
     )
 
 
 class WinBand(Out):
-    """How often a team in one band of `p` won its map, over the latest season."""
+    """How often a team in one band of `chance` won its map, over the latest season."""
 
-    bin: str = Field(description="The band, `<low>_<high>` in percent.")
+    band: str = Field(description="The band, `band_<low>_<high>` in percent.")
     rate: Rate = Field(description="x = maps won by teams in the band; n = maps they played.")
 
 
