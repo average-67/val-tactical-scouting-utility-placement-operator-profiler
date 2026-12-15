@@ -37,6 +37,9 @@ class AnswerKey(NamedTuple):
     def of_row(cls, row: Mapping[str, Any]) -> Self:
         return cls(*(row.get(k, "") for k in cls._fields))
 
+    def cuts(self) -> dict[str, str]:
+        return self._asdict()
+
     # the cut a 404 names, so the client can offer to remove it
     def cut(self) -> dict[str, str]:
         return {k: v for k in ("map", "opponent") if (v := getattr(self, k))}
@@ -91,7 +94,7 @@ class AnswerDao:
         return self.fetch(AnswerKey.of(feature, **key))
 
     def fetch(self, key: AnswerKey) -> object:
-        where = [answers.c[k] == v for k, v in key._asdict().items()]
+        where = [answers.c[k] == v for k, v in key.cuts().items()]
         with self.engine.connect() as db:
             return db.execute(select(answers.c.payload).where(*where)).scalar_one_or_none()
 

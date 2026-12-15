@@ -193,7 +193,7 @@ ______________________________________________________________________
 1. Add `buy` to the key of `habits`, `maps_utility` and `spots` in `export/build.py`. Unset means all buys, as today.
 1. Each service's `build()` takes `buy: BuyKind | None` and filters `team_round.buy`.
 1. Routes accept `buy`. A 404 `no_games_in_window` names `buy`, so the client can drop it (decisions.md section 1, filters).
-1. Measure the app database size before and after on the full export. If it passes the Vercel limit, store only `pistol` and `full` (most coach questions are "on pistols" and "on full buys").
+1. Measure the app database size before and after on the full export. If it passes the Railway volume size, store only `pistol` and `full` (most coach questions are "on pistols" and "on full buys").
 
 **Frontend.** A buy chip group on each of the three widgets, kept in the URL. Each widget's filter stays on that widget (`page-filters.tsx`).
 

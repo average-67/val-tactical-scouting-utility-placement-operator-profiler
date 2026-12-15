@@ -62,9 +62,9 @@ catalog minimap image (`frame` in the answer). A utility position is the \
 caster's position at the cast, not where the utility landed. Times are seconds after the buy \
 phase ended.
 
-**Access.** With `VAL_SCOUT_PASSWORD` set, every route sits behind HTTP Basic (any user name, \
-the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the allowed browser origins \
-(unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to \
+**Access.** With `VAL_SCOUT_PASSWORD` set, every route but `/api/health` sits behind HTTP \
+Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the \
+allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to \
 `VAL_SCOUT_RATE_LIMIT` requests a minute (default 300; over it: 429). `VAL_SCOUT_APP_DB` points \
 the API at another app database.
 
@@ -132,7 +132,8 @@ def _password_gate(app: FastAPI, password: str) -> None:
                 given = base64.b64decode(value).partition(b":")[2]
             except ValueError:
                 given = b""
-        if secrets.compare_digest(given, expected):
+        # the host's healthcheck carries no password; health holds counts only
+        if request.url.path == "/api/health" or secrets.compare_digest(given, expected):
             return await call_next(request)
         challenge = {"WWW-Authenticate": 'Basic realm="val-scout demo"'}
         return error_response(
@@ -140,20 +141,21 @@ def _password_gate(app: FastAPI, password: str) -> None:
         )
 
 
-# Vercel overwrites this platform header; generic forwarding headers are user-controlled.
-def _client(request: Request, *, vercel: bool) -> str:
-    forwarded = request.headers.get("x-vercel-forwarded-for", "") if vercel else ""
-    return forwarded.split(",")[-1].strip() or (request.client.host if request.client else "")
+# the proxy's header when the settings name one (the host overwrites it); generic forwarding
+# headers are user-controlled
+def _client(request: Request, header: str | None) -> str:
+    named = request.headers.get(header, "").strip() if header else ""
+    return named or (request.client.host if request.client else "")
 
 
-# in-process, per instance: on Vercel the WAF rate rule is the real limit
-def _rate_limit(app: FastAPI, rate: int, *, vercel: bool) -> None:
+# in-process, per instance (one replica serves the demo)
+def _rate_limit(app: FastAPI, rate: int, header: str | None) -> None:
     hits: OrderedDict[str, deque[float]] = OrderedDict()
 
     @app.middleware("http")
     async def limit(request: Request, call_next: Next) -> Response:
         now = time.monotonic()
-        client = _client(request, vercel=vercel)
+        client = _client(request, header)
         recent = hits.get(client)
         if recent is None:
             if len(hits) >= MAX_CLIENTS:
@@ -193,7 +195,7 @@ def create_app(settings: Settings) -> FastAPI:
     if settings.password:
         _password_gate(app, settings.password)
     # added after the gate, so it runs before it: a client without the password is limited too
-    _rate_limit(app, settings.rate_limit, vercel=settings.vercel)
+    _rate_limit(app, settings.rate_limit, settings.client_ip_header)
     # after the cache, so the cache keeps plain bodies and each client gets its own encoding
     app.add_middleware(GZipMiddleware, minimum_size=2048)
     # outermost: a browser's preflight is answered before the password gate asks for credentials

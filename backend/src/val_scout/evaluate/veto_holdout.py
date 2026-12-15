@@ -225,7 +225,7 @@ def summarise(trials: Sequence[Trial], vetoed: int) -> VetoHoldoutNote:
                 )
         meta = [t for t in of if t.windows[VetoWindow.meta] is not None]
         for w in VetoWindow if meta else ():
-            hits = _items(meta, lambda t, w=w: t.windows[w])
+            hits = _items(meta, lambda t, win=w: t.windows[win])
             every = _items(meta, lambda t: t.windows[VetoWindow.all])
             paired = {k: (v[0], v[1], every[k][0], v[1]) for k, v in hits.items()}
             over = (

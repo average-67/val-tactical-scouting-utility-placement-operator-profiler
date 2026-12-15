@@ -117,7 +117,9 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
         body["unavailable"] = (
             [
                 {"value": k, "played": n, "kind": kind}
-                for k, (kind, n) in sorted(tr.unavailable.items(), key=lambda r: (-r[1][1], r[0]))
+                for k, (kind, n) in sorted(
+                    tr.unavailable.items(), key=lambda item: (-item[1][1], item[0])
+                )
             ]
             if tr
             else []

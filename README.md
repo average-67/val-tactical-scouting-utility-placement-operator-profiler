@@ -67,22 +67,23 @@ CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract 
 | `VAL_SCOUT_APP_DB` | `backend/data/app.duckdb` | The app database the API reads, written by `export` (relative to the working directory); `serve --data` overrides it |
 | `VAL_SCOUT_PASSWORD` | unset | Password gate (HTTP Basic, any user name) on every route |
 | `VAL_SCOUT_CORS_ORIGINS` | unset | Comma list of browser origins allowed to call the API; unset: localhost, 127.0.0.1 and `file://` pages only |
-| `VAL_SCOUT_RATE_LIMIT` | `1200` | Requests a minute per client IP (Vercel's platform-supplied header there; socket peer otherwise) before 429; counted per instance, so on Vercel the WAF rate rule is the real limit |
+| `VAL_SCOUT_RATE_LIMIT` | `1200` | Requests a minute per client before 429, counted per replica |
+| `VAL_SCOUT_CLIENT_IP_HEADER` | unset (`x-real-ip` in the image) | The proxy header that names the client; unset: the socket peer, forwarded headers ignored |
 | `E2E_BASE_URL` | `http://localhost:5174` | The running frontend the Playwright tests open |
 | `CHROME` | `/usr/bin/google-chrome-stable` | Chrome the Playwright tests launch |
 
 ## One data path
 
-The API reads only `backend/data/app.duckdb`, written by `val-scout export` and checked by its leak scan (no GRID IDs, games, rounds, dates or evidence lists; team x map x event units of fewer than 2 maps left out of every level; 500 cm map cells with at least 8 samples), the same locally and on Vercel; `val-scout serve` refuses to start without it. Teams are slugs (`cloud9`) and players handles. Filters are `window` (`all`, a season such as `2025`, or an event slug listed by `/api/teams/{team}/filters`), `map`, and `opponent` for the matchup and the sheet. Map views are counted cells, never single positions.
+The API reads only `backend/data/app.duckdb`, written by `val-scout export` and checked by its leak scan (no GRID IDs, games, rounds, dates or evidence lists; team x map x event units of fewer than 2 maps left out of every level; 500 cm map cells with at least 8 samples), the same locally and on Railway; `val-scout serve` refuses to start without it. Teams are slugs (`cloud9`) and players handles. Filters are `window` (`all`, a season such as `2025`, or an event slug listed by `/api/teams/{team}/filters`), `map`, and `opponent` for the matchup and the sheet. Map views are counted cells, never single positions.
 
 ### Deploy the demo
 
-CI has no GRID data, so the deploy runs from a machine that has it:
+CI has no GRID data and deploys nothing: hosting is Railway, set up and deployed by hand, the data from a machine that has it:
 
-1. `uv run val-scout ingest` and `uv run val-scout export`; the export fails, and leaves nothing at `backend/data/app.duckdb`, if its leak scan finds anything.
+1. `uv run val-scout ingest` and `uv run val-scout export`; the export fails if its leak scan finds anything and leaves the previous `backend/data/app.duckdb` as it was, so check its exit code before you upload.
 1. Check it locally: `uv run val-scout serve`.
-1. The Vercel project root is `backend/`: run `vercel deploy` there. `backend/.vercelignore` lets `data/app.duckdb` through and keeps `.cache/`, every other data file, the tests and local tooling out. Deploy from the CLI, not from Git: `data/app.duckdb` is git-ignored. `[tool.vercel]` in `backend/pyproject.toml` points at `src.val_scout.api.vercel:app`, the same app over `data/app.duckdb` (relative to `backend/`; `VAL_SCOUT_APP_DB` overrides it).
-1. In the Vercel project settings set `VAL_SCOUT_PASSWORD` and `VAL_SCOUT_CORS_ORIGINS` (the frontend's origin) and add a WAF rate-limit rule. Check `/api/health` after the first deploy.
+1. Railway, once per app, by hand: create the project, `railway login`, `railway link`, then `npm install` and `railway config apply` (`.railway/railway.ts`: the `roundbook` service from the `Dockerfile`, a volume at `/data`, Amsterdam, health check, restart policy, no sleep, 1 vCPU and 1 GB at most). In the dashboard generate a domain and set `VAL_SCOUT_PASSWORD`. Code goes up with `railway up`. No GitHub workflow deploys or calls Railway; deploys are manual.
+1. Data (manual script, never run by CI): `deploy/railway-data.sh roundbook` uploads `backend/data/app.duckdb` to the volume and restarts the service. GitHub never sees the file; until the first upload the container waits. The password gate lets `/api/health` through. The rate limit counts per replica and per client from Railway's `X-Real-IP` header (`VAL_SCOUT_CLIENT_IP_HEADER`, set in the image).
 
 `backend/data/` never goes into git.
 

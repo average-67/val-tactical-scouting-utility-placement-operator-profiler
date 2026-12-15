@@ -178,7 +178,7 @@ def _checks(
         for name, group in (("claim", claimed), ("scan", shares)):
             for future in group:
                 future.add_done_callback(
-                    lambda _, name=name: ends[name].append(time.perf_counter())
+                    lambda _, stage=name: ends[stage].append(time.perf_counter())
                 )
         found: list[Finding] = []
         for name, group in (("scan", shares), ("claim", claimed)):

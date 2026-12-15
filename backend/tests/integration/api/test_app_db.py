@@ -73,47 +73,41 @@ def test_password_gate(app_db2: Path) -> None:
     assert c.get("/api/maps", headers=ok).status_code == 200
     bad = {"Authorization": "Basic " + base64.b64encode(b"x:no").decode()}
     assert c.get("/api/maps", headers=bad).status_code == 401
+    assert c.get("/api/health").status_code == 200  # the host's healthcheck has no password
+    assert c.get("/api/health/").status_code == 401
 
 
-def test_rate_limit_ignores_forged_forwarded_for_locally(
-    app_db: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.delenv("VERCEL", raising=False)
-    c = client_of(app_db, rate_limit=LIMIT)
+def test_rate_limit_ignores_forwarded_headers_without_a_proxy_header(app_db: Path) -> None:
+    c = client_of(app_db, rate_limit=LIMIT, client_ip_header=None)
     for i in range(LIMIT):
-        assert c.get("/api/maps", headers={"x-forwarded-for": f"198.51.100.{i}"}).is_success
-    assert c.get("/api/maps", headers={"x-forwarded-for": "203.0.113.1"}).status_code == 429
+        forged = {"x-forwarded-for": f"198.51.100.{i}", "x-real-ip": f"192.0.2.{i}"}
+        assert c.get("/api/maps", headers=forged).is_success
+    assert c.get("/api/maps", headers={"x-real-ip": "203.0.113.1"}).status_code == 429
 
 
-def test_rate_limit_uses_vercel_forwarded_for(
-    monkeypatch: pytest.MonkeyPatch, app_db: Path
-) -> None:
-    monkeypatch.setenv("VERCEL", "1")
-    c = client_of(app_db, rate_limit=LIMIT)
+def test_rate_limit_uses_the_proxy_header(app_db: Path) -> None:
+    c = client_of(app_db, rate_limit=LIMIT, client_ip_header="x-real-ip")
     for _ in range(LIMIT):
         assert c.get(
-            "/api/maps",
-            headers={"x-vercel-forwarded-for": "1.1.1.1", "x-forwarded-for": "198.51.100.1"},
+            "/api/maps", headers={"x-real-ip": "1.1.1.1", "x-forwarded-for": "198.51.100.1"}
         ).is_success
     assert (
         c.get(
-            "/api/maps",
-            headers={"x-vercel-forwarded-for": "1.1.1.1", "x-forwarded-for": "198.51.100.2"},
+            "/api/maps", headers={"x-real-ip": "1.1.1.1", "x-forwarded-for": "198.51.100.2"}
         ).status_code
         == 429
     )
-    assert c.get("/api/maps", headers={"x-vercel-forwarded-for": "2.2.2.2"}).is_success
+    assert c.get("/api/maps", headers={"x-real-ip": "2.2.2.2"}).is_success
 
 
 def test_rate_limit_evicts_oldest_client_without_clearing_others(
     app_db: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("VERCEL", "1")
     monkeypatch.setattr("val_scout.api.app.MAX_CLIENTS", 2)
-    c = client_of(app_db, rate_limit=2)
+    c = client_of(app_db, rate_limit=2, client_ip_header="x-real-ip")
 
     def hit(ip: str) -> int:
-        return c.get("/api/maps", headers={"x-vercel-forwarded-for": ip}).status_code
+        return c.get("/api/maps", headers={"x-real-ip": ip}).status_code
 
     assert hit("1.1.1.1") == 200
     assert hit("2.2.2.2") == 200

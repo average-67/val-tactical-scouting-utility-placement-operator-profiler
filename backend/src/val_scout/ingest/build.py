@@ -249,7 +249,7 @@ class SeriesJob(NamedTuple):
             for p in (self.feed, self.supplement)
             if p and p.exists()
         ]
-        return (self.code, files, sorted(self.valid))
+        return self.code, files, sorted(self.valid)
 
 
 # A series' rows depend only on its job's key, so a rerun reads them back from the cache; the

@@ -104,3 +104,7 @@ def test_settings_read_the_prefixed_variables(monkeypatch: pytest.MonkeyPatch) -
         ("https://a.example", "https://b.example"),
         7,
     )
+    monkeypatch.setenv("VAL_SCOUT_CLIENT_IP_HEADER", "X-Real-IP")
+    assert Settings.from_env().client_ip_header == "x-real-ip"
+    monkeypatch.delenv("VAL_SCOUT_CLIENT_IP_HEADER")
+    assert Settings.from_env().client_ip_header is None

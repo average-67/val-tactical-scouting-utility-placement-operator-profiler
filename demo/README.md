@@ -9,7 +9,7 @@ One self-contained HTML file that shows every feature of the API the way the fin
 
 Or serve the folder: `python -m http.server -d demo 8080`, then open http://localhost:8080/?api=http://127.0.0.1:8200.
 
-Tests: `node --test demo/test.js` (no install; CI runs it).
+Tests: `node --test demo/test.cjs` (no install; CI runs it).
 
 ## What it shows
 

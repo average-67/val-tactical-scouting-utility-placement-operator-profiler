@@ -44,13 +44,13 @@ export function TeamLogo({
 }
 
 export function TeamBadge({ slug, tag }: { slug: string; tag: string }) {
-  if (teamLogo(slug)) return <TeamLogo slug={slug} className="size-12" />
+  if (teamLogo(slug)) return <TeamLogo slug={slug} className="size-16" />
   const h = hash(slug)
   const own = teamInfo(slug)
   const colour = own.colour ?? `var(--badge-${(h % COLOURS) + 1})`
   const ink = own.ink ?? 'var(--badge-ink)'
   return (
-    <svg aria-hidden viewBox="0 0 48 48" className="size-12 shrink-0">
+    <svg aria-hidden viewBox="0 0 48 48" className="size-16 shrink-0">
       <g fill={colour} stroke={ink} strokeOpacity={0.25} strokeWidth={2.5}>
         {SHAPES[KINDS[Math.floor(h / COLOURS) % KINDS.length]]}
       </g>
