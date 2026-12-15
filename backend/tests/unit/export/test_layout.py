@@ -38,12 +38,12 @@ READ_CALLS = {"read", "get", "fetch", "key", "of", "of_team", "page", "snapshot"
 
 def features_in(node: ast.AST) -> set[Feature]:
     return {
-        feature
+        Feature[n.attr]
         for n in ast.walk(node)
         if isinstance(n, ast.Attribute)
         and isinstance(n.value, ast.Name)
         and n.value.id == "Feature"
-        and (feature := getattr(Feature, n.attr, None)) is not None
+        and n.attr in Feature.__members__
     }
 
 

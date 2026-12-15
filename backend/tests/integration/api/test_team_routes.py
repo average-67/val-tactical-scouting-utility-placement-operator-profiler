@@ -262,9 +262,9 @@ def test_veto_plan_reads_each_team_in_its_own_meta_window(app_db: Path, tmp_path
     copy = tmp_path / "app.duckdb"
     shutil.copy(app_db, copy)
 
-    def veto(first: str) -> str:
+    def veto(start: str) -> str:
         r = Rate(x=2, n=3, unit=Unit.series)
-        m = VetoMap(map=first, bans=r, picks=r, first_bans=r, decider=r)
+        m = VetoMap(map=start, bans=r, picks=r, first_bans=r, decider=r)
         return VetoOut(maps=[m], after=[], usual=[], thin=True).model_dump_json()
 
     con = duckdb.connect(str(copy))

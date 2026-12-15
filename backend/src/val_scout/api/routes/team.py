@@ -176,8 +176,8 @@ def router() -> APIRouter:
     def maps_utility(f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep) -> Response:
         layer = MapLayer.model_validate(answers.read(f.key(Feature.maps_utility)))
         found = answers.fetch(f.key(Feature.spots))
-        spots = SpotsOut.model_validate(found) if found else None
-        abilities = maps_service.ability_casts(layer, spots)
+        drawn = SpotsOut.model_validate(found) if found else None
+        abilities = maps_service.ability_casts(layer, drawn)
         body = UtilityLayer(**dict(layer), abilities=abilities)
         return scoped(UtilityLayer, body, catalog, f)
 

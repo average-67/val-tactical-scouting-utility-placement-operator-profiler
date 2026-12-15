@@ -123,7 +123,7 @@ def last_plan(conn: Connection) -> dict[str, LastRanges]:
                 began[r.series] = min(began.get(r.series, r.started), r.started)
         for r in mine:
             began.setdefault(r.series, oldest)
-        mine.sort(key=lambda r: (began[r.series], r.series, r.number or 0, r.game))
+        mine.sort(key=lambda g: (began[g.series], g.series, g.number or 0, g.game))
         out[team] = plan_last([LastGame(r.game, season_of(r.event, r.started)) for r in mine])
     return out
 

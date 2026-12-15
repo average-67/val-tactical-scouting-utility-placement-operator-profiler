@@ -70,10 +70,10 @@ def patch_blocks(games: Iterable[RangeGame]) -> list[list[str]]:
         per[g.patch].update(c for c in _cuts(g) if total[c] >= MIN_RANGE_MAPS)
 
     def tally(block: list[str]) -> Counter:
-        out: Counter = Counter()
+        tallied: Counter = Counter()
         for p in block:
-            out.update(per[p])
-        return out
+            tallied.update(per[p])
+        return tallied
 
     out: list[list[str]] = []
     cur: list[str] = []
@@ -159,7 +159,7 @@ def _meta(games: Collection[RangeGame], blocks: list[list[str]]) -> tuple[int, i
         span = {p for b in blocks[i:] for p in b}
         kept = sum(1 for g in games if g.patch in span and units[g.unit] >= MIN_RANGE_MAPS)
         if kept >= META_MAPS:
-            return (i, len(blocks) - 1)
+            return i, len(blocks) - 1
     return None
 
 

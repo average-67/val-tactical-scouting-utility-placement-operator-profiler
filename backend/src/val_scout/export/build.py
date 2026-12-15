@@ -168,7 +168,7 @@ def _checks(
         for name, group in (("claim", claimed), ("scan", shares)):
             for future in group:
                 future.add_done_callback(
-                    lambda _, name=name: ends[name].append(time.perf_counter())
+                    lambda _, stage=name: ends[stage].append(time.perf_counter())
                 )
         found: list[Finding] = []
         for name, group in (("scan", shares), ("claim", claimed)):
@@ -198,9 +198,13 @@ def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str,
         conn, {t: [*ws, *opponents.get(t, [])] for t, ws in groups.items()}, workers
     ) as jobs:
         with phase("catalog"):
-            tables: dict[str, list[tuple]] = {"catalog_teams": teams(conn)}
-            tables["outline"], tables["labels"] = outlines(conn)
-            tables["catalog_windows"] = passes.window_counts(kept_rows.windows(conn))
+            outline, labels = outlines(conn)
+            tables: dict[str, list[tuple]] = {
+                "catalog_teams": teams(conn),
+                "outline": outline,
+                "labels": labels,
+                "catalog_windows": passes.window_counts(kept_rows.windows(conn)),
+            }
         features = _features(conn, (groups, opponents), evaluation, jobs)
         with phase("filters and opponent rows"):
             found = (
