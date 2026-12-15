@@ -1,0 +1,4 @@
+Skills in this folder (except where noted) are copied unmodified from
+https://github.com/owl-listener/designer-skills (MIT, see LICENSE-designer-skills.txt).
+rules.md in the project root overrides them where they disagree.
+Some skills mention sibling skills that were not copied (hicks-law, color-system, state-machine and others). Install the full pack to get those.

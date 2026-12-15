@@ -1,0 +1,271 @@
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { pageSearch } from '@/lib/nav/page-search'
+import { useHabits } from '@/api/generated'
+import type { Habit, HabitKey, HabitsOut } from '@/api/generated'
+import { AgentIcon } from '@/components/shared/agent-icon'
+import { BarList } from '@/components/shared/bars'
+import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
+import { RoleIcon, SideDot } from '@/components/shared/icons'
+import { useTop } from '@/hooks/use-top'
+import type { Line } from '@/components/shared/layout'
+import { RateText } from '@/components/shared/rate'
+import { EmptyState } from '@/components/shared/section'
+import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
+import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
+import { usePageMap } from '@/hooks/page-scope'
+import { useTeamList } from '@/hooks/use-teams'
+import { MapImage } from '@/components/shared/map-image'
+import { Kpi } from '@/components/shared/viz'
+import { LABEL, SHORT } from '@/lib/stats/habits'
+import { live, solid } from '@/lib/stats/rate'
+import { ok } from '@/lib/query/api'
+
+export const Route = createFileRoute('/teams/$team/habits')({
+  validateSearch: pageSearch('window', 'map'),
+  component: Habits,
+})
+
+const HELP: Record<HabitKey, string> = {
+  pace: 'Rounds with the first kill in the first 20 s after the buy phase',
+  trade: 'Their deaths avenged by a teammate within 5 s',
+  operator: 'Half and full buys where they held an Operator',
+  post_plant: 'Rounds won after the plant, on attack',
+  spacing: 'Attackers far from the group when the spike goes down',
+  pistol: 'First round of each half',
+  comp: 'The five agents they field most on this map',
+}
+const MORE: Record<HabitKey, [string, string]> = {
+  pace: ['Plays faster than the league', 'Plays slower than the league'],
+  trade: ['Trades deaths more often than the league', 'Trades deaths less often than the league'],
+  operator: ['Holds the Operator more than the league', 'Holds the Operator less than the league'],
+  post_plant: [
+    'Wins more post-plant rounds than the league',
+    'Wins fewer post-plant rounds than the league',
+  ],
+  spacing: [
+    'Spreads out more than the league at the plant',
+    'Stays tighter than the league at the plant',
+  ],
+  pistol: ['Wins more pistol rounds than the league', 'Wins fewer pistol rounds than the league'],
+  comp: ['', ''],
+}
+
+function gap(h: Habit): 1 | 0 | -1 {
+  const [r, l] = [h.rate, h.league]
+  if (
+    h.seen.n < 3 ||
+    !solid(r) ||
+    !solid(l) ||
+    r.low === null ||
+    r.high === null ||
+    l.low === null ||
+    l.high === null
+  )
+    return 0
+  return r.low > l.high ? 1 : r.high < l.low ? -1 : 0
+}
+
+function Habits() {
+  const { team } = Route.useParams()
+  const { window, map } = Route.useSearch()
+  const q = useHabits(team, { window, map })
+  const h = ok(q.data)
+  const navigate = useNavigate()
+  const empty = h && h.habits.every((x) => !live(x.rate))
+  const needsMap = !!h && !empty && !h.habits.find((x) => x.key === 'comp')?.comp
+  const { played } = usePageMap(undefined, needsMap)
+  const who = useTeamList().name(team)
+  const pickMap = (m: string) => navigate({ to: '.', search: (x) => ({ ...x, map: m }) })
+  return (
+    <>
+      <PageHead art={false} scope={scopeOf(q.data)} filters={['map']} />
+      <Status pending={q.isPending} res={q.data} />
+      {empty && (
+        <EmptyState
+          what={`No habit to show${map ? ` on ${mapTitle(map)}` : ''}`}
+          why="Every habit here has no rounds, or too few to publish."
+          remove={
+            map
+              ? [
+                  {
+                    label: `Remove Map: ${mapTitle(map)}`,
+                    run: () => navigate({ to: '.', search: (x) => ({ ...x, map: undefined }) }),
+                  },
+                ]
+              : undefined
+          }
+        />
+      )}
+      {h && !empty && <Body h={h} who={who} maps={[...played.keys()]} onPickMap={pickMap} />}
+    </>
+  )
+}
+
+function MapChoice({ maps, onPick }: { maps: string[]; onPick: (map: string) => void }) {
+  return (
+    <div role="group" aria-label="Choose a map">
+      <p className="text-muted-foreground">A comp is defined on one map. Choose one:</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {maps.map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => onPick(m)}
+            className="flex items-center gap-2 rounded-md border border-border bg-card px-2 py-1 text-label hover:border-brand focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <MapImage map={m} width={44} height={20} />
+            {mapTitle(m)}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Body({
+  h,
+  who,
+  maps,
+  onPickMap,
+}: {
+  h: HabitsOut
+  who: string
+  maps: string[]
+  onPickMap: (map: string) => void
+}) {
+  const comp = h.habits.find((x) => x.key === 'comp')
+  const rows = h.habits.filter((x) => x.key !== 'comp')
+  const plan = rows.filter((x) => gap(x) !== 0 && x.repeats)
+  const lines: Line[] = plan.slice(0, 3).map((x) => ({
+    lead: `${who} ${MORE[x.key][gap(x) === 1 ? 0 : 1].replace(/^./, (c) => c.toLowerCase())}${x.side ? ` on ${sideWord(x.side)}` : ''}.`,
+    rest: (
+      <>
+        <RateText rate={x.rate} /> against <RateText rate={x.league} /> for the league.
+      </>
+    ),
+  }))
+  const kpi = (['pace', 'trade', 'post_plant', 'pistol'] as HabitKey[]).flatMap(
+    (k) => rows.find((x) => x.key === k && x.side !== 'defender') ?? [],
+  )
+  const all = useTop(rows, 10)
+  const name = (x: Habit) => `${LABEL[x.key]}${x.side ? `, ${sideWord(x.side)}` : ''}`
+  const lead = comp?.comp?.[0]
+  return (
+    <>
+      <Verdict
+        lines={lines}
+        empty="No habit stands out from the league in this window: none is seen in 3 or more maps and carried to later games."
+        image={lead && <AgentIcon name={lead} size={150} className="rounded-none bg-transparent" />}
+      />
+      <KpiStrip>
+        {kpi.map((x) => (
+          <Kpi key={`${x.key}${x.side}`} label={name(x)} rate={x.rate} league={x.league} />
+        ))}
+      </KpiStrip>
+      <Grid2>
+        <Block
+          title="Where do they differ from the league?"
+          sub="Each habit as a share of its rounds; the tick marks the league (every other team, same window and map)"
+        >
+          <BarList
+            items={rows.map((x) => ({
+              key: `${x.key}${x.side}`,
+              label: SHORT[x.key],
+              icon: x.side ? <SideDot side={x.side} /> : undefined,
+              rate: x.rate,
+              ref: x.league,
+              hint: `${HELP[x.key]}. `,
+            }))}
+          />
+        </Block>
+        <div className="space-y-6">
+          <Block
+            title="Which agents do they field here?"
+            sub={comp?.comp ? LABEL.comp : 'Their top comp on one map'}
+          >
+            {comp?.comp ? (
+              <>
+                <ul className="flex flex-wrap gap-3">
+                  {comp.comp.map((a) => (
+                    <li key={a} className="flex flex-col items-center gap-1">
+                      <AgentIcon name={a} size={56} />
+                      <span className="flex items-center gap-1 text-label text-muted-foreground">
+                        <RoleIcon agent={a} size={14} />
+                        {capitalise(a)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-muted-foreground">
+                  Played in <RateText rate={comp.rate} />
+                </p>
+              </>
+            ) : (
+              <MapChoice maps={maps} onPick={onPickMap} />
+            )}
+          </Block>
+          <Block
+            title="Which habits carry to later games?"
+            sub="Tested on every team in the league: does the habit in early games predict the same habit later?"
+          >
+            <ul className="space-y-1.5">
+              {rows.map((x) => (
+                <li key={`${x.key}${x.side}`} className="flex items-center justify-between gap-3">
+                  <span className="truncate text-muted-foreground">{name(x)}</span>
+                  <span className={x.repeats ? 'font-medium' : 'text-faint'}>
+                    {x.repeats ? 'Yes, tested' : 'History only'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Block>
+        </div>
+      </Grid2>
+      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
+        <h2 className="text-section font-semibold">Every habit against the league</h2>
+        <table className="mt-3 w-full min-w-[640px] border-collapse">
+          <thead>
+            <tr className="border-b border-border text-left text-label text-muted-foreground">
+              <th className="py-1.5 font-medium">Habit</th>
+              <th className="py-1.5 font-medium">Side</th>
+              <th className="py-1.5 text-right font-medium">Team</th>
+              <th className="py-1.5 text-right font-medium">League</th>
+              <th className="py-1.5 text-right font-medium">Seen in maps</th>
+              <th className="py-1.5 pl-6 font-medium">Carries to later games</th>
+            </tr>
+          </thead>
+          <tbody>
+            {all.rows.map((x) => (
+              <tr key={`${x.key}${x.side}`} className="row-live h-9 border-b border-border">
+                <td title={HELP[x.key]}>{LABEL[x.key]}</td>
+                <td>
+                  {x.side ? (
+                    <span className="flex items-center gap-2 text-muted-foreground">
+                      <SideDot side={x.side} />
+                      {capitalise(sideWord(x.side))}
+                    </span>
+                  ) : (
+                    <span className="text-faint">Both</span>
+                  )}
+                </td>
+                <td className="text-right">
+                  <RateText rate={x.rate} />
+                </td>
+                <td className="text-right">
+                  <RateText rate={x.league} />
+                </td>
+                <td className="text-right">
+                  <RateText rate={x.seen} compact />
+                </td>
+                <td className="pl-6 text-muted-foreground">
+                  {x.repeats ? 'Yes, tested' : 'History only'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {all.toggle}
+      </section>
+    </>
+  )
+}

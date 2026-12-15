@@ -10,7 +10,6 @@ from val_scout.core.counters import (
     SPOT_LEAGUE_GAP,
     SPOT_SHARE,
 )
-from val_scout.core.floor import MIN_GAMES
 from val_scout.schemas.counters import Suggestion, SuggestionsOut
 from val_scout.schemas.enums import BuyKind, CounterRule, Feature, Side
 from val_scout.schemas.operator import OperatorOut
@@ -26,12 +25,12 @@ if TYPE_CHECKING:
 
 
 def _qualifies(evidence: Rate, minimum: int, threshold: float) -> bool:
-    return not evidence.hidden and evidence.n >= minimum and evidence.x / evidence.n >= threshold
+    return evidence.n >= minimum and evidence.x / evidence.n >= threshold
 
 
 # no league sample: nothing to be above (the spots answer never calls it a habit either)
 def _above_league(own: Rate, league: Rate) -> bool:
-    if league.hidden or league.n == 0:
+    if league.n == 0:
         return False
     return round(own.x / own.n - league.x / league.n, 9) >= SPOT_LEAGUE_GAP
 
@@ -81,7 +80,6 @@ def spot_rules(map_name: str, out: SpotsOut) -> list[Suggestion]:
         )
         for spot in out.spots
         if _qualifies(spot.rounds, MIN_ROUNDS, SPOT_SHARE)
-        and spot.maps.x >= MIN_GAMES
         and _above_league(spot.rounds, spot.league)
     ]
 

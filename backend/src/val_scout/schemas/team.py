@@ -30,17 +30,15 @@ class HealthOut(Out):
         description="the latest event in the data, a window label (never a date): every answer "
         'counts games up to it; "" with no data'
     )
-    maps: int = Field(
-        description="maps in published units (a team on a map in an event with 2+ maps)"
-    )
-    teams: int = Field(description="teams with a published unit")
+    maps: int = Field(description="valid maps in the data")
+    teams: int = Field(description="teams with a valid map")
     export_version: str = Field(
         description='the shape of the app database the export wrote; "" with no data'
     )
 
 
 class TeamEntry(Out):
-    """One team with a published unit: the slug every other route takes, and its record."""
+    """One team: the slug every other route takes, and its record."""
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -62,7 +60,7 @@ class TeamEntry(Out):
     name: str = Field(description="team display name")
     tag: str = Field(description="initials for the badge")
     league: str = Field(description='league of its latest event, e.g. "VCT Americas"')
-    games: int = Field(description="maps played in published units")
+    games: int = Field(description="maps played")
     wins: int = Field(description="maps won, of `games`")
     series: Rate = Field(description=rated("x of n series: series won, of series played"))
 
@@ -72,7 +70,7 @@ class FilterEntry(Out):
 
     kind: str = Field(description="agent | player")
     value: str = Field(description="send it back as the query parameter named by `kind`")
-    games: int = Field(description="the team's maps with this value: 2 or more")
+    games: int = Field(description="the team's maps with this value")
 
 
 class WindowEntry(Out):
@@ -80,9 +78,7 @@ class WindowEntry(Out):
     maps in it."""
 
     value: str = Field(description="send it back as `window`")
-    games: int = Field(
-        description="the team's maps in the window (on the map, when given): 2 or more"
-    )
+    games: int = Field(description="the team's maps in the window (on the map, when given)")
     kind: WindowKind = Field(description="what the window is; `meta` is the default patch range")
     also: list[str] = Field(
         default=[],
@@ -111,19 +107,15 @@ class OpponentMapEntry(Out):
     """One map the team played against an opponent in the window."""
 
     map: str = Field(description="Map name: send it back as `map` with `opponent`.")
-    maps: int | None = Field(
-        description="The team's maps on it against the opponent: 2 or more; null when hidden "
-        "(the window's other maps there would be one map)."
-    )
+    maps: int = Field(description="The team's maps on it against the opponent.")
 
 
 class OpponentEntry(Out):
     """An opponent with a stored slice in the window, and the maps the team played against it."""
 
     team: str = Field(description="The opponent's slug: send it back as `opponent`.")
-    maps: int | None = Field(
-        description="The team's maps against it in the window (on `map`, when given): 2 or more; "
-        "null when hidden (the maps left in the window would be one map)."
+    maps: int = Field(
+        description="The team's maps against it in the window (on `map`, when given)."
     )
     by_map: list[OpponentMapEntry] = Field(
         description="The maps against it, by name: /operator, /operator/timing, /maps/utility "
@@ -135,10 +127,7 @@ class TeamMapsEntry(Out):
     """Another team with maps in the window: one the head to head accepts as `opponent`."""
 
     team: str = Field(description="The team's slug: send it back as `opponent`.")
-    maps: int | None = Field(
-        description="Its maps in the window (2 or more, as its own /filters lists them); null "
-        "when hidden."
-    )
+    maps: int = Field(description="Its maps in the window, as its own /filters lists them.")
 
 
 class Filters(Out):
@@ -171,13 +160,12 @@ class Filters(Out):
     seasons: list[WindowEntry] = Field(default=[], description="the season windows with their maps")
     events: list[WindowEntry] = Field(default=[], description="the event windows with their maps")
     patches: list[PatchEntry] = Field(
-        default=[], description="the patches the team played with 2+ maps, oldest first"
+        default=[], description="the patches the team played, oldest first"
     )
     unavailable: list[WindowEntry] = Field(
         default=[],
         description="patch ranges between two patches the team played that have 2+ maps but are "
-        "not served (their ends would let two answers differ by one map), and last-N windows "
-        "(`kind` last, `games` is N) the floor drops; a request for one is a 404 "
+        "not served (the export serves a bounded set of ranges); a request for one is a 404 "
         "`window_not_found`. Empty on a map.",
     )
     opponents: list[str] = Field(

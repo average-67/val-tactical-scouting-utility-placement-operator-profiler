@@ -8,8 +8,7 @@ from typing import TYPE_CHECKING
 from val_scout.dao.answers import AnswerDao, AnswerSnapshot
 from val_scout.export import kept_rows
 from val_scout.export.leak.payload import Finding
-from val_scout.export.privacy.kept import KeptUnits
-from val_scout.export.privacy.settle import publish, publish_habits, settle_cells
+from val_scout.export.passes import REQUEST_FIELDS
 from val_scout.schemas.enums import Feature
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.matchup import CountersOut
@@ -53,10 +52,8 @@ class Recount:
 type Settled = dict[tuple[str, str, str, str], dict]  # (team, window, feature, map) -> answer
 
 
-# The answers as the export publishes them: hidden by the one-game rule, then settled across
-# maps (habits) and across windows, as `export/passes.py` does.
+# The answers as the export publishes them, as `export/passes.py` dumps them.
 def settled(conn: Connection, ids: dict[str, str], only: set[str] | None = None) -> Settled:
-    kept = KeptUnits.of(conn)
     played: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     for k in kept_rows.windows(conn):
         played[k.team][k.window].add(k.map)
@@ -64,7 +61,6 @@ def settled(conn: Connection, ids: dict[str, str], only: set[str] | None = None)
     for team, by_window in played.items():
         if only is not None and team not in only:
             continue
-        group: dict[str, dict[tuple[str, str], dict]] = defaultdict(dict)
         for window, maps in by_window.items():
             for feature, m, model in (
                 (Feature.veto, "", veto.build(conn, ids[team], window)),
@@ -74,14 +70,11 @@ def settled(conn: Connection, ids: dict[str, str], only: set[str] | None = None)
                     for m in ("", *sorted(maps))
                 ),
             ):
-                if model is not None and isinstance(body := publish(model), dict):
-                    group[feature][window, m] = body
-            found = {m: habits.build(conn, ids[team], window, m or None) for m in ("", *maps)}
-            for m, body in publish_habits(found).items():
-                group[Feature.habits][window, m] = body
-        for feature, bodies in group.items():
-            settle_cells(feature, kept.tree(team), bodies)
-            out |= {(team, w, feature, m): body for (w, m), body in bodies.items()}
+                if model is not None:
+                    out[team, window, feature, m] = _dump(model)
+            for m in ("", *maps):
+                model = habits.build(conn, ids[team], window, m or None)
+                out[team, window, Feature.habits, m] = _dump(model)
     return out
 
 
@@ -97,9 +90,13 @@ def _start(shown: Settled, team: str, window: str) -> Recount | None:
     return Recount(vetoed, get(Feature.operator, OperatorOut), sheet.pool(found, vetoed), {}, {})
 
 
-# Match export privacy rules: hide rates with n = 1, whatever their unit.
+def _dump(model: BaseModel) -> dict:
+    return model.model_dump(mode="json", exclude=REQUEST_FIELDS)
+
+
+# as stored: without the fields a request adds
 def _shown[T: BaseModel](model: T | None) -> T | None:
-    return None if model is None else type(model).model_validate(publish(model))
+    return None if model is None else type(model).model_validate(_dump(model))
 
 
 # Count map by map so `spots.map_places` reads each map's casts once.

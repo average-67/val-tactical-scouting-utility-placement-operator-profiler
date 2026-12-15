@@ -1,0 +1,1 @@
+Source: https://github.com/AgriciDaniel/claude-seo (skills/seo-geo, b209a09). MIT. Changed: none. Not vendored: the pack's scripts/ helpers (`${CLAUDE_PLUGIN_ROOT}/scripts/claude-seo run ...`); skip those steps and use the manual route in the skill. Pointers in references/google-ai-optimization-guide.md to seo-agentic, seo-images and seo-ecommerce skills are dead links.

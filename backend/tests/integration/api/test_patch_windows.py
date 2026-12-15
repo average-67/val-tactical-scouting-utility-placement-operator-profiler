@@ -156,7 +156,7 @@ def test_every_alias_answers_as_its_window_and_no_unavailable_key_does(app_db: P
                 got = client.get(f"/api/teams/{team}/overview", params={"window": alias})
                 want = client.get(f"/api/teams/{team}/overview", params={"window": w["value"]})
                 assert got.status_code == want.status_code, alias
-                # the same maps; a cell the remainder rule hides can differ between equal windows
+                # the same maps: equal windows answer with the same counts
                 keys = ("maps_played", "rounds")
                 assert [got.json().get(k) for k in keys] == [want.json().get(k) for k in keys]
         for u in body["unavailable"]:

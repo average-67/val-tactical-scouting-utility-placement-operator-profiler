@@ -2,7 +2,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-RATE = 300  # requests per client a minute
+RATE = 1200  # requests per client a minute
 # The package is installed editable (uv sync), here and in the image: parents[3] is backend/.
 BACKEND = Path(__file__).resolve().parents[3]
 REPO = BACKEND.parent

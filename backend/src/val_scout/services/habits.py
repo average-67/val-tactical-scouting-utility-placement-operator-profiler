@@ -6,7 +6,6 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Rate
-from val_scout.core.floor import keep_group
 from val_scout.core.order import ranked
 from val_scout.core.rules import HISTORY_ONLY
 from val_scout.dao.build_reads import rounds as round_reads
@@ -87,19 +86,12 @@ def _sums(conn: Connection, team: str, window: str, map_name: str | None, side: 
     )
 
 
-def _rate(c: Counter[tuple[str, ...]], key: HabitKey, seen: Counter) -> Rate:
-    n = seen[key, "seen_n"]
-    if keep_group(n):
-        return Rate(x=c[key, "x"], n=c[key, "n"], unit=UNITS[key])
-    return Rate(x=0, n=0, unit=UNITS[key], hidden=bool(n))
+def _rate(c: Counter[tuple[str, ...]], key: HabitKey) -> Rate:
+    return Rate(x=c[key, "x"], n=c[key, "n"], unit=UNITS[key])
 
 
-# A one-map sample identifies that map, so the privacy floor hides it.
 def seen_of(c: Counter, key: HabitKey) -> Rate:
-    x, n = c[key, "seen_x"], c[key, "seen_n"]
-    if keep_group(n):
-        return Rate(x=x, n=n, unit=Unit.maps)
-    return Rate(x=0, n=0, unit=Unit.maps, hidden=bool(n))
+    return Rate(x=c[key, "seen_x"], n=c[key, "seen_n"], unit=Unit.maps)
 
 
 def _habit(
@@ -109,12 +101,12 @@ def _habit(
     league: Counter,
     seen: tuple[Counter, Counter] | None = None,
 ) -> Habit:
-    own_seen, league_seen = seen if seen is not None else (mine, league)
+    own_seen = seen[0] if seen is not None else mine
     return Habit(
         key=key,
         side=side,
-        rate=_rate(mine, key, own_seen),
-        league=_rate(league, key, league_seen),
+        rate=_rate(mine, key),
+        league=_rate(league, key),
         seen=seen_of(own_seen, key),
         repeats=key not in HISTORY_ONLY,
         comp=None,

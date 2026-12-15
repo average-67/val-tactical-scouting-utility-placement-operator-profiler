@@ -1,0 +1,28 @@
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .nav-item { transition: color 150ms; }
+  .nav-ind { animation: nav-ind-in 200ms ease-out; }
+  .chip-in { animation: chip-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .title-in { animation: title-in 1700ms cubic-bezier(0.22, 1, 0.36, 1); }
+  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal) { transition: opacity var(--reveal-fade, 600ms) cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms)), translate var(--reveal-rise, 700ms) cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms)), box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
+  html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in) { opacity: 0; translate: 0 28px; }
+}
+@keyframes nav-ind-in { from { opacity: 0; } }
+@keyframes chip-in { from { transform: scale(0.94); } }
+.late-in { animation-name: late-in, pulse; animation-duration: 0s, 2s; animation-delay: 400ms, 400ms; animation-fill-mode: backwards, none; animation-iteration-count: 1, infinite; animation-timing-function: linear, cubic-bezier(0.4, 0, 0.6, 1); }
+@keyframes late-in { from { visibility: hidden; } }
+@keyframes title-in { from { clip-path: inset(0 100% 0 0); transform: translateX(-16px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+.nav-ind { position: absolute; inset: 0; border-radius: var(--radius-md); background: var(--accent-tint); }
+
+.intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--background); transition: transform 500ms cubic-bezier(0.7, 0, 0.2, 1), opacity 500ms; }
+.intro[data-phase="out"] { transform: translateY(-100%); opacity: 0.2; pointer-events: none; }
+.intro-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro-mark { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 28px 40px; border-radius: 50%; background: var(--background); box-shadow: 0 0 48px 36px var(--background); animation: intro-mark 420ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards; }
+.intro-name { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.intro-bar { position: relative; height: 2px; width: 180px; overflow: hidden; background: var(--track); }
+.intro-bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--brand), var(--brand-2), var(--brand-3)); transform: translateX(-100%) scaleX(0.4); animation: intro-run 1100ms cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.intro-bar[data-done]::after { animation: none; transform: none; transition: transform 260ms; }
+@keyframes intro-mark { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
+@keyframes intro-run { from { transform: translateX(-100%) scaleX(0.4); } to { transform: translateX(100%) scaleX(0.4); } }
+
+@media print { .intro { display: none; } }

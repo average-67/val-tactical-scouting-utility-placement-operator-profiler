@@ -77,9 +77,7 @@ class Catalog:
                 league=r["league"],
                 games=r["maps"],
                 wins=r["wins"],
-                series=Rate(
-                    x=r["series_won"], n=r["series"], unit=Unit.series, hidden=r["series_hidden"]
-                ),
+                series=Rate(x=r["series_won"], n=r["series"], unit=Unit.series),
             )
             for r in found
         ]

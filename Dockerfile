@@ -1,6 +1,6 @@
-# The Railway image: the API and the React app on one origin. Built from git alone (the deploy
-# workflow runs `railway up`); the app database is not in it: it lives on the volume at /data,
-# uploaded by deploy/railway-data.sh (GRID licence: only the leak-scanned aggregates leave the machine).
+# The Railway image: the API and the React app on one origin. Built from git alone (no CI
+# deploy); the app database is not in it: it lives on the volume at /data,
+# uploaded by hand with deploy/railway-data.sh (GRID licence: only the leak-scanned aggregates leave the machine).
 FROM node:24-slim AS web
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./

@@ -5,20 +5,26 @@ VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Ca
 ## Docs
 
 - [docs/backend-guide.md](docs/backend-guide.md): how the backend works, endpoint by endpoint.
-- [docs/decisions.md](docs/decisions.md): why DuckDB; the privacy floor and leak scan; the app database shape; the one-game rule and remainders; what repeats.
+- [docs/decisions.md](docs/decisions.md): why DuckDB; the data rules and leak scan; the app database shape; the one-game rule and remainders (dropped); what repeats.
 - [docs/jetbrains.md](docs/jetbrains.md): how JetBrains tools and AI agents were used.
 
 ## Prerequisites
 
 - Python 3.14 and [uv](https://docs.astral.sh/uv/).
+- Node 24 and npm, for the frontend.
+- Google Chrome, for the frontend e2e tests (no browser is downloaded).
 - The GRID data repo next to this one (`../stl-hackathon-2026-grid-starter`), or set `STL_DATA_DIR`.
 
 ## Commands
 
-```sh
+### Backend
+
+Run from the repo root:
+
+```text
 uv sync
 uv run val-scout ingest        # about 5 minutes: builds the build database .cache/build.duckdb
-uv run val-scout export        # the aggregate-only backend/data/app.duckdb, leak-scanned
+uv run val-scout export        # the results-only backend/data/app.duckdb, leak-scanned
 uv run val-scout serve         # needs export first; http://127.0.0.1:8200 over backend/data/app.duckdb, demo at /, API docs at /docs
 uv run val-scout openapi       # regenerate contract/openapi.json after API changes
 uv run pytest                  # unit and integration
@@ -27,7 +33,30 @@ uv run prek install            # once
 uv run prek run --all-files    # lint and format
 ```
 
-CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check, the demo page tests and the frontend checks; e2e runs locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed. `demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
+### Frontend
+
+React app in `frontend/` (Vite, TanStack Router and Query, Tailwind). It calls the API through the dev server's `/api` proxy to port 8200, so start `uv run val-scout serve` first. Run from `frontend/`:
+
+```text
+npm ci                         # install
+npm run api                    # regenerate src/api/generated.ts from contract/openapi.json after API changes
+npm run dev                    # http://localhost:5173, the API proxied from port 8200
+npm run build                  # typecheck (tsc -b) and production build into dist/
+npm run lint                   # oxlint
+npm test                       # vitest unit tests
+npm run e2e                    # Playwright over the running app, see below
+npm run e2e:visual             # screenshot comparison against e2e-baseline/
+```
+
+The e2e tests start no servers. Run the API and the dev server on port 5174 first, and point Playwright at your Chrome:
+
+```text
+uv run val-scout serve                 # repo root
+npm run dev -- --port 5174             # frontend/
+CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" npm run e2e   # default: /usr/bin/google-chrome-stable
+```
+
+CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check, the demo page tests and the frontend checks (`npm run lint`, `npm run build`, `npm test` on Node 24); both e2e suites run locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed. `demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
 
 ## Environment
 
@@ -37,8 +66,10 @@ CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract 
 | `VAL_SCOUT_APP_DB` | `backend/data/app.duckdb` | The app database the API reads, written by `export` (relative to the working directory); `serve --data` overrides it |
 | `VAL_SCOUT_PASSWORD` | unset | Password gate (HTTP Basic, any user name) on every route |
 | `VAL_SCOUT_CORS_ORIGINS` | unset | Comma list of browser origins allowed to call the API; unset: localhost, 127.0.0.1 and `file://` pages only |
-| `VAL_SCOUT_RATE_LIMIT` | `300` | Requests a minute per client before 429, counted per replica |
+| `VAL_SCOUT_RATE_LIMIT` | `1200` | Requests a minute per client before 429, counted per replica |
 | `VAL_SCOUT_CLIENT_IP_HEADER` | unset (`x-real-ip` in the image) | The proxy header that names the client; unset: the socket peer, forwarded headers ignored |
+| `E2E_BASE_URL` | `http://localhost:5174` | The running frontend the Playwright tests open |
+| `CHROME` | `/usr/bin/google-chrome-stable` | Chrome the Playwright tests launch |
 
 ## One data path
 
@@ -46,19 +77,27 @@ The API reads only `backend/data/app.duckdb`, written by `val-scout export` and 
 
 ### Deploy the demo
 
-CI has no GRID data: the code deploys from GitHub Actions, the data from a machine that has it:
+CI has no GRID data and deploys nothing: hosting is Railway, set up and deployed by hand, the data from a machine that has it:
 
 1. `uv run val-scout ingest` and `uv run val-scout export`; the export fails if its leak scan finds anything and leaves the previous `backend/data/app.duckdb` as it was, so check its exit code before you upload.
 1. Check it locally: `uv run val-scout serve`.
-1. Railway, once per app: create the project, `railway login`, `railway link`, then `npm install` and `railway config apply` (`.railway/railway.ts`: the `roundbook` service from the `Dockerfile`, a volume at `/data`, Amsterdam, health check, restart policy, no sleep, 1 vCPU and 1 GB at most). In the dashboard generate a domain and set `VAL_SCOUT_PASSWORD`. In GitHub: the secret `RAILWAY_TOKEN` (a project token of the production environment) and the variables `RAILWAY_SERVICE` (`roundbook`) and `RAILWAY_URL` (the domain, with `https://`).
-1. Code (`.github/workflows/deploy.yml`): a pull request that touches the image builds it; when `ci` passes on `main`, the workflow runs `railway up`, waits for `/api/health` and writes the URL and the health answer to the run summary. It also runs by hand (`workflow_dispatch`). A change to `.railway/` is planned on its pull request and applied on merge (`.github/workflows/railway-config.yml`).
-1. Data: `deploy/railway-data.sh roundbook` uploads `backend/data/app.duckdb` to the volume and restarts the service. GitHub never sees the file; until the first upload the container waits. The password gate lets `/api/health` through. The rate limit counts per replica and per client from Railway's `X-Real-IP` header (`VAL_SCOUT_CLIENT_IP_HEADER`, set in the image).
+1. Railway, once per app, by hand in the dashboard: create the service from the repo (`railway.json` sets the `Dockerfile` build, the health check `/api/health` and the restart policy), add a volume mounted at `/data`, generate a domain and set `VAL_SCOUT_PASSWORD`. No GitHub workflow deploys or calls Railway; deploys are manual.
+1. Data (manual script, never run by CI): `deploy/railway-data.sh roundbook` uploads `backend/data/app.duckdb` to the volume and restarts the service. GitHub never sees the file; until the first upload the container waits. The password gate lets `/api/health` through. The rate limit counts per replica and per client from Railway's `X-Real-IP` header (`VAL_SCOUT_CLIENT_IP_HEADER`, set in the image).
 
 `backend/data/` never goes into git.
 
 ## Data rule
 
-GRID data is licensed for this hackathon only. Never commit it, or anything built from it: `.cache/`, `backend/data/`, CSV and `.zst` files are git-ignored. Only aggregated results may appear in the hosted demo.
+GRID data is licensed for this hackathon only. Never commit it, or anything built from it: `.cache/`, `backend/data/`, CSV and `.zst` files are git-ignored. Results, statistics and charts may appear in the hosted demo, single-match counts included; GRID files, raw event data and GRID IDs never.
+
+## Team logos
+
+Team logos come from Liquipedia, which shows them as fair use, and for teams Liquipedia has no logo for, the newest logo on Logopedia (logos.fandom.com) when its page is an esports team's. A Game Changers team without its own logo takes its organisation's (Team Liquid Visa takes Team Liquid's). The logos belong to the teams.
+
+1. `frontend/src/assets/logos/` is committed: the logos the app shows, in dev and in production. `frontend/src/lib/teams/team-info.json` holds each team's country or region, flag and badge colours, from Liquipedia text under CC BY-SA 3.0.
+1. `frontend/src/assets/logos-dev/` stays git-ignored, on the developer's machine only. It holds the teams whose organisations' terms forbid using their logos without written permission: 100 Thieves, G2 Esports, MIBR, Fnatic, Paper Rex, GIANTX, Karmine Corp, Shopify Rebellion, FlyQuest, Barça eSports and SK Gaming. Only the dev server shows them; a production build leaves them out and shows those teams' badges in their own colour.
+1. The script that fetches the logos and writes `team-info.json` lives on the branch `feat/team-logo-fetch`, to merge when the logos need a refresh.
+1. After judging, delete both folders: every team falls back to its badge. The committed logos stay in the git history until it is rewritten.
 
 ## Riot legal notice
 

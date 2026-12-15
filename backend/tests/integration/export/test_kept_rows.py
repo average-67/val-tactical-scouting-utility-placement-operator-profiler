@@ -29,8 +29,8 @@ def conn(db2: Path) -> Iterator[Connection]:
 
 def test_the_catalog_of_the_kept_teams(conn: Connection) -> None:
     assert catalog_rows.teams(conn) == [
-        ("alpha", "Alpha", "ALP", "Cup", 2, 1, 2, 1, False),
-        ("beta", "Beta", "BET", "Cup", 2, 1, 2, 1, False),
+        ("alpha", "Alpha", "ALP", "Cup", 2, 1, 2, 1),
+        ("beta", "Beta", "BET", "Cup", 2, 1, 2, 1),
     ]
     assert kept_rows.data_cut(conn) == "Cup"
 
@@ -51,7 +51,11 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
         "patches": [{"patch": "11.0", "games": 2, "seasons": ["2025"], "events": ["cup"]}],
         "unavailable": [],
     }
-    shown = [{"kind": "player", "value": "one", "games": 2}]  # jett and omen: 1 map each
+    shown = [
+        {"kind": "agent", "value": "jett", "games": 1},
+        {"kind": "agent", "value": "omen", "games": 1},
+        {"kind": "player", "value": "one", "games": 2},
+    ]
     assert answer_rows.filters(conn, groups) == [
         answer_rows.row(
             "filters",
@@ -134,17 +138,15 @@ def test_colliding_event_slugs_get_unique_keys_per_team(tmp_path: Path) -> None:
     assert len({(row.team, row.game, row.window) for row in found}) == len(found)
 
 
-# excluded-only maps have no published outline cells
-def test_outlines_skip_maps_without_kept_units(
-    shared_db3: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(catalog_rows, "MIN_CELL", 1)  # the fixture's cells hold 2 positions
+# a map of one game is outlined like any other
+def test_outlines_cover_every_played_map(shared_db3: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(catalog_rows, "OUTLINE_MIN", 1)  # the fixture's cells hold 2 positions
     engine = connect(shared_db3, read_only=True)
     with engine.connect() as c:
         cells, _ = catalog_rows.outlines(c)
     engine.dispose()
     run_cache.clear()
-    assert {r[0] for r in cells} == {"lotus"}
+    assert {r[0] for r in cells} == {"ascent", "lotus"}
 
 
 def _meta_windows(

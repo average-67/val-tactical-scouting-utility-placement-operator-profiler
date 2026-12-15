@@ -2,14 +2,13 @@
 # forecast by `services/veto/plan.py` from the two teams' earlier series only, then scored against
 # what was played; 95% intervals from a bootstrap over whole series.
 # shortcut: the meta window is the latest patches until META_MAPS maps as of the series, without
-# the export's widening rule (a privacy step with no effect on a forecast); one orientation per
+# the export's widening rule (no effect on a forecast); one orientation per
 # series, the team with the lower ID is "the team" of the plan.
 
 from bisect import bisect_left
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.floor import keep_group
 from val_scout.core.order import ranked
 from val_scout.core.windows import META_MAPS, PATCHES, patch_version
 from val_scout.dao.build_reads import vetoes as veto_reads
@@ -206,7 +205,7 @@ def summarise(trials: Sequence[Trial], vetoed: int) -> VetoHoldoutNote:
         of = [t for t in trials if t.step == action]
         for verdict in VetoVerdict:
             found = [t for t in of if t.verdict == verdict]
-            if keep_group(len({t.sid for t in found})):  # one series would be published as it was
+            if found:
                 items = _items(found, lambda t: t.app)
                 by_verdict.append(
                     VetoVerdictNote(

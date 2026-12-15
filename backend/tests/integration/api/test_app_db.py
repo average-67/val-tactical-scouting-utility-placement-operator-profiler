@@ -47,7 +47,7 @@ def test_rate_limit(app_db: Path) -> None:
 
 def test_rate_limit_is_a_setting(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("VAL_SCOUT_RATE_LIMIT", raising=False)
-    assert Settings.from_env().rate_limit == RATE == 300
+    assert Settings.from_env().rate_limit == RATE == 1200
     monkeypatch.setenv("VAL_SCOUT_RATE_LIMIT", "12")
     assert Settings.from_env().rate_limit == 12
 

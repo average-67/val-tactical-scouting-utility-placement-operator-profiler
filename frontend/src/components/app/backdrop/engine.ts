@@ -1,0 +1,131 @@
+import type { Scene, SceneContext } from './scene'
+
+const FPS = 30
+const WAKE = 2000
+const COOL = 600
+const MAX_PIXELS = 2.5e6
+const MAX_DPR = 1.5
+
+const rgb = (ctx: CanvasRenderingContext2D, colour: string) => {
+  ctx.fillStyle = colour
+  const hex = ctx.fillStyle.slice(1)
+  return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16))
+}
+
+export type EngineTheme = { light: () => boolean; subscribe: (onChange: () => void) => () => void }
+
+export function createEngine(
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
+  theme: EngineTheme,
+) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  const c: SceneContext = {
+    ctx,
+    canvas,
+    width: 0,
+    height: 0,
+    dpr: 1,
+    colours: { ink: [0, 0, 0], brand: [0, 0, 0] },
+    light: false,
+    pointer: { x: -1e4, y: -1e4, on: false },
+  }
+  let scene: Scene | undefined
+  let frame = 0
+  let last = 0
+  let moved = -Infinity
+
+  const measure = () => {
+    c.width = innerWidth
+    c.height = innerHeight
+    c.dpr = Math.max(
+      0.5,
+      Math.min(
+        devicePixelRatio || 1,
+        MAX_DPR,
+        Math.sqrt(MAX_PIXELS / Math.max(1, innerWidth * innerHeight)),
+      ),
+    )
+    canvas.width = Math.round(innerWidth * c.dpr)
+    canvas.height = Math.round(innerHeight * c.dpr)
+    const css = getComputedStyle(canvas)
+    c.colours = {
+      ink: rgb(ctx, css.getPropertyValue('--foreground').trim()),
+      brand: rgb(ctx, css.getPropertyValue('--brand').trim()),
+    }
+    c.light = theme.light()
+    scene?.layout(c)
+  }
+  const draw = () => scene?.frame(c, performance.now(), 0)
+  const tick = (now: number) => {
+    if (now - moved >= WAKE + COOL) {
+      c.pointer.on = false
+      scene?.frame(c, now, COOL * 2)
+      return stop()
+    }
+    frame = requestAnimationFrame(tick)
+    if (document.hidden || now - last < 1000 / FPS) return
+    const dt = Math.min(now - last, 250)
+    last = now
+    scene?.frame(c, now, dt)
+  }
+  const loop = () => {
+    if (frame || still.matches || document.hidden) return
+    last = moved = performance.now()
+    frame = requestAnimationFrame(tick)
+  }
+  const stop = () => {
+    cancelAnimationFrame(frame)
+    frame = 0
+  }
+  const start = () => {
+    stop()
+    c.pointer.on = false
+    measure()
+    draw()
+    loop()
+  }
+  const redraw = () => {
+    measure()
+    draw()
+  }
+  const move = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse' || still.matches) return
+    c.pointer.x = e.clientX
+    c.pointer.y = e.clientY
+    c.pointer.on = true
+    moved = performance.now()
+    loop()
+  }
+  const visibility = () => (document.hidden ? stop() : loop())
+  const leave = () => {
+    c.pointer.on = false
+  }
+
+  const unsubscribe = theme.subscribe(redraw)
+  addEventListener('resize', redraw)
+  addEventListener('pointermove', move, { passive: true })
+  document.addEventListener('pointerleave', leave)
+  document.addEventListener('visibilitychange', visibility)
+  still.addEventListener('change', start)
+
+  return {
+    setScene(next: Scene) {
+      scene?.dispose?.()
+      scene = next
+      measure()
+      draw()
+      loop()
+    },
+    destroy() {
+      stop()
+      unsubscribe()
+      removeEventListener('resize', redraw)
+      removeEventListener('pointermove', move)
+      document.removeEventListener('pointerleave', leave)
+      document.removeEventListener('visibilitychange', visibility)
+      still.removeEventListener('change', start)
+      scene?.dispose?.()
+    },
+  }
+}

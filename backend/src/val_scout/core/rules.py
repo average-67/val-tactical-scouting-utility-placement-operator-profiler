@@ -1,4 +1,4 @@
-# Counting rules; the privacy floor is in core/floor.py.
+# Counting rules; what the hosted app may hold is in core/floor.py.
 
 from val_scout.schemas.enums import HabitKey, SpotHabit
 
@@ -32,7 +32,9 @@ from val_scout.schemas.enums import HabitKey, SpotHabit
 # 34: reference `evaluation` rows (team and league x/n per held-out test), habit notes `hit` and
 # `league`, the `steps` unit
 # 35: an answer stored as one zstd frame per row (`Packed`)
-EXPORT_VERSION = 35
+# 36: no count is hidden for privacy: no one-game rule, remainders, unit rule or map cell floor, no
+# `suppressed` table or `below_privacy_floor`, last-N windows for every team with more than N maps
+EXPORT_VERSION = 36
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy

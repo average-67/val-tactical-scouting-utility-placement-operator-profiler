@@ -1,5 +1,5 @@
-# The kept rule in SQL: every game of a team once per window, the windows with MIN_GAMES maps,
-# and the raw rows the public keys and the patch and last-N plans are made from.
+# The windows in SQL: every game of a team once per window, and the raw rows the public keys and
+# the patch and last-N plans are made from.
 
 from typing import TYPE_CHECKING
 
@@ -18,7 +18,6 @@ from sqlalchemy import (
     values,
 )
 
-from val_scout.core.floor import MIN_GAMES
 from val_scout.core.windows import ALL, OPP, OPPONENT, OPPONENT_BASES
 from val_scout.dao.build_schema import game_team, games, loadouts, rosters
 from val_scout.dao.run_cache import stored
@@ -221,21 +220,6 @@ def _opponent_level(plain: Subquery, team_ids: dict[str, str]) -> list[Select]:
         literal(OPPONENT).label("kind"),
     )
     return [query.select_from(joined).where(p.kind.in_(sorted(OPPONENT_BASES)))]
-
-
-def kept(conn: Connection, w: Table) -> Table:
-    cols = (*UNIT, "started_at", "window", "label", "kind")
-    # per season too: an event without a year can span two, and a slice of one map would show
-    year = season_sql(w.c.event, w.c.started_at)
-    n = (
-        func.count()
-        .over(partition_by=(w.c.team_id, w.c.map, w.c.event, year, w.c.window))
-        .label("n")
-    )
-    inner = select(*(w.c[c] for c in cols), n).subquery()
-    return stored(
-        conn, "run_kept", select(*(inner.c[c] for c in cols)).where(inner.c.n >= MIN_GAMES)
-    )
 
 
 def units(k: Table) -> Subquery:

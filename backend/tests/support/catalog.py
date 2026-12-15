@@ -24,7 +24,7 @@ def catalog_of(
     games: dict[str, dict[str, int]] = GAMES,
     also: dict[str, dict[str, list[str]]] | None = None,
 ) -> Catalog:
-    teams = [(t, t.upper(), t[:3].upper(), "", n["all"], 0, 0, 0, False) for t, n in games.items()]
+    teams = [(t, t.upper(), t[:3].upper(), "", n["all"], 0, 0, 0) for t, n in games.items()]
     answers = []
     for team, by_window in games.items():
         shown = (also or {}).get(team, {})
