@@ -14,8 +14,9 @@ from val_scout.core.windows import is_opponent_window, split_opponent
 from val_scout.dao.build_pool import Jobs
 from val_scout.export import answer_rows, claims, kept_rows
 from val_scout.export.near import near_casts
-from val_scout.export.passes import dump
+from val_scout.export.passes import dump, dump_spots
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
+from val_scout.schemas.maps import MapLayer
 from val_scout.schemas.matchup import CountersOut
 from val_scout.services import maps, matchup, rows, site_read
 from val_scout.services.operator import timing as operator_timing
@@ -37,6 +38,7 @@ class MapRows:
     base: list[tuple[str, str, list[Counter]]] = field(default_factory=list)  # team, window
     pairs: list[tuple[tuple[str, str, str], list[Counter]]] = field(default_factory=list)
     located: dict[tuple[str, str, str], spots.Located] = field(default_factory=dict)
+    framed: dict[tuple[str, str, str], bytes] = field(default_factory=dict)  # one process's located
     packed: dict[int, bytes] = field(default_factory=dict)  # a worker's located, by claim share
 
 
@@ -55,6 +57,15 @@ def _map_models(
         ),
         (Feature.maps_utility, maps.build(conn, tid, window, m)),
     ]
+
+
+# `drawn` of the spots answer comes from the utility layer of the same key, built next to it
+def _dumped(
+    models: list[tuple[Feature, BaseModel | None]],
+) -> list[tuple[Feature, bytes | None]]:
+    layer = next((m for f, m in models if f == Feature.maps_utility), None)
+    layer = layer if isinstance(layer, MapLayer) else None
+    return [(f, dump_spots(m, layer) if f == Feature.spots else dump(m)) for f, m in models]
 
 
 def map_rows(
@@ -81,23 +92,27 @@ def map_rows(
             base, opponent = split_opponent(window)
             for _, team in here:
                 result.out += [
-                    answer_rows.row(feature, dump(model), team=team, window=base, opponent=opponent)
+                    answer_rows.row(feature, payload, team=team, window=base, opponent=opponent)
                     | {"map": m}
-                    for feature, model in (
-                        *_map_models(conn, ids[team], window, m),
-                        (Feature.spots, spots.build(conn, ids[team], window, m)),
+                    for feature, payload in _dumped(
+                        [
+                            *_map_models(conn, ids[team], window, m),
+                            (Feature.spots, spots.build(conn, ids[team], window, m)),
+                        ]
                     )
                 ]
             continue
         for _, team in here:
             tid = ids[team]
-            for feature, model in (
-                *_map_models(conn, tid, window, m),
-                (Feature.spots, spots.build(conn, tid, window, m)),
-                (Feature.site_read, site_read.build(conn, tid, window, m, site_evidence)),
+            for feature, payload in _dumped(
+                [
+                    *_map_models(conn, tid, window, m),
+                    (Feature.spots, spots.build(conn, tid, window, m)),
+                    (Feature.site_read, site_read.build(conn, tid, window, m, site_evidence)),
+                ]
             ):
                 result.out.append(
-                    answer_rows.row(feature, dump(model), team=team, window=window, map=m)
+                    answer_rows.row(feature, payload, team=team, window=window, map=m)
                 )
             located = spots.located(conn, tid, window, m)
             result.located[tid, window, m] = located
@@ -158,13 +173,17 @@ def _cost(groups: dict, plan: dict[Job, list[str]], games: Games) -> dict[Job, i
 
 
 # In a worker the located spots leave as one pickle per claim share (pickling here, in parallel,
-# not in the export process); `packed` is the number of shares, 0 in one process.
+# not in the export process); `packed` is the number of shares, 0 in one process, where each is
+# kept as its own frame so that the live objects of every map are not held until the export ends.
 def _run_of(
     conn: Connection, job: Job, context: tuple[dict, dict[Job, list[str]], int, Evidence]
 ) -> MapRows:
     groups, plan, packed, site_evidence = context
     found = map_rows(conn, groups, job[0], plan[job], site_evidence)
-    if packed:
+    if not packed:
+        found.framed = {k: spots.located.frame(v) for k, v in found.located.items()}
+        found.located = {}
+    else:
         share_of = claims.share_index(rows.team_ids(conn), packed)
         by_share: dict[int, dict] = defaultdict(dict)
         for key, located in found.located.items():
@@ -200,6 +219,7 @@ def assemble(conn: Connection, done: dict[Job, MapRows]) -> list[dict[str, objec
     pairs: dict[tuple[str, str, str], list[Counter]] = defaultdict(list)
     for found in done.values():
         spots.located.seed(conn, found.located)
+        spots.located.seed_frames(conn, found.framed)
         for k, blob in found.packed.items():
             spots.located.packed[k].append(blob)
         out += found.out

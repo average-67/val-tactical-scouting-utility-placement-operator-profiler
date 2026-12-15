@@ -1,11 +1,10 @@
-import json
 from typing import TYPE_CHECKING
 
 import pytest
 from sqlalchemy import text
 
 from support import build_db as support_build
-from support.export_run import run_export
+from support.export_run import body_of, run_export
 from val_scout.dao.engine import connect
 from val_scout.evaluate.evaluation import evaluate
 from val_scout.export import build
@@ -60,8 +59,8 @@ def test_a_veto_over_one_series_is_published(tmp_path: Path) -> None:
     assert veto
     assert all(r["payload"] is not None for r in veto)
     overview = next(r for r in found if r["feature"] == "overview" and r["team"] == "tango")
-    assert json.loads(str(overview["payload"]))["record"] == {
-        **json.loads(str(overview["payload"]))["record"],
+    assert body_of(overview)["record"] == {
+        **body_of(overview)["record"],
         "n": 1,
         "hidden": False,
     }
