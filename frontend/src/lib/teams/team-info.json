@@ -1,5 +1,5 @@
 {
-  "source": "Liquipedia (CC BY-SA 3.0)",
+  "source": "Liquipedia and Logopedia (CC BY-SA 3.0)",
   "fetched": "2026-12-15",
   "teams": {
     "100-thieves": {
@@ -17,8 +17,9 @@
       "flag": "regions/latin-america.png"
     },
     "2game": {
-      "region": "Brazil",
-      "flag": "br.svg"
+      "country": "br",
+      "colour": "#794afc",
+      "ink": "#ffffff"
     },
     "2game-esports": {
       "country": "br",
@@ -160,8 +161,9 @@
       "flag": "regions/oceania.png"
     },
     "evictix-gc": {
-      "region": "North America",
-      "flag": "regions/north-america.png"
+      "country": "us",
+      "colour": "#74098f",
+      "ink": "#ffffff"
     },
     "evil-geniuses": {
       "country": "us",
@@ -239,7 +241,9 @@
       "ink": "#111111"
     },
     "gentle-mates-2": {
-      "country": "fr"
+      "country": "fr",
+      "colour": "#efaee9",
+      "ink": "#111111"
     },
     "gg-gc": {
       "region": "Brazil",
@@ -348,7 +352,9 @@
     },
     "made-in-brazil": {
       "region": "Brazil",
-      "flag": "br.svg"
+      "flag": "br.svg",
+      "colour": "#0f1820",
+      "ink": "#ffffff"
     },
     "mak-n-cheese": {
       "region": "North America",
@@ -406,8 +412,7 @@
       "ink": "#ffffff"
     },
     "nos-sweat-blossom": {
-      "region": "Latin America",
-      "flag": "regions/latin-america.png"
+      "country": "pr"
     },
     "nova-esports-gc": {
       "region": "China",
@@ -486,8 +491,9 @@
       "flag": "regions/oceania.png"
     },
     "sad-gc": {
-      "region": "North America",
-      "flag": "regions/north-america.png"
+      "country": "us",
+      "colour": "#0d74bb",
+      "ink": "#ffffff"
     },
     "salapao": {
       "region": "Southeast Asia",
@@ -548,12 +554,14 @@
       "flag": "regions/north-america.png"
     },
     "team-brave-soldiers-2": {
-      "region": "Brazil",
-      "flag": "br.svg"
+      "country": "br",
+      "colour": "#000000",
+      "ink": "#ffffff"
     },
     "team-falcons-vega": {
-      "region": "Asia-Pacific",
-      "flag": "regions/asia-pacific.png"
+      "country": "sa",
+      "colour": "#00bd6d",
+      "ink": "#111111"
     },
     "team-heretics": {
       "country": "es",
@@ -571,7 +579,9 @@
     },
     "team-liquid-visa": {
       "region": "Brazil",
-      "flag": "br.svg"
+      "flag": "br.svg",
+      "colour": "#031737",
+      "ink": "#ffffff"
     },
     "teddy-tactics": {
       "region": "North America",
@@ -595,8 +605,9 @@
       "ink": "#111111"
     },
     "university-war": {
-      "region": "Latin America",
-      "flag": "regions/latin-america.png"
+      "country": "co",
+      "colour": "#b10118",
+      "ink": "#ffffff"
     },
     "uwinks": {
       "region": "Japan",
@@ -608,11 +619,15 @@
     },
     "visa-kr-blaze": {
       "region": "Latin America",
-      "flag": "regions/latin-america.png"
+      "flag": "regions/latin-america.png",
+      "colour": "#fe198f",
+      "ink": "#111111"
     },
     "wadadaa": {
       "region": "North America",
-      "flag": "regions/north-america.png"
+      "flag": "regions/north-america.png",
+      "colour": "#edb38f",
+      "ink": "#111111"
     },
     "wolves-esports": {
       "region": "China",
@@ -640,8 +655,9 @@
       "ink": "#ffffff"
     },
     "zennit-orange": {
-      "region": "EMEA",
-      "flag": "regions/emea.png"
+      "country": "be",
+      "colour": "#378696",
+      "ink": "#111111"
     }
   }
 }
