@@ -1,14 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { getOutlineQueryOptions, getOverviewQueryOptions } from '@/api/generated'
-import { TeamLayoutError } from '@/components/scout/api-down'
-import { NotFound, TeamNotFound } from '@/components/scout/not-found'
+import { TeamLayoutError } from '@/components/errors/api-down'
+import { NotFound, TeamNotFound } from '@/components/errors/not-found'
 import { FEATURED, pageOf } from '@/lib/nav'
 import { loadTeams } from '@/lib/load-teams'
 import { renameOpponent } from '@/lib/page-search'
-import { topOverviewMap } from '@/lib/page-scope'
+import { topOverviewMap } from '@/hooks/page-scope'
 import { staleUnlessOk } from '@/lib/query'
-import { TeamLayout } from '@/components/scout/team-layout'
+import { TeamLayout } from '@/components/app/team-layout'
 
 const MAP_PAGES: readonly (string | undefined)[] = ['spots', 'utility']
 

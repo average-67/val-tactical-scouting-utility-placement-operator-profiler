@@ -1,9 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/page-search'
 import { useCounters } from '@/api/generated'
-import { Block, Note, Verdict } from '@/components/scout/layout'
-import { icon, words } from '@/components/scout/counter-lines'
-import { PageHead, scopeOf, Status } from '@/components/scout/page-head'
+import { Block, Note, Verdict } from '@/components/shared/layout'
+import { icon, words } from '@/components/shared/counter-lines'
+import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { ok } from '@/lib/api'
 
 export const Route = createFileRoute('/teams/$team/counters')({ validateSearch: pageSearch('window'), component: Counters })

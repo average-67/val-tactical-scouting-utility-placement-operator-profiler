@@ -1,0 +1,178 @@
+import type { CSSProperties, ReactNode } from 'react'
+import type { Rate } from '@/api/generated'
+import { LICENCE, riotNotice } from '@/lib/notices'
+import { useSheetTheme } from '@/lib/report-store'
+import { cn } from '@/lib/utils'
+import { windowLabel } from '@/lib/window'
+import { RateText } from '@/components/shared/rate'
+import { useTeamList } from '@/hooks/use-teams'
+import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
+import { TeamTag } from '@/components/teams/team-tag'
+
+type WindowList = { meta?: { value: string } | null }
+
+export function useReportMeta(team: string, opponent: string | undefined, window: string | undefined, f: WindowList | undefined, used?: string) {
+  const { name } = useTeamList()
+  const win = used ?? window ?? f?.meta?.value
+  const date = new Date().toLocaleDateString('en-CA')
+  return { team: name(team), opponent: opponent ? name(opponent) : 'your team', window: win ? windowLabel(win) : '', date }
+}
+
+export type Meta = ReturnType<typeof useReportMeta>
+
+export function ReportActions({ ready = true }: { ready?: boolean }) {
+  return (
+    <div className="no-print flex flex-wrap items-center gap-2">
+      <button type="button" disabled={!ready} onClick={() => globalThis.print()} className="rounded-md disabled:opacity-50 bg-primary px-3 py-1 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring">
+        Print / Save as PDF
+      </button>
+      <SheetThemePicker />
+      <EditToggle />
+    </div>
+  )
+}
+
+function SheetThemePicker() {
+  const theme = useSheetTheme((s) => s.theme)
+  const set = useSheetTheme((s) => s.set)
+  return (
+    <div role="group" aria-label="Sheet colours" className="inline-flex rounded-md border border-input p-0.5">
+      {(['light', 'dark'] as const).map((t) => (
+        <button key={t} type="button" aria-pressed={theme === t} onClick={() => set(t)} className={cn('rounded-[4px] px-2.5 py-0.5 text-label focus-visible:outline-2 focus-visible:outline-ring', theme === t ? 'bg-secondary font-medium text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+          {t === 'light' ? 'Light sheet' : 'Dark sheet'}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export { LICENCE, riotNotice } from '@/lib/notices'
+
+const DARK_PAGE: Record<string, string> = { lol: '#0a1428', val: '#0f1923' }
+
+const boxStyle = (box: string, dark: boolean) =>
+  `color: ${dark ? '#a7b0bc' : '#586372'}; border-${box.startsWith('top') ? 'bottom' : 'top'}: 1px solid ${dark ? '#3c4a60' : '#d8dee5'};` +
+  (box.startsWith('top') ? ' font: 500 7.5pt "Inter Variable", sans-serif; vertical-align: bottom; padding-bottom: 3mm;' : '')
+
+const pageBoxes = (meta: Meta, credit: string, app: string, dark: boolean) => `@media print { @page {
+${dark ? `  background: ${DARK_PAGE[document.documentElement.dataset.game ?? ''] ?? '#0e1624'};` : '  background-color: #fff;'}
+  @top-left { content: ${JSON.stringify(`${meta.team} vs ${meta.opponent}`)}; }
+  @top-right { content: ${JSON.stringify(`${meta.window} · generated ${meta.date}`)}; }
+  @bottom-left { content: ${JSON.stringify(`${riotNotice(app)} ${credit} ${LICENCE}`)}; }
+${['top-left', 'top-right', 'bottom-left', 'bottom-right'].map((box) => `  @${box} { ${boxStyle(box, dark)} }`).join('\n')}
+}${dark ? ' html, body { background: transparent !important; }' : ''} }`
+
+export function Paper({ meta, credit, app, children }: { meta: Meta; credit: string; app: string; children: ReactNode }) {
+  const theme = useSheetTheme((s) => s.theme)
+  return (
+    <article className="paper" data-sheet={theme} aria-label="Match report">
+      <style>{pageBoxes(meta, credit, app, theme === 'dark')}</style>
+      {children}
+      <div className="rp-foot">
+        <p>{riotNotice(app)}</p>
+        <p>{credit} {LICENCE} Every figure is a share with x/n: the count and the sample behind it.</p>
+      </div>
+    </article>
+  )
+}
+
+type Fact = { label: string; value: ReactNode }
+
+export function Cover({ team, forTeam, tag, forTag, facts, hero, children }: { kicker?: string; team: string; forTeam: string; tag?: string; forTag?: string; facts: Fact[]; hero?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="rp-cover">
+      <header className="rp-head">
+        {hero && (
+          <div className="rp-hero" aria-hidden>
+            {hero}
+          </div>
+        )}
+        <div className="rp-who">
+          <div>
+            {tag && <TeamTag tag={tag} current />}
+            <Ed k="title" text={team} as="h1" className="rp-title" />
+          </div>
+          <div>
+            <span className="rp-vs">vs</span>
+            {forTag ? <TeamTag tag={forTag} name={forTeam} className="rp-foe" /> : <strong className="rp-foe">{forTeam}</strong>}
+          </div>
+        </div>
+        <dl className="rp-facts">
+          {facts.map((f) => (
+            <div key={f.label}>
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </header>
+      {children}
+    </section>
+  )
+}
+
+export function Tile({ k, icon, label, name, sub, rate, drag }: { k: string; icon: ReactNode; label?: string; name: string; sub?: ReactNode; rate?: Rate; drag?: { name: string; kind?: 'entity' | 'map' } }) {
+  return (
+    <KeptTile k={k} label={name} drag={drag} rate={rate} className="rp-tile">
+      {label && <span className="rp-lab">{label}</span>}
+      <span className="rp-ico">{icon}</span>
+      <strong className="rp-name">{name}</strong>
+      {sub && <span className="rp-note">{sub}</span>}
+      {rate && (
+        <span className="rp-val">
+          <RateText rate={rate} />
+        </span>
+      )}
+    </KeptTile>
+  )
+}
+
+export function Tiles({ cols = 5, children }: { cols?: number; children: ReactNode }) {
+  return (
+    <ul className="rp-grid" style={{ '--cols': cols } as CSSProperties}>
+      <TileList>{children}</TileList>
+    </ul>
+  )
+}
+
+export type Tendency = { icon: ReactNode; label: string; name: string; sub?: ReactNode; rate: Rate; drag?: { name: string; kind?: 'entity' | 'map' } }
+
+export function Tendencies({ items }: { items: Tendency[] }) {
+  const shown = items.slice(0, 5)
+  return (
+    <div className="rp-block">
+      <Ed k="title" text="Main calls" as="h2" className="rp-h2" />
+      {items.length === 0 ? (
+        <Ed k="none" text="No habit stands out in this window." as="p" className="mt-3 text-muted-foreground" />
+      ) : (
+        <Tiles>
+          {shown.map((t) => (
+            <Tile key={t.label + t.name} k={t.label + t.name} icon={t.icon} label={t.label} name={t.name} sub={t.sub} rate={t.rate} drag={t.drag} />
+          ))}
+        </Tiles>
+      )}
+    </div>
+  )
+}
+
+export function Plan({ rows }: { rows: { title: string; children: ReactNode }[] }) {
+  return (
+    <div className="rp-rows">
+      {rows.map((r) => (
+        <Kept as="div" corner key={r.title} k={`row:${r.title}`}>
+          <Ed k={`${r.title}:title`} text={r.title} as="h3" />
+          {r.children}
+        </Kept>
+      ))}
+    </div>
+  )
+}
+
+export function Topic({ title, page, children }: { title: string; page?: boolean; children: ReactNode }) {
+  return (
+    <section className={page ? 'rp-topic rp-page' : 'rp-topic'}>
+      <Ed k="title" text={title} as="h2" className="rp-h2" />
+      <div className="rp-body">{children}</div>
+    </section>
+  )
+}
