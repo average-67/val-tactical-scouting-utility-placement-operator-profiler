@@ -95,7 +95,7 @@ Team logos come from Liquipedia, which shows them as fair use, and for teams Liq
 
 1. `frontend/src/assets/logos/` is committed: the logos the app shows, in dev and in production. `frontend/src/lib/teams/team-info.json` holds each team's country or region, flag and badge colours, from Liquipedia text under CC BY-SA 3.0.
 1. `frontend/src/assets/logos-dev/` stays git-ignored, on the developer's machine only. It holds the teams whose organisations' terms forbid using their logos without written permission: 100 Thieves, G2 Esports, MIBR, Fnatic, Paper Rex, GIANTX, Karmine Corp, Shopify Rebellion, FlyQuest, Barça eSports and SK Gaming. Only the dev server shows them; a production build leaves them out and shows those teams' badges in their own colour.
-1. The script that fetches the logos and writes `team-info.json` lives on the branch `feat/team-logo-fetch`, to merge when the logos need a refresh.
+1. To refresh them, with the API running, run `uv run --no-project --with pillow --python <python.org python.exe> python -I backend/scripts/fetch_team_info.py --api http://localhost:8200`, then commit what changed under `logos/`, `team-info.json` and `frontend/public/flags/regions/`. It searches Liquipedia's and Logopedia's `api.php` (one request every 2.1 s, cached in `.cache/liquipedia`), rewrites both logo folders and writes `team-info.json` and the region flags. Logopedia's image host refuses uv's own Python builds, so point `--python` at a python.org install; with uv's Python the script skips the Logopedia images.
 1. After judging, delete both folders: every team falls back to its badge. The committed logos stay in the git history until it is rewritten.
 
 ## Riot legal notice
