@@ -4,13 +4,13 @@
  * val-scout
  * Scouting answers for a VALORANT coach preparing for one opponent: where the team casts its utility again and again, how often it holds an Operator and who holds it, how it bans and picks maps, which of its habits come back in later games, how it compares with the next opponent, and a one-page sheet per series. Every number answers a prep question and carries its sample.
  *
- * **One data path.** Every route reads the aggregate-only app database written by `val-scout export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout serve` refuses to start without it. Answers carry no game ID, round, time or evidence list, and positions are map cells with at least 8 samples. Only a team on a map in an event with 2 or more maps is published. Privacy floor: `docs/decisions.md`.
+ * **One data path.** Every route reads the aggregate-only app database written by `val-scout export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout serve` refuses to start without it. Answers carry no GRID ID or round and no event stream; positions are map cells (a count per cell). What the hosted app may hold: `docs/decisions.md`.
  *
  * **Evidence.** Every share is a `Rate`: `x` of `n` in its `unit`, `low`/`high` = the 95% Wilson range, and `thin` = true when n < 8 (a lead, not a pattern). Show `x/n unit` ("12/20 rounds") next to every number. Habits say whether they repeat in later games (show as a tendency) or are history only (show as what they did, never as a forecast): `docs/decisions.md`.
  *
  * **Windows.** `window` = `all`, a season year (`2025`) or an event slug; `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is 404. Windows, never day counts.
  *
- * **Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is the team's latest season, only maps of a team on a map in an event with 2+ maps count, and nothing stored for the request is 404 `no_games_in_window`, or `not_recorded` when the team has games there but the data never recorded the feature (map vetoes).
+ * **Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is the team's latest season, and nothing stored for the request is 404 `no_games_in_window`, or `not_recorded` when the team has games there but the data never recorded the feature (map vetoes).
  *
  * **Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map outline's box (`/api/maps/{map_name}/outline`, in centimetres). A utility position is the caster's position at the cast, not where the utility landed. Times are seconds after the buy phase ended.
  *
@@ -69,7 +69,7 @@ export const Unit = {
  * x of n <unit>; low/high = 95% Wilson range of x/n; thin when n < 8.
  */
 export interface Rate {
-  /** True when the privacy floor removed this count: there was data, too little to publish. x and n are then 0. */
+  /** Always false: no count is hidden. Kept so older clients still read a Rate. */
   hidden?: boolean;
   /** High end of the 95% Wilson range of x/n, 0..1, 3 decimals; null when n is 0. */
   readonly high: number | null;
@@ -97,7 +97,7 @@ export interface AbilityRow {
   buy_phase: Rate;
   /** Utility class: placeable | recon | smoke | stall | flash | ultimate | other. */
   cls: string;
-  /** Median seconds after the buy phase of its live-round casts; null when those come from under 2 maps. */
+  /** Median seconds after the buy phase of its live-round casts; null without one. */
   median_t: number | null;
   /** x = rounds with a cast; n = the team's rounds on the map. */
   rounds: Rate;
@@ -115,7 +115,7 @@ export interface AbilityRow {
 export interface AgentHold {
   /** Agent name, lower case. */
   agent: string;
-  /** x = rounds an Operator was held by a player on this agent; n = rounds the team held one. Agents held on 2+ maps only; the rest is not listed. */
+  /** x = rounds an Operator was held by a player on this agent; n = rounds the team held one. Every agent that held it. */
   held: Rate;
 }
 
@@ -252,7 +252,6 @@ export const ErrorCode = {
   team_not_found: 'team_not_found',
   window_not_found: 'window_not_found',
   no_games_in_window: 'no_games_in_window',
-  below_privacy_floor: 'below_privacy_floor',
   not_recorded: 'not_recorded',
   map_not_found: 'map_not_found',
   invalid_opponent: 'invalid_opponent',
@@ -316,7 +315,7 @@ export interface EvalRow {
  * One value a filter can take, with the games behind it.
  */
 export interface FilterEntry {
-  /** the team's maps with this value: 2 or more */
+  /** the team's maps with this value */
   games: number;
   /** agent | player */
   kind: string;
@@ -345,7 +344,7 @@ export const WindowKind = {
 export interface WindowEntry {
   /** the other `window` keys that name exactly the same maps (e.g. a season or event with a patch range whose maps equal a bare range, the meta window or a season); every team route accepts them and answers as this window. Show one entry, not each key. */
   also?: string[];
-  /** the team's maps in the window (on the map, when given): 2 or more */
+  /** the team's maps in the window (on the map, when given) */
   games: number;
   /** what the window is; `meta` is the default patch range */
   kind: WindowKind;
@@ -359,8 +358,8 @@ export interface WindowEntry {
 export interface OpponentMapEntry {
   /** Map name: send it back as `map` with `opponent`. */
   map: string;
-  /** The team's maps on it against the opponent: 2 or more; null when hidden (the window's other maps there would be one map). */
-  maps: number | null;
+  /** The team's maps on it against the opponent. */
+  maps: number;
 }
 
 /**
@@ -369,8 +368,8 @@ export interface OpponentMapEntry {
 export interface OpponentEntry {
   /** The maps against it, by name: /operator, /operator/timing, /maps/utility and /spots answer 200 on each with this `opponent`. */
   by_map: OpponentMapEntry[];
-  /** The team's maps against it in the window (on `map`, when given): 2 or more; null when hidden (the maps left in the window would be one map). */
-  maps: number | null;
+  /** The team's maps against it in the window (on `map`, when given). */
+  maps: number;
   /** The opponent's slug: send it back as `opponent`. */
   team: string;
 }
@@ -393,8 +392,8 @@ export interface PatchEntry {
  * Another team with maps in the window: one the head to head accepts as `opponent`.
  */
 export interface TeamMapsEntry {
-  /** Its maps in the window (2 or more, as its own /filters lists them); null when hidden. */
-  maps: number | null;
+  /** Its maps in the window, as its own /filters lists them. */
+  maps: number;
   /** The team's slug: send it back as `opponent`. */
   team: string;
 }
@@ -411,13 +410,13 @@ export interface Filters {
   opponent_maps?: OpponentEntry[];
   /** slugs of the opponents that have a stored slice of the Operator, its timing and the utility map in the window asked (`window`, else the default one); grey out the others. The same opponents as `opponent_maps`, as slugs. */
   opponents?: string[];
-  /** the patches the team played with 2+ maps, oldest first */
+  /** the patches the team played, oldest first */
   patches?: PatchEntry[];
   /** the season windows with their maps */
   seasons?: WindowEntry[];
   /** Head to head: every other team with maps in the window asked (else the default one), most maps first; /matchup, /sheet and /veto/plan accept these as `opponent` there and refuse the others (422). Grey out a team not listed. Empty in a Last N window. */
   teams_with_maps?: TeamMapsEntry[];
-  /** patch ranges between two patches the team played that have 2+ maps but are not served (their ends would let two answers differ by one map), and last-N windows (`kind` last, `games` is N) the floor drops; a request for one is a 404 `window_not_found`. Empty on a map. */
+  /** patch ranges between two patches the team played that have 2+ maps but are not served (the export serves a bounded set of ranges); a request for one is a 404 `window_not_found`. Empty on a map. */
   unavailable?: WindowEntry[];
   /** patch, comp, agent and player values, by kind then most maps */
   values: FilterEntry[];
@@ -560,11 +559,11 @@ export interface HealthOut {
   data_cut: string;
   /** the shape of the app database the export wrote; "" with no data */
   export_version: string;
-  /** maps in published units (a team on a map in an event with 2+ maps) */
+  /** valid maps in the data */
   maps: number;
   /** "ok" when the app database holds an export, "no_data" when it holds none */
   status: HealthStatus;
-  /** teams with a published unit */
+  /** teams with a valid map */
   teams: number;
 }
 
@@ -703,7 +702,7 @@ export const Weapon = {
  * How often the team held one weapon, both sides together, under the same filters.
  */
 export interface WeaponHeld {
-  /** x = rounds a player held it at the end of the buy phase; n = the team's rounds. Hidden when either side is hidden: never a count over one side alone. */
+  /** x = rounds a player held it at the end of the buy phase; n = the team's rounds. */
   held: Rate;
   /** The weapon, as `weapon` takes it. */
   weapon: Weapon;
@@ -719,7 +718,7 @@ export interface OperatorOut {
   by_buy: Partial<Record<BuyKind, Rate>>;
   /** Per map, most rounds first (ties by map). */
   by_map: MapHold[];
-  /** x = maps where more than one player held it; n = maps where anyone did. 0/0 under 2 maps. */
+  /** x = maps where more than one player held it; n = maps where anyone did. 0/0 without a map. */
   changes_hands: Rate;
   /** x = rounds where a player held an Operator at the end of the buy phase; n = the team's rounds on that side. */
   hold: BySide;
@@ -820,7 +819,7 @@ export interface OverviewOut {
   maps: MapRecord[];
   /** Maps analysed in the window. */
   maps_played: number;
-  /** x = series won; n = series played; hidden when under 2 series; null without a series. */
+  /** x = series won; n = series played; null without a series. */
   record: Rate | null;
   /** Rounds analysed in the window. */
   rounds: number;
@@ -841,7 +840,7 @@ export interface Player {
 }
 
 /**
- * The team's players in the window: those with 2+ maps on one map of one event.
+ * The team's players in the window.
  */
 export interface PlayersOut {
   /** Up to 7, most maps first (ties by name). */
@@ -905,9 +904,9 @@ export interface Spot {
   habit: SpotHabit;
   /** The same over every other team in the window, map and side. */
   league: Rate;
-  /** x = maps with a cast here; n = the team's maps on the agent on that side. Behind `habit`; always 2+ maps. */
+  /** x = maps with a cast here; n = the team's maps on the agent on that side. Behind `habit`. */
   maps: Rate;
-  /** Median seconds after the buy phase of its live-round casts; null when those come from under 2 maps. */
+  /** Median seconds after the buy phase of its live-round casts; null without one. */
   median_t: number | null;
   /** Up to 3 handles who cast it here, most casts first. */
   players: string[];
@@ -925,7 +924,7 @@ export interface Spot {
 export interface VetoMap {
   /** x = series where the team banned it; n = its vetoed series. */
   bans: Rate;
-  /** x = series where it was left as the decider; n = the same series. x may be hidden by the one-series remainder rule. */
+  /** x = series where it was left as the decider; n = the same series. */
   decider: Rate;
   /** x = series where it was the team's first ban. */
   first_bans: Rate;
@@ -955,7 +954,7 @@ export interface SheetMap {
   pistol: Rate;
   /** x = attack rounds won after planting; n = plants. */
   post_plant: Rate;
-  /** How often the team bans and picks it; null under 2 vetoed series. */
+  /** How often the team bans and picks it; null without a vetoed series. */
   veto: VetoMap | null;
 }
 
@@ -981,7 +980,7 @@ export interface SpotsOut {
   grid: number;
   /** What this answer counted; the header and summary print it. */
   scope: ScopeOut;
-  /** Per side, the 8 most-used spots of each utility class; most rounds first (ties by cell and ability). Only spots used in 2+ maps. */
+  /** Per side, the 8 most-used spots of each utility class; most rounds first (ties by cell and ability). */
   spots: Spot[];
 }
 
@@ -1009,17 +1008,17 @@ export interface Suggestion {
 export interface SuggestionsOut {
   /** What this answer counted; the header and summary print it. */
   scope: ScopeOut;
-  /** Strongest share first (ties by rule, map, subject); empty when no habit clears its threshold and the floor. */
+  /** Strongest share first (ties by rule, map, subject); empty when no habit clears its threshold and its floor. */
   suggestions: Suggestion[];
   /** The window the answers were read in. */
   window: string;
 }
 
 /**
- * One team with a published unit: the slug every other route takes, and its record.
+ * One team: the slug every other route takes, and its record.
  */
 export interface TeamEntry {
-  /** maps played in published units */
+  /** maps played */
   games: number;
   /** league of its latest event, e.g. "VCT Americas" */
   league: string;
@@ -1205,7 +1204,7 @@ export type MatchupParams = {
 };
 
 export type OperatorParams = {
-  /** The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) are often hidden. */
+  /** The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) often rest on few rounds. */
   weapon?: Weapon;
   /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
@@ -1216,7 +1215,7 @@ export type OperatorParams = {
 };
 
 export type OperatorTimingParams = {
-  /** The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) are often hidden. */
+  /** The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) often rest on few rounds. */
   weapon?: Weapon;
   /** One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app. */
   window?: string | null;
@@ -1969,7 +1968,7 @@ export const getTeamsUrl = () => {
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (x/n series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps, wins and series count the published units only (a team on a map in an event with 2+ maps); the league is the one of the team's latest event.
+ * Maps, wins and series count every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export const teams = async ( options?: RequestInit): Promise<teamsResponse> => {
@@ -2026,7 +2025,7 @@ export type TeamsQueryError = ErrorOut
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (x/n series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps, wins and series count the published units only (a team on a map in an event with 2+ maps); the league is the one of the team's latest event.
+ * Maps, wins and series count every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
@@ -2042,7 +2041,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (x/n series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps, wins and series count the published units only (a team on a map in an event with 2+ maps); the league is the one of the team's latest event.
+ * Maps, wins and series count every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
@@ -2058,7 +2057,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (x/n series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps, wins and series count the published units only (a team on a map in an event with 2+ maps); the league is the one of the team's latest event.
+ * Maps, wins and series count every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
@@ -2068,7 +2067,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
 /**
  * Pick the opponent to scout. Lists every team in the data with its map record, series record (x/n series) and league, most maps first; send `slug` back as {team} in every team route.
  *
- * Maps, wins and series count the published units only (a team on a map in an event with 2+ maps); the league is the one of the team's latest event.
+ * Maps, wins and series count every valid map; the league is the one of the team's latest event.
  * @summary List the teams
  */
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
@@ -2142,7 +2141,7 @@ export const getCountersUrl = (team: string,
 /**
  * Decision: what to prepare against them.
  *
- * Plain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under the floor or the share is left out, so the list can be empty.
+ * Plain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under its floor or share is left out, so the list can be empty.
  * @summary Suggest counters from the team's strongest habits
  */
 export const counters = async (team: string,
@@ -2202,7 +2201,7 @@ export type CountersQueryError = ErrorOut
 /**
  * Decision: what to prepare against them.
  *
- * Plain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under the floor or the share is left out, so the list can be empty.
+ * Plain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under its floor or share is left out, so the list can be empty.
  * @summary Suggest counters from the team's strongest habits
  */
 export function useCounters<TData = Awaited<ReturnType<typeof counters>>, TError = ErrorOut>(
@@ -2219,7 +2218,7 @@ export function useCounters<TData = Awaited<ReturnType<typeof counters>>, TError
 /**
  * Decision: what to prepare against them.
  *
- * Plain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under the floor or the share is left out, so the list can be empty.
+ * Plain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under its floor or share is left out, so the list can be empty.
  * @summary Suggest counters from the team's strongest habits
  */
 export function useCounters<TData = Awaited<ReturnType<typeof counters>>, TError = ErrorOut>(
@@ -2236,7 +2235,7 @@ export function useCounters<TData = Awaited<ReturnType<typeof counters>>, TError
 /**
  * Decision: what to prepare against them.
  *
- * Plain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under the floor or the share is left out, so the list can be empty.
+ * Plain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under its floor or share is left out, so the list can be empty.
  * @summary Suggest counters from the team's strongest habits
  */
 export function useCounters<TData = Awaited<ReturnType<typeof counters>>, TError = ErrorOut>(
@@ -2247,7 +2246,7 @@ export function useCounters<TData = Awaited<ReturnType<typeof counters>>, TError
 /**
  * Decision: what to prepare against them.
  *
- * Plain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under the floor or the share is left out, so the list can be empty.
+ * Plain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 40%+ of a side's rounds, one agent holding it in 50%+ of those, a spot (one ability from one place) in 60%+ of the rounds on its agent, a map banned first in 50%+ of 4+ series, eco rounds won 30%+. Each carries its x/n evidence and the share it had to reach (`threshold`); a habit under its floor or share is left out, so the list can be empty.
  * @summary Suggest counters from the team's strongest habits
  */
 export function useCounters<TData = Awaited<ReturnType<typeof counters>>, TError = ErrorOut>(
@@ -2320,7 +2319,7 @@ export const getFilterValuesUrl = (team: string,
 }
 
 /**
- * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.
+ * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
@@ -2382,7 +2381,7 @@ export type FilterValuesQueryError = ErrorOut
 
 
 /**
- * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.
+ * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
@@ -2401,7 +2400,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.
+ * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
@@ -2420,7 +2419,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.
+ * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
@@ -2433,7 +2432,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; only values and windows with 2+ maps, and a map without published data gives empty lists.
+ * Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; a map without data gives empty lists.
  *
  * Show the maps next to each value so a coach does not pick a window of 1 map.
  *
@@ -3052,7 +3051,7 @@ export const getOperatorUrl = (team: string,
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter).
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are thin. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter).
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export const operator = async (team: string,
@@ -3112,7 +3111,7 @@ export type OperatorQueryError = ErrorOut
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter).
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are thin. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter).
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError = ErrorOut>(
@@ -3129,7 +3128,7 @@ export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter).
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are thin. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter).
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError = ErrorOut>(
@@ -3146,7 +3145,7 @@ export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter).
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are thin. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter).
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError = ErrorOut>(
@@ -3157,7 +3156,7 @@ export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError
 /**
  * Decision: whether to plan for their Operator, on which buys and maps.
  *
- * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter).
+ * A round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are thin. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter).
  * @summary Show how often a team holds the Operator, on which buys and who holds it
  */
 export function useOperator<TData = Awaited<ReturnType<typeof operator>>, TError = ErrorOut>(
@@ -3412,7 +3411,7 @@ export const getOverviewUrl = (team: string,
 /**
  * Decision: how strong the team is and on which maps.
  *
- * The series record (null under 2 series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window.
+ * The series record (null without a series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window.
  * @summary Show a team's record and map pool
  */
 export const overview = async (team: string,
@@ -3472,7 +3471,7 @@ export type OverviewQueryError = ErrorOut
 /**
  * Decision: how strong the team is and on which maps.
  *
- * The series record (null under 2 series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window.
+ * The series record (null without a series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window.
  * @summary Show a team's record and map pool
  */
 export function useOverview<TData = Awaited<ReturnType<typeof overview>>, TError = ErrorOut>(
@@ -3489,7 +3488,7 @@ export function useOverview<TData = Awaited<ReturnType<typeof overview>>, TError
 /**
  * Decision: how strong the team is and on which maps.
  *
- * The series record (null under 2 series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window.
+ * The series record (null without a series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window.
  * @summary Show a team's record and map pool
  */
 export function useOverview<TData = Awaited<ReturnType<typeof overview>>, TError = ErrorOut>(
@@ -3506,7 +3505,7 @@ export function useOverview<TData = Awaited<ReturnType<typeof overview>>, TError
 /**
  * Decision: how strong the team is and on which maps.
  *
- * The series record (null under 2 series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window.
+ * The series record (null without a series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window.
  * @summary Show a team's record and map pool
  */
 export function useOverview<TData = Awaited<ReturnType<typeof overview>>, TError = ErrorOut>(
@@ -3517,7 +3516,7 @@ export function useOverview<TData = Awaited<ReturnType<typeof overview>>, TError
 /**
  * Decision: how strong the team is and on which maps.
  *
- * The series record (null under 2 series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window.
+ * The series record (null without a series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window.
  * @summary Show a team's record and map pool
  */
 export function useOverview<TData = Awaited<ReturnType<typeof overview>>, TError = ErrorOut>(
@@ -3592,7 +3591,7 @@ export const getPlayersUrl = (team: string,
 /**
  * Decision: which players' comfort agents to expect on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps. With a map: the players and their agent pool on that map alone.
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). With a map: the players and their agent pool on that map alone.
  * @summary Show a team's players and agent pools
  */
 export const players = async (team: string,
@@ -3652,7 +3651,7 @@ export type PlayersQueryError = ErrorOut
 /**
  * Decision: which players' comfort agents to expect on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps. With a map: the players and their agent pool on that map alone.
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). With a map: the players and their agent pool on that map alone.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -3669,7 +3668,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort agents to expect on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps. With a map: the players and their agent pool on that map alone.
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). With a map: the players and their agent pool on that map alone.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -3686,7 +3685,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort agents to expect on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps. With a map: the players and their agent pool on that map alone.
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). With a map: the players and their agent pool on that map alone.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -3697,7 +3696,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort agents to expect on each map.
  *
- * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). A player counts only on a map of an event where they played 2+ maps. With a map: the players and their agent pool on that map alone.
+ * Up to 7 players, most maps first, each with their maps for the team and the agents they played (x/n of their maps). With a map: the players and their agent pool on that map alone.
  * @summary Show a team's players and agent pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -3952,7 +3951,7 @@ export const getSpotsUrl = (team: string,
 /**
  * Decision: what to clear and when.
  *
- * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
+ * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
  * @summary Show the places a team casts the same ability again and again
  */
 export const spots = async (team: string,
@@ -4012,7 +4011,7 @@ export type SpotsQueryError = ErrorOut
 /**
  * Decision: what to clear and when.
  *
- * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
+ * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
  * @summary Show the places a team casts the same ability again and again
  */
 export function useSpots<TData = Awaited<ReturnType<typeof spots>>, TError = ErrorOut>(
@@ -4029,7 +4028,7 @@ export function useSpots<TData = Awaited<ReturnType<typeof spots>>, TError = Err
 /**
  * Decision: what to clear and when.
  *
- * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
+ * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
  * @summary Show the places a team casts the same ability again and again
  */
 export function useSpots<TData = Awaited<ReturnType<typeof spots>>, TError = ErrorOut>(
@@ -4046,7 +4045,7 @@ export function useSpots<TData = Awaited<ReturnType<typeof spots>>, TError = Err
 /**
  * Decision: what to clear and when.
  *
- * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
+ * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
  * @summary Show the places a team casts the same ability again and again
  */
 export function useSpots<TData = Awaited<ReturnType<typeof spots>>, TError = ErrorOut>(
@@ -4057,7 +4056,7 @@ export function useSpots<TData = Awaited<ReturnType<typeof spots>>, TError = Err
 /**
  * Decision: what to clear and when.
  *
- * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class, used in 2+ maps; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
+ * A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one side; its share is rounds with that cast of the team's rounds on the agent, beside every other team's share in the same window, map and side. `habit` theirs marks a setup our repeat test backs. Per side the 8 most used of each utility class; with the team's ability table. Map required. `opponent` as in /operator: the team's casts against it, its share still set against every other team in the window.
  * @summary Show the places a team casts the same ability again and again
  */
 export function useSpots<TData = Awaited<ReturnType<typeof spots>>, TError = ErrorOut>(
@@ -4132,7 +4131,7 @@ export const getVetoUrl = (team: string,
 /**
  * Decision: which three or four maps to prepare.
  *
- * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
+ * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. With no vetoed series in the window: 404 (`not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
  * @summary Show a team's map bans and picks
  */
 export const veto = async (team: string,
@@ -4192,7 +4191,7 @@ export type VetoQueryError = ErrorOut
 /**
  * Decision: which three or four maps to prepare.
  *
- * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
+ * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. With no vetoed series in the window: 404 (`not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
  * @summary Show a team's map bans and picks
  */
 export function useVeto<TData = Awaited<ReturnType<typeof veto>>, TError = ErrorOut>(
@@ -4209,7 +4208,7 @@ export function useVeto<TData = Awaited<ReturnType<typeof veto>>, TError = Error
 /**
  * Decision: which three or four maps to prepare.
  *
- * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
+ * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. With no vetoed series in the window: 404 (`not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
  * @summary Show a team's map bans and picks
  */
 export function useVeto<TData = Awaited<ReturnType<typeof veto>>, TError = ErrorOut>(
@@ -4226,7 +4225,7 @@ export function useVeto<TData = Awaited<ReturnType<typeof veto>>, TError = Error
 /**
  * Decision: which three or four maps to prepare.
  *
- * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
+ * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. With no vetoed series in the window: 404 (`not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
  * @summary Show a team's map bans and picks
  */
 export function useVeto<TData = Awaited<ReturnType<typeof veto>>, TError = ErrorOut>(
@@ -4237,7 +4236,7 @@ export function useVeto<TData = Awaited<ReturnType<typeof veto>>, TError = Error
 /**
  * Decision: which three or four maps to prepare.
  *
- * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. Under 2 vetoed series in the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
+ * Per map how often the team banned, picked and first-banned it (x/n series), 'once X is out, they pick Y' rules (history only), never one series' veto. Read from the recorded veto steps. Within one event a team's top ban repeats; across events it does not: an event window is the habit, a wider one history. With no vetoed series in the window: 404 (`not_recorded` when the data records no veto for the team in the window, `no_games_in_window` when it has no games).
  * @summary Show a team's map bans and picks
  */
 export function useVeto<TData = Awaited<ReturnType<typeof veto>>, TError = ErrorOut>(

@@ -23,7 +23,7 @@ class SheetMap(Out):
 
     map: str = Field(description="Map name.")
     veto: VetoMap | None = Field(
-        description="How often the team bans and picks it; null under 2 vetoed series."
+        description="How often the team bans and picks it; null without a vetoed series."
     )
     pistol: Rate = Field(description="x = pistol rounds won; n = pistol rounds (history only).")
     post_plant: Rate = Field(description="x = attack rounds won after planting; n = plants.")

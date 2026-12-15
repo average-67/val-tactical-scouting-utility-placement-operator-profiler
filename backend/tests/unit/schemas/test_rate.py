@@ -14,9 +14,7 @@ def test_rate_thin_and_empty() -> None:
     assert not Rate(x=1, n=8, unit=Unit.rounds).thin
 
 
-def test_a_hidden_rate_is_empty_but_flagged() -> None:
-    r = Rate(x=0, n=0, unit=Unit.maps, hidden=True)
-    assert r.model_dump(mode="json")["hidden"] is True
+def test_no_rate_is_hidden_by_default() -> None:
     assert not Rate(x=0, n=0, unit=Unit.maps).hidden
 
 

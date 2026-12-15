@@ -1,12 +1,9 @@
-# Keep only team x map x event units of `MIN_GAMES` maps or more (services/rows.py `kept`).
-# Omit smaller units at every level so subtraction cannot reveal one game.
+# The build database's games as plain rows, every window of every team (services/rows.py `kept`).
 # Teams are slugs and players handles, as in every answer.
 
-from collections import Counter
 from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.floor import MIN_GAMES
 from val_scout.core.windows import OPPONENT
 from val_scout.dao.build_reads import kept as kept_reads
 from val_scout.dao.run_cache import per_run
@@ -70,12 +67,6 @@ def opponent_windows(conn: Connection) -> list[Kept]:
     return [k for k in _kept(conn) if k.kind == OPPONENT]
 
 
-def window_membership(conn: Connection) -> list[tuple[str, str, str, str, str]]:
-    w, k, slugs = rows.windows(conn), rows.kept(conn), _slugs(conn)
-    found = kept_reads.membership(conn, w, k)
-    return [(slugs[t], game, m, window, kind) for t, game, m, window, kind in found]
-
-
 # each kept team-game once
 @per_run
 @cache
@@ -98,17 +89,6 @@ def team_rosters(conn: Connection) -> list[KeptRoster]:
         KeptRoster(slugs[t], g, m, names.get(p, p), agent)
         for t, g, m, p, agent in kept_reads.team_rosters(conn, u)
     ]
-
-
-# Each player's (team, game, map, window) in kept units where the player meets `MIN_GAMES`: the
-# only source of player rows.
-def kept_players(conn: Connection) -> list[tuple[str, str, str, str, str]]:
-    k, slugs, names = rows.kept(conn), _slugs(conn), rows.handles(conn)
-    found = [
-        (slugs[t], g, m, w, names.get(p, p)) for t, g, m, w, p in kept_reads.kept_players(conn, k)
-    ]
-    maps = Counter((t, m, w, p) for t, _, m, w, p in found)
-    return [(t, g, m, w, p) for t, g, m, w, p in found if maps[t, m, w, p] >= MIN_GAMES]
 
 
 # the latest event (a window label, never a date): every answer counts games up to it

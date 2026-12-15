@@ -38,4 +38,5 @@ def test_patches_list_the_seasons_and_events_they_fall_in() -> None:
             "seasons": ["2024", "2025"],
             "events": ["event-a", "event-b"],
         },
+        {"patch": "10.03", "games": 1, "seasons": ["2025"], "events": ["event-b"]},
     ]

@@ -1,4 +1,4 @@
-# The weapon switch's held rounds: both sides summed, and a hidden side hides the total.
+# The weapon switch's held rounds: both sides summed.
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.enums import Feature, Unit, Weapon, weapon_feature
@@ -6,22 +6,13 @@ from val_scout.schemas.operator import BySide
 from val_scout.services.operator.holds import held_both, weapons_held
 
 
-def rounds(x: int, n: int, *, hidden: bool = False) -> Rate:
-    return Rate(x=x, n=n, unit=Unit.rounds, hidden=hidden)
+def rounds(x: int, n: int) -> Rate:
+    return Rate(x=x, n=n, unit=Unit.rounds)
 
 
 def test_both_sides_add_up() -> None:
     got = held_both(BySide(attacker=rounds(3, 23), defender=rounds(0, 18)))
-    assert (got.x, got.n, got.hidden) == (3, 41, False)
-
-
-def test_a_hidden_side_hides_the_total_never_half_a_count() -> None:
-    for hold in (
-        BySide(attacker=rounds(0, 0, hidden=True), defender=rounds(4, 18)),
-        BySide(attacker=rounds(5, 23), defender=rounds(0, 0, hidden=True)),
-    ):
-        got = held_both(hold)
-        assert (got.x, got.n, got.hidden) == (0, 0, True)
+    assert (got.x, got.n) == (3, 41)
 
 
 def test_every_stored_weapon_is_listed_in_weapon_order() -> None:

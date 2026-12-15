@@ -34,8 +34,7 @@ class OverviewOut(Scoped):
     """The team's record and map pool in the window, with the sample behind them."""
 
     record: Rate | None = Field(
-        description="x = series won; n = series played; hidden when under 2 series; null without "
-        "a series."
+        description="x = series won; n = series played; null without a series."
     )
     maps: list[MapRecord] = Field(description="One per map, most played first (ties by name).")
     economy: list[BuyRecord] = Field(

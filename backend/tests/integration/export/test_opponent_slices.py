@@ -37,7 +37,6 @@ def test_the_operator_is_stored_per_opponent_in_the_windows_that_slice(app_db: P
     assert ("operator", "alpha", "all", "beta", "lotus") in keys
     assert ("operator", "beta", "all", "alpha", "") in keys
     assert {w for _, _, w, _, _ in keys} <= {"all", "2025"}  # an event is not sliced
-    assert not any(m == "ascent" for *_, m in keys)  # a unit of one map is left out
 
 
 def test_a_slice_over_every_game_equals_its_window(app_db: Path) -> None:

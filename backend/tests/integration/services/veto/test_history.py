@@ -7,16 +7,16 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
 
-def test_veto_counts_the_vetoed_series_with_a_kept_map(league: Connection) -> None:
+def test_veto_counts_every_vetoed_series(league: Connection) -> None:
     out = veto.build(league, TANGO, "all")
-    assert out is not None  # s3 has only the dropped Ascent map: two series count
+    assert out is not None  # three series count
     shares = {m.map: (m.bans.x, m.picks.x, m.first_bans.x, m.bans.n) for m in out.maps}
     assert shares == {
-        "bind": (2, 0, 2, 2),
-        "lotus": (0, 1, 0, 2),
-        "ascent": (0, 1, 0, 2),
-        "breeze": (0, 0, 0, 2),
-        "split": (0, 0, 0, 2),
+        "bind": (3, 0, 3, 3),
+        "lotus": (0, 1, 0, 3),
+        "ascent": (0, 1, 0, 3),
+        "breeze": (0, 0, 0, 3),
+        "split": (0, 0, 0, 3),
     }
     # most banned, then most picked, then most often left as decider, then name
     assert list(shares) == ["bind", "ascent", "lotus", "breeze", "split"]
@@ -29,13 +29,13 @@ def test_veto_counts_the_vetoed_series_with_a_kept_map(league: Connection) -> No
         "scope",
     }  # no single series' veto order
     assert out.after == []  # no map was out in 4 series
-    # bind was the first ban in both series: one entry; no pick repeats, so no pick entry
-    assert [(s.action, s.map, s.rate.x, s.rate.n) for s in out.usual] == [("ban", "bind", 2, 2)]
+    # bind was the first ban in every series: one entry; no pick repeats, so no pick entry
+    assert [(s.action, s.map, s.rate.x, s.rate.n) for s in out.usual] == [("ban", "bind", 3, 3)]
     assert not out.thin
     assert veto.build(league, OSCAR, "all") is not None
 
 
-def test_one_vetoed_series_is_not_a_share(league: Connection) -> None:
+def test_a_window_without_series_has_no_veto(league: Connection) -> None:
     assert veto.build(league, TANGO, "nope") is None
 
 

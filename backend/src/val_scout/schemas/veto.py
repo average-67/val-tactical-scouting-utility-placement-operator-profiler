@@ -14,8 +14,7 @@ class VetoMap(Out):
     picks: Rate = Field(description="x = series where the team picked it; n = the same series.")
     first_bans: Rate = Field(description="x = series where it was the team's first ban.")
     decider: Rate = Field(
-        description="x = series where it was left as the decider; n = the same series. "
-        "x may be hidden by the one-series remainder rule."
+        description="x = series where it was left as the decider; n = the same series."
     )
 
 

@@ -26,7 +26,7 @@ def _next(veto: VetoOut | None, action: VetoAction, used: set[str]) -> tuple[str
     field = "first_bans" if action == VetoAction.ban else "picks"
     rates = [(m.map, getattr(m, field)) for m in veto.maps if m.map not in used] if veto else []
     shown = sorted(
-        (p for p in rates if not p[1].hidden and p[1].x >= DECIDER_LEAST),
+        (p for p in rates if p[1].x >= DECIDER_LEAST),
         key=lambda p: (-p[1].x, p[0]),
     )
     return shown[0] if shown else None
@@ -42,7 +42,7 @@ def _decider(
         (m.map, m.decider)
         for veto in (team, opponent)
         for m in (veto.maps if veto else [])
-        if m.map not in used and not m.decider.hidden and m.decider.x >= DECIDER_LEAST
+        if m.map not in used and m.decider.x >= DECIDER_LEAST
     ]
     return min(found, key=lambda p: (-p[1].x, p[0])) if found else None
 

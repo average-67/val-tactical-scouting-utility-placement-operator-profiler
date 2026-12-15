@@ -38,9 +38,8 @@ a one-page sheet per series. Every number answers a prep question and carries it
 
 **One data path.** Every route reads the aggregate-only app database written by `val-scout \
 export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout serve` refuses to \
-start without it. Answers carry no game ID, round, time or evidence list, and positions are map \
-cells with at least 8 samples. Only a team on a map in an event with 2 or more maps is \
-published. Privacy floor: `docs/decisions.md`.
+start without it. Answers carry no GRID ID or round and no event stream; positions are map cells \
+(a count per cell). What the hosted app may hold: `docs/decisions.md`.
 
 **Evidence.** Every share is a `Rate`: `x` of `n` in its `unit`, `low`/`high` = the 95% Wilson \
 range, and `thin` = true when n < 8 (a lead, not a pattern). Show `x/n unit` ("12/20 rounds") \
@@ -54,9 +53,9 @@ history only (show as what they did, never as a forecast): `docs/decisions.md`.
 **Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, \
 spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the \
 matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is \
-the team's latest season, only maps of a team on a map in an event with 2+ maps count, and \
-nothing stored for the request is 404 `no_games_in_window`, or `not_recorded` when the team has \
-games there but the data never recorded the feature (map vetoes).
+the team's latest season, and nothing stored for the request is 404 `no_games_in_window`, or \
+`not_recorded` when the team has games there but the data never recorded the feature (map \
+vetoes).
 
 **Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map \
 outline's box (`/api/maps/{map_name}/outline`, in centimetres). A utility position is the \

@@ -6,14 +6,12 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Rate
-from val_scout.core.floor import keep_group, one_game
 from val_scout.core.order import ranked
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import BuyKind, Feature, Unit, Weapon, weapon_feature
 from val_scout.schemas.operator import AgentHold, BySide, MapHold, OperatorOut, WeaponHeld
 from val_scout.services import rows
-from val_scout.services.players import Pools, pools
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -135,37 +133,26 @@ def build(
         for into in (side[sd], buy[by], per_map[m], total):
             into.update(c)
     held_by, changed = holders(conn, weapon).get((team, window, at), (Counter(), Counter()))
-    # a handle is named only for a player on the players answer: the same `MIN_GAMES` maps floor
-    named = pools(conn).get((team, window, at), Pools()).maps
+
     names = rows.handles(conn)
     top = ranked({(p not in names, names.get(p, ""), p or ""): n for p, n in held_by.items()}, 1)
     leader = top[0][0][2] if top else None
     hands = changed[True] + changed[False]
-    played = maps_played(conn)[team, window]
     league_at = rows.league_window(conn, team, window)
     mine = openings(conn, weapon).get((team, window, at), Counter())
     own_league = openings(conn, weapon).get((team, league_at, at), Counter())
-    by_map = [
-        MapHold(map=m, hold=_rate(c["held"], c["n"]))
-        for m, c in per_map.items()
-        if keep_group(played[m])
-    ]
+    by_map = [MapHold(map=m, hold=_rate(c["held"], c["n"])) for m, c in per_map.items()]
     held_total = total["held"]
     picked = pickup_rounds(conn, weapon).get((team, window, at), Counter())
     agents = [
         AgentHold(agent=a, held=_rate(n, held_total))
-        for a, (n, maps) in holder_agents(conn, weapon).get((team, window, at), {}).items()
-        if keep_group(maps)
+        for a, (n, _) in holder_agents(conn, weapon).get((team, window, at), {}).items()
     ]
     return OperatorOut(
         hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),
         by_buy={b: _rate(buy[b]["held"], buy[b]["n"]) for b in BuyKind},
-        main_holder=names.get(leader) if leader in named else None,
-        changes_hands=(
-            Rate(x=0, n=0, unit=Unit.maps, hidden=True)
-            if one_game(hands)
-            else Rate(x=changed[True], n=hands, unit=Unit.maps)
-        ),
+        main_holder=names.get(leader),
+        changes_hands=Rate(x=changed[True], n=hands, unit=Unit.maps),
         pickups=_rate(picked["x"], picked["n"]),
         pickups_precise=_rate(picked["precise"], picked["x"]),
         won_with=_rate(total["held_won"], total["held"]),
@@ -179,11 +166,9 @@ def build(
     )
 
 
-# both sides of a hold: a hidden side hides the total, never a count over the other side alone
+# both sides of a hold
 def held_both(hold: BySide) -> Rate:
     a, d = hold.attacker, hold.defender
-    if a.hidden or d.hidden:
-        return Rate(x=0, n=0, unit=Unit.rounds, hidden=True)
     return Rate(x=a.x + d.x, n=a.n + d.n, unit=Unit.rounds)
 
 

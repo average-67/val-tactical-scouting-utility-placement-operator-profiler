@@ -4,8 +4,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple, Self
 from sqlalchemy import LargeBinary, select, type_coerce
 
 from val_scout.core.errors import NotFound
-from val_scout.core.windows import opponent_key
-from val_scout.dao.app_schema import ANSWER_KEY, answers, manifest, suppressed, unpack
+from val_scout.dao.app_schema import ANSWER_KEY, answers, manifest, unpack
 from val_scout.schemas.enums import ErrorCode, Feature, Weapon
 
 if TYPE_CHECKING:
@@ -38,17 +37,12 @@ class AnswerKey(NamedTuple):
     def of_row(cls, row: Mapping[str, Any]) -> Self:
         return cls(*(row.get(k, "") for k in cls._fields))
 
-    # the window the answer is settled in: an opponent's slice has its own
-    @property
-    def slice_window(self) -> str:
-        return opponent_key(self.window, self.opponent) if self.opponent else self.window
-
     # the cut a 404 names, so the client can offer to remove it
     def cut(self) -> dict[str, str]:
         return {k: v for k in ("map", "opponent") if (v := getattr(self, k))}
 
 
-# the answers of one page, read at once; one may be missing (no veto under 2 vetoed series)
+# the answers of one page, read at once; one may be missing (no veto without a vetoed series)
 class Page:
     def __init__(
         self,
@@ -101,7 +95,7 @@ class AnswerDao:
         with self.engine.connect() as db:
             return db.execute(select(answers.c.payload).where(*where)).scalar_one_or_none()
 
-    # the stored answer, or a 404 that tells "too few games to publish" from "none"; it names the
+    # the stored answer, or a 404 that tells "not recorded" from "none"; it names the
     # cut that emptied it (and the weapon, unless it is the Operator)
     def read(self, key: AnswerKey, *, weapon: Weapon | None = None) -> object:
         found = self.fetch(key)
@@ -109,14 +103,6 @@ class AnswerDao:
             named = key.cut()
             if weapon is not None and weapon != Weapon.operator:
                 named["weapon"] = weapon
-            if self._suppressed(key):
-                raise NotFound(
-                    ErrorCode.below_privacy_floor,
-                    team=key.team,
-                    window=key.window,
-                    feature=key.feature,
-                    **named,
-                )
             if self._recorded_nothing(key):
                 raise NotFound(
                     ErrorCode.not_recorded,
@@ -161,11 +147,6 @@ class AnswerDao:
         with self.engine.connect() as db:
             found: dict[tuple[str, ...], object] = {(f, *k): p for f, *k, p in db.execute(query)}
         return AnswerSnapshot(found, lambda p: json.loads(unpack(p)))
-
-    def _suppressed(self, key: AnswerKey) -> bool:
-        where = [suppressed.c[k] == v for k, v in key._asdict().items()]
-        with self.engine.connect() as db:
-            return db.execute(select(suppressed.c.feature).where(*where)).first() is not None
 
     def of(self, feature: str) -> list[tuple[str, str, str, object]]:
         c = answers.c
