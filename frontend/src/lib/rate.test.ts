@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Rate } from '@/api/generated'
 import { live, makeRate, percentText } from './rate'
 
-const rate = (x: number, n: number, more: Partial<Rate> = {}) => ({ x, n, unit: 'games', hidden: false, low: null, high: null, thin: false, ...more }) as Rate
+const rate = (x: number, n: number, more: Partial<Rate> = {}) =>
+  ({ x, n, unit: 'games', hidden: false, low: null, high: null, thin: false, ...more }) as Rate
 
 describe('live', () => {
   it('takes a published rate with rounds, thin or not', () => {
@@ -18,7 +19,15 @@ describe('live', () => {
 
 describe('makeRate', () => {
   it('builds a shown rate and is thin below 8', () => {
-    expect(makeRate(3, 10, 'rounds')).toEqual({ x: 3, n: 10, unit: 'rounds', hidden: false, low: null, high: null, thin: false })
+    expect(makeRate(3, 10, 'rounds')).toEqual({
+      x: 3,
+      n: 10,
+      unit: 'rounds',
+      hidden: false,
+      low: null,
+      high: null,
+      thin: false,
+    })
     expect(makeRate(5, 7, 'casts').thin).toBe(true)
     expect(makeRate(5, 8, 'casts').thin).toBe(false)
   })

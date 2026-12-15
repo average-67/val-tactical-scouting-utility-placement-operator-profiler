@@ -6,10 +6,13 @@ export function useTop<T>(items: T[], limit = 10) {
     rows: all ? items : items.slice(0, limit),
     toggle:
       items.length > limit ? (
-        <button type="button" onClick={() => setAll(!all)} className="mt-3 text-label text-accent-text hover:underline">
+        <button
+          type="button"
+          onClick={() => setAll(!all)}
+          className="mt-3 text-label text-accent-text hover:underline"
+        >
           {all ? 'Show fewer' : `Show all ${items.length}`}
         </button>
       ) : null,
   }
 }
-

@@ -3,7 +3,11 @@ import { chooseTarget, isPage, teamTarget } from '@/lib/nav'
 import { dropTeam, renameOpponent } from '@/lib/page-search'
 import { getSavedTeam } from '@/lib/saved-team'
 
-const OLD_NAMES: Record<string, string> = { '/maps/utility': 'utility', '/summary': 'start', '/sheet': 'report' }
+const OLD_NAMES: Record<string, string> = {
+  '/maps/utility': 'utility',
+  '/summary': 'start',
+  '/sheet': 'report',
+}
 
 export const Route = createFileRoute('/$')({
   validateSearch: (raw: Record<string, unknown>) => raw,
@@ -15,6 +19,9 @@ export const Route = createFileRoute('/$')({
     const page = isPage(name) ? name : undefined
     const team = typeof search.team === 'string' && search.team ? search.team : getSavedTeam()
     const rest = renameOpponent(page, dropTeam(search))
-    throw redirect({ ...(team ? teamTarget(team, page, rest) : chooseTarget(page, rest)), replace: true })
+    throw redirect({
+      ...(team ? teamTarget(team, page, rest) : chooseTarget(page, rest)),
+      replace: true,
+    })
   },
 })

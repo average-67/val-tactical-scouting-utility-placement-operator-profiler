@@ -1,14 +1,51 @@
-import { type ComponentType, type ElementType, type FocusEvent, type KeyboardEvent, type ReactNode, useContext, useLayoutEffect, useRef, useState } from 'react'
+import {
+  type ComponentType,
+  type ElementType,
+  type FocusEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { X } from 'lucide-react'
 import type { OwnBlock } from '@/lib/report-store'
 import { cn } from '@/lib/utils'
 import { Select } from '@/components/filters/filter-panel'
 import { EditorCtx } from './dnd'
 
-type BoardProps = { id: string; rows: NonNullable<OwnBlock['rows']>; setRows: (rows: NonNullable<OwnBlock['rows']>) => void; editing: boolean }
-type MapDropProps = { block: string; pins: NonNullable<OwnBlock['pins']>; setPins: (pins: NonNullable<OwnBlock['pins']>) => void; editing: boolean; children: ReactNode }
+type BoardProps = {
+  id: string
+  rows: NonNullable<OwnBlock['rows']>
+  setRows: (rows: NonNullable<OwnBlock['rows']>) => void
+  editing: boolean
+}
+type MapDropProps = {
+  block: string
+  pins: NonNullable<OwnBlock['pins']>
+  setPins: (pins: NonNullable<OwnBlock['pins']>) => void
+  editing: boolean
+  children: ReactNode
+}
 
-export function Editable({ as: Tag = 'span', value, onCommit, className, multiline, label, placeholder }: { as?: ElementType; value: string; onCommit: (v: string) => void; className?: string; multiline?: boolean; label: string; placeholder?: string }) {
+export function Editable({
+  as: Tag = 'span',
+  value,
+  onCommit,
+  className,
+  multiline,
+  label,
+  placeholder,
+}: {
+  as?: ElementType
+  value: string
+  onCommit: (v: string) => void
+  className?: string
+  multiline?: boolean
+  label: string
+  placeholder?: string
+}) {
   const ref = useRef<HTMLElement>(null)
   const timer = useRef<number>(undefined)
   const flush = () => {
@@ -66,17 +103,46 @@ export function Editable({ as: Tag = 'span', value, onCommit, className, multili
   )
 }
 
-export function OwnView({ id, b, BoardView, MapDropView }: { id: string; b: OwnBlock; BoardView: ComponentType<BoardProps>; MapDropView: ComponentType<MapDropProps> }) {
+export function OwnView({
+  id,
+  b,
+  BoardView,
+  MapDropView,
+}: {
+  id: string
+  b: OwnBlock
+  BoardView: ComponentType<BoardProps>
+  MapDropView: ComponentType<MapDropProps>
+}) {
   const ed = useContext(EditorCtx)!
-  const patch = (p: Partial<OwnBlock>) => ed.update((d) => ({ ...d, own: { ...d.own, [id]: { ...d.own[id], ...p } } }))
+  const patch = (p: Partial<OwnBlock>) =>
+    ed.update((d) => ({ ...d, own: { ...d.own, [id]: { ...d.own[id], ...p } } }))
   const { editing } = ed
   const map = ed.maps?.find((m) => m.id === b.map)
   return (
     <div className="rp-block">
-      {editing ? <Editable as="h2" className="rp-h2" value={b.title} label="Block heading" onCommit={(v) => patch({ title: v })} /> : <h2 className="rp-h2">{b.title}</h2>}
+      {editing ? (
+        <Editable
+          as="h2"
+          className="rp-h2"
+          value={b.title}
+          label="Block heading"
+          onCommit={(v) => patch({ title: v })}
+        />
+      ) : (
+        <h2 className="rp-h2">{b.title}</h2>
+      )}
       {b.kind === 'note' &&
         (editing ? (
-          <Editable as="p" multiline className="ed-note" value={b.text} label="Note text" placeholder="Write a note for the desk" onCommit={(v) => patch({ text: v })} />
+          <Editable
+            as="p"
+            multiline
+            className="ed-note"
+            value={b.text}
+            label="Note text"
+            placeholder="Write a note for the desk"
+            onCommit={(v) => patch({ text: v })}
+          />
         ) : (
           b.text && <p className="ed-note">{b.text}</p>
         ))}
@@ -88,7 +154,12 @@ export function OwnView({ id, b, BoardView, MapDropView }: { id: string; b: OwnB
                 {ed.pool.find((e) => e.name === name)?.icon}
                 <span>{name}</span>
                 {editing && (
-                  <button type="button" className="ed-icon no-print" aria-label={`Remove ${name}`} onClick={() => patch({ items: b.items.filter((x) => x !== name) })}>
+                  <button
+                    type="button"
+                    className="ed-icon no-print"
+                    aria-label={`Remove ${name}`}
+                    onClick={() => patch({ items: b.items.filter((x) => x !== name) })}
+                  >
                     <X className="size-3.5" aria-hidden />
                   </button>
                 )}
@@ -97,17 +168,37 @@ export function OwnView({ id, b, BoardView, MapDropView }: { id: string; b: OwnB
           </ul>
           {editing && (
             <div className="no-print mt-2">
-              <Select label="Add from this page" value="" any="Add from this page…" options={ed.pool.filter((e) => !b.items.includes(e.name)).map((e) => ({ value: e.name, label: e.name }))} onChange={(v) => v && patch({ items: [...b.items, v] })} />
+              <Select
+                label="Add from this page"
+                value=""
+                any="Add from this page…"
+                options={ed.pool
+                  .filter((e) => !b.items.includes(e.name))
+                  .map((e) => ({ value: e.name, label: e.name }))}
+                onChange={(v) => v && patch({ items: [...b.items, v] })}
+              />
             </div>
           )}
         </>
       )}
       {b.kind === 'check' && <Checklist b={b} patch={patch} editing={editing} />}
-      {b.kind === 'board' && <BoardView id={id} rows={b.rows ?? []} setRows={(rows) => patch({ rows })} editing={editing} />}
+      {b.kind === 'board' && (
+        <BoardView
+          id={id}
+          rows={b.rows ?? []}
+          setRows={(rows) => patch({ rows })}
+          editing={editing}
+        />
+      )}
       {b.kind === 'map' && (
         <>
           {map ? (
-            <MapDropView block={id} pins={b.pins ?? []} setPins={(pins) => patch({ pins })} editing={editing}>
+            <MapDropView
+              block={id}
+              pins={b.pins ?? []}
+              setPins={(pins) => patch({ pins })}
+              editing={editing}
+            >
               {map.node}
             </MapDropView>
           ) : (
@@ -115,7 +206,13 @@ export function OwnView({ id, b, BoardView, MapDropView }: { id: string; b: OwnB
           )}
           {editing && (
             <div className="no-print mt-2">
-              <Select label="Map" value={b.map} any="Choose a map…" options={(ed.maps ?? []).map((m) => ({ value: m.id, label: m.label }))} onChange={(v) => patch({ map: v })} />
+              <Select
+                label="Map"
+                value={b.map}
+                any="Choose a map…"
+                options={(ed.maps ?? []).map((m) => ({ value: m.id, label: m.label }))}
+                onChange={(v) => patch({ map: v })}
+              />
             </div>
           )}
         </>
@@ -124,7 +221,15 @@ export function OwnView({ id, b, BoardView, MapDropView }: { id: string; b: OwnB
   )
 }
 
-function Checklist({ b, patch, editing }: { b: OwnBlock; patch: (p: Partial<OwnBlock>) => void; editing: boolean }) {
+function Checklist({
+  b,
+  patch,
+  editing,
+}: {
+  b: OwnBlock
+  patch: (p: Partial<OwnBlock>) => void
+  editing: boolean
+}) {
   const [next, setNext] = useState('')
   const checked = b.checked ?? []
   const add = () => {
@@ -137,20 +242,43 @@ function Checklist({ b, patch, editing }: { b: OwnBlock; patch: (p: Partial<OwnB
       <ul className="ed-check">
         {b.items.map((t, i) => (
           <li key={t}>
-            <input type="checkbox" checked={checked.includes(t)} aria-label={`Done: ${t}`} onChange={() => patch({ checked: checked.includes(t) ? checked.filter((x) => x !== t) : [...checked, t] })} />
+            <input
+              type="checkbox"
+              checked={checked.includes(t)}
+              aria-label={`Done: ${t}`}
+              onChange={() =>
+                patch({
+                  checked: checked.includes(t) ? checked.filter((x) => x !== t) : [...checked, t],
+                })
+              }
+            />
             {editing ? (
               <Editable
                 value={t}
                 label="Checklist item"
                 onCommit={(v) => {
-                  if (v && !b.items.includes(v)) patch({ items: b.items.map((x, j) => (j === i ? v : x)), checked: checked.map((x) => (x === t ? v : x)) })
+                  if (v && !b.items.includes(v))
+                    patch({
+                      items: b.items.map((x, j) => (j === i ? v : x)),
+                      checked: checked.map((x) => (x === t ? v : x)),
+                    })
                 }}
               />
             ) : (
               <span>{t}</span>
             )}
             {editing && (
-              <button type="button" className="ed-icon no-print" aria-label={`Remove ${t}`} onClick={() => patch({ items: b.items.filter((x) => x !== t), checked: checked.filter((x) => x !== t) })}>
+              <button
+                type="button"
+                className="ed-icon no-print"
+                aria-label={`Remove ${t}`}
+                onClick={() =>
+                  patch({
+                    items: b.items.filter((x) => x !== t),
+                    checked: checked.filter((x) => x !== t),
+                  })
+                }
+              >
                 <X className="size-3.5" aria-hidden />
               </button>
             )}
@@ -165,7 +293,13 @@ function Checklist({ b, patch, editing }: { b: OwnBlock; patch: (p: Partial<OwnB
             add()
           }}
         >
-          <input className="ed-field min-w-0 flex-1" value={next} onChange={(e) => setNext(e.target.value)} placeholder="Add an item, e.g. confirm side choice" aria-label="New checklist item" />
+          <input
+            className="ed-field min-w-0 flex-1"
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+            placeholder="Add an item, e.g. confirm side choice"
+            aria-label="New checklist item"
+          />
           <button type="submit" className="ed-btn">
             Add
           </button>

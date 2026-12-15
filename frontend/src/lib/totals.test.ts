@@ -10,6 +10,8 @@ it('marks the total hidden when every row is hidden', () => {
 })
 
 it('does not print a zero for hidden rounds', () => {
-  expect(roundsFact(publishedTotals([{ map: 'ascent', maps: hidden, rounds: hidden }], 0).rounds.rate)).toBe('too few rounds to publish')
+  expect(
+    roundsFact(publishedTotals([{ map: 'ascent', maps: hidden, rounds: hidden }], 0).rounds.rate),
+  ).toBe('too few rounds to publish')
   expect(roundsFact(makeRate(30, 90, 'rounds'))).toBe('90 rounds')
 })

@@ -1,10 +1,23 @@
 import { Link } from '@tanstack/react-router'
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react'
 import type { Rate } from '@/api/generated'
 import { RateText } from '@/components/shared/rate'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 
-type To = '/teams/$team/habits' | '/teams/$team/operator' | '/teams/$team/spots' | '/teams/$team/veto'
+type To =
+  | '/teams/$team/habits'
+  | '/teams/$team/operator'
+  | '/teams/$team/spots'
+  | '/teams/$team/veto'
 
 export function useStartSearch() {
   const search = usePageSearch()
@@ -13,39 +26,70 @@ export function useStartSearch() {
 
 const COLS = ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3']
 
-export type Sure = { key: string; visual: ReactNode; sentence: ReactNode; rate: Rate; held?: ReactNode; margin?: number; to: To; more: string; map?: string }
+export type Sure = {
+  key: string
+  visual: ReactNode
+  sentence: ReactNode
+  rate: Rate
+  held?: ReactNode
+  margin?: number
+  to: To
+  more: string
+  map?: string
+}
 
 const margin = (c: Sure) => c.margin ?? -Infinity
-const byMargin = (a: Sure, b: Sure) => (margin(a) === margin(b) ? 0 : margin(b) > margin(a) ? 1 : -1)
+const byMargin = (a: Sure, b: Sure) =>
+  margin(a) === margin(b) ? 0 : margin(b) > margin(a) ? 1 : -1
 
 export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean }) {
   const search = useStartSearch()
   const team = useRouteTeam()
   if (pending)
     return (
-      <div role="status" aria-label="Loading" className="late-in mt-6 h-36 animate-pulse rounded-lg bg-track">
+      <div
+        role="status"
+        aria-label="Loading"
+        className="late-in mt-6 h-36 animate-pulse rounded-lg bg-track"
+      >
         <span className="sr-only">Loading what we're sure of</span>
       </div>
     )
   if (cards.length === 0) return null
   return (
     <section aria-labelledby="sure-h" className="mt-6">
-      <h2 id="sure-h" className="text-section font-semibold">What we're sure of</h2>
-      <p className="mt-0.5 text-label text-faint">Only findings of a kind that held up in later games, across every team</p>
+      <h2 id="sure-h" className="text-section font-semibold">
+        What we're sure of
+      </h2>
+      <p className="mt-0.5 text-label text-faint">
+        Only findings of a kind that held up in later games, across every team
+      </p>
       <ul className={`mt-3 grid gap-4 ${COLS[Math.min(cards.length, 3)]}`}>
-        {[...cards].sort(byMargin).slice(0, 3).map((c) => (
-          <li key={c.key} data-attn="sure-card" className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-1">
-            <div className="flex items-start gap-3">
-              <span className="shrink-0">{c.visual}</span>
-              <p className="min-w-0 font-semibold leading-snug">{c.sentence}</p>
-            </div>
-            <RateText rate={c.rate} />
-            {c.held && <p className="text-label text-muted-foreground">{c.held}</p>}
-            <Link to={c.to} params={{ team: team ?? "" }} search={{ ...search, ...(c.map ? { map: c.map } : {}) }} className="mt-auto inline-flex min-h-11 items-center text-label text-accent-text hover:underline">
-              {c.more}
-            </Link>
-          </li>
-        ))}
+        {[...cards]
+          .sort(byMargin)
+          .slice(0, 3)
+          .map((c) => (
+            <li
+              key={c.key}
+              data-attn="sure-card"
+              className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-1"
+            >
+              <div className="flex items-start gap-3">
+                <span className="shrink-0">{c.visual}</span>
+                <p className="min-w-0 font-semibold leading-snug">{c.sentence}</p>
+              </div>
+              <RateText rate={c.rate} />
+              {c.held && <p className="text-label text-muted-foreground">{c.held}</p>}
+              <Link
+                to={c.to}
+                params={{ team: team ?? '' }}
+                search={{ ...search, ...(c.map ? { map: c.map } : {}) }}
+                className="mt-auto inline-flex min-h-11 items-center text-label text-accent-text hover:underline"
+              >
+                {c.more}
+              </Link>
+            </li>
+          ))}
       </ul>
     </section>
   )
@@ -58,8 +102,13 @@ export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) 
   return (
     <section aria-labelledby="held-h" className="mt-8 border-t border-border pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="held-h" className="text-section font-semibold">How often these held</h2>
-        <Link to="/accuracy" className="inline-flex min-h-11 items-center text-label text-accent-text hover:underline">
+        <h2 id="held-h" className="text-section font-semibold">
+          How often these held
+        </h2>
+        <Link
+          to="/accuracy"
+          className="inline-flex min-h-11 items-center text-label text-accent-text hover:underline"
+        >
           How we test them
         </Link>
       </div>
@@ -69,7 +118,9 @@ export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) 
           <li key={i.key} className="flex flex-wrap items-baseline gap-x-2">
             <span className="w-full min-w-0 sm:w-auto sm:flex-1">{i.label}</span>
             {i.ours}
-            {i.league && <span className="text-label text-muted-foreground">league {i.league}</span>}
+            {i.league && (
+              <span className="text-label text-muted-foreground">league {i.league}</span>
+            )}
           </li>
         ))}
       </ul>
@@ -85,7 +136,15 @@ export function useGap(key: string, gap?: Gap) {
   const reason = gap ? `${gap.title}|${gap.reason}|${gap.fix?.label ?? ''}` : ''
   const latest = useRef(gap)
   latest.current = gap
-  const publish = useEffectEvent(() => report(key, gap && { ...gap, fix: gap.fix && { label: gap.fix.label, run: () => latest.current?.fix?.run() } }))
+  const publish = useEffectEvent(() =>
+    report(
+      key,
+      gap && {
+        ...gap,
+        fix: gap.fix && { label: gap.fix.label, run: () => latest.current?.fix?.run() },
+      },
+    ),
+  )
   useEffect(() => {
     publish()
     return () => report(key)
@@ -108,9 +167,17 @@ export function GapList({ children }: { children: ReactNode }) {
     <Gaps.Provider value={report}>
       {children}
       {list.length > 0 && (
-        <details data-attn="not-enough" className="mt-8 rounded-lg border border-border bg-card p-4">
-          <summary className="cursor-pointer text-section font-semibold">Not enough data yet ({list.length})</summary>
-          <p className="mt-1 text-label text-faint">Each needs more games in this window; the button beside it widens the window where that helps.</p>
+        <details
+          data-attn="not-enough"
+          className="mt-8 rounded-lg border border-border bg-card p-4"
+        >
+          <summary className="cursor-pointer text-section font-semibold">
+            Not enough data yet ({list.length})
+          </summary>
+          <p className="mt-1 text-label text-faint">
+            Each needs more games in this window; the button beside it widens the window where that
+            helps.
+          </p>
           <ul className="mt-3 divide-y divide-border">
             {list.map(([key, g]) => (
               <li key={key} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
@@ -119,7 +186,11 @@ export function GapList({ children }: { children: ReactNode }) {
                   <span className="block text-label text-muted-foreground">{g.reason}</span>
                 </span>
                 {g.fix && (
-                  <button type="button" onClick={g.fix.run} className="rounded-md border border-border px-3 py-1.5 text-label font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+                  <button
+                    type="button"
+                    onClick={g.fix.run}
+                    className="rounded-md border border-border px-3 py-1.5 text-label font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                  >
                     {g.fix.label}
                   </button>
                 )}

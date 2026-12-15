@@ -6,9 +6,39 @@ const GAP = 0.55
 export const INK = 0.05
 const DRIFT = 0.0006
 const RISE = { area: 350000, size: [120, 260], height: [3, 5], life: [7000, 9000] }
-export const LIT = { reach: 180, wobble: [0.04, 0.02], line: 0.45, fill: 0.16, back: 0.002, fade: 200, step: 12, round: 4, min: 0.2, grow: 1500, oval: [0.6, 1], coast: 0.25, home: 0.15, slip: 0.5, settle: 30, glide: 300, lead: 0.06, slow: 0.5, fast: 700, shrink: 800 }
+export const LIT = {
+  reach: 180,
+  wobble: [0.04, 0.02],
+  line: 0.45,
+  fill: 0.16,
+  back: 0.002,
+  fade: 200,
+  step: 12,
+  round: 4,
+  min: 0.2,
+  grow: 1500,
+  oval: [0.6, 1],
+  coast: 0.25,
+  home: 0.15,
+  slip: 0.5,
+  settle: 30,
+  glide: 300,
+  lead: 0.06,
+  slow: 0.5,
+  fast: 700,
+  shrink: 800,
+}
 
-type Rise = { x0: number; y0: number; kw: number; kh: number; k: Float32Array; born: number; life: number; height: number }
+type Rise = {
+  x0: number
+  y0: number
+  kw: number
+  kh: number
+  k: Float32Array
+  born: number
+  life: number
+  height: number
+}
 
 type Glyphs = { front: (x: number, y: number) => boolean; fill: number; back: number }
 
@@ -29,7 +59,26 @@ export function contour(glyphs?: Glyphs): Scene {
   let brand: Rgb = [0, 0, 0]
   let t = 0
   let gliding = false
-  const pointer = { x: -1e4, y: -1e4, lx: -1e4, ly: -1e4, size: LIT.min, bx: 0, by: 0, px: 0, py: 0, cx: 0, cy: 0, vx: 0, vy: 0, ox: 0, oy: 0, cos: 1, sin: 0, oval: 1 }
+  const pointer = {
+    x: -1e4,
+    y: -1e4,
+    lx: -1e4,
+    ly: -1e4,
+    size: LIT.min,
+    bx: 0,
+    by: 0,
+    px: 0,
+    py: 0,
+    cx: 0,
+    cy: 0,
+    vx: 0,
+    vy: 0,
+    ox: 0,
+    oy: 0,
+    cos: 1,
+    sin: 0,
+    oval: 1,
+  }
 
   const wave = (now: number) => {
     const a = 0.55 + 0.45 * Math.cos(t * 0.5)
@@ -62,9 +111,20 @@ export function contour(glyphs?: Glyphs): Scene {
     const kw = Math.ceil((4 * size) / CELL)
     const k = new Float32Array(kw * kw)
     for (let ky = 0; ky < kw; ky++) {
-      for (let kx = 0; kx < kw; kx++) k[ky * kw + kx] = Math.max(0, 1 - ((Math.hypot(kx - kw / 2, ky - kw / 2) * CELL) / (2 * size)) ** 2) ** 3
+      for (let kx = 0; kx < kw; kx++)
+        k[ky * kw + kx] =
+          Math.max(0, 1 - ((Math.hypot(kx - kw / 2, ky - kw / 2) * CELL) / (2 * size)) ** 2) ** 3
     }
-    return { x0, y0, kw, kh: kw, k, born: now - into * life, life, height: between(RISE.height) * (Math.random() < 0.5 ? -1 : 1) }
+    return {
+      x0,
+      y0,
+      kw,
+      kh: kw,
+      k,
+      born: now - into * life,
+      life,
+      height: between(RISE.height) * (Math.random() < 0.5 ? -1 : 1),
+    }
   }
 
   const stamp = (cx: number, cy: number) => {
@@ -84,7 +144,11 @@ export function contour(glyphs?: Glyphs): Scene {
         const d = Math.sqrt(along * along + across * across)
         if (d >= r) continue
         const a = Math.atan2(across, along)
-        const edge = reach * (1 + LIT.wobble[0] * Math.sin(3 * a + phase) + LIT.wobble[1] * Math.sin(5 * a - phase * 1.3))
+        const edge =
+          reach *
+          (1 +
+            LIT.wobble[0] * Math.sin(3 * a + phase) +
+            LIT.wobble[1] * Math.sin(5 * a - phase * 1.3))
         const v = 1 - (d / edge) ** LIT.round
         const i = y * w + x
         if (v > heat[i]) heat[i] = v
@@ -93,9 +157,17 @@ export function contour(glyphs?: Glyphs): Scene {
   }
 
   const trail = () => {
-    const from = pointer.lx < -1e3 ? { x: pointer.bx, y: pointer.by } : { x: pointer.lx, y: pointer.ly }
-    const steps = Math.max(1, Math.ceil(Math.hypot(pointer.bx - from.x, pointer.by - from.y) / LIT.step))
-    for (let k = 1; k <= steps; k++) stamp(from.x + ((pointer.bx - from.x) * k) / steps, from.y + ((pointer.by - from.y) * k) / steps)
+    const from =
+      pointer.lx < -1e3 ? { x: pointer.bx, y: pointer.by } : { x: pointer.lx, y: pointer.ly }
+    const steps = Math.max(
+      1,
+      Math.ceil(Math.hypot(pointer.bx - from.x, pointer.by - from.y) / LIT.step),
+    )
+    for (let k = 1; k <= steps; k++)
+      stamp(
+        from.x + ((pointer.bx - from.x) * k) / steps,
+        from.y + ((pointer.by - from.y) * k) / steps,
+      )
     pointer.lx = pointer.bx
     pointer.ly = pointer.by
   }
@@ -128,7 +200,12 @@ export function contour(glyphs?: Glyphs): Scene {
     if (X1 <= X0 || Y1 <= Y0) return
     const data = img.data
     for (let py = Y0; py < Y1; py++) data.fill(0, (py * W + X0) * 4, (py * W + X1) * 4)
-    const front = [brand[0], brand[1], brand[2], 255 * Math.min(1, (glyphs?.fill ?? LIT.fill) * boost)]
+    const front = [
+      brand[0],
+      brand[1],
+      brand[2],
+      255 * Math.min(1, (glyphs?.fill ?? LIT.fill) * boost),
+    ]
     const back = [ink[0], ink[1], ink[2], 255 * Math.min(1, (glyphs?.back ?? LIT.back) * boost)]
     const step = CELL * dpr
     for (let y = y0; y <= y1; y++) {
@@ -152,7 +229,9 @@ export function contour(glyphs?: Glyphs): Scene {
             const near = (h00 * (1 - fx) + h10 * fx) * (1 - fy) + (h01 * (1 - fx) + h11 * fx) * fy
             if (near <= 0) continue
             const v = (f00 * (1 - fx) + f10 * fx) * (1 - fy) + (f01 * (1 - fx) + f11 * fx) * fy
-            const c = (glyphs ? glyphs.front(px / dpr, py / dpr) : Math.floor(v) % 2 === 0) ? front : back
+            const c = (glyphs ? glyphs.front(px / dpr, py / dpr) : Math.floor(v) % 2 === 0)
+              ? front
+              : back
             const o = (py * W + px) * 4
             data[o] = c[0]
             data[o + 1] = c[1]
@@ -278,11 +357,15 @@ export function contour(glyphs?: Glyphs): Scene {
         for (let x = 0; x < w; x++) {
           const px = x * CELL
           const py = y * CELL
-          fixed[y * w + x] = Math.sin((px + py) * 0.007 + 1.3) + 0.8 * Math.sin(Math.hypot(px - 900, py - 300) * 0.012)
+          fixed[y * w + x] =
+            Math.sin((px + py) * 0.007 + 1.3) +
+            0.8 * Math.sin(Math.hypot(px - 900, py - 300) * 0.012)
         }
       }
       const now = performance.now()
-      rises = Array.from({ length: Math.max(2, Math.round((width * height) / RISE.area)) }, () => rise(now, Math.random()))
+      rises = Array.from({ length: Math.max(2, Math.round((width * height) / RISE.area)) }, () =>
+        rise(now, Math.random()),
+      )
       ink = c.colours.ink
       brand = c.colours.brand
     },
@@ -293,7 +376,21 @@ export function contour(glyphs?: Glyphs): Scene {
       if (on) {
         pointer.x = c.pointer.x
         pointer.y = c.pointer.y
-        if (!gliding) Object.assign(pointer, { bx: pointer.x, by: pointer.y, px: pointer.x, py: pointer.y, cx: 0, cy: 0, vx: 0, vy: 0, ox: 0, oy: 0, lx: -1e4, ly: -1e4 })
+        if (!gliding)
+          Object.assign(pointer, {
+            bx: pointer.x,
+            by: pointer.y,
+            px: pointer.x,
+            py: pointer.y,
+            cx: 0,
+            cy: 0,
+            vx: 0,
+            vy: 0,
+            ox: 0,
+            oy: 0,
+            lx: -1e4,
+            ly: -1e4,
+          })
         glide(dt / 1000)
       }
       gliding = on

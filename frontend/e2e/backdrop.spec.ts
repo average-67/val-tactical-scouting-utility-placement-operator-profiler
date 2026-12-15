@@ -3,15 +3,27 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { open } from './helpers'
 
-const CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight']
+const CODE = [
+  'ArrowUp',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowLeft',
+  'ArrowRight',
+]
 
 const enter = async (page: Page) => {
   for (const key of CODE) await page.keyboard.press(key)
 }
-const pixels = (page: Page) => page.locator('canvas[data-scene]').evaluate((c: HTMLCanvasElement) => c.toDataURL())
+const pixels = (page: Page) =>
+  page.locator('canvas[data-scene]').evaluate((c: HTMLCanvasElement) => c.toDataURL())
 
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-  test(`the Konami code switches the backdrop to the numbers and back, reduced motion ${reducedMotion}`, async ({ page }) => {
+  test(`the Konami code switches the backdrop to the numbers and back, reduced motion ${reducedMotion}`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion })
     await open(page, `/teams/${APP.team}`)
     const canvas = page.locator('canvas[data-scene]')

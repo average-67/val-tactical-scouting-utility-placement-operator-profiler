@@ -22,7 +22,11 @@ function TeamListDown() {
       <button
         type="button"
         className={`${primary} mt-3`}
-        onClick={() => queryClient.invalidateQueries({ queryKey: getTeamsQueryKey() }).then(() => router.invalidate())}
+        onClick={() =>
+          queryClient
+            .invalidateQueries({ queryKey: getTeamsQueryKey() })
+            .then(() => router.invalidate())
+        }
       >
         Try again
       </button>
@@ -39,14 +43,23 @@ export function setApiDown(value: boolean) {
 }
 
 export function ApiDownBanner() {
-  const isDown = useSyncExternalStore((cb) => (listeners.add(cb), () => void listeners.delete(cb)), () => down)
+  const isDown = useSyncExternalStore(
+    (cb) => (listeners.add(cb), () => void listeners.delete(cb)),
+    () => down,
+  )
   const queryClient = useQueryClient()
   if (!isDown) return null
   return (
     <div role="alert" className="mt-6 rounded-lg border border-border bg-card shadow-1 p-5">
       <h2 className="text-section font-semibold">{API_DOWN_TITLE}</h2>
       <p className="mt-1 text-muted-foreground">{API_DOWN_TEXT}</p>
-      <button type="button" className={`${primary} mt-3`} onClick={() => queryClient.refetchQueries({ type: 'active' })}>Try again</button>
+      <button
+        type="button"
+        className={`${primary} mt-3`}
+        onClick={() => queryClient.refetchQueries({ type: 'active' })}
+      >
+        Try again
+      </button>
     </div>
   )
 }

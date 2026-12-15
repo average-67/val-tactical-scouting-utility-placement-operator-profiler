@@ -23,7 +23,8 @@ const reach = async (from: Locator, to: Locator) => {
   await to.evaluate((e) => e.scrollIntoView({ block: 'center' }))
   const a = (await from.boundingBox())!
   const h = from.page().viewportSize()!.height
-  if (a.y < 160 || a.y + a.height > h) await from.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  if (a.y < 160 || a.y + a.height > h)
+    await from.evaluate((e) => e.scrollIntoView({ block: 'center' }))
 }
 async function key(page: Page, k: string, heard: string | RegExp) {
   const region = page.locator('[id^="DndLiveRegion"]').filter({ hasText: heard })
@@ -39,10 +40,13 @@ async function drag(page: Page, from: Locator, to: Locator, at?: { x: number; y:
   await reach(from, to)
   const a = await center(from)
   const box = (await to.boundingBox())!
-  const b = at ? { x: box.x + box.width * at.x, y: box.y + box.height * at.y } : { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  const b = at
+    ? { x: box.x + box.width * at.x, y: box.y + box.height * at.y }
+    : { x: box.x + box.width / 2, y: box.y + box.height / 2 }
   await page.mouse.move(a.x, a.y)
   await page.mouse.down()
-  for (let i = 1; i <= 15; i += 1) await page.mouse.move(a.x + ((b.x - a.x) * i) / 15, a.y + ((b.y - a.y) * i) / 15)
+  for (let i = 1; i <= 15; i += 1)
+    await page.mouse.move(a.x + ((b.x - a.x) * i) / 15, a.y + ((b.y - a.y) * i) / 15)
   await page.mouse.up()
 }
 
@@ -51,26 +55,41 @@ async function touchDrag(page: Page, from: Locator, to: Locator) {
   await reach(from, to)
   const a = await center(from)
   const b = await center(to)
-  const touch = (type: string, x: number, y: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+  const touch = (type: string, x: number, y: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+    })
   await touch('touchStart', a.x, a.y)
   await page.waitForTimeout(400)
-  for (let i = 1; i <= 15; i += 1) await touch('touchMove', a.x + ((b.x - a.x) * i) / 15, a.y + ((b.y - a.y) * i) / 15)
+  for (let i = 1; i <= 15; i += 1)
+    await touch('touchMove', a.x + ((b.x - a.x) * i) / 15, a.y + ((b.y - a.y) * i) / 15)
   await touch('touchEnd', b.x, b.y)
 }
 
 async function boardAfterFirst(page: Page) {
-  const first = (await panel(page).getByRole('region', { name: 'Cover page' }).locator('.ed-title > span:first-of-type').first().textContent())!
-  await panel(page).getByRole('button', { name: /^After:/ }).click()
+  const first = (await panel(page)
+    .getByRole('region', { name: 'Cover page' })
+    .locator('.ed-title > span:first-of-type')
+    .first()
+    .textContent())!
+  await panel(page)
+    .getByRole('button', { name: /^After:/ })
+    .click()
   await page.getByRole('option', { name: first, exact: true }).click()
   await panel(page).getByRole('button', { name: board.button }).click()
 }
 
-test('checklist: added, ticked, moved across to the cover, kept after a reload, gone after reset', async ({ page }) => {
+test('checklist: added, ticked, moved across to the cover, kept after a reload, gone after reset', async ({
+  page,
+}) => {
   await start(page)
   const cover = panel(page).getByRole('region', { name: 'Cover page' })
   const later = panel(page).getByRole('region', { name: 'Later pages' })
   const last = (await cover.locator('.ed-title > span:first-of-type').last().textContent())!
-  await panel(page).getByRole('button', { name: /^After:/ }).click()
+  await panel(page)
+    .getByRole('button', { name: /^After:/ })
+    .click()
   await page.getByRole('option', { name: last, exact: true }).click()
   await panel(page).getByRole('button', { name: 'Checklist' }).click()
   await page.getByRole('textbox', { name: 'New checklist item' }).fill('Confirm side choice')
@@ -90,7 +109,9 @@ test('checklist: added, ticked, moved across to the cover, kept after a reload, 
   await expect(page.getByText('Confirm side choice')).toHaveCount(0)
 })
 
-test('planning board: search adds, arrows reorder and change rows, drag moves, print keeps it without controls', async ({ page }) => {
+test('planning board: search adds, arrows reorder and change rows, drag moves, print keeps it without controls', async ({
+  page,
+}) => {
   await start(page)
   await panel(page).getByRole('button', { name: board.button }).click()
   const [first, second] = board.rows
@@ -114,7 +135,9 @@ test('planning board: search adds, arrows reorder and change rows, drag moves, p
   await expect(tokens).toHaveText([board.names[0], board.names[1]])
   await expect(next).toHaveCount(0)
   await page.reload()
-  await expect(page.getByRole('list', { name: first, exact: true }).locator('.ed-token')).toHaveText([board.names[0], board.names[1]])
+  await expect(
+    page.getByRole('list', { name: first, exact: true }).locator('.ed-token'),
+  ).toHaveText([board.names[0], board.names[1]])
   await page.emulateMedia({ media: 'print' })
   await expect(page.locator('.ed-board')).toBeVisible()
   await expect(page.locator('.ed-board .ed-add')).toHaveCount(0)
@@ -136,11 +159,15 @@ test('planning board works at 390 px with the keyboard', async ({ page }) => {
   await token.focus()
   await page.keyboard.press('Delete')
   await expect(token).toHaveCount(0)
-  await expect(page.getByRole('combobox', { name: `Add to ${board.rows[0]}`, exact: true })).toBeFocused()
+  await expect(
+    page.getByRole('combobox', { name: `Add to ${board.rows[0]}`, exact: true }),
+  ).toBeFocused()
   await page.getByRole('button', { name: 'Reset all' }).click()
 })
 
-test('keyboard drag: Space picks a name up, arrows move it between slots and rows, Space drops it, the live region says where', async ({ page }) => {
+test('keyboard drag: Space picks a name up, arrows move it between slots and rows, Space drops it, the live region says where', async ({
+  page,
+}) => {
   await start(page)
   await panel(page).getByRole('button', { name: board.button }).click()
   const [first, second] = board.rows
@@ -160,18 +187,34 @@ test('keyboard drag: Space picks a name up, arrows move it between slots and row
   await key(page, 'Space', `${board.names[0]} is over ${first}, place 2.`)
   await key(page, 'ArrowDown', `${board.names[0]} is over ${second}.`)
   await page.keyboard.press('Space')
-  await expect(page.getByRole('list', { name: second, exact: true }).locator('.ed-token')).toHaveText([board.names[0]])
+  await expect(
+    page.getByRole('list', { name: second, exact: true }).locator('.ed-token'),
+  ).toHaveText([board.names[0]])
   await expect(said(page)).toHaveText(`${board.names[0]}: ${second}, 1 of 1.`)
-  await drag(page, page.getByRole('list', { name: second, exact: true }).locator('.ed-token'), page.locator('.ed-board .ed-help').first())
+  await drag(
+    page,
+    page.getByRole('list', { name: second, exact: true }).locator('.ed-token'),
+    page.locator('.ed-board .ed-help').first(),
+  )
   await expect(said(page)).toContainText('Cannot move there')
-  await expect(page.getByRole('list', { name: second, exact: true }).locator('.ed-token')).toHaveCount(1)
-  await drag(page, page.getByRole('list', { name: second, exact: true }).locator('.ed-token'), panel(page).getByRole('heading', { name: 'Edit report' }))
-  await expect(page.getByRole('list', { name: second, exact: true }).locator('.ed-token')).toHaveCount(0)
+  await expect(
+    page.getByRole('list', { name: second, exact: true }).locator('.ed-token'),
+  ).toHaveCount(1)
+  await drag(
+    page,
+    page.getByRole('list', { name: second, exact: true }).locator('.ed-token'),
+    panel(page).getByRole('heading', { name: 'Edit report' }),
+  )
+  await expect(
+    page.getByRole('list', { name: second, exact: true }).locator('.ed-token'),
+  ).toHaveCount(0)
   await expect(said(page)).toHaveText(`${board.names[0]} removed from ${second}.`)
   await page.getByRole('button', { name: 'Reset all' }).click()
 })
 
-test('data tiles: copied onto a board row with their x/n, a duplicate refused, reordered in their list and kept in print', async ({ page }) => {
+test('data tiles: copied onto a board row with their x/n, a duplicate refused, reordered in their list and kept in print', async ({
+  page,
+}) => {
   await start(page, { width: 1440, height: 1400 })
   await boardAfterFirst(page)
   const row = page.locator('.ed-tokens').first()
@@ -186,7 +229,8 @@ test('data tiles: copied onto a board row with their x/n, a duplicate refused, r
   await expect(said(page)).toContainText('Cannot move there')
   await expect(token).toHaveCount(1)
   const list = page.locator('.rp-cover .rp-grid').first()
-  const names = () => list.locator('.ed-grab').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+  const names = () =>
+    list.locator('.ed-grab').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
   const before = await names()
   await drag(page, list.locator('.ed-grab').nth(1), list.locator('.rp-tile').first())
   await expect.poll(names).toEqual([before[1], before[0], ...before.slice(2)])
@@ -222,12 +266,18 @@ test('pool tray: search finds a name, a pointer drag drops it on a row', async (
   await page.getByRole('button', { name: 'Reset all' }).click()
 })
 
-test('sections: dragged by the grip with the mouse and the keyboard, the arrows stay', async ({ page }) => {
+test('sections: dragged by the grip with the mouse and the keyboard, the arrows stay', async ({
+  page,
+}) => {
   await start(page)
   const cover = panel(page).getByRole('region', { name: 'Cover page' })
   const titles = () => cover.locator('.ed-title > span:first-of-type').allTextContents()
   const [a, b] = await titles()
-  await drag(page, cover.getByRole('button', { name: `Drag ${b}` }), cover.locator('.ed-row').first())
+  await drag(
+    page,
+    cover.getByRole('button', { name: `Drag ${b}` }),
+    cover.locator('.ed-row').first(),
+  )
   await expect.poll(titles).toEqual(expect.arrayContaining([b, a]))
   expect((await titles()).slice(0, 2)).toEqual([b, a])
   await cover.getByRole('button', { name: `Drag ${b}` }).focus()
@@ -265,7 +315,9 @@ test.describe('touch at 390 px', () => {
   })
 })
 
-test('map block: an icon dropped on the minimap sits where it lands, arrows nudge it, Delete removes it', async ({ page }) => {
+test('map block: an icon dropped on the minimap sits where it lands, arrows nudge it, Delete removes it', async ({
+  page,
+}) => {
   await start(page, { width: 1440, height: 1400 })
   const mapButton = panel(page).getByRole('button', { name: 'Map', exact: true })
   test.skip((await mapButton.count()) === 0, 'this app has no map blocks')
@@ -294,12 +346,16 @@ test('map block: an icon dropped on the minimap sits where it lands, arrows nudg
   await page.getByRole('button', { name: 'Reset all' }).click()
 })
 
-test('a cover that grows past one printed page shows a warning; nothing moves by itself', async ({ page }) => {
+test('a cover that grows past one printed page shows a warning; nothing moves by itself', async ({
+  page,
+}) => {
   await start(page)
   await expect(panel(page).locator('.ed-overflow')).toHaveCount(0)
   const cover = panel(page).getByRole('region', { name: 'Cover page' })
   const last = (await cover.locator('.ed-title > span:first-of-type').last().textContent())!
-  await panel(page).getByRole('button', { name: /^After:/ }).click()
+  await panel(page)
+    .getByRole('button', { name: /^After:/ })
+    .click()
   await page.getByRole('option', { name: last, exact: true }).click()
   await panel(page).getByRole('button', { name: 'Checklist' }).click()
   const add = page.getByRole('textbox', { name: 'New checklist item' })
@@ -317,7 +373,9 @@ for (const theme of ['light', 'dark'] as const) {
   test(`${theme} sheet prints with its colours and the notices`, async ({ page }) => {
     await start(page)
     await page.getByRole('button', { name: 'Done editing' }).click()
-    await page.getByRole('button', { name: theme === 'light' ? 'Light sheet' : 'Dark sheet' }).click()
+    await page
+      .getByRole('button', { name: theme === 'light' ? 'Light sheet' : 'Dark sheet' })
+      .click()
     await page.emulateMedia({ media: 'print' })
     const paper = page.locator('.paper')
     await expect(paper).toHaveAttribute('data-sheet', theme)

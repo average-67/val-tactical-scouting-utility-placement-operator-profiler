@@ -9,11 +9,30 @@ import { MIN_HELD } from '@/lib/weapons'
 import { useYourTeamOff } from '@/hooks/page-scope'
 import { RateText } from '@/components/shared/rate'
 import { publishedTotals, roundsFact } from '@/lib/totals'
-import { type Meta, Cover, Paper, ReportActions, Tendencies, type Tendency, Tile, Tiles, Topic, useReportMeta } from '@/components/report/report'
+import {
+  type Meta,
+  Cover,
+  Paper,
+  ReportActions,
+  Tendencies,
+  type Tendency,
+  Tile,
+  Tiles,
+  Topic,
+  useReportMeta,
+} from '@/components/report/report'
 import { NeedOpponent } from '@/components/teams/need-opponent'
 import { NotInData, OpponentField, useVersus } from '@/components/teams/team-picker'
 import { NOT_IN_DATA } from '@/lib/my-team'
-import { type BoardDef, DragChip, Ed, Kept, ReportEditor, type SectionDef, Sections } from '@/components/report/report-editor'
+import {
+  type BoardDef,
+  DragChip,
+  Ed,
+  Kept,
+  ReportEditor,
+  type SectionDef,
+  Sections,
+} from '@/components/report/report-editor'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { useChooseTeam, useTeamOption } from '@/hooks/use-teams'
 import { mapTitle, sideWord, capitalise } from '@/lib/format'
@@ -22,7 +41,10 @@ import { live, percent, solid } from '@/lib/rate'
 import { AGENTS, MAPS, portrait, weaponImage } from '@/lib/val-assets'
 import { ok } from '@/lib/api'
 
-export const Route = createFileRoute('/teams/$team/report')({ validateSearch: pageSearch('window', 'vs'), component: Report })
+export const Route = createFileRoute('/teams/$team/report')({
+  validateSearch: pageSearch('window', 'vs'),
+  component: Report,
+})
 
 const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
 const GRID = 20
@@ -44,66 +66,184 @@ function Report() {
   return (
     <>
       <PageHead title={head} scope={scopeOf(q.data)}>
-        <button type="button" onClick={choose} className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+        <button
+          type="button"
+          onClick={choose}
+          className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+        >
           Change their team
         </button>
         <OpponentField off={off} />
         {wanted && <ReportActions ready={!!s} />}
       </PageHead>
       {missing && <NotInData what="this report leaves out where your casts meet theirs." />}
-      {!wanted && ready && <NeedOpponent off={off} missing="If your team is not in the list, the report still works and leaves out where your casts meet theirs." what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print." />}
+      {!wanted && ready && (
+        <NeedOpponent
+          off={off}
+          missing="If your team is not in the list, the report still works and leaves out where your casts meet theirs."
+          what="The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print."
+        />
+      )}
       {wanted && <Status pending={q.isPending} res={q.data} />}
-      {s && s.maps.length === 0 && <p className="mt-10 text-muted-foreground">No map in the predicted pool.</p>}
-      {s && draftWindow && s.maps.length > 0 && <Sheet maps={s.maps} meta={opponent ? meta : { ...meta, opponent: 'your team' }} team={team} opponent={opponent ?? NOT_IN_DATA} window={window} draftWindow={draftWindow} />}
+      {s && s.maps.length === 0 && (
+        <p className="mt-10 text-muted-foreground">No map in the predicted pool.</p>
+      )}
+      {s && draftWindow && s.maps.length > 0 && (
+        <Sheet
+          maps={s.maps}
+          meta={opponent ? meta : { ...meta, opponent: 'your team' }}
+          team={team}
+          opponent={opponent ?? NOT_IN_DATA}
+          window={window}
+          draftWindow={draftWindow}
+        />
+      )}
     </>
   )
 }
 
-function Sheet({ maps, meta, team, opponent, window, draftWindow }: { maps: SheetMap[]; meta: Meta; team: string; opponent: string; window?: string; draftWindow: string }) {
+function Sheet({
+  maps,
+  meta,
+  team,
+  opponent,
+  window,
+  draftWindow,
+}: {
+  maps: SheetMap[]
+  meta: Meta
+  team: string
+  opponent: string
+  window?: string
+  draftWindow: string
+}) {
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
   const rounds = publishedTotals(
-    maps.flatMap((m) => (m.operator.hold ? [{ map: m.map, maps: m.operator.hold, rounds: m.operator.hold }] : [])),
+    maps.flatMap((m) =>
+      m.operator.hold ? [{ map: m.map, maps: m.operator.hold, rounds: m.operator.hold }] : [],
+    ),
     0,
   ).rounds
-  const likelyBan = [...maps].filter((m) => m.veto && solid(m.veto.bans) && m.veto.bans.x >= 2).sort((a, b) => b.veto!.bans.x - a.veto!.bans.x)[0]
-  const bestPlant = [...maps].filter((m) => solid(m.post_plant)).sort((a, b) => percent(b.post_plant) - percent(a.post_plant))[0]
-  const bestPistol = [...maps].filter((m) => solid(m.pistol)).sort((a, b) => percent(b.pistol) - percent(a.pistol))[0]
+  const likelyBan = [...maps]
+    .filter((m) => m.veto && solid(m.veto.bans) && m.veto.bans.x >= 2)
+    .sort((a, b) => b.veto!.bans.x - a.veto!.bans.x)[0]
+  const bestPlant = [...maps]
+    .filter((m) => solid(m.post_plant))
+    .sort((a, b) => percent(b.post_plant) - percent(a.post_plant))[0]
+  const bestPistol = [...maps]
+    .filter((m) => solid(m.pistol))
+    .sort((a, b) => percent(b.pistol) - percent(a.pistol))[0]
   const setups = maps
     .flatMap((m) => m.defaults.map((d) => ({ map: m.map, ...d })))
     .filter((d) => solid(d.rounds))
-    .sort((a, b) => Number(b.habit === 'theirs') - Number(a.habit === 'theirs') || b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
+    .sort(
+      (a, b) =>
+        Number(b.habit === 'theirs') - Number(a.habit === 'theirs') ||
+        b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n,
+    )
   const top = setups[0]
   const operators = maps
     .filter((m) => m.operator.hold && solid(m.operator.hold) && m.operator.hold.x >= MIN_HELD)
-    .sort((a, b) => b.operator.hold!.x / b.operator.hold!.n - a.operator.hold!.x / a.operator.hold!.n)
-  const hit = maps.flatMap((m) => m.counters.map((c) => ({ ...c, map: m.map }))).filter((c) => c.near.length > 0 && solid(c.hit))[0]
+    .sort(
+      (a, b) => b.operator.hold!.x / b.operator.hold!.n - a.operator.hold!.x / a.operator.hold!.n,
+    )
+  const hit = maps
+    .flatMap((m) => m.counters.map((c) => ({ ...c, map: m.map })))
+    .filter((c) => c.near.length > 0 && solid(c.hit))[0]
 
   const BIG_MAP = { width: 72, height: 44 }
   const items: Tendency[] = []
-  if (likelyBan) items.push({ icon: <MapImage map={likelyBan.map} {...BIG_MAP} />, label: 'Likeliest ban', name: mapTitle(likelyBan.map), rate: likelyBan.veto!.bans, drag: { name: mapTitle(likelyBan.map), kind: 'map' } })
-  if (top) items.push({ icon: <AbilityIcon ability={top.ability} size={44} />, label: `${capitalise(top.agent)}, before 20 s`, name: abilityTitle(top.ability), sub: `${mapTitle(top.map)}, ${sideWord(top.side)}`, rate: top.rounds })
+  if (likelyBan)
+    items.push({
+      icon: <MapImage map={likelyBan.map} {...BIG_MAP} />,
+      label: 'Likeliest ban',
+      name: mapTitle(likelyBan.map),
+      rate: likelyBan.veto!.bans,
+      drag: { name: mapTitle(likelyBan.map), kind: 'map' },
+    })
+  if (top)
+    items.push({
+      icon: <AbilityIcon ability={top.ability} size={44} />,
+      label: `${capitalise(top.agent)}, before 20 s`,
+      name: abilityTitle(top.ability),
+      sub: `${mapTitle(top.map)}, ${sideWord(top.side)}`,
+      rate: top.rounds,
+    })
   if (operators[0]) {
     const m = operators[0]
-    items.push({ icon: <img src={weaponImage('operator')} alt="Operator" className="rp-opimg h-11 w-auto" />, label: 'Operator holder', name: m.operator.main_holder ?? 'A player', sub: mapTitle(m.map), rate: m.operator.hold! })
+    items.push({
+      icon: <img src={weaponImage('operator')} alt="Operator" className="rp-opimg h-11 w-auto" />,
+      label: 'Operator holder',
+      name: m.operator.main_holder ?? 'A player',
+      sub: mapTitle(m.map),
+      rate: m.operator.hold!,
+    })
   }
-  if (bestPlant) items.push({ icon: <MapImage map={bestPlant.map} {...BIG_MAP} />, label: 'Best post-plant', name: mapTitle(bestPlant.map), rate: bestPlant.post_plant, drag: { name: mapTitle(bestPlant.map), kind: 'map' } })
-  if (hit) items.push({ icon: <AbilityIcon ability={hit.ability} size={44} />, label: 'Our casts reach', name: abilityTitle(hit.ability), sub: mapTitle(hit.map), rate: hit.hit })
-  else if (bestPistol) items.push({ icon: <MapImage map={bestPistol.map} {...BIG_MAP} />, label: 'Best pistol rounds', name: mapTitle(bestPistol.map), rate: bestPistol.pistol, drag: { name: mapTitle(bestPistol.map), kind: 'map' } })
+  if (bestPlant)
+    items.push({
+      icon: <MapImage map={bestPlant.map} {...BIG_MAP} />,
+      label: 'Best post-plant',
+      name: mapTitle(bestPlant.map),
+      rate: bestPlant.post_plant,
+      drag: { name: mapTitle(bestPlant.map), kind: 'map' },
+    })
+  if (hit)
+    items.push({
+      icon: <AbilityIcon ability={hit.ability} size={44} />,
+      label: 'Our casts reach',
+      name: abilityTitle(hit.ability),
+      sub: mapTitle(hit.map),
+      rate: hit.hit,
+    })
+  else if (bestPistol)
+    items.push({
+      icon: <MapImage map={bestPistol.map} {...BIG_MAP} />,
+      label: 'Best pistol rounds',
+      name: mapTitle(bestPistol.map),
+      rate: bestPistol.pistol,
+      drag: { name: mapTitle(bestPistol.map), kind: 'map' },
+    })
 
   const sections: SectionDef[] = [
-    { id: 'tendencies', title: 'Main calls', group: 'cover', render: () => <Tendencies items={items} /> },
+    {
+      id: 'tendencies',
+      title: 'Main calls',
+      group: 'cover',
+      render: () => <Tendencies items={items} />,
+    },
     {
       id: 'veto',
       title: 'Veto',
       group: 'cover',
       render: () => (
         <div className="rp-block">
-          <Ed k="title" text="Their veto: share of series a map is banned" as="h2" className="rp-h2" />
+          <Ed
+            k="title"
+            text="Their veto: share of series a map is banned"
+            as="h2"
+            className="rp-h2"
+          />
           <Tiles>
-            {maps.filter((m) => m.veto && live(m.veto.bans)).map((m) => (
-              <Tile key={m.map} k={`veto:${m.map}`} icon={<MapImage map={m.map} {...BIG_MAP} />} name={mapTitle(m.map)} drag={{ name: mapTitle(m.map), kind: 'map' }} sub={m.veto && live(m.veto.picks) ? <>picked <RateText rate={m.veto.picks} compact /></> : undefined} rate={m.veto?.bans} />
-            ))}
+            {maps
+              .filter((m) => m.veto && live(m.veto.bans))
+              .map((m) => (
+                <Tile
+                  key={m.map}
+                  k={`veto:${m.map}`}
+                  icon={<MapImage map={m.map} {...BIG_MAP} />}
+                  name={mapTitle(m.map)}
+                  drag={{ name: mapTitle(m.map), kind: 'map' }}
+                  sub={
+                    m.veto && live(m.veto.picks) ? (
+                      <>
+                        picked <RateText rate={m.veto.picks} compact />
+                      </>
+                    ) : undefined
+                  }
+                  rate={m.veto?.bans}
+                />
+              ))}
           </Tiles>
         </div>
       ),
@@ -141,12 +281,28 @@ function Sheet({ maps, meta, team, opponent, window, draftWindow }: { maps: Shee
       { id: 'bans', label: 'Map bans', kind: 'map', max: 4, items: [] },
       { id: 'picks', label: 'Map picks', kind: 'map', max: 2, items: [] },
       { id: 'decider', label: 'Decider', kind: 'map', max: 1, items: [] },
-      ...maps.map((m) => ({ id: `comp-${m.map}`, label: `${mapTitle(m.map)} comp`, kind: 'entity' as const, max: 5, items: [] })),
+      ...maps.map((m) => ({
+        id: `comp-${m.map}`,
+        label: `${mapTitle(m.map)} comp`,
+        kind: 'entity' as const,
+        max: 5,
+        items: [],
+      })),
     ],
-    entity: [...AGENTS].map((a) => ({ name: capitalise(a), icon: <AgentIcon name={a} size={44} /> })),
+    entity: [...AGENTS].map((a) => ({
+      name: capitalise(a),
+      icon: <AgentIcon name={a} size={44} />,
+    })),
     map: [...MAPS].map((m) => ({ name: mapTitle(m), icon: <MapImage map={m} {...BIG_MAP} /> })),
   }
-  const agents = [...new Set([...maps.flatMap((m) => m.comp), ...maps.flatMap((m) => m.defaults.map((d) => d.agent))])].map(capitalise).sort()
+  const agents = [
+    ...new Set([
+      ...maps.flatMap((m) => m.comp),
+      ...maps.flatMap((m) => m.defaults.map((d) => d.agent)),
+    ]),
+  ]
+    .map(capitalise)
+    .sort()
 
   return (
     <ReportEditor
@@ -158,7 +314,11 @@ function Sheet({ maps, meta, team, opponent, window, draftWindow }: { maps: Shee
       pool={agents.map((name) => ({ name, icon: <AgentIcon name={name} size={32} /> }))}
       poolLabel="agents"
       board={board}
-      maps={maps.map((m) => ({ id: m.map, label: mapTitle(m.map), node: <MapImage map={m.map} kind="map" width={280} height={280} /> }))}
+      maps={maps.map((m) => ({
+        id: m.map,
+        label: mapTitle(m.map),
+        node: <MapImage map={m.map} kind="map" width={280} height={280} />,
+      }))}
     >
       <Paper meta={meta} credit={CREDIT} app="Roundbook">
         <Cover
@@ -170,7 +330,15 @@ function Sheet({ maps, meta, team, opponent, window, draftWindow }: { maps: Shee
           facts={[
             { label: 'Window', value: meta.window },
             { label: 'Maps in the pool', value: `${maps.length} maps` },
-            { label: `Rounds analysed${rounds.suffix}`, value: <>{roundsFact(rounds.rate)}{rounds.note && <span className="rp-note block">{rounds.note}</span>}</> },
+            {
+              label: `Rounds analysed${rounds.suffix}`,
+              value: (
+                <>
+                  {roundsFact(rounds.rate)}
+                  {rounds.note && <span className="rp-note block">{rounds.note}</span>}
+                </>
+              ),
+            },
           ]}
         >
           <Sections group="cover" />
@@ -191,7 +359,12 @@ function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: strin
     const sum = new Map<number, number>()
     for (const r of layer.rows) sum.set(r[at], (sum.get(r[at]) ?? 0) + r[c])
     const best = [...sum].sort((a, b) => b[1] - a[1])[0]
-    return best && { u: ((best[0] % layer.grid) + 0.5) / layer.grid, v: (Math.floor(best[0] / layer.grid) + 0.5) / layer.grid }
+    return (
+      best && {
+        u: ((best[0] % layer.grid) + 0.5) / layer.grid,
+        v: (Math.floor(best[0] / layer.grid) + 0.5) / layer.grid,
+      }
+    )
   })()
   const hold = m.operator.hold
   return (
@@ -202,7 +375,17 @@ function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: strin
       </div>
       <div>
         <ul className="rp-agents">
-          {m.comp.length === 0 ? <li className="text-faint">no comp yet</li> : m.comp.map((a) => <li key={a}><DragChip name={capitalise(a)}><AgentIcon name={capitalise(a)} size={44} /></DragChip></li>)}
+          {m.comp.length === 0 ? (
+            <li className="text-faint">no comp yet</li>
+          ) : (
+            m.comp.map((a) => (
+              <li key={a}>
+                <DragChip name={capitalise(a)}>
+                  <AgentIcon name={capitalise(a)} size={44} />
+                </DragChip>
+              </li>
+            ))
+          )}
         </ul>
         <ul className="rp-setups">
           {m.defaults.slice(0, 2).map((d) => (
@@ -216,12 +399,29 @@ function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: strin
         </ul>
       </div>
       <div className="rp-op">
-        <div className="rp-mini" role="img" aria-label={`${mapTitle(m.map)} minimap: ${m.defaults.length} setup spots${spot ? ", Operator spot ringed" : ""}`}>
+        <div
+          className="rp-mini"
+          role="img"
+          aria-label={`${mapTitle(m.map)} minimap: ${m.defaults.length} setup spots${spot ? ', Operator spot ringed' : ''}`}
+        >
           <MapImage map={m.map} kind="map" width={98} height={98} />
           {m.defaults.map((d) => (
-            <span key={`${d.cell}${d.ability}${d.side}`} className="rp-dot" style={{ left: `${(((d.cell % GRID) + 0.5) / GRID) * 100}%`, top: `${((Math.floor(d.cell / GRID) + 0.5) / GRID) * 100}%`, background: d.side === 'attacker' ? 'var(--side-1)' : 'var(--side-2)' }} />
+            <span
+              key={`${d.cell}${d.ability}${d.side}`}
+              className="rp-dot"
+              style={{
+                left: `${(((d.cell % GRID) + 0.5) / GRID) * 100}%`,
+                top: `${((Math.floor(d.cell / GRID) + 0.5) / GRID) * 100}%`,
+                background: d.side === 'attacker' ? 'var(--side-1)' : 'var(--side-2)',
+              }}
+            />
           ))}
-          {spot && <span className="rp-ring" style={{ left: `${spot.u * 100}%`, top: `${spot.v * 100}%` }} />}
+          {spot && (
+            <span
+              className="rp-ring"
+              style={{ left: `${spot.u * 100}%`, top: `${spot.v * 100}%` }}
+            />
+          )}
         </div>
         <div>
           <img src={weaponImage('operator')} alt="Operator" className="rp-opimg h-4 w-auto" />

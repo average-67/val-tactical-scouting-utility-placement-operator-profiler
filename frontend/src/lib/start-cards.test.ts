@@ -1,10 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import type { EvalRow, Habit, HabitNote, OperatorOut, Rate } from '@/api/generated'
-import { evalRow, heldLine, heldNote, heldNotes, heldRate, heldRows, pickComp, pickOperatorMap, strongestSide, tested } from './start-cards'
+import {
+  evalRow,
+  heldLine,
+  heldNote,
+  heldNotes,
+  heldRate,
+  heldRows,
+  pickComp,
+  pickOperatorMap,
+  strongestSide,
+  tested,
+} from './start-cards'
 
-const rate = (x: number, n: number, more: Partial<Rate> = {}) => ({ x, n, unit: 'rounds', hidden: false, low: null, high: null, thin: false, ...more }) as Rate
-const note = (key: string, repeats: boolean, side?: string) => ({ key, repeats, side, maps: 1200, teams: 30 }) as unknown as HabitNote
-const evalOf = (kind: string, beats: boolean, hit: Rate) => ({ kind, beats_league: beats, hit, league: rate(1, 4) }) as unknown as EvalRow
+const rate = (x: number, n: number, more: Partial<Rate> = {}) =>
+  ({ x, n, unit: 'rounds', hidden: false, low: null, high: null, thin: false, ...more }) as Rate
+const note = (key: string, repeats: boolean, side?: string) =>
+  ({ key, repeats, side, maps: 1200, teams: 30 }) as unknown as HabitNote
+const evalOf = (kind: string, beats: boolean, hit: Rate) =>
+  ({ kind, beats_league: beats, hit, league: rate(1, 4) }) as unknown as EvalRow
 
 describe('start cards', () => {
   it('tested picks only a repeating note of the key', () => {
@@ -23,12 +37,19 @@ describe('start cards', () => {
   })
 
   it('pickOperatorMap takes the map with the most holds', () => {
-    const o = { by_map: [{ map: 'a', hold: rate(3, 10) }, { map: 'b', hold: rate(7, 10) }, { map: 'c', hold: rate(9, 10, { hidden: true }) }] } as unknown as OperatorOut
+    const o = {
+      by_map: [
+        { map: 'a', hold: rate(3, 10) },
+        { map: 'b', hold: rate(7, 10) },
+        { map: 'c', hold: rate(9, 10, { hidden: true }) },
+      ],
+    } as unknown as OperatorOut
     expect(pickOperatorMap(o)).toBe('b')
   })
 
   it('pickComp needs a repeating comp at 25% or more', () => {
-    const h = (r: Rate, repeats = true) => [{ key: 'comp', repeats, comp: ['jett'], rate: r }] as unknown as Habit[]
+    const h = (r: Rate, repeats = true) =>
+      [{ key: 'comp', repeats, comp: ['jett'], rate: r }] as unknown as Habit[]
     expect(pickComp(h(rate(3, 10)))).toBeDefined()
     expect(pickComp(h(rate(2, 10)))).toBeUndefined()
     expect(pickComp(h(rate(5, 10), false))).toBeUndefined()
@@ -45,12 +66,19 @@ describe('start cards', () => {
   })
 
   it('heldRows drops hidden and empty rows and kinds not listed', () => {
-    const rows = [evalOf('comp', true, rate(1, 2)), evalOf('comp', true, rate(0, 0)), evalOf('other', true, rate(1, 2)), evalOf('comp', true, rate(1, 2, { hidden: true }))]
+    const rows = [
+      evalOf('comp', true, rate(1, 2)),
+      evalOf('comp', true, rate(0, 0)),
+      evalOf('other', true, rate(1, 2)),
+      evalOf('comp', true, rate(1, 2, { hidden: true })),
+    ]
     expect(heldRows(rows)).toHaveLength(1)
   })
 
   it('heldNote lists what held, or says none did', () => {
     expect(heldNote(heldNotes([note('comp', false)]))).toMatch(/None held\.$/)
-    expect(heldNote(heldNotes([note('operator', true, 'defender')]))).toMatch(/Held: .* on defence\.$/)
+    expect(heldNote(heldNotes([note('operator', true, 'defender')]))).toMatch(
+      /Held: .* on defence\.$/,
+    )
   })
 })

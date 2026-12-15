@@ -7,7 +7,13 @@ export function roleShare(players: Player[], role: Role): Rate {
   const [x, n] = players
     .filter((pl) => !pl.maps.hidden)
     .reduce(
-      ([a, b], pl) => [a + pl.agents.filter((g) => !g.maps.hidden && roleOf(g.agent) === role).reduce((t, g) => t + g.maps.x, 0), b + pl.maps.x],
+      ([a, b], pl) => [
+        a +
+          pl.agents
+            .filter((g) => !g.maps.hidden && roleOf(g.agent) === role)
+            .reduce((t, g) => t + g.maps.x, 0),
+        b + pl.maps.x,
+      ],
       [0, 0],
     )
   return makeRate(x, n, 'maps')

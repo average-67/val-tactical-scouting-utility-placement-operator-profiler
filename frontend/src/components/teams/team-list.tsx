@@ -6,14 +6,28 @@ import type { TeamOption } from '@/lib/team-option'
 
 const STEP = 16
 
-export function TeamList({ teams, onPick }: { teams: TeamOption[]; onPick: (slug: string) => void }) {
+export function TeamList({
+  teams,
+  onPick,
+}: {
+  teams: TeamOption[]
+  onPick: (slug: string) => void
+}) {
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(STEP)
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return
+      if (
+        e.key.length !== 1 ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        t.isContentEditable ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)
+      )
+        return
       input.current?.focus()
     }
     addEventListener('keydown', onKey)
@@ -27,7 +41,15 @@ export function TeamList({ teams, onPick }: { teams: TeamOption[]; onPick: (slug
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <label className="flex min-w-0 flex-1 basis-72 items-center gap-2 rounded-md border border-input bg-card px-3 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring sm:max-w-[480px]">
           <Search aria-hidden className="size-4 shrink-0 text-faint" />
-          <input ref={input} type="search" value={query} onChange={(e) => (setQuery(e.target.value), setShown(STEP))} placeholder="Search teams or tags" aria-label="Search teams" className="w-full min-w-0 bg-transparent outline-none" />
+          <input
+            ref={input}
+            type="search"
+            value={query}
+            onChange={(e) => (setQuery(e.target.value), setShown(STEP))}
+            placeholder="Search teams or tags"
+            aria-label="Search teams"
+            className="w-full min-w-0 bg-transparent outline-none"
+          />
         </label>
       </div>
       <ul className="mt-4 grid [--reveal-fade:300ms] [--reveal-rise:350ms] [--reveal-step:35ms] grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
@@ -38,7 +60,10 @@ export function TeamList({ teams, onPick }: { teams: TeamOption[]; onPick: (slug
               aria-disabled={!!t.off}
               title={t.off}
               onClick={() => !t.off && onPick(t.slug)}
-              className={cn('lift flex w-full min-w-0 items-center gap-4 rounded-lg border border-border bg-card p-4 text-left hover:border-input sm:px-6 sm:py-8', t.off && 'cursor-not-allowed opacity-45')}
+              className={cn(
+                'lift flex w-full min-w-0 items-center gap-4 rounded-lg border border-border bg-card p-4 text-left hover:border-input sm:px-6 sm:py-8',
+                t.off && 'cursor-not-allowed opacity-45',
+              )}
             >
               <TeamBadge slug={t.slug} tag={t.tag} />
               <span className="min-w-0">
@@ -49,10 +74,16 @@ export function TeamList({ teams, onPick }: { teams: TeamOption[]; onPick: (slug
           </li>
         ))}
       </ul>
-      {matches.length === 0 && <p className="mt-4 text-muted-foreground">No team matches “{query}”.</p>}
+      {matches.length === 0 && (
+        <p className="mt-4 text-muted-foreground">No team matches “{query}”.</p>
+      )}
       {left > 0 && (
         <div className="mt-5 flex justify-center">
-          <button type="button" onClick={() => setShown(shown + STEP)} className="min-w-[200px] rounded-md bg-raised px-6 py-2.5 font-medium hover:bg-accent">
+          <button
+            type="button"
+            onClick={() => setShown(shown + STEP)}
+            className="min-w-[200px] rounded-md bg-raised px-6 py-2.5 font-medium hover:bg-accent"
+          >
             Load more ({left})
           </button>
         </div>

@@ -14,9 +14,22 @@ const rgb = (ctx: CanvasRenderingContext2D, colour: string) => {
 
 export type EngineTheme = { light: () => boolean; subscribe: (onChange: () => void) => () => void }
 
-export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, theme: EngineTheme) {
+export function createEngine(
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
+  theme: EngineTheme,
+) {
   const still = matchMedia('(prefers-reduced-motion: reduce)')
-  const c: SceneContext = { ctx, canvas, width: 0, height: 0, dpr: 1, colours: { ink: [0, 0, 0], brand: [0, 0, 0] }, light: false, pointer: { x: -1e4, y: -1e4, on: false } }
+  const c: SceneContext = {
+    ctx,
+    canvas,
+    width: 0,
+    height: 0,
+    dpr: 1,
+    colours: { ink: [0, 0, 0], brand: [0, 0, 0] },
+    light: false,
+    pointer: { x: -1e4, y: -1e4, on: false },
+  }
   let scene: Scene | undefined
   let frame = 0
   let last = 0
@@ -25,11 +38,21 @@ export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
   const measure = () => {
     c.width = innerWidth
     c.height = innerHeight
-    c.dpr = Math.max(0.5, Math.min(devicePixelRatio || 1, MAX_DPR, Math.sqrt(MAX_PIXELS / Math.max(1, innerWidth * innerHeight))))
+    c.dpr = Math.max(
+      0.5,
+      Math.min(
+        devicePixelRatio || 1,
+        MAX_DPR,
+        Math.sqrt(MAX_PIXELS / Math.max(1, innerWidth * innerHeight)),
+      ),
+    )
     canvas.width = Math.round(innerWidth * c.dpr)
     canvas.height = Math.round(innerHeight * c.dpr)
     const css = getComputedStyle(canvas)
-    c.colours = { ink: rgb(ctx, css.getPropertyValue('--foreground').trim()), brand: rgb(ctx, css.getPropertyValue('--brand').trim()) }
+    c.colours = {
+      ink: rgb(ctx, css.getPropertyValue('--foreground').trim()),
+      brand: rgb(ctx, css.getPropertyValue('--brand').trim()),
+    }
     c.light = theme.light()
     scene?.layout(c)
   }

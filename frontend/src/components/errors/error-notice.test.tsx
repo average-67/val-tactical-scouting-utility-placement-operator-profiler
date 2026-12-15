@@ -14,7 +14,10 @@ vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({}),
   useSearch: () => search,
 }))
-vi.mock('@/hooks/use-teams', async (orig) => ({ ...(await orig<typeof import('@/hooks/use-teams')>()), useTeamList: () => ({ name: (slug: string) => ({ a: 'Alpha', b: 'Beta' })[slug] ?? slug }) }))
+vi.mock('@/hooks/use-teams', async (orig) => ({
+  ...(await orig<typeof import('@/hooks/use-teams')>()),
+  useTeamList: () => ({ name: (slug: string) => ({ a: 'Alpha', b: 'Beta' })[slug] ?? slug }),
+}))
 
 const { ErrorNotice } = await import('./error-notice')
 

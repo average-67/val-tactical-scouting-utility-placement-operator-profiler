@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { konamiStep, typingIn } from './konami'
 
-const CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight']
+const CODE = [
+  'ArrowUp',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowLeft',
+  'ArrowRight',
+]
 const run = (keys: string[]) => keys.reduce(konamiStep, 0)
 
 describe('konamiStep', () => {
@@ -22,9 +31,11 @@ describe('konamiStep', () => {
 
 describe('typingIn', () => {
   it('rejects inputs and editable text, not the page', () => {
-    document.body.innerHTML = '<input><textarea></textarea><select></select><div contenteditable><p></p></div><div contenteditable="false"></div><button></button>'
+    document.body.innerHTML =
+      '<input><textarea></textarea><select></select><div contenteditable><p></p></div><div contenteditable="false"></div><button></button>'
     const [input, area, select, editable, off, button] = [...document.body.children]
-    for (const el of [input, area, select, editable, editable.firstElementChild!]) expect(typingIn(el)).toBe(true)
+    for (const el of [input, area, select, editable, editable.firstElementChild!])
+      expect(typingIn(el)).toBe(true)
     for (const el of [off, button, document.body]) expect(typingIn(el)).toBe(false)
   })
 })

@@ -17,7 +17,10 @@ export function Horizon() {
         const r = y / h
         ctx.globalAlpha = 0.18 + 0.5 * r
         for (let x = 0; x < w; x++) {
-          const k = r ** 1.3 * (0.62 + 0.38 * Math.sin(1.33 - x * 0.045 + r * 2)) * (0.8 + 0.2 * Math.sin(0.87 + x * 0.011))
+          const k =
+            r ** 1.3 *
+            (0.62 + 0.38 * Math.sin(1.33 - x * 0.045 + r * 2)) *
+            (0.8 + 0.2 * Math.sin(0.87 + x * 0.011))
           if (BAYER[(y % 4) * 4 + (x % 4)] / 16 < k) ctx.fillRect(x, y, 1, 1)
         }
       }
@@ -30,5 +33,11 @@ export function Horizon() {
       unsubscribe()
     }
   }, [])
-  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full [image-rendering:pixelated] lg:h-18" />
+  return (
+    <canvas
+      ref={ref}
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full [image-rendering:pixelated] lg:h-18"
+    />
+  )
 }

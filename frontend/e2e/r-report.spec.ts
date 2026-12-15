@@ -2,7 +2,9 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open } from './helpers'
 
-test('the report says which maps its analysed rounds leave out when the privacy floor hides some', async ({ page }) => {
+test('the report says which maps its analysed rounds leave out when the privacy floor hides some', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[1])
   await page.route(/\/api\/teams\/[^/]+\/sheet/, async (route) => {
     const res = await route.fetch()

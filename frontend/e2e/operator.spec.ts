@@ -2,11 +2,14 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open, openFilters } from './helpers'
 
-test('Operator weapon switch: weapons with images, thin weapons greyed with a reason', async ({ page }) => {
+test('Operator weapon switch: weapons with images, thin weapons greyed with a reason', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/teams/${APP.team}/operator`)
   const group = page.getByRole('group', { name: 'Weapon' })
-  for (const w of ['Operator', 'Outlaw', 'Marshal', 'Odin', 'Judge']) await expect(group.getByRole('button', { name: w })).toBeVisible()
+  for (const w of ['Operator', 'Outlaw', 'Marshal', 'Odin', 'Judge'])
+    await expect(group.getByRole('button', { name: w })).toBeVisible()
   await expect(group.getByRole('img', { name: 'Odin' })).toBeHidden()
   const odin = group.getByRole('button', { name: 'Odin' })
   await expect(odin).toHaveAttribute('aria-disabled', 'true')
@@ -16,7 +19,9 @@ test('Operator weapon switch: weapons with images, thin weapons greyed with a re
   await expect(page).not.toHaveURL(/weapon=/)
 })
 
-test('a thin weapon in the URL shows one empty state with a way back, not the page', async ({ page }) => {
+test('a thin weapon in the URL shows one empty state with a way back, not the page', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/teams/${APP.team}/operator?weapon=odin`)
   const empty = page.getByRole('region', { name: 'No Odin data' })
@@ -28,7 +33,9 @@ test('a thin weapon in the URL shows one empty state with a way back, not the pa
   await expect(page.getByText('Who holds it?')).toBeVisible()
 })
 
-test('a cut that leaves too few rounds names the opponent and a button removes it', async ({ page }) => {
+test('a cut that leaves too few rounds names the opponent and a button removes it', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/teams/${APP.team}/operator?window=all&against=${APP.opponent}`)
   const empty = page.getByRole('region', { name: /^No .+ data$/ })

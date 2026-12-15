@@ -5,12 +5,16 @@ import { open } from './helpers'
 
 async function expectPage(dialog: Locator, size: number) {
   await expect(dialog.getByRole('button').filter({ hasText: /\d+ (games|maps)/ })).toHaveCount(size)
-  const [, from, to, of] = (await dialog.getByText(/^\d+–\d+ of \d+ teams$/).textContent())!.match(/^(\d+)–(\d+) of (\d+)/)!.map(Number)
+  const [, from, to, of] = (await dialog.getByText(/^\d+–\d+ of \d+ teams$/).textContent())!
+    .match(/^(\d+)–(\d+) of (\d+)/)!
+    .map(Number)
   expect(to - from + 1).toBe(size)
   expect(to).toBeLessThanOrEqual(of)
 }
 
-test('the team dialog shows 4 cards under 480 px and 9 above, following resizes', async ({ page }) => {
+test('the team dialog shows 4 cards under 480 px and 9 above, following resizes', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 470, height: 900 })
   await open(page, `/teams/${APP.team}/report`)
   await page.getByRole('main').getByRole('button', { name: 'Which team are you?' }).click()

@@ -11,7 +11,16 @@ for (const path of ['spots', 'veto', 'matchup']) {
     page.on('requestfailed', (r) => filters(r.url()) && aborted.push(new URL(r.url()).search))
     await open(page, `/teams/${APP.team}/${path}`)
     const answered = sent.filter((s, i) => i >= aborted.length || true).length - aborted.length
-    console.log(path, 'sent', sent.length, 'aborted', aborted.length, 'answered', answered, JSON.stringify(sent))
+    console.log(
+      path,
+      'sent',
+      sent.length,
+      'aborted',
+      aborted.length,
+      'answered',
+      answered,
+      JSON.stringify(sent),
+    )
     expect(new Set(sent).size).toBe(sent.length - aborted.length)
   })
 }

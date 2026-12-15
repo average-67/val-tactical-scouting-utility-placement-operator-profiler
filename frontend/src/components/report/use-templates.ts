@@ -1,7 +1,20 @@
 import { useState } from 'react'
-import { type Draft, type Template, loadTemplates, saveTemplates, withoutBadges } from '@/lib/report-store'
+import {
+  type Draft,
+  type Template,
+  loadTemplates,
+  saveTemplates,
+  withoutBadges,
+} from '@/lib/report-store'
 
-type Params = { game: string; draft: Draft; update: (f: (d: Draft) => Draft) => void; say: (s: string) => void; keep: (ok: boolean) => void; order: (g: 'cover' | 'later') => string[] }
+type Params = {
+  game: string
+  draft: Draft
+  update: (f: (d: Draft) => Draft) => void
+  say: (s: string) => void
+  keep: (ok: boolean) => void
+  order: (g: 'cover' | 'later') => string[]
+}
 
 export function useTemplates({ game, draft, update, say, keep, order }: Params) {
   const [templates, setTemplates] = useState(() => loadTemplates(game))
@@ -19,7 +32,14 @@ export function useTemplates({ game, draft, update, say, keep, order }: Params) 
   }
   const save = () => {
     const n = name.trim() || `Template ${templates.length + 1}`
-    const layout = withoutBadges({ cover: order('cover'), later: order('later'), hidden: draft.hidden, off: draft.off, own: draft.own, order: draft.order })
+    const layout = withoutBadges({
+      cover: order('cover'),
+      later: order('later'),
+      hidden: draft.hidden,
+      off: draft.off,
+      own: draft.own,
+      order: draft.order,
+    })
     keepTemplates([...templates.filter((t) => t.name !== n), { name: n, layout }])
     setName('')
   }
@@ -30,5 +50,14 @@ export function useTemplates({ game, draft, update, say, keep, order }: Params) 
     say(`Template ${undo.name} undone.`)
     setUndo(undefined)
   }
-  return { templates, name, setName, save, apply, remove, undoApply, applied: undo && undo.after === draft ? undo.name : undefined }
+  return {
+    templates,
+    name,
+    setName,
+    save,
+    apply,
+    remove,
+    undoApply,
+    applied: undo && undo.after === draft ? undo.name : undefined,
+  }
 }

@@ -13,11 +13,18 @@ const SETTLE = 5000
 const verdict = (p: Page) => p.locator('main [data-attn=verdict]')
 
 const OPEN = ['/accuracy', '/about', '/teams']
-const urlOf = (path: string) => (OPEN.includes(path) ? path : `${APP.teamPath}${path === '/' ? '' : path.replace('/maps/utility', '/utility')}`)
+const urlOf = (path: string) =>
+  OPEN.includes(path)
+    ? path
+    : `${APP.teamPath}${path === '/' ? '' : path.replace('/maps/utility', '/utility')}`
 
 const ROUTES: { path: string; extra?: string; ready: (p: Page) => Locator }[] = [
   { path: '/', ready: (p) => verdict(p).locator('li').first() },
-  { path: '/report', extra: `&vs=${APP.opponent}`, ready: (p) => p.getByRole('heading', { name: /^Maps: their comp/ }) },
+  {
+    path: '/report',
+    extra: `&vs=${APP.opponent}`,
+    ready: (p) => p.getByRole('heading', { name: /^Maps: their comp/ }),
+  },
   { path: '/spots', ready: verdict },
   { path: '/players', ready: verdict },
   { path: '/habits', ready: verdict },
@@ -29,7 +36,10 @@ const ROUTES: { path: string; extra?: string; ready: (p: Page) => Locator }[] = 
   { path: '/maps/utility', ready: verdict },
   { path: '/accuracy', ready: verdict },
   { path: '/about', ready: (p) => p.locator('main h2').first() },
-  { path: '/teams', ready: (p) => p.getByRole('main').getByRole('listitem').getByRole('button').first() },
+  {
+    path: '/teams',
+    ready: (p) => p.getByRole('main').getByRole('listitem').getByRole('button').first(),
+  },
 ]
 
 async function quiet(page: Page, open: Set<unknown>) {
@@ -45,7 +55,9 @@ async function quiet(page: Page, open: Set<unknown>) {
 const decodeImages = (page: Page) =>
   page.evaluate(() => {
     const urls = new Set<string>()
-    for (const el of document.querySelectorAll('*')) for (const m of getComputedStyle(el).backgroundImage.matchAll(/url\("?([^")]+)"?\)/g)) urls.add(m[1])
+    for (const el of document.querySelectorAll('*'))
+      for (const m of getComputedStyle(el).backgroundImage.matchAll(/url\("?([^")]+)"?\)/g))
+        urls.add(m[1])
     const images = [...document.images].map((i) => ((i.loading = 'eager'), i))
     const backgrounds = [...urls].map((u) => Object.assign(new Image(), { src: u }))
     return Promise.all([...images, ...backgrounds].map((i) => i.decode().catch(() => undefined)))
@@ -93,7 +105,10 @@ for (const route of ROUTES) {
         await page.clock.pauseAt(PAUSE)
         await page.goto(`${urlOf(route.path)}?window=${WINDOW}${route.extra ?? ''}`)
         await settle(page, route.ready(page), open)
-        await expect(page).toHaveScreenshot(`${route.path.replace(/\W+/g, '-')}-${width}-${theme}.png`, { fullPage: true, animations: 'disabled', threshold: 0, maxDiffPixels: 0 })
+        await expect(page).toHaveScreenshot(
+          `${route.path.replace(/\W+/g, '-')}-${width}-${theme}.png`,
+          { fullPage: true, animations: 'disabled', threshold: 0, maxDiffPixels: 0 },
+        )
       })
     }
   }

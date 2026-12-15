@@ -1,16 +1,49 @@
 import { create } from 'zustand'
 
 export type Group = 'cover' | 'later'
-export type BoardRow = { id: string; label: string; kind: 'entity' | 'map'; max: number; items: string[]; badges?: Record<string, string> }
+export type BoardRow = {
+  id: string
+  label: string
+  kind: 'entity' | 'map'
+  max: number
+  items: string[]
+  badges?: Record<string, string>
+}
 export type Pin = { name: string; x: number; y: number }
-export type OwnBlock = { kind: 'note' | 'list' | 'map' | 'check' | 'board'; title: string; text: string; items: string[]; map: string; checked?: string[]; rows?: BoardRow[]; pins?: Pin[] }
-export type Layout = { cover: string[]; later: string[]; hidden: string[]; off: Record<string, string[]>; own: Record<string, OwnBlock>; order?: Record<string, string[]> }
+export type OwnBlock = {
+  kind: 'note' | 'list' | 'map' | 'check' | 'board'
+  title: string
+  text: string
+  items: string[]
+  map: string
+  checked?: string[]
+  rows?: BoardRow[]
+  pins?: Pin[]
+}
+export type Layout = {
+  cover: string[]
+  later: string[]
+  hidden: string[]
+  off: Record<string, string[]>
+  own: Record<string, OwnBlock>
+  order?: Record<string, string[]>
+}
 export type Draft = Layout & { text: Record<string, string> }
 export type Template = { name: string; layout: Layout }
 
-export const useEditMode = create<{ editing: boolean; set: (v: boolean) => void }>((set) => ({ editing: false, set: (editing) => set({ editing }) }))
+export const useEditMode = create<{ editing: boolean; set: (v: boolean) => void }>((set) => ({
+  editing: false,
+  set: (editing) => set({ editing }),
+}))
 
-export const emptyDraft = (): Draft => ({ cover: [], later: [], hidden: [], off: {}, own: {}, text: {} })
+export const emptyDraft = (): Draft => ({
+  cover: [],
+  later: [],
+  hidden: [],
+  off: {},
+  own: {},
+  text: {},
+})
 
 const read = <T>(key: string, fallback: T): T => {
   try {
@@ -37,13 +70,31 @@ export const useSheetTheme = create<{ theme: SheetTheme; set: (t: SheetTheme) =>
   },
 }))
 
-export const draftKey = (game: string, team: string, opponent: string, window?: string) => `report-draft:${game}:${team}:${opponent}:${window ?? 'default'}`
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
-const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+export const draftKey = (game: string, team: string, opponent: string, window?: string) =>
+  `report-draft:${game}:${team}:${opponent}:${window ?? 'default'}`
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === 'object' && !Array.isArray(v)
+const strings = (v: unknown) =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
 const KINDS: OwnBlock['kind'][] = ['note', 'list', 'map', 'check', 'board']
 const row = (r: unknown): BoardRow[] =>
-  isObj(r) && typeof r.id === 'string' && typeof r.label === 'string' && (r.kind === 'entity' || r.kind === 'map') && typeof r.max === 'number'
-    ? [{ id: r.id, label: r.label, kind: r.kind, max: r.max, items: strings(r.items), ...(isObj(r.badges) && { badges: entries(r.badges, (x) => (typeof x === 'string' ? x : undefined)) }) }]
+  isObj(r) &&
+  typeof r.id === 'string' &&
+  typeof r.label === 'string' &&
+  (r.kind === 'entity' || r.kind === 'map') &&
+  typeof r.max === 'number'
+    ? [
+        {
+          id: r.id,
+          label: r.label,
+          kind: r.kind,
+          max: r.max,
+          items: strings(r.items),
+          ...(isObj(r.badges) && {
+            badges: entries(r.badges, (x) => (typeof x === 'string' ? x : undefined)),
+          }),
+        },
+      ]
     : []
 const block = (v: unknown): OwnBlock | undefined =>
   isObj(v) && KINDS.includes(v.kind as OwnBlock['kind'])
@@ -55,14 +106,24 @@ const block = (v: unknown): OwnBlock | undefined =>
         map: typeof v.map === 'string' ? v.map : '',
         ...('checked' in v && { checked: strings(v.checked) }),
         ...(Array.isArray(v.rows) && { rows: v.rows.flatMap(row) }),
-        ...(Array.isArray(v.pins) && { pins: v.pins.filter((p): p is Pin => isObj(p) && typeof p.name === 'string' && typeof p.x === 'number' && typeof p.y === 'number') }),
+        ...(Array.isArray(v.pins) && {
+          pins: v.pins.filter(
+            (p): p is Pin =>
+              isObj(p) &&
+              typeof p.name === 'string' &&
+              typeof p.x === 'number' &&
+              typeof p.y === 'number',
+          ),
+        }),
       }
     : undefined
 const entries = <T>(v: unknown, keep: (x: unknown) => T | undefined) =>
-  Object.fromEntries(Object.entries(isObj(v) ? v : {}).flatMap(([k, x]) => {
-    const y = keep(x)
-    return y === undefined ? [] : [[k, y]]
-  })) as Record<string, T>
+  Object.fromEntries(
+    Object.entries(isObj(v) ? v : {}).flatMap(([k, x]) => {
+      const y = keep(x)
+      return y === undefined ? [] : [[k, y]]
+    }),
+  ) as Record<string, T>
 
 export function cleanDraft(v: unknown): Draft {
   const d = isObj(v) ? v : {}
@@ -73,7 +134,9 @@ export function cleanDraft(v: unknown): Draft {
     off: entries(d.off, (x) => (Array.isArray(x) ? strings(x) : undefined)),
     own: entries(d.own, block),
     text: entries(d.text, (x) => (typeof x === 'string' ? x : undefined)),
-    ...(isObj(d.order) && { order: entries(d.order, (x) => (Array.isArray(x) ? strings(x) : undefined)) }),
+    ...(isObj(d.order) && {
+      order: entries(d.order, (x) => (Array.isArray(x) ? strings(x) : undefined)),
+    }),
   }
 }
 
@@ -82,7 +145,23 @@ export const saveDraft = (key: string, draft: Draft) => write(key, draft)
 
 export const withoutBadges = (layout: Layout): Layout => ({
   ...layout,
-  own: Object.fromEntries(Object.entries(layout.own).map(([id, b]) => [id, b.rows ? { ...b, rows: b.rows.map((r) => ({ id: r.id, label: r.label, kind: r.kind, max: r.max, items: r.items })) } : b])),
+  own: Object.fromEntries(
+    Object.entries(layout.own).map(([id, b]) => [
+      id,
+      b.rows
+        ? {
+            ...b,
+            rows: b.rows.map((r) => ({
+              id: r.id,
+              label: r.label,
+              kind: r.kind,
+              max: r.max,
+              items: r.items,
+            })),
+          }
+        : b,
+    ]),
+  ),
 })
 export const loadTemplates = (game: string): Template[] => {
   const list = read<unknown>(`report-templates:${game}`, [])
@@ -93,9 +172,13 @@ export const loadTemplates = (game: string): Template[] => {
     return [{ name: t.name, layout: withoutBadges(layout) }]
   })
 }
-export const saveTemplates = (game: string, list: Template[]) => write(`report-templates:${game}`, list)
+export const saveTemplates = (game: string, list: Template[]) =>
+  write(`report-templates:${game}`, list)
 
-export const reconcile = (stored: string[], known: string[], own: Record<string, unknown>) => [...stored.filter((id) => known.includes(id) || id in own), ...known.filter((id) => !stored.includes(id))]
+export const reconcile = (stored: string[], known: string[], own: Record<string, unknown>) => [
+  ...stored.filter((id) => known.includes(id) || id in own),
+  ...known.filter((id) => !stored.includes(id)),
+]
 
 export function moveBy(list: string[], id: string, by: number) {
   const i = list.indexOf(id)
@@ -131,7 +214,12 @@ export function moveAcross(lists: { cover: string[]; later: string[] }, id: stri
   return next === lists[g] ? lists : { ...lists, [g]: next }
 }
 
-export function dropSection(lists: { cover: string[]; later: string[] }, id: string, target: string, own: boolean) {
+export function dropSection(
+  lists: { cover: string[]; later: string[] },
+  id: string,
+  target: string,
+  own: boolean,
+) {
   const from: Group = lists.cover.includes(id) ? 'cover' : 'later'
   const to: Group = lists.cover.includes(target) ? 'cover' : 'later'
   if (from === to) {
@@ -141,13 +229,19 @@ export function dropSection(lists: { cover: string[]; later: string[] }, id: str
   if (!own || !lists[to].includes(target)) return lists
   const dest = lists[to].filter((x) => x !== id)
   dest.splice(dest.indexOf(target) + (to === 'later' ? 1 : 0), 0, id)
-  return { ...lists, [from]: lists[from].filter((x) => x !== id), [to]: dest } as { cover: string[]; later: string[] }
+  return { ...lists, [from]: lists[from].filter((x) => x !== id), [to]: dest } as {
+    cover: string[]
+    later: string[]
+  }
 }
 
 export const ordered = (keys: string[], stored: string[] = []) => reconcile(stored, keys, {})
 
 export function reorderIn(stored: string[] = [], keys: string[], id: string, target: string) {
-  return [...stored.filter((k) => !keys.includes(k)), ...moveOnto(ordered(keys, stored), id, target)]
+  return [
+    ...stored.filter((k) => !keys.includes(k)),
+    ...moveOnto(ordered(keys, stored), id, target),
+  ]
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0.5))
@@ -177,17 +271,42 @@ export function moveToken(rows: BoardRow[], from: Place, to: Place) {
     if (r.id === b.id) next = [...next.slice(0, to.index), name, ...next.slice(to.index)]
     return next
   }
-  const carry = (r: BoardRow) => (a === b || !a.badges?.[name] ? {} : { badges: badge(r.badges, name, r === b ? a.badges[name] : undefined) })
+  const carry = (r: BoardRow) =>
+    a === b || !a.badges?.[name]
+      ? {}
+      : { badges: badge(r.badges, name, r === b ? a.badges[name] : undefined) }
   return rows.map((r) => (r === a || r === b ? { ...r, items: items(r), ...carry(r) } : r))
 }
 
-export function addToken(rows: BoardRow[], row: string, name: string, index?: number, value?: string) {
+export function addToken(
+  rows: BoardRow[],
+  row: string,
+  name: string,
+  index?: number,
+  value?: string,
+) {
   const r = rows.find((x) => x.id === row)
   if (!r || r.items.includes(name) || r.items.length >= r.max) return rows
   const items = [...r.items]
   items.splice(index ?? items.length, 0, name)
-  return rows.map((x) => (x === r ? { ...x, items, ...((value || x.badges?.[name]) && { badges: badge(x.badges, name, value) }) } : x))
+  return rows.map((x) =>
+    x === r
+      ? {
+          ...x,
+          items,
+          ...((value || x.badges?.[name]) && { badges: badge(x.badges, name, value) }),
+        }
+      : x,
+  )
 }
 
 export const removeToken = (rows: BoardRow[], row: string, index: number) =>
-  rows.map((r) => (r.id === row ? { ...r, items: r.items.filter((_, i) => i !== index), ...(r.badges?.[r.items[index]] && { badges: badge(r.badges, r.items[index]) }) } : r))
+  rows.map((r) =>
+    r.id === row
+      ? {
+          ...r,
+          items: r.items.filter((_, i) => i !== index),
+          ...(r.badges?.[r.items[index]] && { badges: badge(r.badges, r.items[index]) }),
+        }
+      : r,
+  )

@@ -4,7 +4,10 @@ import { dropTeam, pageSearch, renameOpponent } from './page-search'
 
 it('keeps only the keys a page names and reads an empty window as none', () => {
   const read = pageSearch('window', 'side')
-  expect(read({ window: '', side: 'attacker', map: 'bind', team: 'x' })).toEqual({ window: undefined, side: 'attacker' })
+  expect(read({ window: '', side: 'attacker', map: 'bind', team: 'x' })).toEqual({
+    window: undefined,
+    side: 'attacker',
+  })
   expect(read({ window: 3, side: 'both' })).toEqual({ window: '3', side: undefined })
 })
 
@@ -19,7 +22,10 @@ it('names the page of a team path and nothing for Start or other paths', () => {
 })
 
 it('turns opponent into vs on Start, Matchup, Veto and Report and drops it elsewhere', () => {
-  expect(renameOpponent('matchup', { opponent: 'b', window: 'all' })).toEqual({ window: 'all', vs: 'b' })
+  expect(renameOpponent('matchup', { opponent: 'b', window: 'all' })).toEqual({
+    window: 'all',
+    vs: 'b',
+  })
   expect(renameOpponent(undefined, { opponent: 'b' })).toEqual({ vs: 'b' })
   expect(renameOpponent('operator', { opponent: 'b', window: 'all' })).toEqual({ window: 'all' })
   expect(renameOpponent('veto', { opponent: 'b', vs: 'c' })).toEqual({ vs: 'c' })

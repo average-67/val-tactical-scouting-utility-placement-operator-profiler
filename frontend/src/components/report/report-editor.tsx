@@ -3,13 +3,58 @@ import { DndContext, type DragEndEvent, DragOverlay, useDraggable } from '@dnd-k
 import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable'
 import { CSS as Css, getEventCoordinates } from '@dnd-kit/utilities'
 import { GripVertical, Pencil, RotateCcw } from 'lucide-react'
-import { Children, type ElementType, type ReactElement, type ReactNode, isValidElement, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
+import {
+  Children,
+  type ElementType,
+  type ReactElement,
+  type ReactNode,
+  isValidElement,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { createPortal } from 'react-dom'
-import { type Draft, type Group, type OwnBlock, addToken, draftKey as makeDraftKey, loadDraft, ordered, placePin, reconcile, removeToken, reorderIn, saveDraft, useEditMode } from '@/lib/report-store'
+import {
+  type Draft,
+  type Group,
+  type OwnBlock,
+  addToken,
+  draftKey as makeDraftKey,
+  loadDraft,
+  ordered,
+  placePin,
+  reconcile,
+  removeToken,
+  reorderIn,
+  saveDraft,
+  useEditMode,
+} from '@/lib/report-store'
 import { live } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { Board, MapDrop } from './board'
-import { collide, EditorCtx, focusToken, keyboardSlots, ListCtx, OrderCtx, SectionCtx, spot, type Api, type BoardDef, type Entity, type Kind, type MapChoice, type SectionDef, type Spot, announcements, screenReaderInstructions, tokenMove, useDragSensors } from './dnd'
+import {
+  collide,
+  EditorCtx,
+  focusToken,
+  keyboardSlots,
+  ListCtx,
+  OrderCtx,
+  SectionCtx,
+  spot,
+  type Api,
+  type BoardDef,
+  type Entity,
+  type Kind,
+  type MapChoice,
+  type SectionDef,
+  type Spot,
+  announcements,
+  screenReaderInstructions,
+  tokenMove,
+  useDragSensors,
+} from './dnd'
 import { OwnView, Editable } from './own-blocks'
 import { Panel } from './panel'
 import { usePageOverflow } from './page-overflow'
@@ -20,7 +65,15 @@ export function EditToggle() {
   const editing = useEditMode((s) => s.editing)
   const set = useEditMode((s) => s.set)
   return (
-    <button type="button" aria-pressed={editing} onClick={() => set(!editing)} className={cn('inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1 text-label focus-visible:outline-2 focus-visible:outline-ring', editing ? 'bg-secondary font-medium text-foreground' : 'text-foreground row-live')}>
+    <button
+      type="button"
+      aria-pressed={editing}
+      onClick={() => set(!editing)}
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1 text-label focus-visible:outline-2 focus-visible:outline-ring',
+        editing ? 'bg-secondary font-medium text-foreground' : 'text-foreground row-live',
+      )}
+    >
       <Pencil className="size-3.5" aria-hidden />
       {editing ? 'Done editing' : 'Edit report'}
     </button>
@@ -33,7 +86,17 @@ function useKept() {
   return { editing: !!ed?.editing, off: (k: string) => !!ed?.draft.off[sec]?.includes(k) }
 }
 
-export function Ed({ k, text, as = 'span', className }: { k: string; text: string; as?: ElementType; className?: string }) {
+export function Ed({
+  k,
+  text,
+  as = 'span',
+  className,
+}: {
+  k: string
+  text: string
+  as?: ElementType
+  className?: string
+}) {
   const ed = useContext(EditorCtx)
   const sec = useContext(SectionCtx)
   const id = `${sec}/${k}`
@@ -43,9 +106,20 @@ export function Ed({ k, text, as = 'span', className }: { k: string; text: strin
   const edited = id in ed.draft.text
   return (
     <>
-      <Editable as={Tag} value={value} className={cn(className, edited && 'ed-edited')} label={`Edit text: ${text.slice(0, 40)}`} onCommit={(v) => ed.setText(id, v, text)} />
+      <Editable
+        as={Tag}
+        value={value}
+        className={cn(className, edited && 'ed-edited')}
+        label={`Edit text: ${text.slice(0, 40)}`}
+        onCommit={(v) => ed.setText(id, v, text)}
+      />
       {edited && (
-        <button type="button" className="ed-reset no-print" onClick={() => ed.setText(id)} title={`Data text: ${text}`}>
+        <button
+          type="button"
+          className="ed-reset no-print"
+          onClick={() => ed.setText(id)}
+          title={`Data text: ${text}`}
+        >
           <RotateCcw className="size-3" aria-hidden /> reset to data
         </button>
       )}
@@ -59,12 +133,31 @@ function PickBox({ k }: { k: string }) {
   if (!ed?.editing) return null
   return (
     <label className="ed-pick no-print">
-      <input type="checkbox" checked={!ed.draft.off[sec]?.includes(k)} onChange={() => ed.toggleItem(sec, k)} aria-label="Keep this item in the report" />
+      <input
+        type="checkbox"
+        checked={!ed.draft.off[sec]?.includes(k)}
+        onChange={() => ed.toggleItem(sec, k)}
+        aria-label="Keep this item in the report"
+      />
     </label>
   )
 }
 
-export function Kept({ k, as: Tag = 'li', box = true, corner, className, children }: { k: string; as?: 'li' | 'tr' | 'div'; box?: boolean; corner?: boolean; className?: string; children: ReactNode }) {
+export function Kept({
+  k,
+  as: Tag = 'li',
+  box = true,
+  corner,
+  className,
+  children,
+}: {
+  k: string
+  as?: 'li' | 'tr' | 'div'
+  box?: boolean
+  corner?: boolean
+  className?: string
+  children: ReactNode
+}) {
   const { editing, off } = useKept()
   const isOff = off(k)
   if (isOff && !editing) return null
@@ -77,19 +170,57 @@ export function Kept({ k, as: Tag = 'li', box = true, corner, className, childre
   )
 }
 
-const rateBadge = (r?: { x: number; n: number; hidden?: boolean; unit?: string }) => (r && live({ hidden: false, ...r }) ? `${r.x}/${r.n}${r.unit ? ` ${r.unit}` : ''}` : undefined)
+const rateBadge = (r?: { x: number; n: number; hidden?: boolean; unit?: string }) =>
+  r && live({ hidden: false, ...r }) ? `${r.x}/${r.n}${r.unit ? ` ${r.unit}` : ''}` : undefined
 
-export function KeptTile({ k, label, drag, rate, className, children }: { k: string; label: string; drag?: { name: string; kind?: Kind }; rate?: { x: number; n: number; hidden?: boolean; unit?: string }; className?: string; children: ReactNode }) {
+export function KeptTile({
+  k,
+  label,
+  drag,
+  rate,
+  className,
+  children,
+}: {
+  k: string
+  label: string
+  drag?: { name: string; kind?: Kind }
+  rate?: { x: number; n: number; hidden?: boolean; unit?: string }
+  className?: string
+  children: ReactNode
+}) {
   const { editing, off } = useKept()
   const ed = useContext(EditorCtx)
   const list = useContext(ListCtx)
   const section = useContext(SectionCtx)
-  const s = useSortable({ id: `tile:${list?.id}:${k}`, data: { type: 'copy', label, name: drag?.name, kind: drag && (drag.kind ?? 'entity'), badge: rateBadge(rate), list: list?.id, keys: list?.keys, section, key: k } satisfies Spot, disabled: !editing || !list })
+  const s = useSortable({
+    id: `tile:${list?.id}:${k}`,
+    data: {
+      type: 'copy',
+      label,
+      name: drag?.name,
+      kind: drag && (drag.kind ?? 'entity'),
+      badge: rateBadge(rate),
+      list: list?.id,
+      keys: list?.keys,
+      section,
+      key: k,
+    } satisfies Spot,
+    disabled: !editing || !list,
+  })
   const isOff = off(k)
   if (isOff && !editing) return null
   if (!editing) return <li className={className}>{children}</li>
   return (
-    <li ref={s.setNodeRef} style={{ transform: Css.Translate.toString(s.transform), transition: s.transition }} className={cn(className, 'ed-item ed-corner', isOff && 'ed-off', s.isDragging && 'ed-dragging')}>
+    <li
+      ref={s.setNodeRef}
+      style={{ transform: Css.Translate.toString(s.transform), transition: s.transition }}
+      className={cn(
+        className,
+        'ed-item ed-corner',
+        isOff && 'ed-off',
+        s.isDragging && 'ed-dragging',
+      )}
+    >
       <button
         type="button"
         ref={s.setActivatorNodeRef}
@@ -139,12 +270,33 @@ export function TileList({ children }: { children: ReactNode }) {
   )
 }
 
-export function DragChip({ name, kind = 'entity', children }: { name: string; kind?: Kind; children: ReactNode }) {
+export function DragChip({
+  name,
+  kind = 'entity',
+  children,
+}: {
+  name: string
+  kind?: Kind
+  children: ReactNode
+}) {
   const ed = useContext(EditorCtx)
-  const d = useDraggable({ id: `chip:${useId()}`, data: { type: 'copy', label: name, name, kind } satisfies Spot, disabled: !ed?.editing })
+  const d = useDraggable({
+    id: `chip:${useId()}`,
+    data: { type: 'copy', label: name, name, kind } satisfies Spot,
+    disabled: !ed?.editing,
+  })
   if (!ed?.editing) return children
   return (
-    <button type="button" ref={d.setNodeRef} className="ed-chip" aria-label={`Drag ${name}`} data-name={name} data-kind={kind} {...d.attributes} {...d.listeners}>
+    <button
+      type="button"
+      ref={d.setNodeRef}
+      className="ed-chip"
+      aria-label={`Drag ${name}`}
+      data-name={name}
+      data-kind={kind}
+      {...d.attributes}
+      {...d.listeners}
+    >
       {children}
     </button>
   )
@@ -160,20 +312,46 @@ export function Sections({ group }: { group: Group }) {
     const own = ed.draft.own[id]
     return (
       <SectionCtx.Provider key={id} value={id}>
-        <div className={cn('ed-sec', ed.editing && 'ed-on', hidden && 'ed-off')}>{own ? <OwnView id={id} b={own} BoardView={Board} MapDropView={MapDrop} /> : defs[id]?.render()}</div>
+        <div className={cn('ed-sec', ed.editing && 'ed-on', hidden && 'ed-off')}>
+          {own ? (
+            <OwnView id={id} b={own} BoardView={Board} MapDropView={MapDrop} />
+          ) : (
+            defs[id]?.render()
+          )}
+        </div>
       </SectionCtx.Provider>
     )
   })
 }
 
-type Props = { game: string; team: string; opponent: string; window?: string; sections: SectionDef[]; pool?: Entity[]; poolLabel?: string; maps?: MapChoice[]; board?: BoardDef; children: ReactNode }
+type Props = {
+  game: string
+  team: string
+  opponent: string
+  window?: string
+  sections: SectionDef[]
+  pool?: Entity[]
+  poolLabel?: string
+  maps?: MapChoice[]
+  board?: BoardDef
+  children: ReactNode
+}
 
 export function ReportEditor(props: Props) {
   const key = makeDraftKey(props.game, props.team, props.opponent, props.window)
   return <Inner key={key} storeKey={key} {...props} />
 }
 
-function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps, board, children }: Props & { storeKey: string }) {
+function Inner({
+  storeKey,
+  game,
+  sections,
+  pool = [],
+  poolLabel = 'items',
+  maps,
+  board,
+  children,
+}: Props & { storeKey: string }) {
   const editing = useEditMode((s) => s.editing)
   const [draft, setDraft] = useState(() => loadDraft(storeKey))
   const [said, say] = useState('')
@@ -199,7 +377,8 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
       draft.own,
     )
   const icons = [...pool, ...(board?.entity ?? []), ...(board?.map ?? [])]
-  const patchOwn = (id: string, p: Partial<OwnBlock>) => update((d) => ({ ...d, own: { ...d.own, [id]: { ...d.own[id], ...p } } }))
+  const patchOwn = (id: string, p: Partial<OwnBlock>) =>
+    update((d) => ({ ...d, own: { ...d.own, [id]: { ...d.own[id], ...p } } }))
   const rowsOf = (id: string) => latest.current.own[id]?.rows ?? []
 
   const onDragEnd = ({ active, over, activatorEvent, delta }: DragEndEvent) => {
@@ -212,13 +391,18 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
       if (!o) {
         const start = getEventCoordinates(activatorEvent)
         const under = start ? document.elementsFromPoint(start.x + delta.x, start.y + delta.y) : []
-        if (!start || under.some((el) => el.closest(`[data-board="${CSS.escape(a.block)}"]`))) return say('Cannot move there: the row is full, holds it already or takes another kind.')
+        if (!start || under.some((el) => el.closest(`[data-board="${CSS.escape(a.block)}"]`)))
+          return say('Cannot move there: the row is full, holds it already or takes another kind.')
         patchOwn(a.block, { rows: removeToken(rows, a.row, a.index) })
         return say(`${a.name} removed from ${a.label}.`)
       }
       if (o.type !== 'row' && o.type !== 'token') return
-      if (o.type === 'token' && o.row === a.row && o.index === a.index) return say(`${a.name} stays in ${a.label}, place ${a.index + 1}.`)
-      const to = { row: o.row, index: o.type === 'token' ? o.index : rows.find((r) => r.id === o.row)!.items.length }
+      if (o.type === 'token' && o.row === a.row && o.index === a.index)
+        return say(`${a.name} stays in ${a.label}, place ${a.index + 1}.`)
+      const to = {
+        row: o.row,
+        index: o.type === 'token' ? o.index : rows.find((r) => r.id === o.row)!.items.length,
+      }
       const [next, msg] = tokenMove(rows, { row: a.row, index: a.index }, to)
       say(msg)
       if (next !== rows) {
@@ -238,16 +422,27 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
     if (o.type === 'mini' && (a.type === 'pin' || a.type === 'copy') && a.name) {
       const start = getEventCoordinates(activatorEvent)
       const r = active.rect.current.translated
-      const at = start ? { x: start.x + delta.x, y: start.y + delta.y } : r && { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+      const at = start
+        ? { x: start.x + delta.x, y: start.y + delta.y }
+        : r && { x: r.left + r.width / 2, y: r.top + r.height / 2 }
       const m = over!.rect
       const x = at ? (at.x - m.left) / m.width : 0.5
       const y = at ? (at.y - m.top) / m.height : 0.5
       const pins = latest.current.own[o.block]?.pins ?? []
-      patchOwn(o.block, { pins: placePin(pins, a.name, x, y, a.type === 'pin' ? a.index : undefined) })
+      patchOwn(o.block, {
+        pins: placePin(pins, a.name, x, y, a.type === 'pin' ? a.index : undefined),
+      })
       return say(`${a.name} placed on the map.`)
     }
     if (a.type !== 'copy') return
-    if (o.type === 'copy' && a.list && a.keys && a.section !== undefined && a.key !== undefined && o.key !== undefined) {
+    if (
+      o.type === 'copy' &&
+      a.list &&
+      a.keys &&
+      a.section !== undefined &&
+      a.key !== undefined &&
+      o.key !== undefined
+    ) {
       if (o.key === a.key) return say(`${a.label} stays in place.`)
       const stored = reorderIn(latest.current.order?.[a.section], a.keys, a.key, o.key)
       update((d) => ({ ...d, order: { ...d.order, [a.section!]: stored } }))
@@ -257,10 +452,13 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
     if ((o.type === 'row' || o.type === 'token') && a.name) {
       const rows = rowsOf(o.block)
       const next = addToken(rows, o.row, a.name, o.type === 'token' ? o.index : undefined, a.badge)
-      if (next === rows) return say('Cannot move there: the row is full, holds it already or takes another kind.')
+      if (next === rows)
+        return say('Cannot move there: the row is full, holds it already or takes another kind.')
       patchOwn(o.block, { rows: next })
       const target = next.find((r) => r.id === o.row)!
-      say(`${a.name}: ${target.label}, ${target.items.indexOf(a.name) + 1} of ${target.items.length}.`)
+      say(
+        `${a.name}: ${target.label}, ${target.items.indexOf(a.name) + 1} of ${target.items.length}.`,
+      )
     }
   }
 
@@ -286,16 +484,35 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
     toggleItem: (section, k) =>
       update((d) => {
         const cur = d.off[section] ?? []
-        return { ...d, off: { ...d.off, [section]: cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k] } }
+        return {
+          ...d,
+          off: { ...d.off, [section]: cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k] },
+        }
       }),
   }
   const ghost = moving && 'name' in moving ? moving.name : undefined
   return (
     <EditorCtx.Provider value={api}>
       <OrderCtx.Provider value={{ order, defs }}>
-        <DndContext sensors={sensors} collisionDetection={collide} onDragStart={({ active }) => setMoving(spot(active) ?? null)} onDragCancel={() => setMoving(null)} onDragEnd={onDragEnd} accessibility={{ announcements, screenReaderInstructions }}>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={collide}
+          onDragStart={({ active }) => setMoving(spot(active) ?? null)}
+          onDragCancel={() => setMoving(null)}
+          onDragEnd={onDragEnd}
+          accessibility={{ announcements, screenReaderInstructions }}
+        >
           <div ref={layout} className="ed-layout" data-editing={editing || undefined}>
-            {editing && <Panel game={game} sections={sections} poolLabel={poolLabel} hasMaps={!!maps?.length} board={board} pages={pages} />}
+            {editing && (
+              <Panel
+                game={game}
+                sections={sections}
+                poolLabel={poolLabel}
+                hasMaps={!!maps?.length}
+                board={board}
+                pages={pages}
+              />
+            )}
             {children}
           </div>
           {createPortal(
@@ -319,4 +536,3 @@ function Inner({ storeKey, game, sections, pool = [], poolLabel = 'items', maps,
 }
 
 export type { SectionDef, Entity, MapChoice, BoardDef } from './dnd'
-

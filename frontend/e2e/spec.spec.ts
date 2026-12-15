@@ -10,54 +10,83 @@ const pick = async (p: Page, field: RegExp, option: number | string) => {
   if (!(await p.getByRole('button', { name: field }).first().isVisible())) await openFilters(p)
   await p.getByRole('button', { name: field }).first().click()
   const list = p.getByRole('listbox').last()
-  await (typeof option === 'number' ? list.locator('[role=option]:not([aria-disabled=true])').nth(option) : list.getByRole('option', { name: option })).click()
+  await (
+    typeof option === 'number'
+      ? list.locator('[role=option]:not([aria-disabled=true])').nth(option)
+      : list.getByRole('option', { name: option })
+  ).click()
 }
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
 })
 
-test('judge sentence 1 (full answer): Start names a utility spot with a percentage, x/n rounds, a map and a minimap dot', async ({ page }) => {
+test('judge sentence 1 (full answer): Start names a utility spot with a percentage, x/n rounds, a map and a minimap dot', async ({
+  page,
+}) => {
   await open(page, `/teams/${APP.team}?vs=${APP.opponent}`)
   const section = main(page).locator('section').filter({ hasText: 'Where does their utility go?' })
-  await expect(section).toContainText(/put .+ in \d+% of their [A-Za-z]+ rounds on [A-Z][a-z]+, on (attack|defence)\./)
+  await expect(section).toContainText(
+    /put .+ in \d+% of their [A-Za-z]+ rounds on [A-Z][a-z]+, on (attack|defence)\./,
+  )
   await expect(section).toContainText(/\d+% \d+\/\d+ rounds; league \d+% \d+\/\d+ rounds/)
   await section.getByRole('button', { name: 'About: Where does their utility go?' }).click()
-  await expect(page.getByRole('dialog')).toContainText(/On [A-Z][a-z]+, their most played Operator map/)
+  await expect(page.getByRole('dialog')).toContainText(
+    /On [A-Z][a-z]+, their most played Operator map/,
+  )
   const map = section.locator('[role=group][aria-label*="Zoom"]')
   await expect(map).toBeVisible()
   await expect(section.getByText(/\d+ marks, tap or focus for numbers/)).toBeVisible()
   expect(await map.locator('button, [role=button]').count()).toBeGreaterThan(1)
 })
 
-test('judge sentence 2 (full answer): Start states the Operator holder, 0-20 s and 20-40 s forward shares with x/n, beside a map of positions', async ({ page }) => {
+test('judge sentence 2 (full answer): Start states the Operator holder, 0-20 s and 20-40 s forward shares with x/n, beside a map of positions', async ({
+  page,
+}) => {
   await open(page, `/teams/${APP.team}?vs=${APP.opponent}`)
-  const section = main(page).locator('section').filter({ hasText: 'How does the Operator player hold?' })
-  await expect(section).toContainText(/Cloud9's Operator holders hold forward in \d+% of their defence rounds between 0 and 20 s, and in \d+% between 20 and 40 s/)
-  await expect(section).toContainText(/0 to 20 s \d+% \d+\/\d+ rounds; 20 to 40 s \d+% \d+\/\d+ rounds/)
+  const section = main(page)
+    .locator('section')
+    .filter({ hasText: 'How does the Operator player hold?' })
+  await expect(section).toContainText(
+    /Cloud9's Operator holders hold forward in \d+% of their defence rounds between 0 and 20 s, and in \d+% between 20 and 40 s/,
+  )
+  await expect(section).toContainText(
+    /0 to 20 s \d+% \d+\/\d+ rounds; 20 to 40 s \d+% \d+\/\d+ rounds/,
+  )
   await expect(section.locator('[role=group][aria-label*="Zoom"]')).toBeVisible()
   await expect(section.getByText(/\d+ marks, tap or focus for numbers/)).toBeVisible()
   await expect(section.getByRole('link', { name: 'Open Operator profile' })).toBeVisible()
 })
 
-test('placeable utility: the Utility page lists abilities in the brief order, placed, recon, smokes, stalls, flashes', async ({ page }) => {
+test('placeable utility: the Utility page lists abilities in the brief order, placed, recon, smokes, stalls, flashes', async ({
+  page,
+}) => {
   await open(page, `/teams/${APP.team}/utility?opponent=${APP.opponent}`)
   const text = (await main(page).locator('table').first().innerText()).toUpperCase()
   const at = ['PLACED', 'RECON', 'SMOKES', 'STALLS', 'FLASHES'].map((k) => text.indexOf(k))
-  expect(at.every((i) => i >= 0), `all five classes present: ${at}`).toBe(true)
+  expect(
+    at.every((i) => i >= 0),
+    `all five classes present: ${at}`,
+  ).toBe(true)
   expect(at).toEqual([...at].sort((a, b) => a - b))
   await expect(main(page).locator('table').first()).toContainText(/\d+% \d+\/\d+/)
   await page.getByRole('button', { name: 'About: Which abilities do they use?' }).click()
   await expect(page.getByRole('dialog')).toContainText(/Placed utility first/)
 })
 
-test('utility verdict: the answer sentence names an ability, a percentage and x/n rounds', async ({ page }) => {
+test('utility verdict: the answer sentence names an ability, a percentage and x/n rounds', async ({
+  page,
+}) => {
   await open(page, `/teams/${APP.team}/utility?opponent=${APP.opponent}`)
   await expect(main(page)).toContainText(/goes down in \d+% of rounds\./)
-  await expect(main(page)).toContainText(/\d+% \d+\/\d+ rounds, usually \d+ s into the live round, mostly \w+/)
+  await expect(main(page)).toContainText(
+    /\d+% \d+\/\d+ rounds, usually \d+ s into the live round, mostly \w+/,
+  )
 })
 
-test('utility map: heat view draws a density legend and a hover answers with a count', async ({ page }) => {
+test('utility map: heat view draws a density legend and a hover answers with a count', async ({
+  page,
+}) => {
   await open(page, `/teams/${APP.team}/utility?opponent=${APP.opponent}`)
   await page.getByRole('button', { name: 'Heat', exact: true }).first().click()
   await expect(main(page).getByText(/more: up to \d+\/\d+ casts in one cell/)).toBeVisible()
@@ -66,10 +95,11 @@ test('utility map: heat view draws a density legend and a hover answers with a c
   const box = (await map.boundingBox())!
   const tip = map.locator('[role=status]')
   let seen = false
-  for (let y = 0.15; y < 0.9 && !seen; y += 0.05) for (let x = 0.15; x < 0.9 && !seen; x += 0.05) {
-    await page.mouse.move(box.x + box.width * x, box.y + box.height * y)
-    seen = await tip.filter({ hasText: /\d+\/\d+|\d+ [^\n]*?in \d+ (rounds|maps)/ }).isVisible()
-  }
+  for (let y = 0.15; y < 0.9 && !seen; y += 0.05)
+    for (let x = 0.15; x < 0.9 && !seen; x += 0.05) {
+      await page.mouse.move(box.x + box.width * x, box.y + box.height * y)
+      seen = await tip.filter({ hasText: /\d+\/\d+|\d+ [^\n]*?in \d+ (rounds|maps)/ }).isVisible()
+    }
   expect(seen).toBe(true)
 })
 
@@ -81,7 +111,9 @@ test('utility filter: agent narrows the ability list to that agent', async ({ pa
   await expect.poll(() => rows.count()).toBeLessThan(before)
 })
 
-test('utility filter: player narrows the list and the sentence to that player', async ({ page }) => {
+test('utility filter: player narrows the list and the sentence to that player', async ({
+  page,
+}) => {
   await open(page, `/teams/${APP.team}/utility?opponent=${APP.opponent}`)
   const rows = main(page).locator('table tbody tr')
   const before = await rows.count()
@@ -113,20 +145,29 @@ test('utility filter: map changes the page to that map', async ({ page }) => {
   await expect(page).toHaveURL(/map=/)
 })
 
-test('operator: names the holder with a rate and x/n, and the agent the Operator was held on most', async ({ page }) => {
+test('operator: names the holder with a rate and x/n, and the agent the Operator was held on most', async ({
+  page,
+}) => {
   await open(page, `/teams/${APP.team}/operator?opponent=${APP.opponent}`)
   await expect(main(page)).toContainText(/is their main Operator holder\./)
-  await expect(main(page)).toContainText(/On defence (\d+% \d+\/\d+ rounds|too few rounds to publish), on attack (\d+% \d+\/\d+ rounds|too few rounds to publish)/)
+  await expect(main(page)).toContainText(
+    /On defence (\d+% \d+\/\d+ rounds|too few rounds to publish), on attack (\d+% \d+\/\d+ rounds|too few rounds to publish)/,
+  )
   await expect(main(page)).toContainText(/Operator rounds on [A-Z][a-z]+: \d+% \d+\/\d+ rounds/)
 })
 
-test('operator: buy breakdown shows pistol, eco, half buy and full buy with x/n', async ({ page }) => {
+test('operator: buy breakdown shows pistol, eco, half buy and full buy with x/n', async ({
+  page,
+}) => {
   await open(page, `/teams/${APP.team}/operator?opponent=${APP.opponent}&window=all`)
   const section = main(page).locator('section').filter({ hasText: 'Who holds it?' })
-  for (const k of ['Pistol rounds', 'Eco', 'Half buy', 'Full buy', 'Attack', 'Defence']) await has(section, new RegExp(`${k}\\s+\\d+% \\d+/\\d+`))
+  for (const k of ['Pistol rounds', 'Eco', 'Half buy', 'Full buy', 'Attack', 'Defence'])
+    await has(section, new RegExp(`${k}\\s+\\d+% \\d+/\\d+`))
 })
 
-test('operator: hand-offs, how often the Operator changes hands between players', async ({ page }) => {
+test('operator: hand-offs, how often the Operator changes hands between players', async ({
+  page,
+}) => {
   await open(page, `/teams/${APP.team}/operator?opponent=${APP.opponent}&window=all`)
   await has(main(page), /Maps where it changed hands\s+\d+%\s+\d+\/\d+ maps/)
   await has(main(page), /Rounds with a mid-round pickup\s+\d+%\s+\d+\/\d+ rounds/)
@@ -135,15 +176,21 @@ test('operator: hand-offs, how often the Operator changes hands between players'
 test('operator: forward versus held back by time window, each with x/n', async ({ page }) => {
   await open(page, `/teams/${APP.team}/operator?opponent=${APP.opponent}`)
   const section = main(page).locator('section').filter({ hasText: 'When is the holder forward?' })
-  for (const w of ['0–20 s', '20–40 s', '40–60 s', '60–100 s']) await has(section, new RegExp(`${w}\\s+(forward|held back)\\s+\\d+% \\d+/\\d+`))
+  for (const w of ['0–20 s', '20–40 s', '40–60 s', '60–100 s'])
+    await has(section, new RegExp(`${w}\\s+(forward|held back)\\s+\\d+% \\d+/\\d+`))
 })
 
 test('operator: holder map shows positions as dots, icons and heat', async ({ page }) => {
   await open(page, `/teams/${APP.team}/operator?opponent=${APP.opponent}`)
-  for (const m of ['Dots', 'Icons', 'Heat']) await expect(page.getByRole('button', { name: m, exact: true })).toBeVisible()
+  for (const m of ['Dots', 'Icons', 'Heat'])
+    await expect(page.getByRole('button', { name: m, exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Heat', exact: true }).click()
   await expect(main(page).getByText(/more: up to \d+\/\d+ positions in one cell/)).toBeVisible()
-  await expect(main(page).getByText(/\d+\/\d+ positions/).first()).toBeVisible()
+  await expect(
+    main(page)
+      .getByText(/\d+\/\d+ positions/)
+      .first(),
+  ).toBeVisible()
 })
 
 test('operator: possession and win rate with and without it, with x/n', async ({ page }) => {
@@ -168,7 +215,9 @@ test('self-scouting: the same pages open for Cloud9 itself', async ({ page }) =>
   await expect(main(page)).toContainText(/\d+\/\d+ rounds/)
 })
 
-test('window filter: Patch select changes the window in the URL and the games counted', async ({ page }) => {
+test('window filter: Patch select changes the window in the URL and the games counted', async ({
+  page,
+}) => {
   await open(page, `/teams/${APP.team}/operator?opponent=${APP.opponent}`)
   const before = await main(page).innerText()
   await (await openFilters(page)).getByRole('button', { name: /^All games/ }).click()
@@ -196,7 +245,9 @@ test('window filter: a patch range from-to puts both patches in the URL', async 
 
 test.fixme('Composition filter: no page filters or shows compositions', async () => {})
 
-test('anti-strat suggestions: the Counters page lists a counter with its x/n rounds', async ({ page }) => {
+test('anti-strat suggestions: the Counters page lists a counter with its x/n rounds', async ({
+  page,
+}) => {
   await open(page, `/teams/${APP.team}/counters?window=all`)
   await expect(main(page).locator('li').first()).toBeVisible()
   await has(main(page), XN_ROUNDS)

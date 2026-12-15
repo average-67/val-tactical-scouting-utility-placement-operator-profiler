@@ -2,9 +2,19 @@ import { useEffect, useRef } from 'react'
 
 export type HeatPoint = { u: number; v: number; w: number }
 
-const HEAT_RAMP = ['var(--chart-3)', 'var(--chart-1)', 'color-mix(in oklab, var(--brand-2) 30%, var(--chart-1))', 'color-mix(in oklab, var(--foreground) 40%, var(--chart-1))']
+const HEAT_RAMP = [
+  'var(--chart-3)',
+  'var(--chart-1)',
+  'color-mix(in oklab, var(--brand-2) 30%, var(--chart-1))',
+  'color-mix(in oklab, var(--foreground) 40%, var(--chart-1))',
+]
 
-export function nearestPoint<T extends { u: number; v: number }>(pts: T[], u: number, v: number, within: number): T | undefined {
+export function nearestPoint<T extends { u: number; v: number }>(
+  pts: T[],
+  u: number,
+  v: number,
+  within: number,
+): T | undefined {
   let best: T | undefined
   let bd = within * within
   for (const p of pts) {
@@ -48,7 +58,16 @@ const smooth = (a: number, b: number, x: number) => {
 const SCALE = 0.5
 const LEVELS = 3
 
-function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], max: number, radius: number, ramp: string[], contours: boolean, opacity: number, detail: number) {
+function paint(
+  canvas: HTMLCanvasElement,
+  pts: HeatPoint[],
+  max: number,
+  radius: number,
+  ramp: string[],
+  contours: boolean,
+  opacity: number,
+  detail: number,
+) {
   const box = canvas.parentElement!
   const W = Math.max(1, Math.round(box.clientWidth * SCALE * detail))
   const H = Math.max(1, Math.round(box.clientHeight * SCALE * detail))
@@ -80,7 +99,11 @@ function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], max: number, radius:
       const c = Math.round(t * 255) * 3
       let alpha = smooth(0.04, 0.5, t) * opacity
       let [R, G, B] = [colours[c], colours[c + 1], colours[c + 2]]
-      if (contours && t > 0.12 && ((x + 1 < W && level(i) !== level(i + 1)) || (y + 1 < H && level(i) !== level(i + W)))) {
+      if (
+        contours &&
+        t > 0.12 &&
+        ((x + 1 < W && level(i) !== level(i + 1)) || (y + 1 < H && level(i) !== level(i + W)))
+      ) {
         const k = 0.15
         R += (line[0] - R) * k
         G += (line[1] - G) * k
@@ -96,17 +119,48 @@ function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], max: number, radius:
   ctx.putImageData(img, 0, 0)
 }
 
-export function HeatLayer({ points, max, radius = 0.08, ramp = HEAT_RAMP, contours = true, opacity = 0.85, detail = 1, className }: { points: HeatPoint[]; max: number; radius?: number; ramp?: string[]; contours?: boolean; opacity?: number; detail?: number; className?: string }) {
+export function HeatLayer({
+  points,
+  max,
+  radius = 0.08,
+  ramp = HEAT_RAMP,
+  contours = true,
+  opacity = 0.85,
+  detail = 1,
+  className,
+}: {
+  points: HeatPoint[]
+  max: number
+  radius?: number
+  ramp?: string[]
+  contours?: boolean
+  opacity?: number
+  detail?: number
+  className?: string
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   const draw = useRef<() => void>(() => {})
   const shown = useRef<HeatPoint[] | null>(null)
   const rampKey = ramp.join('|')
   useEffect(() => {
-    draw.current = () => ref.current && ref.current.parentElement && paint(ref.current, points, Math.max(max, 1e-9), radius, ramp, contours, opacity, Math.min(3, detail))
+    draw.current = () =>
+      ref.current &&
+      ref.current.parentElement &&
+      paint(
+        ref.current,
+        points,
+        Math.max(max, 1e-9),
+        radius,
+        ramp,
+        contours,
+        opacity,
+        Math.min(3, detail),
+      )
     draw.current()
     const fresh = shown.current !== points
     shown.current = points
-    if (fresh && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) ref.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' })
+    if (fresh && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      ref.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' })
   }, [points, max, radius, rampKey, contours, opacity, detail])
   useEffect(() => {
     const el = ref.current?.parentElement
@@ -115,24 +169,48 @@ export function HeatLayer({ points, max, radius = 0.08, ramp = HEAT_RAMP, contou
     const ro = new ResizeObserver(redraw)
     ro.observe(el)
     const mo = new MutationObserver(redraw)
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-game', 'class'] })
+    mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'data-game', 'class'],
+    })
     return () => {
       ro.disconnect()
       mo.disconnect()
     }
   }, [])
-  return <canvas ref={ref} aria-hidden className={`pointer-events-none absolute inset-0 size-full ${className ?? ''}`} />
+  return (
+    <canvas
+      ref={ref}
+      aria-hidden
+      className={`pointer-events-none absolute inset-0 size-full ${className ?? ''}`}
+    />
+  )
 }
 
-export function HeatLegend({ max, unit, ramp = HEAT_RAMP }: { max?: string; unit: string; ramp?: string[] }) {
-  const stops = ramp.map((c, i) => `color-mix(in oklab, ${c} ${i === 0 ? 55 : 100}%, transparent) ${(100 * i) / (ramp.length - 1)}%`).join(', ')
+export function HeatLegend({
+  max,
+  unit,
+  ramp = HEAT_RAMP,
+}: {
+  max?: string
+  unit: string
+  ramp?: string[]
+}) {
+  const stops = ramp
+    .map(
+      (c, i) =>
+        `color-mix(in oklab, ${c} ${i === 0 ? 55 : 100}%, transparent) ${(100 * i) / (ramp.length - 1)}%`,
+    )
+    .join(', ')
   return (
     <div className="flex items-center gap-3 text-label text-muted-foreground">
       <span>fewer</span>
-      <span aria-hidden className="h-2 w-44 rounded-full bg-track" style={{ backgroundImage: `linear-gradient(90deg, ${stops})` }} />
-      <span>
-        {max ? `more: up to ${max} ${unit}` : 'more'}
-      </span>
+      <span
+        aria-hidden
+        className="h-2 w-44 rounded-full bg-track"
+        style={{ backgroundImage: `linear-gradient(90deg, ${stops})` }}
+      />
+      <span>{max ? `more: up to ${max} ${unit}` : 'more'}</span>
     </div>
   )
 }

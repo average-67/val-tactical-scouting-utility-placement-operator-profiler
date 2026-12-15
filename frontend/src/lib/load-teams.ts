@@ -12,7 +12,11 @@ export class TeamListFailed extends Error {
 export async function loadTeams(queryClient: QueryClient) {
   const options = getTeamsQueryOptions()
   const cached = queryClient.getQueryData(options.queryKey)
-  const answer = await (!cached || cached.status === 200 ? queryClient.ensureQueryData(options) : queryClient.fetchQuery({ ...options, staleTime: 0 })).catch(() => {
+  const answer = await (
+    !cached || cached.status === 200
+      ? queryClient.ensureQueryData(options)
+      : queryClient.fetchQuery({ ...options, staleTime: 0 })
+  ).catch(() => {
     throw new TeamListFailed(0)
   })
   if (answer.status !== 200) throw new TeamListFailed(answer.status)

@@ -2,8 +2,9 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open, openFilters } from './helpers'
 
-
-test('Spots map: one tab stop, arrows and Home/End move between marks, names carry the side', async ({ page }) => {
+test('Spots map: one tab stop, arrows and Home/End move between marks, names carry the side', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/teams/${APP.team}/spots`)
   await page.getByRole('group', { name: 'Map view' }).getByRole('button', { name: 'Heat' }).click()
@@ -22,7 +23,9 @@ test('Spots map: one tab stop, arrows and Home/End move between marks, names car
   await expect(marks.first()).toBeFocused()
 })
 
-test('Spots map: Escape unpins the focused mark, and Alt or Ctrl with an arrow leaves focus alone', async ({ page }) => {
+test('Spots map: Escape unpins the focused mark, and Alt or Ctrl with an arrow leaves focus alone', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/teams/${APP.team}/spots`)
   await page.getByRole('group', { name: 'Map view' }).getByRole('button', { name: 'Heat' }).click()
@@ -37,7 +40,9 @@ test('Spots map: Escape unpins the focused mark, and Alt or Ctrl with an arrow l
   await expect(marks.first()).toHaveAttribute('aria-pressed', 'false')
 })
 
-test('Spots: a table row pins by keyboard with a 44 px target named after the ability', async ({ page }) => {
+test('Spots: a table row pins by keyboard with a 44 px target named after the ability', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/teams/${APP.team}/spots`)
   const pin = page.getByRole('button', { name: /^Pin spot 1, / })
@@ -59,7 +64,10 @@ test('Operator: a pin does not survive a map change', async ({ page }) => {
   const pick = async (name: string) => {
     await openFilters(page)
     await page.getByRole('button', { name: /^Map:/ }).click()
-    await page.getByRole('listbox', { name: 'Map' }).getByRole('option', { name: new RegExp(`^${name}`) }).click()
+    await page
+      .getByRole('listbox', { name: 'Map' })
+      .getByRole('option', { name: new RegExp(`^${name}`) })
+      .click()
     await page.keyboard.press('Escape')
   }
   await pick('Pearl')
@@ -89,12 +97,21 @@ test('Utility: both side KPIs show without a side filter and none under one', as
   await expect(page.getByText('Defence casts in marked cells')).toHaveCount(0)
 })
 
-test('Utility: every mark counts casts out of the casts that are drawn, under a side and a class filter', async ({ page }) => {
+test('Utility: every mark counts casts out of the casts that are drawn, under a side and a class filter', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/teams/${APP.team}/utility?side=attacker`)
   const counts = async () => {
-    const names = await page.locator('[data-attn="utility-map"] [data-mark]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''))
-    const parsed = names.map((n) => n.match(/(\d+) of (\d+) casts/)!.slice(1).map(Number))
+    const names = await page
+      .locator('[data-attn="utility-map"] [data-mark]')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''))
+    const parsed = names.map((n) =>
+      n
+        .match(/(\d+) of (\d+) casts/)!
+        .slice(1)
+        .map(Number),
+    )
     return { n: new Set(parsed.map(([, n]) => n)), x: parsed.reduce((t, [x]) => t + x, 0) }
   }
   const all = await counts()
@@ -105,7 +122,9 @@ test('Utility: every mark counts casts out of the casts that are drawn, under a 
   expect(smokes.x).toBeLessThan(all.x)
 })
 
-test('Utility: the verdict says its rate counts both sides under a side filter', async ({ page }) => {
+test('Utility: the verdict says its rate counts both sides under a side filter', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/teams/${APP.team}/utility`)
   await expect(page.locator('[data-attn="verdict"]')).not.toContainText('on both sides')
@@ -113,7 +132,9 @@ test('Utility: the verdict says its rate counts both sides under a side filter',
   await expect(page.locator('[data-attn="verdict"]')).toContainText(/of rounds on both sides\./)
 })
 
-test('Spots: filters that empty the list show one card with the x/n of spots and Remove', async ({ page }) => {
+test('Spots: filters that empty the list show one card with the x/n of spots and Remove', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/teams/${APP.team}/spots?agent=nobody`)
   const card = page.getByRole('status').filter({ hasText: 'No spot for these filters' })
@@ -130,17 +151,37 @@ test('Utility: no ability for the filters hides the verdict and KPIs', async ({ 
 })
 
 const NO_MAP = [
-  ['a failed overview', 500, {}, 'The team overview returned no map. Choose a map in the filters, or reload.'],
-  ['no games in the window', 404, { code: 'no_games_in_window', params: {} }, 'No games for this filter. Try a wider window.'],
-  ['too few games', 404, { code: 'below_privacy_floor', params: {} }, 'Too few games to show. Try a wider window.'],
+  [
+    'a failed overview',
+    500,
+    {},
+    'The team overview returned no map. Choose a map in the filters, or reload.',
+  ],
+  [
+    'no games in the window',
+    404,
+    { code: 'no_games_in_window', params: {} },
+    'No games for this filter. Try a wider window.',
+  ],
+  [
+    'too few games',
+    404,
+    { code: 'below_privacy_floor', params: {} },
+    'Too few games to show. Try a wider window.',
+  ],
   ['no maps in the window', 200, { maps: [] }, 'Maps: none in this window. Try a wider window.'],
 ] as const
 
-for (const [route, name] of [['/spots', 'Spots'], ['/utility', 'Utility']] as const) {
+for (const [route, name] of [
+  ['/spots', 'Spots'],
+  ['/utility', 'Utility'],
+] as const) {
   test(`${name} says why there is no map to show`, async ({ page }) => {
     await page.setViewportSize(VIEWPORTS[0])
     for (const [, status, body, why] of NO_MAP) {
-      await page.route('**/api/teams/*/overview*', (r) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }))
+      await page.route('**/api/teams/*/overview*', (r) =>
+        r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }),
+      )
       await open(page, `/teams/${APP.team}${route}`)
       const note = page.getByRole('status').filter({ hasText: `${name} needs a map` })
       await expect(note).toBeVisible()
@@ -149,18 +190,31 @@ for (const [route, name] of [['/spots', 'Spots'], ['/utility', 'Utility']] as co
   })
 }
 
-test('Utility: a player who is a second caster of an ability keeps it in the list, and the map says it draws every cast', async ({ page }) => {
+test('Utility: a player who is a second caster of an ability keeps it in the list, and the map says it draws every cast', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[0])
-  const first = page.waitForResponse((r) => /\/api\/teams\/[^/]+\/spots\?/.test(r.url()) && r.status() === 200)
+  const first = page.waitForResponse(
+    (r) => /\/api\/teams\/[^/]+\/spots\?/.test(r.url()) && r.status() === 200,
+  )
   await open(page, `/teams/${APP.team}/utility?map=icebox&window=all`)
   const d = await (await first).json()
-  const tops = new Map<string, string>(d.abilities.map((a: { ability: string; top_player: string | null }) => [a.ability, a.top_player ?? '']))
-  const second = d.spots.flatMap((s: { ability: string; players: string[] }) => s.players.filter((p) => p !== tops.get(s.ability)).map((p) => ({ p, ability: s.ability })))[0]
+  const tops = new Map<string, string>(
+    d.abilities.map((a: { ability: string; top_player: string | null }) => [
+      a.ability,
+      a.top_player ?? '',
+    ]),
+  )
+  const second = d.spots.flatMap((s: { ability: string; players: string[] }) =>
+    s.players.filter((p) => p !== tops.get(s.ability)).map((p) => ({ p, ability: s.ability })),
+  )[0]
   expect(second).toBeTruthy()
   await open(page, `/teams/${APP.team}/utility?map=icebox&window=all&player=${second.p}`)
   const name = second.ability.replace(/-/g, ' ').replace(/^./, (c: string) => c.toUpperCase())
   await expect(page.getByRole('button', { name: `Filter by ${name}` })).toBeVisible()
-  await expect(page.locator('[data-attn="utility-map"]')).toContainText('The map still draws every cast of those abilities, because the map data does not record who cast.')
+  await expect(page.locator('[data-attn="utility-map"]')).toContainText(
+    'The map still draws every cast of those abilities, because the map data does not record who cast.',
+  )
 })
 
 test('Utility: hovering a row does not repaint the heat map', async ({ page }) => {
@@ -168,7 +222,9 @@ test('Utility: hovering a row does not repaint the heat map', async ({ page }) =
   await open(page, `/teams/${APP.team}/utility`)
   await expect(page.locator('[data-attn="utility-map"] canvas')).toBeVisible()
   await page.getByRole('button', { name: 'About: Where do they cast from?' }).click()
-  await expect(page.getByRole('dialog')).toContainText('hover or focus a row of the list to light its casts; tap one to keep only its casts')
+  await expect(page.getByRole('dialog')).toContainText(
+    'hover or focus a row of the list to light its casts; tap one to keep only its casts',
+  )
   await page.keyboard.press('Escape')
   await page.evaluate(() => {
     const w = window as unknown as { __puts: number }
@@ -182,7 +238,9 @@ test('Utility: hovering a row does not repaint the heat map', async ({ page }) =
   const rows = page.locator('[data-attn="utility-list"] tbody button')
   await rows.first().hover()
   await rows.nth(1).hover()
-  await expect(page.locator('[data-attn="utility-map"] span.ring-foreground').first()).toBeAttached()
+  await expect(
+    page.locator('[data-attn="utility-map"] span.ring-foreground').first(),
+  ).toBeAttached()
   await page.waitForTimeout(300)
   expect(await page.evaluate(() => (window as unknown as { __puts: number }).__puts)).toBe(0)
 })

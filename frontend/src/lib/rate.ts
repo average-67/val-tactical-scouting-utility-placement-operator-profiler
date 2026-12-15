@@ -7,6 +7,14 @@ export const solid = (rate: Rate | null | undefined): rate is Rate =>
 
 export const live = (rate: Pick<Rate, 'hidden' | 'n'>) => !rate.hidden && rate.n > 0
 
-export const makeRate = (x: number, n: number, unit: Unit): Rate => ({ x, n, unit, hidden: false, low: null, high: null, thin: n < 8 })
+export const makeRate = (x: number, n: number, unit: Unit): Rate => ({
+  x,
+  n,
+  unit,
+  hidden: false,
+  low: null,
+  high: null,
+  thin: n < 8,
+})
 
 export const percentText = (rate: Rate) => (rate.hidden || rate.n === 0 ? '–' : `${percent(rate)}%`)

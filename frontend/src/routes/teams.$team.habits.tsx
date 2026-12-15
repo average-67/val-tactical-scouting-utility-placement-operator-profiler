@@ -20,7 +20,10 @@ import { LABEL, SHORT } from '@/lib/habits'
 import { live, solid } from '@/lib/rate'
 import { ok } from '@/lib/api'
 
-export const Route = createFileRoute('/teams/$team/habits')({ validateSearch: pageSearch('window', 'map'), component: Habits })
+export const Route = createFileRoute('/teams/$team/habits')({
+  validateSearch: pageSearch('window', 'map'),
+  component: Habits,
+})
 
 const HELP: Record<HabitKey, string> = {
   pace: 'Rounds with the first kill in the first 20 s after the buy phase',
@@ -35,15 +38,30 @@ const MORE: Record<HabitKey, [string, string]> = {
   pace: ['Plays faster than the league', 'Plays slower than the league'],
   trade: ['Trades deaths more often than the league', 'Trades deaths less often than the league'],
   operator: ['Holds the Operator more than the league', 'Holds the Operator less than the league'],
-  post_plant: ['Wins more post-plant rounds than the league', 'Wins fewer post-plant rounds than the league'],
-  spacing: ['Spreads out more than the league at the plant', 'Stays tighter than the league at the plant'],
+  post_plant: [
+    'Wins more post-plant rounds than the league',
+    'Wins fewer post-plant rounds than the league',
+  ],
+  spacing: [
+    'Spreads out more than the league at the plant',
+    'Stays tighter than the league at the plant',
+  ],
   pistol: ['Wins more pistol rounds than the league', 'Wins fewer pistol rounds than the league'],
   comp: ['', ''],
 }
 
 function gap(h: Habit): 1 | 0 | -1 {
   const [r, l] = [h.rate, h.league]
-  if (h.seen.n < 3 || !solid(r) || !solid(l) || r.low === null || r.high === null || l.low === null || l.high === null) return 0
+  if (
+    h.seen.n < 3 ||
+    !solid(r) ||
+    !solid(l) ||
+    r.low === null ||
+    r.high === null ||
+    l.low === null ||
+    l.high === null
+  )
+    return 0
   return r.low > l.high ? 1 : r.high < l.low ? -1 : 0
 }
 
@@ -66,7 +84,16 @@ function Habits() {
         <EmptyState
           what={`No habit to show${map ? ` on ${mapTitle(map)}` : ''}`}
           why="Every habit here has no rounds, or too few to publish."
-          remove={map ? [{ label: `Remove Map: ${mapTitle(map)}`, run: () => navigate({ to: '.', search: (x) => ({ ...x, map: undefined }) }) }] : undefined}
+          remove={
+            map
+              ? [
+                  {
+                    label: `Remove Map: ${mapTitle(map)}`,
+                    run: () => navigate({ to: '.', search: (x) => ({ ...x, map: undefined }) }),
+                  },
+                ]
+              : undefined
+          }
         />
       )}
       {h && !empty && <Body h={h} who={who} maps={[...played.keys()]} onPickMap={pickMap} />}
@@ -80,7 +107,12 @@ function MapChoice({ maps, onPick }: { maps: string[]; onPick: (map: string) => 
       <p className="text-muted-foreground">A comp is defined on one map. Choose one:</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {maps.map((m) => (
-          <button key={m} type="button" onClick={() => onPick(m)} className="flex items-center gap-2 rounded-md border border-border bg-card px-2 py-1 text-label hover:border-brand focus-visible:outline-2 focus-visible:outline-ring">
+          <button
+            key={m}
+            type="button"
+            onClick={() => onPick(m)}
+            className="flex items-center gap-2 rounded-md border border-border bg-card px-2 py-1 text-label hover:border-brand focus-visible:outline-2 focus-visible:outline-ring"
+          >
             <MapImage map={m} width={44} height={20} />
             {mapTitle(m)}
           </button>
@@ -90,7 +122,17 @@ function MapChoice({ maps, onPick }: { maps: string[]; onPick: (map: string) => 
   )
 }
 
-function Body({ h, who, maps, onPickMap }: { h: HabitsOut; who: string; maps: string[]; onPickMap: (map: string) => void }) {
+function Body({
+  h,
+  who,
+  maps,
+  onPickMap,
+}: {
+  h: HabitsOut
+  who: string
+  maps: string[]
+  onPickMap: (map: string) => void
+}) {
   const comp = h.habits.find((x) => x.key === 'comp')
   const rows = h.habits.filter((x) => x.key !== 'comp')
   const plan = rows.filter((x) => gap(x) !== 0 && x.repeats)
@@ -102,7 +144,9 @@ function Body({ h, who, maps, onPickMap }: { h: HabitsOut; who: string; maps: st
       </>
     ),
   }))
-  const kpi = (['pace', 'trade', 'post_plant', 'pistol'] as HabitKey[]).flatMap((k) => rows.find((x) => x.key === k && x.side !== 'defender') ?? [])
+  const kpi = (['pace', 'trade', 'post_plant', 'pistol'] as HabitKey[]).flatMap(
+    (k) => rows.find((x) => x.key === k && x.side !== 'defender') ?? [],
+  )
   const all = useTop(rows, 10)
   const name = (x: Habit) => `${LABEL[x.key]}${x.side ? `, ${sideWord(x.side)}` : ''}`
   const lead = comp?.comp?.[0]
@@ -119,13 +163,26 @@ function Body({ h, who, maps, onPickMap }: { h: HabitsOut; who: string; maps: st
         ))}
       </KpiStrip>
       <Grid2>
-        <Block title="Where do they differ from the league?" sub="Each habit as a share of its rounds; the tick marks the league (every other team, same window and map)">
+        <Block
+          title="Where do they differ from the league?"
+          sub="Each habit as a share of its rounds; the tick marks the league (every other team, same window and map)"
+        >
           <BarList
-            items={rows.map((x) => ({ key: `${x.key}${x.side}`, label: SHORT[x.key], icon: x.side ? <SideDot side={x.side} /> : undefined, rate: x.rate, ref: x.league, hint: `${HELP[x.key]}. ` }))}
+            items={rows.map((x) => ({
+              key: `${x.key}${x.side}`,
+              label: SHORT[x.key],
+              icon: x.side ? <SideDot side={x.side} /> : undefined,
+              rate: x.rate,
+              ref: x.league,
+              hint: `${HELP[x.key]}. `,
+            }))}
           />
         </Block>
         <div className="space-y-6">
-          <Block title="Which agents do they field here?" sub={comp?.comp ? LABEL.comp : 'Their top comp on one map'}>
+          <Block
+            title="Which agents do they field here?"
+            sub={comp?.comp ? LABEL.comp : 'Their top comp on one map'}
+          >
             {comp?.comp ? (
               <>
                 <ul className="flex flex-wrap gap-3">
@@ -147,12 +204,17 @@ function Body({ h, who, maps, onPickMap }: { h: HabitsOut; who: string; maps: st
               <MapChoice maps={maps} onPick={onPickMap} />
             )}
           </Block>
-          <Block title="Which habits carry to later games?" sub="Tested on every team in the league: does the habit in early games predict the same habit later?">
+          <Block
+            title="Which habits carry to later games?"
+            sub="Tested on every team in the league: does the habit in early games predict the same habit later?"
+          >
             <ul className="space-y-1.5">
               {rows.map((x) => (
                 <li key={`${x.key}${x.side}`} className="flex items-center justify-between gap-3">
                   <span className="truncate text-muted-foreground">{name(x)}</span>
-                  <span className={x.repeats ? 'font-medium' : 'text-faint'}>{x.repeats ? 'Yes, tested' : 'History only'}</span>
+                  <span className={x.repeats ? 'font-medium' : 'text-faint'}>
+                    {x.repeats ? 'Yes, tested' : 'History only'}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -186,10 +248,18 @@ function Body({ h, who, maps, onPickMap }: { h: HabitsOut; who: string; maps: st
                     <span className="text-faint">Both</span>
                   )}
                 </td>
-                <td className="text-right"><RateText rate={x.rate} /></td>
-                <td className="text-right"><RateText rate={x.league} /></td>
-                <td className="text-right"><RateText rate={x.seen} compact /></td>
-                <td className="pl-6 text-muted-foreground">{x.repeats ? 'Yes, tested' : 'History only'}</td>
+                <td className="text-right">
+                  <RateText rate={x.rate} />
+                </td>
+                <td className="text-right">
+                  <RateText rate={x.league} />
+                </td>
+                <td className="text-right">
+                  <RateText rate={x.seen} compact />
+                </td>
+                <td className="pl-6 text-muted-foreground">
+                  {x.repeats ? 'Yes, tested' : 'History only'}
+                </td>
               </tr>
             ))}
           </tbody>

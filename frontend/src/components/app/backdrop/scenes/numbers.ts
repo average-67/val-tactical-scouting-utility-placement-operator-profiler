@@ -14,13 +14,15 @@ const place = (height: number, x: number): Mark => {
   return { x, y: Math.random() * (height - 5 * pixel), pixel, speed: between(SPEED) }
 }
 
-export const lit = (col: number, row: number) => col !== 3 && GLYPHS[col < 3 ? 0 : 1][row * 3 + (col % 4)] === '1'
+export const lit = (col: number, row: number) =>
+  col !== 3 && GLYPHS[col < 3 ? 0 : 1][row * 3 + (col % 4)] === '1'
 
 const draw = (c: SceneContext, [r, g, b]: Rgb, alpha: number, m: Mark) => {
   c.ctx.fillStyle = `rgb(${r} ${g} ${b} / ${Math.min(1, alpha * (c.light ? 1.3 : 1))})`
   const [x, y] = [Math.round(m.x), Math.round(m.y)]
   for (let row = 0; row < 5; row++) {
-    for (let col = 0; col < 7; col++) if (lit(col, row)) c.ctx.fillRect(x + col * m.pixel, y + row * m.pixel, m.pixel, m.pixel)
+    for (let col = 0; col < 7; col++)
+      if (lit(col, row)) c.ctx.fillRect(x + col * m.pixel, y + row * m.pixel, m.pixel, m.pixel)
   }
 }
 
@@ -28,7 +30,11 @@ export function numbers(): Scene {
   let marks: Mark[] = []
   let mask = new Uint8Array(0)
   let width = 0
-  const waves = contour({ front: (x, y) => mask[Math.floor(y) * width + Math.floor(x)] === 1, fill: LIT.line, back: INK })
+  const waves = contour({
+    front: (x, y) => mask[Math.floor(y) * width + Math.floor(x)] === 1,
+    fill: LIT.line,
+    back: INK,
+  })
   const stamp = (height: number) => {
     mask.fill(0)
     for (const m of marks) {
@@ -36,7 +42,14 @@ export function numbers(): Scene {
       for (let row = 0; row < 5 * m.pixel; row++) {
         for (let col = 0; col < 7 * m.pixel; col++) {
           const [px, py] = [x + col, y + row]
-          if (px >= 0 && px < width && py >= 0 && py < height && lit(Math.floor(col / m.pixel), Math.floor(row / m.pixel))) mask[py * width + px] = 1
+          if (
+            px >= 0 &&
+            px < width &&
+            py >= 0 &&
+            py < height &&
+            lit(Math.floor(col / m.pixel), Math.floor(row / m.pixel))
+          )
+            mask[py * width + px] = 1
         }
       }
     }
@@ -46,7 +59,9 @@ export function numbers(): Scene {
       waves.layout(c)
       width = c.width
       mask = new Uint8Array(c.width * c.height)
-      marks = Array.from({ length: Math.max(4, Math.round((c.width * c.height) / AREA)) }, () => place(c.height, Math.random() * c.width))
+      marks = Array.from({ length: Math.max(4, Math.round((c.width * c.height) / AREA)) }, () =>
+        place(c.height, Math.random() * c.width),
+      )
     },
     frame(c, now, dt) {
       marks = marks.map((m) => {

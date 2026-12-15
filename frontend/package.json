@@ -1,12 +1,14 @@
 {
   "name": "frontend",
-  "private": true,
   "version": "0.0.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "preview": "vite preview",
     "api": "orval",
     "test": "vitest run --passWithNoTests",
@@ -44,6 +46,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^29.1.1",
     "orval": "^8.50.0",
+    "oxfmt": "0.83.0",
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",

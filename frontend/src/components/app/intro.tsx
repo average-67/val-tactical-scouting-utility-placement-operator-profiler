@@ -25,7 +25,8 @@ function field(W: number, H: number, img: HTMLImageElement): Px[] {
     for (let x = 0; x < W; x += CELL) {
       const mx = x + 6 - left
       const my = y + 6 - top
-      const map = mx >= 0 && my >= 0 && mx < side && my < side && alpha[(my * side + mx) * 4 + 3] > 128
+      const map =
+        mx >= 0 && my >= 0 && mx < side && my < side && alpha[(my * side + mx) * 4 + 3] > 128
       const r = Math.hypot(x - W / 2, y - H / 2) / reach
       out.push({ x, y, map, d: r * 620 + Math.random() * 220, tw: Math.random() * Math.PI * 2 })
     }

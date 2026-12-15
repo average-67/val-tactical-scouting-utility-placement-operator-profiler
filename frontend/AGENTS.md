@@ -27,4 +27,6 @@ React and TypeScript web app for VALORANT coaches: Vite, TanStack Router and Que
 
 ## Commands
 
-Run from `frontend/`: `npm ci` · `npm run api` · `npm run dev` · `npm run lint` · `npm run build` · `npm test`
+Run from `frontend/`: `npm ci` · `npm run api` · `npm run dev` · `npm run format` · `npm run lint` · `npm run build` · `npm test`
+
+`oxfmt` formats every TypeScript, JSON and HTML file (config in `.oxfmtrc.json`; CSS and Markdown are left out: `oxfmt` cannot parse `@page` inside `@media`, and `mdformat` owns Markdown). The commit hook and CI run `npm run format:check`. Lint warns when a file passes 400 lines, a function 150 lines, 30 statements, complexity 20 or 4 parameters: split it by what it does.

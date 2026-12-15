@@ -4,12 +4,16 @@ import { open } from './helpers'
 
 test.use({ deviceScaleFactor: 2, viewport: { width: 1440, height: 900 } })
 
-test('the backdrop caps its resolution and draws no frames once the page is idle', async ({ page }) => {
+test('the backdrop caps its resolution and draws no frames once the page is idle', async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     const w = window as unknown as { __clears: number }
     w.__clears = 0
     const clear = CanvasRenderingContext2D.prototype.clearRect
-    CanvasRenderingContext2D.prototype.clearRect = function (...a: [number, number, number, number]) {
+    CanvasRenderingContext2D.prototype.clearRect = function (
+      ...a: [number, number, number, number]
+    ) {
       if ((this.canvas as HTMLCanvasElement).dataset.scene) w.__clears++
       return clear.apply(this, a)
     }

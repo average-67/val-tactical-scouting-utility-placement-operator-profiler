@@ -12,10 +12,21 @@ const watchScopes = (page: import('@playwright/test').Page) => {
   const windows = new Set<string>()
   const asked: string[] = []
   page.on('request', (r) => {
-    if (/\/api\/teams\/[^/]+\/(spots|maps\/utility|operator|habits|overview|players)(\?|$)/.test(r.url())) asked.push(r.url())
+    if (
+      /\/api\/teams\/[^/]+\/(spots|maps\/utility|operator|habits|overview|players)(\?|$)/.test(
+        r.url(),
+      )
+    )
+      asked.push(r.url())
   })
   page.on('response', async (r) => {
-    if (!/\/api\/teams\/[^/]+\/(spots|maps\/utility|operator|habits|overview|players)(\?|$)/.test(r.url()) || r.status() !== 200) return
+    if (
+      !/\/api\/teams\/[^/]+\/(spots|maps\/utility|operator|habits|overview|players)(\?|$)/.test(
+        r.url(),
+      ) ||
+      r.status() !== 200
+    )
+      return
     const body = await r.json().catch(() => undefined)
     if (body?.scope?.window) windows.add(body.scope.window)
   })
@@ -39,9 +50,15 @@ test('map pages load with no window in the URL', async ({ page }) => {
     await expect(page.locator('main canvas, main svg, main img').first()).toBeVisible()
     await page.waitForLoadState('networkidle')
   }
-  expect(seen.asked.filter((u) => /\/(spots|maps\/utility)\?/.test(u)).every((u) => !u.includes('window='))).toBe(true)
+  expect(
+    seen.asked
+      .filter((u) => /\/(spots|maps\/utility)\?/.test(u))
+      .every((u) => !u.includes('window=')),
+  ).toBe(true)
   expect([...seen.windows]).toEqual([meta])
-  await expect(page.locator('h1').first().locator('xpath=following::p[1]')).toContainText('Patches 12.09')
+  await expect(page.locator('h1').first().locator('xpath=following::p[1]')).toContainText(
+    'Patches 12.09',
+  )
 })
 
 test('Start tiles rank maps in all games, the map pages in the meta window', async ({ page }) => {
@@ -54,21 +71,35 @@ test('Start tiles rank maps in all games, the map pages in the meta window', asy
   const next = watchScopes(page)
   await page.goto(`/teams/${team}/spots`)
   await page.waitForLoadState('networkidle')
-  expect(next.asked.filter((u) => /\/spots\?/.test(u)).every((u) => u.includes('map=lotus'))).toBe(true)
+  expect(next.asked.filter((u) => /\/spots\?/.test(u)).every((u) => u.includes('map=lotus'))).toBe(
+    true,
+  )
 })
 
 test('the report waits for the team window before it opens a draft', async ({ page }) => {
   const opponent = 'low-cortisol'
   const seeded = 'Seeded draft for the meta window'
   const wrong = 'Draft that belongs to all games'
-  const draft = (text: string) => ({ cover: [], later: [], hidden: [], off: {}, own: {}, text: { 'cover/title': text } })
+  const draft = (text: string) => ({
+    cover: [],
+    later: [],
+    hidden: [],
+    off: {},
+    own: {},
+    text: { 'cover/title': text },
+  })
   await page.addInitScript(
     ([metaKey, allKey, a, b]) => {
       if (localStorage.getItem(metaKey)) return
       localStorage.setItem(metaKey, a)
       localStorage.setItem(allKey, b)
     },
-    [`report-draft:val:${team}:${opponent}:${meta}`, `report-draft:val:${team}:${opponent}:all`, JSON.stringify(draft(seeded)), JSON.stringify(draft(wrong))],
+    [
+      `report-draft:val:${team}:${opponent}:${meta}`,
+      `report-draft:val:${team}:${opponent}:all`,
+      JSON.stringify(draft(seeded)),
+      JSON.stringify(draft(wrong)),
+    ],
   )
   let release = () => {}
   const held = new Promise<void>((r) => (release = r))
