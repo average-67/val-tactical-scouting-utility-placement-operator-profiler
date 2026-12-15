@@ -5,7 +5,7 @@ import { chooseTarget, pageOf } from '@/lib/nav'
 import type { PageSearch } from '@/lib/page-search'
 import { useTeamAsk } from '@/lib/team-dialog'
 import { teamTag } from '@/lib/team-tag'
-import type { TeamOption } from '@/components/teams/team-grid'
+import type { TeamOption } from '@/lib/team-option'
 
 export function useTeamList() {
   const list = ok(useTeams().data) ?? []

@@ -3,9 +3,8 @@ import { useMemo, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useMedia } from '@/hooks/use-media'
 import { Select } from '@/components/filters/filter-panel'
+import type { TeamOption } from '@/lib/team-option'
 import { TeamTag } from './team-tag'
-
-export type TeamOption = { slug: string; name: string; tag: string; sub: string; group: string; tags?: string[]; off?: string }
 
 export function TeamGrid({ teams, current, onPick, autoFocus }: { teams: TeamOption[]; current?: string; onPick: (slug: string) => void; autoFocus?: boolean }) {
   const [q, setQ] = useState('')

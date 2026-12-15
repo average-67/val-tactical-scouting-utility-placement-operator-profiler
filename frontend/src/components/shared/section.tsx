@@ -10,14 +10,6 @@ export function Section({ title, sub, children }: { title: string; sub?: string;
   )
 }
 
-export function Panel({ children }: { children: ReactNode }) {
-  return <div className="rounded-lg border border-border bg-card shadow-1 p-5">{children}</div>
-}
-
-export function Grid2({ children }: { children: ReactNode }) {
-  return <div className="mt-4 grid grid-cols-1 items-start gap-4 xl:grid-cols-2">{children}</div>
-}
-
 export function EmptyState({ what, why, remove }: { what: string; why?: ReactNode; remove?: { label: string; run: () => void }[] }) {
   return (
     <div role="status" className="mt-6 max-w-xl rounded-lg border border-border bg-card shadow-1 p-5">

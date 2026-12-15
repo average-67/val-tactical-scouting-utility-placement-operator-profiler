@@ -46,8 +46,6 @@ function SheetThemePicker() {
   )
 }
 
-export { LICENCE, riotNotice } from '@/lib/notices'
-
 const DARK_PAGE: Record<string, string> = { lol: '#0a1428', val: '#0f1923' }
 
 const boxStyle = (box: string, dark: boolean) =>

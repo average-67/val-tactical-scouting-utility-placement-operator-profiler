@@ -1,6 +1,11 @@
-import type { Rate } from '@/api/generated'
+import type { Rate, Unit } from '@/api/generated'
 import { mapTitle } from '@/lib/format'
-import { sumRate } from './sum-rate'
+import { makeRate } from '@/lib/rate'
+
+const sumRate = (parts: Rate[], unit: Unit): Rate => {
+  const [x, n] = parts.filter((p) => !p.hidden).reduce(([a, b], p) => [a + p.x, b + p.n], [0, 0])
+  return makeRate(x, n, unit)
+}
 
 type Row = { map: string; maps: Rate; rounds: Rate }
 
