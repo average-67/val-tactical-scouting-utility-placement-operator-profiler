@@ -41,10 +41,11 @@ export const portrait = (agent: string) => `/val/portrait/${agentKey(agent)}.web
 
 export const abilityIcon = (ability: string) => `/val/ability/${ability}.webp`
 
-export const roleIcon = (role: Role) => `/val/role-${role}.webp`
+export const roleIcon = (role: Role) => `/val/agent/role-${role}.webp`
 
-export const mapImage = (map: string, kind: 'list' | 'map' = 'map') => `/val/${kind}-${map}.webp`
+export const mapImage = (map: string, kind: 'list' | 'map' = 'map') =>
+  `/val/map/${kind === 'list' ? 'list-' : ''}${map}.webp`
 
-export const weaponImage = (weapon: string) => `/val/${weapon}.webp`
+export const weaponImage = (weapon: string) => `/val/weapon/${weapon}.webp`
 
-export const agentImage = (agent: string) => `/val/${agentKey(agent)}.webp`
+export const agentImage = (agent: string) => `/val/agent/${agentKey(agent)}.webp`

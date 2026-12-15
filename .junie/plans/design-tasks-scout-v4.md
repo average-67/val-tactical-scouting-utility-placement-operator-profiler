@@ -96,7 +96,7 @@ Write `docs/design-tasks.md` in `val-tactical-scouting-utility-placement-operato
    - Remove only the `SNOW` import from `pixel-map.tsx`. Leave `pixel-field.tsx` untouched: the intro screen still uses it. Done when includes `git diff --stat` showing no change to `pixel-field.tsx`, and the intro screen still renders its field.
    - It redraws only on resize and theme change. It stays hidden in print.
    - The rewritten file has no header comment and no inline notes on its constants.
-5. **Page header with map art and pixel horizon** (layout-designer). Files: `shell.tsx` (`PageHead`), `public/val/splash-ascent.webp`, `public/val/SOURCE.md`.
+5. **Page header with map art and pixel horizon** (layout-designer). Files: `shell.tsx` (`PageHead`), `public/val/map/splash-ascent.webp`, `public/val/SOURCE.md`.
    - The splash sits on the right of `PageHead` with a fade mask (the same mask approach as `Verdict`).
    - The horizon is a canvas drawn once.
    - Bottom pad (horizon band) about 48 px on phones and 72 px from `lg` up, not the reference's 104 px. Header top and side padding stays 30 px 32 px on desktop, 20 px 16 px on phones.
@@ -160,7 +160,7 @@ Write `docs/design-tasks.md` in `val-tactical-scouting-utility-placement-operato
 
 ###   Step 2: Add tasks 5-8 and the Left out list
 The task file is complete through the light and print check, and ends with Left out.
-- Task 5: `PageHead` map art and static pixel horizon, with a smaller horizon pad (about 48 px on phones, 72 px on desktop). Includes the `splash-ascent.webp` source and the `public/val/SOURCE.md` line.
+- Task 5: `PageHead` map art and static pixel horizon, with a smaller horizon pad (about 48 px on phones, 72 px on desktop). Includes the `map/splash-ascent.webp` source and the `public/val/SOURCE.md` line.
 - Task 6: `Block`, `Verdict` and `KpiStrip` card styling, with no rest shadow, no glow, hints kept in tooltips and no JSDoc.
 - Task 7: bars and chips (`BarList`, `PairBars`, `Seg`, chips, badges).
 - Task 8: light theme contrast, print styles check, a final comment sweep, and `npm --prefix frontend run e2e` added to its checks.

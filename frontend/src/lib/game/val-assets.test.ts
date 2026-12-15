@@ -12,16 +12,16 @@ describe('portrait', () => {
 describe('image urls', () => {
   it('match the hand built paths', () => {
     expect(abilityIcon('sky-smoke')).toBe('/val/ability/sky-smoke.webp')
-    expect(roleIcon('duelist')).toBe('/val/role-duelist.webp')
-    expect(mapImage('ascent')).toBe('/val/map-ascent.webp')
-    expect(mapImage('ascent', 'list')).toBe('/val/list-ascent.webp')
-    expect(weaponImage('operator')).toBe('/val/operator.webp')
+    expect(roleIcon('duelist')).toBe('/val/agent/role-duelist.webp')
+    expect(mapImage('ascent')).toBe('/val/map/ascent.webp')
+    expect(mapImage('ascent', 'list')).toBe('/val/map/list-ascent.webp')
+    expect(weaponImage('operator')).toBe('/val/weapon/operator.webp')
   })
 })
 
 describe('agentImage', () => {
   it('builds the icon path from any spelling', () => {
-    expect(agentImage('Jett')).toBe('/val/jett.webp')
-    expect(agentImage('KAY/O')).toBe('/val/kayo.webp')
+    expect(agentImage('Jett')).toBe('/val/agent/jett.webp')
+    expect(agentImage('KAY/O')).toBe('/val/agent/kayo.webp')
   })
 })

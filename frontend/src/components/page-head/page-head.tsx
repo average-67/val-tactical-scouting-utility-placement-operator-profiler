@@ -16,7 +16,7 @@ import { lastHeading } from './heading-state'
 import { TeamKpis } from './team-kpis'
 import { useScouting, useTeamList } from '@/hooks/use-teams'
 
-const ART = 'url(/val/splash-ascent.webp)'
+const ART = 'url(/val/map/splash-ascent.webp)'
 const FADE = 'linear-gradient(90deg, transparent 10%, black 70%)'
 
 export function PageHead({
