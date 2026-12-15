@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { type Page, expect } from '@playwright/test'
 
-
 export const CALLS = join(tmpdir(), `e2e-api-calls-${(process.env.E2E_BASE_URL ?? '').match(/:(\d+)/)?.[1] ?? 'default'}.txt`)
 
 export const VIEWPORTS = [
@@ -63,8 +62,6 @@ export function percentsWithoutSample(page: Page, allow: string[]) {
 
 export async function seriousAxe(page: Page) {
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
-  // Known leftover: data dots on a map overlap where cells are close, so axe calls the covered ones too small (target-size).
-  // The same dots are reachable by keyboard and listed beside the map; making them bigger would hide data.
   const overlapping = (n: { html: string }) => n.html.includes('absolute grid -trans')
   return r.violations
     .map((v) => (v.id === 'target-size' ? { ...v, nodes: v.nodes.filter((n) => !overlapping(n)) } : v))

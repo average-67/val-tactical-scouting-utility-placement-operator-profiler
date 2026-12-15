@@ -13,13 +13,11 @@ export function ErrorNotice({ code, params }: { code?: string; params?: Record<s
   const search = usePageSearch() as Record<string, unknown>
   const { name: teamName } = useTeamList()
   const go = (next: Record<string, unknown>) => navigate({ to: '.', search: next })
-  // invalid_opponent names the opponent as `team`; a 404 names the filters it was cut by.
   const named = code === 'invalid_opponent' ? (params?.team !== undefined ? [{ ...CUTS[0], value: String(params.team) }] : []) : CUTS.filter((c) => params?.[c.param] !== undefined).map((c) => ({ ...c, value: String(params![c.param]) }))
   const cuts = named.flatMap((c) => {
     const key = c.key.find((k) => String(search[k]) === c.value) ?? c.key.find((k) => search[k] !== undefined)
     return key ? [{ ...c, key }] : []
   })
-  // on Head to head and Match report the second team is the coach's own
   const onMatchup = useMatch({ from: '/teams/$team/matchup', shouldThrow: false })
   const onReport = useMatch({ from: '/teams/$team/report', shouldThrow: false })
   const versus = !!onMatchup || !!onReport

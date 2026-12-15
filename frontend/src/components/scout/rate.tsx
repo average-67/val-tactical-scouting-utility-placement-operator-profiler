@@ -4,7 +4,6 @@ import { cn } from '@/lib/utils'
 
 export function RateText({ rate, className, compact }: { rate: Rate; className?: string; compact?: boolean }) {
   if (!live(rate)) {
-    // the unit of the count itself (rounds, maps, casts), so the reason matches the number it stands in for
     const text = rate.hidden ? `too few ${rate.unit} to publish` : 'none in this window'
     return (
       <span className={cn('text-label text-faint', className)} title={text}>

@@ -30,7 +30,6 @@ function TeamListDown() {
   )
 }
 
-// A fetch that throws means the data server did not answer (HTTP errors come back as answers with a status).
 let down = false
 const listeners = new Set<() => void>()
 export function setApiDown(value: boolean) {

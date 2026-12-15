@@ -1,6 +1,5 @@
 import { cn } from '@/lib/utils'
 
-/** A team shown compactly: its short tag in a small neutral badge (never a logo, never a team colour), the full name beside it when given. The scouted team gets the accent outline. */
 export function TeamTag({ tag, name, current, className }: { tag: string; name?: string; current?: boolean; className?: string }) {
   return (
     <span className={cn('inline-flex min-w-0 items-center gap-2 align-middle', className)}>

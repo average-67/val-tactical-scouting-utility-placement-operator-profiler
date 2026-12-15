@@ -7,7 +7,6 @@ export const SideDot = ({ side }: { side: string }) => (
   <span className={cn('size-2 shrink-0 rounded-full', side === 'attacker' ? 'bg-side-1' : 'bg-side-2')} />
 )
 
-/** A monochrome catalog image drawn in a token colour, so it reads on any theme. */
 function Glyph({ src, w, h, label, className }: { src: string; w: number; h: number; label: string; className?: string }) {
   const m = `url("${src}")`
   return (
@@ -41,7 +40,6 @@ export const RoleGlyph = ({ role, size = 18 }: { role: keyof typeof ROLE_NAME; s
   <Glyph src={roleIcon(role)} w={size} h={size} label={ROLE_NAME[role]} className="bg-muted-foreground" />
 )
 
-/** Height per 512 px of width of each weapon image in public/val. */
 const WEAPON_H = { operator: 104, outlaw: 109, marshal: 89, odin: 139, judge: 150 } as const
 
 export const WeaponImage = ({ weapon = 'operator', width = 260, className }: { weapon?: keyof typeof WEAPON_H; width?: number; className?: string }) => (

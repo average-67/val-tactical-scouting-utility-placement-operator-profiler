@@ -19,7 +19,6 @@ const LINKS = [
   },
 ] as const
 
-/** Who built this: the average-67 team, the same in both apps. */
 export function AboutTeam({ app, sibling }: { app: string; sibling: string }) {
   return (
     <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_320px]">

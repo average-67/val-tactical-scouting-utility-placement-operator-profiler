@@ -25,7 +25,7 @@ import { ok } from '@/lib/api'
 export const Route = createFileRoute('/teams/$team/report')({ validateSearch: pageSearch('window', 'vs'), component: Report })
 
 const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
-const GRID = 20 // cells per side of the spot layer, the same frame the other map pages read
+const GRID = 20
 
 function Report() {
   const { team } = Route.useParams()
@@ -35,7 +35,6 @@ function Report() {
   const { off, ready } = useYourTeamOff()
   const filters = useFilterValues(team)
   const fd = ok(filters.data)
-  // without your team the sheet is read for the scouted team alone (no opponent: no counters)
   const wanted = !!opponent || missing
   const q = useSheet(team, { opponent, window: asked }, { query: { enabled: !!team && wanted } })
   const s = ok(q.data)
@@ -181,7 +180,6 @@ function Sheet({ maps, meta, team, opponent, window, draftWindow }: { maps: Shee
     </ReportEditor>
   )
 }
-
 
 function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: string }) {
   const timing = useOperatorTiming(team, { map: m.map, window }, { query: { enabled: !!team } })

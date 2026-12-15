@@ -73,7 +73,6 @@ const vsField = (c: Ctx): Field => ({
   any: c.required.includes('vs') ? 'Choose a team' : 'Any team',
   required: c.required.includes('vs'),
   values: c.search.vs ? [c.search.vs] : [],
-  // as your team (Head to head), a team needs its own maps in the window; the veto plan reads each team in its own window, so there only Last N greys
   choices: c.teams
     .filter((t) => t.slug !== c.team)
     .map((t) => ({ value: t.slug, label: t.name, note: c.inWindow.get(t.slug)?.maps ? `met in ${c.inWindow.get(t.slug)?.maps} maps` : c.yours && c.yourMaps.get(t.slug) ? `${c.yourMaps.get(t.slug)} maps` : undefined, off: c.yours ? c.yourOff(t.slug) : c.isLast ? LAST_N_OFF : undefined }))
@@ -84,7 +83,6 @@ const vsField = (c: Ctx): Field => ({
   },
 })
 
-// the Operator and Utility pages' own opponent: separate from Head to head's, so a matchup picked there does not quietly cut these pages
 const againstField = (c: Ctx): Field => ({
   key: 'against',
   label: 'Against',
@@ -113,7 +111,6 @@ const weaponField = (c: Ctx): Field => ({
     value: w,
     label: capitalise(w),
     icon: <span aria-hidden className="inline-flex"><WeaponImage weapon={w} width={52} /></span>,
-    // a count shows only from MIN_HELD up, the same rule as the Operator page, so no chip shows a share the page would hide
     note: c.rounds[w] && !c.rounds[w].hidden && c.rounds[w].held >= MIN_HELD ? `${c.rounds[w].held}/${c.rounds[w].of} rounds` : undefined,
     off: c.rounds[w] && w !== (c.search.weapon ?? 'operator') && c.rounds[w].held < MIN_HELD ? `Held in too few rounds${c.search.against ? ` against ${c.name(c.search.against)}` : ''}${c.search.map ? ` on ${mapTitle(c.search.map)}` : ''}; ${MIN_HELD}+ needed` : undefined,
   })),
@@ -152,7 +149,6 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
   const map = search.map ?? (required.includes('map') ? page.map : undefined)
   const defaultWindow = pageDefault ?? f?.meta?.value ?? scope?.window
   const current = search.window ?? defaultWindow ?? ''
-  // the API may answer under another name for the same maps ("all" answered as Season 2025, 41 maps each): keep the name the coach chose, so the chip and the selection read as one cut
   const used = sameCut(f, scope?.window, current) ? current : (scope?.window ?? current)
   const onThisMap = new Map((g?.windows ?? []).map((w) => [w.value, w.games]))
   const listedWindows = new Set((f?.windows ?? []).map((w) => w.value))
@@ -162,7 +158,6 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
     count: search.map ? (onThisMap.get(w.value) ?? 0) : w.games,
     off: search.map && !onThisMap.get(w.value) ? `No games for this team on ${mapTitle(search.map)} in ${windowLabel(w.value)}` : undefined,
     kind: w.kind,
-    // an alias that is a window of its own keeps its own name: "all" reads All games, not Season 2025
     also: 'also' in w ? w.also?.filter((x) => !listedWindows.has(x)) : undefined,
   }))
   const patches = (f?.patches ?? []).map((x) => ({ value: x.patch, label: x.patch, count: x.games, scopes: [...(x.seasons ?? []), ...(x.events ?? [])] }))
@@ -202,7 +197,6 @@ function useFilterFields({ keys, abilities, required = [], labels = {}, scope, e
     ability: () => abilityField(ctx),
   }
   const fields = [...keys.map((k) => out[k]()), ...extra]
-  // the window's own size; `scope.maps` counts the cut inside it (against an opponent, on a map)
   const winCount = (f?.windows ?? []).find((w) => w.value === used || (w as { also?: string[] }).also?.includes(used))?.games
   return {
     windows,

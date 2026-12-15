@@ -115,15 +115,14 @@
   --accent-foreground: var(--ink-12);
   --border: var(--ink-6);
   --line-strong: var(--ink-7);
-  --input: var(--ink-8);              /* control borders need 3:1 */
+  --input: var(--ink-8);
   --ring: #6aa8ff;
   --track: var(--ink-5);
 
   --positive: #56c68c;
-  --negative: #f59896;                /* status text only; deltas use sign + arrow, never red/green */
+  --negative: #f59896;
   --destructive: var(--negative);
 
-  /* Bars and charts stay neutral; colour is for sides and the one highlight */
   --chart-1: var(--ink-11);
   --chart-2: var(--ink-9);
   --chart-3: var(--ink-8);
@@ -148,7 +147,7 @@
   --ink-10: #96a0b0;
   --ink-11: #c3cbd7;
   --ink-12: #f0e6d2;
-  --primary: #0ac8b9;               /* hextech teal: buttons, brand; gold only for the one highlight */
+  --primary: #0ac8b9;
   --primary-foreground: #010a13;
   --accent-text: #0ac8b9;
   --accent-tint: rgb(10 200 185 / 0.12);
@@ -217,7 +216,7 @@
   --ink-10: #5c6878;
   --ink-11: #3a4656;
   --ink-12: #0a1428;
-  --primary: #007c8a;  /* teal dark enough for white text */
+  --primary: #007c8a;
   --primary-foreground: #ffffff;
   --accent-text: #007c8a;
   --accent-tint: rgb(3 151 171 / 0.1);
@@ -266,7 +265,6 @@
 [data-theme="light"] .logo-dark { display: none; }
 [data-theme="light"] .logo-light { display: inline; }
 
-
 @layer base {
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground font-sans text-body antialiased; font-variant-numeric: tabular-nums; }
@@ -276,12 +274,10 @@
   .xn { font-size: var(--text-label); color: var(--muted-foreground); }
 }
 
-/* Motion: only what answers an action (hover, a pick, a bar changing with a filter); nothing enters on load or on scroll. Cut by reduced motion below. */
 @layer components {
   .bar-fill { transition: width 300ms ease-out; }
   .row-live { transition: background-color 120ms; }
   .row-live:hover { background: var(--accent-tint); }
-  /* a clickable tile lifts: one shadow step on light, one surface step on dark; only where a real pointer hovers */
   .lift { transition: box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
   @media (hover: hover) and (pointer: fine) { .lift:hover { box-shadow: var(--shadow-2); border-color: var(--line-strong); background-color: var(--lift-bg); } }
 }
@@ -294,7 +290,6 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
-
 
 @media print {
   @page {

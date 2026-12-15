@@ -95,7 +95,6 @@ test('report editor: hide a section and edit a sentence, the draft survives a re
   await page.getByRole('button', { name: 'Edit report' }).click()
   const panel = page.getByRole('region', { name: 'Cover page' }).or(page.getByLabel('Report editor')).first()
   await expect(panel).toBeVisible()
-  // the last section, so the sentence edited below stays on the page
   const box = page.locator('.ed-title input[type=checkbox]').last()
   const title = (await page.locator('.ed-title').last().textContent())!.trim()
   await box.uncheck()
@@ -117,7 +116,6 @@ test('report editor: hide a section and edit a sentence, the draft survives a re
   await expect(page.getByText(sentence)).toBeVisible()
   await expect(page.locator('.rp-foot')).toContainText(`${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games`)
   await expect(page.locator('.rp-foot')).toContainText('© 2026 Cloud9 Esports')
-  // put the saved draft back so the next run starts clean
   await page.emulateMedia({ media: 'screen' })
   await page.getByRole('button', { name: 'Edit report' }).click()
   await page.locator('.ed-title input[type=checkbox]').last().check()
@@ -163,7 +161,6 @@ test('an unknown address shows the 404 page with links to Start and the headline
 })
 
 test('a blocked API shows "API not reachable" and recovers on retry', async ({ page }) => {
-  // not '**/api/**': that would also block the app's own source file src/api/generated.ts
   const isApi = (u: URL) => u.pathname.startsWith('/api/')
   await page.route(isApi, (r) => r.abort())
   await page.goto(`${APP.anyPage}?vs=${APP.opponent}`)
@@ -174,7 +171,6 @@ test('a blocked API shows "API not reachable" and recovers on retry', async ({ p
 })
 
 test('a page that throws shows the route error screen, and a reload recovers', async ({ page }) => {
-  // Break one page's data on purpose: a team list that is not a list makes the shell's consumers throw.
   await page.route('**/api/teams', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"oops":1}' }))
   await page.goto(`${APP.anyPage}?vs=${APP.opponent}`)
   const error = page.getByRole('heading', { name: 'Something went wrong on this page' })

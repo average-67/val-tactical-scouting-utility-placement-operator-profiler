@@ -27,7 +27,6 @@ import { ok } from '@/lib/api'
 export const Route = createFileRoute('/teams/$team/operator')({ validateSearch: pageSearch('window', 'map', 'side', 'against', 'weapon'), component: Operator })
 
 const STANCE = { forward: 'Holder forward', held_back: 'Holder held back', none: 'No position' } as const
-/** The backend draws a position layer only for these; Marshal and Odin are too thin to place on the map. */
 const LAYERED: Weapon[] = ['operator', 'outlaw', 'judge']
 
 function Operator() {
@@ -89,7 +88,6 @@ function NoWeapon({ o, team, window, map, weapon, against }: { o: OperatorOut; t
 function Body({ o, team, window, map, side, weapon, against }: { o: OperatorOut; team: string; window?: string; map?: string; side?: 'attacker' | 'defender'; weapon: Weapon; against?: string }) {
   const gun = capitalise(weapon)
   const navigate = useNavigate()
-  // the agent the weapon was held on most: from the same answer and cut as the rest of the page
   const holderAgent = (o.by_agent ?? []).filter((a) => live(a.held)).sort((a, b) => b.held.x - a.held.x)[0]
   const byMap = [...o.by_map].sort((a, b) => b.hold.x - a.hold.x)
   const shownMap = map ?? byMap[0]?.map
@@ -126,7 +124,6 @@ function Body({ o, team, window, map, side, weapon, against }: { o: OperatorOut;
   const maps = useTop(byMap, 10)
   const buys = (Object.keys(BUY) as BuyKind[]).flatMap((b) => (o.by_buy[b] ? [{ key: b, label: BUY[b], rate: o.by_buy[b]! }] : []))
   const hl = side === 'attacker' ? 'a' : side === 'defender' ? 'd' : undefined
-  // tiles the floor hides fold into one quiet line instead of a tile that says nothing
   const kpis = [
     { label: `Rounds won with the ${gun}`, rate: o.won_with, league: o.won_without, against: 'rounds without' },
     { label: 'Opening duels won by the holder', rate: o.opening_duels, league: o.league_opening_duels },
@@ -218,11 +215,9 @@ function Body({ o, team, window, map, side, weapon, against }: { o: OperatorOut;
   )
 }
 
-/** The positions API feeds both visuals: the map with the holder's positions, and the timing bars, so it is called once per map. */
 function Timing({ team, window, map, side, weapon, against, mode }: { team: string; window?: string; map?: string; side?: 'attacker' | 'defender'; weapon: Weapon; against?: string; mode: 'map' | 'timing' }) {
   const q = useOperatorTiming(team, { map: map ?? '', window, weapon, opponent: against }, { query: { enabled: !!team && !!map } })
   const gun = capitalise(weapon)
-  // The Odin is set up on a spot rather than pushed forward, so its stance reads as set-up spots.
   const fwd = weapon === 'odin' ? 'set-up spot' : 'forward'
   const t = ok(q.data)
   const navigate = useNavigate()

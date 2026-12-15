@@ -18,11 +18,6 @@ const SIDES = [['both', 'Both sides'], ['attacker', 'Attack'], ['defender', 'Def
 
 const sideColour = (s?: string) => `var(--${sideTone(s)})`
 
-/**
- * The one minimap of the app. Calm: nothing moves on its own. Hover a mark for its numbers, click to pin it
- * (the page filters its list on `selected`), hover a list row and pass its id as `hover` to light the mark.
- * `max` is the weight that fills the biggest mark; pass the same value to maps shown side by side.
- */
 export function MapView({
   map,
   points,
@@ -55,7 +50,6 @@ export function MapView({
   onHover?: (id?: string) => void
   selected?: string
   onSelect?: (id?: string) => void
-  /** Cells per side of the layer: sets the blur radius of the heat view. */
   grid?: number
   hint?: ReactNode
   bare?: boolean

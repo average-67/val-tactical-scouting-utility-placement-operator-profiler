@@ -1,12 +1,9 @@
 import { create } from 'zustand'
 
-
 export type Group = 'cover' | 'later'
-/** A row of a planning board: champions or agents (`entity`), or maps, up to `max`; `badges` keeps the x/n of a name copied from a data tile. */
 export type BoardRow = { id: string; label: string; kind: 'entity' | 'map'; max: number; items: string[]; badges?: Record<string, string> }
 export type Pin = { name: string; x: number; y: number }
 export type OwnBlock = { kind: 'note' | 'list' | 'map' | 'check' | 'board'; title: string; text: string; items: string[]; map: string; checked?: string[]; rows?: BoardRow[]; pins?: Pin[] }
-/** The shape of a report: saved in templates. `order` holds the coach's tile order per section; absent means the data order. */
 export type Layout = { cover: string[]; later: string[]; hidden: string[]; off: Record<string, string[]>; own: Record<string, OwnBlock>; order?: Record<string, string[]> }
 export type Draft = Layout & { text: Record<string, string> }
 export type Template = { name: string; layout: Layout }
@@ -32,7 +29,6 @@ const write = (key: string, value: unknown) => {
 }
 
 export type SheetTheme = 'light' | 'dark'
-/** The paper's colours on screen and in print: a preference of this browser, not of one report. */
 export const useSheetTheme = create<{ theme: SheetTheme; set: (t: SheetTheme) => void }>((set) => ({
   theme: read<SheetTheme>('report-sheet-theme', 'light') === 'dark' ? 'dark' : 'light',
   set: (theme) => {
@@ -68,7 +64,6 @@ const entries = <T>(v: unknown, keep: (x: unknown) => T | undefined) =>
     return y === undefined ? [] : [[k, y]]
   })) as Record<string, T>
 
-/** A stored draft or layout keeps only the fields of the right type: an older shape or a hand-edited key never breaks the editor. */
 export function cleanDraft(v: unknown): Draft {
   const d = isObj(v) ? v : {}
   return {
@@ -100,7 +95,6 @@ export const loadTemplates = (game: string): Template[] => {
 }
 export const saveTemplates = (game: string, list: Template[]) => write(`report-templates:${game}`, list)
 
-/** Stored order first (dropping what no longer exists), then new sections in their default order. */
 export const reconcile = (stored: string[], known: string[], own: Record<string, unknown>) => [...stored.filter((id) => known.includes(id) || id in own), ...known.filter((id) => !stored.includes(id))]
 
 export function moveBy(list: string[], id: string, by: number) {
@@ -112,7 +106,6 @@ export function moveBy(list: string[], id: string, by: number) {
   return next
 }
 
-/** Drop `id` on `target`: it takes the target's place, so dragging down lands after it and up lands before it. */
 export function moveOnto(list: string[], id: string, target: string) {
   const i = list.indexOf(id)
   const t = list.indexOf(target)
@@ -129,7 +122,6 @@ export function insertAfter(list: string[], after: string | undefined, id: strin
   return next
 }
 
-/** Own blocks may cross from the cover's end to the later pages' start and back; elsewhere this is `moveBy`. */
 export function moveAcross(lists: { cover: string[]; later: string[] }, id: string, by: number) {
   const { cover, later } = lists
   if (by > 0 && cover.at(-1) === id) return { cover: cover.slice(0, -1), later: [id, ...later] }
@@ -139,7 +131,6 @@ export function moveAcross(lists: { cover: string[]; later: string[] }, id: stri
   return next === lists[g] ? lists : { ...lists, [g]: next }
 }
 
-/** Drag a section onto another's place. Data sections stay in their group; own blocks may cross, landing where the outline shows them. */
 export function dropSection(lists: { cover: string[]; later: string[] }, id: string, target: string, own: boolean) {
   const from: Group = lists.cover.includes(id) ? 'cover' : 'later'
   const to: Group = lists.cover.includes(target) ? 'cover' : 'later'
@@ -175,7 +166,6 @@ const badge = (badges: Record<string, string> | undefined, name: string, value?:
 
 export type Place = { row: string; index: number }
 
-/** Move a token: within its row, or to a row of the same kind that is not full and does not hold it yet. */
 export function moveToken(rows: BoardRow[], from: Place, to: Place) {
   const a = rows.find((r) => r.id === from.row)
   const b = rows.find((r) => r.id === to.row)
@@ -187,7 +177,6 @@ export function moveToken(rows: BoardRow[], from: Place, to: Place) {
     if (r.id === b.id) next = [...next.slice(0, to.index), name, ...next.slice(to.index)]
     return next
   }
-  // the x/n badge travels with the name
   const carry = (r: BoardRow) => (a === b || !a.badges?.[name] ? {} : { badges: badge(r.badges, name, r === b ? a.badges[name] : undefined) })
   return rows.map((r) => (r === a || r === b ? { ...r, items: items(r), ...carry(r) } : r))
 }

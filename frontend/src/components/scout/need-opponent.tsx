@@ -17,14 +17,12 @@ export function NeedOpponent({ what, title = YOURS, off, met = [], missing }: { 
   const { verified } = useYourTeamOff()
   const remembered = verified ? teams.find((t) => t.slug === mine && t.slug !== team && !off?.(t.slug))?.slug : undefined
   const fill = useEffectEvent((vs: string) => navigate({ to: '.', search: { ...search, vs }, replace: true }))
-  // the team remembered on this device fills in by itself; the header's Change still picks another
   useEffect(() => {
     if (remembered) fill(remembered)
   }, [remembered])
   const set = (vs: string) => {
     rememberMyTeam(vs)
     navigate({ to: '.', search: { ...search, vs } })
-    // this panel disappears with the pick; keep keyboard focus on the page instead of dropping it
     const main = document.querySelector<HTMLElement>('main')
     if (main) {
       main.tabIndex = -1

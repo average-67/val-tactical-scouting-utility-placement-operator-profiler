@@ -45,7 +45,7 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t)
 }
 
-const SCALE = 0.5 // the field is computed at half size and smoothed up by the browser: blobs stay smooth, cost stays low
+const SCALE = 0.5
 const LEVELS = 3
 
 function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], max: number, radius: number, ramp: string[], contours: boolean, opacity: number, detail: number) {
@@ -96,12 +96,7 @@ function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], max: number, radius:
   ctx.putImageData(img, 0, 0)
 }
 
-/**
- * Smooth density layer: every point is a soft blob weighted by `w / max`, blobs add up, the sum runs through a colour ramp.
- * Pass the same `max` to maps that are compared. `radius` is a fraction of the map width. Fills its positioned parent and
- * ignores the pointer; use `nearestPoint` on the parent for hover. One short fade when the points change, nothing loops.
- */
-export function HeatLayer({ points, max, radius = 0.08, ramp = HEAT_RAMP, contours = true, opacity = 0.85, detail = 1, className }: { points: HeatPoint[]; max: number; radius?: number; ramp?: string[]; contours?: boolean; opacity?: number; /** Zoom the layer is shown at: the field is painted this much finer so it stays crisp (capped at 3). */ detail?: number; className?: string }) {
+export function HeatLayer({ points, max, radius = 0.08, ramp = HEAT_RAMP, contours = true, opacity = 0.85, detail = 1, className }: { points: HeatPoint[]; max: number; radius?: number; ramp?: string[]; contours?: boolean; opacity?: number; detail?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const draw = useRef<() => void>(() => {})
   const shown = useRef<HeatPoint[] | null>(null)
@@ -119,7 +114,7 @@ export function HeatLayer({ points, max, radius = 0.08, ramp = HEAT_RAMP, contou
     const redraw = () => draw.current()
     const ro = new ResizeObserver(redraw)
     ro.observe(el)
-    const mo = new MutationObserver(redraw) // theme switch changes the tokens
+    const mo = new MutationObserver(redraw)
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-game', 'class'] })
     return () => {
       ro.disconnect()

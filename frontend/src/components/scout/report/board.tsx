@@ -42,7 +42,6 @@ function PinIcon({ block, pin, index, pins, setPins, editing }: { block: string;
       {icon}
     </span>
   )
-  // the mouse and a finger drag it; the keyboard nudges it in small steps instead of jumping between slots
   const { onKeyDown: _skip, ...pointer } = d.listeners ?? {}
   return (
     <button
@@ -62,7 +61,6 @@ function PinIcon({ block, pin, index, pins, setPins, editing }: { block: string;
           const box = e.currentTarget.parentElement
           setPins(pins.filter((_, i) => i !== index))
           ed.say(`${pin.name} removed from the map.`)
-          // the keyboard stays on the map: another pin, else the block's map choice
           requestAnimationFrame(() => (box?.querySelector<HTMLElement>('.ed-pin') ?? box?.parentElement?.querySelector<HTMLElement>('.no-print button'))?.focus())
         } else return
         e.preventDefault()
@@ -102,7 +100,6 @@ export function Board({ id, rows, setRows, editing }: { id: string; rows: BoardR
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       setRows(removeToken(rows, r.id, i))
       ed.say(`${r.items[i]} removed from ${r.label}.`)
-      // keep the keyboard in the row: the next name, else the previous, else the row's add box
       const near = r.items[i + 1] ?? r.items[i - 1]
       if (near) focusToken(id, r.id, near)
       else requestAnimationFrame(() => document.querySelector<HTMLElement>(`input[list="${CSS.escape(`dl-${id}-${r.id}`)}"]`)?.focus())
@@ -162,7 +159,6 @@ function TokenRow({ block, r, editing, icon, onKey, onRemove }: { block: string;
 
 function Token({ block, r, index, name, editing, icon, onKey, onRemove }: { block: string; r: BoardRow; index: number; name: string; editing: boolean; icon: ReactNode; onKey: (e: KeyboardEvent) => void; onRemove: () => void }) {
   const s = useSortable({ id: `tok:${block}:${r.id}:${name}`, data: { type: 'token', block, row: r.id, label: r.label, index, name, kind: r.kind } satisfies Spot, disabled: !editing })
-  // a list item keeps its role; dnd-kit's button role would break the list
   const { role: _role, ...attributes } = s.attributes
   const badge = r.badges?.[name]
   return (
@@ -176,7 +172,6 @@ function Token({ block, r, index, name, editing, icon, onKey, onRemove }: { bloc
       aria-label={editing ? `${name}, ${r.label} ${index + 1} of ${r.items.length}` : undefined}
       onKeyDown={editing ? (e) => {
           s.listeners?.onKeyDown?.(e)
-          // while a keyboard drag runs, the arrows belong to it
           if (!s.active && !e.defaultPrevented) onKey(e)
         } : undefined}
     >
@@ -190,7 +185,6 @@ function Token({ block, r, index, name, editing, icon, onKey, onRemove }: { bloc
 
 function AddToken({ listId, label, options, onAdd }: { listId: string; label: string; options: Entity[]; onAdd: (name: string) => void }) {
   const [q, setQ] = useState('')
-  // first: Enter, takes the first name starting with the text; false: a choice from the list, exact name only; null: typing
   const pick = (v: string, first: boolean | null) => {
     const t = v.trim().toLowerCase()
     const hit = first === null ? undefined : (options.find((e) => e.name.toLowerCase() === t) ?? (first && t ? options.find((e) => e.name.toLowerCase().startsWith(t)) : undefined))
@@ -207,7 +201,6 @@ function AddToken({ listId, label, options, onAdd }: { listId: string; label: st
         value={q}
         placeholder="Add…"
         aria-label={`Add to ${label}`}
-        // typing never adds ("Vi" is on the way to "Viego"); choosing from the list does
         onChange={(e) => pick(e.target.value, ((e.nativeEvent as InputEvent).inputType ?? 'insertReplacementText') === 'insertReplacementText' ? false : null)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {

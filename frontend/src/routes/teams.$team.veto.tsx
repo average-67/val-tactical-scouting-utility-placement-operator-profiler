@@ -24,7 +24,6 @@ export const Route = createFileRoute('/teams/$team/veto')({ validateSearch: page
 function Veto() {
   const { team } = Route.useParams()
   const { vs: opponent, window: asked } = Route.useSearch()
-  // with no window asked, the plan reads each team in its own window (any team works); a window asked holds both teams to it
   const { off } = useYourTeamOff()
   const veto = useVeto(team, { window: asked })
   const plan = useVetoPlan(team, { opponent: opponent ?? '', window: asked }, { query: { enabled: !!team && !!opponent } })
@@ -52,7 +51,6 @@ const top = (maps: VetoMap[], f: (m: VetoMap) => Rate, min = 2) =>
   [...maps].filter((m) => solid(f(m)) && f(m).x >= min).sort((a, b) => f(b).x - f(a).x || percent(f(b)) - percent(f(a)))[0]
 
 function Body({ v, p, planPending, planFailed, opponent, team, off }: { v: VetoOut; p?: VetoPlanOut; planPending: boolean; planFailed: boolean; opponent?: string; team: string; off?: OffReason }) {
-  // `usual` can name a first ban whose count is hidden while another map's is shown; read the first bans from the map rows.
   const ban = top(v.maps, (m) => m.first_bans)
   const anyBan = top(v.maps, (m) => m.bans)
   const pick = top(v.maps, (m) => m.picks)

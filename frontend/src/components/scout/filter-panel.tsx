@@ -8,12 +8,9 @@ import { Dropdown as SelectDropdown, Options, Pick as SelectPick, Reasons, Segme
 
 export { Reasons }
 
-/** One option. `off` is the reason it cannot be picked now; it is shown, never hidden. */
 export type Choice = { value: string; label: string; count?: number; note?: string; icon?: ReactNode; off?: string; hint?: string }
 export type WindowKind = 'meta' | 'season' | 'event' | 'all' | 'range' | 'season_range' | 'event_range' | 'last'
-/** `also`: other keys that name exactly the same games, so a season or event with this patch range resolves to this window. */
 export type WindowChoice = Choice & { kind: WindowKind; also?: string[] }
-/** `page` fields only narrow rows the page already has; the others change the API call. `values` is empty for "any". */
 export type Field = {
   key: string
   label: string
@@ -29,17 +26,14 @@ export type Field = {
 export type PanelProps = {
   windows: WindowChoice[]
   window: string
-  /** The window used when the URL has none: shown as "default", and not counted as a filter. */
   defaultWindow?: string
   onWindow: (value: string) => void
   patches?: (Choice & { scopes?: string[] })[]
-  /** Windows that exist but are not served (too few games, or one game away from another count), by value, with their games. */
   hidden?: Record<string, number>
   labelOf?: (value: string) => string
   lastOff?: string
   quick?: boolean
   fields: Field[]
-  /** The window the answer counted, echoed by the API: the window chip's label and count come from it, never from a guess. */
   answer?: { value: string; games: number } | null
   total?: number
   unit: string

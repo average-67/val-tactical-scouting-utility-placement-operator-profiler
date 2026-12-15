@@ -4,10 +4,8 @@ import type { Rate } from '@/api/generated'
 import { RateText } from './rate'
 import { usePageSearch, useRouteTeam } from './use-teams'
 
-
 type To = '/teams/$team/habits' | '/teams/$team/operator' | '/teams/$team/spots' | '/teams/$team/veto'
 
-/** Start reads all games when the URL names no window; its links carry that window, so the page they open counts the same x/n. */
 export function useStartSearch() {
   const search = usePageSearch()
   return { ...search, window: search.window ?? 'all' }
@@ -82,11 +80,9 @@ export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) 
 type Gap = { title: string; reason: string; fix?: { label: string; run: () => void } }
 const Gaps = createContext<(key: string, gap?: Gap) => void>(() => {})
 
-/** Reports a block as empty (or, with no gap, as filled): it then leaves its place and is listed under "Not enough data yet". */
 export function useGap(key: string, gap?: Gap) {
   const report = useContext(Gaps)
   const reason = gap ? `${gap.title}|${gap.reason}|${gap.fix?.label ?? ''}` : ''
-  // the fix runs the latest callback, so a click never brings back filters changed since the gap was listed
   const latest = useRef(gap)
   latest.current = gap
   const publish = useEffectEvent(() => report(key, gap && { ...gap, fix: gap.fix && { label: gap.fix.label, run: () => latest.current?.fix?.run() } }))

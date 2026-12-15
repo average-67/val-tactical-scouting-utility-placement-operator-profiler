@@ -8,7 +8,6 @@ export function useMapOrDefault(team: string, window: string | undefined, map: s
 }
 
 export const WEAPONS: Weapon[] = ['operator', 'outlaw', 'odin', 'judge', 'marshal']
-/** Fewest rounds a weapon must have been held in for its page to say anything; below it the switch greys the weapon. */
 export const MIN_HELD = 8
 
 type WeaponRounds = { held: number; of: number; hidden: boolean }

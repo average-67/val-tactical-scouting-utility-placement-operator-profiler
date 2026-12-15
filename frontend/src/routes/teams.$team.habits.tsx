@@ -41,7 +41,6 @@ const MORE: Record<HabitKey, [string, string]> = {
   comp: ['', ''],
 }
 
-/** 1: clearly above the league (ranges do not overlap), -1: clearly below, 0: no clear gap or too few rounds. */
 function gap(h: Habit): 1 | 0 | -1 {
   const [r, l] = [h.rate, h.league]
   if (h.seen.n < 3 || !solid(r) || !solid(l) || r.low === null || r.high === null || l.low === null || l.high === null) return 0

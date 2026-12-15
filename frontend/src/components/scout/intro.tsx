@@ -2,8 +2,8 @@ import { useIsFetching } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { claimIntro } from '@/lib/intro-seen'
 
-const MIN = 900 // ms on screen at least, so the moment reads
-const MAX = 2600 // never hold the data back longer than this
+const MIN = 900
+const MAX = 2600
 const OUT = 520
 const CELL = 14
 const play = claimIntro()
