@@ -294,3 +294,5 @@ docs/**/_manual/
 
 # the app database written by `val-scout export`: built from GRID data, never committed
 backend/data/
+
+frontend/src/assets/logos-dev/

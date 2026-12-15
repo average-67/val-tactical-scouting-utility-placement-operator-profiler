@@ -123,8 +123,7 @@ def operator(out: OperatorOut, cut: RowCut, weapon: Weapon = Weapon.operator) ->
         raise InvalidInput(ErrorCode.invalid_request, field=name, reason=NOT_STORED)
     value = getattr(cut, name)
     found = next((r for r in getattr(out, f"by_{name}") if getattr(r, name) == value), None)
-    # a row whose rounds held the remainder rule hid is not listed
-    if found is None or found.held.hidden:
+    if found is None:
         raise NotFound(ErrorCode.no_games_in_window, **{name: value})
     mine = {
         k: getattr(found, k) for k in ("hold", "by_buy", "won_with", "won_without", "opening_duels")

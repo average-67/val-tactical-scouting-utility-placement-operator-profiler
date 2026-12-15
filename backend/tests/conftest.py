@@ -16,14 +16,6 @@ TESTS = Path(__file__).parent
 TIERS = ("unit", "integration", "e2e")
 
 
-# the fixture holders hold the weapon in a few rounds: the 8-round floor is tested on its own
-@pytest.fixture(autouse=True, scope="session")
-def small_holders() -> Iterator[None]:
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setattr("val_scout.services.operator.holds.HOLDER_LEAST", 1)
-        yield
-
-
 # no test reads the real app database: an app opened without settings finds none
 @pytest.fixture(autouse=True, scope="session")
 def no_real_app_db(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:

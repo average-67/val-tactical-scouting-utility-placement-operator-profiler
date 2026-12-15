@@ -21,7 +21,7 @@ class Habit(Claimed):
     shrunk: float | None = Field(
         description="The team's share pulled towards the league's on the same map by 100 to 300 "
         "pseudo-units (core/rules.py `SHRINK`), 0..1: what to expect next, where `rate` is what "
-        "was counted. Null for comp or when a rate is hidden."
+        "was counted. Null for comp."
     )
     strength: Strength = Field(
         description="How strongly the habit repeated in its held-out test, read from the same "

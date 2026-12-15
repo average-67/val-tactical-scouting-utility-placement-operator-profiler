@@ -30,7 +30,7 @@ def test_health_gives_the_cut_counts_and_export(client: TestClient) -> None:
     assert client.get("/api/health").json() == {
         "status": "ok",
         "data_cut": "Cup",  # an event label, never a date
-        "played": 2,  # published units only
+        "played": 3,
         "teams": 2,
         "export_version": str(EXPORT_VERSION),
     }

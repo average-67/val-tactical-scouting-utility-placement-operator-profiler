@@ -38,8 +38,7 @@ class SiteReadOut(Scoped, Claimed):
     """Where the team's attackers stand by the time into the round, and the site they then plant."""
 
     cells: list[SiteReadCell] = Field(
-        description="The team's rounds on the map in the window, by `by_s` then area; a cell of "
-        "fewer than 8 rounds is not listed, and one the remainder rule hides has hidden counts."
+        description="The team's rounds on the map in the window, by `by_s` then area."
     )
     league: list[SiteReadCell] = Field(
         description="The same cells over every other team in the same window and map: the "

@@ -41,8 +41,7 @@ class OverviewOut(Scoped, Claimed):
     """The team's record, maps played and buy-type win rates: counted history, no strength claim."""
 
     record: Rate | None = Field(
-        description="x = series won; n = series played; hidden when under 2 series; null without "
-        "a series."
+        description="x = series won; n = series played; null without a series."
     )
     maps: list[MapRecord] = Field(description="One per map, most played first (ties by name).")
     economy: list[BuyRecord] = Field(

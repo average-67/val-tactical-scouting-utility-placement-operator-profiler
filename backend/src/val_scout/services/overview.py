@@ -4,7 +4,6 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.floor import keep_group
 from val_scout.core.rules import ECO_LOADOUT, HALF_LOADOUT
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
@@ -68,14 +67,7 @@ def build(conn: Connection, team: str, window: str) -> OverviewOut | None:
     x, n = r.series
     return OverviewOut(
         evidence=Evidence.history,
-        # a series record over one series is that series: hidden
-        record=(
-            Rate(x=x, n=n, unit=Unit.series)
-            if keep_group(n)
-            else Rate(x=0, n=0, unit=Unit.series, hidden=True)
-            if n
-            else None
-        ),
+        record=Rate(x=x, n=n, unit=Unit.series) if n else None,
         maps=[
             MapRecord(
                 map=m,

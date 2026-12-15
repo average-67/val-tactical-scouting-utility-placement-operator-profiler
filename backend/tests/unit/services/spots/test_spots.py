@@ -8,7 +8,6 @@ from val_scout.schemas.enums import Side
 from val_scout.services.spots import build as sp
 from val_scout.services.spots import cluster as cl
 from val_scout.services.spots import shares as sh
-from val_scout.services.spots.build import Place
 from val_scout.services.spots.cluster import AbilityPoint, Base, Cast
 
 
@@ -81,43 +80,6 @@ def test_shares_count_hits_inside_the_agent_base_only() -> None:
     assert sova["evidence"] == [("g1", 1), ("g1", 2)]
     assert omen["rounds"] == {"x": 1, "n": 2, "unit": "rounds"}
     assert none["rounds"] == {"x": 0, "n": 0, "unit": "rounds"}
-
-
-def test_spot_limit_applies_after_the_minimum_game_floor() -> None:
-    single_game = [f"utility-{i}" for i in range(sp.TOP_SPOTS)]
-    qualifying = "qualifying-utility"
-    casts_found = [
-        Cast(
-            "T",
-            "g1",
-            r,
-            5.0,
-            "p",
-            "defender",
-            ability,
-            float(i * 1000),
-            0.0,
-            "killjoy",
-            "p",
-            "placeable",
-        )
-        for i, ability in enumerate(single_game)
-        for r in range(1, 9)
-    ]
-    casts_found += [
-        Cast(
-            "T", game, r, 5.0, "p", "defender", qualifying, 9000.0, 0.0, "killjoy", "p", "placeable"
-        )
-        for game in ("g1", "g2")
-        for r in range(1, 4)
-    ]
-    base = [Base("killjoy", game, r, "T", "defender") for game in ("g1", "g2") for r in range(1, 9)]
-    place = Place(casts_found, base, {"T": 16})
-
-    cls = dict.fromkeys([*single_game, qualifying], "placeable")
-    found = sp.side_spots(place, "T", Side.defender, "bind", sp.Own(casts_found, cls))
-
-    assert [spot.ability for spot, _ in found] == [qualifying]
 
 
 def test_describe_reads_casts_within_the_radius() -> None:

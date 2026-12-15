@@ -169,23 +169,10 @@ def test_each_team_has_its_own_spots(spot_league: Connection) -> None:
     assert [(s.ability, s.rounds.x, s.rounds.n) for s in out.spots] == [("nanoswarm", 12, 20)]
     o2 = spots.build(spot_league, "O2", "all", synthetic.MAP)
     assert o2 is not None
-    # the orb spot is used in 3 rounds of one map: under the floor, left out
-    assert (o2.spots, [a.uses.x for a in o2.abilities]) == ([], [5])
+    assert ([(s.ability, s.rounds.x) for s in o2.spots], [a.uses.x for a in o2.abilities]) == (
+        [("barrier-orb", 3)],
+        [5],
+    )
     nothing = spots.build(spot_league, "T", "all", "lotus")  # a map the league never played
     assert nothing is not None
     assert nothing.spots == []
-
-
-# a player with under 2 kept maps is not on the players answer, so never named
-def test_a_player_under_the_floor_is_not_named(
-    spot_league: Connection, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(spots, "pools", lambda _conn: {})
-    run_cache.clear()
-    try:
-        out = spots.build(spot_league, "T", "all", synthetic.MAP)
-    finally:
-        run_cache.clear()
-    assert out is not None
-    assert all(s.players == [] for s in out.spots)
-    assert {a.top_player for a in out.abilities} == {None}

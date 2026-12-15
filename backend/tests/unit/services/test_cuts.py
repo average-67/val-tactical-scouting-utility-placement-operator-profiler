@@ -140,14 +140,6 @@ def test_a_holder_cut_counts_the_holders_maps() -> None:
     assert cuts.operator(holders(), RowCut(player="bob")).scope.played == 2
 
 
-def test_a_holder_whose_held_rounds_are_hidden_is_not_listed() -> None:
-    found = holders()
-    hidden = Rate(x=0, n=0, unit=Unit.rounds, hidden=True)
-    found.by_player[1] = found.by_player[1].model_copy(update={"held": hidden})
-    with pytest.raises(NotFound):
-        cuts.operator(found, RowCut(player="bob"))
-
-
 def test_a_side_cut_empties_the_ability_table_which_has_no_side() -> None:
     row = AbilityRow.model_construct(ability="trap", agent="cypher", top_player="ann")
     found = out().model_copy(update={"abilities": [row]})

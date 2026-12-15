@@ -1,7 +1,5 @@
 from typing import TYPE_CHECKING
 
-from val_scout.core.floor import MIN_CELL
-
 if TYPE_CHECKING:
     from val_scout.core.evidence import Rate
 
@@ -13,7 +11,7 @@ OPERATOR_HOLD_SHARE = 0.4
 OPERATOR_AGENT_SHARE = 0.4
 SPOT_SHARE = 0.6
 FIRST_BAN_SHARE = 0.5
-MIN_ROUNDS = MIN_CELL
+MIN_ROUNDS = 8  # rounds: a share over fewer is a lead, not a pattern
 MIN_SERIES = 4
 SPOT_LEAGUE_GAP = (
     0.10  # points above the league's share of the same spot: a habit, not what every team does
@@ -21,4 +19,4 @@ SPOT_LEAGUE_GAP = (
 
 
 def qualifies(sample: Rate, minimum: int, threshold: float) -> bool:
-    return not sample.hidden and sample.n >= minimum and sample.x / sample.n >= threshold
+    return sample.n >= minimum and sample.x / sample.n >= threshold

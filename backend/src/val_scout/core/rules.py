@@ -1,4 +1,4 @@
-# Counting rules; the privacy floor is in core/floor.py.
+# Counting rules; what the hosted app may hold is in core/floor.py.
 
 from val_scout.core.evidence import Evidence
 from val_scout.schemas.enums import (
@@ -81,8 +81,11 @@ from val_scout.schemas.enums import (
 # rows carry `maps`; `scope` echoes the cut; `/players` marks each player, not the block; a
 # habit's strength comes from the evaluation
 # 62: per-map filter windows are settled across nested windows
+# 64: main merged in: no count is hidden for privacy (no one-game rule, remainders, unit rule or
+# map cell floor, no `suppressed` table or `below_privacy_floor`); holders under HOLDER_LEAST maps
+# are served with the thin mark; last-N windows for every team with more than N maps
 # 63: site-read league cells are settled across windows sharing the same league population
-EXPORT_VERSION = 63
+EXPORT_VERSION = 64
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%

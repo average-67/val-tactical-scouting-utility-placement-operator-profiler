@@ -44,11 +44,10 @@ def test_a_series_is_forecast_from_earlier_series_only() -> None:
     assert [t.app for t in ban if t.sid == "s04"] == [False, True]
 
 
-def test_a_team_with_one_earlier_series_has_no_forecast() -> None:
+def test_a_team_with_one_earlier_series_is_forecast() -> None:
     steps = _steps("ascent", "bind", "lotus", "split", "haven")
     found = _run([_series(1, steps), _series(2, steps)])
-    assert [t.app for t in found if t.sid == "s02"] == [None] * 5
-    assert {t.verdict for t in found if t.sid == "s02"} == {VetoVerdict.too_few}
+    assert [t.app for t in found if t.sid == "s02"] == [True, True, None, None, None]
 
 
 def test_the_meta_window_needs_five_earlier_maps_and_gives_the_habit_verdict() -> None:
@@ -88,7 +87,7 @@ def test_the_season_window_leaves_out_an_earlier_season() -> None:
     new = _steps("ascent", "bind", "lotus", "fracture", "haven")
     held = [_series(1, old, "2024"), _series(2, old, "2024"), _series(3, new), _series(4, new)]
     found = [t for t in _run(held) if t.sid == "s04" and t.step == VetoAction.ban]
-    assert found[0].windows[VetoWindow.season] is None  # one earlier series this season
+    assert found[0].windows[VetoWindow.season] is True  # one earlier series this season
     assert found[0].windows[VetoWindow.all] is False  # two old and one new: fracture leads
 
 
@@ -115,15 +114,15 @@ def test_the_summary_counts_hits_per_verdict_and_per_window() -> None:
     held = [_series(d, steps) for d in range(1, 8)]
     note = summarise(_run(held), vetoed=7)
     bans = next(n for n in note.by_verdict if n.step == VetoAction.ban and n.verdict == "history")
-    assert (bans.hits, bans.steps, bans.series) == (6, 6, 3)  # series 3 to 5, two bans each
-    assert bans.league_hits == 6
+    assert (bans.hits, bans.steps, bans.series) == (8, 8, 4)  # series 2 to 5, two bans each
+    assert bans.league_hits == 8
     # series 6 and 7 follow 5 maps of each team: their meta window is open and their bans a habit
     habit = next(n for n in note.by_verdict if n.step == VetoAction.ban and n.verdict == "habit")
     assert (habit.hits, habit.steps, habit.series) == (4, 4, 2)
     assert note.vetoed_series == 7
     assert note.scored_series == 6
-    # series 2 alone had no forecast: one series, not published
-    assert not [n for n in note.by_verdict if n.verdict == "too_few"]
+    # series 2 alone had no forecast: published like any other group
+    assert [n.series for n in note.by_verdict if n.verdict == "too_few"] == [1, 1]
 
 
 def test_a_series_starting_with_another_does_not_see_it() -> None:
@@ -132,14 +131,13 @@ def test_a_series_starting_with_another_does_not_see_it() -> None:
     held = [_series(1, steps), _series(2, steps), _series(3, steps), twin]
     plays = _plays(held)
     got = {t.sid for t in Holdout(held, plays).trials() if t.app is not None}
-    assert got == {"s03", "s99"}  # both read series 1 and 2 only; s03 is not history of s99
+    assert got == {"s02", "s03", "s99"}  # s03 is not history of s99
 
 
-def test_a_verdict_group_of_one_series_is_not_published() -> None:
+def test_a_verdict_group_of_one_series_is_published() -> None:
     steps = _steps("ascent", "bind", "lotus", "split", "haven")
     note = summarise(_run([_series(d, steps) for d in range(1, 7)]), vetoed=6)
-    assert all(n.series >= 2 for n in note.by_verdict)
-    assert not [n for n in note.by_verdict if n.verdict == "habit" and n.step == VetoAction.ban]
+    assert any(n.series == 1 for n in note.by_verdict)
 
 
 def test_no_interval_is_shown_under_ten_series() -> None:

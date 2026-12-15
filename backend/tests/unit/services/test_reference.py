@@ -125,15 +125,6 @@ def test_a_test_without_counts_has_no_row() -> None:
     assert EvalKind.spots_own not in {r.kind for r in rows}
 
 
-# a test over one unit would publish that unit's result through its gain: no row
-def test_a_test_under_the_floor_has_no_row() -> None:
-    found = evaluation()
-    one = Rate(x=1, n=1, unit=Unit.maps)
-    thin = found.spots_own.model_copy(update={"hit": one, "league": one})
-    rows = held_out(found.model_copy(update={"spots_own": thin}))
-    assert EvalKind.spots_own not in {r.kind for r in rows}
-
-
 # a habit test is keyed by habit and side only where the test ran per side; the spot and first
 # ban tests by their kind; no interval is `untested`, an interval above 0 `repeats`
 def test_test_notes_carry_their_key_and_evidence() -> None:

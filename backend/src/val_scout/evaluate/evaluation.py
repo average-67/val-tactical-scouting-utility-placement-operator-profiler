@@ -47,7 +47,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 12  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 13  # part of the cache file name in jobs.py
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 

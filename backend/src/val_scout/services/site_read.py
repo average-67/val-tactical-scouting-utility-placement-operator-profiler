@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core import callouts
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.floor import keep_cell
 from val_scout.core.rules import SITE_READ_TEST
 from val_scout.core.windows import is_opponent_window
 from val_scout.dao.build_reads import positions as position_reads
@@ -84,8 +83,6 @@ def league_counts(conn: Connection, map_name: str) -> dict[str, Counts]:
     return out
 
 
-# a cell of fewer than MIN_CELL rounds can point at one round and its plant site: it is not shown;
-# the export settles what the shown cells leave of an end's rounds (export/privacy/relations.py)
 def cells_of(map_name: str, found: Counts) -> list[SiteReadCell]:
     rounds_at: Counter[int] = Counter()
     for (end, _), sites in found.items():
@@ -93,8 +90,6 @@ def cells_of(map_name: str, found: Counts) -> list[SiteReadCell]:
     out = []
     for (end, area), sites in sorted(found.items()):
         total = sum(sites.values())
-        if not keep_cell(total):
-            continue
         shown = [(s, sites[s]) for s in callouts.sites(map_name)]
         hits = sorted(((s, x) for s, x in shown if x), key=lambda h: (-h[1], h[0]))
         out.append(

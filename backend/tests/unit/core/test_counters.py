@@ -6,7 +6,6 @@ from val_scout.core.counters import (
     OPERATOR_HOLD_SHARE,
     SPOT_SHARE,
 )
-from val_scout.core.floor import MIN_CELL
 
 
 def test_counter_thresholds_are_shares_and_round_floor_is_respected() -> None:
@@ -19,7 +18,7 @@ def test_counter_thresholds_are_shares_and_round_floor_is_respected() -> None:
             FIRST_BAN_SHARE,
         )
     )
-    assert MIN_ROUNDS >= MIN_CELL
+    assert MIN_ROUNDS == 8
 
 
 def test_the_thresholds_are_the_documented_ones() -> None:

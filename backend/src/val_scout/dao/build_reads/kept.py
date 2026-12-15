@@ -4,8 +4,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, select
 
-from val_scout.core.windows import ALL
-from val_scout.dao.build_schema import game_team, games, loadouts, rosters, series_team
+from val_scout.dao.build_schema import game_team, games, rosters, series_team
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, CursorResult, Subquery, Table
@@ -13,21 +12,6 @@ if TYPE_CHECKING:
 
 def kept_rows(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(select(k.c.team_id, k.c.game_id, k.c.map, k.c.window, k.c.label, k.c.kind))
-
-
-def membership(conn: Connection, w: Table, k: Table) -> CursorResult:
-    all_units = (
-        select(k.c.team_id, k.c.game_id, k.c.map).where(k.c.window == ALL).distinct().subquery()
-    )
-    query = select(w.c.team_id, w.c.game_id, w.c.map, w.c.window, w.c.kind).join(
-        all_units,
-        and_(
-            w.c.team_id == all_units.c.team_id,
-            w.c.game_id == all_units.c.game_id,
-            w.c.map == all_units.c.map,
-        ),
-    )
-    return conn.execute(query)
 
 
 def team_games(conn: Connection, u: Subquery) -> CursorResult:
@@ -52,16 +36,6 @@ def team_rosters(conn: Connection, u: Subquery) -> CursorResult:
     r = rosters.c
     query = select(r.team_id, r.game_id, u.c.map, r.player_id, r.character_name).join_from(
         rosters, u, and_(r.game_id == u.c.game_id, r.team_id == u.c.team_id)
-    )
-    return conn.execute(query)
-
-
-def kept_players(conn: Connection, k: Table) -> CursorResult:
-    lo = loadouts.c
-    query = (
-        select(k.c.team_id, k.c.game_id, k.c.map, k.c.window, lo.player_id)
-        .distinct()
-        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
     )
     return conn.execute(query)
 

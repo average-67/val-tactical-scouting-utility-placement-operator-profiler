@@ -1,0 +1,1 @@
+Source: https://github.com/AgriciDaniel/claude-seo (skills/seo-programmatic, b209a09). MIT. Changed: none. Not vendored: the pack's scripts/ helpers (`${CLAUDE_PLUGIN_ROOT}/scripts/claude-seo run ...`); skip those steps and use the manual route in the skill.

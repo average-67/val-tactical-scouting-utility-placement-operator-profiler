@@ -35,12 +35,14 @@ def test_each_feature_answers_in_every_window(local: TestClient) -> None:
             assert local.get(f"{T}/{feature}", params={"window": window}).status_code == 200
 
 
-def test_the_answers_count_only_kept_maps(local: TestClient) -> None:
+def test_the_answers_count_every_map(local: TestClient) -> None:
     overview = local.get(f"{T}/overview").json()
-    assert (overview["maps_played"], [m["map"] for m in overview["maps"]]) == (2, ["lotus"])
-    assert overview["record"]["n"] == 2  # two series of one map each
+    assert (overview["maps_played"], [m["map"] for m in overview["maps"]]) == (
+        3,
+        ["lotus", "ascent"],
+    )
     players = local.get(f"{T}/players").json()["players"]
-    assert [(p["name"], p["maps"]["x"], p["maps"]["n"]) for p in players] == [("one", 2, 2)]
+    assert [(p["name"], p["maps"]["x"], p["maps"]["n"]) for p in players] == [("one", 3, 3)]
     habits = local.get(f"{T}/habits", params={"map": "lotus"}).json()["habits"]
     assert "comp" in {h["key"] for h in habits}
     assert "comp" not in {h["key"] for h in local.get(f"{T}/habits").json()["habits"]}
@@ -49,7 +51,7 @@ def test_the_answers_count_only_kept_maps(local: TestClient) -> None:
 def test_players_and_operator_answer_on_a_map(local: TestClient) -> None:
     for feature in ("players", "operator"):
         assert local.get(f"{T}/{feature}", params={"map": "lotus"}).status_code == 200
-        assert local.get(f"{T}/{feature}", params={"map": "ascent"}).status_code == 404
+        assert local.get(f"{T}/{feature}", params={"map": "ascent"}).status_code == 200
     lotus = local.get(f"{T}/operator", params={"map": "lotus"}).json()
     assert [m["map"] for m in lotus["by_map"]] == ["lotus"]
 
@@ -76,23 +78,15 @@ def test_nothing_stored_is_404_no_games_in_window(local: TestClient) -> None:
         "code": "not_recorded",
         "params": {"team": "alpha", "window": "2025", "feature": "veto"},
     }
-    # Ascent is a unit of one map: nothing of it is stored, so it is no map of the app
-    assert local.get(f"{T}/habits?map=ascent").status_code == 404
     assert local.get(f"{T}/overview?window=nope").json()["code"] == "window_not_found"
     unknown = local.get(f"{T}/habits?map=atlantis")
     assert (unknown.status_code, unknown.json()["code"]) == (404, "map_not_found")
 
 
-# the export's marker row tells a veto the floor left out from a team without one
-def test_a_floored_answer_is_404_below_privacy_floor(app_db: Path, tmp_path: Path) -> None:
+# a veto the data never recorded is `not_recorded`, a team without games there is none
+def test_an_unrecorded_veto_is_404_not_recorded(app_db: Path, tmp_path: Path) -> None:
     copy = tmp_path / "app.duckdb"
     shutil.copy(app_db, copy)
-    con = duckdb.connect(str(copy))
-    con.execute("INSERT INTO suppressed VALUES ('veto', 'alpha', 'all', '', '')")
-    con.close()
-    floored = client_of(copy).get(f"{T}/veto", params={"window": "all"})
-    assert (floored.status_code, floored.json()["code"]) == (404, "below_privacy_floor")
-    assert floored.json()["params"] == {"team": "alpha", "window": "all", "feature": "veto"}
     unrecorded = client_of(copy).get(f"{T}/veto", params={"window": "cup"})
     assert (unrecorded.status_code, unrecorded.json()["code"]) == (404, "not_recorded")
     bare = tmp_path / "bare.duckdb"
@@ -196,7 +190,7 @@ def test_sheet_uses_only_answers(local: TestClient) -> None:
     )
     scope = local.get(f"{T}/overview", params={"window": "cup"}).json()["scope"]
     assert sheet == composed.model_dump(mode="json") | {"scope": scope | {"opponent": "beta"}}
-    assert [m["map"] for m in sheet["maps"]] == ["lotus"]
+    assert [m["map"] for m in sheet["maps"]] == ["lotus", "ascent"]
 
 
 @pytest.mark.parametrize(
@@ -224,7 +218,7 @@ def test_reference_has_habit_codes(local: TestClient) -> None:
     # a test that could not run (too few teams in the fixture) is `untested` in the reference
     assert all(evidence[h["test"]] in (h["evidence"], "untested") for h in habits)
     held = out["buy_league"]["held"]
-    assert (held["x"], held["n"]) == (out["buy_league"]["won_with"]["n"], 4)
+    assert (held["x"], held["n"]) == (out["buy_league"]["won_with"]["n"], 6)
     # each held-out test: team and league x/n (same units but for the spots), the evidence
     rows = {r["kind"]: r for r in out["evaluation"]}
     assert "comp" in rows

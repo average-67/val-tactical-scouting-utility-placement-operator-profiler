@@ -5,7 +5,6 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.floor import keep_group
 from val_scout.core.stats import shrink_mean
 from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.dao.run_cache import per_run
@@ -119,9 +118,9 @@ def usual(shown: list[VetoMap], least: int = 2) -> list[VetoUsual]:
     return out
 
 
-# None under two vetoed series: a share over one series is that series
+# None without a vetoed series
 def summarise(team: str, vetoed: list[Steps]) -> VetoOut | None:
-    if not keep_group(len(vetoed)):
+    if not vetoed:
         return None
     shown = maps(team, vetoed)
     found = usual(shown)

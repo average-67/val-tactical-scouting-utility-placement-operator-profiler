@@ -8,7 +8,7 @@ def cast(team: str, rnd: int, ability: str, side: str, x: float, *, game: str = 
     return Cast(team, game, rnd, 5.0, "p", side, ability, x, 0.0, "agent", None, "other")
 
 
-# a near count under 8 casts can point at one round: only abilities cast 8+ times are listed
+# a near count under 8 casts is a lead, not a pattern: only abilities cast 8+ times are listed
 def test_near_casts_list_each_opponent_on_attack_within_8_m_from_8_casts() -> None:
     found = [
         *[
@@ -43,18 +43,3 @@ def test_near_casts_rank_by_the_share_of_the_ability_cast_there() -> None:
         ("smoke", 8, 8),
         ("flash", 12, 100),
     ]
-
-
-def test_near_casts_require_two_games_of_support_before_ranking_of_support_before_ranking() -> None:
-    found = [
-        *[cast("B", r, "flash", "attacker", 0.0, game="g1") for r in range(8)],
-        *[
-            cast("B", r, "smoke", "attacker", 0.0, game=game)
-            for game in ("g2", "g3")
-            for r in range(4)
-        ],
-    ]
-
-    near = near_casts(Place(casts=found, base=[], rounds={}), {"A": [Point(0.0, 0.0)]})
-
-    assert [(c.ability, c.count.x) for c in near["A", "B"][0]] == [("smoke", 8)]

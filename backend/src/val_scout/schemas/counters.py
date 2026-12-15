@@ -10,7 +10,7 @@ class SuggestionsOut(Scoped):
 
     suggestions: list[Suggestion] = Field(
         description="Strongest share first (ties by rule, map, subject); empty when no habit "
-        "clears its threshold and the floor."
+        "clears its threshold and its floor."
     )
     counters: list[Counter] = Field(
         default=[],

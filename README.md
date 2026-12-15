@@ -6,20 +6,26 @@ VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Ca
 
 - [docs/backend-guide.md](docs/backend-guide.md): how the backend works, endpoint by endpoint.
 - [docs/features.md](docs/features.md): every feature the API serves with its evidence code and held-out number, what was removed and why, what was not built.
-- [docs/decisions.md](docs/decisions.md): why DuckDB; the privacy floor and leak scan; the app database shape; the one-game rule and remainders; what repeats.
+- [docs/decisions.md](docs/decisions.md): why DuckDB; the data rules and leak scan; the app database shape; the one-game rule and remainders (dropped); what repeats.
 - [docs/jetbrains.md](docs/jetbrains.md): how JetBrains tools and AI agents were used.
 
 ## Prerequisites
 
 - Python 3.14 and [uv](https://docs.astral.sh/uv/).
+- Node 24 and npm, for the frontend.
+- Google Chrome, for the frontend e2e tests (no browser is downloaded).
 - The GRID data repo next to this one (`../stl-hackathon-2026-grid-starter`), or set `STL_DATA_DIR`.
 
 ## Commands
 
-```sh
+### Backend
+
+Run from the repo root:
+
+```text
 uv sync
 uv run val-scout ingest        # about 5 minutes: builds the build database .cache/build.duckdb
-uv run val-scout export        # the aggregate-only backend/data/app.duckdb, leak-scanned
+uv run val-scout export        # the results-only backend/data/app.duckdb, leak-scanned
 uv run val-scout serve         # needs export first; http://127.0.0.1:8200 over backend/data/app.duckdb, demo at /, API docs at /docs
 uv run val-scout openapi       # regenerate contract/openapi.json after API changes
 uv run pytest                  # unit and integration
@@ -28,7 +34,30 @@ uv run prek install            # once
 uv run prek run --all-files    # lint and format
 ```
 
-CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check, the demo page tests and the frontend checks; e2e runs locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed. `demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
+### Frontend
+
+React app in `frontend/` (Vite, TanStack Router and Query, Tailwind). It calls the API through the dev server's `/api` proxy to port 8200, so start `uv run val-scout serve` first. Run from `frontend/`:
+
+```text
+npm ci                         # install
+npm run api                    # regenerate src/api/generated.ts from contract/openapi.json after API changes
+npm run dev                    # http://localhost:5173, the API proxied from port 8200
+npm run build                  # typecheck (tsc -b) and production build into dist/
+npm run lint                   # oxlint
+npm test                       # vitest unit tests
+npm run e2e                    # Playwright over the running app, see below
+npm run e2e:visual             # screenshot comparison against e2e-baseline/
+```
+
+The e2e tests start no servers. Run the API and the dev server on port 5174 first, and point Playwright at your Chrome:
+
+```text
+uv run val-scout serve                 # repo root
+npm run dev -- --port 5174             # frontend/
+CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" npm run e2e   # default: /usr/bin/google-chrome-stable
+```
+
+CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check, the demo page tests and the frontend checks (`npm run lint`, `npm run build`, `npm test` on Node 24); both e2e suites run locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed. `demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
 
 ## Environment
 
@@ -38,7 +67,9 @@ CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract 
 | `VAL_SCOUT_APP_DB` | `backend/data/app.duckdb` | The app database the API reads, written by `export` (relative to the working directory); `serve --data` overrides it |
 | `VAL_SCOUT_PASSWORD` | unset | Password gate (HTTP Basic, any user name) on every route |
 | `VAL_SCOUT_CORS_ORIGINS` | unset | Comma list of browser origins allowed to call the API; unset: localhost, 127.0.0.1 and `file://` pages only |
-| `VAL_SCOUT_RATE_LIMIT` | `300` | Requests a minute per client IP (Vercel's platform-supplied header there; socket peer otherwise) before 429; counted per instance, so on Vercel the WAF rate rule is the real limit |
+| `VAL_SCOUT_RATE_LIMIT` | `1200` | Requests a minute per client IP (Vercel's platform-supplied header there; socket peer otherwise) before 429; counted per instance, so on Vercel the WAF rate rule is the real limit |
+| `E2E_BASE_URL` | `http://localhost:5174` | The running frontend the Playwright tests open |
+| `CHROME` | `/usr/bin/google-chrome-stable` | Chrome the Playwright tests launch |
 
 ## One data path
 
@@ -57,7 +88,16 @@ CI has no GRID data, so the deploy runs from a machine that has it:
 
 ## Data rule
 
-GRID data is licensed for this hackathon only. Never commit it, or anything built from it: `.cache/`, `backend/data/`, CSV and `.zst` files are git-ignored. Only aggregated results may appear in the hosted demo.
+GRID data is licensed for this hackathon only. Never commit it, or anything built from it: `.cache/`, `backend/data/`, CSV and `.zst` files are git-ignored. Results, statistics and charts may appear in the hosted demo, single-match counts included; GRID files, raw event data and GRID IDs never.
+
+## Team logos
+
+Team logos come from Liquipedia, which shows them as fair use, and for teams Liquipedia has no logo for, the newest logo on Logopedia (logos.fandom.com) when its page is an esports team's. A Game Changers team without its own logo takes its organisation's (Team Liquid Visa takes Team Liquid's). The logos belong to the teams.
+
+1. `frontend/src/assets/logos/` is committed: the logos the app shows, in dev and in production. `frontend/src/lib/teams/team-info.json` holds each team's country or region, flag and badge colours, from Liquipedia text under CC BY-SA 3.0.
+1. `frontend/src/assets/logos-dev/` stays git-ignored, on the developer's machine only. It holds the teams whose organisations' terms forbid using their logos without written permission: 100 Thieves, G2 Esports, MIBR, Fnatic, Paper Rex, GIANTX, Karmine Corp, Shopify Rebellion, FlyQuest, Barça eSports and SK Gaming. Only the dev server shows them; a production build leaves them out and shows those teams' badges in their own colour.
+1. The script that fetches the logos and writes `team-info.json` lives on the branch `feat/team-logo-fetch`, to merge when the logos need a refresh.
+1. After judging, delete both folders: every team falls back to its badge. The committed logos stay in the git history until it is rewritten.
 
 ## Riot legal notice
 

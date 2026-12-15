@@ -1,12 +1,9 @@
-# Players count only in units (team x map x event) where they played MIN_GAMES maps.
-
 from collections import Counter, defaultdict
 from datetime import UTC, datetime
 from functools import cache
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.floor import MIN_GAMES
 from val_scout.core.order import ranked
 from val_scout.core.rules import AGENT_POOL_TEST, FOLLOW_LEAST, FOLLOW_SHRINK, FOLLOW_TEST
 from val_scout.dao.build_reads import rounds as round_reads
@@ -49,9 +46,7 @@ def pools(conn: Connection) -> dict[Slice, Pools]:
     out: dict[Slice, Pools] = defaultdict(Pools)
     seen: set[tuple[str, str, str, str]] = set()
     played: dict[tuple[str, str, str], dict[str, tuple]] = defaultdict(dict)
-    for team, window, player, agent, game, m, started in round_reads.player_maps(
-        conn, k, MIN_GAMES
-    ):
+    for team, window, player, agent, game, m, started in round_reads.player_maps(conn, k):
         played[team, window, player][game] = (started or _OLDEST, game, m, agent)
         first = (team, window, player, game) not in seen
         seen.add((team, window, player, game))

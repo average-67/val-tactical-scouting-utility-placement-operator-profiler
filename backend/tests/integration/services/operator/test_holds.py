@@ -1,11 +1,7 @@
-from collections import Counter
 from typing import TYPE_CHECKING
-
-import pytest
 
 from support import build_db
 from support.build_db import OSCAR, TANGO
-from val_scout.core.evidence import Rate
 from val_scout.schemas.enums import BuyKind, Unit, Weapon
 from val_scout.services.operator import holds as operator
 
@@ -13,6 +9,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from sqlalchemy import Connection, Engine
+
+    from val_scout.core.evidence import Rate
 
 
 def xn(r: Rate | None) -> tuple[int, int]:
@@ -23,20 +21,20 @@ def xn(r: Rate | None) -> tuple[int, int]:
 def test_operator_rounds_per_side_buy_and_map(league: Connection) -> None:
     out = operator.build(league, TANGO, "all")
     assert out is not None
-    # three kept maps: Bee holds it in round 2 (attack), Ace in round 4 (defense), both lost
-    assert (xn(out.hold.attacker), xn(out.hold.defender)) == ((3, 6), (3, 6))
+    # four maps: Bee holds it in round 2 (attack), Ace in round 4 (defense), both lost
+    assert (xn(out.hold.attacker), xn(out.hold.defender)) == ((3, 8), (4, 8))
     assert {b: xn(r) for b, r in out.by_buy.items()} == {
-        BuyKind.pistol: (0, 3),
+        BuyKind.pistol: (0, 4),
         BuyKind.eco: (0, 0),
-        BuyKind.half: (0, 3),
-        BuyKind.full: (6, 6),
+        BuyKind.half: (0, 4),
+        BuyKind.full: (7, 8),
     }
-    assert (xn(out.won_with), xn(out.won_without)) == ((0, 6), (6, 6))
-    assert [(m.map, xn(m.hold)) for m in out.by_map] == [("lotus", (6, 12))]
+    assert (xn(out.won_with), xn(out.won_without)) == ((0, 7), (8, 9))
+    assert [(m.map, xn(m.hold)) for m in out.by_map] == [("lotus", (6, 12)), ("ascent", (1, 4))]
 
 
-def test_operator_agents_count_rounds_and_only_agents_held_on_two_maps(league: Connection) -> None:
-    expected = [("jett", 3, 6), ("omen", 2, 6)]
+def test_operator_agents_count_rounds_held_on_any_map(league: Connection) -> None:
+    expected = [("jett", 4, 7), ("omen", 2, 7), ("sova", 1, 7)]
     out = operator.build(league, TANGO, "all")
     assert out is not None
     assert [(a.agent, a.held.x, a.held.n) for a in out.by_agent] == expected
@@ -44,7 +42,11 @@ def test_operator_agents_count_rounds_and_only_agents_held_on_two_maps(league: C
 
     lotus = operator.build(league, TANGO, "all", "lotus")
     assert lotus is not None
-    assert [(a.agent, a.held.x, a.held.n) for a in lotus.by_agent] == expected
+    assert [(a.agent, a.held.x, a.held.n) for a in lotus.by_agent] == [
+        ("jett", 3, 6),
+        ("omen", 2, 6),
+        ("sova", 1, 6),
+    ]
     assert all(a.held.unit == Unit.rounds for a in lotus.by_agent)
 
 
@@ -52,7 +54,7 @@ def test_operator_holders_and_first_duels(league: Connection) -> None:
     out = operator.build(league, TANGO, "cup-2025")
     assert out is not None
     assert out.main_holder == "Ace"  # 3 rounds each: ties by handle
-    assert xn(out.changes_hands) == (3, 3)  # two holders on every kept map
+    assert xn(out.changes_hands) == (3, 4)  # two holders on three of the four maps
     assert xn(out.opening_duels) == (0, 3)  # Dot kills the holder Bee first in round 2
     assert xn(out.league_opening_duels) == (0, 0)  # Oscar never holds it
 
@@ -61,47 +63,22 @@ def test_a_team_without_an_operator_has_no_holder(league: Connection) -> None:
     out = operator.build(league, OSCAR, "all")
     assert out is not None
     assert out.by_agent == []
-    assert (out.main_holder, xn(out.changes_hands), xn(out.hold.attacker)) == (None, (0, 0), (0, 6))
+    assert (out.main_holder, xn(out.changes_hands), xn(out.hold.attacker)) == (None, (0, 0), (0, 8))
     assert xn(out.league_opening_duels) == (0, 3)  # Tango's holders
     assert operator.build(league, TANGO, "nope") is None
 
 
-# a holder change over one map is that map: hidden, 0 of 0, not a plain zero
-def test_changes_hands_over_one_map_is_hidden(
-    league: Connection, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    held = {(TANGO, "all", ""): (Counter({"p1": 3}), Counter({True: 1}))}
-    monkeypatch.setattr(operator, "holders", lambda _conn, _weapon: held)
-    out = operator.build(league, TANGO, "all")
-    assert out is not None
-    assert out.changes_hands == Rate(x=0, n=0, unit=Unit.maps, hidden=True)
-
-
-# a holder with under 2 kept maps is not on the players answer, so never named
-def test_a_holder_under_the_player_floor_is_not_named(
-    league: Connection, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(operator, "pools", lambda _conn: {})
-    out = operator.build(league, TANGO, "cup-2025")
-    assert out is not None
-    assert out.main_holder is None
-
-
-@pytest.mark.parametrize("leader", ["one_map", "missing_handle"])
-def test_an_unnamed_leader_does_not_promote_the_runner_up(tmp_path: Path, leader: str) -> None:
+# a leader without a roster handle is not named, and the runner-up is not promoted
+def test_an_unnamed_leader_does_not_promote_the_runner_up(tmp_path: Path) -> None:
     data = build_db.tables()
     for row in data["loadouts"]:
-        if leader == "one_map" and row["player_id"] == build_db.CID[0]:
-            row["sniper"] = "operator"  # four rounds on one map, ahead of Ace and Bee's three
         if (
-            leader == "missing_handle"
-            and row["player_id"] == build_db.BEE[0]
-            and row["game_id"] == "g1"
+            row["player_id"] == build_db.BEE[0]
             and row["round"] == 3
+            and row["game_id"] in {"g1", "g2", "g3"}
         ):
-            row["sniper"] = "operator"  # four rounds over three maps
-    if leader == "missing_handle":
-        data["rosters"] = [r for r in data["rosters"] if r["player_id"] != build_db.BEE[0]]
+            row["sniper"] = "operator"  # ahead of Ace
+    data["rosters"] = [r for r in data["rosters"] if r["player_id"] != build_db.BEE[0]]
     engine = build_db.write(tmp_path / "build.duckdb", data)
     try:
         with engine.connect() as conn:
@@ -110,23 +87,6 @@ def test_an_unnamed_leader_does_not_promote_the_runner_up(tmp_path: Path, leader
         engine.dispose()
     assert out is not None
     assert out.main_holder is None
-
-
-def test_tied_holders_are_ordered_by_handle_not_player_id(tmp_path: Path) -> None:
-    data = build_db.tables()
-    for row in data["rosters"]:
-        if row["player_id"] == build_db.ACE[0]:
-            row["player_name"] = "Zed"
-        elif row["player_id"] == build_db.BEE[0]:
-            row["player_name"] = "Amy"
-    engine = build_db.write(tmp_path / "build.duckdb", data)
-    try:
-        with engine.connect() as conn:
-            out = operator.build(conn, TANGO, "all")
-    finally:
-        engine.dispose()
-    assert out is not None
-    assert out.main_holder == "Amy"
 
 
 def _operator_kill(game: str, rnd: int, killer: tuple[str, str], *, at: float | None) -> dict:
@@ -203,8 +163,8 @@ def test_another_weapon_counts_its_own_rounds(tmp_path: Path) -> None:
     assert outlaw is not None
     assert marshal is not None
     assert default is not None
-    assert (xn(outlaw.hold.attacker), xn(outlaw.hold.defender)) == ((1, 6), (0, 6))
-    assert (xn(marshal.hold.attacker), xn(marshal.hold.defender)) == ((0, 6), (0, 6))
+    assert (xn(outlaw.hold.attacker), xn(outlaw.hold.defender)) == ((1, 8), (0, 8))
+    assert (xn(marshal.hold.attacker), xn(marshal.hold.defender)) == ((0, 8), (0, 8))
     assert marshal.main_holder is None
     assert default == same
 
@@ -219,8 +179,8 @@ def test_the_judge_counts_its_own_rounds(tmp_path: Path) -> None:
         engine.dispose()
     assert judge is not None
     assert outlaw is not None
-    assert (xn(judge.hold.attacker), xn(judge.hold.defender)) == ((1, 6), (0, 6))
-    assert (xn(outlaw.hold.attacker), xn(outlaw.hold.defender)) == ((0, 6), (0, 6))
+    assert (xn(judge.hold.attacker), xn(judge.hold.defender)) == ((1, 8), (0, 8))
+    assert (xn(outlaw.hold.attacker), xn(outlaw.hold.defender)) == ((0, 8), (0, 8))
 
 
 def _block(b) -> dict:  # noqa: ANN001 (a player or agent row)
@@ -240,24 +200,24 @@ def test_players_and_agents_carry_the_page_counted_for_them(league: Connection) 
     players = {p.player: _block(p) for p in out.by_player}
     assert players == {
         "Ace": {
-            "held": (3, 6),
-            "hold": ((0, 6), (3, 6)),
-            "full": (3, 6),
-            "won": ((0, 3), (6, 9)),
+            "held": (4, 7),
+            "hold": ((0, 8), (4, 8)),
+            "full": (4, 8),
+            "won": ((0, 4), (8, 12)),
             "duels": (0, 0),
         },
         "Bee": {
-            "held": (3, 6),
-            "hold": ((3, 6), (0, 6)),
-            "full": (3, 6),
-            "won": ((0, 3), (6, 9)),
+            "held": (3, 7),
+            "hold": ((3, 8), (0, 8)),
+            "full": (3, 8),
+            "won": ((0, 3), (8, 13)),
             "duels": (0, 3),  # Dot kills Bee first in round 2
         },
     }
-    assert [p.player for p in out.by_player] == ["Ace", "Bee"]  # Cid has one map: not listed
+    assert [p.player for p in out.by_player] == ["Ace", "Bee"]
     agents = {a.agent: _block(a) for a in out.by_agent}
     assert agents["jett"] == players["Ace"]  # Ace plays Jett on every map
-    assert agents["omen"]["held"] == (2, 6)  # Bee on Omen on two maps; Sova is on one
+    assert agents["omen"]["held"] == (2, 7)  # Bee on Omen on two maps; Sova is on one
 
 
 def test_the_marshal_and_odin_keep_the_team_summary_only(tmp_path: Path) -> None:
@@ -269,14 +229,3 @@ def test_the_marshal_and_odin_keep_the_team_summary_only(tmp_path: Path) -> None
         engine.dispose()
     assert odin is not None
     assert (odin.by_agent, odin.by_player) == ([], [])
-
-
-# a holder with under HOLDER_LEAST rounds is not listed; the team's rows stay
-def test_a_holder_under_the_rounds_floor_is_not_listed(
-    league: Connection, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(operator, "HOLDER_LEAST", 4)  # Ace and Bee held it in 3 rounds
-    out = operator.build(league, TANGO, "all")
-    assert out is not None
-    assert (out.by_agent, out.by_player) == ([], [])
-    assert xn(out.hold.attacker) == (3, 6)

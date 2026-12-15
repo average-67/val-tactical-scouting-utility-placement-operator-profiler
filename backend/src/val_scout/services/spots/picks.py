@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.counters import MIN_ROUNDS, SPOT_LEAGUE_GAP, SPOT_SHARE, qualifies
 from val_scout.core.evidence import THIN
-from val_scout.core.floor import MIN_GAMES
 from val_scout.schemas.enums import Side
 
 if TYPE_CHECKING:
@@ -24,17 +23,15 @@ def is_setup(early_x: int, early_n: int) -> bool:
 
 # no league sample: nothing to be above (the spots answer never calls it a habit either)
 def _above_league(own: Rate, league: Rate) -> bool:
-    if league.hidden or league.n == 0:
+    if league.n == 0:
         return False
     return round(own.x / own.n - league.x / league.n, 9) >= SPOT_LEAGUE_GAP
 
 
-# /counters: in 60%+ of the rounds on its agent, over 2+ maps, and well above the league's share
+# /counters: in 60%+ of the rounds on its agent, and well above the league's share
 def is_strong(spot: Spot) -> bool:
-    return (
-        qualifies(spot.rounds, MIN_ROUNDS, SPOT_SHARE)
-        and spot.maps.x >= MIN_GAMES
-        and _above_league(spot.rounds, spot.league)
+    return qualifies(spot.rounds, MIN_ROUNDS, SPOT_SHARE) and _above_league(
+        spot.rounds, spot.league
     )
 
 

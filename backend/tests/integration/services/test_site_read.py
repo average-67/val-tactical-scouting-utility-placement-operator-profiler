@@ -7,7 +7,6 @@ import pytest
 
 from support import build_db, site_league
 from support.build_db import OSCAR, TANGO
-from val_scout.export.privacy.settle import publish
 from val_scout.services import site_read
 
 if TYPE_CHECKING:
@@ -63,12 +62,10 @@ def test_the_league_is_every_other_team(read: Connection) -> None:
     assert theirs.league == mine.cells
 
 
-def test_a_published_read_has_no_single_round_cell(read: Connection) -> None:
+def test_the_read_counts_every_round_of_a_cell(read: Connection) -> None:
     out = site_read.build(read, TANGO, "all", "lotus")
     assert out is not None
-    body = publish(out)
-    assert isinstance(body, dict)
-    assert body["cells"][0]["rounds"]["n"] == 12
+    assert out.cells[0].rounds.n == 12
 
 
 # a Last N window is compared with the league of the window `rows.league_window` names
@@ -94,7 +91,7 @@ def test_a_map_without_plant_positions_has_no_read(read: Connection) -> None:
     assert site_read.build(read, TANGO, "all", "ascent") is None
 
 
-def test_only_cells_of_8_rounds_or_more_are_listed() -> None:
+def test_a_cell_of_one_round_is_listed() -> None:
     found = {
         (20, "East site"): Counter({"East site": 8}),
         (20, "West site"): Counter({"East site": 1}),
@@ -103,5 +100,6 @@ def test_only_cells_of_8_rounds_or_more_are_listed() -> None:
     out = site_read.cells_of("lotus", found)
     assert [(c.by_s, c.area, c.rounds.x, c.rounds.n) for c in out] == [
         (20, "East site", 8, 9),
+        (20, "West site", 1, 9),
         (40, "mixed", 8, 8),
     ]

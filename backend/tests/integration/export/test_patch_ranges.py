@@ -8,8 +8,6 @@ from typing import TYPE_CHECKING
 from support import build_db
 from val_scout.dao import run_cache
 from val_scout.export import answer_rows, kept_rows
-from val_scout.export.privacy.kept import KeptUnits
-from val_scout.export.privacy.relations import nested
 from val_scout.services import rows
 
 if TYPE_CHECKING:
@@ -76,20 +74,6 @@ def test_filters_list_patches_ranges_and_the_unserved(tmp_path: Path) -> None:
     assert [e["value"] for e in body["events"]] == ["cup-b", "cup-a"]
     assert body["unavailable"] == []  # every patch ends a block here
     assert not {u["value"] for u in body["unavailable"]} & set(values)
-
-
-def test_every_pair_of_nested_windows_differs_by_nothing_or_two_maps(tmp_path: Path) -> None:
-    engine = _league(tmp_path)
-    try:
-        with engine.connect() as c:
-            kept = KeptUnits.of(c)
-    finally:
-        engine.dispose()
-        run_cache.clear()
-    pairs = nested("t", kept.window_kinds, kept.members)
-    assert pairs
-    for parent, kid in pairs:
-        assert len(kept.members["t", parent]) - len(kept.members["t", kid]) != 1
 
 
 def test_filters_name_the_keys_that_mean_the_same_maps(tmp_path: Path) -> None:

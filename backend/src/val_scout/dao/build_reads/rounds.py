@@ -221,30 +221,13 @@ def series_records(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-def player_maps(conn: Connection, k: Table, least: int) -> CursorResult:
+def player_maps(conn: Connection, k: Table) -> CursorResult:
     lo, gt = loadouts.c, game_team.c
-    played = (
-        select(lo.game_id, lo.team_id, lo.player_id, lo.agent, k.c.map, k.c.window, gt.started_at)
+    query = (
+        select(lo.team_id, k.c.window, lo.player_id, lo.agent, lo.game_id, k.c.map, gt.started_at)
         .distinct()
         .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
         .join(game_team, and_(gt.game_id == lo.game_id, gt.team_id == lo.team_id))
-        .subquery()
-    )
-    p = played.c
-    player_games = select(p.game_id, p.team_id, p.player_id, p.map, p.window).distinct().subquery()
-    pg = player_games.c
-    maps = func.count().over(partition_by=(pg.team_id, pg.map, pg.window, pg.player_id))
-    counted = select(pg.game_id, pg.team_id, pg.player_id, pg.window, maps.label("maps")).subquery()
-    on = and_(
-        p.game_id == counted.c.game_id,
-        p.team_id == counted.c.team_id,
-        p.player_id == counted.c.player_id,
-        p.window == counted.c.window,
-    )
-    query = (
-        select(p.team_id, p.window, p.player_id, p.agent, p.game_id, p.map, p.started_at)
-        .join(counted, on)
-        .where(counted.c.maps >= least)
     )
     return conn.execute(query)
 

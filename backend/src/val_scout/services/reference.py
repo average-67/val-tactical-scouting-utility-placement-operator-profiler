@@ -2,7 +2,6 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.floor import keep_group
 from val_scout.core.rules import (
     AGENT_POOL_TEST,
     FOLLOW_TEST,
@@ -83,7 +82,7 @@ def evidence_of(low: float | None) -> Evidence:
 
 
 def _row(kind: EvalKind, note: RepeatNote, key: str) -> EvalRow | None:
-    if note.hit is None or note.league is None or not keep_group(note.hit.n):
+    if note.hit is None or note.league is None:
         return None
     return EvalRow(
         key=key,
@@ -97,8 +96,7 @@ def _row(kind: EvalKind, note: RepeatNote, key: str) -> EvalRow | None:
     )
 
 
-# The tests with counts: the veto plan as shown (meta window), then the share gains; a test over
-# fewer units than the privacy floor is left out, its gain with it.
+# The tests with counts: the veto plan as shown (meta window), then the share gains.
 def held_out(evaluation: Evaluation) -> list[EvalRow]:
     out = [
         EvalRow(
@@ -112,7 +110,7 @@ def held_out(evaluation: Evaluation) -> list[EvalRow]:
             evidence=evidence_of(n.gain_low),
         )
         for n in evaluation.veto_holdout.by_window
-        if n.window == VetoWindow.meta and keep_group(n.steps)
+        if n.window == VetoWindow.meta
     ]
     comp = next((n for n in evaluation.habit_notes if n.key == HabitKey.comp), None)
     shares = [

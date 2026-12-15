@@ -69,8 +69,8 @@ def router() -> APIRouter:
         description="Pick the opponent to scout. Lists every team in the data with its map "
         "record, series record (x/n series) and league, most maps first; send `slug` back as "
         "{team} in every team route.\n\n"
-        "Maps, wins and series count the published units only (a team on a map in an event "
-        "with 2+ maps); the league is the one of the team's latest event.",
+        "Maps, wins and series count every valid map; the league is the one of the team's latest "
+        "event.",
     )
     def teams(catalog: CatalogDep) -> Response:
         return reply(catalog.teams())
@@ -114,8 +114,7 @@ def scoped() -> APIRouter:
         summary="List the filter values a team has",
         description="Build the filter menus: every agent and player value the team has (on "
         "the map, when given), each with the number of maps behind it, and the valid `window` "
-        "values with the team's maps in each; only values and windows with 2+ maps, and a map "
-        "without published data gives empty lists.\n\n"
+        "values with the team's maps in each; a map without data gives empty lists.\n\n"
         "Show the maps next to each value so a coach does not pick a window of 1 map.\n\n"
         "`window` (default: the meta window, else the latest season, as every team route) picks "
         "the window `opponents`, `sides`, `slices` (the maps) and `weapons` are listed for; "

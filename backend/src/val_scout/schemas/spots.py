@@ -29,7 +29,7 @@ class Spot(Claimed):
     league: Rate = Field(description="The same over every other team in the window, map and side.")
     maps: Rate = Field(
         description="x = maps with a cast here; n = the team's maps on the agent on that side. "
-        "Behind `evidence`; always 2+ maps."
+        "Behind `evidence`."
     )
     early: Rate = Field(
         description="x = casts here before 20 s of the round (buy phase included); n = casts "
@@ -44,8 +44,7 @@ class Spot(Claimed):
         "null otherwise.",
     )
     median_t: float | None = Field(
-        description="Median seconds after the buy phase of its live-round casts; null when those "
-        "come from under 2 maps."
+        description="Median seconds after the buy phase of its live-round casts; null without one."
     )
     timed: Rate = Field(
         description="The sample behind `median_t`: x = casts here after the buy phase; n = casts "
@@ -68,8 +67,7 @@ class AbilityRow(Out):
     rounds: Rate = Field(description="x = rounds with a cast; n = the team's rounds on the map.")
     buy_phase: Rate = Field(description="x = casts during the buy phase; n = casts of it.")
     median_t: float | None = Field(
-        description="Median seconds after the buy phase of its live-round casts; null when those "
-        "come from under 2 maps."
+        description="Median seconds after the buy phase of its live-round casts; null without one."
     )
     timed: Rate = Field(
         description="The sample behind `median_t`: x = casts after the buy phase; n = casts of it."
@@ -90,6 +88,6 @@ class SpotsOut(Scoped):
     frame: Frame = Field(description="The minimap image `Spot.cell` is counted on.")
     spots: list[Spot] = Field(
         description="Per side, the 8 most-used spots of each utility class; most rounds first "
-        "(ties by cell and ability). Only spots used in 2+ maps."
+        "(ties by cell and ability)."
     )
     abilities: list[AbilityRow] = Field(description="Both sides; by class, then most used.")

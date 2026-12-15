@@ -5,7 +5,6 @@ from support import build_db
 from support.build_db import TANGO
 from val_scout.core.evidence import Evidence
 from val_scout.export import answer_rows
-from val_scout.export.privacy.kept import KeptUnits
 from val_scout.schemas.enums import Unit
 from val_scout.services import players
 
@@ -16,11 +15,14 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
 
-def test_players_count_only_kept_maps_of_two_or_more(league: Connection) -> None:
+def test_players_count_every_map(league: Connection) -> None:
     out = players.build(league, TANGO, "all")
     assert out is not None
-    # Cid played one map of the unit; the Ascent map is a unit of one: neither counts
-    assert [(p.name, p.maps.x, p.maps.n) for p in out.players] == [("Ace", 3, 3), ("Bee", 3, 3)]
+    assert [(p.name, p.maps.x, p.maps.n) for p in out.players] == [
+        ("Ace", 4, 4),
+        ("Bee", 3, 4),
+        ("Cid", 1, 4),
+    ]
     bee = out.players[1]
     assert [(a.agent, a.maps.x, a.maps.n) for a in bee.agents] == [("omen", 2, 3), ("sova", 1, 3)]
     assert all(a.maps.unit == Unit.maps for p in out.players for a in p.agents)
@@ -55,9 +57,8 @@ def test_players_of_an_event_window(league: Connection) -> None:
     assert players.build(league, TANGO, "2024") is None
 
 
-# windows nest: a map is kept only when its team x map x event unit has MIN_GAMES maps, so "all"
-# minus its seasons can never leave one game
-def test_one_map_per_event_is_kept_out_of_every_window(tmp_path: Path) -> None:
+# a player of one map is listed like any other
+def test_a_player_of_one_map_per_event_is_listed(tmp_path: Path) -> None:
     rows = {name: [] for name in ("games", "game_team", "loadouts", "rosters")}
     for event, game in (("Cup A 2025", "g1"), ("Cup B 2025", "g2")):
         player_id, name, agent = "p1", "Alice", "jett"
@@ -93,7 +94,6 @@ def test_one_map_per_event_is_kept_out_of_every_window(tmp_path: Path) -> None:
             all_players = players.build(conn, TANGO, "all")
             season_players = players.build(conn, TANGO, "2025")
             event_players = players.build(conn, TANGO, "cup-a-2025")
-            kept = KeptUnits.of(conn)
             filters = answer_rows.filters(
                 conn,
                 {
@@ -108,11 +108,13 @@ def test_one_map_per_event_is_kept_out_of_every_window(tmp_path: Path) -> None:
     finally:
         engine.dispose()
 
-    assert all_players is None
-    assert season_players is None
-    assert event_players is None
-    assert not kept.player_maps
-    assert all(r["kind"] != "player" for r in filters[0]["payload"]["values"])
+    assert all_players is not None
+    assert season_players is not None
+    assert event_players is not None
+    assert [p.name for p in all_players.players] == ["Alice"]
+    assert [p.name for p in season_players.players] == ["Alice"]
+    assert [p.name for p in event_players.players] == ["Alice"]
+    assert any(r["kind"] == "player" for r in filters[0]["payload"]["values"])
 
 
 # Bee casts a recon bolt twice a map (round 1 at 10 s, round 2 at 10 s) and Tango kills 1 s after

@@ -13,7 +13,7 @@ class SheetMap(Out):
 
     map: str = Field(description="Map name.")
     veto: VetoMap | None = Field(
-        description="How often the team bans and picks it; null under 2 vetoed series."
+        description="How often the team bans and picks it; null without a vetoed series."
     )
     pistol: Habit = Field(description="The `pistol` row of /habits on this map.")
     post_plant: Habit = Field(description="The `post_plant` row of /habits on this map.")

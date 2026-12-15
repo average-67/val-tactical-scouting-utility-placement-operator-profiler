@@ -173,7 +173,7 @@ def test_every_alias_answers_as_its_window_and_no_unavailable_key_does(app_db: P
                 got = client.get(f"/api/teams/{team}/overview", params={"window": alias})
                 want = client.get(f"/api/teams/{team}/overview", params={"window": w["value"]})
                 assert got.status_code == want.status_code, alias
-                # the same maps; a cell the remainder rule hides can differ between equal windows
+                # the same maps: equal windows answer with the same counts
                 keys = ("maps_played", "rounds")
                 assert [got.json().get(k) for k in keys] == [want.json().get(k) for k in keys]
         for u in body["unavailable"]:
@@ -193,7 +193,7 @@ def test_filters_list_sides_maps_weapons_and_values(app_db: Path) -> None:
         ("attacker", windows["all"]),
         ("defender", windows["all"]),
     ]
-    assert {s["value"]: s["played"] for s in got["slices"]} == {"lotus": windows["all"]}
+    assert {s["value"]: s["played"] for s in got["slices"]} == {"lotus": 2, "ascent": 1}
     # every weapon with a stored answer: held x/n, and whether the holder cuts take it
     assert [(w["value"], w["holders"]) for w in got["weapons"]] == [
         ("operator", True),

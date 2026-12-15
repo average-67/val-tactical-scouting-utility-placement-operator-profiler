@@ -28,8 +28,8 @@ def conn(db2: Path) -> Iterator[Connection]:
 
 def test_the_catalog_of_the_kept_teams(conn: Connection) -> None:
     assert catalog_rows.teams(conn) == [
-        ("alpha", "Alpha", "ALP", "Cup", 2, 1, 2, 1, False),
-        ("beta", "Beta", "BET", "Cup", 2, 1, 2, 1, False),
+        ("alpha", "Alpha", "ALP", "Cup", 2, 1, 2, 1),
+        ("beta", "Beta", "BET", "Cup", 2, 1, 2, 1),
     ]
     assert kept_rows.data_cut(conn) == "Cup"
 
@@ -50,7 +50,11 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
         "patches": [{"patch": "11.0", "played": 2, "seasons": ["2025"], "events": ["cup"]}],
         "unavailable": [],
     }
-    shown = [{"kind": "player", "value": "one", "played": 2}]  # jett and omen: 1 map each
+    shown = [
+        {"kind": "agent", "value": "jett", "played": 1},
+        {"kind": "agent", "value": "omen", "played": 1},
+        {"kind": "player", "value": "one", "played": 2},
+    ]
     assert answer_rows.filters(conn, groups) == [
         answer_rows.row(
             "filters",

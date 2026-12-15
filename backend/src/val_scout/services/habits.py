@@ -6,7 +6,6 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Rate
-from val_scout.core.floor import keep_group
 from val_scout.core.order import ranked
 from val_scout.core.rules import (
     SHRINK,
@@ -100,25 +99,18 @@ def _sums(conn: Connection, team: str, window: str, map_name: str | None, side: 
     )
 
 
-def _rate(c: Counter[tuple[str, ...]], key: HabitKey, seen: Counter) -> Rate:
-    n = seen[key, "seen_n"]
-    if keep_group(n):
-        return Rate(x=c[key, "x"], n=c[key, "n"], unit=UNITS[key])
-    return Rate(x=0, n=0, unit=UNITS[key], hidden=bool(n))
+def _rate(c: Counter[tuple[str, ...]], key: HabitKey) -> Rate:
+    return Rate(x=c[key, "x"], n=c[key, "n"], unit=UNITS[key])
 
 
-# A one-map sample identifies that map, so the privacy floor hides it.
 def seen_of(c: Counter, key: HabitKey) -> Rate:
-    x, n = c[key, "seen_x"], c[key, "seen_n"]
-    if keep_group(n):
-        return Rate(x=x, n=n, unit=Unit.maps)
-    return Rate(x=0, n=0, unit=Unit.maps, hidden=bool(n))
+    return Rate(x=c[key, "seen_x"], n=c[key, "seen_n"], unit=Unit.maps)
 
 
 # The team's share pulled towards the league's on the same window and map; null when either side
-# has no rounds or is hidden.
+# has no rounds.
 def _shrunk(key: HabitKey, side: Side | None, rate: Rate, league: Rate) -> float | None:
-    if rate.hidden or league.hidden or not rate.n or not league.n:
+    if not rate.n or not league.n:
         return None
     k = SHRINK[key, side]
     return round((rate.x + k * league.x / league.n) / (rate.n + k), 3)
@@ -143,8 +135,8 @@ def _habit(
     league: Counter,
     seen: tuple[Counter, Counter] | None = None,
 ) -> Habit:
-    own_seen, league_seen = seen if seen is not None else (mine, league)
-    rate, league_rate = _rate(mine, key, own_seen), _rate(league, key, league_seen)
+    own_seen = seen[0] if seen is not None else mine
+    rate, league_rate = _rate(mine, key), _rate(league, key)
     return Habit(
         key=key,
         side=side,
@@ -181,9 +173,9 @@ def _comp(mine: Counter, league: Counter) -> Habit:
     )
 
 
-# how far the team's share is from the league's, 0..1; a hidden or empty count is no gap
+# how far the team's share is from the league's, 0..1; an empty count is no gap
 def gap(h: Habit) -> float:
-    if h.rate.hidden or h.league.hidden or not h.rate.n or not h.league.n:
+    if not h.rate.n or not h.league.n:
         return 0.0
     return abs(h.rate.x / h.rate.n - h.league.x / h.league.n)
 

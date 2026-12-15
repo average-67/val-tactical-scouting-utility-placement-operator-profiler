@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from val_scout.core import callouts, minimaps
 from val_scout.core.abilities import CLASSES, utility_class
 from val_scout.core.evidence import Rate
-from val_scout.core.floor import GRID, MIN_GAMES
+from val_scout.core.floor import GRID
 from val_scout.core.minimaps import MINIMAPS
 from val_scout.core.order import ranked
 from val_scout.core.points import Point
@@ -29,7 +29,6 @@ from val_scout.schemas.enums import Side, SpotHabit, Unit
 from val_scout.schemas.maps import Frame
 from val_scout.schemas.spots import AbilityRow, Spot, SpotsOut
 from val_scout.services import rows
-from val_scout.services.players import Pools, pools
 from val_scout.services.spots.cluster import (
     UTILITY_RADIUS,
     AbilityPoint,
@@ -78,7 +77,6 @@ def describe(found: Iterable[Cast], spots: list[AbilityPoint]) -> list[dict]:
                 "buy_phase": sum(c.t is not None and c.t < 0 for c in here),
                 "median_t": statistics.median(times) if times else None,
                 "timed": len(live),
-                "timed_maps": len({c.game_id for c in live}),
                 "players": ranked(Counter(c.player for c in here if c.player is not None), 3),
                 "side": next(
                     iter(ranked(Counter(c.side for c in here if c.side is not None), 1)), ("",)
@@ -126,7 +124,7 @@ def place(conn: Connection, window: str, map_name: str) -> Place:
     return map_places(conn, map_name).get(window, Place([], [], {}))
 
 
-# A team's casts (named as the players answer allows) and the class of each of its abilities.
+# A team's casts and the class of each of its abilities.
 class Own(NamedTuple):
     casts: list[Cast]
     cls: dict[str, str]
@@ -152,7 +150,7 @@ def side_spots(
         [TeamRounds(played.get(a, none), team, own=True) for a in agents],
     )
     order = sorted(
-        (i for i, t in enumerate(team_shares) if t["rounds"]["x"] and t["games"]["x"] >= MIN_GAMES),
+        (i for i, t in enumerate(team_shares) if t["rounds"]["x"]),
         key=lambda i: (-team_shares[i]["rounds"]["x"], *at[i]),
     )
     top = sorted(
@@ -195,7 +193,7 @@ def side_spots(
             test=claim[1],
             players=[name for name, _ in seen[i]["players"]],
             owner=owner,
-            median_t=seen[i]["median_t"] if seen[i]["timed_maps"] >= MIN_GAMES else None,
+            median_t=seen[i]["median_t"],
             timed=Rate(x=seen[i]["timed"], n=seen[i]["uses"], unit=Unit.casts),
         )
         out.append((spot, Point(at[j].x, at[j].y)))
@@ -228,11 +226,7 @@ def _abilities(mine: list[Cast], rounds: int) -> list[AbilityRow]:
                     n=len(found),
                     unit=Unit.casts,
                 ),
-                median_t=(
-                    statistics.median(times)
-                    if len({c.game_id for c in live}) >= MIN_GAMES
-                    else None
-                ),
+                median_t=statistics.median(times) if times else None,
                 timed=Rate(x=len(live), n=len(found), unit=Unit.casts),
                 # the most used handle; ties go to the first name
                 top_player=min(players, key=lambda p: (-players[p], p), default=None),
@@ -270,22 +264,14 @@ class LocatedCache:
         self.packed.clear()
 
 
-# The team's casts with a handle only for a player on the players answer (the same `MIN_GAMES`
-# maps floor), and the class of each of its abilities; only the team's own casts name a player,
+# The team's casts and the class of each of its abilities; only the team's own casts name a player,
 # the league's are counted by position alone.
-def own_casts(
-    conn: Connection, team: str, window: str, casts: list[Cast], league: Place | None = None
-) -> Own:
-    named = pools(conn).get((team, window, ""), Pools()).maps
-    allowed = {h for pid, h in rows.handles(conn).items() if pid in named}
-    mine = [
-        c if c.player is None or c.player in allowed else c._replace(player=None) for c in casts
-    ]
+def own_casts(casts: list[Cast], league: Place | None = None) -> Own:
     cls: dict[str, str] = {}
-    for c in mine:
+    for c in casts:
         if c.ability is not None:
             cls[c.ability] = max(cls.get(c.ability, c.cls), c.cls)
-    return Own(mine, cls, league)
+    return Own(casts, cls, league)
 
 
 def _located(conn: Connection, team: str, window: str, map_name: str) -> Located:
@@ -295,7 +281,7 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     # against one opponent the league is still every other team in the base window
     base = split_opponent(window)[0]
     league_place = place(conn, rows.league_window(conn, team, base), map_name)
-    own = own_casts(conn, team, window, casts_by_team(p.casts).get(team, []), league_place)
+    own = own_casts(casts_by_team(p.casts).get(team, []), league_place)
     mine = own.casts
     table = _abilities([c for c in mine if c.ability is not None], p.rounds.get(team, 0))
     sides = (Side.attacker, Side.defender)

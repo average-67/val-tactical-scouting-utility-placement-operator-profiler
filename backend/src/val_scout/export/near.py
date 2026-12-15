@@ -6,7 +6,6 @@ from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Rate
-from val_scout.core.floor import MIN_CELL, MIN_GAMES
 from val_scout.schemas.enums import Unit
 from val_scout.schemas.matchup import NearCast
 
@@ -17,20 +16,21 @@ if TYPE_CHECKING:
 type CastLocation = tuple[str, str, str, float, float]
 
 NEAR = 800.0  # cm: the opponent's casts this close to a spot are listed with its counter
+NEAR_MIN_CASTS = 8  # casts of one ability near a spot: fewer is a lead, not a pattern
 NEAR_SHOWN = 3  # abilities listed per counter
 
 
 def _nearby(
     squares: dict[tuple[int, int], list[CastLocation]], team: str, point: Point
-) -> list[tuple[str, str, str]]:
+) -> list[tuple[str, str]]:
     x, y = point
     sx, sy = math.floor(x / NEAR), math.floor(y / NEAR)
     found = []
     for dx in (-1, 0, 1):
         for dy in (-1, 0, 1):
-            for other, ability, game, cx, cy in squares.get((sx + dx, sy + dy), []):
+            for other, ability, _, cx, cy in squares.get((sx + dx, sy + dy), []):
                 if other != team and (cx - x) ** 2 + (cy - y) ** 2 < NEAR * NEAR:
-                    found.append((other, ability, game))
+                    found.append((other, ability))
     return found
 
 
@@ -43,7 +43,7 @@ def _clear_with(
     return by_rate[:NEAR_SHOWN]
 
 
-# Require `MIN_CELL` casts per ability so a count never points at one round.
+# Require `NEAR_MIN_CASTS` casts per ability.
 def near_casts(p: Place, spots: dict[str, list[Point]]) -> dict[tuple[str, str], list[list]]:
     attack = [
         (c.team_id, c.ability, c.game_id, c.x, c.y)
@@ -59,13 +59,10 @@ def near_casts(p: Place, spots: dict[str, list[Point]]) -> dict[tuple[str, str],
     for team, points in spots.items():
         for i, point in enumerate(points):
             nearby = _nearby(squares, team, point)
-            counted = Counter((other, ability) for other, ability, _ in nearby)
-            support: dict[tuple[str, str], set[str]] = defaultdict(set)
-            for other, ability, game in nearby:
-                support[other, ability].add(game)
+            counted = Counter(nearby)
             by_opponent: dict[str, dict[str, int]] = {}
             for (opponent, ability), n in counted.items():
-                if n >= MIN_CELL and len(support[opponent, ability]) >= MIN_GAMES:
+                if n >= NEAR_MIN_CASTS:
                     by_opponent.setdefault(opponent, {})[ability] = n
             for opponent, c in by_opponent.items():
                 rows = out.setdefault((team, opponent), [[] for _ in points])

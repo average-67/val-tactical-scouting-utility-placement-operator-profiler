@@ -1,0 +1,2 @@
+Flags: flag-icons 7.8.0 (https://github.com/lipis/flag-icons), MIT, 4x3 set. Only the countries used by src/lib/game/player-countries.json and src/lib/teams/team-info.json are copied.
+Region flags in regions/: Liquipedia commons (https://liquipedia.net/commons), the 96 px thumbnails of the files named in REGION_FLAGS of backend/scripts/fetch_team_info.py (branch feat/team-logo-fetch), public domain on their file pages (the Americas flag is Free Art License). Written by that script; only the regions used by src/lib/teams/team-info.json are kept.

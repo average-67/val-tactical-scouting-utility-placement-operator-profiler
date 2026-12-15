@@ -49,7 +49,7 @@ def _next(
         else []
     )
     shown = sorted(
-        (p for p in rates if not p[1].hidden and p[1].x >= least),
+        (p for p in rates if p[1].x >= least),
         key=lambda p: (-p[1].x, p[0]),
     )
     return shown[0] if shown else None
@@ -65,10 +65,7 @@ def _decider(
         (m.map, m.decider)
         for veto in (team, opponent)
         for m in (veto.maps if veto else [])
-        if m.map not in used
-        and _in(m.map, pool)
-        and not m.decider.hidden
-        and m.decider.x >= DECIDER_LEAST
+        if m.map not in used and _in(m.map, pool) and m.decider.x >= DECIDER_LEAST
     ]
     return min(found, key=lambda p: (-p[1].x, p[0])) if found else None
 

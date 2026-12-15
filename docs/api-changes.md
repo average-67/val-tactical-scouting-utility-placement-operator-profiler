@@ -1,3 +1,18 @@
+# API changes: privacy-only data rules dropped (EXPORT_VERSION 64)
+
+| Where | Old | New |
+| -- | -- | -- |
+| one-game rule, remainders, unit rule, `suppressed` table, map cell floor, held-back last-N windows | applied at export | removed; counts are served at any size, the statistical floors stay (`MIN_ROUNDS` 8, `NEAR_MIN_CASTS` 8, `PICK_LEAST`, `DECIDER_LEAST`) |
+| 404 `below_privacy_floor` | one series or one map | removed; `no_games_in_window` and `not_recorded` stay |
+| `Rate.hidden` | hid a count | always false, kept for the client |
+| `/operator` `by_agent`, `by_player` | holders under `HOLDER_LEAST` (8) rounds left out | served with the thin mark |
+| `/filters` `windows[].played`, `slices`, `sides` | counts of kept units of 2+ maps | counts of every valid map |
+| last-N windows | only for teams with enough maps to clear the floor | every team with more than N maps |
+| `/api/reference` veto evaluation | groups of one series not published | published |
+| leak scan | one-game, remainder, date and per-game checks | forbidden keys (including round, t, evidence lists, game, series), IDs and UUIDs, grid 20 |
+
+Merged from main at version 63 into the feature branch at 64. Evaluation counts move with the rule drop.
+
 # API changes: one evidence marker
 
 Every block that says what kind of statement it makes now carries two flat fields:

@@ -106,14 +106,20 @@ def landmarks(conn: Connection, map_name: str) -> tuple[dict[str, Point], list[P
     ]
 
 
-# Only cells meeting the privacy floor are included.
 @per_run
 @cache
-def cast_cells(conn: Connection) -> dict[tuple[str, str, str], list[CellCount]]:
+def _casts_inside(conn: Connection) -> None:
     require_inside(position_reads.cast_off_image(conn, rows.kept(conn)))
+
+
+# one map at a time: every cell of every map at once would hold millions of rows in memory
+@per_run
+@cache
+def cast_cells(conn: Connection, map_name: str) -> dict[tuple[str, str, str], list[CellCount]]:
+    _casts_inside(conn)
     out = defaultdict(list)
     for team, window, m, at_, side, ability, count in position_reads.cast_cells(
-        conn, rows.kept(conn)
+        conn, rows.kept(conn), map_name
     ):
         out[team, window, m].append(CellCount(at_, side, count, ability))
     return out
@@ -146,7 +152,9 @@ def layer(map_name: str, found: list[CellCount], *, with_ability: bool = False) 
 
 
 def build(conn: Connection, team: str, window: str, map_name: str) -> MapLayer:
-    return layer(map_name, cast_cells(conn).get((team, window, map_name), []), with_ability=True)
+    return layer(
+        map_name, cast_cells(conn, map_name).get((team, window, map_name), []), with_ability=True
+    )
 
 
 # Per ability, the casts the layer's cells draw: `AbilityRow.drawn` of /spots under the same key.

@@ -1,32 +1,22 @@
-# The players and Operator answers on one map. The maps of a window add up to the window, so a
-# slice that leaves one round or map by subtraction (from the all-maps answer or the other maps)
-# must be hidden, like a season minus its events.
+# The players and Operator answers on one map. The maps of a window add up to the window, so the
+# slices of one window must add up to its all-maps answer.
 #
 # Lotus: g1-g3 (s1: g1 and g2, s2: g3); Bind: g5 and g6 (s4), copies of g1 and g2. Cid plays g2
 # and g3 on Lotus, and g5 on Bind only. g6 has no first duel: Tango's holder duels are 3 on Lotus,
-# 1 on Bind (hidden as one game), 4 in all.
+# 1 on Bind (shown, with its sample), 4 in all.
 
 import json
 from copy import deepcopy
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import pytest
-from sqlalchemy import insert
 
 from support import build_db
 from support.build_db import TANGO
-from val_scout.dao.app_schema import answers, metadata
-from val_scout.dao.build_store import write
-from val_scout.dao.engine import connect
 from val_scout.export import build, claims
-from val_scout.export.leak.scan import scan
-from val_scout.export.privacy.relations import across_slices, one_game_left
 from val_scout.schemas.enums import OPERATOR_FEATURES
 from val_scout.services import players, rows
 from val_scout.services.operator import holds as operator
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 KEPT = ("g1", "g2", "g3")
 
@@ -76,7 +66,7 @@ def conn_of(tmp_path_factory: pytest.TempPathFactory):  # noqa: ANN201
 
 @pytest.fixture(scope="module")
 def found(conn_of):  # noqa: ANN001, ANN201
-    return build._windows_of_teams(conn_of, build._groups(conn_of), [])  # noqa: SLF001
+    return build._windows_of_teams(conn_of, build._groups(conn_of))  # noqa: SLF001
 
 
 def stored(found: list[dict[str, Any]], feature: str, window: str, m: str) -> dict[str, Any]:
@@ -103,7 +93,7 @@ def test_a_map_slice_counts_only_that_map(conn_of) -> None:  # noqa: ANN001
     assert pool["Ace"] == (5, 5)
     assert (on["l"]["Ace"], on["b"]["Ace"]) == ((3, 3), (2, 2))
     assert "Cid" in on["l"]
-    assert "Cid" not in on["b"]  # one map of Bind: under the floor there
+    assert on["b"]["Cid"] == (1, 2)
     assert players.build(conn_of, TANGO, "all", "ascent") is None
 
 
@@ -116,7 +106,6 @@ def test_an_operator_slice_counts_only_that_map(conn_of) -> None:  # noqa: ANN00
     assert [m.map for m in lotus.by_map] == ["lotus"]
     assert bind.changes_hands is not None
     assert (bind.changes_hands.x, bind.changes_hands.n) == (2, 2)
-    assert operator.build(conn_of, TANGO, "all", "ascent") is None
 
 
 def test_the_slices_are_stored_per_window_and_map(found: list[dict[str, Any]]) -> None:
@@ -128,27 +117,16 @@ def test_the_slices_are_stored_per_window_and_map(found: list[dict[str, Any]]) -
     for feature in ("players", "operator"):
         for window in ("all", "2025", "cup-2025"):
             assert {(feature, window, m) for m in ("", "lotus", "bind")} <= keys
-    assert not any(m == "ascent" for *_, m in keys)
 
 
-# 3 first duels on Lotus and 1 on Bind: Bind's is one duel, hidden, so Lotus's 3 would leave one
-def test_a_slice_cannot_be_subtracted_from_the_all_maps_answer_to_one_round(
-    found: list[dict[str, Any]],
-) -> None:
+# the slices add up: the all-maps duels are the maps' duels, nothing is hidden
+def test_the_slices_add_up_to_the_all_maps_answer(found: list[dict[str, Any]]) -> None:
     duels = {m: stored(found, "operator", "all", m)["opening_duels"] for m in ("", "lotus", "bind")}
     assert duels[""]["n"] == 4
-    assert duels["bind"]["hidden"]
-    assert duels["lotus"]["hidden"]  # the smallest part still shown goes too
+    assert (duels["lotus"]["n"], duels["bind"]["n"]) == (3, 1)
 
 
-def test_no_stored_slice_leaves_one_by_subtraction(found: list[dict[str, Any]]) -> None:
-    for feature in ("players", *OPERATOR_FEATURES):
-        for window in ("all", "2025", "cup-2025"):
-            bodies = {m: stored(found, feature, window, m) for m in ("", "lotus", "bind")}
-            assert not [r.name for r in across_slices(feature, bodies) if one_game_left(r)]
-
-
-def test_the_claim_recount_settles_the_maps_like_the_export(
+def test_the_claim_recount_matches_the_export(
     conn_of,  # noqa: ANN001
     found: list[dict[str, Any]],
 ) -> None:
@@ -159,31 +137,3 @@ def test_the_claim_recount_settles_the_maps_like_the_export(
         if r["payload"] and r["feature"] in {"veto", "operator", "overview", "habits"}
     }
     assert recounted == wanted
-
-
-def test_the_scan_finds_a_slice_left_alone(tmp_path: Path) -> None:
-    def body(x: int) -> dict[str, Any]:
-        cell = {"x": x, "n": x, "unit": "maps", "hidden": False}
-        return {"players": [{"name": "cid", "maps": cell, "agents": []}]}
-
-    path = tmp_path / "app.duckdb"
-    write({}, path, metadata)
-    app = connect(path, read_only=False)
-    try:
-        with app.begin() as db:
-            db.execute(
-                insert(answers),
-                [
-                    {
-                        "feature": "players",
-                        "team": "alpha",
-                        "window": "2025",
-                        "map": m,
-                        "payload": body(n),
-                    }
-                    for m, n in (("", 5), ("lotus", 4))
-                ],
-            )
-        assert "one_game_remainder" in {f.rule for f in scan(app)}
-    finally:
-        app.dispose()

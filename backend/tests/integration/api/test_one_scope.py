@@ -184,7 +184,7 @@ def test_the_spots_say_how_many_casts_the_layer_draws(
         assert a.uses.hidden or a.drawn <= a.uses.x
 
 
-# a copy with the Odin on Lotus left out and the spots against beta floored
+# a copy with the Odin on Lotus and the spots against beta on Lotus left out
 @pytest.fixture(scope="module")
 def emptied(app_db: Path, tmp_path_factory: pytest.TempPathFactory) -> TestClient:
     copy = tmp_path_factory.mktemp("emptied") / "app.duckdb"
@@ -196,7 +196,6 @@ def emptied(app_db: Path, tmp_path_factory: pytest.TempPathFactory) -> TestClien
         ("spots", "alpha", "all", "beta", "lotus"),
     ):
         con.execute(f"DELETE FROM answers WHERE {key}", list(row))  # noqa: S608 (fixed text)
-    con.execute("INSERT INTO suppressed VALUES ('spots', 'alpha', 'all', 'beta', 'lotus')")
     con.close()
     return client_of(copy)
 
@@ -213,8 +212,8 @@ def emptied(app_db: Path, tmp_path_factory: pytest.TempPathFactory) -> TestClien
         (
             "spots",
             {"window": "all", "map": "lotus", "opponent": "beta"},
-            "below_privacy_floor",
-            {"map": "lotus", "opponent": "beta", "feature": "spots"},
+            "no_games_in_window",
+            {"map": "lotus", "opponent": "beta"},
         ),
         (
             "operator",

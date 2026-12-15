@@ -82,8 +82,8 @@ def router() -> APIRouter:
         summary="Show a team's players and agent pools",
         description="Decision: which players' comfort agents to expect on each map.\n\n"
         "Up to 7 players, most maps first, each with their maps for the team and the agents they "
-        "played (x/n of their maps). A player counts only on a map of an event where they played "
-        "2+ maps. With a map: the players and their agent pool on that map alone.",
+        "played (x/n of their maps). With a map: the players and their agent pool on that map "
+        "alone.",
         responses=MAP_ERRORS,
     )
     def players(f: MapFilters, answers: Answers, catalog: CatalogDep) -> Response:
@@ -97,8 +97,8 @@ def router() -> APIRouter:
         "Per map how often the team banned, picked and first-banned it (x/n series), 'once X is "
         "out, they pick Y' rules (`evidence` history), never one series' veto. Read from the "
         "recorded veto steps. Within one event a team's top ban repeats; across events it "
-        "does not: an event window is the habit, a wider one history. Under 2 vetoed series in "
-        "the window: 404 (`below_privacy_floor` for one, `not_recorded` when the data records no "
+        "does not: an event window is the habit, a wider one history. With no vetoed series in "
+        "the window: 404 (`not_recorded` when the data records no "
         "veto for the team in the window, `no_games_in_window` when it has no games).",
         responses=ERRORS,
     )
@@ -126,7 +126,7 @@ def router() -> APIRouter:
         response_model=OverviewOut,
         summary="Show a team's record and map pool",
         description="Decision: how strong the team is and on which maps.\n\n"
-        "The series record (null under 2 series), maps and rounds won per map, and the maps and "
+        "The series record (null without a series), maps and rounds won per map, and the maps and "
         "rounds analysed: the sample behind every other answer in the window; `sides` the round "
         "win rate per side (x/n rounds).",
         responses=ERRORS,
@@ -146,7 +146,7 @@ def router() -> APIRouter:
         "`weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same "
         "way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their "
         "numbers "
-        "are hidden. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. "
+        "are thin. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. "
         "`opponent` counts only the maps against that team (see the parameter). `agent` or "
         "`player` (not both) cuts the whole page to one holder: `hold`, `by_buy`, `won_with`, "
         "`won_without` and `opening_duels` become his (his rounds over the team's), `main_holder` "
@@ -155,7 +155,7 @@ def router() -> APIRouter:
         "holder (`changes_hands`, `pickups`, `pickups_precise` null; `by_map`, `weapons` empty) "
         "is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 "
         "`invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or "
-        "`by_player`, or whose rounds held the floor hides, answers 404 `no_games_in_window`.",
+        "`by_player` answers 404 `no_games_in_window`.",
         responses=OPPONENT_MAP_ERRORS,
     )
     def operator(

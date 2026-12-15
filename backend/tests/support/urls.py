@@ -43,7 +43,6 @@ REFUSED = {
     "/api/games/g1": 404,
     "/api/series/s1/preview": 404,
     f"{T}/report?map=lotus": 404,
-    f"{T}/habits?map=ascent": 404,
     f"{T}/veto": 404,
     f"{T}/overview?window=nope": 404,
 }

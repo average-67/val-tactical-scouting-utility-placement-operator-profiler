@@ -25,11 +25,11 @@ class HolderBlock(Out):
 
     held: Rate = Field(
         description="x = rounds a player of this holder held the weapon; n = rounds the team held "
-        "one. Listed on 2+ maps only; the rest is not listed."
+        "one."
     )
     maps: Rate = Field(
         description="x = maps on which a player of this holder held the weapon; n = the team's "
-        "maps. Listed rows are 2+ maps."
+        "maps."
     )
     hold: BySide = Field(
         description="x = rounds this holder held it at the end of the buy phase; n = the team's "
@@ -68,7 +68,7 @@ class WeaponHeld(Out):
     weapon: Weapon = Field(description="The weapon, as `weapon` takes it.")
     held: Rate = Field(
         description="x = rounds a player held it at the end of the buy phase; n = the team's "
-        "rounds. Hidden when either side is hidden: never a count over one side alone."
+        "rounds."
     )
 
 
@@ -89,7 +89,7 @@ class OperatorOut(Scoped):
     )
     changes_hands: Rate | None = Field(
         description="x = maps where more than one player held it; n = maps where anyone did. "
-        "0/0 under 2 maps. Null with `agent` or `player`: not counted per holder."
+        "0/0 without a map. Null with `agent` or `player`: not counted per holder."
     )
     pickups: Rate | None = Field(
         description="x = rounds where a player who held no Operator at the end of the buy phase "
@@ -121,7 +121,7 @@ class OperatorOut(Scoped):
     )
     by_player: list[PlayerHold] = Field(
         default=[],
-        description="The same by named player (a player of /players, held on 2+ maps): most "
+        description="The same by named player (a player of /players): most "
         "rounds first (ties by handle). Operator, Outlaw and Judge only. With `player`: that "
         "player alone.",
     )

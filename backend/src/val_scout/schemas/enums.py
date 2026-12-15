@@ -5,7 +5,6 @@ class ErrorCode(StrEnum):
     team_not_found = "team_not_found"
     window_not_found = "window_not_found"
     no_games_in_window = "no_games_in_window"
-    below_privacy_floor = "below_privacy_floor"
     not_recorded = "not_recorded"
     map_not_found = "map_not_found"
     invalid_opponent = "invalid_opponent"
@@ -108,8 +107,6 @@ def weapon_feature(base: Feature, weapon: Weapon) -> Feature:
 
 OPERATOR_FEATURES = frozenset(weapon_feature(Feature.operator, w) for w in Weapon)
 TIMING_FEATURES = frozenset(weapon_feature(Feature.operator_timing, w) for w in Weapon)
-# the answers that take an `opponent` as a slice of their window (the others are pair answers)
-OPPONENT_FEATURES = OPERATOR_FEATURES | TIMING_FEATURES | {Feature.maps_utility, Feature.spots}
 
 
 class HabitKey(StrEnum):

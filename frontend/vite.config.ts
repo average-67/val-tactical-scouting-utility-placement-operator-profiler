@@ -3,11 +3,26 @@ import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 
-// https://vite.dev/config/
+const leaveOutRestrictedLogos: Plugin = {
+  name: 'leave-out-restricted-logos',
+  apply: 'build',
+  enforce: 'pre',
+  load: (id) => (id.includes('/src/assets/logos-dev/') ? 'export default ""' : undefined),
+}
+
 export default defineConfig({
-  plugins: [tanstackRouter({ target: 'react', autoCodeSplitting: true }), react(), tailwindcss()],
+  plugins: [
+    tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+    react(),
+    tailwindcss(),
+    leaveOutRestrictedLogos,
+  ],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
-  test: { environment: 'jsdom', globals: true },
+  build: {
+    assetsInlineLimit: (file) => (file.includes('/src/assets/logos/') ? false : undefined),
+  },
+  server: { proxy: { '/api': 'http://localhost:8200' } },
+  test: { environment: 'jsdom', globals: true, exclude: ['e2e/**', 'node_modules/**'] },
 })

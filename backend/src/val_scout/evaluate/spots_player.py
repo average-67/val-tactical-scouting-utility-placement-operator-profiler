@@ -74,7 +74,7 @@ def of_map(conn: Connection, m: str, played: Sequence[Played]) -> tuple[Counts, 
             earlier = casts_by_team(before.casts).get(team, [])
             if not earlier:
                 continue
-            own = spots.own_casts(conn, team, ALL, earlier)
+            own = spots.own_casts(earlier)
             owned = [
                 (s, pt)
                 for side in SIDES
