@@ -59,3 +59,11 @@ def team_games(conn: Connection, u: Subquery) -> Sequence[Row]:
             u.c.started_at, u.c.game_id, u.c.team_id
         )
     ).all()
+
+
+def unit_results(conn: Connection, u: Subquery) -> Sequence[Row]:
+    return conn.execute(
+        select(u.c.team_id, u.c.series_id, u.c.started_at, u.c.map, u.c.won).order_by(
+            u.c.started_at, u.c.game_id, u.c.team_id
+        )
+    ).all()

@@ -9,6 +9,7 @@ from val_scout.schemas.enums import HabitTest, Unit
 from val_scout.schemas.rating import WinBand
 from val_scout.schemas.reference import FeatureNote
 from val_scout.services.rating import map_results
+from val_scout.services.reference import evidence_of
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -39,6 +40,8 @@ def score(results: list[dict]) -> tuple[FeatureNote, list[WinBand]]:
     favourite = sum((c.p_first > EVEN) == c.first_won for c in scored)
     note = FeatureNote(
         key=WIN_CHANCE_TEST,
+        evidence=evidence_of(found.low if found else None),
+        p=found.p if found else None,
         label=LABEL,
         statistic=HabitTest.brier_skill,
         maps=len(scored),

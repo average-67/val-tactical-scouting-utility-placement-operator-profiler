@@ -98,3 +98,17 @@ class VetoPlanOut(Out):
         "its pick, the opponent's pick, then the likely decider. Sides and the forced second "
         "bans are not scored. Empty when neither team has enough vetoes."
     )
+
+
+class ProtectOut(Scoped):
+    """The maps of the team the opponents' first ban tends to take, in the window."""
+
+    suggestions: list[Suggestion] = Field(
+        description="Up to two rows, `why` best_win_rate (the team's best map by win rate over "
+        "3+ maps) and most_played (its most played map over 5+ maps), both within the maps of "
+        "its latest vetoed series; `subject` is the map, `action` ban. `rate`: x = series "
+        "where the opponent's first ban was that map; n = the team's series with an "
+        "opponent's first ban recorded. `league`: the same over every series without the team "
+        "in the window (x = first bans of the map, n = first bans). Empty when no map has "
+        "enough maps."
+    )

@@ -86,7 +86,8 @@ from val_scout.schemas.enums import (
 # are served with the thin mark; last-N windows for every team with more than N maps
 # 63: site-read league cells are settled across windows sharing the same league population
 # 65: the map win chance (`rating` answers, `/win-chance`, `/matchup` `win`, reference `win_bands`)
-EXPORT_VERSION = 65
+# 66: `/protect`: the maps of the team the opponents' first ban takes (`protect` answers)
+EXPORT_VERSION = 66
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -187,6 +188,10 @@ SITE_PRIOR = (
 SITE_LEAST = 4  # earlier rounds of the team and of the league in a cell before it is forecast
 
 WIN_CHANCE_TEST = "win_chance"
+PROTECT_BEST_TEST = "protect_best_win_rate"
+PROTECT_PLAYED_TEST = "protect_most_played"
+PROTECT_BEST_LEAST = 3  # maps: a map needs this many before it is the best by win rate
+PROTECT_PLAYED_LEAST = 5  # maps in the pool before the most played map is named
 VETO_TEST = "veto_first_ban"  # the test behind a first ban in the meta window
 
 

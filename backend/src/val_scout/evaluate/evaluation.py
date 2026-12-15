@@ -29,15 +29,18 @@ from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.evaluate import (
     event_holdout,
     player_holdout,
+    protect,
     site_holdout,
     spots_player,
     win_chance,
 )
 from val_scout.evaluate.bootstrap import Found, resampled, share_gain
+from val_scout.evaluate.family import settle
 from val_scout.evaluate.veto_holdout import holdout
 from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit
 from val_scout.schemas.reference import (
     Evaluation,
+    FeatureNote,
     HabitNote,
     RepeatNote,
 )
@@ -339,6 +342,12 @@ def _site_read(
     return site_holdout.holdout(found, SITE_PRIOR, SITE_LEAST)
 
 
+def _protect(conn: Connection, u: Subquery) -> list[FeatureNote]:
+    results = [protect.Result(*r) for r in evaluation_reads.unit_results(conn, u)]
+    steps = [protect.Step(*r) for r in veto_reads.steps(conn)]
+    return settle(protect.holdout(results, steps))
+
+
 def _habit(key: HabitKey, side: Side | None, note: RepeatNote) -> HabitNote:
     return HabitNote(key=key, side=side, evidence=habit_evidence(key), **note.model_dump())
 
@@ -391,7 +400,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     read, read_plain, read_league = _site_read(conn, u, (m for *_, m in units))
     win_note, win_bands = win_chance.run(conn)
     return Evaluation(
-        features=[win_note],
+        features=[win_note, *_protect(conn, u)],
         win_bands=win_bands,
         habit_notes=notes,
         site_read=read,

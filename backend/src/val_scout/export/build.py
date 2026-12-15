@@ -23,7 +23,7 @@ from val_scout.export.catalog_rows import teams
 from val_scout.export.leak.payload import Finding, Known
 from val_scout.export.leak.scan import scan
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
-from val_scout.services import habits, overview, players, rating, reference, rows
+from val_scout.services import habits, overview, players, protect, rating, reference, rows
 from val_scout.services.operator import holds as operator
 from val_scout.services.spots import build as spots
 from val_scout.services.veto import history as veto
@@ -238,7 +238,13 @@ def _features(
     jobs: Jobs[map_jobs.Job, map_jobs.MapRows],
 ) -> list[dict[str, object]]:
     with phase("windows of teams (this process, while the maps run)"):
-        out = _windows_of_teams(conn, groups[0], groups[1], habits.strengths(evaluation))
+        out = _windows_of_teams(
+            conn,
+            groups[0],
+            groups[1],
+            habits.strengths(evaluation),
+            reference.protect_claims(evaluation),
+        )
     with phase("map jobs: wait for results and assemble"):
         out += map_jobs.assemble(conn, jobs.results())
     passes.attach_drawn(out)
@@ -275,6 +281,7 @@ def _windows_of_teams(
     groups: dict,
     opponents: dict | None = None,
     strengths: habits.Strengths | None = None,
+    claims: protect.Claims = protect.UNTESTED,
 ) -> list[dict[str, object]]:
     ids = rows.team_ids(conn)
     out = []
@@ -285,6 +292,7 @@ def _windows_of_teams(
                 (Feature.players, players.build(conn, tid, window)),
                 (Feature.veto, veto.build(conn, tid, window)),
                 (Feature.overview, overview.build(conn, tid, window)),
+                (Feature.protect, protect.build(conn, tid, window, claims)),
                 *_weapon_models(conn, tid, window, None),
             ):
                 out.append(answer_rows.row(feature, passes.dump(model), team=team, window=window))

@@ -79,6 +79,7 @@ class Feature(StrEnum):
     counters = "counters"  # stored only: a team's counter spots, for the matchup
     reference = "reference"  # the one league-wide answer, keyed by nothing else
     rating = "rating"
+    protect = "protect"
     filters = "filters"  # stored only: the filter menus, per team and map
 
 
@@ -178,6 +179,8 @@ class CounterRule(StrEnum):
     operator_agent = "operator_agent"  # one agent's player holds it in most of those rounds
     spot = "spot"  # casts one ability from one place in most of its rounds on the agent
     first_ban = "first_ban"  # bans one map first in most of its vetoed series
+    best_win_rate = "best_win_rate"  # the opponent's first ban took the team's best map
+    most_played = "most_played"  # the opponent's first ban took the team's most played map
 
 
 # what a suggestion row says to do about its subject

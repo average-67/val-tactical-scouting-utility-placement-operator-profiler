@@ -14,6 +14,7 @@ from val_scout.core.rules import (
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.schemas.enums import (
+    CounterRule,
     EvalKind,
     HabitKey,
     LeagueWeapon,
@@ -24,6 +25,7 @@ from val_scout.schemas.enums import (
 from val_scout.schemas.reference import BuyLeague, EvalRow, ReferenceOut, TestNote, WeaponLeague
 from val_scout.services import rows
 from val_scout.services.operator import holds as operator
+from val_scout.services.protect import CLAIMED
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -155,17 +157,20 @@ def reference_tests(evaluation: Evaluation) -> list[TestNote]:
     ]
     return out + [
         TestNote(
-            **n.model_dump(exclude={"label"}),
-            evidence=evidence_of(n.low),
+            **n.model_dump(exclude={"label", "p"}),
             strength=strength_of(n.statistic, n.value, n.low),
         )
         for n in evaluation.features
     ]
 
 
+def protect_claims(evaluation: Evaluation) -> dict[CounterRule, tuple[Evidence, str]]:
+    return {rule: (evidence_for(evaluation, test), test) for rule, test in CLAIMED.items()}
+
+
 def evidence_for(evaluation: Evaluation, key: str) -> Evidence:
     note = next((n for n in evaluation.features if n.key == key), None)
-    return Evidence.untested if note is None else evidence_of(note.low)
+    return Evidence.untested if note is None else note.evidence
 
 
 # The habit notes come from `val-scout evaluate` (evaluate/evaluation.py), cached beside the build.
