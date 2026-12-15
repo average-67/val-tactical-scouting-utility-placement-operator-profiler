@@ -105,4 +105,14 @@
 # project
 uv.lock               linguist-generated=true
 contract/openapi.json linguist-generated=true
-frontend/**           text=auto eol=lf
+frontend/**/*.ts        text eol=lf
+frontend/**/*.tsx       text eol=lf
+frontend/**/*.mts       text eol=lf
+frontend/**/*.cts       text eol=lf
+frontend/**/*.js        text eol=lf
+frontend/**/*.mjs       text eol=lf
+frontend/**/*.cjs       text eol=lf
+frontend/**/*.json      text eol=lf
+frontend/**/*.html      text eol=lf
+frontend/**/*.css       text eol=lf
+frontend/**/*.md        text eol=lf
