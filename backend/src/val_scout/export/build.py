@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from val_scout.core.rules import WIN_CHANCE_TEST
 from val_scout.dao import app_schema, run_cache
 from val_scout.dao.build_store import write
 from val_scout.dao.engine import BUILD_LIMIT, connect
@@ -22,7 +23,7 @@ from val_scout.export.catalog_rows import teams
 from val_scout.export.leak.payload import Finding, Known
 from val_scout.export.leak.scan import scan
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
-from val_scout.services import habits, overview, players, reference, rows
+from val_scout.services import habits, overview, players, rating, reference, rows
 from val_scout.services.operator import holds as operator
 from val_scout.services.spots import build as spots
 from val_scout.services.veto import history as veto
@@ -241,11 +242,23 @@ def _features(
     with phase("map jobs: wait for results and assemble"):
         out += map_jobs.assemble(conn, jobs.results())
     passes.attach_drawn(out)
+    with phase("rating"):
+        out += _rating_rows(conn, evaluation)
     with phase("reference"):
         out.append(
             answer_rows.row(Feature.reference, passes.dump(reference.build(conn, evaluation)))
         )
     return out
+
+
+def _rating_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, object]]:
+    fit, teams = rating.build(
+        conn, reference.evidence_for(evaluation, WIN_CHANCE_TEST), WIN_CHANCE_TEST
+    )
+    return [
+        answer_rows.row(Feature.rating, passes.dump(fit)),
+        *(answer_rows.row(Feature.rating, passes.dump(t), team=slug) for slug, t in teams.items()),
+    ]
 
 
 def _weapon_models(

@@ -13,6 +13,7 @@ from val_scout.schemas.enums import (
     VetoVerdict,
     VetoWindow,
 )
+from val_scout.schemas.rating import WinBand
 
 
 class RepeatNote(Out):
@@ -124,8 +125,22 @@ class VetoHoldoutNote(Out):
     by_window: list[VetoWindowNote] = Field(description="Meta window, season and all history.")
 
 
+class FeatureNote(RepeatNote):
+    """A held-out test of one served feature; `key` is what its `test` fields name."""
+
+    key: str = Field(description="The test key a `test` value names.")
+    label: str = Field(description="What the test counts, in words, for the evaluation report.")
+
+
 class Evaluation(Out):
     """Every repeat test, as `val-scout evaluate` caches it beside the build database."""
+
+    features: list[FeatureNote] = Field(
+        default=[], description="The held-out tests of the features added after the habit tests."
+    )
+    win_bands: list[WinBand] = Field(
+        default=[], description="Per band of the map win chance, how often a team in it won."
+    )
 
     habit_notes: list[HabitNote] = Field(description="The habit tests.")
     spots_own: RepeatNote = Field(description="Utility spots in 4+ maps and 80%+ of them.")
@@ -229,6 +244,11 @@ class ReferenceOut(Out):
         default=[],
         description="The held-out tests with counts (docs/evaluation.md), team x/n beside the "
         "league's (on the same units except the spot tests); a kind without counts is left out.",
+    )
+    win_bands: list[WinBand] = Field(
+        default=[],
+        description="The map win chance by band: how often a team in the band won (x/n maps), "
+        "latest season; `bin` of a win chance is the band.",
     )
     buy_league: BuyLeague = Field(description="The league figure behind the Operator answers.")
     weapon_league: list[WeaponLeague] = Field(

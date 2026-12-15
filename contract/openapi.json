@@ -1122,6 +1122,17 @@
           "team": {
             "$ref": "#/components/schemas/MatchupSide",
             "description": "The team scouted."
+          },
+          "win": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WinChance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`team`'s chance of winning one map against `opponent` from both teams' map results; null when either has no stored rating."
           }
         },
         "required": [
@@ -1822,6 +1833,15 @@
               "$ref": "#/components/schemas/WeaponLeague"
             },
             "title": "Weapon League",
+            "type": "array"
+          },
+          "win_bands": {
+            "default": [],
+            "description": "The map win chance by band: how often a team in the band won (x/n maps), latest season; `bin` of a win chance is the band.",
+            "items": {
+              "$ref": "#/components/schemas/WinBand"
+            },
+            "title": "Win Bands",
             "type": "array"
           }
         },
@@ -3287,6 +3307,82 @@
           "weapon"
         ],
         "title": "WeaponLeague",
+        "type": "object"
+      },
+      "WinBand": {
+        "description": "How often a team in one band of `p` won its map, over the latest season.",
+        "properties": {
+          "bin": {
+            "description": "The band, `<low>_<high>` in percent.",
+            "title": "Bin",
+            "type": "string"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = maps won by teams in the band; n = maps they played."
+          }
+        },
+        "required": [
+          "bin",
+          "rate"
+        ],
+        "title": "WinBand",
+        "type": "object"
+      },
+      "WinChance": {
+        "description": "A team's chance of winning one map against another, from both teams' map results.",
+        "properties": {
+          "bin": {
+            "description": "The band of `p`: /api/reference `win_bands` gives, per `bin`, how often a team in that band won (x/n maps).",
+            "title": "Bin",
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "n_a": {
+            "description": "Maps behind the first team's rating: the sample size of `p`.",
+            "title": "N A",
+            "type": "integer"
+          },
+          "n_b": {
+            "description": "Maps behind the second team's rating.",
+            "title": "N B",
+            "type": "integer"
+          },
+          "p": {
+            "description": "The first team's chance of winning the map, 0..1, 3 decimals.",
+            "title": "P",
+            "type": "number"
+          },
+          "ready": {
+            "description": "True when both teams have 10+ maps; under that `p` is a lead, not a chance.",
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "p",
+          "n_a",
+          "n_b",
+          "ready",
+          "bin"
+        ],
+        "title": "WinChance",
         "type": "object"
       },
       "WindowEntry": {
@@ -6671,6 +6767,175 @@
           }
         },
         "summary": "Suggest a veto order against one opponent",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/win-chance": {
+      "get": {
+        "description": "Decision: how strong the two teams are against each other before the veto.\n\nFrom both teams' map results up to their latest map, over every window (`window` is not a cut). `p` is `team`'s chance on a map; `n_a` and `n_b` the maps behind each rating; `ready` is false under 10 maps each; `bin` points to /api/reference `win_bands`. Never a ranking of teams.",
+        "operationId": "win_chance",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams, usually our own team: required. Unknown: 404; the team itself or a team without the window: 422.",
+            "in": "query",
+            "name": "opponent",
+            "required": true,
+            "schema": {
+              "description": "The other team's slug from /api/teams, usually our own team: required. Unknown: 404; the team itself or a team without the window: 422.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Opponent",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WinChance"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "map": "lotus",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "not_recorded": {
+                    "value": {
+                      "code": "not_recorded",
+                      "params": {
+                        "feature": "veto",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "last_window",
+                        "team": "team-slug",
+                        "window": "last-10"
+                      }
+                    }
+                  },
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "The chance of winning one map against an opponent",
         "tags": [
           "team"
         ]

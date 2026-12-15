@@ -26,7 +26,13 @@ from val_scout.dao.build_pool import per_map
 from val_scout.dao.build_reads import evaluation as evaluation_reads
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.build_reads import vetoes as veto_reads
-from val_scout.evaluate import event_holdout, player_holdout, site_holdout, spots_player
+from val_scout.evaluate import (
+    event_holdout,
+    player_holdout,
+    site_holdout,
+    spots_player,
+    win_chance,
+)
 from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.evaluate.veto_holdout import holdout
 from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit
@@ -47,7 +53,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 13  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 14  # part of the cache file name in jobs.py
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 LEAST = 60  # units of the habit in each half: a team with fewer is left out of a correlation
 
@@ -383,7 +389,10 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     played = player_holdout.from_rows(evaluation_reads.player_maps(conn, u))
     player_spots = _player_spots(conn, played, Counter(m for *_, m in units), workers)
     read, read_plain, read_league = _site_read(conn, u, (m for *_, m in units))
+    win_note, win_bands = win_chance.run(conn)
     return Evaluation(
+        features=[win_note],
+        win_bands=win_bands,
         habit_notes=notes,
         site_read=read,
         site_read_plain=read_plain,

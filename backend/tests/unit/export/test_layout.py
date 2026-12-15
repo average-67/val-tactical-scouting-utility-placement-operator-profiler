@@ -24,6 +24,7 @@ ROUTE_OF = {
     Feature.matchup: "matchup",
     Feature.counters: "counters",
     Feature.reference: "reference",
+    Feature.rating: "win_chance",
     Feature.filters: "filter_values",
 }
 

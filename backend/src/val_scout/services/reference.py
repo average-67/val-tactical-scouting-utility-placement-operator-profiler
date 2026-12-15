@@ -144,7 +144,7 @@ def reference_tests(evaluation: Evaluation) -> list[TestNote]:
         )
         for n in evaluation.habit_notes
     ]
-    return out + [
+    out += [
         TestNote(
             key=key,
             evidence=evidence_of(n.low),
@@ -153,6 +153,19 @@ def reference_tests(evaluation: Evaluation) -> list[TestNote]:
         )
         for key, n in spots
     ]
+    return out + [
+        TestNote(
+            **n.model_dump(exclude={"label"}),
+            evidence=evidence_of(n.low),
+            strength=strength_of(n.statistic, n.value, n.low),
+        )
+        for n in evaluation.features
+    ]
+
+
+def evidence_for(evaluation: Evaluation, key: str) -> Evidence:
+    note = next((n for n in evaluation.features if n.key == key), None)
+    return Evidence.untested if note is None else evidence_of(note.low)
 
 
 # The habit notes come from `val-scout evaluate` (evaluate/evaluation.py), cached beside the build.
@@ -160,6 +173,7 @@ def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
     return ReferenceOut(
         tests=reference_tests(evaluation),
         evaluation=held_out(evaluation),
+        win_bands=evaluation.win_bands,
         buy_league=buy_league(conn),
         weapon_league=weapon_league(conn),
     )

@@ -431,3 +431,21 @@ def test_counters_own_the_spot_counters_the_matchup_carries(local: TestClient) -
     sheet = local.get(f"{T}/sheet", params=params).json()
     assert [c for m in sheet["maps"] for c in m["counters"]] == paired["counters"]
     assert local.get(f"{T}/counters", params={"opponent": "alpha"}).status_code == 422
+
+
+def test_the_win_chance_is_one_map_against_the_opponent(local: TestClient) -> None:
+    got = local.get(f"{T}/win-chance", params={"opponent": "beta"})
+    assert got.status_code == 200
+    body = got.json()
+    assert (body["n_a"], body["n_b"], body["ready"]) == (3, 3, False)
+    assert 0 < body["p"] < 1
+    assert body["evidence"] in {"repeats", "history", "untested"}
+    assert local.get(f"{T}/matchup", params={"opponent": "beta"}).json()["win"] == body
+    swapped = local.get("/api/teams/beta/win-chance", params={"opponent": "alpha"}).json()
+    assert swapped["p"] == pytest.approx(1 - body["p"], abs=0.002)
+
+
+def test_the_win_chance_refuses_unknown_and_same_teams(local: TestClient) -> None:
+    assert local.get(f"{T}/win-chance", params={"opponent": "nope"}).status_code == 404
+    assert local.get(f"{T}/win-chance", params={"opponent": "alpha"}).status_code == 422
+    assert local.get(f"{T}/win-chance").status_code == 422

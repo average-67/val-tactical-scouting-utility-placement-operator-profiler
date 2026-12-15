@@ -172,6 +172,23 @@ def _curve_markdown(curve: list[Rate]) -> list[str]:
     return ["", "## Operator timing, the league curve", "", CURVE_INTRO, "", *out]
 
 
+BANDS_INTRO = (
+    "Map win chance, latest season: how often a team in each band of `p` won its map, both teams "
+    "of every map with 10+ earlier maps each counted (x/n maps)."
+)
+
+
+def _bands_markdown(evaluation: Evaluation) -> list[str]:
+    if not evaluation.win_bands:
+        return []
+    out = ["| Band | Won | Share |", "| -- | -: | -: |"]
+    out += [
+        f"| {b.bin} | {b.rate.x}/{b.rate.n} | {_share(b.rate.x / b.rate.n)} |"
+        for b in evaluation.win_bands
+    ]
+    return ["", "## Map win chance by band", "", BANDS_INTRO, "", *out]
+
+
 def to_markdown(evaluation: Evaluation) -> str:
     entries: list[tuple[str, str, str, RepeatNote]] = [
         (n.key.value, n.side or "-", n.evidence.value, n) for n in evaluation.habit_notes
@@ -203,6 +220,7 @@ def to_markdown(evaluation: Evaluation) -> str:
             evaluation.site_read_league,
         ),
     ]
+    entries += [(n.label, "", "", n) for n in evaluation.features]
     out = [
         "# What repeats",
         "",
@@ -218,6 +236,7 @@ def to_markdown(evaluation: Evaluation) -> str:
             f"| {name} | {side} | {label} | {n.statistic.value} | {n.teams} | {n.maps} | "
             f"{hits} | {_number(n.value)} | {interval} | {_share(n.baseline)} |"
         )
+    out += _bands_markdown(evaluation)
     out += _curve_markdown(evaluation.operator_curve)
     out += _veto_markdown(evaluation.veto_holdout)
     return "\n".join(out).rstrip("\n") + "\n"

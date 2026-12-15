@@ -78,6 +78,7 @@ class Feature(StrEnum):
     matchup = "matchup"  # stored: per pair, the counters the opponent cast near
     counters = "counters"  # stored only: a team's counter spots, for the matchup
     reference = "reference"  # the one league-wide answer, keyed by nothing else
+    rating = "rating"
     filters = "filters"  # stored only: the filter menus, per team and map
 
 

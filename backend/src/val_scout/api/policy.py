@@ -100,6 +100,15 @@ class RequestPolicy:
             return found
         return max((k for k in keys if k.isdigit()), key=int, default="all")
 
+    def pair(self, team: str, opponent: str) -> tuple[str, str]:
+        self.team(team)
+        self.team(opponent)
+        if opponent == team:
+            raise InvalidInput(
+                ErrorCode.invalid_opponent, team=opponent, reason=OpponentReason.same_team
+            )
+        return team, opponent
+
     # with no window each team is read in its own default window; with one, both in it
     def veto_pair(self, team: str, opponent: str, window: str | None = None) -> VetoPair:
         if window:

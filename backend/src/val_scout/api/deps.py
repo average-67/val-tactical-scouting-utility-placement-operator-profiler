@@ -76,6 +76,10 @@ def sheet_filters(
     return policy.matchup(team, opponent, window, meta=True)
 
 
+def team_pair(team: Team, opponent: Opponent, policy: Policy) -> tuple[str, str]:
+    return policy.pair(team, opponent)
+
+
 def veto_pair_filters(
     team: Team, opponent: Opponent, policy: Policy, window: WindowKey = None
 ) -> VetoPair:
@@ -139,6 +143,7 @@ SideCut = Annotated[RowCut, Depends(side_cut)]
 HolderCut = Annotated[RowCut, Depends(holder_cut)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 SheetFilters = Annotated[Scope | Matchup, Depends(sheet_filters)]
+TeamPair = Annotated[tuple[str, str], Depends(team_pair)]
 VetoPairFilters = Annotated[VetoPair, Depends(veto_pair_filters)]
 WindowFilters = Annotated[Scope, Depends(window_filters)]
 MapFilters = Annotated[Scope, Depends(map_filters)]

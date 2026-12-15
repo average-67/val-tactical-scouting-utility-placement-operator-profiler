@@ -9,6 +9,7 @@ from val_scout.api.deps import (
     CatalogDep,
     MatchupFilters,
     SheetFilters,
+    TeamPair,
     VetoPairFilters,
 )
 from val_scout.api.params import GoneQuery
@@ -19,10 +20,12 @@ from val_scout.schemas.counters import SuggestionsOut
 from val_scout.schemas.enums import ErrorCode, Feature
 from val_scout.schemas.matchup import Counter, CountersOut, MatchupOut
 from val_scout.schemas.overview import OverviewOut
+from val_scout.schemas.rating import WinChance
 from val_scout.schemas.sheet import SheetOut
 from val_scout.schemas.veto import VetoOut, VetoPlanOut
 from val_scout.services import counters as counters_service
 from val_scout.services import matchup as matchup_service
+from val_scout.services import rating as rating_service
 from val_scout.services import sheet as sheet_service
 from val_scout.services.veto import plan as veto_plan_service
 
@@ -53,7 +56,13 @@ def _matchup(answers: Answers, f: Matchup) -> MatchupOut:
     found = matchup_service.from_answers(get, f.team, f.opponent)
     if found is None:
         raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
-    return found
+    return found.model_copy(update={"win": _win(answers, f.team, f.opponent)})
+
+
+def _win(answers: Answers, team: str, opponent: str) -> WinChance | None:
+    return rating_service.from_answers(
+        lambda key: answers.get(Feature.rating, team=key), team, opponent
+    )
 
 
 # no stored veto for a team is `no_data` in the plan, not a 404
@@ -147,6 +156,23 @@ def router() -> APIRouter:
         return scoped(
             SuggestionsOut, found.model_copy(update={"counters": _spots(answers, f)}), catalog, f
         )
+
+    @api.get(
+        "/win-chance",
+        response_model=WinChance,
+        summary="The chance of winning one map against an opponent",
+        description="Decision: how strong the two teams are against each other before the "
+        "veto.\n\nFrom both teams' map results up to their latest map, over every window "
+        "(`window` is not a cut). `p` is `team`'s chance on a map; `n_a` and `n_b` the maps "
+        "behind each rating; `ready` is false under 10 maps each; `bin` points to "
+        "/api/reference `win_bands`. Never a ranking of teams.",
+        responses=PAIR_ERRORS,
+    )
+    def win_chance(pair: TeamPair, answers: Answers) -> Response:
+        found = _win(answers, *pair)
+        if found is None:
+            raise NotFound(ErrorCode.no_games_in_window, team=pair[0])
+        return reply(found)
 
     @api.get(
         "/matchup",
