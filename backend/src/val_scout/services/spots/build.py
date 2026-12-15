@@ -2,8 +2,10 @@
 # within 3.5 m, out of rounds where its agent was played; the league uses the same denominator rule.
 
 
+import pickle
 import statistics
 from collections import Counter, defaultdict
+from compression import zstd
 from functools import lru_cache
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -239,11 +241,13 @@ type Located = tuple[list[AbilityRow], list[tuple[Spot, Point]]] | None
 
 
 # Kept until export clears it, so spots and counters cluster only once; the export's workers
-# send theirs back to be added (`seed`).
+# send theirs back to be added (`seed`). Those are kept as zstd frames of their pickle, as live
+# objects they were about half of this process's memory in an export with one worker.
 class LocatedCache:
     def __init__(self, compute: Callable[[Connection, str, str, str], Located]) -> None:
         self.compute = compute
         self.found: dict[tuple[Connection, str, str, str], Located] = {}
+        self.seeded: dict[tuple[Connection, str, str, str], bytes] = {}
         # a worker's located, pickled there by claim share: the export forwards the bytes to the
         # claim shares, so this process neither unpickles nor pickles them again
         self.packed: dict[int, list[bytes]] = defaultdict(list)
@@ -251,16 +255,26 @@ class LocatedCache:
 
     def __call__(self, conn: Connection, team: str, window: str, map_name: str) -> Located:
         key = (conn, team, window, map_name)
+        if key in self.seeded:
+            return pickle.loads(zstd.decompress(self.seeded[key]))  # noqa: S301 - our own bytes
         if key not in self.found:
             self.computed += 1
             self.found[key] = self.compute(conn, team, window, map_name)
         return self.found[key]
 
     def seed(self, conn: Connection, found: dict[tuple[str, str, str], Located]) -> None:
-        self.found.update({(conn, *key): value for key, value in found.items()})
+        self.seed_frames(conn, {key: self.frame(value) for key, value in found.items()})
+
+    @staticmethod
+    def frame(value: Located) -> bytes:
+        return zstd.compress(pickle.dumps(value, pickle.HIGHEST_PROTOCOL))
+
+    def seed_frames(self, conn: Connection, frames: dict[tuple[str, str, str], bytes]) -> None:
+        self.seeded.update({(conn, *key): frame for key, frame in frames.items()})
 
     def cache_clear(self) -> None:
         self.found.clear()
+        self.seeded.clear()
         self.packed.clear()
 
 

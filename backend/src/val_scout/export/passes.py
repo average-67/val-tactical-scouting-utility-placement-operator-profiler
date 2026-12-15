@@ -9,14 +9,13 @@ from val_scout.core.rules import EXPORT_VERSION
 from val_scout.core.windows import split_opponent
 from val_scout.dao.answers import AnswerKey
 from val_scout.dao.app_schema import pack
-from val_scout.schemas.enums import Feature
-from val_scout.schemas.maps import MapLayer
 from val_scout.services.maps import drawn_casts
 
 if TYPE_CHECKING:
     from pydantic import BaseModel
 
     from val_scout.export.kept_rows import Kept
+    from val_scout.schemas.maps import MapLayer
 
 type Row = dict[str, object]
 type Groups = dict[
@@ -32,32 +31,24 @@ def json_text(value: object) -> str:
 REQUEST_FIELDS = {"scope", "weapons"}
 
 
-# a feature's answer as its JSON text at once: tens of thousands of matchups would not fit in
-# memory as Python objects
-def dump(model: BaseModel | None) -> str | None:
+# a feature's answer as its stored zstd frame at once: tens of thousands of matchups would not fit
+# in memory as Python objects or as JSON text
+def dump(model: BaseModel | None) -> bytes | None:
     if model is None:
         return None
-    return json_text(model.model_dump(mode="json", exclude=REQUEST_FIELDS))
+    return pack(json_text(model.model_dump(mode="json", exclude=REQUEST_FIELDS)))
 
 
 # the spots table says how many casts of each ability the utility layer of the same key draws
-def attach_drawn(out: list[Row]) -> None:
-    def where(r: Row) -> tuple:
-        key = AnswerKey.of_row(r)
-        return key.team, key.window, key.opponent, key.map
-
-    layers = {
-        where(r): MapLayer.model_validate_json(str(r["payload"]))
-        for r in out
-        if r["feature"] == Feature.maps_utility and r["payload"]
-    }
-    for r in out:
-        if r["feature"] == Feature.spots and r["payload"] and (found := layers.get(where(r))):
-            body = json.loads(str(r["payload"]))
-            drawn = drawn_casts(found)
-            for a in body["abilities"]:
-                a["drawn"] = drawn.get(a["ability"], 0)
-            r["payload"] = json_text(body)
+def dump_spots(model: BaseModel | None, layer: MapLayer | None) -> bytes | None:
+    if model is None:
+        return None
+    body = model.model_dump(mode="json", exclude=REQUEST_FIELDS)
+    if layer is not None:
+        drawn = drawn_casts(layer)
+        for a in body["abilities"]:
+            a["drawn"] = drawn.get(a["ability"], 0)
+    return pack(json_text(body))
 
 
 def group(kept: list[Kept], teams: Groups | None = None) -> Groups:
@@ -88,7 +79,7 @@ def answers_table(found: list[Row]) -> list[tuple]:
     return [
         (
             *AnswerKey.of_row(r),
-            pack(r["payload"] if isinstance(r["payload"], str) else json_text(r["payload"])),
+            r["payload"] if isinstance(r["payload"], bytes) else pack(json_text(r["payload"])),
         )
         for r in found
         if r["payload"] not in ([], {}, None)

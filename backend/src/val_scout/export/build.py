@@ -6,6 +6,7 @@ import gc
 import logging
 import os
 import pickle
+import resource
 import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -34,7 +35,8 @@ log = logging.getLogger("val_scout")
 def phase(name: str) -> Generator[None]:
     start = time.perf_counter()
     yield
-    log.info("phase %s %.1f s", name, time.perf_counter() - start)
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+    log.info("phase %s %.1f s, peak %d MB", name, time.perf_counter() - start, peak)
 
 
 if TYPE_CHECKING:
@@ -240,7 +242,6 @@ def _features(
         out = _windows_of_teams(conn, groups[0], groups[1], habits.strengths(evaluation))
     with phase("map jobs: wait for results and assemble"):
         out += map_jobs.assemble(conn, jobs.results())
-    passes.attach_drawn(out)
     with phase("reference"):
         out.append(
             answer_rows.row(Feature.reference, passes.dump(reference.build(conn, evaluation)))

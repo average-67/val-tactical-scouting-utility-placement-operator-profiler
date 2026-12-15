@@ -2,12 +2,12 @@
 # spots (50 rounds) are among its counters; Oscar casts flash near them in 8 attack rounds (kept)
 # and smoke in 3 (dropped).
 
-import json
 from typing import TYPE_CHECKING
 
 import pytest
 
 from support import build_db, synthetic
+from support.export_run import body_of
 from val_scout.export import map_jobs
 from val_scout.schemas.enums import Feature
 
@@ -41,7 +41,7 @@ def league(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
 def test_a_pair_stores_only_counters_with_8_casts_near(league: Connection) -> None:
     groups = {team: [("all", [synthetic.MAP])] for team in ("tango", "oscar", "omega")}
     found = {
-        (r["feature"], r["team"], r.get("opponent")): json.loads(str(r["payload"]))
+        (r["feature"], r["team"], r.get("opponent")): body_of(r)
         for r in map_jobs.places(league, groups)
         if r["feature"] in {Feature.counters, Feature.matchup}
     }
