@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
 import { type ReactNode, useState } from 'react'
-import { useFilterValues, useMatchup, useSpots } from '@/api/generated'
+import { useMatchup, useSpots } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
 import { AbilityIcon } from '@/components/shared/icons'
 import { Block, Grid2, KpiStrip, Note, Seg, Verdict } from '@/components/shared/layout'
@@ -22,7 +22,6 @@ import { useYourTeamOff } from '@/hooks/page-scope'
 import { EmptyState } from '@/components/shared/section'
 import { windowLabel } from '@/lib/nav/window'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
-import { useChooseTeam } from '@/hooks/use-teams'
 import { TeamPair } from '@/components/teams/team-tag'
 import { Kpi } from '@/components/shared/viz'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
@@ -49,35 +48,29 @@ function Matchup() {
   const err = q.data?.status === 422 ? errorOf(q.data) : undefined
   const noMaps = err?.code === 'invalid_opponent' && !err.params?.reason && opponent !== team
   const { missing, title } = useVersus()
-  const choose = useChooseTeam()
   const navigate = useNavigate()
-  const met = ok(useFilterValues(team, { window }).data)?.opponent_maps?.map((o) => o.team)
   return (
     <>
       <PageHead
-        art={false}
+        art={!opponent}
         title={title}
+        sub={
+          opponent
+            ? undefined
+            : "Head to head sets their habits and maps next to your team's, from the games both teams played in the window."
+        }
         scope={scopeOf(q.data)}
-        filters={opponent ? ['vs'] : []}
+        filters={opponent ? ['vs'] : undefined}
         required={['vs']}
         labels={{ vs: 'Your team' }}
         yours
-      >
-        <button
-          type="button"
-          onClick={choose}
-          className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Change their team
-        </button>
-      </PageHead>
+      />
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       {missing && (
         <NotInData what="there is nothing to set side by side here. The match report still works without it." />
       )}
       {!opponent && !missing && ready && (
         <NeedOpponent
-          met={met}
           off={off}
           missing="If your team is not in the list, head to head has nothing to compare, but the match report still works."
         />

@@ -56,9 +56,7 @@ test('map pages load with no window in the URL', async ({ page }) => {
       .every((u) => !u.includes('window=')),
   ).toBe(true)
   expect([...seen.windows]).toEqual([meta])
-  await expect(page.locator('h1').first().locator('xpath=following::p[1]')).toContainText(
-    'Patches 12.09',
-  )
+  await expect(page.getByRole('button', { name: /^Edit window: Patches 12\.09/ })).toBeVisible()
 })
 
 test('Start tiles rank maps in all games, the map pages in the meta window', async ({ page }) => {

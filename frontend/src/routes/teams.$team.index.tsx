@@ -33,7 +33,7 @@ import {
   UtilityTile,
   VetoTile,
 } from '@/components/start/start-tiles'
-import { useChooseTeam, useTeamList } from '@/hooks/use-teams'
+import { useTeamList } from '@/hooks/use-teams'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { staleUnlessOk } from '@/lib/query/query'
 import { abilityTitle, cells } from '@/lib/map/layer'
@@ -154,7 +154,6 @@ function useOperatorCard(
 function Start() {
   const { team, window } = useStart()
   const ovq = useOverview(team, { window })
-  const ov = ok(ovq.data)
   const op = useOperator(team, { window })
   const o = ok(op.data)
   const ref = useReference()
@@ -245,7 +244,6 @@ function Start() {
       more: 'Open Spots',
     })
   const held = heldNotes(r?.habit_notes)
-  const choose = useChooseTeam()
   const name = useTeamList().name(team)
   const pending =
     ovq.isPending ||
@@ -256,20 +254,7 @@ function Start() {
     operatorCard.pending
   return (
     <>
-      <PageHead title={`Scouting ${name}`} scope={scopeOf(ovq.data)}>
-        {ov?.record && (
-          <span className="text-label text-muted-foreground">
-            Series won <RateText rate={ov.record} />
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={choose}
-          className="rounded-md border border-border px-3 py-1.5 text-label font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Change team
-        </button>
-      </PageHead>
+      <PageHead title={`Scouting ${name}`} scope={scopeOf(ovq.data)} />
       <PageFilters keys={['map', 'side']} scope={scopeOf(ovq.data)} defaultWindow="all" quick />
       <GapList>
         <SureCards cards={cards} pending={pending} />

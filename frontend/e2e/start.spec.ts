@@ -89,7 +89,7 @@ test('Match report without your team explains itself and lists the teams inline,
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `${APP.report.url}`)
   const empty = page.getByRole('region', { name: 'Pick your team' })
-  await expect(empty).toContainText('for the desk')
+  await expect(page.getByText(/for the desk/)).toBeVisible()
   await expect(empty.getByRole('button', { name: 'Which team are you?' })).toHaveCount(0)
   await empty.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
   await empty.getByRole('button', { name: /Sentinels/ }).click()

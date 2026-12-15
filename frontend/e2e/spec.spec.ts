@@ -138,10 +138,9 @@ test('utility filter: side switches the casts shown', async ({ page }) => {
 
 test('utility filter: map changes the page to that map', async ({ page }) => {
   await open(page, `/teams/${APP.team}/utility?opponent=${APP.opponent}`)
-  const heading = main(page).locator('h1 + p')
-  const before = await heading.textContent()
+  const before = await main(page).innerText()
   await pick(page, /^Map/, 2)
-  await expect(heading).not.toHaveText(before!)
+  await expect.poll(async () => (await main(page).innerText()) !== before).toBe(true)
   await expect(page).toHaveURL(/map=/)
 })
 

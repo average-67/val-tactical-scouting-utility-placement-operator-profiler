@@ -20,11 +20,12 @@ for (const [path, api] of [
     const scope = (await (await answered).json()).scope
     const sent = new URL(urls.at(-1)!)
     expect(sent.searchParams.get('window'), 'no window sent when the URL has none').toBeNull()
-    await expect(page.locator('h1 + p')).toContainText(windowLabel(scope.window))
+    await expect(page.getByRole('button', { name: /^Edit window: / })).toContainText(
+      windowLabel(scope.window),
+    )
     const map = sent.searchParams.get('map')!
     const title = map.replace(/^./, (c) => c.toUpperCase())
     await expect(page.getByRole('button', { name: new RegExp(`^Map: ${title}`) })).toBeVisible()
-    await expect(page.locator('h1 + p')).toContainText(title)
   })
 }
 
@@ -228,7 +229,7 @@ test('accuracy: each held-out test shows x/n beside the league', async ({ page }
 
 test('start: the window chip keeps the name of the selected window', async ({ page }) => {
   await open(page, `/teams/${APP.team}`)
-  await expect(page.locator('h1 + p')).toContainText('All games')
+  await expect(page.getByRole('button', { name: /^Edit window: All games/ })).toBeVisible()
   await expect(main(page)).not.toContainText(/Season 2025, \d+ maps/)
 })
 

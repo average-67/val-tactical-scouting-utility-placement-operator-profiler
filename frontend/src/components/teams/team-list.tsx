@@ -3,10 +3,60 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { CountryFlag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
+import { Control, type Field } from '@/components/filters/filter-panel'
 import { TeamBadge } from './team-badge'
 import type { TeamOption } from '@/lib/teams/team-option'
 
 const STEP = 16
+
+const REGIONS = ['Americas', 'EMEA', 'Pacific', 'China', 'International'] as const
+
+const regionOf = (league: string) => {
+  if (/Americas|NA$|BR$|LATAM/.test(league)) return 'Americas'
+  if (/EMEA/.test(league)) return 'EMEA'
+  if (/Pacific|JPN|SEA|KR|Oceania/.test(league)) return 'Pacific'
+  if (/China|CN$/.test(league)) return 'China'
+  return 'International'
+}
+
+function useLeagueFilter(teams: TeamOption[]) {
+  const [regions, setRegions] = useState<string[]>([])
+  const [leagues, setLeagues] = useState<string[]>([])
+  const region: Field = {
+    key: 'region',
+    label: 'Region',
+    any: 'All regions',
+    multi: true,
+    values: regions,
+    choices: REGIONS.filter((r) => teams.some((t) => regionOf(t.group) === r)).map((r) => ({
+      value: r,
+      label: r,
+      note: `${teams.filter((t) => regionOf(t.group) === r).length} teams`,
+    })),
+    onChange: (v) => {
+      setRegions(v)
+      setLeagues((picked) => picked.filter((l) => v.length === 0 || v.includes(regionOf(l))))
+    },
+  }
+  const inRegion = teams.filter((t) => regions.length === 0 || regions.includes(regionOf(t.group)))
+  const perLeague = new Map<string, number>()
+  inRegion.forEach((t) => perLeague.set(t.group, (perLeague.get(t.group) ?? 0) + 1))
+  const league: Field = {
+    key: 'league',
+    label: 'League',
+    any: 'All leagues',
+    multi: true,
+    values: leagues,
+    choices: [...perLeague]
+      .sort((a, b) => b[1] - a[1])
+      .map(([value, n]) => ({ value, label: value, note: `${n} teams` })),
+    onChange: setLeagues,
+  }
+  return {
+    fields: [region, league],
+    kept: inRegion.filter((t) => leagues.length === 0 || leagues.includes(t.group)),
+  }
+}
 
 export function TeamList({
   teams,
@@ -15,6 +65,7 @@ export function TeamList({
   teams: TeamOption[]
   onPick: (slug: string) => void
 }) {
+  const { fields, kept } = useLeagueFilter(teams)
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(STEP)
   const input = useRef<HTMLInputElement>(null)
@@ -36,11 +87,16 @@ export function TeamList({
     return () => removeEventListener('keydown', onKey)
   }, [])
   const needle = query.trim().toLowerCase()
-  const matches = teams.filter((t) => `${t.name} ${t.tag}`.toLowerCase().includes(needle))
+  const matches = kept.filter((t) => `${t.name} ${t.tag}`.toLowerCase().includes(needle))
   const left = matches.length - shown
   return (
     <>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+      <div role="group" aria-label="Filters" className="flex flex-wrap gap-x-6 gap-y-3">
+        {fields.map((f) => (
+          <Control key={f.key} f={f} />
+        ))}
+      </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <label className="flex min-w-0 flex-1 basis-72 items-center gap-2 rounded-md border border-input bg-card px-3 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring sm:max-w-[480px]">
           <Search aria-hidden className="size-4 shrink-0 text-faint" />
           <input

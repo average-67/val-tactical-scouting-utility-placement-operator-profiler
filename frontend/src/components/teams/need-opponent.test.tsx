@@ -5,6 +5,7 @@ import { NeedOpponent } from './need-opponent'
 const state = vi.hoisted(() => ({ navigate: vi.fn(), status: 200 }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
+vi.mock('@/api/generated', () => ({ useFilterValues: () => ({ data: undefined }) }))
 vi.mock('@/lib/teams/my-team', () => ({
   NOT_IN_DATA: 'none',
   rememberMyTeam: vi.fn(),
@@ -39,13 +40,13 @@ beforeEach(() => state.navigate.mockClear())
 describe('NeedOpponent', () => {
   it('fills the remembered team in after a 200', () => {
     state.status = 200
-    render(<NeedOpponent what="x" />)
+    render(<NeedOpponent />)
     expect(state.navigate).toHaveBeenCalledTimes(1)
   })
 
   it('shows the list and fills nothing in after a 429', () => {
     state.status = 429
-    render(<NeedOpponent what="x" />)
+    render(<NeedOpponent />)
     expect(screen.getByText('g2')).toBeTruthy()
     expect(state.navigate).not.toHaveBeenCalled()
   })

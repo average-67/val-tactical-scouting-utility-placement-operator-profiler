@@ -44,7 +44,7 @@ test("a new team shows loading, never the last team's numbers under the new name
       await route.fallback()
     },
   )
-  await page.getByRole('button', { name: 'Change team' }).click()
+  await page.locator('aside').getByText('Scouting').locator('..').getByRole('link').click()
   await expect(page).toHaveURL((u) => u.pathname === '/teams')
   await page.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
   await page

@@ -1,28 +1,21 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent } from 'react'
+import { useFilterValues } from '@/api/generated'
+import { ok } from '@/lib/query/api'
 import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
 import { type OffReason, useYourTeamOff } from '@/hooks/page-scope'
 import type { TeamOption } from '@/lib/teams/team-option'
 import { TeamList } from './team-list'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
-export function NeedOpponent({
-  what,
-  off,
-  met = [],
-  missing,
-}: {
-  what?: string
-  off?: OffReason
-  met?: string[]
-  missing?: string
-}) {
+export function NeedOpponent({ off, missing }: { off?: OffReason; missing?: string }) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
   const teams = useTeamList().options
   const mine = useMyTeam()
-  const { verified } = useYourTeamOff()
+  const { verified, window } = useYourTeamOff()
+  const met = ok(useFilterValues(team, { window }).data)?.opponent_maps?.map((o) => o.team) ?? []
   const remembered = verified
     ? teams.find((t) => t.slug === mine && t.slug !== team && !off?.(t.slug))?.slug
     : undefined
@@ -43,19 +36,13 @@ export function NeedOpponent({
   }
   const scouted = teams.find((t) => t.slug === team)
   const rank = (t: TeamOption) =>
-    2 * Number(met.includes(t.slug)) + Number(t.group === scouted?.group)
+    4 * Number(!t.off) + 2 * Number(met.includes(t.slug)) + Number(t.group === scouted?.group)
   const shown = teams
     .filter((t) => t.slug !== team)
     .map((t) => ({ ...t, off: off?.(t.slug) }))
     .sort((a, b) => rank(b) - rank(a))
   return (
-    <section aria-label="Pick your team" className={what ? 'mt-8' : undefined}>
-      {what && (
-        <div className="max-w-[65ch]">
-          <h2 className="text-section font-semibold">Pick your team</h2>
-          <p className="mt-1 text-muted-foreground">{what}</p>
-        </div>
-      )}
+    <section aria-label="Pick your team" className="mt-4">
       <TeamList teams={shown} onPick={set} />
       {missing && (
         <p className="mt-4 text-muted-foreground">
