@@ -75,7 +75,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 17  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 18  # part of the cache file name in jobs.py
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 FLAG_HOLD_LABEL = (
     "Operator hold flag: a side the team held an Operator on in 30%+ of 8+ earlier rounds, its "
@@ -580,12 +580,19 @@ def _leftovers(
 ) -> list[FeatureNote]:
     cost = Counter(m for *_, m in evaluation_reads.unit_games(conn, u))
     own, standard = _spots(conn, _latest_event(conn, u), cost, workers)
+    gains = [share_gain(own), share_gain(standard)]
     notes = [
         (_light_recent(conn, u, per_game), LIGHT_RECENT_TEST),
         (_operator_windows(conn, u), OPERATOR_WINDOWS_TEST),
         *_utility_timing(conn, u),
-        (_note(share_gain(own), HabitTest.share_gain, games), SPOTS_OWN_ACROSS_TEST),
-        (_note(share_gain(standard), HabitTest.share_gain, games), SPOTS_STANDARD_ACROSS_TEST),
+        (
+            _note(gains[0], HabitTest.share_gain, games).model_copy(update={"p": gains[0].p}),
+            SPOTS_OWN_ACROSS_TEST,
+        ),
+        (
+            _note(gains[1], HabitTest.share_gain, games).model_copy(update={"p": gains[1].p}),
+            SPOTS_STANDARD_ACROSS_TEST,
+        ),
         *_holder_agent(conn, u),
     ]
     return _labelled(notes, LEFTOVER_LABELS)
