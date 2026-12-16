@@ -13,7 +13,10 @@ import { cn } from '@/lib/utils'
 type Subject = { slug: string; tag: string }
 type Cell = { key: string; rate: Rate | undefined }
 
-const TONE = { strong: 'font-semibold text-positive', weak: 'font-semibold text-negative' }
+const TONE = {
+  strong: 'ring-1 ring-positive ring-inset [&_b]:text-positive',
+  weak: 'ring-1 ring-negative ring-inset [&_b]:text-negative',
+}
 const VERSUS: { buy: BuyKind; label: string }[] = [
   { buy: 'eco', label: 'vs. eco' },
   { buy: 'half', label: 'vs. half' },
@@ -23,11 +26,12 @@ const VERSUS: { buy: BuyKind; label: string }[] = [
 function ShareCell({ rate }: { rate: Rate | undefined }) {
   const tone = rate ? shareTone(rate) : undefined
   return (
-    <td className={cn('px-1 py-2 text-center', tone && TONE[tone])}>
+    <td className={cn('rounded-md bg-raised py-2 text-center tabular-nums', tone && TONE[tone])}>
       {rate && rate.n > 0 ? (
-        <span className="tabular-nums">
-          {rate.x}/{rate.n}
-        </span>
+        <>
+          <b className="font-semibold">{rate.x}</b>
+          <span className="xn">/{rate.n}</span>
+        </>
       ) : (
         <span className="text-faint">–</span>
       )}
@@ -50,26 +54,26 @@ function Group({
   opponents: Cell[]
   first: boolean
 }) {
-  const labelClass = cn('w-14 py-2 pr-2 text-left font-normal', !first && 'xl:sr-only')
+  const labelClass = cn('w-14 pr-1 text-left font-normal', !first && 'xl:sr-only')
   return (
     <div className="min-w-0">
       <h3 className="text-label font-semibold">{title}</h3>
       <p className="h-4 text-label text-faint">{bounds}</p>
-      <table className="mt-1 w-full table-fixed border-collapse">
-        <thead>
-          <tr className="border-b border-border text-label text-muted-foreground">
+      <table className="mt-1 w-full table-fixed border-separate border-spacing-1">
+        <thead className="table-footer-group">
+          <tr className="text-label text-muted-foreground">
             <th className={labelClass}>
               <span className="sr-only">Team</span>
             </th>
             {heads.map((h) => (
-              <th key={h} className="px-1 py-1.5 text-center font-medium">
+              <th key={h} className="px-1 text-center font-normal">
                 {h}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          <tr className="border-b border-border">
+          <tr>
             <th scope="row" className={labelClass}>
               <TeamTag tag={team.subject.tag} slug={team.subject.slug} current />
             </th>
