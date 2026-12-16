@@ -71,6 +71,7 @@ export function FeatureTile({
           <h3 className={cn(lead ? 'text-kpi font-semibold' : 'text-section font-semibold')}>
             {name}
           </h3>
+          <p className="mt-1 text-label text-muted-foreground md:hidden">{line}</p>
           <div className="mt-4 flex min-h-20 min-w-0 flex-col gap-3">{children}</div>
         </Link>
       </LinkHint>

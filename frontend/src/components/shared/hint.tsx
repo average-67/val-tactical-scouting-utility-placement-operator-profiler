@@ -1,5 +1,7 @@
 import { Popover, Tooltip } from 'radix-ui'
-import { type PointerEvent, type ReactNode, useId, useState } from 'react'
+import { type PointerEvent, type ReactNode, useId, useRef, useState } from 'react'
+
+const CLOSE_DELAY_MS = 150
 
 const bubbleClass =
   'z-50 max-w-[min(320px,calc(100vw-24px))] rounded-md border border-border bg-popover px-3 py-2 text-label text-popover-foreground shadow-3 data-[state=open]:animate-in data-[state=open]:fade-in-0'
@@ -7,13 +9,22 @@ const bubbleClass =
 export function Hint({ tip, children }: { tip: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const tipId = useId()
-  const hover = (on: boolean) => (e: PointerEvent) => e.pointerType === 'mouse' && setOpen(on)
+  const hovered = useRef(false)
+  const closeTimer = useRef<number>(undefined)
+  const hover = (on: boolean) => (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse') return
+    hovered.current = on
+    window.clearTimeout(closeTimer.current)
+    if (on) setOpen(true)
+    else closeTimer.current = window.setTimeout(() => setOpen(false), CLOSE_DELAY_MS)
+  }
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
         <button
           type="button"
           aria-describedby={tipId}
+          onClick={(e) => hovered.current && e.preventDefault()}
           onPointerEnter={hover(true)}
           onPointerLeave={hover(false)}
           onFocus={(e) => e.currentTarget.matches(':focus-visible') && setOpen(true)}
