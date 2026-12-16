@@ -94,7 +94,8 @@ from val_scout.schemas.enums import (
 # 72: one early-cast habit, history and replay answers, window dates, Last N opponent slices
 # 73: Operator timing marker from its test, review lines, spot concentration and card check
 # 74: early plant site read from casts, aim line on spot cards
-EXPORT_VERSION = 74
+# 75: early site read marked against the league read; agent pool marker from its test
+EXPORT_VERSION = 75
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%

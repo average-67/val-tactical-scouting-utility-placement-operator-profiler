@@ -37,8 +37,9 @@ def test_agents_on_a_map_rank_by_the_last_maps_there(
     monkeypatch.setattr(players, "LAST_MAPS", 1)
     try:
         with engine.connect() as conn:
-            lotus = players.build(conn, TANGO, "all", "lotus")
+            lotus = players.build(conn, TANGO, "all", "lotus", pool=Evidence.repeats)
             everywhere = players.build(conn, TANGO, "all")
+            untested = players.build(conn, TANGO, "all", "lotus")
     finally:
         engine.dispose()
     assert lotus is not None
@@ -47,6 +48,8 @@ def test_agents_on_a_map_rank_by_the_last_maps_there(
     # Bee's last map was on sova; omen was played twice
     assert [(a.agent, a.maps.x, a.maps.n) for a in bee.agents] == [("sova", 1, 3), ("omen", 2, 3)]
     assert (bee.evidence, bee.test) == (Evidence.repeats, "agent_pool_last20_on_map")
+    assert untested is not None
+    assert {p.evidence for p in untested.players} == {Evidence.history}  # the marker is the test's
     bee_all = next(p for p in everywhere.players if p.name == "Bee")
     assert (bee_all.evidence, bee_all.test) == (Evidence.history, None)
     assert [a.agent for a in bee_all.agents] == ["omen", "sova"]

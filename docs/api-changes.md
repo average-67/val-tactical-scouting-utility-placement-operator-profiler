@@ -358,3 +358,10 @@ Request-time only: the stored filters answers are unchanged (the export version 
 | `/maps/site-read` `cells[]` | `by_s` 20, 40, 60 and 100 | plus `by_s` 5, 10 and 15 from the area of early casts; every cell has `evidence` and `test` (null on the late cells) |
 | `/operator/timing` windows | `evidence` always `history` | the verdict of `operator_timing_windows`, with `test` when it passes |
 | Build database `abilities`, `casts` | no view | `vx`, `vy`, `vz`: unit view vector of the cast, null when the supplement has none |
+
+# API changes: markers from their tests (EXPORT_VERSION 75)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/maps/site-read` `cells[]` at 5, 10, 15 s | `evidence` from the team split against the team's plain split | the team split against the league's split in the cell (`history`, -0.003 [-0.006, -0.001]); shape unchanged |
+| `/players` `players[].evidence` on a map | always `repeats` | the verdict of `agent_pool_last20_on_map`; shape unchanged |

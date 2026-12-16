@@ -146,7 +146,7 @@ class Ledger:
                 events[r.event].append(r)
             for event, here in events.items():
                 start = self.event_start[event]
-                prior = [r for r in games if self.event_start[r.event] < start]
+                prior = [r for r in games if r.at < start]  # games, not events: events overlap
                 if len(prior) < GAMES_BEHIND_LINE:
                     continue
                 found, _ = self.history(prior)
@@ -162,9 +162,10 @@ class Ledger:
                 events[r.event].append(r)
             order = sorted(events, key=lambda e: self.event_start[e])
             for previous, event in pairwise(order):
-                start = self.event_start[previous]
-                old = [r for r in games if self.event_start[r.event] < start]
-                newer, later = events[previous], events[event]
+                start, next_start = self.event_start[previous], self.event_start[event]
+                old = [r for r in games if r.at < start]  # games, not events: events overlap
+                newer = [r for r in events[previous] if r.at < next_start]
+                later = events[event]
                 n_new, n_later = sum(r.rounds for r in newer), sum(r.rounds for r in later)
                 if len(old) < CARD_GAMES or n_new < CARD_NEW_ROUNDS or n_later < CARD_NEW_ROUNDS:
                     continue

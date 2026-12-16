@@ -78,7 +78,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 21  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 22  # part of the cache file name in jobs.py
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 FLAG_HOLD_LABEL = (
     "Operator hold flag: a side the team held an Operator on in 30%+ of 8+ earlier rounds, its "
@@ -385,8 +385,8 @@ def _follow_up(conn: Connection, u: Subquery) -> RepeatNote:
 
 # the served site read held out by event (evaluate/site_holdout.py): the read for each plant round
 SITE_CASTS_LABEL = (
-    "the team's plant site read from its casts before 5, 10 and 15 s (the area most casts are "
-    "nearest, 3 or more), against the team's own split of plants over the map, event by event"
+    "the team's own plant site split in the cell of its casts before 5, 10 and 15 s (the area most "
+    "casts are nearest, 3 or more), against the league's split in the same cell, event by event"
 )
 
 
@@ -409,25 +409,30 @@ def _site_read(
     )
 
 
-# the early read from casts (5, 10 and 15 s) against the team's own split of plants over the map
+# the early read from casts (5, 10 and 15 s): the team's own cell split against the league's split
+# in the same cell, the best simple read the app could show instead (the plain split is not)
 def _site_read_casts(rows_: list[site_holdout.Row]) -> FeatureNote:
-    _, plain, _ = site_holdout.holdout(
+    league, _, _ = site_holdout.holdout(
         [r for r in rows_ if r.end in CAST_READ_ENDS], SITE_PRIOR, SITE_LEAST
     )
     return FeatureNote(
         key=SITE_READ_CASTS_TEST,
         label=SITE_CASTS_LABEL,
-        statistic=plain.statistic,
-        maps=plain.maps,
+        statistic=league.statistic,
+        maps=league.maps,
         teams=0,
-        value=plain.value,
-        low=plain.low,
-        high=plain.high,
+        value=league.value,
+        low=league.low,
+        high=league.high,
         baseline=None,
         p=None,
-        evidence=Evidence.untested,
-        hit=plain.hit,
-        league=plain.league,
+        evidence=Evidence.untested
+        if league.value is None
+        else Evidence.repeats
+        if league.low is not None and league.low > 0
+        else Evidence.history,
+        hit=league.hit,
+        league=league.league,
     )
 
 
@@ -700,7 +705,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     return Evaluation(
         features=[
             win_note,
-            *settle([_site_read_casts(site_rows)]),
+            _site_read_casts(site_rows),
             *_protect(conn, u),
             *review.holdout(Ledger(conn, u)),
             *aim.holdout(conn, u),

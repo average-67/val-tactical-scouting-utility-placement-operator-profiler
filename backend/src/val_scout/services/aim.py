@@ -27,7 +27,8 @@ type Cell = tuple[str, str, int, int]  # ability, map, cell x, cell y
 
 
 class Cast(NamedTuple):
-    at: datetime
+    at: datetime  # the event's first game, the order events are judged in
+    played: datetime  # the game's own start: an overlapping event's later casts are not history
     event: str
     series: str
     view: Vec
@@ -45,15 +46,18 @@ class Trial(NamedTuple):
 # of other teams' earlier casts in the same cell that are.
 def trials(conn: Connection, u: Subquery) -> Iterator[Trial]:
     info = game_info(conn)
+    started: dict[str, datetime] = {}
+    for game, *_, at in ledger_reads.games(conn, u):
+        started[game] = min(at, started.get(game, at))
     spots: dict[Spot, list[Cast]] = defaultdict(list)
     cells: dict[Cell, list[tuple[datetime, str, Vec]]] = defaultdict(list)
     for team, game, ability, player, cx, cy, *view in ledger_reads.aim_casts(conn, u):
         m, at = info.map[game], info.event_start[info.event[game]]
         v = (view[0], view[1], view[2])
         spots[team, player, ability, m, cx, cy].append(
-            Cast(at, info.event[game], info.series[game], v)
+            Cast(at, started[game], info.event[game], info.series[game], v)
         )
-        cells[ability, m, cx, cy].append((at, team, v))
+        cells[ability, m, cx, cy].append((started[game], team, v))
     for found in cells.values():
         found.sort(key=lambda c: c[0])
     starts = {cell: [c[0] for c in found] for cell, found in cells.items()}
@@ -71,7 +75,7 @@ def _spot_trials(
         j = i
         while j < len(found) and found[j].event == found[i].event:
             j += 1
-        before, event = found[:i], found[i:j]
+        before, event = [c for c in found[:i] if c.played < found[i].at], found[i:j]
         i = j
         if len(before) < AIM_CASTS or len(event) < AIM_EVENT_CASTS:
             continue

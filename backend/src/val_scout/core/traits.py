@@ -37,13 +37,6 @@ class Survival:
         x, n = self.players[team][player][agent]
         self.players[team][player][agent] = (x + survived, n + rounds)
 
-    def totals(self) -> dict[tuple[str, str], Cell]:
-        return {
-            (team, player): pooled(by_agent.values())
-            for team, found in self.players.items()
-            for player, by_agent in found.items()
-        }
-
     def standing(self, team: str, player: str, *, ranked: bool = True) -> Standing:
         by_agent = self.players[team][player]
         agent = main_agent(by_agent)

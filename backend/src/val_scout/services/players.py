@@ -124,12 +124,13 @@ def _ranked(p: Pools, anywhere: Pools, player: str, map_name: str | None) -> lis
     return sorted(counts.items(), key=lambda kv: (-recent[kv[0]], -kv[1], kv[0]))
 
 
-def build(
+def build(  # noqa: PLR0913, PLR0917 - two markers of two tests
     conn: Connection,
     team: str,
     window: str,
     map_name: str | None = None,
     survived: Evidence = Evidence.untested,
+    pool: Evidence = Evidence.history,
 ) -> PlayersOut | None:
     p = pools(conn).get((team, window, map_name or ""))
     if p is None:
@@ -146,7 +147,7 @@ def build(
             ],
             traits=[] if map_name else traits.build(conn, team, window, player, survived),
             follow_ups=_follow(conn, team, window, map_name or "", player),
-            evidence=Evidence.repeats if map_name else Evidence.history,
+            evidence=pool if map_name else Evidence.history,
             test=AGENT_POOL_TEST if map_name else None,
         )
         for player, n in p.maps.items()

@@ -359,7 +359,7 @@ def _windows_of_teams(
                 out.append(answer_rows.row(feature, passes.dump(model), team=team, window=window))
             for m in kept_maps:
                 for feature, model in (
-                    (Feature.players, players.build(conn, tid, window, m)),
+                    (Feature.players, players.build(conn, tid, window, m, pool=served.agent_pool)),
                     *_weapon_models(conn, tid, window, m),
                 ):
                     out.append(
