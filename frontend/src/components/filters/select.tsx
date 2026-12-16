@@ -205,7 +205,7 @@ export function Options({ f, done }: { f: Field; done: () => void }) {
 }
 
 const menu =
-  'z-50 w-[min(18rem,90vw)] rounded-lg border border-border bg-popover p-2 text-foreground shadow-3'
+  'pop-in z-50 w-[min(18rem,90vw)] rounded-lg border border-border bg-popover p-2 text-foreground shadow-3'
 
 export function Dropdown({
   f,

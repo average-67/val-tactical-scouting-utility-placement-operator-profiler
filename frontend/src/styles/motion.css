@@ -7,6 +7,9 @@
   .head-sub { animation: sub-up 800ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--hd, 520ms) backwards; }
   .dot-in { --dd: calc(var(--d, 0) * 40ms); animation: dot-in 560ms linear var(--dd) backwards, dot-fill 340ms linear var(--dd) backwards; }
   .dot-in.chip-in { animation: dot-in 560ms linear var(--dd) backwards, dot-fill 340ms linear var(--dd) backwards, chip-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .pop-in { animation: pop-in 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .pop-in .dot-in { animation: none; }
+  .pop-in .dot-in.chip-in { animation: chip-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
   :is(.dot-in, li:has(> .dot-in)):nth-child(n+2) { --d: 1; }
   :is(.dot-in, li:has(> .dot-in)):nth-child(n+3) { --d: 2; }
   :is(.dot-in, li:has(> .dot-in)):nth-child(n+4) { --d: 3; }
@@ -29,6 +32,7 @@
 @keyframes sub-up { from { opacity: 0; translate: 0 0.6em; } }
 @keyframes chip-in { from { transform: scale(0.94); } }
 @keyframes dot-in { 0% { clip-path: inset(50% 100% 50% 0 round 3px); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); } 30% { clip-path: inset(calc(50% - 3px) calc(100% - 6px) calc(50% - 3px) 0 round 3px); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); } 100% { clip-path: inset(0 round 0); } }
+@keyframes pop-in { from { clip-path: inset(0 100% 100% 0 round 8px); } to { clip-path: inset(0 0 0 0 round 0); } }
 @keyframes dot-fill { 0%, 50% { background-color: var(--brand); } }
 .late-in { animation-name: late-in, pulse; animation-duration: 0s, 2s; animation-delay: 400ms, 400ms; animation-fill-mode: backwards, none; animation-iteration-count: 1, infinite; animation-timing-function: linear, cubic-bezier(0.4, 0, 0.6, 1); }
 @keyframes late-in { from { visibility: hidden; } }

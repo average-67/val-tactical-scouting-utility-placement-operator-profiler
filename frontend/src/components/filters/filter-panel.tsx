@@ -137,7 +137,7 @@ function FilterChip({
             sideOffset={6}
             collisionPadding={12}
             className={cn(
-              'z-50 rounded-lg border border-border bg-popover p-3 text-foreground shadow-3',
+              'pop-in z-50 rounded-lg border border-border bg-popover p-3 text-foreground shadow-3',
               wide ? 'max-h-[75svh] w-[min(46rem,94vw)] overflow-y-auto' : 'w-[min(18rem,90vw)]',
             )}
           >
@@ -238,7 +238,7 @@ export function FilterPanel(p: PanelProps) {
           collisionPadding={12}
           aria-label="All filters"
           className={cn(
-            'z-50 max-h-[75svh] overflow-y-auto rounded-lg border border-border bg-popover p-4 text-foreground shadow-3',
+            'pop-in z-50 max-h-[75svh] overflow-y-auto rounded-lg border border-border bg-popover p-4 text-foreground shadow-3',
             timed ? 'w-[min(46rem,94vw)]' : 'w-max max-w-[94vw]',
           )}
         >
@@ -310,7 +310,7 @@ export function FilterPanel(p: PanelProps) {
           ref={setDialog}
           aria-label="Filters"
           onClick={(e) => e.target === dialog && dialog.close()}
-          className="m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-popover shadow-3 p-4 text-foreground backdrop:bg-black/50"
+          className="pop-in m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-popover shadow-3 p-4 text-foreground backdrop:bg-black/50"
         >
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-section font-semibold">Filters</h2>
