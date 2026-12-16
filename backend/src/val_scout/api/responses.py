@@ -26,6 +26,7 @@ EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
         "window": "last-10",
         "reason": "no_games_in_window",
     },
+    ErrorCode.same_team: {"team": "team-slug"},
     ErrorCode.invalid_request: {"field": "map", "reason": "string_too_long"},
 }
 

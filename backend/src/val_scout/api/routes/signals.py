@@ -70,7 +70,7 @@ def router() -> APIRouter:
         )
         if found is None:
             raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
-        return scoped(FlagsOut, FlagsOut(suggestions=found.suggestions), catalog, f)
+        return scoped(FlagsOut, found, catalog, f)
 
     _record_routes(api)
     return api

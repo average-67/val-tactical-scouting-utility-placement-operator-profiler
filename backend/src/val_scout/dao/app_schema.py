@@ -70,7 +70,7 @@ catalog_teams = Table(
     metadata,
     Column("team", String, primary_key=True),
     *_strings("name", "tag", "league"),
-    *_counts("maps", "wins", "series", "series_won"),
+    *_counts("maps", "series", "series_won"),
 )
 catalog_windows = Table(
     "catalog_windows",

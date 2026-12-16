@@ -365,3 +365,21 @@ Request-time only: the stored filters answers are unchanged (the export version 
 | -- | -- | -- |
 | `/maps/site-read` `cells[]` at 5, 10, 15 s | `evidence` from the team split against the team's plain split | the team split against the league's split in the cell (`history`, -0.003 [-0.006, -0.001]); shape unchanged |
 | `/players` `players[].evidence` on a map | always `repeats` | the verdict of `agent_pool_last20_on_map`; shape unchanged |
+
+# API changes: the same shapes as the LoL app (EXPORT_VERSION 76)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/flags`, `/counters` | `suggestions: [Suggestion]` | `flags: [Flag]` (`subject` always a string, `why` `FlagRule`, `rate`, `league`, `threshold`, `map`, `side`, `evidence`, `test`); no `action`; `operator_hold` has the subject `Operator` |
+| `/players` `players[]` | `maps: Rate` | `played: Rate` |
+| `Trait` | `rate`, `of` | `played`, `ranked` |
+| `/replay` `steps[]` | `action`, `shown: str or null` | `kind` (`VetoAction`), `shown: list[str]` (empty when the plan named no map) |
+| `/api/teams` `TeamEntry` | `wins` | removed; `series` carries the record |
+| `/filters` | `seasons`, `events`, `patches` optional; `WindowEntry` `first`, `last`, `thin` optional; `PatchEntry` `seasons`, `events` optional; `scope` not required | all required, as in the LoL app |
+| team against itself | 422 `invalid_opponent`, `reason` `same_team` | 422 `same_team`, params `team`; `OpponentReason` keeps `no_games_in_window` |
+| `window` query | at most 60 characters | at most 100, as in the LoL app |
+| `TestNote.key`, `FeatureNote.key`, `EvalRow.key` | `str` | `CheckKey` (every test a `test` field can name) |
+| `Strength` schema | the habit strength enum | `HabitStrength` (the LoL app's `SeasonStrength` is a matchup object: a different fact) |
+| MCP `get_reference`, `get_flags` | own wording | the same first sentence as the LoL app |
+
+`Rate.hidden` stays (always false): the LoL app dropped the concept, the VALORANT frontend may still read it.

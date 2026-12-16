@@ -6,7 +6,7 @@ import pytest
 from support.build_db import TANGO
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.rules import SHRINK
-from val_scout.schemas.enums import HabitKey, Side, Strength, Unit
+from val_scout.schemas.enums import HabitKey, HabitStrength, Side, Unit
 from val_scout.services import habits
 
 if TYPE_CHECKING:
@@ -85,17 +85,17 @@ def test_habits_lead_with_the_one_furthest_from_the_league(league: Connection) -
 # the strength of a habit comes from the evaluation notes it is handed, none without one
 def test_a_habit_carries_the_strength_of_its_evaluation_note(league: Connection) -> None:
     noted: habits.Strengths = {
-        (HabitKey.spacing, Side.attacker): Strength.weak,
-        (HabitKey.operator_gun_buys, None): Strength.weak,
+        (HabitKey.spacing, Side.attacker): HabitStrength.weak,
+        (HabitKey.operator_gun_buys, None): HabitStrength.weak,
     }
     by_key = {
         h.key: h.strength for h in habits.build(league, TANGO, "cup-2025", "lotus", noted).habits
     }
-    assert by_key[HabitKey.spacing] == Strength.weak
-    assert by_key[HabitKey.operator_gun_buys] == Strength.weak  # pooled sides: one note
-    assert by_key[HabitKey.pistol] == Strength.none
+    assert by_key[HabitKey.spacing] == HabitStrength.weak
+    assert by_key[HabitKey.operator_gun_buys] == HabitStrength.weak  # pooled sides: one note
+    assert by_key[HabitKey.pistol] == HabitStrength.none
     assert {h.strength for h in habits.build(league, TANGO, "cup-2025", "lotus").habits} == {
-        Strength.none
+        HabitStrength.none
     }
 
 

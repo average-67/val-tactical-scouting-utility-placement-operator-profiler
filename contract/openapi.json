@@ -359,6 +359,57 @@
         "title": "Check",
         "type": "object"
       },
+      "CheckKey": {
+        "enum": [
+          "agent_pool_last20_on_map",
+          "aim_direction",
+          "counter_still_holds",
+          "first_ban_in_event",
+          "flag_operator_agent",
+          "flag_operator_hold",
+          "habit.comp",
+          "habit.light_buy",
+          "habit.operator_gun_buys",
+          "habit.pace",
+          "habit.pace.attacker",
+          "habit.pace.defender",
+          "habit.pistol",
+          "habit.post_plant",
+          "habit.post_plant.attacker",
+          "habit.post_plant.defender",
+          "habit.spacing",
+          "habit.spacing.attacker",
+          "habit.spacing.defender",
+          "habit.trade",
+          "habit.utility_5",
+          "habit_light_buy_recent",
+          "habit_pace_attacker_across_events",
+          "operator_holder_agent",
+          "operator_timing_windows",
+          "outlaw_holder_agent",
+          "overview_economy_across_events",
+          "protect_best_win_rate",
+          "protect_most_played",
+          "review_lines",
+          "site_read",
+          "site_read_casts",
+          "spots_concentration",
+          "spots_own",
+          "spots_own_across_events",
+          "spots_player",
+          "spots_player_placeable",
+          "spots_standard",
+          "spots_standard_across_events",
+          "trait_survived_per_round",
+          "utility_follow_up",
+          "veto_decider",
+          "veto_first_ban",
+          "veto_pick",
+          "win_estimate"
+        ],
+        "title": "CheckKey",
+        "type": "string"
+      },
       "Concentration": {
         "description": "How much of a spot's rounds one series carries.",
         "properties": {
@@ -485,6 +536,7 @@
           "not_recorded",
           "map_not_found",
           "invalid_opponent",
+          "same_team",
           "invalid_request",
           "map_required",
           "not_found",
@@ -586,9 +638,8 @@
             "description": "x = later units the team's earlier habit named right; n = units."
           },
           "key": {
-            "description": "The test key a `test` value names: the kind, `habit.comp` for comp.",
-            "title": "Key",
-            "type": "string"
+            "$ref": "#/components/schemas/CheckKey",
+            "description": "The test key a `test` value names: the kind, `habit.comp` for comp."
           },
           "kind": {
             "$ref": "#/components/schemas/EvalKind",
@@ -631,30 +682,6 @@
       },
       "Filters": {
         "description": "The values the team's filters can take, with the maps behind each.",
-        "examples": [
-          {
-            "agents": [
-              {
-                "played": 12,
-                "value": "omen"
-              }
-            ],
-            "windows": [
-              {
-                "played": 30,
-                "value": "all"
-              },
-              {
-                "played": 30,
-                "value": "2025"
-              },
-              {
-                "played": 9,
-                "value": "example-event-2025"
-              }
-            ]
-          }
-        ],
         "properties": {
           "agents": {
             "default": [],
@@ -666,7 +693,6 @@
             "type": "array"
           },
           "events": {
-            "default": [],
             "description": "the event windows with their maps",
             "items": {
               "$ref": "#/components/schemas/WindowEntry"
@@ -695,7 +721,6 @@
             "type": "array"
           },
           "patches": {
-            "default": [],
             "description": "the patches the team played, oldest first",
             "items": {
               "$ref": "#/components/schemas/PatchEntry"
@@ -714,14 +739,9 @@
           },
           "scope": {
             "$ref": "#/components/schemas/ScopeOut",
-            "default": {
-              "played": 0,
-              "window": ""
-            },
             "description": "What this answer counted; the header and summary print it."
           },
           "seasons": {
-            "default": [],
             "description": "the season windows with their maps",
             "items": {
               "$ref": "#/components/schemas/WindowEntry"
@@ -784,29 +804,157 @@
           }
         },
         "required": [
-          "windows"
+          "windows",
+          "seasons",
+          "events",
+          "patches",
+          "scope"
         ],
         "title": "Filters",
         "type": "object"
       },
-      "FlagsOut": {
-        "description": "The team's habits that cleared the one flag threshold in the window.",
+      "Flag": {
+        "description": "One habit of the team that cleared its threshold: its own line.",
         "properties": {
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
-          "suggestions": {
-            "description": "Strongest share first (ties by rule, map, subject): the Operator held on a side or by one agent in 30%+ of 8+ rounds, a spot, a map banned first. Each carries its x/n and the evidence of its own held-out test; empty when nothing clears it.",
-            "items": {
-              "$ref": "#/components/schemas/Suggestion"
-            },
-            "title": "Suggestions",
-            "type": "array"
+          "league": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same count over every other team in the window, in the same unit; null where no league figure is stored for it."
+          },
+          "map": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The map it was seen on; null for all maps.",
+            "title": "Map"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x/n of the unit given: the team's own count behind it."
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side the habit is on; null when it has none."
+          },
+          "subject": {
+            "description": "What the flag is about: a map (first_ban), an agent (operator_agent), an ability (spot) or the Operator itself (operator_hold).",
+            "title": "Subject",
+            "type": "string"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
+          "threshold": {
+            "description": "The share of `rate.n` (0 to 1) the habit had to reach: 0.3 for the Operator rules, 0.5 for a first ban, 0.6 for a spot.",
+            "title": "Threshold",
+            "type": "number"
+          },
+          "why": {
+            "$ref": "#/components/schemas/FlagRule",
+            "description": "The rule that fired."
           }
         },
         "required": [
-          "suggestions",
+          "evidence",
+          "subject",
+          "why",
+          "rate",
+          "threshold"
+        ],
+        "title": "Flag",
+        "type": "object"
+      },
+      "FlagCountersOut": {
+        "description": "Flags plus the spot counters of the team.",
+        "properties": {
+          "counters": {
+            "default": [],
+            "description": "The spot counters, the same rows as `/matchup` `counters` and `/sheet`: per map the team's 3 most used defense spots with n >= 8; with `opponent`, the abilities it cast near each one (`clear_with`), else `clear_with` is empty.",
+            "items": {
+              "$ref": "#/components/schemas/Counter"
+            },
+            "title": "Counters",
+            "type": "array"
+          },
+          "flags": {
+            "description": "Largest share first (ties by rule, map, subject): the Operator held on a side or by one agent in 30%+ of 8+ rounds, a spot, a map banned first. Each carries its x/n and the evidence of its own held-out test; empty when nothing clears it.",
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
+          }
+        },
+        "required": [
+          "flags",
+          "scope"
+        ],
+        "title": "FlagCountersOut",
+        "type": "object"
+      },
+      "FlagRule": {
+        "enum": [
+          "operator_hold",
+          "operator_agent",
+          "spot",
+          "first_ban"
+        ],
+        "title": "FlagRule",
+        "type": "string"
+      },
+      "FlagsOut": {
+        "description": "The team's habits that cleared their flag threshold in the window.",
+        "properties": {
+          "flags": {
+            "description": "Largest share first (ties by rule, map, subject): the Operator held on a side or by one agent in 30%+ of 8+ rounds, a spot, a map banned first. Each carries its x/n and the evidence of its own held-out test; empty when nothing clears it.",
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
+          }
+        },
+        "required": [
+          "flags",
           "scope"
         ],
         "title": "FlagsOut",
@@ -968,7 +1116,7 @@
             "description": "The side it is counted on; null for both."
           },
           "strength": {
-            "$ref": "#/components/schemas/Strength",
+            "$ref": "#/components/schemas/HabitStrength",
             "description": "How strongly the habit repeated in its held-out test, read from the same evaluation as /api/reference (the cutoffs are there): strong, moderate, weak or none."
           },
           "test": {
@@ -1064,6 +1212,16 @@
           "comp"
         ],
         "title": "HabitKey",
+        "type": "string"
+      },
+      "HabitStrength": {
+        "enum": [
+          "strong",
+          "moderate",
+          "weak",
+          "none"
+        ],
+        "title": "HabitStrength",
         "type": "string"
       },
       "HabitTest": {
@@ -1969,7 +2127,6 @@
         "description": "One patch the team played, with its maps.",
         "properties": {
           "events": {
-            "default": [],
             "description": "the same for the event window keys (the tournaments)",
             "items": {
               "type": "string"
@@ -1988,7 +2145,6 @@
             "type": "integer"
           },
           "seasons": {
-            "default": [],
             "description": "the season window keys the team has maps on this patch in (on the map, when given); show a patch only under the season picked",
             "items": {
               "type": "string"
@@ -1999,7 +2155,9 @@
         },
         "required": [
           "patch",
-          "played"
+          "played",
+          "seasons",
+          "events"
         ],
         "title": "PatchEntry",
         "type": "object"
@@ -2028,14 +2186,14 @@
             "title": "Follow Ups",
             "type": "array"
           },
-          "maps": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = the player's maps for the team; n = the team's maps."
-          },
           "name": {
             "description": "Player handle, the `player` filter value.",
             "title": "Name",
             "type": "string"
+          },
+          "played": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = the player's maps for the team; n = the team's maps."
           },
           "test": {
             "anyOf": [
@@ -2062,7 +2220,7 @@
         "required": [
           "evidence",
           "name",
-          "maps",
+          "played",
           "agents"
         ],
         "title": "Player",
@@ -2481,10 +2639,6 @@
       "ReplayStep": {
         "description": "One step of the veto: the plan's call against what was played.",
         "properties": {
-          "action": {
-            "$ref": "#/components/schemas/VetoAction",
-            "description": "ban (the first ban), pick or decider."
-          },
           "hit": {
             "anyOf": [
               {
@@ -2494,8 +2648,12 @@
                 "type": "null"
               }
             ],
-            "description": "True when `shown` is among `played`; null when the plan named no map.",
+            "description": "True when `shown` holds a map among `played`; null when the plan named no map.",
             "title": "Hit"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/VetoAction",
+            "description": "ban (the first ban), pick or decider."
           },
           "played": {
             "description": "The map or maps that were played in this slot.",
@@ -2510,16 +2668,12 @@
             "description": "x = steps hit so far in the series, this step included; n = steps with a named map so far; unit steps."
           },
           "shown": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The map the plan named before the series, from the two teams' earlier series only; null when it named none.",
-            "title": "Shown"
+            "description": "The map the plan named before the series, from the two teams' earlier series only; empty when it named none.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Shown",
+            "type": "array"
           },
           "step": {
             "description": "Place among the plan's steps: team ban, opponent ban, team pick, opponent pick, decider (1-5).",
@@ -2538,7 +2692,7 @@
         "required": [
           "step",
           "who",
-          "action",
+          "kind",
           "shown",
           "played",
           "verdict",
@@ -3331,16 +3485,6 @@
         "title": "Stance",
         "type": "string"
       },
-      "Strength": {
-        "enum": [
-          "strong",
-          "moderate",
-          "weak",
-          "none"
-        ],
-        "title": "Strength",
-        "type": "string"
-      },
       "Suggestion": {
         "description": "One ranked suggestion row: its subject, what to do, the team's count against the league.",
         "properties": {
@@ -3445,38 +3589,6 @@
         "title": "SuggestionAction",
         "type": "string"
       },
-      "SuggestionsOut": {
-        "description": "Counter suggestions for a team in a window, composed from its stored answers.",
-        "properties": {
-          "counters": {
-            "default": [],
-            "description": "The spot counters, the same rows as `/matchup` `counters` and `/sheet`: per map the team's 3 most used defense spots with n >= 8; with `opponent`, the abilities it cast near each one (`clear_with`), else `clear_with` is empty.",
-            "items": {
-              "$ref": "#/components/schemas/Counter"
-            },
-            "title": "Counters",
-            "type": "array"
-          },
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
-          },
-          "suggestions": {
-            "description": "Strongest share first (ties by rule, map, subject); empty when no habit clears its threshold and its floor.",
-            "items": {
-              "$ref": "#/components/schemas/Suggestion"
-            },
-            "title": "Suggestions",
-            "type": "array"
-          }
-        },
-        "required": [
-          "suggestions",
-          "scope"
-        ],
-        "title": "SuggestionsOut",
-        "type": "object"
-      },
       "TeamEntry": {
         "description": "One team: the slug every other route takes, and its record.",
         "examples": [
@@ -3494,8 +3606,7 @@
               "x": 7
             },
             "slug": "cloud9",
-            "tag": "CLO",
-            "wins": 17
+            "tag": "CLO"
           }
         ],
         "properties": {
@@ -3527,11 +3638,6 @@
             "description": "initials for the badge",
             "title": "Tag",
             "type": "string"
-          },
-          "wins": {
-            "description": "maps won, of `played`",
-            "title": "Wins",
-            "type": "integer"
           }
         },
         "required": [
@@ -3540,7 +3646,6 @@
           "tag",
           "competition",
           "played",
-          "wins",
           "series"
         ],
         "title": "TeamEntry",
@@ -3610,9 +3715,8 @@
             "description": "share_gain only: x = later units where the team's earlier favourite returned; n = later units, every team in the test; null for the other tests (the site reads: rounds whose likeliest site was planted)."
           },
           "key": {
-            "description": "What `test` fields in the answers name: habit.<habit>[.<side>], spots_own, spots_standard, first_ban_in_event.",
-            "title": "Key",
-            "type": "string"
+            "$ref": "#/components/schemas/CheckKey",
+            "description": "What `test` fields in the answers name: habit.<habit>[.<side>], spots_own, spots_standard, first_ban_in_event."
           },
           "league": {
             "anyOf": [
@@ -3659,7 +3763,7 @@
             "description": "correlation: rank correlation of team values across teams; brier_skill: the team's earlier rate against the league's as a forecast; share_gain: the share of later units the team's earlier favourite returns in, minus the baseline's share."
           },
           "strength": {
-            "$ref": "#/components/schemas/Strength",
+            "$ref": "#/components/schemas/HabitStrength",
             "description": "From the value and the cutoffs: rank correlation strong 0.50+, moderate 0.30+, weak 0.10+; share gain 0.20+, 0.10+, 0.03+; Brier skill weak 0.01+, moderate 0.05+. none when the interval reaches 0 or the value is under the weak cutoff."
           },
           "teams": {
@@ -3745,10 +3849,9 @@
             "description": "The same share over every other team's players with that main agent (the player's most played one) in the window, 0..1; null without any round.",
             "title": "League"
           },
-          "of": {
-            "description": "Players in that ranking; 0 when `rank` is null.",
-            "title": "Of",
-            "type": "integer"
+          "played": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds survived; n = rounds played (held, for the Operator)."
           },
           "rank": {
             "anyOf": [
@@ -3762,9 +3865,10 @@
             "description": "1 = the highest value among the window's players with the same main agent and 150+ rounds; null under 150 rounds, and for operator_survival.",
             "title": "Rank"
           },
-          "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds survived; n = rounds played (held, for the Operator)."
+          "ranked": {
+            "description": "Players in that ranking; 0 when `rank` is null.",
+            "title": "Ranked",
+            "type": "integer"
           },
           "test": {
             "anyOf": [
@@ -3783,7 +3887,7 @@
             "description": "survived_per_round: rounds the player was not killed in; operator_survival: the same in the rounds he held the Operator at the end of the buy phase."
           },
           "value": {
-            "description": "x/n of `rate`, 0..1, 3 decimals.",
+            "description": "x/n of `played`, 0..1, 3 decimals.",
             "title": "Value",
             "type": "number"
           }
@@ -3791,11 +3895,11 @@
         "required": [
           "evidence",
           "trait",
-          "rate",
+          "played",
           "value",
           "league",
           "rank",
-          "of"
+          "ranked"
         ],
         "title": "Trait",
         "type": "object"
@@ -4472,7 +4576,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date (YYYY-MM-DD) of the team's latest map in the window.",
+            "description": "Date (YYYY-MM-DD) of the team's latest map in the window; null as `first`.",
             "title": "Last"
           },
           "played": {
@@ -4481,7 +4585,6 @@
             "type": "integer"
           },
           "thin": {
-            "default": false,
             "description": "True when `played` is under 8: a lead, not a pattern.",
             "title": "Thin",
             "type": "boolean"
@@ -4495,7 +4598,10 @@
         "required": [
           "value",
           "played",
-          "kind"
+          "kind",
+          "first",
+          "last",
+          "thin"
         ],
         "title": "WindowEntry",
         "type": "object"
@@ -4771,7 +4877,7 @@
     },
     "/api/teams": {
       "get": {
-        "description": "Pick the opponent to scout. Lists every team in the data with its map record, series record (x/n series) and league, most maps first; send `slug` back as {team} in every team route.\n\nMaps, wins and series count every valid map; the league is the one of the team's latest event.",
+        "description": "Pick the opponent to scout. Lists every team in the data with its map record, series record (x/n series) and league, most maps first; send `slug` back as {team} in every team route.\n\nMaps and series count every valid map; the league is the one of the team's latest event.",
         "operationId": "teams",
         "responses": {
           "200": {
@@ -4853,7 +4959,7 @@
     },
     "/api/teams/{team}/counters": {
       "get": {
-        "description": "Decision: what to prepare against them.\n\nPlain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 30%+ of a side's rounds (8+ rounds), one agent holding it in 30%+ of the rounds held, a spot (one ability from one place) in 60%+ of the rounds on its agent and above the league's, a map banned first in 50%+ of 4+ series. Each carries its x/n and the evidence of its own held-out test (`test`); a habit under the floor or the share is left out, so the list can be empty. A first ban counts as tested only in an event window, a spot is history. The same suggestions as /flags. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
+        "description": "Decision: what to prepare against them.\n\nFlags composed from the stored answers of the window (the meta window when unset): the Operator held in 30%+ of a side's rounds (8+ rounds), one agent holding it in 30%+ of the rounds held, a spot (one ability from one place) in 60%+ of the rounds on its agent and above the league's, a map banned first in 50%+ of 4+ series. Each carries its x/n and the evidence of its own held-out test (`test`); a habit under the floor or the share is left out, so the list can be empty. A first ban counts as tested only in an event window, a spot is history. The same flags as /flags. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
         "operationId": "counters",
         "parameters": [
           {
@@ -4879,7 +4985,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -4921,7 +5027,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuggestionsOut"
+                  "$ref": "#/components/schemas/FlagCountersOut"
                 }
               }
             },
@@ -5015,6 +5121,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -5022,7 +5136,7 @@
                 }
               }
             },
-            "description": "invalid input; opponent is the team, has no game in the window, or the window is Last N"
+            "description": "invalid input; the opponent is the team (`same_team`), has no game in the window, or the window is Last N"
           },
           "429": {
             "content": {
@@ -5099,7 +5213,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -5242,7 +5356,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -5408,7 +5522,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -5612,7 +5726,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -5852,7 +5966,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -6032,6 +6146,14 @@
                       "code": "map_required",
                       "params": {}
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -6039,7 +6161,7 @@
                 }
               }
             },
-            "description": "invalid input; no map; opponent is the team, has no game in window, or window is Last N"
+            "description": "invalid input; no map; the opponent is the team (`same_team`), has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -6094,7 +6216,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -6304,7 +6426,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -6522,6 +6644,14 @@
                       "code": "map_required",
                       "params": {}
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -6529,7 +6659,7 @@
                 }
               }
             },
-            "description": "invalid input; no map; opponent is the team, has no game in window, or window is Last N"
+            "description": "invalid input; no map; the opponent is the team (`same_team`), has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -6599,7 +6729,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -6713,6 +6843,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -6720,7 +6858,7 @@
                 }
               }
             },
-            "description": "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N"
+            "description": "invalid input; no opponent; the opponent is the team (`same_team`), has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -6786,7 +6924,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -6980,6 +7118,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -6987,7 +7133,7 @@
                 }
               }
             },
-            "description": "invalid input; the opponent is the team, has no game in the window, or the window is Last N"
+            "description": "invalid input; the opponent is the team (`same_team`), has no game in the window, or the window is Last N"
           },
           "429": {
             "content": {
@@ -7042,7 +7188,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -7208,7 +7354,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -7394,7 +7540,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -7908,7 +8054,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -8044,6 +8190,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -8051,7 +8205,7 @@
                 }
               }
             },
-            "description": "invalid input; opponent is the team, has no game in the window, or the window is Last N"
+            "description": "invalid input; the opponent is the team (`same_team`), has no game in the window, or the window is Last N"
           },
           "429": {
             "content": {
@@ -8106,7 +8260,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -8343,6 +8497,14 @@
                       "code": "map_required",
                       "params": {}
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -8350,7 +8512,7 @@
                 }
               }
             },
-            "description": "invalid input; no map; opponent is the team, has no game in window, or window is Last N"
+            "description": "invalid input; no map; the opponent is the team (`same_team`), has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -8405,7 +8567,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -8613,7 +8775,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -8727,6 +8889,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -8734,7 +8904,7 @@
                 }
               }
             },
-            "description": "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N"
+            "description": "invalid input; no opponent; the opponent is the team (`same_team`), has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -8896,6 +9066,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -8903,7 +9081,7 @@
                 }
               }
             },
-            "description": "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N"
+            "description": "invalid input; no opponent; the opponent is the team (`same_team`), has no game in window, or window is Last N"
           },
           "429": {
             "content": {

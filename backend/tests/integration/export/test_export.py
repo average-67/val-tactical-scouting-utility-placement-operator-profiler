@@ -85,8 +85,8 @@ def test_the_scan_finds_each_kind_of_leak(app_db: Path, known: Known, tmp_path: 
         db.execute(text("ALTER TABLE catalog_teams ADD COLUMN game_id VARCHAR DEFAULT 'g1'"))
         db.execute(
             text(
-                "INSERT INTO catalog_teams (team, name, tag, league, maps, wins, series, "
-                "series_won) VALUES ('x', 'x', 'x', 'x', 1, 0, 1, 0)"
+                "INSERT INTO catalog_teams (team, name, tag, league, maps, series, "
+                "series_won) VALUES ('x', 'x', 'x', 'x', 1, 1, 0)"
             )
         )
         db.execute(

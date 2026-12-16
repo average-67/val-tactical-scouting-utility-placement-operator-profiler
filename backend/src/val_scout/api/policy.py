@@ -63,9 +63,7 @@ class RequestPolicy:
         self.team(team)
         if opponent is not None:
             if opponent == team:
-                raise InvalidInput(
-                    ErrorCode.invalid_opponent, team=opponent, reason=OpponentReason.same_team
-                )
+                raise InvalidInput(ErrorCode.same_team, team=opponent)
             self.team(opponent)
         keys = [w.key for w in self.catalog.windows(team)]
         chosen = self.catalog.canonical(
@@ -96,9 +94,7 @@ class RequestPolicy:
         self.team(team)
         self.team(opponent)
         if opponent == team:
-            raise InvalidInput(
-                ErrorCode.invalid_opponent, team=opponent, reason=OpponentReason.same_team
-            )
+            raise InvalidInput(ErrorCode.same_team, team=opponent)
         return team, opponent
 
     # with no window each team is read in its own default window; with one, both in it
@@ -108,9 +104,7 @@ class RequestPolicy:
             return VetoPair(team, opponent, f.window, f.window)
         self.team(team)
         if opponent == team:
-            raise InvalidInput(
-                ErrorCode.invalid_opponent, team=opponent, reason=OpponentReason.same_team
-            )
+            raise InvalidInput(ErrorCode.same_team, team=opponent)
         mine = self.filters(team, None, None, meta=True)
         theirs = self.filters(opponent, None, None, meta=True)
         return VetoPair(team, opponent, mine.window, theirs.window)

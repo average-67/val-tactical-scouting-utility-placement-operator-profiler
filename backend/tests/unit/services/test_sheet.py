@@ -1,6 +1,6 @@
 from support.spots import spot
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.schemas.enums import HabitKey, Side, Strength, Unit
+from val_scout.schemas.enums import HabitKey, HabitStrength, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.schemas.overview import MapRecord, OverviewOut
 from val_scout.schemas.veto import VetoMap, VetoOut
@@ -53,7 +53,7 @@ def habit(key: HabitKey, *, repeats: bool) -> Habit:
         rate=r(1, 2, Unit.rounds),
         league=r(1, 2, Unit.rounds),
         shrunk=0.5,
-        strength=Strength.none,
+        strength=HabitStrength.none,
         seen=r(1, 2, Unit.maps),
         evidence=Evidence.repeats if repeats else Evidence.history,
         test=f"habit.{key}",

@@ -20,7 +20,7 @@ from val_scout.core.rules import (
 from val_scout.dao.build_reads import evaluation as evaluation_reads
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import HabitKey, Side, Strength, Unit
+from val_scout.schemas.enums import HabitKey, HabitStrength, Side, Unit
 from val_scout.schemas.habits import Habit, HabitsOut, Recent
 from val_scout.services import rows
 
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
     from val_scout.schemas.reference import Evaluation
 
-type Strengths = Mapping[tuple[HabitKey, Side | None], Strength]
+type Strengths = Mapping[tuple[HabitKey, Side | None], HabitStrength]
 
 
 SIDES = (Side.attacker, Side.defender)
@@ -168,14 +168,14 @@ def _shrunk(key: HabitKey, side: Side | None, rate: Rate, league: Rate) -> float
 
 # each habit's strength is its held-out value put through the cutoffs (`val-scout evaluate`); a
 # habit with no note is none
-def strengths(evaluation: Evaluation) -> dict[tuple[HabitKey, Side | None], Strength]:
+def strengths(evaluation: Evaluation) -> dict[tuple[HabitKey, Side | None], HabitStrength]:
     return {
         (n.key, n.side): strength_of(n.statistic, n.value, n.low) for n in evaluation.habit_notes
     }
 
 
-def strength(found: Strengths, key: HabitKey, side: Side | None) -> Strength:
-    return found.get((key, tested_side(key, side)), Strength.none)
+def strength(found: Strengths, key: HabitKey, side: Side | None) -> HabitStrength:
+    return found.get((key, tested_side(key, side)), HabitStrength.none)
 
 
 def _habit(
@@ -193,7 +193,7 @@ def _habit(
         rate=rate,
         league=league_rate,
         shrunk=_shrunk(key, side, rate, league_rate),
-        strength=Strength.none,  # `build` sets it from the evaluation
+        strength=HabitStrength.none,  # `build` sets it from the evaluation
         seen=seen_of(own_seen, key),
         evidence=habit_evidence(key),
         test=habit_test(key, side),
@@ -215,7 +215,7 @@ def _comp(mine: Counter, league: Counter) -> Habit:
         rate=rate,
         league=Rate(x=max(others.values(), default=0), n=sum(others.values()), unit=Unit.maps),
         shrunk=None,
-        strength=Strength.none,
+        strength=HabitStrength.none,
         seen=rate,
         evidence=habit_evidence(HabitKey.comp),
         test=habit_test(HabitKey.comp, None),

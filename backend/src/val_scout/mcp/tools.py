@@ -192,7 +192,7 @@ TOOLS = (
     ),
     Tool(
         "get_reference",
-        "What the repeat tests showed, and every test behind the markers.",
+        "What the held-out tests showed, and every test behind the markers.",
         "/api/reference",
     ),
 )

@@ -212,7 +212,7 @@ def test_the_stored_values_are_split_into_agents_and_players(app_db: Path, tmp_p
         {"kind": "agent", "value": "jett", "played": 3},
         {"kind": "player", "value": "ace", "played": 2},
     ]
-    body = json.dumps({"values": stored, "windows": []})
+    body = json.dumps({"values": stored, "windows": [], "seasons": [], "events": [], "patches": []})
     con = duckdb.connect(str(copy))
     con.execute(
         "UPDATE answers SET payload = ? WHERE feature = 'filters' AND team = 'alpha' AND map = ''"

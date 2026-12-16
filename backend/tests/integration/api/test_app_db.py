@@ -58,7 +58,7 @@ def test_the_schema_is_served(client: TestClient) -> None:
 
 
 def test_validation_errors_do_not_echo_the_input(client: TestClient) -> None:
-    response = client.get(f"/api/teams/alpha/overview?window={ECHO * 3}")
+    response = client.get(f"/api/teams/alpha/overview?window={ECHO * 5}")
     assert response.status_code == 422
     assert ECHO not in response.text
     assert set(response.json()) == {"code", "params"}

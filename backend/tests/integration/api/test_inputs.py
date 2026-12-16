@@ -20,7 +20,7 @@ def client(app_db: Path) -> TestClient:
     "url",
     [
         "/api/teams/alpha/maps/utility",
-        f"/api/teams/alpha/players?window={'x' * 61}",
+        f"/api/teams/alpha/players?window={'x' * 101}",
         f"/api/teams/alpha/maps/operator?map={'x' * 41}",
         f"/api/teams/alpha/matchup?opponent={'x' * 41}",
         f"/api/teams/{'x' * 41}/overview",

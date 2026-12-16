@@ -50,7 +50,6 @@ class TeamEntry(Out):
                     "tag": "CLO",
                     "competition": "VCT Americas",
                     "played": 30,
-                    "wins": 17,
                     "series": example(7, 9, Unit.series),
                 }
             ]
@@ -62,7 +61,6 @@ class TeamEntry(Out):
     tag: str = Field(description="initials for the badge")
     competition: str = Field(description='league of its latest event, e.g. "VCT Americas"')
     played: int = Field(description="maps played")
-    wins: int = Field(description="maps won, of `played`")
     series: Rate = Field(description=rated("x of n series: series won, of series played"))
 
 
@@ -118,16 +116,13 @@ class WindowEntry(Out):
         "every team route accepts them and answers as this window. Show one entry, not each key.",
     )
     first: str | None = Field(
-        default=None,
         description="Date (YYYY-MM-DD) of the team's earliest map in the window; null when no map "
-        "of it has a start time.",
+        "of it has a start time."
     )
     last: str | None = Field(
-        default=None, description="Date (YYYY-MM-DD) of the team's latest map in the window."
+        description="Date (YYYY-MM-DD) of the team's latest map in the window; null as `first`."
     )
-    thin: bool = Field(
-        default=False, description="True when `played` is under 8: a lead, not a pattern."
-    )
+    thin: bool = Field(description="True when `played` is under 8: a lead, not a pattern.")
 
 
 class PatchEntry(Out):
@@ -136,13 +131,10 @@ class PatchEntry(Out):
     patch: str = Field(description="the patch, e.g. 11.04: a start or end of a patch range")
     played: int = Field(description="the team's maps on this patch (on the map, when given)")
     seasons: list[str] = Field(
-        default=[],
         description="the season window keys the team has maps on this patch in (on the map, when "
-        "given); show a patch only under the season picked",
+        "given); show a patch only under the season picked"
     )
-    events: list[str] = Field(
-        default=[], description="the same for the event window keys (the tournaments)"
-    )
+    events: list[str] = Field(description="the same for the event window keys (the tournaments)")
 
 
 class OpponentMapEntry(Out):
@@ -175,21 +167,6 @@ class TeamMapsEntry(Out):
 class Filters(Scoped):
     """The values the team's filters can take, with the maps behind each."""
 
-    model_config = ConfigDict(
-        json_schema_extra={
-            "examples": [
-                {
-                    "agents": [{"value": "omen", "played": 12}],
-                    "windows": [
-                        {"value": "all", "played": 30},
-                        {"value": "2025", "played": 30},
-                        {"value": "example-event-2025", "played": 9},
-                    ],
-                }
-            ]
-        }
-    )
-
     agents: list[ValueEntry] = Field(
         default=[],
         description="the agents the team played (on the map, when given), most maps first",
@@ -219,11 +196,9 @@ class Filters(Scoped):
         "last-N windows (`last-5`, `last-10`, `last-20`: the team's most recent N maps, kind "
         "`last`), most maps first; send nothing else"
     )
-    seasons: list[WindowEntry] = Field(default=[], description="the season windows with their maps")
-    events: list[WindowEntry] = Field(default=[], description="the event windows with their maps")
-    patches: list[PatchEntry] = Field(
-        default=[], description="the patches the team played, oldest first"
-    )
+    seasons: list[WindowEntry] = Field(description="the season windows with their maps")
+    events: list[WindowEntry] = Field(description="the event windows with their maps")
+    patches: list[PatchEntry] = Field(description="the patches the team played, oldest first")
     unavailable: list[WindowEntry] = Field(
         default=[],
         description="patch ranges between two patches the team played that have 2+ maps but are "

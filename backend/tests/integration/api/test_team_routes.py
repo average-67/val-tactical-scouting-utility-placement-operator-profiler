@@ -22,6 +22,8 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
 T = "/api/teams/alpha"
+QUIET = {"first": None, "last": None, "thin": False}
+FILTERS = {"values": [], "windows": [], "seasons": [], "events": [], "patches": []}
 
 
 @pytest.fixture(scope="module")
@@ -42,7 +44,7 @@ def test_the_answers_count_every_map(local: TestClient) -> None:
         ["lotus", "ascent"],
     )
     players = local.get(f"{T}/players").json()["players"]
-    assert [(p["name"], p["maps"]["x"], p["maps"]["n"]) for p in players] == [("one", 3, 3)]
+    assert [(p["name"], p["played"]["x"], p["played"]["n"]) for p in players] == [("one", 3, 3)]
     habits = local.get(f"{T}/habits", params={"map": "lotus"}).json()["habits"]
     assert "comp" in {h["key"] for h in habits}
     assert "comp" not in {h["key"] for h in local.get(f"{T}/habits").json()["habits"]}
@@ -194,7 +196,7 @@ def test_sheet_uses_only_answers(local: TestClient) -> None:
 
 
 @pytest.mark.parametrize(
-    ("params", "code"), [({}, "invalid_request"), ({"opponent": "alpha"}, "invalid_opponent")]
+    ("params", "code"), [({}, "invalid_request"), ({"opponent": "alpha"}, "same_team")]
 )
 def test_matchup_needs_another_team(local: TestClient, params: dict, code: str) -> None:
     # the sheet answers without an opponent, so only a wrong one is refused there
@@ -285,10 +287,10 @@ def test_veto_plan_reads_each_team_in_its_own_meta_window(app_db: Path, tmp_path
     ):
         con.execute("INSERT INTO catalog_windows VALUES (?, ?, 4)", [team, window])
         # the export names the meta window in the team's filters answer
-        meta = {"value": window, "maps": 4, "kind": "meta"}
+        meta = {"value": window, "played": 4, "kind": "meta", **QUIET}
         con.execute(
             "UPDATE answers SET payload = ? WHERE feature = 'filters' AND team = ? AND map = ''",
-            [pack(json.dumps({"values": [], "windows": [meta], "meta": meta})), team],
+            [pack(json.dumps(FILTERS | {"windows": [meta], "meta": meta})), team],
         )
         con.execute(
             "INSERT INTO answers VALUES ('veto', ?, ?, '', '', ?)",
@@ -330,9 +332,9 @@ def test_veto_plan_marks_repeats_only_for_the_meta_patch_range(
                 "INSERT INTO answers VALUES ('veto', ?, ?, '', '', ?)",
                 [team, window, pack(veto(first))],
             )
-        meta_entry = {"value": meta, "maps": 6, "kind": "meta"}
-        other_entry = {"value": other, "maps": 6, "kind": "range"}
-        payload = {"values": [], "windows": [meta_entry, other_entry], "meta": meta_entry}
+        meta_entry = {"value": meta, "played": 6, "kind": "meta", **QUIET}
+        other_entry = {"value": other, "played": 6, "kind": "range", **QUIET}
+        payload = FILTERS | {"windows": [meta_entry, other_entry], "meta": meta_entry}
         con.execute(
             "UPDATE answers SET payload = ? WHERE feature = 'filters' AND team = ? AND map = ''",
             [pack(json.dumps(payload)), team],
@@ -408,10 +410,11 @@ def test_counters_are_composed_from_the_stored_answers(local: TestClient) -> Non
     assert got.status_code == 200
     body = got.json()
     assert body["scope"]["window"] == "all"
-    assert isinstance(body["suggestions"], list)
-    for s in body["suggestions"]:
+    assert isinstance(body["flags"], list)
+    for s in body["flags"]:
         assert not s["rate"]["hidden"]
-        assert {"subject", "action", "rate", "league", "map", "side", "why"} <= s.keys()
+        assert isinstance(s["subject"], str)
+        assert {"subject", "threshold", "rate", "league", "map", "side", "why"} <= s.keys()
     assert local.get("/api/teams/zzz/counters").status_code == 404
     refused = local.get("/api/teams/alpha/counters", params={"window": "nope"})
     assert refused.json()["code"] == "window_not_found"
@@ -454,16 +457,16 @@ def test_the_win_chance_refuses_unknown_and_same_teams(local: TestClient) -> Non
 def test_the_players_carry_their_traits_over_every_map_only(local: TestClient) -> None:
     player = local.get(f"{T}/players").json()["players"][0]
     survived = next(t for t in player["traits"] if t["trait"] == "survived_per_round")
-    assert survived["rate"]["unit"] == "rounds"
-    assert survived["value"] == round(survived["rate"]["x"] / survived["rate"]["n"], 3)
+    assert survived["played"]["unit"] == "rounds"
+    assert survived["value"] == round(survived["played"]["x"] / survived["played"]["n"], 3)
     assert survived["evidence"] in {"repeats", "history", "untested"}
     on_map = local.get(f"{T}/players", params={"map": "lotus"}).json()["players"][0]
     assert on_map["traits"] == []
 
 
-def test_the_flags_are_the_counter_suggestions(
+def test_the_flags_are_the_counter_flags(
     local: TestClient,
 ) -> None:
     flags = local.get(f"{T}/flags").json()
-    assert flags["suggestions"] == local.get(f"{T}/counters").json()["suggestions"]
+    assert flags["flags"] == local.get(f"{T}/counters").json()["flags"]
     assert "counters" not in flags

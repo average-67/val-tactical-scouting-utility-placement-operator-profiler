@@ -39,10 +39,10 @@ class Trait(Claimed):
         description="survived_per_round: rounds the player was not killed in; operator_survival: "
         "the same in the rounds he held the Operator at the end of the buy phase."
     )
-    rate: Rate = Field(
+    played: Rate = Field(
         description="x = rounds survived; n = rounds played (held, for the Operator)."
     )
-    value: float = Field(description="x/n of `rate`, 0..1, 3 decimals.")
+    value: float = Field(description="x/n of `played`, 0..1, 3 decimals.")
     league: float | None = Field(
         description="The same share over every other team's players with that main agent (the "
         "player's most played one) in the window, 0..1; null without any round."
@@ -51,7 +51,7 @@ class Trait(Claimed):
         description="1 = the highest value among the window's players with the same main agent "
         "and 150+ rounds; null under 150 rounds, and for operator_survival."
     )
-    of: int = Field(description="Players in that ranking; 0 when `rank` is null.")
+    ranked: int = Field(description="Players in that ranking; 0 when `rank` is null.")
 
 
 class Player(Claimed):
@@ -62,7 +62,7 @@ class Player(Claimed):
     """
 
     name: str = Field(description="Player handle, the `player` filter value.")
-    maps: Rate = Field(description="x = the player's maps for the team; n = the team's maps.")
+    played: Rate = Field(description="x = the player's maps for the team; n = the team's maps.")
     agents: list[AgentRate] = Field(
         description="Without `map`: most maps first (ties by name). With `map`: ranked by the "
         "player's last 20 maps (of any map, in the window) played on it, then most maps on it "

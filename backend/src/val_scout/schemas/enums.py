@@ -8,6 +8,7 @@ class ErrorCode(StrEnum):
     not_recorded = "not_recorded"
     map_not_found = "map_not_found"
     invalid_opponent = "invalid_opponent"
+    same_team = "same_team"
     invalid_request = "invalid_request"
     map_required = "map_required"
     not_found = "not_found"
@@ -18,7 +19,6 @@ class ErrorCode(StrEnum):
 
 # why a 422 `invalid_opponent` names a `reason` param
 class OpponentReason(StrEnum):
-    same_team = "same_team"
     no_games_in_window = "no_games_in_window"
 
 
@@ -136,11 +136,61 @@ class HabitTest(StrEnum):
 
 
 # how strongly a habit repeated in its held-out test; the cutoffs are in core/rules.py
-class Strength(StrEnum):
+class HabitStrength(StrEnum):
     strong = "strong"
     moderate = "moderate"
     weak = "weak"
     none = "none"
+
+
+# the tests a `test` field names, in /api/reference `tests`; a unit test keeps it equal to the
+# keys `core/rules.py` builds
+class CheckKey(StrEnum):
+    agent_pool_last20_on_map = "agent_pool_last20_on_map"
+    aim_direction = "aim_direction"
+    counter_still_holds = "counter_still_holds"
+    first_ban_in_event = "first_ban_in_event"
+    flag_operator_agent = "flag_operator_agent"
+    flag_operator_hold = "flag_operator_hold"
+    habit_comp = "habit.comp"
+    habit_light_buy = "habit.light_buy"
+    habit_operator_gun_buys = "habit.operator_gun_buys"
+    habit_pace = "habit.pace"
+    habit_pace_attacker = "habit.pace.attacker"
+    habit_pace_defender = "habit.pace.defender"
+    habit_pistol = "habit.pistol"
+    habit_post_plant = "habit.post_plant"
+    habit_post_plant_attacker = "habit.post_plant.attacker"
+    habit_post_plant_defender = "habit.post_plant.defender"
+    habit_spacing = "habit.spacing"
+    habit_spacing_attacker = "habit.spacing.attacker"
+    habit_spacing_defender = "habit.spacing.defender"
+    habit_trade = "habit.trade"
+    habit_utility_5 = "habit.utility_5"
+    habit_light_buy_recent = "habit_light_buy_recent"
+    habit_pace_attacker_across_events = "habit_pace_attacker_across_events"
+    operator_holder_agent = "operator_holder_agent"
+    operator_timing_windows = "operator_timing_windows"
+    outlaw_holder_agent = "outlaw_holder_agent"
+    overview_economy_across_events = "overview_economy_across_events"
+    protect_best_win_rate = "protect_best_win_rate"
+    protect_most_played = "protect_most_played"
+    review_lines = "review_lines"
+    site_read = "site_read"
+    site_read_casts = "site_read_casts"
+    spots_concentration = "spots_concentration"
+    spots_own = "spots_own"
+    spots_own_across_events = "spots_own_across_events"
+    spots_player = "spots_player"
+    spots_player_placeable = "spots_player_placeable"
+    spots_standard = "spots_standard"
+    spots_standard_across_events = "spots_standard_across_events"
+    trait_survived_per_round = "trait_survived_per_round"
+    utility_follow_up = "utility_follow_up"
+    veto_decider = "veto_decider"
+    veto_first_ban = "veto_first_ban"
+    veto_pick = "veto_pick"
+    win_estimate = "win_estimate"
 
 
 # a held-out test with counts, as /api/reference lists it (docs/evaluation.md)
@@ -187,6 +237,14 @@ class CounterRule(StrEnum):
     first_ban = "first_ban"  # bans one map first in most of its vetoed series
     best_win_rate = "best_win_rate"  # the opponent's first ban took the team's best map
     most_played = "most_played"  # the opponent's first ban took the team's most played map
+
+
+# the rule that fired a flag
+class FlagRule(StrEnum):
+    operator_hold = "operator_hold"  # holds the Operator in a large share of a side's rounds
+    operator_agent = "operator_agent"  # one agent's player holds it in most of those rounds
+    spot = "spot"  # casts one ability from one place in most of its rounds on the agent
+    first_ban = "first_ban"  # bans one map first in most of its vetoed series
 
 
 # what a suggestion row says to do about its subject

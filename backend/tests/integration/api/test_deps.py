@@ -23,7 +23,7 @@ def test_a_map_view_needs_a_map(policy: RequestPolicy) -> None:
 def test_the_matchup_opponent_shares_the_window(policy: RequestPolicy) -> None:
     assert matchup_filters("alpha", "beta", policy).window == "2026"
     for opponent, window, code in (
-        ("alpha", None, "invalid_opponent"),
+        ("alpha", None, "same_team"),
         ("nope", None, "team_not_found"),
         ("beta", "2025", "invalid_opponent"),
         ("gamma", None, "invalid_opponent"),
