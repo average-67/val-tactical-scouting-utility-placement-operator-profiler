@@ -69,7 +69,7 @@ export type PanelProps = {
 const Portal = createContext<HTMLElement | undefined>(undefined)
 const chip = (on: boolean, off?: boolean) =>
   cn(
-    'inline-flex min-h-6 min-w-6 items-center justify-center gap-1.5 rounded-chip border px-2 py-1 font-label text-label font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+    'dot-in inline-flex min-h-6 min-w-6 items-center justify-center gap-1.5 rounded-chip border px-2 py-1 font-label text-label font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
     on
       ? 'border-brand bg-accent-tint font-medium text-foreground'
       : 'border-input text-muted-foreground hover:border-line-strong hover:text-foreground',
@@ -118,7 +118,7 @@ function FilterChip({
 }) {
   const container = useContext(Portal)
   return (
-    <li className="inline-flex shrink-0 items-stretch rounded-md border border-brand bg-accent-tint text-label">
+    <li className="dot-in inline-flex shrink-0 items-stretch rounded-md border border-brand bg-accent-tint text-label">
       <Popover.Root>
         <Popover.Trigger
           data-chip

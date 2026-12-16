@@ -50,6 +50,7 @@ export function PageHead({
   return (
     <>
       <div
+        data-head
         className={`${shownBefore ? 'in ' : ''}relative min-h-[237px] overflow-hidden rounded-lg border border-border bg-card px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:min-h-[236px] lg:pb-18`}
       >
         {art && <HeadArt map={artMap} wait={artWait} />}
@@ -57,7 +58,7 @@ export function PageHead({
         <div className="relative flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
           <div className="min-w-0">
             {scouted && (
-              <p className="mb-2.5 font-label text-[13px] font-medium text-muted-foreground">
+              <p className="head-sub mb-2.5 font-label text-[13px] font-medium text-muted-foreground [--hd:120ms]">
                 <span className="text-brand">{'{'}</span> {name}
                 {team?.competition && `, ${team.competition}`}{' '}
                 <span className="text-brand">{'}'}</span>
@@ -71,7 +72,9 @@ export function PageHead({
           {scouted && team && <TeamKpis team={team} />}
         </div>
         {children && (
-          <div className="no-print relative mt-5 flex flex-wrap items-center gap-2">{children}</div>
+          <div className="head-sub no-print relative mt-5 flex flex-wrap items-center gap-2 [--hd:760ms]">
+            {children}
+          </div>
         )}
       </div>
       {filters && (

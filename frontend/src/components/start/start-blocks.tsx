@@ -99,7 +99,7 @@ type HeldItem = { key: string; label: string; ours: ReactNode; league?: ReactNod
 export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) {
   if (items.length === 0) return null
   return (
-    <section aria-labelledby="held-h" className="mt-8 border-t border-border pt-5">
+    <section aria-labelledby="held-h" className="reveal mt-8 border-t border-border pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="held-h" className="text-section font-semibold">
           How often these held

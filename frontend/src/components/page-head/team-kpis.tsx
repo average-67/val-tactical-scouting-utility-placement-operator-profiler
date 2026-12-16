@@ -8,7 +8,7 @@ export function TeamKpis({ team }: { team: Pick<TeamEntry, 'series' | 'wins' | '
     { label: 'Maps won', x: team.wins, n: team.played },
   ]
   return (
-    <dl className="flex rounded-md bg-raised py-3.5">
+    <dl className="head-sub flex rounded-md bg-raised py-3.5 [--hd:640ms]">
       {kpis.map((k) => (
         <div
           key={k.label}
