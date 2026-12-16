@@ -76,13 +76,13 @@ def _count(cond: ColumnElement[bool]) -> ColumnElement[int]:
     return func.sum(cast(cond, Integer))
 
 
-# per player, event and agent: first start, player-rounds, those he died in, those the team won
+# per player, event, agent and game: its start, player-rounds, those he died in, those the team won
 def player_events(conn: Connection, u: Subquery) -> Sequence[Row]:
     lo, kl, tr = loadouts.c, kills.c, team_round.c
     died = exists().where(
         kl.game_id == lo.game_id, kl.round == lo.round, kl.victim_id == lo.player_id
     )
-    keys = (lo.player_id, u.c.event, lo.agent)
+    keys = (lo.player_id, u.c.event, lo.agent, u.c.game_id)
     query = (
         select(*keys, func.min(u.c.started_at), func.count(), _count(died), _count(tr.won))
         .join_from(loadouts, u, and_(lo.game_id == u.c.game_id, lo.team_id == u.c.team_id))
