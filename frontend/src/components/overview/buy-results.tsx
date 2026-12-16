@@ -14,8 +14,8 @@ type Subject = { slug: string; tag: string }
 type Cell = { key: string; rate: Rate | undefined }
 
 const TONE = {
-  strong: 'ring-1 ring-positive ring-inset [&_b]:text-positive',
-  weak: 'ring-1 ring-negative ring-inset [&_b]:text-negative',
+  strong: 'ring-2 ring-positive ring-inset',
+  weak: 'ring-2 ring-negative ring-inset',
 }
 const VERSUS: { buy: BuyKind; label: string }[] = [
   { buy: 'eco', label: 'vs. eco' },

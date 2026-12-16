@@ -19,7 +19,7 @@ function leftOut(
   return `Left out: ${list} (${left}/${body.scope.played} maps). Too few games to publish.`
 }
 
-async function patch(page: Page, pattern: RegExp, edit: (body: any) => void) {
+async function patch(page: Page, pattern: RegExp, edit: (body: any, url: string) => void) {
   await page.route(pattern, async (route) => {
     if (route.request().method() !== 'GET') return route.fallback()
     let res = await route.fetch()
@@ -28,7 +28,7 @@ async function patch(page: Page, pattern: RegExp, edit: (body: any) => void) {
       res = await route.fetch()
     }
     const body = await res.json()
-    edit(body)
+    edit(body, route.request().url())
     await route.fulfill({ response: res, json: body })
   })
 }
@@ -62,8 +62,8 @@ test('Start says which maps its Maps won and Rounds won leave out when the priva
   page,
 }) => {
   let note = ''
-  await patch(page, /\/api\/teams\/[^/]+\/overview/, (body) => {
-    note = leftOut(body, 1)
+  await patch(page, /\/api\/teams\/[^/]+\/overview/, (body, url) => {
+    if (url.includes('window=all')) note = leftOut(body, 1)
     const first = body.maps[0]
     first.maps = { ...first.maps, x: 0, n: 0, hidden: true }
     first.rounds = { ...first.rounds, x: 0, n: 0, hidden: true }
@@ -82,8 +82,8 @@ test('Start labels only the total that lost rows: hidden rounds do not make Maps
   page,
 }) => {
   let note = ''
-  await patch(page, /\/api\/teams\/[^/]+\/overview/, (body) => {
-    note = leftOut(body, 3)
+  await patch(page, /\/api\/teams\/[^/]+\/overview/, (body, url) => {
+    if (url.includes('window=all')) note = leftOut(body, 3)
     for (const m of body.maps.slice(0, 3)) m.rounds = { ...m.rounds, x: 0, n: 0, hidden: true }
   })
   await open(page, `/teams/${team}`)
