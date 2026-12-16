@@ -196,7 +196,7 @@ test('keyboard drag: Space picks a name up, arrows move it between slots and row
     page.getByRole('list', { name: second, exact: true }).locator('.ed-token'),
     page.locator('.ed-board .ed-help').first(),
   )
-  await expect(said(page)).toContainText('Cannot move there')
+  await expect(said(page)).toContainText("Can't move there")
   await expect(
     page.getByRole('list', { name: second, exact: true }).locator('.ed-token'),
   ).toHaveCount(1)
@@ -226,7 +226,7 @@ test('data tiles: copied onto a board row with their x/n, a duplicate refused, r
   await expect(token).toHaveCount(1)
   await expect(token.locator('.ed-badge')).toHaveText(/^\d+\/\d+ \w+$/)
   await drag(page, grab, row)
-  await expect(said(page)).toContainText('Cannot move there')
+  await expect(said(page)).toContainText("Can't move there")
   await expect(token).toHaveCount(1)
   const list = page.locator('.rp-cover .rp-grid').first()
   const names = () =>

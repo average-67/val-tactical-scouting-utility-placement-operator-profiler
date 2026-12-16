@@ -441,7 +441,7 @@ export function Panel({
         onClick={() => {
           if (
             confirm(
-              'Reset all: sections, order, own blocks, kept items and edited text go back to the data version?',
+              'Reset everything? Sections, order, your own blocks, kept items and edited text go back to the data version.',
             )
           )
             update(() => emptyDraft())

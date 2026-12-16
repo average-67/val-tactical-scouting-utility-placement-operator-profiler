@@ -155,7 +155,7 @@ const NO_MAP = [
     'a failed overview',
     500,
     {},
-    'The team overview returned no map. Choose a map in the filters, or reload.',
+    'We could not find a map for this team. Choose one in the filters, or reload.',
   ],
   [
     'no games in the window',
@@ -169,7 +169,7 @@ const NO_MAP = [
     { code: 'below_privacy_floor', params: {} },
     'Too few games to show. Try a wider window.',
   ],
-  ['no maps in the window', 200, { maps: [] }, 'Maps: none in this window. Try a wider window.'],
+  ['no maps in the window', 200, { maps: [] }, 'No maps in this window. Try a wider window.'],
 ] as const
 
 for (const [route, name] of [
@@ -223,7 +223,7 @@ test('Utility: hovering a row does not repaint the heat map', async ({ page }) =
   await expect(page.locator('[data-attn="utility-map"] canvas')).toBeVisible()
   await page.getByRole('button', { name: 'About: Where do they cast from?' }).click()
   await expect(page.getByRole('dialog')).toContainText(
-    'hover or focus a row of the list to light its casts; tap one to keep only its casts',
+    'Hover or focus a row in the list to light its casts; tap one to keep only those',
   )
   await page.keyboard.press('Escape')
   await page.evaluate(() => {

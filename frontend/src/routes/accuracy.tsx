@@ -115,7 +115,7 @@ function Body({ r }: { r: ReferenceOut }) {
       {!!r.evaluation?.length && (
         <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card p-5 shadow-1">
           <h2 className="text-section font-semibold">
-            How often did the earlier habit name what came next?
+            How often did the earlier habit predict what came next?
           </h2>
           <p className="mt-0.5 text-label text-faint">
             Each team's earlier maps against its later ones, next to the league's most common choice

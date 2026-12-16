@@ -143,6 +143,6 @@ test('head to head: Last N greys every team in the grid with its reason', async 
 test('map veto: the order names the window each team was read in', async ({ page }) => {
   await open(page, `/teams/${APP.team}/veto?vs=fnatic`)
   await expect(page.getByTestId('veto-windows')).toContainText(
-    /Read in each team's own window: Cloud9, .+; Fnatic, .+\./,
+    /Each team is measured in its own window: Cloud9, .+; Fnatic, .+\./,
   )
 })

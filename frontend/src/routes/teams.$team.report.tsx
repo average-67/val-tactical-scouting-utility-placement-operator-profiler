@@ -70,7 +70,7 @@ function Report() {
         sub={
           wanted
             ? undefined
-            : 'The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print.'
+            : 'The match report is a printable plan for the desk. For each map of the series it shows their Operator, utility and defaults against your team, ready to edit and print.'
         }
       >
         {wanted && (

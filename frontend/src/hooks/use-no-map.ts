@@ -23,18 +23,21 @@ export function useNoMap(
       return {
         what,
         why: met
-          ? 'Maps with this opponent: 0/0 in this window. Remove the opponent or try a wider window.'
-          : 'No map is shared with this opponent in this window. Remove the opponent or try a wider window.',
+          ? 'None of their maps against this opponent can be shown in this window. Remove the opponent or try a wider window.'
+          : 'Nothing to show against this opponent in this window. Remove the opponent or try a wider window.',
       }
     }
     return ok(overview.data)?.maps.length
       ? undefined
-      : { what, why: 'Maps: none in this window. Try a wider window.' }
+      : { what, why: 'No maps in this window. Try a wider window.' }
   }
   const code = errorOf(res)?.code
   if (code === 'no_games_in_window')
     return { what, why: 'No games for this filter. Try a wider window.' }
   if (code === 'below_privacy_floor')
     return { what, why: 'Too few games to show. Try a wider window.' }
-  return { what, why: 'The team overview returned no map. Choose a map in the filters, or reload.' }
+  return {
+    what,
+    why: 'We could not find a map for this team. Choose one in the filters, or reload.',
+  }
 }

@@ -207,7 +207,7 @@ function Body({
         <div className="flex items-start gap-1.5">
           <h2 className="text-base font-bold">What do they pick when a map is gone?</h2>
           <Hint label="What do they pick when a map is gone?">
-            Their next choice after a given map left the pool; thin counts are dimmed
+            Their next pick after a map leaves the pool; small samples are dimmed
           </Hint>
         </div>
         {after.rows.length === 0 ? (
@@ -254,8 +254,8 @@ function Plan({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent: s
   const { name } = useTeamList()
   const windows = (
     <p data-testid="veto-windows" className="mb-3 text-label text-muted-foreground">
-      Read in each team's own window: {name(team)}, {windowLabel(p.team_window)}; {name(opponent)},{' '}
-      {windowLabel(p.opponent_window)}.
+      Each team is measured in its own window: {name(team)}, {windowLabel(p.team_window)};{' '}
+      {name(opponent)}, {windowLabel(p.opponent_window)}.
     </p>
   )
   if (p.order.length === 0)

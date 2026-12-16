@@ -179,7 +179,7 @@ function Utility() {
             <div data-attn="utility-map" className="min-w-0 [&>section]:h-full">
               <Block
                 title="Where do they cast from?"
-                sub="Where the caster stood, not where the ability landed; cells with 8 or more casts. Size is the casts there, hover or focus a row of the list to light its casts; tap one to keep only its casts"
+                sub="Where the caster stood, not where the ability landed; cells with 8 or more casts. Bigger marks mean more casts. Hover or focus a row in the list to light its casts; tap one to keep only those"
               >
                 {ability && points.length === 0 ? (
                   <EmptyState

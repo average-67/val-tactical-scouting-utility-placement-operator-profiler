@@ -10,7 +10,7 @@ test('B5 head to head: a self-match and a Last N window do not claim a team has 
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(main(page)).not.toContainText(/has no maps in/)
   await open(page, '/teams/cloud9/matchup?vs=sentinels&window=last-10')
-  await expect(page.getByRole('alert')).toContainText('Last N games take no opponent')
+  await expect(page.getByRole('alert')).toContainText("Last N maps can't take an opponent")
   await expect(main(page)).not.toContainText(/has no maps in/)
 })
 
