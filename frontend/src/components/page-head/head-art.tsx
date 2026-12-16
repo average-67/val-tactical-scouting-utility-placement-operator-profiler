@@ -40,9 +40,10 @@ function ArtLayer({ map, fresh }: { map?: string; fresh: boolean }) {
   )
 }
 
-export function HeadArt() {
+export function HeadArt({ map: shown }: { map?: string }) {
   const { map } = useSearch({ strict: false }) as { map?: unknown }
-  const wanted = isMapSlug(map) ? map : undefined
+  const asked = shown ?? map
+  const wanted = isMapSlug(asked) ? asked : undefined
   const [layers, setLayers] = useState<Layer[]>([{ id: 0, map: wanted, fresh: false }])
   const nextId = useRef(1)
   const current = layers[layers.length - 1]

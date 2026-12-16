@@ -140,7 +140,6 @@ function Spots() {
   return (
     <>
       <PageHead
-        art={false}
         scope={scopeOf(q.data)}
         filters={['map', 'side', 'agent', 'player', 'ability']}
         required={['map']}

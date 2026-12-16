@@ -103,7 +103,6 @@ function Utility() {
   return (
     <>
       <PageHead
-        art={false}
         scope={scopeOf(q.data)}
         filters={['against', 'map', 'side', 'agent', 'player', 'ability']}
         required={['map']}

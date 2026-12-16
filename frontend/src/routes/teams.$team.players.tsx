@@ -49,7 +49,7 @@ function Players() {
   }
   return (
     <>
-      <PageHead art={false} scope={scopeOf(q.data)} filters={['map', 'player', 'agent']} />
+      <PageHead art={!!map} scope={scopeOf(q.data)} filters={['map', 'player', 'agent']} />
       <Status pending={q.isPending} res={q.data} />
       {p && (
         <Body

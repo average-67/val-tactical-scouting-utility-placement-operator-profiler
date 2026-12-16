@@ -24,6 +24,7 @@ export function PageHead({
   title,
   sub,
   art = true,
+  artMap,
   yours,
 }: {
   scope?: ScopeOut
@@ -35,6 +36,7 @@ export function PageHead({
   title?: string
   sub?: string
   art?: boolean
+  artMap?: string
   yours?: boolean
 }) {
   const { slug, team } = useScouting()
@@ -48,7 +50,7 @@ export function PageHead({
       <div
         className={`${shownBefore ? 'in ' : ''}relative min-h-[237px] overflow-hidden rounded-lg border border-border bg-card px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:min-h-[236px] lg:pb-18`}
       >
-        {art && <HeadArt />}
+        {art && <HeadArt map={artMap} />}
         <Horizon />
         <div className="relative flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
           <div className="min-w-0">

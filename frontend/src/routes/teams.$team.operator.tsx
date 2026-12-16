@@ -42,10 +42,11 @@ function Operator() {
   const { window, map, side, against, weapon = 'operator' } = Route.useSearch()
   const q = useOperator(team, { window, map, weapon, opponent: against })
   const o = ok(q.data)
+  const drawn = map ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map
   return (
     <>
       <PageHead
-        art={false}
+        artMap={drawn}
         scope={scopeOf(q.data)}
         filters={['weapon', 'against', 'map', 'side']}
       />
@@ -261,6 +262,7 @@ function Body({
             weapon={weapon}
             against={against}
             mode="map"
+            chosen={!!map}
           />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
@@ -422,6 +424,7 @@ function Timing({
   weapon,
   against,
   mode,
+  chosen,
 }: {
   team: string
   window?: string
@@ -430,6 +433,7 @@ function Timing({
   weapon: Weapon
   against?: string
   mode: 'map' | 'timing'
+  chosen?: boolean
 }) {
   const q = useMapsOperator(
     team,
@@ -495,10 +499,17 @@ function Timing({
     )
   return (
     <Block
-      title={`Where does the ${gun} stand?`}
-      sub={`${map ? mapTitle(map) : ''}: holder positions in the first 100 s of the round, cells with 8 or more positions; pick a map in the filters or in the list below`}
+      title={
+        map ? `Where does the ${gun} stand on ${mapTitle(map)}?` : `Where does the ${gun} stand?`
+      }
+      sub="Holder positions in the first 100 s of the round, cells with 8 or more positions; pick a map in the filters or in the list below"
       className="h-full"
     >
+      {map && !chosen && (
+        <p className="mb-2 text-label text-muted-foreground">
+          Their most held map. The numbers on this page count all maps.
+        </p>
+      )}
       {empty ?? noLayer}
       {t && map && LAYERED.includes(weapon) && (
         <MapView
