@@ -1,11 +1,8 @@
 import { type ReactNode, type RefObject, useEffect, useMemo, useState } from 'react'
-import { useOutline } from '@/api/generated'
 import type { Rate } from '@/api/generated'
-import { ok } from '@/lib/query/api'
-import { placeLabels, placeTags } from '@/lib/map/label-layout'
-import { staleUnlessOk } from '@/lib/query/query'
+import { placeTags } from '@/lib/map/label-layout'
 import { nearestPoint } from './heat-layer'
-import { type MapArea, useMapZoom } from './map-zoom'
+import { useMapZoom } from './map-zoom'
 
 export type MapPoint = {
   id: string
@@ -41,7 +38,6 @@ function useWidth(ref: RefObject<HTMLDivElement | null>) {
 }
 
 type Options = {
-  map: string
   points: MapPoint[]
   max?: number
   unit: string
@@ -56,7 +52,6 @@ type Options = {
 }
 
 export function useMapView({
-  map,
   points,
   max,
   unit,
@@ -69,22 +64,7 @@ export function useMapView({
   grid,
   bare,
 }: Options) {
-  const outline = useOutline(map, { query: { staleTime: staleUnlessOk(Infinity) } })
-  const o = ok(outline.data)
-  const areas = useMemo<MapArea[]>(
-    () =>
-      o
-        ? [...o.callouts]
-            .sort((a, b) => Number(/spawn/i.test(a.name)) - Number(/spawn/i.test(b.name)))
-            .map((c) => ({
-              name: c.name,
-              u: ((c.cell % o.callout_grid) + 0.5) / o.callout_grid,
-              v: (Math.floor(c.cell / o.callout_grid) + 0.5) / o.callout_grid,
-            }))
-        : [],
-    [o],
-  )
-  const zoom = useMapZoom(areas)
+  const zoom = useMapZoom()
   const width = useWidth(zoom.frame)
   const [modeState, setMode] = useState<MapMode>(defaultMode)
   const mode = modeProp ?? modeState
@@ -95,7 +75,6 @@ export function useMapView({
   const shown = points.filter((p) => !side || side === 'both' || !p.side || p.side === side)
   const top = max ?? Math.max(1, ...shown.map((p) => p.weight))
   const active = shown.find((p) => p.id === hovered) ?? shown.find((p) => p.id === selected)
-  const labels = o ? placeLabels(o.callouts, o.callout_grid, width, zoom.view) : []
   const tags = bare
     ? []
     : (() => {
@@ -118,7 +97,7 @@ export function useMapView({
           .filter((p) => p.fx >= 0 && p.fx <= 1 && p.fy >= 0 && p.fy <= 1)
         return placeTags(
           seen.map((p) => ({ u: p.fx, v: p.fy, text: p.text })),
-          labels.map((l) => ({ x: l.x, y: l.y, hw: (l.name.length * 6.6 + 10) / 2 })),
+          [],
           width,
         )
       })()
@@ -156,7 +135,6 @@ export function useMapView({
     shown,
     top,
     active,
-    labels,
     tags,
     size,
     heatPoints,

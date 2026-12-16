@@ -72,7 +72,6 @@ export function MapView({
     shown,
     top,
     active,
-    labels,
     tags,
     size,
     heatPoints,
@@ -82,7 +81,6 @@ export function MapView({
     setRoving,
     set,
   } = useMapView({
-    map,
     points,
     max,
     unit,
@@ -155,20 +153,6 @@ export function MapView({
         )}
         overlay={
           <>
-            {labels.map((l) => (
-              <span
-                key={l.name}
-                className="absolute -translate-x-1/2 -translate-y-1/2 text-[12px] leading-none whitespace-nowrap text-muted-foreground"
-                style={{
-                  left: l.x,
-                  top: l.y,
-                  textShadow:
-                    '0 0 3px var(--background), 0 0 3px var(--background), 0 0 2px var(--background)',
-                }}
-              >
-                {l.name}
-              </span>
-            ))}
             {tags.map((t) => (
               <span
                 key={t.text + t.x}
