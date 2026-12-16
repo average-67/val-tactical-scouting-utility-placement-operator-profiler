@@ -80,3 +80,26 @@ def test_sides_split_the_rounds_of_the_window(league: Connection) -> None:
         ("defender", 4, 8, Unit.rounds),
     ]
     assert sum(s.rounds.n for s in out.sides) == out.rounds
+
+
+def test_buys_split_the_rounds_by_both_buys_and_follow_the_pistol(league: Connection) -> None:
+    out = overview.build(league, TANGO, "all")
+    assert out is not None
+    team = {(m.buy, m.versus): (m.won.x, m.won.n) for m in out.buys.team.matchups}
+    opp = {(m.buy, m.versus): (m.won.x, m.won.n) for m in out.buys.opponents.matchups}
+    assert team[BuyKind.full, BuyKind.full] == (0, 8)
+    assert team[BuyKind.half, BuyKind.half] == (4, 4)
+    assert opp[BuyKind.full, BuyKind.full] == (8, 8)
+    assert opp[BuyKind.half, BuyKind.half] == (0, 4)
+    chain = out.buys.team.chain
+    assert [(r.x, r.n) for r in (chain.pistol, chain.conversion, chain.bonus)] == [
+        (4, 4),
+        (0, 4),
+        (0, 0),
+    ]
+    theirs = out.buys.opponents.chain
+    assert [(r.x, r.n) for r in (theirs.pistol, theirs.conversion, theirs.bonus)] == [
+        (0, 4),
+        (0, 0),
+        (0, 0),
+    ]

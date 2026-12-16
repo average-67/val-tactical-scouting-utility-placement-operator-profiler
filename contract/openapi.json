@@ -157,6 +157,30 @@
         "title": "AgentRate",
         "type": "object"
       },
+      "BuyChain": {
+        "description": "One team's pistol rounds and what followed them.",
+        "properties": {
+          "bonus": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = conversions followed by a won round after them; n = conversions."
+          },
+          "conversion": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = pistol wins followed by a won next round; n = pistol rounds won."
+          },
+          "pistol": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = pistol rounds won; n = pistol rounds played."
+          }
+        },
+        "required": [
+          "pistol",
+          "conversion",
+          "bonus"
+        ],
+        "title": "BuyChain",
+        "type": "object"
+      },
       "BuyKind": {
         "enum": [
           "pistol",
@@ -189,6 +213,30 @@
           "won_without"
         ],
         "title": "BuyLeague",
+        "type": "object"
+      },
+      "BuyMatchup": {
+        "description": "One team's rounds on one buy against the other team's buy.",
+        "properties": {
+          "buy": {
+            "$ref": "#/components/schemas/BuyKind",
+            "description": "This team's buy: eco, half or full."
+          },
+          "versus": {
+            "$ref": "#/components/schemas/BuyKind",
+            "description": "The other team's buy in the same rounds: eco, half or full."
+          },
+          "won": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds this team won; n = rounds played on this pairing."
+          }
+        },
+        "required": [
+          "buy",
+          "versus",
+          "won"
+        ],
+        "title": "BuyMatchup",
         "type": "object"
       },
       "BuyRecord": {
@@ -234,6 +282,48 @@
           "loadout_below"
         ],
         "title": "BuyRecord",
+        "type": "object"
+      },
+      "BuyResults": {
+        "description": "Round results by buy for the team and for the opponents in the same games.",
+        "properties": {
+          "opponents": {
+            "$ref": "#/components/schemas/BuyView",
+            "description": "The opponents in the same games, combined: the same rounds seen from their side."
+          },
+          "team": {
+            "$ref": "#/components/schemas/BuyView",
+            "description": "The scouted team."
+          }
+        },
+        "required": [
+          "team",
+          "opponents"
+        ],
+        "title": "BuyResults",
+        "type": "object"
+      },
+      "BuyView": {
+        "description": "One team's round results by buy.",
+        "properties": {
+          "chain": {
+            "$ref": "#/components/schemas/BuyChain",
+            "description": "Pistol, conversion and bonus rounds."
+          },
+          "matchups": {
+            "description": "Nine pairings, by this team's buy (eco, half, full) then the other team's.",
+            "items": {
+              "$ref": "#/components/schemas/BuyMatchup"
+            },
+            "title": "Matchups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "chain",
+          "matchups"
+        ],
+        "title": "BuyView",
         "type": "object"
       },
       "BySide": {
@@ -1734,6 +1824,10 @@
       "OverviewOut": {
         "description": "The team's record, maps played and buy-type win rates: counted history, no strength claim.",
         "properties": {
+          "buys": {
+            "$ref": "#/components/schemas/BuyResults",
+            "description": "Pistol, conversion, bonus and each buy against the other team's buy, for the team and its opponents. Overtime rounds are left out: every player resets to 5,000 credits there."
+          },
           "economy": {
             "description": "Round win rate per buy kind (pistol, eco, half, full), in that order; the n of the four add up to `rounds`.",
             "items": {
@@ -1806,6 +1900,7 @@
           "maps",
           "economy",
           "sides",
+          "buys",
           "rounds",
           "maps_played",
           "scope"

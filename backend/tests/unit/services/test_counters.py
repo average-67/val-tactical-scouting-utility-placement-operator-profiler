@@ -6,10 +6,11 @@ from val_scout.core.evidence import Evidence, Rate
 from val_scout.schemas.enums import BuyKind, CounterRule, Feature, Side, Unit
 from val_scout.schemas.maps import Frame
 from val_scout.schemas.operator import AgentHold, BySide, OperatorOut
-from val_scout.schemas.overview import BuyRecord, OverviewOut
+from val_scout.schemas.overview import BuyRecord, BuyResults, OverviewOut
 from val_scout.schemas.spots import Spot, SpotsOut
 from val_scout.schemas.veto import VetoMap, VetoOut
 from val_scout.services import counters
+from val_scout.services.overview import buy_view
 
 
 def rate(x: int, n: int, unit: Unit = Unit.rounds, *, hidden: bool = False) -> Rate:
@@ -83,6 +84,7 @@ def overview_out(won: Rate) -> OverviewOut:
         rounds=won.n,
         maps_played=0,
         sides=[],
+        buys=BuyResults(team=buy_view({}, {}, team=True), opponents=buy_view({}, {}, team=False)),
     )
 
 

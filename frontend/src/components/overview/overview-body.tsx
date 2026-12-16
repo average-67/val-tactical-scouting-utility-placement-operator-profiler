@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { BuyRecord, OverviewOut } from '@/api/generated'
+import { BuyResultsBlock } from '@/components/overview/buy-results'
 import { BarList } from '@/components/shared/bars'
 import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
 import { useTop } from '@/hooks/use-top'
@@ -29,7 +30,7 @@ export function Strongest({ o }: { o: OverviewOut }) {
   )
 }
 
-export function Body({ o }: { o: OverviewOut }) {
+export function Body({ o, subject }: { o: OverviewOut; subject?: { slug: string; tag: string } }) {
   const [hl, setHl] = useState<string>()
   const maps = o.maps
   const best = strongestMap(maps)
@@ -142,6 +143,7 @@ export function Body({ o }: { o: OverviewOut }) {
           )}
         </Block>
       </Grid2>
+      <BuyResultsBlock o={o} subject={subject} />
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
         <h2 className="text-section font-semibold">Map pool in detail</h2>
         <table className="mt-3 w-full min-w-[480px] border-collapse">

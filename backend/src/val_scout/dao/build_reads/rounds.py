@@ -13,6 +13,7 @@ from val_scout.core.rules import (
     GUN_BUYS,
     INITIATORS,
     LIGHT_LOADOUT,
+    REGULATION_ROUNDS,
     ROUND_SECONDS,
     TRADE_WINDOW,
 )
@@ -224,6 +225,55 @@ def buy_records(conn: Connection, k: Table) -> CursorResult:
     query = (
         select(*keys, func.sum(cast(tr.won, Integer)), func.count())
         .join_from(team_round, k, on)
+        .group_by(*keys)
+    )
+    return conn.execute(query)
+
+
+def buy_matchups(conn: Connection, k: Table) -> CursorResult:
+    tr = team_round.c
+    other = team_round.alias("opp")
+    opp = other.c
+    keys = (k.c.team_id, k.c.window, tr.buy, opp.buy)
+    query = (
+        select(*keys, _count(tr.won), func.count())
+        .join_from(team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .join(
+            other,
+            and_(opp.game_id == tr.game_id, opp.round == tr.round, opp.team_id != tr.team_id),
+        )
+        .where(tr.round <= REGULATION_ROUNDS, tr.buy != "pistol", opp.buy != "pistol")
+        .group_by(*keys)
+    )
+    return conn.execute(query)
+
+
+def pistol_chains(conn: Connection, k: Table) -> CursorResult:
+    tr = team_round.c
+    first, second = team_round.alias("first"), team_round.alias("second")
+    keys = (k.c.team_id, k.c.window, tr.won, first.c.won, second.c.won)
+    query = (
+        select(*keys, func.count())
+        .join_from(team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .join(
+            first,
+            and_(
+                first.c.game_id == tr.game_id,
+                first.c.team_id == tr.team_id,
+                first.c.round == tr.round + 1,
+            ),
+            isouter=True,
+        )
+        .join(
+            second,
+            and_(
+                second.c.game_id == tr.game_id,
+                second.c.team_id == tr.team_id,
+                second.c.round == tr.round + 2,
+            ),
+            isouter=True,
+        )
+        .where(tr.buy == "pistol", tr.round <= REGULATION_ROUNDS)
         .group_by(*keys)
     )
     return conn.execute(query)
