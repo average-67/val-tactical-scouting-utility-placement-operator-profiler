@@ -55,7 +55,8 @@ export function PageHead({
             {scouted && (
               <p className="mb-2.5 font-label text-[13px] font-medium text-muted-foreground">
                 <span className="text-brand">{'{'}</span> {name}
-                {team?.league && `, ${team.league}`} <span className="text-brand">{'}'}</span>
+                {team?.competition && `, ${team.competition}`}{' '}
+                <span className="text-brand">{'}'}</span>
               </p>
             )}
             <h1 className="text-[35px] leading-[0.95] font-bold break-words lg:text-[56px]">

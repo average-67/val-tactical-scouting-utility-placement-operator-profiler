@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useReference } from '@/api/generated'
-import type { EvalKind, HabitNote, HabitTest, ReferenceOut } from '@/api/generated'
+import type { EvalKind, HabitTest, ReferenceOut } from '@/api/generated'
 import { RateText } from '@/components/shared/rate'
 import { BarList } from '@/components/shared/bars'
 import { Block, Grid2, Verdict } from '@/components/shared/layout'
@@ -8,7 +8,7 @@ import { SideDot } from '@/components/shared/icons'
 import type { Line } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { sideWord } from '@/lib/text/format'
-import { LABEL } from '@/lib/stats/habits'
+import { LABEL, type HabitNote, habitNotes } from '@/lib/stats/habits'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/query/api'
 
@@ -28,13 +28,8 @@ const EVAL: Record<EvalKind, string> = {
   spots_own: 'Their habit spots',
   spots_standard: 'League-standard spots',
 }
-const OUTLINE: Record<string, string> = {
-  attacker_spawn: 'Attacker spawn',
-  defender_spawn: 'Defender spawn',
-  plant_site: 'Plant site',
-}
 const noteName = (n: HabitNote) =>
-  [LABEL[n.key], sideWord(n.side ?? undefined)].filter(Boolean).join(', ')
+  [LABEL[n.habit], sideWord(n.side ?? undefined)].filter(Boolean).join(', ')
 const num = (v: number | null) => (v === null ? '—' : v.toFixed(2))
 const sample = (n: HabitNote) => `${n.maps.toLocaleString('en')} maps, ${n.teams} teams`
 
@@ -51,8 +46,9 @@ function Accuracy() {
 }
 
 function Body({ r }: { r: ReferenceOut }) {
-  const held = r.habit_notes.filter((n) => n.repeats).length
-  const total = r.habit_notes.length
+  const notes = habitNotes(r.tests)
+  const held = notes.filter((n) => n.evidence === 'repeats').length
+  const total = notes.length
   const lines: Line[] = [
     {
       lead: `${held} of ${total} habits held up in later games.`,
@@ -76,9 +72,9 @@ function Body({ r }: { r: ReferenceOut }) {
           sub="Tested on all teams: earlier maps against later maps. Held habits get a plan line on the Habits page."
         >
           <ul className="divide-y divide-border">
-            {r.habit_notes.map((n) => (
+            {notes.map((n) => (
               <li
-                key={`${n.key}${n.side}`}
+                key={n.key}
                 className="grid grid-cols-[1fr_auto] gap-x-3 py-2 first:pt-0 last:pb-0"
               >
                 <span className="flex items-center gap-2 font-medium">
@@ -88,10 +84,10 @@ function Body({ r }: { r: ReferenceOut }) {
                 <span
                   className={cn(
                     'text-right',
-                    n.repeats ? 'font-medium text-positive' : 'text-faint',
+                    n.evidence === 'repeats' ? 'font-medium text-positive' : 'text-faint',
                   )}
                 >
-                  {n.repeats ? 'Held' : 'History only'}
+                  {n.evidence === 'repeats' ? 'Held' : 'History only'}
                 </span>
                 <span className="xn col-span-2">{sample(n)}</span>
               </li>
@@ -139,16 +135,14 @@ function Body({ r }: { r: ReferenceOut }) {
                   <td className="text-right">
                     <RateText rate={e.hit} />
                   </td>
-                  <td className="text-right">
-                    <RateText rate={e.league} />
-                  </td>
+                  <td className="text-right">{e.league ? <RateText rate={e.league} /> : '—'}</td>
                   <td
                     className={cn(
                       'pl-6',
-                      e.beats_league ? 'font-medium text-positive' : 'text-faint',
+                      e.evidence === 'repeats' ? 'font-medium text-positive' : 'text-faint',
                     )}
                   >
-                    {e.beats_league ? 'Beats the league' : 'No clear gain'}
+                    {e.evidence === 'repeats' ? 'Beats the league' : 'No clear gain'}
                   </td>
                 </tr>
               ))}
@@ -171,11 +165,11 @@ function Body({ r }: { r: ReferenceOut }) {
               </tr>
             </thead>
             <tbody>
-              {r.habit_notes.map((n) => (
-                <tr key={`${n.key}${n.side}`} className="row-live h-9 border-b border-border">
+              {notes.map((n) => (
+                <tr key={n.key} className="row-live h-9 border-b border-border">
                   <td>{noteName(n)}</td>
                   <td className="text-muted-foreground">
-                    {TEST[n.test]}
+                    {TEST[n.statistic]}
                     {n.baseline !== null && (
                       <span className="text-faint"> (chance level {n.baseline.toFixed(2)})</span>
                     )}
@@ -187,7 +181,7 @@ function Body({ r }: { r: ReferenceOut }) {
                   <td className="xn text-right">
                     {num(n.low)} to {num(n.high)}
                   </td>
-                  <td className="pl-6">{n.repeats ? 'Held' : 'History only'}</td>
+                  <td className="pl-6">{n.evidence === 'repeats' ? 'Held' : 'History only'}</td>
                 </tr>
               ))}
             </tbody>
@@ -205,7 +199,6 @@ function Body({ r }: { r: ReferenceOut }) {
             Score above 0 means earlier games forecast later ones; the range comes from resampling
             teams.
           </li>
-          <li>Map outline labels: {r.outline_labels.map((l) => OUTLINE[l] ?? l).join(', ')}.</li>
         </ul>
       </details>
     </>

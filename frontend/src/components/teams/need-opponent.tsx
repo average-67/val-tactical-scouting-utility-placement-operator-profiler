@@ -15,7 +15,7 @@ export function NeedOpponent({ off, missing }: { off?: OffReason; missing?: stri
   const teams = useTeamList().options
   const mine = useMyTeam()
   const { verified, window } = useYourTeamOff()
-  const met = ok(useFilterValues(team, { window }).data)?.opponent_maps?.map((o) => o.team) ?? []
+  const met = ok(useFilterValues(team, { window }).data)?.opponents?.map((o) => o.team) ?? []
   const remembered = verified
     ? teams.find((t) => t.slug === mine && t.slug !== team && !off?.(t.slug))?.slug
     : undefined

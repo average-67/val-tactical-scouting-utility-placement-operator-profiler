@@ -87,8 +87,8 @@ describe('rankPageMaps', () => {
   it('ranks the maps met against an opponent by their counts', () => {
     const met = {
       by_map: [
-        { map: 'ascent', maps: 2 },
-        { map: 'lotus', maps: 5 },
+        { map: 'ascent', played: 2 },
+        { map: 'lotus', played: 5 },
       ],
     }
     expect(rankPageMaps('x', met, undefined).top).toBe('lotus')

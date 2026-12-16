@@ -14,10 +14,6 @@ export const CODES: Record<string, { text: string; fix: Fix }> = {
     text: "The data didn't record this team's map vetoes in this window. Only some events have them.",
     fix: 'wider',
   },
-  below_privacy_floor: {
-    text: 'Too few games to show for this filter. Try Season or All.',
-    fix: 'wider',
-  },
   window_not_found: {
     text: "This window doesn't exist for this team. Try Season or All.",
     fix: 'wider',

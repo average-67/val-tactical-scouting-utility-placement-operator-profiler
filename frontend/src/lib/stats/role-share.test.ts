@@ -4,6 +4,7 @@ import { makeRate as rate } from './rate'
 import { roleShare } from './role-share'
 
 const player = (name: string, own: number, team: number, agents: [string, number][]): Player => ({
+  evidence: 'history',
   name,
   maps: rate(own, team, 'maps'),
   agents: agents.map(([agent, n]) => ({ agent, maps: rate(n, own, 'maps') })) as Player['agents'],

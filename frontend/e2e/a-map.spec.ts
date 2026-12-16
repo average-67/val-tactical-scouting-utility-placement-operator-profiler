@@ -163,12 +163,6 @@ const NO_MAP = [
     { code: 'no_games_in_window', params: {} },
     'No games for this filter. Try a wider window.',
   ],
-  [
-    'too few games',
-    404,
-    { code: 'below_privacy_floor', params: {} },
-    'Too few games to show. Try a wider window.',
-  ],
   ['no maps in the window', 200, { maps: [] }, 'Maps: none in this window. Try a wider window.'],
 ] as const
 

@@ -12,14 +12,14 @@ const where = (s: Suggestion) =>
 const sentence = (text: string, s: Suggestion) => [text, where(s)].filter(Boolean).join(' ') + '.'
 
 export function words(s: Suggestion): Line {
-  switch (s.rule) {
+  switch (s.why) {
     case 'operator_hold':
       return {
         lead: sentence('Expect an Operator', s),
         rest: (
           <>
-            They hold one in <RateText rate={s.evidence} />. Plan entries that avoid its long angle,
-            or flash and smoke it first.
+            They hold one in <RateText rate={s.rate} />. Plan entries that avoid its long angle, or
+            flash and smoke it first.
           </>
         ),
       }
@@ -28,8 +28,8 @@ export function words(s: Suggestion): Line {
         lead: `Their Operator is on ${capitalise(s.subject ?? '')}.`,
         rest: (
           <>
-            That agent holds it in <RateText rate={s.evidence} /> of their Operator rounds. Track
-            that player's position before you commit.
+            That agent holds it in <RateText rate={s.rate} /> of their Operator rounds. Track that
+            player's position before you commit.
           </>
         ),
       }
@@ -38,8 +38,7 @@ export function words(s: Suggestion): Line {
         lead: sentence(`${abilityTitle(s.subject ?? '')} goes to the same spot`, s),
         rest: (
           <>
-            In <RateText rate={s.evidence} />; a spot counts as a habit from{' '}
-            {Math.round(s.threshold * 100)}% of rounds.
+            In <RateText rate={s.rate} />.
           </>
         ),
       }
@@ -48,27 +47,29 @@ export function words(s: Suggestion): Line {
         lead: `They ban ${mapTitle(s.subject ?? '')} first.`,
         rest: (
           <>
-            In <RateText rate={s.evidence} />. Do not count on playing it.
+            In <RateText rate={s.rate} />. Do not count on playing it.
           </>
         ),
       }
-    case 'eco_threat':
+    case 'best_win_rate':
+    case 'most_played':
       return {
-        lead: 'Their eco rounds are dangerous.',
+        lead: `${mapTitle(s.subject ?? '')} is the map to protect.`,
         rest: (
           <>
-            They win <RateText rate={s.evidence} />. Hold angles and trade on their eco rather than
-            peeking alone.
+            Their first ban took it in <RateText rate={s.rate} />.
           </>
         ),
       }
+    default:
+      return { lead: s.subject ?? '', rest: <RateText rate={s.rate} /> }
   }
 }
 
 export function icon(s: Suggestion) {
-  if (s.rule === 'operator_agent' && s.subject)
+  if (s.why === 'operator_agent' && s.subject)
     return <AgentIcon name={capitalise(s.subject)} size={20} />
-  if (s.rule === 'spot' && s.subject) return <AbilityIcon ability={s.subject} size={20} />
+  if (s.why === 'spot' && s.subject) return <AbilityIcon ability={s.subject} size={20} />
   if (s.map) return <MapImage map={s.map} width={44} height={20} />
   return null
 }
