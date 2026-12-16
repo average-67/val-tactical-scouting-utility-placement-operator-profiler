@@ -86,6 +86,9 @@ export function Block({
   fresh?: boolean
   aside?: ReactNode
 }) {
+  const heading = (
+    <h2 className="text-base font-bold">{sub ? <Hint tip={sub}>{title}</Hint> : title}</h2>
+  )
   return (
     <section
       className={cn(
@@ -94,10 +97,14 @@ export function Block({
         className,
       )}
     >
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <h2 className="text-base font-bold">{sub ? <Hint tip={sub}>{title}</Hint> : title}</h2>
-        {aside}
-      </div>
+      {aside ? (
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          {heading}
+          {aside}
+        </div>
+      ) : (
+        heading
+      )}
       <div className="mt-3.5">{children}</div>
     </section>
   )
