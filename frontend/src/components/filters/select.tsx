@@ -82,7 +82,7 @@ export function Segmented({
       role="group"
       aria-label={labelledBy ? undefined : f.label}
       aria-labelledby={labelledBy}
-      className="flex flex-wrap items-center gap-1"
+      className="flex flex-wrap items-center gap-2"
     >
       {!f.required && (
         <Pick
