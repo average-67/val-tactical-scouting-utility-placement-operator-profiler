@@ -32,6 +32,7 @@ from val_scout.export import answer_rows, claims, kept_rows, layout, map_jobs, p
 from val_scout.export.catalog_rows import teams
 from val_scout.export.leak.payload import Finding, Known
 from val_scout.export.leak.scan import scan
+from val_scout.export.marks import Marks
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.services import (
     habits,
@@ -111,7 +112,7 @@ def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> M
                 app = connect(tmp, read_only=True, limit=BUILD_LIMIT)
                 try:
                     with phase("checks (scan and claims)"):
-                        issues = _checks(app, build, conn, workers, habits.strengths(evaluation))
+                        issues = _checks(app, build, conn, workers, _basis(evaluation))
                 finally:
                     app.dispose()
             finally:
@@ -152,7 +153,7 @@ def _claim_share(
     build_path: str,
     seed: list[bytes],
     share: tuple[int, int],
-    strengths: habits.Strengths,
+    basis: claims.Basis,
 ) -> tuple[list[Finding], float, float, int]:
     start = time.perf_counter()
     app = connect(written, read_only=True, limit=BUILD_LIMIT)
@@ -162,7 +163,7 @@ def _claim_share(
             for blob in seed:
                 spots.located.seed(conn, pickle.loads(blob))  # noqa: S301 - our own bytes
             seeded = time.perf_counter() - start
-            found = claims.check(app, build, conn, share, strengths)
+            found = claims.check(app, build, conn, share, basis)
             return found, time.perf_counter() - start, seeded, spots.located.computed
     finally:
         app.dispose()
@@ -174,13 +175,13 @@ def _claim_share(
 # for their teams, so none clusters again). The findings are the same either way; with workers
 # they come share by share.
 def _checks(
-    app: Engine, build: Engine, conn: Connection, workers: int, strengths: habits.Strengths
+    app: Engine, build: Engine, conn: Connection, workers: int, basis: claims.Basis
 ) -> list[Finding]:
     written = Path(str(app.url.database))
     known = Known.of(build, conn)
     path = build.url.database
     if workers < 2 or not path:  # noqa: PLR2004
-        return [*scan(app, known), *claims.check(app, build, conn, strengths=strengths)]
+        return [*scan(app, known), *claims.check(app, build, conn, basis=basis)]
     start = time.perf_counter()
     n = claims.shares(workers)
     ends: dict[str, list[float]] = {"claim": [], "scan": []}
@@ -194,7 +195,7 @@ def _checks(
                 path,
                 spots.located.packed.get(k, []),
                 (k, n),
-                strengths,
+                basis,
             )
             for k in range(n)
         ]
@@ -224,8 +225,8 @@ def _checks(
         return found
 
 
-def _marks(evaluation: Evaluation) -> map_jobs.Marks:
-    return map_jobs.Marks(
+def _marks(evaluation: Evaluation) -> Marks:
+    return Marks(
         site_read.Markers(
             reference.evidence_of(evaluation.site_read.low),
             reference.evidence_for(evaluation, SITE_READ_CASTS_TEST),
@@ -235,6 +236,10 @@ def _marks(evaluation: Evaluation) -> map_jobs.Marks:
         reference.evidence_for(evaluation, CARD_HOLDS_TEST),
         reference.evidence_for(evaluation, AIM_TEST),
     )
+
+
+def _basis(evaluation: Evaluation) -> claims.Basis:
+    return claims.Basis(habits.strengths(evaluation), _marks(evaluation))
 
 
 def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str, list[tuple]]:

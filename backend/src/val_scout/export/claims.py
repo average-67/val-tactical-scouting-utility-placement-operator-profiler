@@ -3,11 +3,12 @@
 
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.dao.answers import AnswerDao, AnswerSnapshot
 from val_scout.export import kept_rows
 from val_scout.export.leak.payload import Finding
+from val_scout.export.marks import NO_MARKS, Marks, spots_marked
 from val_scout.export.passes import REQUEST_FIELDS
 from val_scout.schemas.enums import Feature
 from val_scout.schemas.habits import HabitsOut
@@ -29,6 +30,14 @@ if TYPE_CHECKING:
     from val_scout.schemas.spots import SpotsOut
 
 RULE = "claim_mismatch"
+
+
+class Basis(NamedTuple):
+    strengths: habits.Strengths | None = None
+    marks: Marks = NO_MARKS
+
+
+NO_BASIS = Basis()
 # the answers the sheet is composed from
 READ = (
     Feature.veto,
@@ -107,8 +116,13 @@ def _shown[T: BaseModel](model: T | None) -> T | None:
 
 # Count map by map so `spots.map_places` reads each map's casts once.
 def recount(
-    conn: Connection, ids: dict[str, str], window: str, teams: list[str], shown: Settled
+    conn: Connection,
+    window: str,
+    teams: list[str],
+    shown: Settled,
+    marks: Marks = NO_MARKS,
 ) -> dict[str, Recount]:
+    ids = rows.team_ids(conn)
     found = {t: r for t in teams if (r := _start(shown, t, window)) is not None}
     habit_maps: dict[str, dict[str, dict]] = {t: {} for t in found}
     for (t, w, f, m), b in shown.items():
@@ -120,7 +134,7 @@ def recount(
                 continue
             r.maps[m] = (
                 HabitsOut.model_validate(habit_maps[team][m]),
-                _shown(spots.build(conn, ids[team], window, m)),
+                _shown(spots_marked(spots.build(conn, ids[team], window, m), marks)),
             )
             located = spots.located(conn, ids[team], window, m)
             spots_here = picks.counter_spots(located[1]) if located else []
@@ -188,11 +202,11 @@ def check(
     build: Engine,
     conn: Connection | None = None,
     share: tuple[int, int] = (0, 1),
-    strengths: habits.Strengths | None = None,
+    basis: Basis = NO_BASIS,
 ) -> list[Finding]:
     if conn is None:
         with build.connect() as fresh:
-            return check(app, build, fresh, share, strengths)
+            return check(app, build, fresh, share, basis)
     dao = AnswerDao(app)
     answers = dao.snapshot(READ, packed=True)
     windows: dict[str, list[str]] = {}
@@ -205,9 +219,9 @@ def check(
     pairs = defaultdict(list)
     for team, window, opponent, payload in dao.of(Feature.matchup, mine):
         pairs[team, window].append((opponent, CountersOut.model_validate(payload)))
-    everything = settled(conn, ids, mine, strengths)
+    everything = settled(conn, ids, mine, basis.strengths)
     for window, teams in sorted(windows.items()):
-        found = recount(conn, ids, window, [t for t in teams if t in mine], everything)
+        found = recount(conn, window, [t for t in teams if t in mine], everything, basis.marks)
         for team, fresh in found.items():
             others = [t for t in teams if t != team]
             if not others:

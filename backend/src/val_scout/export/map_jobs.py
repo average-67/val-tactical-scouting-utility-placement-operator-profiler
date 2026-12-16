@@ -7,13 +7,14 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from itertools import groupby
 from operator import itemgetter
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Evidence
 from val_scout.core.rules import OPERATOR_WINDOWS_TEST
 from val_scout.core.windows import is_opponent_window, split_opponent
 from val_scout.dao.build_pool import Jobs
 from val_scout.export import answer_rows, claims, kept_rows
+from val_scout.export.marks import NO_MARKS, Marks, marked, spots_marked
 from val_scout.export.near import near_casts
 from val_scout.export.passes import dump, dump_spots
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
@@ -32,18 +33,6 @@ if TYPE_CHECKING:
 
     from val_scout.schemas.matchup import Counter
     from val_scout.schemas.operator_timing import OperatorTimingOut
-    from val_scout.schemas.spots import Spot, SpotsOut
-
-
-class Marks(NamedTuple):
-    site: site_read.Markers = site_read.NO_MARKERS
-    timing: Evidence = Evidence.history
-    concentration: Evidence = Evidence.history
-    card: Evidence = Evidence.history
-    aim: Evidence = Evidence.history
-
-
-NO_MARKS = Marks()
 
 
 @dataclass(slots=True)
@@ -60,25 +49,6 @@ def _timed(model: OperatorTimingOut, weapon: Weapon, evidence: Evidence) -> Oper
     if weapon != Weapon.operator or evidence == Evidence.history:
         return model
     return model.model_copy(update={"evidence": evidence, "test": OPERATOR_WINDOWS_TEST})
-
-
-def _marked(spot: Spot, marks: Marks) -> Spot:
-    update = {}
-    if spot.concentration:
-        update["concentration"] = spot.concentration.model_copy(
-            update={"evidence": marks.concentration}
-        )
-    if spot.check:
-        update["check"] = spot.check.model_copy(update={"evidence": marks.card})
-    if spot.aim:
-        update["aim"] = spot.aim.model_copy(update={"evidence": marks.aim})
-    return spot.model_copy(update=update) if update else spot
-
-
-def _spots_marked(model: SpotsOut | None, marks: Marks) -> SpotsOut | None:
-    if model is None:
-        return None
-    return model.model_copy(update={"spots": [_marked(s, marks) for s in model.spots]})
 
 
 # One map, window by window, so spots read the map's casts once; pairs with no nearby casts
@@ -138,7 +108,7 @@ def map_rows(
                             *_map_models(conn, ids[team], window, m, marks.timing),
                             (
                                 Feature.spots,
-                                _spots_marked(spots.build(conn, ids[team], window, m), marks),
+                                spots_marked(spots.build(conn, ids[team], window, m), marks),
                             ),
                         ]
                     )
@@ -149,7 +119,7 @@ def map_rows(
             for feature, payload in _dumped(
                 [
                     *_map_models(conn, tid, window, m, marks.timing),
-                    (Feature.spots, _spots_marked(spots.build(conn, tid, window, m), marks)),
+                    (Feature.spots, spots_marked(spots.build(conn, tid, window, m), marks)),
                     (Feature.site_read, site_read.build(conn, tid, window, m, marks.site)),
                 ]
             ):
@@ -159,7 +129,7 @@ def map_rows(
             located = spots.located(conn, tid, window, m)
             result.located[tid, window, m] = located
             targets[team] = (
-                [(_marked(s, marks), at) for s, at in picks.counter_spots(located[1])]
+                [(marked(s, marks), at) for s, at in picks.counter_spots(located[1])]
                 if located
                 else []
             )

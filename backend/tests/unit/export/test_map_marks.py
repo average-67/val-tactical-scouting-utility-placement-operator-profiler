@@ -1,7 +1,8 @@
 from support.spots import spot
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.rules import CARD_HOLDS_TEST, CONCENTRATION_TEST, OPERATOR_WINDOWS_TEST
-from val_scout.export.map_jobs import Marks, _marked, _timed
+from val_scout.export.map_jobs import _timed
+from val_scout.export.marks import Marks, marked
 from val_scout.schemas.enums import Unit, Weapon
 from val_scout.schemas.operator_timing import OperatorTimingOut
 from val_scout.schemas.spots import Check, Concentration
@@ -31,7 +32,7 @@ def test_a_test_that_did_not_pass_leaves_history() -> None:
 
 def test_a_spot_takes_the_markers_of_its_concentration_and_check() -> None:
     plain = spot(1, 4, 8)
-    assert _marked(plain, Marks(concentration=Evidence.repeats)) is plain
+    assert marked(plain, Marks(concentration=Evidence.repeats)) is plain
     rate = Rate(x=4, n=8, unit=Unit.rounds)
     both = plain.model_copy(
         update={
@@ -47,10 +48,10 @@ def test_a_spot_takes_the_markers_of_its_concentration_and_check() -> None:
             ),
         }
     )
-    marked = _marked(both, Marks(concentration=Evidence.repeats, card=Evidence.history))
-    assert marked.concentration is not None
-    assert marked.check is not None
-    assert (marked.concentration.evidence, marked.check.evidence) == (
+    out = marked(both, Marks(concentration=Evidence.repeats, card=Evidence.history))
+    assert out.concentration is not None
+    assert out.check is not None
+    assert (out.concentration.evidence, out.check.evidence) == (
         Evidence.repeats,
         Evidence.history,
     )
