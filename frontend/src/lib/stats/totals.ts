@@ -1,6 +1,11 @@
-import type { Rate, Unit } from '@/api/generated'
+import type { OverviewOut, Rate, Unit } from '@/api/generated'
 import { mapTitle } from '@/lib/text/format'
-import { makeRate } from '@/lib/stats/rate'
+import { makeRate, percent, solid } from '@/lib/stats/rate'
+
+export const strongestMap = (maps: OverviewOut['maps']) =>
+  maps
+    .filter((m) => solid(m.rounds) && percent(m.rounds) >= 55)
+    .sort((a, b) => percent(b.rounds) - percent(a.rounds))[0]
 
 const sumRate = (parts: Rate[], unit: Unit): Rate => {
   const [x, n] = parts.filter((p) => !p.hidden).reduce(([a, b], p) => [a + p.x, b + p.n], [0, 0])

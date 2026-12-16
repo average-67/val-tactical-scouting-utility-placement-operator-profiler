@@ -4,7 +4,7 @@ import { BarList } from '@/components/shared/bars'
 import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
 import { useTop } from '@/hooks/use-top'
 import type { Line } from '@/components/shared/layout'
-import { publishedTotals } from '@/lib/stats/totals'
+import { publishedTotals, strongestMap } from '@/lib/stats/totals'
 import { MapImage } from '@/components/shared/map-image'
 import { RateText } from '@/components/shared/rate'
 import { Kpi } from '@/components/shared/viz'
@@ -18,27 +18,27 @@ const credits = (b: BuyRecord) =>
       ? `${b.loadout_from.toLocaleString('en')}+ credits`
       : `${b.loadout_from.toLocaleString('en')}–${b.loadout_below.toLocaleString('en')} credits`
 
+export function Strongest({ o }: { o: OverviewOut }) {
+  const best = strongestMap(o.maps)
+  if (!best) return null
+  return (
+    <>
+      <strong className="font-semibold text-foreground">Strongest on {mapTitle(best.map)}.</strong>{' '}
+      Rounds won: <RateText rate={best.rounds} />.
+    </>
+  )
+}
+
 export function Body({ o }: { o: OverviewOut }) {
   const [hl, setHl] = useState<string>()
   const maps = o.maps
-  const best = maps
-    .filter((m) => solid(m.rounds) && percent(m.rounds) >= 55)
-    .sort((a, b) => percent(b.rounds) - percent(a.rounds))[0]
+  const best = strongestMap(maps)
   const worst = maps
     .filter((m) => solid(m.rounds) && percent(m.rounds) <= 45)
     .sort((a, b) => percent(a.rounds) - percent(b.rounds))[0]
   const buy = (k: string) => o.economy.find((b) => b.buy === k)
   const [eco, pistol, full] = [buy('eco'), buy('pistol'), buy('full')]
   const lines: Line[] = []
-  if (best)
-    lines.push({
-      lead: `Strongest on ${mapTitle(best.map)}.`,
-      rest: (
-        <>
-          Rounds won: <RateText rate={best.rounds} />.
-        </>
-      ),
-    })
   if (worst)
     lines.push({
       lead: `Weakest on ${mapTitle(worst.map)}.`,
@@ -68,12 +68,16 @@ export function Body({ o }: { o: OverviewOut }) {
     })
   const shown = useTop(maps, 10)
   const totals = publishedTotals(maps, o.scope.played)
-  const focus = best ?? maps[0]
+  const focus = worst ?? best ?? maps[0]
   return (
     <>
       <Verdict
         lines={lines}
-        empty="No map stands out: every map is within 5 points of an even split, or has too few rounds."
+        empty={
+          best
+            ? 'No other map or buy stands out in this window.'
+            : 'No map stands out: every map is within 5 points of an even split, or has too few rounds.'
+        }
         image={
           focus && (
             <MapImage

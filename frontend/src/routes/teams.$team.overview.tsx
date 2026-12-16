@@ -2,7 +2,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
 import { useOverview } from '@/api/generated'
 import { HistoryList } from '@/components/history/history-list'
-import { Body } from '@/components/overview/overview-body'
+import { Body, Strongest } from '@/components/overview/overview-body'
+import { strongestMap } from '@/lib/stats/totals'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { ok } from '@/lib/query/api'
 
@@ -18,7 +19,12 @@ function Overview() {
   const o = ok(q.data)
   return (
     <>
-      <PageHead art={false} scope={scopeOf(q.data)} filters={[]} />
+      <PageHead
+        artMap={o && strongestMap(o.maps)?.map}
+        sub={o && <Strongest o={o} />}
+        scope={scopeOf(q.data)}
+        filters={[]}
+      />
       <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} />}
       <HistoryList team={team} window={window} title="Recent matches" />

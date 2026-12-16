@@ -34,7 +34,7 @@ export function PageHead({
   required?: FilterKey[]
   labels?: Partial<Record<FilterKey, string>>
   title?: string
-  sub?: string
+  sub?: ReactNode
   art?: boolean
   artMap?: string
   yours?: boolean

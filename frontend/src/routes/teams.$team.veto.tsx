@@ -42,7 +42,6 @@ function Veto() {
   return (
     <>
       <PageHead
-        art={false}
         scope={scopeOf(veto.data)}
         filters={['vs']}
         labels={{ vs: 'Your team' }}

@@ -89,7 +89,7 @@ function Habits() {
   const pickMap = (m: string) => navigate({ to: '.', search: (x) => ({ ...x, map: m }) })
   return (
     <>
-      <PageHead art={!!map} scope={scopeOf(q.data)} filters={['map']} />
+      <PageHead scope={scopeOf(q.data)} filters={['map']} />
       <Status pending={q.isPending} res={q.data} />
       <FlagsBlock team={team} window={window} />
       {empty && (
