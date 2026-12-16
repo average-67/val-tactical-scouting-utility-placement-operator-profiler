@@ -178,7 +178,7 @@ for (const path of ['/overview', '/counters']) {
   })
 }
 
-test('maps and buys: totals name the maps the floor hides', async ({ page }) => {
+test('economy: totals name the maps the floor hides', async ({ page }) => {
   await open(page, `/teams/${APP.team}/overview`)
   const hidden = await main(page)
     .locator('table tbody tr')
