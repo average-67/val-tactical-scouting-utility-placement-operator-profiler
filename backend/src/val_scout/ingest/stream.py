@@ -1,10 +1,11 @@
 # Fields omitted from a partial GRID state are not deletions.
 
 
-import json
 from compression import zstd
 from datetime import datetime
 from typing import TYPE_CHECKING
+
+import orjson
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -91,7 +92,7 @@ class StateTracker:
             if isinstance(item, dict):
                 merge(self.state, item)
                 continue
-            for event in json.loads(item)["events"]:
+            for event in orjson.loads(item)["events"]:
                 incoming = event.get("seriesState")
                 if not incoming:
                     continue
