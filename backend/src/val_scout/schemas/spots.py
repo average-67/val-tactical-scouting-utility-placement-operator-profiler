@@ -38,6 +38,27 @@ class Check(Claimed):
     )
 
 
+class Aim(Claimed):
+    """Where the team's casts from the spot are aimed, set against other teams' casts there."""
+
+    toward: str | None = Field(
+        description="Plain place name of the map 15 m along the mean aim, on the same rule as "
+        "`Spot.callout`; null when the aim is mostly up or down or no area is near."
+    )
+    steady: float = Field(
+        description="Length of the mean unit aim vector of the casts, 0.9 to 1: 1 is every cast "
+        "aimed alike."
+    )
+    within: Rate = Field(
+        description="x = casts aimed within 25 degrees of the mean aim; n = casts with an aim "
+        "here, 4+ from 3+ series."
+    )
+    league: Rate | None = Field(
+        description="x = other teams' casts from the same spot aimed within 25 degrees of the "
+        "same aim; n = their casts with an aim there; null under 10 casts or 3 teams."
+    )
+
+
 class Spot(Claimed):
     """A place where the team casts one ability again and again, set against the league."""
 
@@ -87,6 +108,12 @@ class Spot(Claimed):
     check: Check | None = Field(
         default=None,
         description="Null unless the window has an older and a newest event with enough rounds.",
+    )
+    aim: Aim | None = Field(
+        default=None,
+        description="Null unless 4+ flash, smoke, recon or stall casts from 3+ series here share "
+        "one aim (mean aim vector 0.9+). Its `evidence` is the next-event test of the same rule "
+        "on a thrower's 5 m cells.",
     )
 
 

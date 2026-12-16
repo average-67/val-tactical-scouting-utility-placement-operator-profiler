@@ -110,7 +110,21 @@ def cast_cells(conn: Connection, k: Table, map_name: str) -> CursorResult:
 # one map's casts of every window, then its agent rounds, then its team rounds
 def map_casts(conn: Connection, k: Table, map_name: str) -> CursorResult:
     c, tr = casts.c, team_round.c
-    cols = (c.game_id, c.round, c.t, c.player_id, c.side, c.ability, c.x, c.y, c.agent, c.slot)
+    cols = (
+        c.game_id,
+        c.round,
+        c.t,
+        c.player_id,
+        c.side,
+        c.ability,
+        c.x,
+        c.y,
+        c.agent,
+        c.slot,
+        c.vx,
+        c.vy,
+        c.vz,
+    )
     query = (
         select(k.c.window, k.c.team_id, *cols, tr.game_id.is_not(None))
         .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))

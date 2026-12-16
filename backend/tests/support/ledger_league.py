@@ -24,7 +24,7 @@ def _at(day: int) -> datetime:
     return datetime(2025, 1, 1, tzinfo=UTC) + timedelta(days=day)
 
 
-def _cast(game: str, team: str, rnd: int, xy: tuple[float, float]) -> dict[str, Any]:
+def cast(game: str, team: str, rnd: int, xy: tuple[float, float]) -> dict[str, Any]:
     return {
         "game_id": game,
         "round": rnd,
@@ -41,7 +41,7 @@ def _cast(game: str, team: str, rnd: int, xy: tuple[float, float]) -> dict[str, 
     }
 
 
-def _game(
+def game(
     game: str, series: str, day: int, teams: tuple[str, str], event: str = EVENT
 ) -> dict[str, list[dict]]:
     at = _at(day)
@@ -77,15 +77,13 @@ def tables() -> dict[str, list[dict[str, Any]]]:
             out[k] += v
 
     for i in range(X_MAPS):
-        add(_game(f"x{i}", f"sx{i}", i, (X, OTHER)))
+        add(game(f"x{i}", f"sx{i}", i, (X, OTHER)))
         spot = SPOT if i < 5 else ELSEWHERE
-        out["casts"] += [_cast(f"x{i}", X, r, spot) for r in (1, 2)]
+        out["casts"] += [cast(f"x{i}", X, r, spot) for r in (1, 2)]
     for i in range(1, T_MAPS + 1):
-        add(_game(f"t{i}", f"st{i}", 30 + i, (T, OTHER), EVENTS.get(i, "Cup C")))
+        add(game(f"t{i}", f"st{i}", 30 + i, (T, OTHER), EVENTS.get(i, "Cup C")))
         if i in HELD_IN:
-            out["casts"] += [
-                _cast(f"t{i}", T, r, SPOT) for r in ((1, 2, 3, 4) if i < 7 else (1, 2))
-            ]
+            out["casts"] += [cast(f"t{i}", T, r, SPOT) for r in ((1, 2, 3, 4) if i < 7 else (1, 2))]
         else:
-            out["casts"].append(_cast(f"t{i}", T, 1, ELSEWHERE))
+            out["casts"].append(cast(f"t{i}", T, 1, ELSEWHERE))
     return out

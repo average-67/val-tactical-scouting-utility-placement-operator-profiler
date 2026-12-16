@@ -186,6 +186,7 @@ class GameInfo(NamedTuple):
     series: dict[str, str]
     event: dict[str, str]
     event_start: dict[str, datetime]
+    map: dict[str, str]
 
 
 @per_run
@@ -194,7 +195,8 @@ def game_info(conn: Connection) -> GameInfo:
     series: dict[str, str] = {}
     event: dict[str, str] = {}
     start: dict[str, datetime] = {}
-    for game, _, s, _, e, at in ledger_reads.games(conn, rows.units(conn)):
-        series[game], event[game] = s, e
+    maps: dict[str, str] = {}
+    for game, _, s, m, e, at in ledger_reads.games(conn, rows.units(conn)):
+        series[game], event[game], maps[game] = s, e, m
         start[e] = min(at, start.get(e, at))
-    return GameInfo(series, event, start)
+    return GameInfo(series, event, start, maps)

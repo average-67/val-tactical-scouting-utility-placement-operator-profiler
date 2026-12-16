@@ -8,6 +8,8 @@ from val_scout.core.points import Point
 if TYPE_CHECKING:
     from collections.abc import Callable, Hashable, Iterable, Sequence
 
+    from val_scout.core.aim import Vec
+
 UTILITY_RADIUS = 350.0  # cm: casts this close to a spot's centre count for it
 PEAK_CAP = 1200  # casts of one ability at most in the spot search (a 1200 x 1200 table)
 
@@ -27,6 +29,7 @@ class Cast(NamedTuple):
     player: str | None
     cls: str
     decided: bool = True
+    view: Vec | None = None
 
 
 class Indexed(NamedTuple):

@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from val_scout.core.rules import (
+    AIM_TEST,
     CARD_HOLDS_TEST,
     CONCENTRATION_TEST,
     OPERATOR_WINDOWS_TEST,
@@ -232,6 +233,7 @@ def _marks(evaluation: Evaluation) -> map_jobs.Marks:
         reference.evidence_for(evaluation, OPERATOR_WINDOWS_TEST),
         reference.evidence_for(evaluation, CONCENTRATION_TEST),
         reference.evidence_for(evaluation, CARD_HOLDS_TEST),
+        reference.evidence_for(evaluation, AIM_TEST),
     )
 
 

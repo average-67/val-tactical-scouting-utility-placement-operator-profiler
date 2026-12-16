@@ -40,6 +40,7 @@ class Marks(NamedTuple):
     timing: Evidence = Evidence.history
     concentration: Evidence = Evidence.history
     card: Evidence = Evidence.history
+    aim: Evidence = Evidence.history
 
 
 NO_MARKS = Marks()
@@ -69,6 +70,8 @@ def _marked(spot: Spot, marks: Marks) -> Spot:
         )
     if spot.check:
         update["check"] = spot.check.model_copy(update={"evidence": marks.card})
+    if spot.aim:
+        update["aim"] = spot.aim.model_copy(update={"evidence": marks.aim})
     return spot.model_copy(update=update) if update else spot
 
 

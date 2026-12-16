@@ -1,6 +1,7 @@
 # What one series yields: the row types and the step from the reader's collected state to rows.
 
 import json
+import math
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
@@ -12,6 +13,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from val_scout.ingest.game import FeedReader
+
+
+MIN_VIEW = 0.5  # a shorter view vector is not a direction
 
 
 @dataclass(slots=True)
@@ -41,6 +45,15 @@ class SeriesRows:
     stats: Counter = field(default_factory=Counter)  # counts for the ingest report, not a table
 
 
+def unit_view(view: dict | None) -> dict:
+    if not view:
+        return {"vx": None, "vy": None, "vz": None}
+    size = math.sqrt(sum(view[k] ** 2 for k in "xyz"))
+    if size < MIN_VIEW:
+        return {"vx": None, "vy": None, "vz": None}
+    return {"vx": view["x"] / size, "vy": view["y"] / size, "vz": view["z"] / size}
+
+
 # This includes buy-phase casts that the GRID feed misses (`in_grid: false`).
 def read_casts(path: Path) -> list[dict]:
     casts = []
@@ -63,6 +76,7 @@ def read_casts(path: Path) -> list[dict]:
                 "y": frame["position"]["y"],
                 "precise": True,
                 "slot": c.get("slot"),
+                **unit_view(frame.get("view")),
             }
         )
     return casts
@@ -148,6 +162,9 @@ def series_rows(reader: FeedReader, casts: list[dict] | None = None) -> SeriesRo
                 "x": c["x"],
                 "y": c["y"],
                 "precise": c["precise"],
+                "vx": c.get("vx"),
+                "vy": c.get("vy"),
+                "vz": c.get("vz"),
                 "slot": c["slot"],
             }
         )

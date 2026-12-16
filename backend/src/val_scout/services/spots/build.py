@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core import callouts, minimaps
 from val_scout.core.abilities import CLASSES, utility_class
+from val_scout.core.aim import AIM_CLASSES
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import GRID
 from val_scout.core.minimaps import MINIMAPS
@@ -32,6 +33,7 @@ from val_scout.schemas.maps import Frame
 from val_scout.schemas.spots import AbilityRow, Spot, SpotsOut
 from val_scout.services import rows
 from val_scout.services.ledger import GameInfo, game_info
+from val_scout.services.spots.aim import aim_index, aim_line
 from val_scout.services.spots.cluster import (
     UTILITY_RADIUS,
     AbilityPoint,
@@ -85,6 +87,7 @@ def describe(found: Iterable[Cast], spots: list[AbilityPoint]) -> list[dict]:
                 "side": next(
                     iter(ranked(Counter(c.side for c in here if c.side is not None), 1)), ("",)
                 )[0],
+                "views": [(c.game_id, c.view) for c in here if c.view is not None],
                 "early": {
                     "x": sum(c.t is not None and c.t < SETUP_T for c in here),
                     "n": len(here),
@@ -111,7 +114,9 @@ def map_places(conn: Connection, map_name: str) -> dict[str, Place]:
     handles = rows.handles(conn)
     found: dict[str, list[Cast]] = defaultdict(list)
     for window, *r in position_reads.map_casts(conn, k, map_name):
-        found[window].append(Cast(*r[:-2], handles.get(r[4]), utility_class(r[6], r[-2]), r[-1]))
+        cls = utility_class(r[6], r[10])
+        view = (r[11], r[12], r[13]) if r[11] is not None and cls in AIM_CLASSES else None
+        found[window].append(Cast(*r[:10], handles.get(r[4]), cls, r[-1], view))
     base: dict[str, list[Base]] = defaultdict(list)
     for window, *r in position_reads.map_agent_rounds(conn, k, map_name):
         base[window].append(Base(*r))
@@ -202,6 +207,15 @@ def side_spots(
             timed=Rate(x=seen[i]["timed"], n=seen[i]["uses"], unit=Unit.casts),
             concentration=concentration,
             check=check,
+            aim=aim_line(
+                map_name,
+                (at[j].ability, Point(at[j].x, at[j].y)),
+                seen[i]["views"],
+                (aim_index(lp.casts, side), team),
+                own.info,
+            )
+            if own.info
+            else None,
         )
 
         out.append((spot, Point(at[j].x, at[j].y)))

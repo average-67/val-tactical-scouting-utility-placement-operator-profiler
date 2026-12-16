@@ -6,13 +6,14 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Integer, and_, distinct, func, or_, select
 
 from val_scout.core.abilities import CLASS_OF
+from val_scout.core.aim import AIM_CELL, AIM_CLASSES
 from val_scout.core.review import CELL
 from val_scout.dao.build_schema import casts, team_round
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from sqlalchemy import Connection, Row, Subquery
+    from sqlalchemy import Connection, CursorResult, Row, Subquery
 
 
 # (game, team, side, ability, cell x, cell y, rounds) for casts of the live round, ultimates and
@@ -59,3 +60,26 @@ def games(conn: Connection, u: Subquery) -> Sequence[Row]:
         u.c.game_id, u.c.team_id, u.c.series_id, u.c.map, u.c.event, u.c.started_at
     ).order_by(u.c.started_at, u.c.game_id, u.c.team_id)
     return conn.execute(query).all()
+
+
+# (team, game, ability, player, cell x, cell y, view x, y, z) of aimed casts of the live round,
+# ultimates left out
+def aim_casts(conn: Connection, u: Subquery) -> CursorResult:
+    c = casts.c
+    cx = func.floor(c.x / AIM_CELL).cast(Integer)
+    cy = func.floor(c.y / AIM_CELL).cast(Integer)
+    query = (
+        select(c.team_id, c.game_id, c.ability, c.player_id, cx, cy, c.vx, c.vy, c.vz)
+        .join_from(casts, u, and_(c.game_id == u.c.game_id, c.team_id == u.c.team_id))
+        .where(
+            c.t >= 0,
+            c.x.is_not(None),
+            c.y.is_not(None),
+            c.vx.is_not(None),
+            c.player_id.is_not(None),
+            c.ability.in_(sorted(a for a, k in CLASS_OF.items() if k in AIM_CLASSES)),
+            or_(c.slot.is_(None), c.slot != "ULTIMATE"),
+        )
+        .order_by(c.game_id, c.team_id, c.round, c.t, c.player_id, c.ability, c.x, c.y)
+    )
+    return conn.execute(query)
