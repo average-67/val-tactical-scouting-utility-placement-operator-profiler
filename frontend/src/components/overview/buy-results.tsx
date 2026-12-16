@@ -7,16 +7,12 @@ import type {
 } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { TeamTag } from '@/components/teams/team-tag'
-import { loadoutBounds, matchupRate, shareTone, STRONG_SHARE, WEAK_SHARE } from '@/lib/stats/buys'
+import { loadoutBounds, matchupRate } from '@/lib/stats/buys'
 import { cn } from '@/lib/utils'
 
 type Subject = { slug: string; tag: string }
 type Cell = { key: string; rate: Rate | undefined }
 
-const TONE = {
-  strong: 'ring-2 ring-positive ring-inset',
-  weak: 'ring-2 ring-negative ring-inset',
-}
 const VERSUS: { buy: BuyKind; label: string }[] = [
   { buy: 'eco', label: 'vs. eco' },
   { buy: 'half', label: 'vs. half' },
@@ -24,9 +20,8 @@ const VERSUS: { buy: BuyKind; label: string }[] = [
 ]
 
 function ShareCell({ rate }: { rate: Rate | undefined }) {
-  const tone = rate ? shareTone(rate) : undefined
   return (
-    <td className={cn('rounded-md bg-raised py-2 text-center tabular-nums', tone && TONE[tone])}>
+    <td className="rounded-md bg-raised py-2 text-center tabular-nums">
       {rate && rate.n > 0 ? (
         <>
           <b className="font-semibold">{rate.x}</b>
@@ -145,8 +140,7 @@ export function BuyResults({
       </div>
       <p className="mt-4 text-label text-faint">
         Conv.: the next round won after a pistol win. Bonus: the round after that, won after a
-        converted pistol. Green marks {STRONG_SHARE}% or more and red {WEAK_SHARE}% or less, over 8
-        or more rounds.
+        converted pistol.
       </p>
       <p className="mt-1 text-label text-faint">
         Overtime rounds are left out: in overtime every player resets to 5,000 credits.
