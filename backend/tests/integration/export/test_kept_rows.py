@@ -9,7 +9,6 @@ from support import build_db
 from val_scout.dao import run_cache
 from val_scout.dao.engine import connect
 from val_scout.export import answer_rows, catalog_rows, kept_rows
-from val_scout.services import maps
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -42,19 +41,27 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
     same = ["2025", "all", "cup", "2025~patches-11.0-11.0", "cup~patches-11.0-11.0"]
     same += ["patches-11.0-11.0"]
     windows = [
-        {"value": w, "games": 2, "kind": kinds[w], "also": sorted(set(same) - {w})}
+        {
+            "value": w,
+            "played": 2,
+            "kind": kinds[w],
+            "also": sorted(set(same) - {w}),
+            "first": "2025-01-01",
+            "last": "2025-03-01",
+            "thin": True,
+        }
         for w in ("2025", "all", "cup")
     ]
     extra = {
         "seasons": [windows[0]],
         "events": [windows[2]],
-        "patches": [{"patch": "11.0", "games": 2, "seasons": ["2025"], "events": ["cup"]}],
+        "patches": [{"patch": "11.0", "played": 2, "seasons": ["2025"], "events": ["cup"]}],
         "unavailable": [],
     }
     shown = [
-        {"kind": "agent", "value": "jett", "games": 1},
-        {"kind": "agent", "value": "omen", "games": 1},
-        {"kind": "player", "value": "one", "games": 2},
+        {"kind": "agent", "value": "jett", "played": 1},
+        {"kind": "agent", "value": "omen", "played": 1},
+        {"kind": "player", "value": "one", "played": 2},
     ]
     assert answer_rows.filters(conn, groups) == [
         answer_rows.row(
@@ -67,12 +74,6 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
             "filters", {"values": shown, "windows": windows, "meta": None, **extra}, team="alpha"
         ),
     ]
-
-
-def test_the_outline_counts_casts_and_kills(conn: Connection) -> None:
-    out = maps.outline(conn, "lotus", 8)
-    assert out.cells == [(0, 0, 2), (6, 6, 2)]
-    assert [(lb.label, lb.x, lb.y, lb.n) for lb in out.labels] == [("defender_spawn", 5.0, 6.0, 2)]
 
 
 def test_windows_are_all_the_season_and_the_event(tmp_path: Path) -> None:
@@ -136,17 +137,6 @@ def test_colliding_event_slugs_get_unique_keys_per_team(tmp_path: Path) -> None:
         ("c2", "2025-2", events["c"]),
     }
     assert len({(row.team, row.game, row.window) for row in found}) == len(found)
-
-
-# a map of one game is outlined like any other
-def test_outlines_cover_every_played_map(shared_db3: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(catalog_rows, "OUTLINE_MIN", 1)  # the fixture's cells hold 2 positions
-    engine = connect(shared_db3, read_only=True)
-    with engine.connect() as c:
-        cells, _ = catalog_rows.outlines(c)
-    engine.dispose()
-    run_cache.clear()
-    assert {r[0] for r in cells} == {"ascent", "lotus"}
 
 
 def _meta_windows(

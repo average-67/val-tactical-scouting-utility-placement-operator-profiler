@@ -53,7 +53,7 @@ The API returns counts and codes; the frontend supplies the coach-facing words. 
 | `thin` with `n > 0` | Show `x/n` with its unit, but draw no verdict from fewer than eight observations. |
 | Published, not thin | Keep the count and unit alongside any percentage or comparison. |
 
-A 404 with `no_games_in_window` means the selected filters yielded no games. `below_privacy_floor` means there is not enough data to publish. Neither is a connection failure: if the API itself cannot be reached, the shell shows a server warning instead.
+A 404 with `no_games_in_window` means the selected filters yielded no games. It is not a connection failure: if the API itself cannot be reached, the shell shows a server warning instead.
 
 ## 3. Follow the Utility map and list data
 

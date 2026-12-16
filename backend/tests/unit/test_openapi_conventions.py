@@ -1,3 +1,4 @@
+import re
 from typing import Any
 
 import pytest
@@ -5,6 +6,7 @@ from fastapi.routing import APIRoute
 
 from val_scout.api.app import contract
 from val_scout.api.routes import routers
+from val_scout.schemas.enums import Unit
 
 ERROR_REF = "#/components/schemas/ErrorOut"
 METHODS = ("get", "post", "put", "patch", "delete")
@@ -62,3 +64,7 @@ def test_openapi_conventions(spec: tuple[dict[str, Any], dict[str, str]]) -> Non
         if node.get("additionalProperties") in ({}, True):
             problems.append(f"{path}: untyped dict")
     assert not problems, "\n".join(problems)
+
+
+def test_a_unit_is_one_lowercase_plural_word() -> None:
+    assert all(re.fullmatch(r"[a-z]+", u.value) for u in Unit)

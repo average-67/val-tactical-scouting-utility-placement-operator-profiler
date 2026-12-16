@@ -18,7 +18,8 @@ class ErrorCode(StrEnum):
 
 # why a 422 `invalid_opponent` names a `reason` param
 class OpponentReason(StrEnum):
-    last_window = "last_window"
+    same_team = "same_team"
+    no_games_in_window = "no_games_in_window"
 
 
 class Unit(StrEnum):
@@ -72,9 +73,14 @@ class Feature(StrEnum):
     operator_timing_judge = "operator_timing_judge"
     maps_utility = "maps_utility"
     spots = "spots"
+    site_read = "site_read"
     matchup = "matchup"  # stored: per pair, the counters the opponent cast near
     counters = "counters"  # stored only: a team's counter spots, for the matchup
     reference = "reference"  # the one league-wide answer, keyed by nothing else
+    rating = "rating"
+    protect = "protect"
+    history = "history"  # stored only: a team's series and maps, cut by the route
+    replay = "replay"  # stored only: a team's veto replays
     filters = "filters"  # stored only: the filter menus, per team and map
 
 
@@ -109,10 +115,12 @@ TIMING_FEATURES = frozenset(weapon_feature(Feature.operator_timing, w) for w in 
 class HabitKey(StrEnum):
     pace = "pace"
     trade = "trade"
-    operator = "operator"
+    operator_gun_buys = "operator_gun_buys"  # Operators held in half and full buys only
     post_plant = "post_plant"
     spacing = "spacing"
     pistol = "pistol"
+    utility_5 = "utility_5"  # share of casts in the first 5 s after the buy phase
+    light_buy = "light_buy"  # the round after a lost pistol: a loadout of 4,000 credits or more
     comp = "comp"
 
 
@@ -121,6 +129,14 @@ class HabitTest(StrEnum):
     correlation = "correlation"
     brier_skill = "brier_skill"
     share_gain = "share_gain"
+
+
+# how strongly a habit repeated in its held-out test; the cutoffs are in core/rules.py
+class Strength(StrEnum):
+    strong = "strong"
+    moderate = "moderate"
+    weak = "weak"
+    none = "none"
 
 
 # a held-out test with counts, as /api/reference lists it (docs/evaluation.md)
@@ -153,12 +169,11 @@ class VetoWho(StrEnum):
     both = "both"
 
 
-# how far a suggested veto step can be trusted
+# how the evaluation groups the plan's steps (not in any answer)
 class VetoVerdict(StrEnum):
     habit = "habit"  # a first ban in the meta window: the part that was tested to repeat
     history = "history"  # what they did before; no repeat test behind it
-    too_few = "too_few"  # under 2 repeats of a first ban or pick in their vetoed series
-    no_data = "no_data"  # no stored veto answer: under 2 vetoed series in the window
+    too_few = "too_few"  # no map named: under 2 repeats of a first ban or pick
 
 
 class CounterRule(StrEnum):
@@ -166,7 +181,16 @@ class CounterRule(StrEnum):
     operator_agent = "operator_agent"  # one agent's player holds it in most of those rounds
     spot = "spot"  # casts one ability from one place in most of its rounds on the agent
     first_ban = "first_ban"  # bans one map first in most of its vetoed series
-    eco_threat = "eco_threat"  # wins a high share of its eco rounds
+    best_win_rate = "best_win_rate"  # the opponent's first ban took the team's best map
+    most_played = "most_played"  # the opponent's first ban took the team's most played map
+
+
+# what a suggestion row says to do about its subject
+class SuggestionAction(StrEnum):
+    ban = "ban"  # the map the team bans first
+    pick = "pick"  # the map the team picks
+    hold = "hold"  # the Operator: who holds it and when
+    cast = "cast"  # an ability the team casts from one place
 
 
 class BuyKind(StrEnum):
@@ -188,7 +212,6 @@ class SpotHabit(StrEnum):
     standard = "standard"
 
 
-class OutlineLabel(StrEnum):
-    attacker_spawn = "attacker_spawn"
-    defender_spawn = "defender_spawn"
-    plant_site = "plant_site"
+class TraitKey(StrEnum):
+    survived_per_round = "survived_per_round"
+    operator_survival = "operator_survival"

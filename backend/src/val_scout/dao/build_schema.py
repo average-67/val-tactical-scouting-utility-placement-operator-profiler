@@ -140,6 +140,19 @@ sniper_positions = _table(
     Column("y", Double),
 )
 
+attacker_positions = _table(
+    "attacker_positions",
+    Column("game_id", String),
+    Column("round", BigInteger),
+    Column("t", Double),
+    Column("window_end", BigInteger),
+    Column("player_id", String),
+    Column("team_id", String),
+    Column("alive", Boolean),
+    Column("x", Double),
+    Column("y", Double),
+)
+
 abilities = _table(
     "abilities",
     Column("game_id", String),

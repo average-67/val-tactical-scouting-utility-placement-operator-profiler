@@ -1,18 +1,23 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.base import Out
-from val_scout.schemas.common import Scoped
-from val_scout.schemas.enums import Side, SpotHabit
+from val_scout.schemas.enums import Side
 from val_scout.schemas.maps import Frame
+from val_scout.schemas.scope import Scoped
 
 
-class Spot(Out):
+class Spot(Claimed):
     """A place where the team casts one ability again and again, set against the league."""
 
     cell: int = Field(
         description="Cell of the spot's centre (a real cast position): row * grid + col on the "
         "minimap image (`SpotsOut.frame`), row 0 at the top."
+    )
+    callout: str | None = Field(
+        default=None,
+        description="Plain place name: nearest named area of the map (a site or spawn) within "
+        "3 cells of `cell`, straight-line on the frame; null when none is near.",
     )
     side: Side = Field(description="The side its casts were found on.")
     ability: str = Field(description="Ability name.")
@@ -24,19 +29,20 @@ class Spot(Out):
     league: Rate = Field(description="The same over every other team in the window, map and side.")
     maps: Rate = Field(
         description="x = maps with a cast here; n = the team's maps on the agent on that side. "
-        "Behind `habit`."
+        "Behind `evidence`."
     )
     early: Rate = Field(
         description="x = casts here before 20 s of the round (buy phase included); n = casts "
-        "here. More than half: a setup, the only kind that can be `theirs`."
-    )
-    habit: SpotHabit = Field(
-        description="theirs: a setup (most casts before 20 s) used in 4+ maps and 80%+ of them, "
-        "10+ points above the league; standard: under 40% of the maps or under 10 points above "
-        "the league; seen: in between, or no league sample. What the test showed: "
-        "/api/reference."
+        "here. More than half: a setup, the only kind that can be `repeats`."
     )
     players: list[str] = Field(description="Up to 3 handles who cast it here, most casts first.")
+    owner: str | None = Field(
+        default=None,
+        description="Handle of the one player who cast every cast here, set only for a setup "
+        "habit (4+ maps and 80%+ of them, most casts before 10 s): the player tier, tested on "
+        "its own (`test`: spots_player, or spots_player_placeable for a placeable on defense); "
+        "null otherwise.",
+    )
     median_t: float | None = Field(
         description="Median seconds after the buy phase of its live-round casts; null without one."
     )
@@ -67,6 +73,12 @@ class AbilityRow(Out):
         description="The sample behind `median_t`: x = casts after the buy phase; n = casts of it."
     )
     top_player: str | None = Field(description="Handle who cast it most (ties by handle).")
+    drawn: int = Field(
+        default=0,
+        description="Of the casts of this ability on the map (all its agents), those in the cells "
+        "of /maps/utility under the same key: a cell needs 8+ casts to show, so the rest of "
+        "`uses.x` are not drawn. Set by the export from that layer.",
+    )
 
 
 class SpotsOut(Scoped):

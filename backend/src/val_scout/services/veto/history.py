@@ -4,11 +4,11 @@ from collections import Counter, defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.stats import shrink_mean
 from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import Unit, VetoAction
+from val_scout.schemas.enums import SuggestionAction, Unit, VetoAction
 from val_scout.schemas.veto import VetoFollow, VetoMap, VetoOut, VetoUsual
 from val_scout.services import rows
 
@@ -75,7 +75,12 @@ def follows(team: str, vetoed: list[Steps], least: int = 2, base: int = 4) -> li
         m for steps in vetoed for t, a, m in steps if t == team and a == VetoAction.pick
     )
     found = [
-        VetoFollow(gone=g, then=p, rate=Rate(x=k, n=gone_n[g], unit=Unit.series))
+        VetoFollow(
+            gone=g,
+            then=p,
+            rate=Rate(x=k, n=gone_n[g], unit=Unit.series),
+            evidence=Evidence.history,
+        )
         for (g, p), k in pair_n.items()
         if k >= least and gone_n[g] >= base and k / gone_n[g] > picks[p] / picked_n
     ]
@@ -91,11 +96,25 @@ def usual(shown: list[VetoMap], least: int = 2) -> list[VetoUsual]:
     out: list[VetoUsual] = []
     bans = sorted(shown, key=lambda m: (-m.first_bans.x, m.map))
     if bans and bans[0].first_bans.x >= least:
-        out.append(VetoUsual(action=VetoAction.ban, map=bans[0].map, rate=bans[0].first_bans))
-    taken = {u.map for u in out}
+        out.append(
+            VetoUsual(
+                action=SuggestionAction.ban,
+                subject=bans[0].map,
+                rate=bans[0].first_bans,
+                evidence=Evidence.history,
+            )
+        )
+    taken = {u.subject for u in out}
     picks = sorted((m for m in shown if m.map not in taken), key=lambda m: (-m.picks.x, m.map))
     if picks and picks[0].picks.x >= least:
-        out.append(VetoUsual(action=VetoAction.pick, map=picks[0].map, rate=picks[0].picks))
+        out.append(
+            VetoUsual(
+                action=SuggestionAction.pick,
+                subject=picks[0].map,
+                rate=picks[0].picks,
+                evidence=Evidence.history,
+            )
+        )
     return out
 
 
@@ -105,7 +124,9 @@ def summarise(team: str, vetoed: list[Steps]) -> VetoOut | None:
         return None
     shown = maps(team, vetoed)
     found = usual(shown)
-    return VetoOut(maps=shown, after=follows(team, vetoed), usual=found, thin=not found)
+    # the newest series comes first: its maps are the active pool
+    pool = sorted({m for _, _, m in vetoed[0]})
+    return VetoOut(maps=shown, after=follows(team, vetoed), usual=found, thin=not found, pool=pool)
 
 
 def build(conn: Connection, team: str, window: str) -> VetoOut | None:

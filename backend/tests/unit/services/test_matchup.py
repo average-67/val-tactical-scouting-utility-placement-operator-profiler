@@ -4,6 +4,7 @@ from val_scout.core.points import Point
 from val_scout.schemas.enums import Side, Unit
 from val_scout.schemas.matchup import CountersOut, NearCast
 from val_scout.services import matchup
+from val_scout.services.spots import picks
 
 
 # a counter's rate is the spot's rounds: under 8 it is a lead, not a pattern, and is left out
@@ -16,19 +17,19 @@ def test_matchup_withholds_thin_counters() -> None:
         (spot(5, 5, 10, ability="orb"), Point(0.0, 0.0)),
         (spot(6, 1, 30), Point(0.0, 0.0)),  # the fourth: 3 per map
     ]
-    found = matchup.counter_spots(located)
+    found = picks.counter_spots(located)
     assert [s.cell for s, _ in found] == [4, 5, 2]
     assert all(c.hit.n >= 8 for c in matchup.counters("lotus", found, None))
 
 
 # the team's counter spots each take the pair's near casts by map, cell and ability
 def test_with_near_keeps_every_counter_and_fills_the_pairs() -> None:
-    found = matchup.counter_spots(
+    found = picks.counter_spots(
         [(spot(1, 9, 9), Point(0.0, 0.0)), (spot(2, 8, 9), Point(0.0, 0.0))]
     )
     base = CountersOut(counters=matchup.counters("lotus", found, None))
     flash = [NearCast(ability="flash", count=Rate(x=8, n=20, unit=Unit.casts))]
     pair = CountersOut(counters=matchup.counters("lotus", found[1:], [flash]))
-    assert [c.near for c in matchup.with_near(base, pair)] == [[], flash]
+    assert [c.clear_with for c in matchup.with_near(base, pair)] == [[], flash]
     assert matchup.with_near(base, None) == base.counters
     assert matchup.with_near(None, pair) == []

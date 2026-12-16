@@ -104,6 +104,7 @@ def test_an_operator_slice_counts_only_that_map(conn_of) -> None:  # noqa: ANN00
     assert bind is not None
     assert (lotus.hold.attacker.n, bind.hold.attacker.n) == (6, 4)
     assert [m.map for m in lotus.by_map] == ["lotus"]
+    assert bind.changes_hands is not None
     assert (bind.changes_hands.x, bind.changes_hands.n) == (2, 2)
 
 

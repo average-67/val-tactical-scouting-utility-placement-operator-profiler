@@ -8,7 +8,7 @@ from val_scout.dao.app_schema import ANSWER_KEY, answers, manifest, unpack
 from val_scout.schemas.enums import ErrorCode, Feature, Weapon
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping
+    from collections.abc import Callable, Collection, Iterable, Mapping
 
     from sqlalchemy import Engine
 
@@ -83,7 +83,7 @@ class AnswerSnapshot:
         return Page(self, team, window, None if wanted is None else frozenset(wanted))
 
 
-UNRECORDED_FEATURES = frozenset({Feature.veto})
+UNRECORDED_FEATURES = frozenset({Feature.veto, Feature.protect, Feature.replay})
 
 
 class AnswerDao:
@@ -132,11 +132,15 @@ class AnswerDao:
         wanted = frozenset(features)
         return self.of_team(wanted, team, window).page(team, window, wanted)
 
-    def snapshot(self, features: Iterable[str]) -> AnswerSnapshot:
+    # `packed`: each answer stays compressed until it is read (the claim check reads some of
+    # millions)
+    def snapshot(self, features: Iterable[str], *, packed: bool = False) -> AnswerSnapshot:
         c = answers.c
-        query = select(c.feature, *(c[k] for k in KEY), c.payload).where(c.feature.in_(features))
+        payload = type_coerce(c.payload, LargeBinary) if packed else c.payload
+        query = select(c.feature, *(c[k] for k in KEY), payload).where(c.feature.in_(features))
         with self.engine.connect() as db:
-            return AnswerSnapshot({(f, *k): p for f, *k, p in db.execute(query)})
+            found: dict[tuple[str, ...], object] = {(f, *k): p for f, *k, p in db.execute(query)}
+        return AnswerSnapshot(found, (lambda p: json.loads(unpack(p))) if packed else None)
 
     # the answers of some features for one team and window, without an opponent, in one query: a
     # page composed from many answers reads them at once
@@ -151,13 +155,17 @@ class AnswerDao:
             found: dict[tuple[str, ...], object] = {(f, *k): p for f, *k, p in db.execute(query)}
         return AnswerSnapshot(found, lambda p: json.loads(unpack(p)))
 
-    def of(self, feature: str) -> list[tuple[str, str, str, object]]:
+    def of(
+        self, feature: str, teams: Collection[str] | None = None
+    ) -> list[tuple[str, str, str, object]]:
         c = answers.c
         query = (
             select(c.team, c.window, c.opponent, c.payload)
             .where(c.feature == feature, c.map == "")
             .order_by(c.team, c.window, c.opponent)
         )
+        if teams is not None:
+            query = query.where(c.team.in_(sorted(teams)))
         with self.engine.connect() as db:
             return [(t, w, o, p) for t, w, o, p in db.execute(query)]
 

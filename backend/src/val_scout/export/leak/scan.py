@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.floor import FORBIDDEN_COLUMNS
 from val_scout.dao.app import AppDao
-from val_scout.export.catalog_rows import OUTLINE_MIN
 from val_scout.export.leak.answers import scan_answers
 from val_scout.export.leak.payload import NOTHING, Finding, Known, centred, payload, text_verdict
 
@@ -15,7 +14,6 @@ if TYPE_CHECKING:
     from val_scout.dao.app import Row
 
 JSON_TABLES = {"answers": "payload", "manifest": "value"}
-CELLS = {"outline", "labels"}  # rows that need `OUTLINE_MIN` samples
 CENTRES = ("x", "y", "cx", "cy")
 TEXT = {"VARCHAR", "JSON", "BLOB"}  # a BLOB is read unpacked (`AppDao.rows`)
 
@@ -31,8 +29,6 @@ def _columns(
 
 
 def _centres(table: str, columns: dict[str, str], found: list[Row]) -> Iterator[Finding]:
-    if table in CELLS and (n := sum(1 for r in found if r["n"] < OUTLINE_MIN)):
-        yield Finding(table, f"n in {n} rows", "thin_cell")
     for c in CENTRES:
         if c in columns and not all(centred(r[c]) for r in found):
             yield Finding(table, c, "fine_grid")

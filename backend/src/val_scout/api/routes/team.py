@@ -3,9 +3,14 @@ from fastapi import APIRouter, Response
 from val_scout.api.deps import (
     Answers,
     CatalogDep,
+    HolderCut,
     MapFilters,
     OpponentMapFilters,
     OpponentPlaceFilters,
+    PlaceFilters,
+    SideCut,
+    SpotsCut,
+    UtilityCut,
     WindowFilters,
 )
 from val_scout.api.params import WeaponQuery
@@ -13,14 +18,16 @@ from val_scout.api.policy import Filters
 from val_scout.api.responses import ERRORS, problem, scoped
 from val_scout.schemas.enums import ErrorCode, Feature, Weapon, weapon_feature
 from val_scout.schemas.habits import HabitsOut
-from val_scout.schemas.maps import MapLayer, UtilityLayer
+from val_scout.schemas.maps import UtilityLayer
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.operator_timing import OperatorTimingOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.players import PlayersOut
+from val_scout.schemas.site_read import SiteReadOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
-from val_scout.services import maps as maps_service
+from val_scout.services import cuts
+from val_scout.services.cuts import RowCut
 from val_scout.services.operator import holds as operator_service
 
 MAP_NOT_FOUND = problem(
@@ -33,6 +40,9 @@ MAP_NOT_FOUND = problem(
     ErrorCode.map_not_found,
 )
 MAP_ERRORS = MAP_NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
+PLACE_ERRORS = MAP_NOT_FOUND | problem(
+    422, "invalid input; no map", ErrorCode.invalid_request, ErrorCode.map_required
+)
 OPPONENT_MAP_ERRORS = MAP_NOT_FOUND | problem(
     422,
     "invalid input; the opponent is the team, has no game in the window, or the window is Last N",
@@ -53,6 +63,14 @@ def _operator(answers: Answers, f: Filters, weapon: Weapon) -> OperatorOut:
     found = answers.read(f.key(weapon_feature(Feature.operator, weapon)), weapon=weapon)
     held = operator_service.weapons_held(lambda other: answers.fetch(f.key(other)))
     return OperatorOut.model_validate(found).model_copy(update={"weapons": held})
+
+
+# for an agent cut of the utility layer: the agent of each ability, from the spots of the same key
+def _agents(answers: Answers, f: Filters, cut: RowCut) -> dict[str, str] | None:
+    if cut.agent is None:
+        return None
+    table = SpotsOut.model_validate(answers.read(f.key(Feature.spots))).abilities
+    return {a.ability: a.agent for a in table}
 
 
 def router() -> APIRouter:
@@ -77,11 +95,11 @@ def router() -> APIRouter:
         summary="Show a team's map bans and picks",
         description="Decision: which three or four maps to prepare.\n\n"
         "Per map how often the team banned, picked and first-banned it (x/n series), 'once X is "
-        "out, they pick Y' rules (history only), never one series' veto. Read from the recorded "
-        "veto steps. Within one event a team's top ban repeats; across events it "
+        "out, they pick Y' rules (`evidence` history), never one series' veto. Read from the "
+        "recorded veto steps. Within one event a team's top ban repeats; across events it "
         "does not: an event window is the habit, a wider one history. With no vetoed series in "
-        "the window: 404 (`not_recorded` when the data records no veto for the team in the "
-        "window, `no_games_in_window` when it has no games).",
+        "the window: 404 (`not_recorded` when the data records no "
+        "veto for the team in the window, `no_games_in_window` when it has no games).",
         responses=ERRORS,
     )
     def veto(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
@@ -93,13 +111,15 @@ def router() -> APIRouter:
         summary="Show a team's habits against the league, marked repeats or history",
         description="Decision: which tendencies to plan around and which are one-offs.\n\n"
         "Per side: pace, trades and Operator rounds; on attack: rounds won after planting and "
-        "spacing at the plant; pistol rounds won (history only); with a map, the top comp. Each "
+        "spacing at the plant; pistol rounds won; with a map, the top comp. Each "
         "with the team's x/n, every other team's x/n in the same window and map, and whether it "
-        "repeats in later games. What each counts: /api/reference.",
+        "repeats in later games (`evidence`, `test`). What each counts: /api/reference. `side` "
+        "keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
         responses=MAP_ERRORS,
     )
-    def habits(f: MapFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(HabitsOut, answers.read(f.key(Feature.habits)), catalog, f)
+    def habits(f: MapFilters, answers: Answers, catalog: CatalogDep, cut: SideCut) -> Response:
+        found = HabitsOut.model_validate(answers.read(f.key(Feature.habits)))
+        return scoped(HabitsOut, cuts.habits(found, cut), catalog, f, cut)
 
     @api.get(
         "/overview",
@@ -107,7 +127,8 @@ def router() -> APIRouter:
         summary="Show a team's record and map pool",
         description="Decision: how strong the team is and on which maps.\n\n"
         "The series record (null without a series), maps and rounds won per map, and the maps and "
-        "rounds analysed: the sample behind every other answer in the window.",
+        "rounds analysed: the sample behind every other answer in the window; `sides` the round "
+        "win rate per side (x/n rounds).",
         responses=ERRORS,
     )
     def overview(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
@@ -124,21 +145,31 @@ def router() -> APIRouter:
         "against every other team's in the window. With a map: all of it on that map alone. "
         "`weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same "
         "way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their "
-        "numbers are thin. The league figures and `/sheet`, `/matchup`, `/habits` stay on the "
-        "Operator. "
-        "`opponent` counts only the maps against that team (see the parameter).",
+        "numbers "
+        "are thin. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. "
+        "`opponent` counts only the maps against that team (see the parameter). `agent` or "
+        "`player` (not both) cuts the whole page to one holder: `hold`, `by_buy`, `won_with`, "
+        "`won_without` and `opening_duels` become his (his rounds over the team's), `main_holder` "
+        "is the player, `by_agent` or `by_player` is his row alone, `scope.played` is the maps he "
+        "held the weapon on, and what is not counted per "
+        "holder (`changes_hands`, `pickups`, `pickups_precise` null; `by_map`, `weapons` empty) "
+        "is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 "
+        "`invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or "
+        "`by_player` answers 404 `no_games_in_window`.",
         responses=OPPONENT_MAP_ERRORS,
     )
     def operator(
         f: OpponentMapFilters,
         answers: Answers,
         catalog: CatalogDep,
+        cut: HolderCut,
         weapon: WeaponQuery = Weapon.operator,
     ) -> Response:
-        return scoped(OperatorOut, _operator(answers, f, weapon), catalog, f)
+        out = cuts.operator(_operator(answers, f, weapon), cut, weapon)
+        return scoped(OperatorOut, out, catalog, f, cut)
 
     @api.get(
-        "/operator/timing",
+        "/maps/operator",
         response_model=OperatorTimingOut,
         summary="Show where a team's Operator stands on a map, by time",
         description="Decision: when to expect their Operator forward on defense.\n\n"
@@ -149,18 +180,20 @@ def router() -> APIRouter:
         "Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per "
         "cell, the "
         "layer is empty); for the Odin read the stances as set-up spots, not as an advance. "
-        "`opponent` as in /operator.",
+        "`opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances "
+        "(defense rows) only for `defender`.",
         responses=OPPONENT_PLACE_ERRORS,
     )
-    def operator_timing(
+    def maps_operator(
         f: OpponentPlaceFilters,
         answers: Answers,
         catalog: CatalogDep,
+        cut: SideCut,
         weapon: WeaponQuery = Weapon.operator,
     ) -> Response:
         feature = weapon_feature(Feature.operator_timing, weapon)
-        found = answers.read(f.key(feature), weapon=weapon)
-        return scoped(OperatorTimingOut, found, catalog, f)
+        found = OperatorTimingOut.model_validate(answers.read(f.key(feature), weapon=weapon))
+        return scoped(OperatorTimingOut, cuts.timing(found, cut), catalog, f, cut)
 
     @api.get(
         "/maps/utility",
@@ -168,18 +201,19 @@ def router() -> APIRouter:
         summary="Show where a team casts its utility on a map",
         description="Decision: which areas their utility covers.\n\n"
         'Cast positions (the caster\'s, not where the utility landed) as cells: columns "cell", '
-        '"side" and "ability" (indexes into names), "count"; cells with 8+ casts only, so '
-        "`abilities` says per ability how many casts there are and how many the cells draw. Map "
-        "required. `opponent` as in /operator.",
+        '"side" and "ability" (indexes into names), "count"; cells with 8+ casts only; '
+        "/spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. "
+        "`opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an "
+        "agent through its abilities in /spots).",
         responses=OPPONENT_PLACE_ERRORS,
     )
-    def maps_utility(f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        layer = MapLayer.model_validate(answers.read(f.key(Feature.maps_utility)))
-        found = answers.fetch(f.key(Feature.spots))
-        drawn = SpotsOut.model_validate(found) if found else None
-        abilities = maps_service.ability_casts(layer, drawn)
-        body = UtilityLayer(**dict(layer), abilities=abilities)
-        return scoped(UtilityLayer, body, catalog, f)
+    def maps_utility(
+        f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep, cut: UtilityCut
+    ) -> Response:
+        found = UtilityLayer.model_validate(answers.read(f.key(Feature.maps_utility)))
+        return scoped(
+            UtilityLayer, cuts.layer(found, cut, _agents(answers, f, cut)), catalog, f, cut
+        )
 
     @api.get(
         "/spots",
@@ -188,14 +222,41 @@ def router() -> APIRouter:
         description="Decision: what to clear and when.\n\n"
         "A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one "
         "side; its share is rounds with that cast of the team's rounds on the agent, beside "
-        "every other team's share in the same window, map and side. `habit` theirs marks a "
-        "setup our repeat test backs. Per side the 8 most used of each utility class; "
-        "with the team's ability table. Map required. `opponent` as in /operator: the "
-        "team's casts against it, its share still set against every other team in the window.",
+        "every other team's share in the same window, map and side. `evidence` repeats marks a "
+        "setup in 4+ maps and 80%+ of them, 10+ points above the league (`test` spots_own); "
+        "history otherwise, `test` spots_standard under 40% of the maps. Per side the 8 most used "
+        "of each utility class, used in 2+ maps; with the team's ability table (`uses`, and "
+        "`drawn`: the casts /maps/utility draws). Map required. "
+        "`opponent` as in /operator: the team's casts against it, its share set against every "
+        "other team in the window. `side`, `agent`, `ability` and `player` keep the stored rows "
+        "that match (`player`: a handle of a spot, its owner, or the top player of an ability); "
+        "the ability table is not counted per side, so `side` empties it. The cut is echoed in "
+        "`scope`.",
         responses=OPPONENT_PLACE_ERRORS,
     )
-    def spots(f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        found = answers.read(f.key(Feature.spots))
-        return scoped(SpotsOut, found, catalog, f)
+    def spots(
+        f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep, cut: SpotsCut
+    ) -> Response:
+        found = SpotsOut.model_validate(answers.read(f.key(Feature.spots)))
+        return scoped(SpotsOut, cuts.spots(found, cut), catalog, f, cut)
+
+    @api.get(
+        "/maps/site-read",
+        response_model=SiteReadOut,
+        summary="Show where a team's attackers stand by the time and the site it plants",
+        description="Decision: which site to hold when their attackers have taken position.\n\n"
+        "At 20, 40, 60 and 100 s after the buy phase, the area where 3 or more alive attackers "
+        "stood (a site, the attacker spawn, or `mixed`), and the site each of those rounds was "
+        "then planted on (x/n rounds, only rounds planted after that time; a round without a "
+        "plant is not counted). `league` is every other team's read in the same window and map. "
+        "Map required. `evidence` and `test` say whether the team's own history beat the "
+        "league's. `side` `defender` empties the read (attackers only).",
+        responses=PLACE_ERRORS,
+    )
+    def maps_site_read(
+        f: PlaceFilters, answers: Answers, catalog: CatalogDep, cut: SideCut
+    ) -> Response:
+        found = SiteReadOut.model_validate(answers.read(f.key(Feature.site_read)))
+        return scoped(SiteReadOut, cuts.site_read(found, cut), catalog, f, cut)
 
     return api

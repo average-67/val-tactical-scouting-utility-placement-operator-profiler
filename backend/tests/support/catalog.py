@@ -28,7 +28,9 @@ def catalog_of(
     answers = []
     for team, by_window in games.items():
         shown = (also or {}).get(team, {})
-        windows = [{"value": w, "games": n, "also": shown.get(w, [])} for w, n in by_window.items()]
+        windows = [
+            {"value": w, "played": n, "also": shown.get(w, [])} for w, n in by_window.items()
+        ]
         key = dict.fromkeys(ANSWER_KEY, "") | {"feature": "filters", "team": team}
         answers.append((*key.values(), pack(json.dumps({"values": [], "windows": windows}))))
     windows = [(t, w, n) for t, by_window in games.items() for w, n in by_window.items()]

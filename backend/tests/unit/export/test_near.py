@@ -27,3 +27,19 @@ def test_near_casts_list_each_opponent_on_attack_within_8_m_from_8_casts() -> No
     first, second = near["A", "B"]
     assert [(c.ability, c.count.x) for c in first] == [("flash", 8)]  # 3 smokes are too few
     assert second == []
+
+
+# the list is ranked by how much of the opponent's casts of the ability fall there (x/n), not by x
+def test_near_casts_rank_by_the_share_of_the_ability_cast_there() -> None:
+    found = [
+        *[cast("B", r, "flash", "attacker", 0.0, game=f"g{r % 3}") for r in range(12)],
+        *[cast("B", r, "flash", "attacker", 5000.0, game=f"g{r % 3}") for r in range(88)],
+        *[cast("B", r, "smoke", "attacker", 0.0, game=f"g{r % 3}") for r in range(8)],
+    ]
+
+    near = near_casts(Place(casts=found, base=[], rounds={}), {"A": [Point(0.0, 0.0)]})
+
+    assert [(c.ability, c.count.x, c.count.n) for c in near["A", "B"][0]] == [
+        ("smoke", 8, 8),
+        ("flash", 12, 100),
+    ]

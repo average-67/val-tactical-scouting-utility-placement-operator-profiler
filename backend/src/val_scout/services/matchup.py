@@ -2,8 +2,8 @@
 
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import THIN, Rate
-from val_scout.schemas.enums import Feature, Unit
+from val_scout.core.evidence import Evidence
+from val_scout.schemas.enums import Feature
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.matchup import (
     Counter,
@@ -16,6 +16,7 @@ from val_scout.schemas.matchup import (
 )
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.overview import OverviewOut
+from val_scout.services.operator.holds import held_both
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -24,19 +25,6 @@ if TYPE_CHECKING:
     from val_scout.schemas.spots import Spot
 
 type Get = Callable[[Feature, str, str | None], object]
-COUNTERS = 3  # defense spots per map
-
-
-def counter_spots(located: list[tuple[Spot, Point]]) -> list[tuple[Spot, Point]]:
-    found = [(s, at) for s, at in located if s.side == "defender" and s.rounds.n >= THIN]
-    found.sort(key=lambda p: (-p[0].rounds.x, p[0].cell, p[0].ability))
-    seen: set[tuple[int, str]] = set()
-    out = []
-    for s, at in found:
-        if (s.cell, s.ability) not in seen:
-            seen.add((s.cell, s.ability))
-            out.append((s, at))
-    return out[:COUNTERS]
 
 
 def counters(
@@ -44,26 +32,27 @@ def counters(
 ) -> list[Counter]:
     return [
         Counter(
+            evidence=Evidence.estimated,
             map=map_name,
             spot_cell=s.cell,
             ability=s.ability,
-            near=near[i] if near else [],
+            clear_with=near[i] if near else [],
             hit=s.rounds,
         )
         for i, (s, _) in enumerate(spots)
     ]
 
 
-def summary(op: OperatorOut | None) -> OperatorSummary | None:
-    if op is None:
-        return None
-    a, d = op.hold.attacker, op.hold.defender
-    hold = Rate(x=a.x + d.x, n=a.n + d.n, unit=Unit.rounds)
-    return OperatorSummary(hold=hold, main_holder=op.main_holder)
-
-
 def side(overview: OverviewOut, op: OperatorOut | None) -> MatchupSide:
-    return MatchupSide(maps=overview.maps, operator=summary(op))
+    summary = (
+        OperatorSummary(
+            hold=held_both(op.hold),
+            main_holder=op.main_holder,
+        )
+        if op
+        else None
+    )
+    return MatchupSide(maps=overview.maps, operator=summary)
 
 
 def habit_diffs(team: HabitsOut, opponent: HabitsOut) -> list[HabitDiff]:
@@ -74,7 +63,8 @@ def habit_diffs(team: HabitsOut, opponent: HabitsOut) -> list[HabitDiff]:
             side=h.side,
             team=h.rate,
             opponent=theirs[h.key, h.side],
-            repeats=h.repeats,
+            evidence=h.evidence,
+            test=h.test,
         )
         for h in team.habits
         if (h.key, h.side) in theirs

@@ -18,6 +18,7 @@ from val_scout.schemas.veto import VetoOut
 from val_scout.services import habits, matchup, overview, rows, sheet
 from val_scout.services.operator import holds as operator
 from val_scout.services.spots import build as spots
+from val_scout.services.spots import picks
 from val_scout.services.veto import history as veto
 
 if TYPE_CHECKING:
@@ -53,7 +54,12 @@ type Settled = dict[tuple[str, str, str, str], dict]  # (team, window, feature, 
 
 
 # The answers as the export publishes them, as `export/passes.py` dumps them.
-def settled(conn: Connection, ids: dict[str, str], only: set[str] | None = None) -> Settled:
+def settled(
+    conn: Connection,
+    ids: dict[str, str],
+    only: set[str] | None = None,
+    strengths: habits.Strengths | None = None,
+) -> Settled:
     played: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     for k in kept_rows.windows(conn):
         played[k.team][k.window].add(k.map)
@@ -73,7 +79,7 @@ def settled(conn: Connection, ids: dict[str, str], only: set[str] | None = None)
                 if model is not None:
                     out[team, window, feature, m] = _dump(model)
             for m in ("", *maps):
-                model = habits.build(conn, ids[team], window, m or None)
+                model = habits.build(conn, ids[team], window, m or None, strengths)
                 out[team, window, Feature.habits, m] = _dump(model)
     return out
 
@@ -117,7 +123,7 @@ def recount(
                 _shown(spots.build(conn, ids[team], window, m)),
             )
             located = spots.located(conn, ids[team], window, m)
-            spots_here = matchup.counter_spots(located[1]) if located else []
+            spots_here = picks.counter_spots(located[1]) if located else []
             r.counters[m] = matchup.counters(m, spots_here, None)
     for r in found.values():  # the sheet lists its maps in pool order, most played first
         r.maps = {m: r.maps[m] for m in r.pool if m in r.maps}
@@ -160,6 +166,12 @@ def _counters(shown: list[Counter], fresh: Recount) -> bool:
 # The share of each team over n shares (team id -> share): every sheet and counter claim is about
 # one team and reads only that team's recount, so the shares check what one check finds, team by
 # team.
+# how many shares the checks run in: a share costs memory in proportion to its teams, so there are
+# more shares than workers and they run a few at a time
+def shares(workers: int) -> int:
+    return max(workers, 8)
+
+
 def share_index(ids: dict[str, str], n: int) -> dict[str, int]:
     return {ids[team]: i % n for i, team in enumerate(sorted(ids))}
 
@@ -172,24 +184,28 @@ def share_teams(ids: dict[str, str], share: tuple[int, int]) -> set[str]:
 # `conn`: the export's open build connection, so the recount reuses the counts the export already
 # cached (the spot search above all) instead of repeating them; the comparison is unchanged
 def check(
-    app: Engine, build: Engine, conn: Connection | None = None, share: tuple[int, int] = (0, 1)
+    app: Engine,
+    build: Engine,
+    conn: Connection | None = None,
+    share: tuple[int, int] = (0, 1),
+    strengths: habits.Strengths | None = None,
 ) -> list[Finding]:
     if conn is None:
         with build.connect() as fresh:
-            return check(app, build, fresh, share)
+            return check(app, build, fresh, share, strengths)
     dao = AnswerDao(app)
-    answers = dao.snapshot(READ)
+    answers = dao.snapshot(READ, packed=True)
     windows: dict[str, list[str]] = {}
     for team, window, _, _ in dao.of(Feature.overview):
         windows.setdefault(window, []).append(team)
-    base = {(t, w): CountersOut.model_validate(p) for t, w, _, p in dao.of(Feature.counters)}
-    pairs = defaultdict(list)
-    for team, window, opponent, payload in dao.of(Feature.matchup):
-        pairs[team, window].append((opponent, CountersOut.model_validate(payload)))
     out = []
     ids = rows.team_ids(conn)
     mine = share_teams(ids, share)
-    everything = settled(conn, ids, mine)
+    base = {(t, w): CountersOut.model_validate(p) for t, w, _, p in dao.of(Feature.counters, mine)}
+    pairs = defaultdict(list)
+    for team, window, opponent, payload in dao.of(Feature.matchup, mine):
+        pairs[team, window].append((opponent, CountersOut.model_validate(payload)))
+    everything = settled(conn, ids, mine, strengths)
     for window, teams in sorted(windows.items()):
         found = recount(conn, ids, window, [t for t in teams if t in mine], everything)
         for team, fresh in found.items():

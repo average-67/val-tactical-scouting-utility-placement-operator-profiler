@@ -7,14 +7,21 @@ from collections import Counter, defaultdict
 from functools import lru_cache
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core import minimaps
+from val_scout.core import callouts, minimaps
 from val_scout.core.abilities import CLASSES, utility_class
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import GRID
 from val_scout.core.minimaps import MINIMAPS
 from val_scout.core.order import ranked
 from val_scout.core.points import Point
-from val_scout.core.rules import SETUP_T, habit
+from val_scout.core.rules import (
+    PLAYER_SETUP_T,
+    SETUP_T,
+    SPOT_CLAIMS,
+    SPOT_PLACEABLE_TEST,
+    SPOT_PLAYER_TEST,
+    habit,
+)
 from val_scout.core.windows import split_opponent
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.run_cache import per_run
@@ -33,6 +40,7 @@ from val_scout.services.spots.cluster import (
     side_index,
     spot_hits_by_spot,
 )
+from val_scout.services.spots.picks import is_setup
 from val_scout.services.spots.shares import AgentRounds, TeamRounds, played_index, shares_of
 
 if TYPE_CHECKING:
@@ -59,9 +67,13 @@ def describe(found: Iterable[Cast], spots: list[AbilityPoint]) -> list[dict]:
         ]
         live = [c for c in here if c.t is not None and c.t >= 0]
         times = [c.t for c in here if c.t is not None and c.t >= 0]
+        # the one named player behind every cast here; any unnamed cast leaves it null
+        handles = {c.player for c in here}
         out.append(
             {
                 "uses": len(here),
+                "owner": next(iter(handles)) if len(handles) == 1 and None not in handles else None,
+                "fast": sum(c.t is not None and c.t < PLAYER_SETUP_T for c in here),
                 "buy_phase": sum(c.t is not None and c.t < 0 for c in here),
                 "median_t": statistics.median(times) if times else None,
                 "timed": len(live),
@@ -159,9 +171,17 @@ def side_spots(
         r, lg = team_shares[j]["rounds"], league[i]["rounds"]
         gap = round(100 * r["x"] / max(r["n"], 1) - 100 * lg["x"] / max(lg["n"], 1))
         # no league sample on the agent: nothing to be above, so never "theirs"
-        kind = habit(games["x"], games["n"], gap, setup=2 * early["x"] > early["n"])
+        kind = habit(games["x"], games["n"], gap, setup=is_setup(early["x"], early["n"]))
+        claim = SPOT_CLAIMS[kind if lg["n"] else SpotHabit.seen]
+        owner = None
+        if claim[1] == "spots_own" and seen[i]["owner"] and 2 * seen[i]["fast"] > early["n"]:
+            owner = seen[i]["owner"]
+            placeable = cls[at[j].ability] == "placeable" and side == Side.defender
+            claim = (claim[0], SPOT_PLACEABLE_TEST if placeable else SPOT_PLAYER_TEST)
+        cell = minimaps.cell_of(map_name, at[j].x, at[j].y)
         spot = Spot(
-            cell=minimaps.cell_of(map_name, at[j].x, at[j].y),
+            cell=cell,
+            callout=callouts.near(map_name, cell),
             side=side,
             ability=at[j].ability,
             agent=agents[j],
@@ -169,8 +189,10 @@ def side_spots(
             league=Rate(**lg),
             maps=Rate(**games),
             early=Rate(**early),
-            habit=kind if lg["n"] else SpotHabit.seen,
+            evidence=claim[0],
+            test=claim[1],
             players=[name for name, _ in seen[i]["players"]],
+            owner=owner,
             median_t=seen[i]["median_t"],
             timed=Rate(x=seen[i]["timed"], n=seen[i]["uses"], unit=Unit.casts),
         )
@@ -242,6 +264,16 @@ class LocatedCache:
         self.packed.clear()
 
 
+# The team's casts and the class of each of its abilities; only the team's own casts name a player,
+# the league's are counted by position alone.
+def own_casts(casts: list[Cast], league: Place | None = None) -> Own:
+    cls: dict[str, str] = {}
+    for c in casts:
+        if c.ability is not None:
+            cls[c.ability] = max(cls.get(c.ability, c.cls), c.cls)
+    return Own(casts, cls, league)
+
+
 def _located(conn: Connection, team: str, window: str, map_name: str) -> Located:
     if map_name not in MINIMAPS:
         return None
@@ -249,14 +281,9 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     # against one opponent the league is still every other team in the base window
     base = split_opponent(window)[0]
     league_place = place(conn, rows.league_window(conn, team, base), map_name)
-    # only the team's own casts name a player; the league's are counted by position alone
-    mine = casts_by_team(p.casts).get(team, [])
+    own = own_casts(casts_by_team(p.casts).get(team, []), league_place)
+    mine = own.casts
     table = _abilities([c for c in mine if c.ability is not None], p.rounds.get(team, 0))
-    cls: dict[str, str] = {}
-    for c in mine:
-        if c.ability is not None:
-            cls[c.ability] = max(cls.get(c.ability, c.cls), c.cls)
-    own = Own(mine, cls, league_place)
     sides = (Side.attacker, Side.defender)
     return table, [found for side in sides for found in side_spots(p, team, side, map_name, own)]
 

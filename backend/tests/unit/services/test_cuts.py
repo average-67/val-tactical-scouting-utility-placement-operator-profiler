@@ -1,0 +1,188 @@
+# A row-subset query keeps stored rows; it never counts anything anew.
+
+import pytest
+
+from support.holders import block
+from support.spots import spot
+from val_scout.core.errors import InvalidInput, NotFound
+from val_scout.core.evidence import Evidence, Rate
+from val_scout.schemas.enums import ErrorCode, HabitKey, Side, Strength, Unit, Weapon
+from val_scout.schemas.habits import Habit, HabitsOut
+from val_scout.schemas.maps import Frame, MapLayer
+from val_scout.schemas.operator import (
+    AgentHold,
+    BySide,
+    MapHold,
+    OperatorOut,
+    PlayerHold,
+    WeaponHeld,
+)
+from val_scout.schemas.operator_timing import OperatorTimingOut
+from val_scout.schemas.spots import AbilityRow, SpotsOut
+from val_scout.services import cuts
+from val_scout.services.cuts import RowCut
+
+FRAME = Frame(image="val-catalog:x", grid=20)
+
+
+def out() -> SpotsOut:
+    a = spot(1, 6, 9, Side.defender, "trap").model_copy(update={"players": ["ann", "bob"]})
+    b = spot(2, 5, 9, Side.attacker, "smoke").model_copy(update={"agent": "omen", "owner": "cid"})
+    return SpotsOut(grid=20, frame=FRAME, spots=[a, b], abilities=[])
+
+
+def test_no_cut_changes_nothing() -> None:
+    found = out()
+    assert cuts.spots(found, RowCut()) == found
+
+
+@pytest.mark.parametrize(
+    ("cut", "cells"),
+    [
+        (RowCut(side=Side.attacker), [2]),
+        (RowCut(agent="cypher"), [1]),
+        (RowCut(ability="smoke"), [2]),
+        (RowCut(player="bob"), [1]),
+        (RowCut(player="cid"), [2]),  # the one owner counts as a player of the spot
+        (RowCut(agent="cypher", ability="smoke"), []),
+    ],
+)
+def test_spots_keep_the_rows_every_cut_matches(cut: RowCut, cells: list[int]) -> None:
+    assert [s.cell for s in cuts.spots(out(), cut).spots] == cells
+
+
+def layer() -> MapLayer:
+    names = {"side": ["attacker", "defender"], "ability": ["smoke", "trap"]}
+    return MapLayer(
+        grid=20,
+        frame=FRAME,
+        columns=["cell", "side", "ability", "count"],
+        rows=[[1, 0, 0, 9], [2, 1, 1, 8], [3, 1, 0, 10]],
+        names=names,
+        u=[0.1, 0.2, 0.3],
+        v=[0.4, 0.5, 0.6],
+    )
+
+
+def test_a_layer_keeps_its_rows_with_their_centres() -> None:
+    got = cuts.layer(layer(), RowCut(side=Side.defender), abilities=None)
+    assert (got.rows, got.u, got.v) == ([[2, 1, 1, 8], [3, 1, 0, 10]], [0.2, 0.3], [0.5, 0.6])
+    got = cuts.layer(layer(), RowCut(ability="smoke"), abilities=None)
+    assert [r[0] for r in got.rows] == [1, 3]
+
+
+def test_a_layer_without_an_ability_column_refuses_an_ability_cut() -> None:
+    plain = layer().model_copy(update={"columns": ["cell", "side", "count"]})
+    with pytest.raises(InvalidInput) as refused:
+        cuts.layer(plain, RowCut(ability="smoke"), abilities=None)
+    assert (refused.value.code, refused.value.params["field"]) == (
+        ErrorCode.invalid_request,
+        "ability",
+    )
+
+
+def test_an_agent_cut_keeps_the_abilities_that_agent_casts() -> None:
+    got = cuts.layer(layer(), RowCut(agent="omen"), abilities={"smoke": "omen", "trap": "cypher"})
+    assert [r[0] for r in got.rows] == [1, 3]
+
+
+def test_the_timing_windows_are_defense_rows() -> None:
+    timing = OperatorTimingOut.model_construct(windows=[1], league=[2], layer=layer())
+    got = cuts.timing(timing, RowCut(side=Side.attacker))
+    assert (got.windows, got.league) == ([], [])
+    assert [r[0] for r in got.layer.rows] == [1]
+    assert cuts.timing(timing, RowCut(side=Side.defender)).windows == [1]
+
+
+def holder(x: int) -> dict:
+    return block(x, 6) | {
+        "hold": BySide(
+            attacker=Rate(x=x, n=3, unit=Unit.rounds), defender=Rate(x=0, n=3, unit=Unit.rounds)
+        )
+    }
+
+
+def holders() -> OperatorOut:
+    zero = Rate(x=0, n=0, unit=Unit.rounds)
+    return OperatorOut(
+        hold=BySide(attacker=Rate(x=5, n=9, unit=Unit.rounds), defender=zero),
+        by_buy={},
+        main_holder="ann",
+        changes_hands=Rate(x=1, n=2, unit=Unit.maps),
+        pickups=zero,
+        pickups_precise=zero,
+        won_with=Rate(x=2, n=6, unit=Unit.rounds),
+        won_without=Rate(x=4, n=6, unit=Unit.rounds),
+        opening_duels=zero,
+        league_opening_duels=zero,
+        by_map=[MapHold(map="lotus", hold=zero)],
+        by_agent=[AgentHold(agent="jett", **holder(3))],
+        by_player=[PlayerHold(player="ann", **holder(3)), PlayerHold(player="bob", **holder(2))],
+        weapons=[WeaponHeld(weapon=Weapon.operator, held=zero)],
+    )
+
+
+def test_a_player_cut_makes_the_whole_page_his() -> None:
+    got = cuts.operator(holders(), RowCut(player="bob"))
+    assert [p.player for p in got.by_player] == ["bob"]
+    assert (got.hold, got.won_with) == (got.by_player[0].hold, got.by_player[0].won_with)
+    assert (got.main_holder, got.by_agent, got.by_map, got.weapons) == ("bob", [], [], [])
+    assert (got.changes_hands, got.pickups, got.pickups_precise) == (None, None, None)
+    assert got.league_opening_duels == holders().league_opening_duels
+
+
+def test_an_agent_cut_makes_the_whole_page_his_agent() -> None:
+    got = cuts.operator(holders(), RowCut(agent="jett"))
+    assert (got.hold, got.by_player, got.main_holder) == (got.by_agent[0].hold, [], None)
+
+
+def test_a_holder_cut_counts_the_holders_maps() -> None:
+    assert cuts.operator(holders(), RowCut(player="bob")).scope.played == 2
+
+
+def test_a_side_cut_empties_the_ability_table_which_has_no_side() -> None:
+    row = AbilityRow.model_construct(ability="trap", agent="cypher", top_player="ann")
+    found = out().model_copy(update={"abilities": [row]})
+    assert cuts.spots(found, RowCut(side=Side.defender)).abilities == []
+    assert cuts.spots(found, RowCut(agent="cypher")).abilities == [row]
+
+
+def test_no_holder_cut_changes_nothing() -> None:
+    assert cuts.operator(holders(), RowCut()) == holders()
+
+
+def test_a_holder_cut_is_refused_where_it_is_not_stored_or_not_alone() -> None:
+    with pytest.raises(InvalidInput):
+        cuts.operator(holders(), RowCut(player="ann"), Weapon.odin)
+    with pytest.raises(InvalidInput):
+        cuts.operator(holders(), RowCut(player="ann", agent="jett"))
+    with pytest.raises(NotFound):
+        cuts.operator(holders(), RowCut(player="nobody"))
+
+
+def test_a_habits_side_cut_drops_the_habits_with_no_side() -> None:
+    def habit(key: HabitKey, side: Side | None) -> Habit:
+        zero = Rate(x=0, n=0, unit=Unit.rounds)
+        return Habit(
+            key=key,
+            side=side,
+            rate=zero,
+            league=zero,
+            shrunk=None,
+            strength=Strength.none,
+            seen=zero,
+            comp=None,
+            evidence=Evidence.history,
+            test=None,
+        )
+
+    found = HabitsOut(
+        habits=[
+            habit(HabitKey.pace, Side.attacker),
+            habit(HabitKey.pace, Side.defender),
+            habit(HabitKey.pistol, None),
+        ]
+    )
+    got = cuts.habits(found, RowCut(side=Side.defender))
+    assert [(h.key, h.side) for h in got.habits] == [(HabitKey.pace, Side.defender)]
+    assert cuts.habits(found, RowCut()) == found

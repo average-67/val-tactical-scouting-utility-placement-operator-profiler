@@ -99,3 +99,40 @@ def test_the_league_of_a_last_window_is_read_in_its_season(tmp_path: Path) -> No
     finally:
         engine.dispose()
         run_cache.clear()
+
+
+def test_a_last_window_is_sliced_by_opponent(tmp_path: Path) -> None:
+    start = datetime(2025, 6, 1, tzinfo=UTC)
+    game_rows = [
+        {
+            "game_id": f"g{i:02}",
+            "series_id": f"s{i // 2}",
+            "game_number": i % 2 + 1,
+            "team_id": team,
+            "opp_id": other,
+            "team_name": f"Team {team}",
+            "map": "lotus",
+            "event": "Cup A",
+            "patch": "1.0",
+            "started_at": start + timedelta(days=i // 2),
+        }
+        for i in range(14)
+        for team, other in (("1", "2"), ("2", "1"))
+    ]
+    engine = build_db.write(tmp_path / "build.duckdb", {"game_team": game_rows})
+    try:
+        with engine.connect() as c:
+            sliced = {
+                (k.team, k.window): k.kind
+                for k in kept_rows.opponent_windows(c)
+                if "last" in k.window
+            }
+    finally:
+        engine.dispose()
+        run_cache.clear()
+    assert sliced == {
+        ("team-1", "last-5>team-2"): "opponent",
+        ("team-1", "last-10>team-2"): "opponent",
+        ("team-2", "last-5>team-1"): "opponent",
+        ("team-2", "last-10>team-1"): "opponent",
+    }

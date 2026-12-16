@@ -139,7 +139,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 24px; }
 
 <footer>
   <p>This tool isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
-  <p>Data: GRID esports data, licensed for the Cloud9 x JetBrains hackathon; only aggregates are shown. Map outlines are drawn from where players stood, not from game art.</p>
+  <p>Data: GRID esports data, licensed for the Cloud9 x JetBrains hackathon; only aggregates are shown. Map grids are drawn from where players stood, not from game art.</p>
 </footer>
 </main>
 
@@ -185,21 +185,20 @@ const nice = (s) => String(s ?? "").replace(/[-_]/g, " ").replace(/^./, (c) => c
 const WORDS = {
   side: { attacker: "attack", defender: "defense" },
   action: { ban: "Most often banned first", pick: "Most often picked" },
-  habit: { theirs: "Their habit", standard: "Standard lineup", seen: "Seen" },
+  evidence: { repeats: "Repeats: held from earlier to later games", history: "History only: not a forecast", estimated: "Estimated", untested: "Not tested" },
   stance: { forward: "Forward of the site (aggressive)", held_back: "Held back (passive)", none: "No position" },
   buy: { pistol: "Pistol round", eco: "Eco", half: "Half buy", full: "Full buy" },
-  label: { attacker_spawn: "Attacker spawn", defender_spawn: "Defender spawn", plant_site: "Plant site" },
   status: { ok: "", no_data: "No data loaded: run the export first." },
   habitKey: {
     pace: { attacker: "First kill before 20 s, attack", defender: "First kill before 20 s, defense" },
     trade: { attacker: "Deaths traded within 5 s, attack", defender: "Deaths traded within 5 s, defense" },
-    operator: { attacker: "Gun rounds with an Operator, attack", defender: "Gun rounds with an Operator, defense" },
+    operator_gun_buys: { attacker: "Gun rounds with an Operator, attack", defender: "Gun rounds with an Operator, defense" },
     post_plant: { attacker: "Attack rounds won after the plant" },
     spacing: { attacker: "Attackers more than 15 m from the planter at the plant" },
     pistol: { "": "Pistol rounds won" },
+    light_buy: { "": "Light buy won after a lost pistol" },
     comp: { "": "Maps on their most played five agents" },
   },
-  repeats: { true: "Repeats: held from earlier to later games", false: "History only: not a forecast" },
   cls: { placeable: "Placeables", recon: "Recon", smoke: "Smokes", stall: "Stalls", flash: "Flashes", ultimate: "Ultimates", other: "Other" },
   error: {
     team_not_found: () => "No such team.",
@@ -290,40 +289,34 @@ const team = (route, params, t = S.them) => get(`/api/teams/${encodeURIComponent
 const mine = (route, params) => team(route, { opponent: S.them, ...params }, S.us);
 const needMap = () => { if (!S.map) throw new ApiError(422, "map_required"); };
 
-// ---------- map: outline from where players stood, heat cells, numbered marks ----------
-// a layer cell is row * grid + col on the outline's box; row runs along y
+// ---------- map: the layer's cell grid, heat cells, numbered marks ----------
+// a layer cell is row * grid + col on the minimap image, row 0 at the top; only the grid is drawn
 async function mapView(map, { layer, rows = [], marks = [], caption }) {
-  const o = await get(`/api/maps/${encodeURIComponent(map)}/outline`), g = layer?.grid || 1;
-  const W = 640, pad = 16, cv = h("canvas", { width: W, height: W }), c = cv.getContext("2d");
+  const g = layer?.grid || 1, W = 640, pad = 16, k = (W - 2 * pad) / g;
+  const cv = h("canvas", { width: W, height: W }), c = cv.getContext("2d");
   const css = getComputedStyle(document.documentElement), col = (v) => css.getPropertyValue(v).trim();
-  const bx = o.x1 - o.x0 + 1, by = o.y1 - o.y0 + 1;
-  const span = Math.max(bx, by) || 1, k = (W - 2 * pad) / span, mx = o.x0 + bx / 2, my = o.y0 + by / 2;
-  // one transform for outline and cells: game y grows up, canvas y grows down
-  const X = (x) => W / 2 + (x - mx) * k, Y = (y) => W / 2 - (y - my) * k;
-  const bw = bx / (o.bins || 1), bh = by / (o.bins || 1);
+  const X = (cell) => pad + (cell % g) * k, Y = (cell) => pad + Math.floor(cell / g) * k;
   c.fillStyle = col("--floor");
-  for (const [i, j] of o.cells) c.fillRect(X(o.x0 + i * bw), Y(o.y0 + (j + 1) * bh), bw * k + 0.6, bh * k + 0.6);
-  const cw = bx / g, ch = by / g, at = (cell) => [o.x0 + ((cell % g) + 0.5) * cw, o.y0 + (Math.floor(cell / g) + 0.5) * ch];
+  c.fillRect(pad, pad, W - 2 * pad, W - 2 * pad);
+  c.strokeStyle = col("--line"); c.lineWidth = 1;
+  for (let i = 0; i <= g; i++) {
+    c.beginPath(); c.moveTo(pad + i * k, pad); c.lineTo(pad + i * k, W - pad); c.moveTo(pad, pad + i * k); c.lineTo(W - pad, pad + i * k); c.stroke();
+  }
   const cells = new Map();
   for (const [cell, n] of rows) cells.set(cell, (cells.get(cell) || 0) + n);
   const most = Math.max(1, ...cells.values());
   c.fillStyle = col("--accent");
   for (const [cell, n] of cells) {
     c.globalAlpha = 0.08 + 0.52 * Math.sqrt(n / most); // the accent over the surface, up to 60%
-    c.fillRect(X(o.x0 + (cell % g) * cw), Y(o.y0 + (Math.floor(cell / g) + 1) * ch), cw * k + 0.6, ch * k + 0.6);
+    c.fillRect(X(cell), Y(cell), k, k);
   }
   c.globalAlpha = 1; c.textAlign = "center"; c.textBaseline = "middle";
-  c.font = "12px system-ui, sans-serif"; c.fillStyle = col("--text");
-  const at0 = (cell) => [o.x0 + ((cell % o.callout_grid) + 0.5) * bx / o.callout_grid, o.y0 + (Math.floor(cell / o.callout_grid) + 0.5) * by / o.callout_grid];
-  // our own names where we have them (spawns and sites), else the counted labels
-  if (o.callouts.length) for (const l of o.callouts) c.fillText(l.name, X(at0(l.cell)[0]), Y(at0(l.cell)[1]));
-  else for (const l of o.labels) c.fillText(WORDS.label[l.label] || nice(l.label), X(l.x), Y(l.y));
   c.font = "600 13px system-ui, sans-serif"; c.lineWidth = 2;
   for (const m of marks) {
-    const [x, y] = at(m.cell);
-    c.beginPath(); c.arc(X(x), Y(y), 12, 0, 2 * Math.PI);
+    const x = X(m.cell) + k / 2, y = Y(m.cell) + k / 2;
+    c.beginPath(); c.arc(x, y, 12, 0, 2 * Math.PI);
     c.fillStyle = col("--surface"); c.fill(); c.strokeStyle = col("--accent"); c.stroke();
-    c.fillStyle = col("--text"); c.fillText(String(m.label), X(x), Y(y) + 1);
+    c.fillStyle = col("--text"); c.fillText(String(m.label), x, y + 1);
   }
   return h("figure", null, cv, h("figcaption", null, caption));
 }
@@ -383,7 +376,7 @@ async function renderUtility() {
       marks: spots.filter((s) => sideOk(s.side)).map((s, i) => ({ cell: s.cell, label: spots.indexOf(s) + 1 })), caption: `${name()}, ${S.ability ? nice(S.ability) : WORDS.cls[S.cls].toLowerCase()}, ${onMap()}. Numbers match the spots table.` })),
     h("h3", null, "Repeated spots"),
     spots.length ? [table(["#", "Side", "Ability", "Agent", "Rounds with the agent", "Maps with a cast", "Cast before 20 s", "Players", "Tag"], spots.map((s, i) => [
-      h("span", { className: "n" }, i + 1), nice(side(s.side)), nice(s.ability), agentOf(s), meter(s.rounds, s.league), rate(s.maps), rate(s.early), s.players.join(", "), WORDS.habit[s.habit] || nice(s.habit)])),
+      h("span", { className: "n" }, i + 1), nice(side(s.side)), nice(s.ability), agentOf(s), meter(s.rounds, s.league), rate(s.maps), rate(s.early), s.players.join(", "), WORDS.evidence[s.evidence]])),
     key(` ${name()}`, "other teams on the same agent")] : hint("No spot repeats often enough with these filters."),
     h("h3", null, `${WORDS.cls[S.cls]}`),
     inCls.length ? table(["Ability", "Rounds used", "Cast in the buy phase", "Most by"], inCls.map((a) => [`${nice(a.ability)} (${nice(a.agent)})`, meter(a.rounds), timing(a), a.top_player || "-"])) : hint("None in this class."),
@@ -393,7 +386,7 @@ async function renderUtility() {
 // ---------- 3. Operator profiler ----------
 async function renderOperator() {
   const o = await team("operator", { window: S.window }), ref = S.ref, hold = o.hold;
-  const tm = S.map ? await team("operator/timing", { map: S.map, window: S.window }).catch((e) => (e instanceof ApiError ? e : Promise.reject(e))) : null;
+  const tm = S.map ? await team("maps/operator", { map: S.map, window: S.window }).catch((e) => (e instanceof ApiError ? e : Promise.reject(e))) : null;
   const win = (w) => `${w.start_s}-${w.end_s} s`, first = tm && tm.windows && tm.windows.find((w) => w.rate.n);
   const mapRow = S.map && o.by_map.find((m) => m.map === S.map);
   return [
@@ -423,11 +416,11 @@ async function renderOperator() {
 // ---------- 4. habits ----------
 async function renderHabits() {
   const hb = (await team("habits", { map: S.map, window: S.window })).habits, gap = (x) => Math.abs(pc(x.rate) - pc(x.league));
-  const lead = hb.filter((x) => x.repeats && x.key !== "comp").sort((a, b) => gap(b) - gap(a)).slice(0, 2);
+  const lead = hb.filter((x) => x.evidence === "repeats" && x.key !== "comp").sort((a, b) => gap(b) - gap(a)).slice(0, 2);
   return [
     lead.map((x) => L`${habitLabel(x)}: ${rate(x.rate)} for ${name()}${S.map ? ` on ${onMap()}` : ""}; league ${rate(x.league)}.`),
     hb.length ? [table(["Habit", name(), "Seen in maps", "Tag"], hb.map((x) => [
-      h("span", null, habitLabel(x), x.comp ? [h("br"), h("span", { className: "muted small" }, x.comp.map(nice).join(", "))] : null), meter(x.rate, x.league), ev(x.seen), WORDS.repeats[x.repeats]])), key(` ${name()}`, "league")]
+      h("span", null, habitLabel(x), x.comp ? [h("br"), h("span", { className: "muted small" }, x.comp.map(nice).join(", "))] : null), meter(x.rate, x.league), ev(x.seen), WORDS.evidence[x.evidence]])), key(` ${name()}`, "league")]
       : hint("No habits with these filters."),
   ];
 }
@@ -439,7 +432,7 @@ async function renderVeto() {
   const pair = [...v.after].sort((a, b) => b.rate.x - a.rate.x)[0];
   return [
     v.thin ? hint("No map was banned first or picked in 2 series or more.")
-      : v.usual.map((u) => L`${WORDS.action[u.action]} by ${name()}: ${nice(u.map)}, ${rate(u.rate)}.`),
+      : v.usual.map((u) => L`${WORDS.action[u.action]} by ${name()}: ${nice(u.subject)}, ${rate(u.rate)}.`),
     pair && L`Once ${nice(pair.gone)} is out, they pick ${nice(pair.then)} in ${rate(pair.rate)}.`,
     table(["Map", "Banned", "Banned first", "Picked"], v.maps.map((m) => [nice(m.map), heat(m.bans), heat(m.first_bans), heat(m.picks)])),
     h("h3", null, "Once X is out they pick Y"),
@@ -465,9 +458,9 @@ async function renderMatchup() {
     table(["Map", `${us} maps won`, `${us} rounds won`, `${them} maps won`, `${them} rounds won`],
       m.team.maps.map((x) => [nice(x.map), rate(x.maps), rate(x.rounds), by[x.map] ? rate(by[x.map].maps) : "-", by[x.map] ? rate(by[x.map].rounds) : "-"])),
     h("h3", null, "Habits side by side"),
-    m.habits.length ? table(["Habit", us, them, "Tag"], m.habits.map((x) => [habitLabel(x), rate(x.team), rate(x.opponent), WORDS.repeats[x.repeats]])) : hint("No habits."),
+    m.habits.length ? table(["Habit", us, them, "Tag"], m.habits.map((x) => [habitLabel(x), rate(x.team), rate(x.opponent), WORDS.evidence[x.evidence]])) : hint("No habits."),
     h("h3", null, `Our defense spots near ${them} attack casts${S.map ? ` on ${onMap()}` : ""}`),
-    near.length ? [table(["Map", "Our ability", "Our defense rounds with it there", `${them} casts near it`], near.map((c) => [nice(c.map), nice(c.ability), rate(c.hit), c.near.length ? c.near.map((n, i) => h("span", null, i ? ", " : "", `${nice(n.ability)} `, ev(n.count))) : "none near"])),
+    near.length ? [table(["Map", "Our ability", "Our defense rounds with it there", `${them} casts near it`], near.map((c) => [nice(c.map), nice(c.ability), rate(c.hit), c.clear_with.length ? c.clear_with.map((n, i) => h("span", null, i ? ", " : "", `${nice(n.ability)} `, ev(n.count))) : "none near"])),
       ly && await mapView(S.map, { layer: ly, marks: near.map((c, i) => ({ cell: c.spot_cell, label: i + 1 })), caption: `Our defense spots on ${onMap()}, numbered as in the table.` })]
       : hint("No defense spot of ours has enough rounds to compare."),
   ];
@@ -478,14 +471,14 @@ async function renderSheet() {
   const s = await mine("sheet", { window: S.window });
   if (!s.maps.length) return hint("Nothing stored for this matchup.");
   const v = (x) => (x ? [h("div", null, "Banned ", ev(x.bans)), h("div", null, "First ban ", ev(x.first_bans)), h("div", null, "Picked ", ev(x.picks))] : "-");
-  const tag = (m, f) => WORDS.repeats[m.chips.find((c) => c.field === f)?.repeats] ?? "";
+  const tag = (m, f) => WORDS.evidence[m[f]?.evidence] ?? "";
   // one page per map: the print stylesheet gives each an A4 page
   return s.maps.map((m) => h("article", { className: "page" }, h("h3", null, nice(m.map)),
     table(["Figure", "Value", "Tag"], [
       ["Our veto", v(m.veto), ""],
-      [WORDS.habitKey.pistol[""], rate(m.pistol), tag(m, "pistol")],
-      [WORDS.habitKey.post_plant.attacker, rate(m.post_plant), tag(m, "post_plant")],
-      [WORDS.habitKey.comp[""], m.comp.length ? m.comp.map(nice).join(", ") : "-", tag(m, "comp")],
+      [WORDS.habitKey.pistol[""], rate(m.pistol.rate), tag(m, "pistol")],
+      [WORDS.habitKey.post_plant.attacker, rate(m.post_plant.rate), tag(m, "post_plant")],
+      [WORDS.habitKey.comp[""], m.comp?.comp?.length ? m.comp.comp.map(nice).join(", ") : "-", tag(m, "comp")],
       ["Operator hold", h("span", null, m.operator.hold ? rate(m.operator.hold) : "no sample", m.operator.main_holder ? ` (${m.operator.main_holder})` : ""), ""],
       ["Defense spots", m.defaults.length ? m.defaults.map((d) => h("div", null, `${nice(d.ability)} `, ev(d.rounds))) : "-", ""],
       ["Counters", m.counters.length ? m.counters.map((c) => h("div", null, `${nice(c.ability)} `, ev(c.hit))) : "-", ""]])));
@@ -510,7 +503,7 @@ function refresh() {
 async function pickWindow(gen = S.gen) {
   const f = await team("filters", { map: S.map });
   if (gen !== S.gen) return;
-  options($("window"), f.windows.map((w) => [w.value, `${windowLabel(w.value)} (${w.games} maps)`]), S.window);
+  options($("window"), f.windows.map((w) => [w.value, `${windowLabel(w.value)} (${w.played} maps)`]), S.window);
   if (!f.windows.some((w) => w.value === S.window)) S.window = $("window").value = f.windows.some((w) => w.value === "all") ? "all" : f.windows[0]?.value || "";
 }
 async function pickMap(gen = S.gen) {
@@ -555,17 +548,17 @@ async function connect() {
     return;
   }
   if (gen !== S.gen) return;
-  $("health").textContent = `${health.maps.toLocaleString("en")} maps, ${health.teams} teams, up to ${health.data_cut}. ${teams.length ? WORDS.status[health.status] || "" : "No teams available."}`.trim();
+  $("health").textContent = `${health.played.toLocaleString("en")} maps, ${health.teams} teams, up to ${health.data_cut}. ${teams.length ? WORDS.status[health.status] || "" : "No teams available."}`.trim();
   if (!teams.length) return;
   S.names = Object.fromEntries(teams.map((t) => [t.slug, t.name]));
   const ours = OURS.filter((t) => S.names[t]);
   options($("us"), (ours.length ? ours : [teams[0].slug]).map((t) => [t, name(t)]), ours.includes(S.us) ? S.us : ours[0]);
   S.us = $("us").value;
-  const leagues = [...new Set(teams.map((t) => t.league))].sort();
+  const leagues = [...new Set(teams.map((t) => t.competition))].sort();
   $("them").replaceChildren(...leagues.map((l) => h("optgroup", { label: l },
-    teams.filter((t) => t.league === l).sort((a, b) => a.name.localeCompare(b.name)).map((t) => h("option", { value: t.slug }, `${t.name} (${t.games} maps)`)))));
-  const home = teams.find((t) => t.slug === S.us)?.league;
-  const rival = teams.filter((t) => t.slug !== S.us && t.league === home).sort((a, b) => b.games - a.games)[0] || teams[0];
+    teams.filter((t) => t.competition === l).sort((a, b) => a.name.localeCompare(b.name)).map((t) => h("option", { value: t.slug }, `${t.name} (${t.played} maps)`)))));
+  const home = teams.find((t) => t.slug === S.us)?.competition;
+  const rival = teams.filter((t) => t.slug !== S.us && t.competition === home).sort((a, b) => b.played - a.played)[0] || teams[0];
   await pickTeam(S.names[S.them] && S.them !== S.us ? S.them : rival.slug).catch(failed);
 }
 

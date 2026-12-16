@@ -36,15 +36,20 @@ LAYOUT: Mapping[Feature, Stored] = {
     Feature.players: _window(by_map=True),
     Feature.veto: _window(),
     Feature.overview: _window(),
+    Feature.protect: _window(),
+    Feature.history: _window(),
+    Feature.replay: _window(),
     Feature.habits: _window(by_map=True),
     **_per_weapon(Feature.operator, _window(by_map=True, opponent=True)),
     **_per_weapon(Feature.operator_timing, _window(whole=False, by_map=True, opponent=True)),
     Feature.maps_utility: _window(whole=False, by_map=True, opponent=True),
     Feature.spots: _window(whole=False, by_map=True, opponent=True),
+    Feature.site_read: _window(whole=False, by_map=True),
     Feature.counters: _window(),
     Feature.matchup: Stored(frozenset({("team", "window", "opponent")})),
     Feature.filters: Stored(frozenset({("team",), ("team", "map"), ("team", "window")})),
     Feature.reference: Stored(frozenset({()})),
+    Feature.rating: Stored(frozenset({(), ("team",)})),
 }
 
 
