@@ -113,13 +113,23 @@ def map_places(conn: Connection, map_name: str) -> dict[str, Place]:
     k = rows.kept(conn)
     handles = rows.handles(conn)
     found: dict[str, list[Cast]] = defaultdict(list)
+    same: dict[tuple, Cast] = {}
     for window, *r in position_reads.map_casts(conn, k, map_name):
-        cls = utility_class(r[6], r[10])
-        view = (r[11], r[12], r[13]) if r[11] is not None and cls in AIM_CLASSES else None
-        found[window].append(Cast(*r[:10], handles.get(r[4]), cls, r[-1], view))
+        key = tuple(r)
+        c = same.get(key)
+        if c is None:
+            cls = utility_class(r[6], r[10])
+            view = (r[11], r[12], r[13]) if r[11] is not None and cls in AIM_CLASSES else None
+            c = same[key] = Cast(*r[:10], handles.get(r[4]), cls, r[-1], view)
+        found[window].append(c)
     base: dict[str, list[Base]] = defaultdict(list)
+    seen: dict[tuple, Base] = {}
     for window, *r in position_reads.map_agent_rounds(conn, k, map_name):
-        base[window].append(Base(*r))
+        key = tuple(r)
+        b = seen.get(key)
+        if b is None:
+            b = seen[key] = Base(*r)
+        base[window].append(b)
     rounds: dict[str, dict[str, int]] = defaultdict(dict)
     for window, team, n in position_reads.map_team_rounds(conn, k, map_name):
         rounds[window][team] = n
@@ -211,7 +221,7 @@ def side_spots(
                 map_name,
                 (at[j].ability, Point(at[j].x, at[j].y)),
                 seen[i]["views"],
-                (aim_index(lp.casts, side), team),
+                (lambda: aim_index(lp.casts, side), team),
                 own.info,
             )
             if own.info

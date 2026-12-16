@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from val_scout.core.points import Point
 from val_scout.services.ledger import GameInfo
 from val_scout.services.spots.aim import AimIndex, aim_line
+from val_scout.services.spots.cluster import Cast
 
 X = (1.0, 0.0, 0.0)
 Y = (0.0, 1.0, 0.0)
@@ -18,13 +19,16 @@ def _info(games: int) -> GameInfo:
 def _league(views: list[tuple[str, tuple[float, float, float]]]) -> AimIndex:
     index = AimIndex()
     for team, view in views:
-        index[("recon-bolt", 8, 8)].append((team, AT.x, AT.y, view))
+        found = Cast(
+            team, "g", 1, 5.0, "p", "attacker", "recon-bolt", AT.x, AT.y, None, None, "recon"
+        )
+        index[("recon-bolt", 8, 8)].append(found._replace(view=view))
     return index
 
 
 def _line(views, index: AimIndex | None = None):  # noqa: ANN001, ANN202
     return aim_line(
-        "lotus", ("recon-bolt", AT), views, (index or AimIndex(), "T"), _info(len(views))
+        "lotus", ("recon-bolt", AT), views, (lambda: index or AimIndex(), "T"), _info(len(views))
     )
 
 
