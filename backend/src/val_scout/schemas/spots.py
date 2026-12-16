@@ -7,6 +7,37 @@ from val_scout.schemas.maps import Frame
 from val_scout.schemas.scope import Scoped
 
 
+class Concentration(Claimed):
+    """How much of a spot's rounds one series carries."""
+
+    top: Rate = Field(
+        description="x = rounds of the series with the most rounds at the spot; n = all its "
+        "rounds; only spots with 6+ rounds from 3+ series."
+    )
+    warn: bool = Field(
+        description="True when the spot fails the drop-one-series gate: one series over half of "
+        "its rounds, or fewer than 4 rounds from 2 series left without the largest. Such spots "
+        "come back less often in the next event."
+    )
+
+
+class Check(Claimed):
+    """Whether the spot still shows in the team's newest event of the window."""
+
+    older: Rate = Field(
+        description="x = rounds with the ability cast at the spot in the window's earlier "
+        "events; n = the team's rounds on the agent there."
+    )
+    newer: Rate = Field(
+        description="The same in the window's newest event; only 15+ rounds, and the older side "
+        "30+ rounds from 3+ maps."
+    )
+    holds: bool = Field(
+        description="True when the newer rate is at least half of the older rate; false: "
+        "invalidated. A card that still holds shows again in the next event more often."
+    )
+
+
 class Spot(Claimed):
     """A place where the team casts one ability again and again, set against the league."""
 
@@ -49,6 +80,13 @@ class Spot(Claimed):
     timed: Rate = Field(
         description="The sample behind `median_t`: x = casts here after the buy phase; n = casts "
         "here."
+    )
+    concentration: Concentration | None = Field(
+        default=None, description="Null unless the spot has 6+ rounds from 3+ series."
+    )
+    check: Check | None = Field(
+        default=None,
+        description="Null unless the window has an older and a newest event with enough rounds.",
     )
 
 

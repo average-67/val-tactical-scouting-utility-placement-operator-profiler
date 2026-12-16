@@ -46,6 +46,7 @@ from val_scout.evaluate import (
     player_holdout,
     protect,
     recent,
+    review,
     site_holdout,
     spots_player,
     traits,
@@ -62,6 +63,7 @@ from val_scout.schemas.reference import (
     RepeatNote,
 )
 from val_scout.services import habits, rows, site_read
+from val_scout.services.ledger import Ledger
 from val_scout.services.operator import timing as operator_timing
 from val_scout.services.spots import build as spots
 from val_scout.services.spots.cluster import UTILITY_RADIUS, AbilityPoint, candidates, spot_hits
@@ -73,7 +75,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 19  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 20  # part of the cache file name in jobs.py
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 FLAG_HOLD_LABEL = (
     "Operator hold flag: a side the team held an Operator on in 30%+ of 8+ earlier rounds, its "
@@ -662,6 +664,7 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
         features=[
             win_note,
             *_protect(conn, u),
+            *review.holdout(Ledger(conn, u)),
             *_traits(conn, u),
             *_flags(conn, u),
             *_across_events(conn, u, per_game),

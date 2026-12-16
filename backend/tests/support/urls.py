@@ -52,6 +52,7 @@ REFUSED = {
     f"{T}/veto": 404,
     f"{T}/protect": 404,
     f"{T}/replay": 404,
+    f"{T}/review": 404,
     f"{T}/overview?window=nope": 404,
 }
 # the request rules: an unknown window is 404, a map view needs a known map, a matchup a known

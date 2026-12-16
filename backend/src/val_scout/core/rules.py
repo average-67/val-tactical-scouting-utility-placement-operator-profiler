@@ -92,7 +92,8 @@ from val_scout.schemas.enums import (
 # 70: the map win chance is `WinEstimate` (`chance`, `band`, `records`), test `win_estimate`
 # 71: early-cast habits (history), `recent` on the light-buy habit, tests of the leftovers
 # 72: one early-cast habit, history and replay answers, window dates, Last N opponent slices
-EXPORT_VERSION = 72
+# 73: Operator timing marker from its test, review lines, spot concentration and card check
+EXPORT_VERSION = 73
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -207,6 +208,9 @@ SPOTS_OWN_ACROSS_TEST = "spots_own_across_events"
 SPOTS_STANDARD_ACROSS_TEST = "spots_standard_across_events"
 HOLDER_AGENT_TEST = "operator_holder_agent"
 OUTLAW_HOLDER_AGENT_TEST = "outlaw_holder_agent"
+REVIEW_LINES_TEST = "review_lines"
+CONCENTRATION_TEST = "spots_concentration"
+CARD_HOLDS_TEST = "counter_still_holds"
 FIRST_BAN_EVENT_TEST = "first_ban_in_event"
 FLAG_HOLD_TEST = "flag_operator_hold"
 FLAG_AGENT_TEST = "flag_operator_agent"

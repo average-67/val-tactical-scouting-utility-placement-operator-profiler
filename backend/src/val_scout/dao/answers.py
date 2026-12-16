@@ -83,7 +83,7 @@ class AnswerSnapshot:
         return Page(self, team, window, None if wanted is None else frozenset(wanted))
 
 
-UNRECORDED_FEATURES = frozenset({Feature.veto, Feature.protect, Feature.replay})
+UNRECORDED_FEATURES = frozenset({Feature.veto, Feature.protect, Feature.replay, Feature.review})
 
 
 class AnswerDao:

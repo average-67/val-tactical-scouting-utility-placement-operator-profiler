@@ -15,7 +15,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from val_scout.core.rules import WIN_CHANCE_TEST
+from val_scout.core.rules import (
+    CARD_HOLDS_TEST,
+    CONCENTRATION_TEST,
+    OPERATOR_WINDOWS_TEST,
+    REVIEW_LINES_TEST,
+    WIN_CHANCE_TEST,
+)
 from val_scout.core.windows import ALL
 from val_scout.dao import app_schema, run_cache
 from val_scout.dao.build_store import write
@@ -34,6 +40,7 @@ from val_scout.services import (
     rating,
     reference,
     replay,
+    review,
     rows,
 )
 from val_scout.services.operator import holds as operator
@@ -214,13 +221,22 @@ def _checks(
         return found
 
 
+def _marks(evaluation: Evaluation) -> map_jobs.Marks:
+    return map_jobs.Marks(
+        reference.evidence_of(evaluation.site_read.low),
+        reference.evidence_for(evaluation, OPERATOR_WINDOWS_TEST),
+        reference.evidence_for(evaluation, CONCENTRATION_TEST),
+        reference.evidence_for(evaluation, CARD_HOLDS_TEST),
+    )
+
+
 def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str, list[tuple]]:
     groups = _groups(conn)
     opponents = passes.group(kept_rows.opponent_windows(conn), groups)
     # the maps run in the workers while this process does the rest
-    site_evidence = reference.evidence_of(evaluation.site_read.low)
+    marks = _marks(evaluation)
     with map_jobs.jobs(
-        conn, {t: [*ws, *opponents.get(t, [])] for t, ws in groups.items()}, workers, site_evidence
+        conn, {t: [*ws, *opponents.get(t, [])] for t, ws in groups.items()}, workers, marks
     ) as jobs:
         with phase("catalog"):
             tables: dict[str, list[tuple]] = {"catalog_teams": teams(conn)}
@@ -258,6 +274,8 @@ def _features(
         out += _rating_rows(conn, evaluation)
     with phase("history and replay"):
         out += _history_rows(conn, evaluation)
+    with phase("review"):
+        out += _review_rows(conn, evaluation)
     with phase("reference"):
         out.append(
             answer_rows.row(Feature.reference, passes.dump(reference.build(conn, evaluation)))
@@ -287,6 +305,14 @@ def _history_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, ob
             answer_rows.row(Feature.replay, passes.dump(r), team=team, window=ALL)
             for team, r in replays.items()
         ),
+    ]
+
+
+def _review_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, object]]:
+    marker = reference.evidence_for(evaluation, REVIEW_LINES_TEST)
+    return [
+        answer_rows.row(Feature.review, passes.dump(r), team=team, window=ALL)
+        for team, r in review.build(conn, marker).items()
     ]
 
 

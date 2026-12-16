@@ -7,9 +7,10 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from itertools import groupby
 from operator import itemgetter
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.evidence import Evidence
+from val_scout.core.rules import OPERATOR_WINDOWS_TEST
 from val_scout.core.windows import is_opponent_window, split_opponent
 from val_scout.dao.build_pool import Jobs
 from val_scout.export import answer_rows, claims, kept_rows
@@ -30,6 +31,18 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
     from val_scout.schemas.matchup import Counter
+    from val_scout.schemas.operator_timing import OperatorTimingOut
+    from val_scout.schemas.spots import Spot, SpotsOut
+
+
+class Marks(NamedTuple):
+    site: Evidence = Evidence.history
+    timing: Evidence = Evidence.history
+    concentration: Evidence = Evidence.history
+    card: Evidence = Evidence.history
+
+
+NO_MARKS = Marks()
 
 
 @dataclass(slots=True)
@@ -42,16 +55,39 @@ class MapRows:
     packed: dict[int, bytes] = field(default_factory=dict)  # a worker's located, by claim share
 
 
+def _timed(model: OperatorTimingOut, weapon: Weapon, evidence: Evidence) -> OperatorTimingOut:
+    if weapon != Weapon.operator or evidence == Evidence.history:
+        return model
+    return model.model_copy(update={"evidence": evidence, "test": OPERATOR_WINDOWS_TEST})
+
+
+def _marked(spot: Spot, marks: Marks) -> Spot:
+    update = {}
+    if spot.concentration:
+        update["concentration"] = spot.concentration.model_copy(
+            update={"evidence": marks.concentration}
+        )
+    if spot.check:
+        update["check"] = spot.check.model_copy(update={"evidence": marks.card})
+    return spot.model_copy(update=update) if update else spot
+
+
+def _spots_marked(model: SpotsOut | None, marks: Marks) -> SpotsOut | None:
+    if model is None:
+        return None
+    return model.model_copy(update={"spots": [_marked(s, marks) for s in model.spots]})
+
+
 # One map, window by window, so spots read the map's casts once; pairs with no nearby casts
 # store nothing. A map needs nothing from another map, so maps can run in separate processes.
 def _map_models(
-    conn: Connection, tid: str, window: str, m: str
+    conn: Connection, tid: str, window: str, m: str, timing: Evidence
 ) -> list[tuple[Feature, BaseModel | None]]:
     return [
         *(
             (
                 weapon_feature(Feature.operator_timing, w),
-                operator_timing.build(conn, tid, window, m, w),
+                _timed(operator_timing.build(conn, tid, window, m, w), w, timing),
             )
             for w in Weapon
         ),
@@ -73,7 +109,7 @@ def map_rows(
     groups: dict,
     m: str,
     only: Collection[str] | None = None,
-    site_evidence: Evidence = Evidence.history,
+    marks: Marks = NO_MARKS,
 ) -> MapRows:
     ids = rows.team_ids(conn)
     names = {tid: team for team, tid in ids.items() if team in groups}
@@ -96,8 +132,11 @@ def map_rows(
                     | {"map": m}
                     for feature, payload in _dumped(
                         [
-                            *_map_models(conn, ids[team], window, m),
-                            (Feature.spots, spots.build(conn, ids[team], window, m)),
+                            *_map_models(conn, ids[team], window, m, marks.timing),
+                            (
+                                Feature.spots,
+                                _spots_marked(spots.build(conn, ids[team], window, m), marks),
+                            ),
                         ]
                     )
                 ]
@@ -106,9 +145,9 @@ def map_rows(
             tid = ids[team]
             for feature, payload in _dumped(
                 [
-                    *_map_models(conn, tid, window, m),
-                    (Feature.spots, spots.build(conn, tid, window, m)),
-                    (Feature.site_read, site_read.build(conn, tid, window, m, site_evidence)),
+                    *_map_models(conn, tid, window, m, marks.timing),
+                    (Feature.spots, _spots_marked(spots.build(conn, tid, window, m), marks)),
+                    (Feature.site_read, site_read.build(conn, tid, window, m, marks.site)),
                 ]
             ):
                 result.out.append(
@@ -116,7 +155,11 @@ def map_rows(
                 )
             located = spots.located(conn, tid, window, m)
             result.located[tid, window, m] = located
-            targets[team] = picks.counter_spots(located[1]) if located else []
+            targets[team] = (
+                [(_marked(s, marks), at) for s, at in picks.counter_spots(located[1])]
+                if located
+                else []
+            )
         at = {ids[t]: [centre for _, centre in found] for t, found in targets.items() if found}
         for team, found in targets.items():
             result.base.append((team, window, matchup.counters(m, found, None)))
@@ -176,10 +219,10 @@ def _cost(groups: dict, plan: dict[Job, list[str]], games: Games) -> dict[Job, i
 # not in the export process); `packed` is the number of shares, 0 in one process, where each is
 # kept as its own frame so that the live objects of every map are not held until the export ends.
 def _run_of(
-    conn: Connection, job: Job, context: tuple[dict, dict[Job, list[str]], int, Evidence]
+    conn: Connection, job: Job, context: tuple[dict, dict[Job, list[str]], int, Marks]
 ) -> MapRows:
-    groups, plan, packed, site_evidence = context
-    found = map_rows(conn, groups, job[0], plan[job], site_evidence)
+    groups, plan, packed, marks = context
+    found = map_rows(conn, groups, job[0], plan[job], marks)
     if not packed:
         found.framed = {k: spots.located.frame(v) for k, v in found.located.items()}
         found.located = {}
@@ -194,7 +237,7 @@ def _run_of(
 
 
 def jobs(
-    conn: Connection, groups: dict, workers: int, site_evidence: Evidence = Evidence.history
+    conn: Connection, groups: dict, workers: int, marks: Marks = NO_MARKS
 ) -> Jobs[Job, MapRows]:
     games = collections.Counter(
         (k.team, k.window, k.map)
@@ -202,9 +245,7 @@ def jobs(
     )
     plan = _plan(groups, workers, games)
     packed = claims.shares(workers) if workers >= 2 and conn.engine.url.database else 0  # noqa: PLR2004
-    return Jobs(
-        conn, _cost(groups, plan, games), _run_of, (groups, plan, packed, site_evidence), workers
-    )
+    return Jobs(conn, _cost(groups, plan, games), _run_of, (groups, plan, packed, marks), workers)
 
 
 # the single-process entry, used by tests

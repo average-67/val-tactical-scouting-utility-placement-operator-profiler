@@ -31,6 +31,9 @@ class Unit(StrEnum):
     attackers = "attackers"
     duels = "duels"
     steps = "steps"  # veto steps: one team's ban or pick in one series, or the decider
+    lines = "lines"  # sheet lines: one spot of a team on a map and side in one played map
+    spots = "spots"
+    cards = "cards"
 
 
 class Side(StrEnum):
@@ -81,6 +84,7 @@ class Feature(StrEnum):
     protect = "protect"
     history = "history"  # stored only: a team's series and maps, cut by the route
     replay = "replay"  # stored only: a team's veto replays
+    review = "review"  # stored only: a team's sheet lines scored on played series
     filters = "filters"  # stored only: the filter menus, per team and map
 
 
