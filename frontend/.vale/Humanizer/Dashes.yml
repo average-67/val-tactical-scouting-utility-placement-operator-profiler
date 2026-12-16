@@ -1,0 +1,6 @@
+extends: existence
+message: 'Dash used as a break. Use a comma, colon or parentheses, or split the sentence. Ranges like 13–9 are fine.'
+level: error
+nonword: true
+tokens:
+  - '\p{L}[)''"’]?\s*[—–]\s*\p{L}'

@@ -1,0 +1,11 @@
+extends: existence
+message: "'%s' is an AI sentence shape. State the point directly."
+level: error
+ignorecase: true
+nonword: true
+tokens:
+  - '\bnot (?:just|only|merely)\b[^.;!?]{1,60}?\bbut\b'
+  - '\bit[''’]?s not about\b[^.!?]{1,60}?\bit[''’]?s about\b'
+  - '\b(?:is not|isn[''’]t)\b[^.!?]{1,60}?[,;]\s*it[''’]?s\b'
+  - '\b(?:in summary|in conclusion|ultimately|overall),'
+  - '(?:^|[.!?]\s+)(?:by \p{L}+ing\s+\p{L}+\s+\p{L}+|ensuring that|streamlining the)\b'
