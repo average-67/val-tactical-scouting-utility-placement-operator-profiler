@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { Rate } from '@/api/generated'
 import { live, percent, percentText, solid } from '@/lib/stats/rate'
 import { cn } from '@/lib/utils'
+import { Hint } from './hint'
 import { RateText } from './rate'
 
 const HATCH = 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparent 3px 6px)'
@@ -27,7 +28,9 @@ export function Kpi({
   const empty = !live(rate)
   return (
     <div className="rounded-lg border border-border bg-card shadow-1 p-4">
-      <div className="text-label text-muted-foreground">{label}</div>
+      <div className="text-label text-muted-foreground">
+        {note ? <Hint tip={note}>{label}</Hint> : label}
+      </div>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         {empty ? (
           <RateText rate={rate} />
@@ -68,10 +71,8 @@ export function Kpi({
             </span>{' '}
             vs {name} {Math.round(lg!)}%
           </>
-        ) : rate.thin && !empty ? (
-          <>Few games: no verdict.{note ? <> {note}</> : null}</>
         ) : (
-          note
+          rate.thin && !empty && 'Few games: no verdict.'
         )}
       </div>
     </div>

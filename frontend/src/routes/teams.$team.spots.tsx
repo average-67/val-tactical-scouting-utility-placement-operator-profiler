@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { useSpots } from '@/api/generated'
 import type { Spot } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { Hint } from '@/components/shared/hint'
 import { AbilityIcon, SideDot } from '@/components/shared/icons'
 import { Block, KpiStrip, Seg, Verdict } from '@/components/shared/layout'
 import { useTop } from '@/hooks/use-top'
@@ -188,15 +187,10 @@ function Spots() {
             {kpiSpots.map((s, i) => (
               <Kpi
                 key={`${s.cell}${s.ability}${s.side}${i}`}
-                label={
-                  <Hint
-                    tip={`Rounds with this cast, ${s.evidence === 'repeats' ? 'their habit' : 'repeated spot'}`}
-                  >
-                    {`${capitalise(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideWord(s.side)}`}
-                  </Hint>
-                }
+                label={`${capitalise(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideWord(s.side)}`}
                 rate={s.rounds}
                 league={s.league}
+                note={`Rounds with this cast, ${s.evidence === 'repeats' ? 'their habit' : 'repeated spot'}`}
               />
             ))}
           </KpiStrip>
