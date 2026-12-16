@@ -6,7 +6,7 @@ test('B12 veto: the copy names the scouted team as first to ban, as the plan doe
   page,
 }) => {
   await open(page, `/teams/${APP.team}/veto?vs=${APP.opponent}`)
-  await page.getByRole('button', { name: 'About: What order does the veto take?' }).click()
+  await page.getByRole('button', { name: 'What order does the veto take?' }).click()
   const hint = page.getByRole('dialog')
   await expect(hint).toContainText('the scouted team bans first')
   await expect(hint).not.toContainText('your team bans first')

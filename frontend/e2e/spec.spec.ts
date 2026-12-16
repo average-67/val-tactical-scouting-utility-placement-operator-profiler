@@ -30,7 +30,7 @@ test('judge sentence 1 (full answer): Start names a utility spot with a percenta
     /put .+ in \d+% of their [A-Za-z]+ rounds on [A-Z][a-z]+, on (attack|defence)\./,
   )
   await expect(section).toContainText(/\d+% \d+\/\d+ rounds; league \d+% \d+\/\d+ rounds/)
-  await section.getByRole('button', { name: 'About: Where does their utility go?' }).click()
+  await section.getByRole('button', { name: 'Where does their utility go?' }).click()
   await expect(page.getByRole('dialog')).toContainText(
     /On [A-Z][a-z]+, their most played Operator map/,
   )
@@ -70,7 +70,7 @@ test('placeable utility: the Utility page lists abilities in the brief order, pl
   ).toBe(true)
   expect(at).toEqual([...at].sort((a, b) => a - b))
   await expect(main(page).locator('table').first()).toContainText(/\d+% \d+\/\d+/)
-  await page.getByRole('button', { name: 'About: Which abilities do they use?' }).click()
+  await page.getByRole('button', { name: 'Which abilities do they use?' }).click()
   await expect(page.getByRole('dialog')).toContainText(/Placed utility first/)
 })
 

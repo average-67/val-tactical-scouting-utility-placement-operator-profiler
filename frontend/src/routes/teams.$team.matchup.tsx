@@ -159,12 +159,11 @@ function SideBySide({
       }))
   return (
     <section className="mt-4 rounded-lg border border-border bg-card shadow-1 p-5">
-      <div className="flex items-start gap-1.5">
-        <h2 className="text-base font-bold">{`Where do both teams put utility on ${mapTitle(map)}?`}</h2>
-        <Hint label={`Where do both teams put utility on ${mapTitle(map)}?`}>
-          The 25 most repeated spots in the chosen window, same size scale ({biggestMark(top)})
-        </Hint>
-      </div>
+      <h2 className="text-base font-bold">
+        <Hint
+          tip={`The 25 most repeated spots in the chosen window, same size scale (${biggestMark(top)})`}
+        >{`Where do both teams put utility on ${mapTitle(map)}?`}</Hint>
+      </h2>
       {children && <div className="mt-3">{children}</div>}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         {(
@@ -379,12 +378,11 @@ function Body({
         </SideBySide>
       )}
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
-        <div className="flex items-start gap-1.5">
-          <h2 className="text-base font-bold">{`Where ${us} already plays into ${them}`}</h2>
+        <h2 className="text-base font-bold">
           <Hint
-            label={`Where ${us} already plays into ${them}`}
-          >{`${them}'s most used defence spots, and what ${us} casts within 8 m of each on attack`}</Hint>
-        </div>
+            tip={`${them}'s most used defence spots, and what ${us} casts within 8 m of each on attack`}
+          >{`Where ${us} already plays into ${them}`}</Hint>
+        </h2>
         {hitMaps.length > 1 && (
           <div className="mt-3">
             <Seg

@@ -5,7 +5,7 @@ import { ok } from '@/lib/query/api'
 import { chooseTarget, FEATURED, NAV, pageOf, UNSCOUTED } from '@/lib/nav/nav'
 import { getSavedTeam } from '@/lib/teams/saved-team'
 import { ApiDownBanner } from '@/components/errors/api-down'
-import { Hint } from '@/components/shared/hint'
+import { LinkHint } from '@/components/shared/hint'
 import { Intro } from './intro'
 import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 import { TeamTag } from '@/components/teams/team-tag'
@@ -88,8 +88,8 @@ function NavLinks({ row }: { row?: boolean }) {
     <nav className={row ? 'flex gap-1 overflow-x-auto whitespace-nowrap' : 'space-y-[14px]'}>
       {team && (
         <div className={row ? 'contents' : 'space-y-2'}>
-          {FEATURED.map((t) => (
-            <div key={t.to} className={row ? 'contents' : 'relative'}>
+          {FEATURED.map((t) => {
+            const link = (
               <Link
                 to={t.to}
                 params={{ team }}
@@ -97,7 +97,7 @@ function NavLinks({ row }: { row?: boolean }) {
                 className={
                   row
                     ? 'lift flex min-h-11 items-center gap-1.5 rounded-md border border-border px-2.5 font-medium text-foreground'
-                    : 'lift flex items-center gap-3 rounded-lg border border-border py-2.5 pr-10 pl-3'
+                    : 'lift flex items-center gap-3 rounded-lg border border-border py-2.5 pr-3 pl-3'
                 }
                 activeProps={{ className: 'border-brand bg-accent-tint' }}
                 inactiveProps={{ className: 'bg-raised' }}
@@ -105,13 +105,17 @@ function NavLinks({ row }: { row?: boolean }) {
                 <t.icon className="size-4 shrink-0 text-brand" />
                 <span className="min-w-0 font-semibold text-foreground">{t.label}</span>
               </Link>
-              {!row && (
-                <Hint label={t.label} className="absolute top-1/2 right-2.5 -translate-y-1/2">
-                  {t.sub}
-                </Hint>
-              )}
-            </div>
-          ))}
+            )
+            return row ? (
+              <div key={t.to} className="contents">
+                {link}
+              </div>
+            ) : (
+              <div key={t.to} className="relative">
+                <LinkHint tip={t.sub}>{link}</LinkHint>
+              </div>
+            )
+          })}
         </div>
       )}
       {groups.map((g) => (

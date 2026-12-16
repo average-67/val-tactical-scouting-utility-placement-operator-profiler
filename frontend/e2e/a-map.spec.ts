@@ -221,7 +221,7 @@ test('Utility: hovering a row does not repaint the heat map', async ({ page }) =
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/teams/${APP.team}/utility`)
   await expect(page.locator('[data-attn="utility-map"] canvas')).toBeVisible()
-  await page.getByRole('button', { name: 'About: Where do they cast from?' }).click()
+  await page.getByRole('button', { name: 'Where do they cast from?' }).click()
   await expect(page.getByRole('dialog')).toContainText(
     'hover or focus a row of the list to light its casts; tap one to keep only its casts',
   )
