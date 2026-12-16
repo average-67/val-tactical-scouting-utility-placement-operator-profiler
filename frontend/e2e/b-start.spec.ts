@@ -5,6 +5,20 @@ import { VIEWPORTS, open } from './helpers'
 
 const team = APP.team
 
+function leftOut(
+  body: {
+    maps: { map: string; maps: { n: number } }[]
+    scope: { played: number }
+  },
+  count: number,
+) {
+  const gone = body.maps.slice(0, count)
+  const left = gone.reduce((sum, m) => sum + m.maps.n, 0)
+  const names = gone.map((m) => m.map[0].toUpperCase() + m.map.slice(1))
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]
+  return `Left out: ${list} (${left}/${body.scope.played} maps). Too few games to publish.`
+}
+
 async function patch(page: Page, pattern: RegExp, edit: (body: any) => void) {
   await page.route(pattern, async (route) => {
     if (route.request().method() !== 'GET') return route.fallback()
@@ -47,7 +61,9 @@ test('Start says nothing about "no finding" while the Operator timing is still l
 test('Start says which maps its Maps won and Rounds won leave out when the privacy floor hides some, each under its own total', async ({
   page,
 }) => {
+  let note = ''
   await patch(page, /\/api\/teams\/[^/]+\/overview/, (body) => {
+    note = leftOut(body, 1)
     const first = body.maps[0]
     first.maps = { ...first.maps, x: 0, n: 0, hidden: true }
     first.rounds = { ...first.rounds, x: 0, n: 0, hidden: true }
@@ -56,9 +72,7 @@ test('Start says which maps its Maps won and Rounds won leave out when the priva
   const main = page.locator('main')
   await expect(main.getByText('Maps won (published only)')).toHaveCount(2)
   await expect(main.getByText('Rounds won (published only)')).toBeVisible()
-  await expect(
-    main.getByText('Left out: Lotus (13/41 maps). Too few games to publish.'),
-  ).toHaveCount(2)
+  await expect(main.getByText(note)).toHaveCount(2)
   await expect(page.locator('main a.lift').filter({ hasText: /^Economy/ })).toContainText(
     'Left out: Lotus',
   )
@@ -67,16 +81,16 @@ test('Start says which maps its Maps won and Rounds won leave out when the priva
 test('Start labels only the total that lost rows: hidden rounds do not make Maps won published only', async ({
   page,
 }) => {
+  let note = ''
   await patch(page, /\/api\/teams\/[^/]+\/overview/, (body) => {
+    note = leftOut(body, 3)
     for (const m of body.maps.slice(0, 3)) m.rounds = { ...m.rounds, x: 0, n: 0, hidden: true }
   })
   await open(page, `/teams/${team}`)
   const main = page.locator('main')
   await expect(main.getByText('Rounds won (published only)')).toBeVisible()
   await expect(main.getByText(/^Maps won \(published only\)/)).toHaveCount(0)
-  await expect(
-    main.getByText('Left out: Lotus, Haven and Pearl (26/41 maps). Too few games to publish.'),
-  ).toHaveCount(1)
+  await expect(main.getByText(note)).toHaveCount(1)
   await expect(page.locator('main a.lift').filter({ hasText: /^Economy/ })).not.toContainText(
     'Left out',
   )
@@ -109,7 +123,15 @@ test('the utility answer names the rounds its rate counts and gives the after 20
 }) => {
   await patch(page, /\/api\/teams\/[^/]+\/spots/, (body) => {
     for (const s of body.spots)
-      s.early = { ...s.early, x: 10, n: 40, low: 0.15, high: 0.38, hidden: false, thin: false }
+      s.early = {
+        ...s.early,
+        x: 10,
+        n: 40,
+        low: 0.15,
+        high: 0.38,
+        hidden: false,
+        thin: false,
+      }
   })
   await open(page, `/teams/${team}`)
   const answer = page.locator('[data-attn=utility-answer]')
@@ -203,7 +225,11 @@ test('when four findings held up, the three shown are the measured ones with the
   page,
 }) => {
   await patch(page, /\/api\/reference/, (body) => {
-    const gain: Record<string, number> = { veto_first_ban: 0.9, spots_own: 0.5, comp: 0.4 }
+    const gain: Record<string, number> = {
+      veto_first_ban: 0.9,
+      spots_own: 0.5,
+      comp: 0.4,
+    }
     for (const e of body.evaluation) if (e.kind in gain) e.gain = gain[e.kind]
   })
   await open(page, `/teams/${team}`)
@@ -288,7 +314,11 @@ test('when the overview request fails on the network the map-less blocks say it 
 
 test('a 404 with a null body from the spots request does not break the page', async ({ page }) => {
   await page.route(/\/api\/teams\/[^/]+\/spots/, (route) =>
-    route.fulfill({ status: 404, contentType: 'application/json', body: 'null' }),
+    route.fulfill({
+      status: 404,
+      contentType: 'application/json',
+      body: 'null',
+    }),
   )
   await open(page, `/teams/${team}`)
   await expect(page.locator('h1').first()).toHaveText(/^Scouting /)
@@ -321,7 +351,13 @@ test('the Counters tile and the none of their habits line read as whole sentence
 }) => {
   await patch(page, /\/api\/teams\/[^/]+\/counters/, (body) => {
     body.suggestions = [
-      { ...body.suggestions[0], rule: 'operator_hold', map: null, side: null, subject: null },
+      {
+        ...body.suggestions[0],
+        why: 'operator_hold',
+        map: null,
+        side: null,
+        subject: null,
+      },
     ]
   })
   await patch(page, /\/api\/reference/, (body) => {
@@ -343,7 +379,13 @@ test('an Operator window with no defence rounds is worded as too few rounds, not
   page,
 }) => {
   await patch(page, /\/api\/teams\/[^/]+\/maps\/operator/, (body) => {
-    body.windows[0].rate = { ...body.windows[0].rate, x: 0, n: 0, hidden: true, thin: false }
+    body.windows[0].rate = {
+      ...body.windows[0].rate,
+      x: 0,
+      n: 0,
+      hidden: true,
+      thin: false,
+    }
   })
   await open(page, `/teams/${team}`)
   const first = page.locator('[data-attn=operator-answer] p').first()
