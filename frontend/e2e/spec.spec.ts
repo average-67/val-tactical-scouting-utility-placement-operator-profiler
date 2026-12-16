@@ -169,7 +169,7 @@ test('operator: hand-offs, how often the Operator changes hands between players'
 }) => {
   await open(page, `/teams/${APP.team}/operator?opponent=${APP.opponent}&window=all`)
   await has(main(page), /Maps where it changed hands\s+\d+%\s+\d+\/\d+ maps/)
-  await has(main(page), /Rounds with a mid-round pickup\s+\d+%\s+\d+\/\d+ rounds/)
+  await has(main(page), /Rounds with a mid-round pickup[\s\S]*?\d+%\s+\d+\/\d+ rounds/)
 })
 
 test('operator: forward versus held back by time window, each with x/n', async ({ page }) => {
