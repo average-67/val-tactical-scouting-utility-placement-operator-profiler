@@ -25,6 +25,7 @@ class Settings:
     # the header the host's proxy sets to the client's address (Railway: x-real-ip); None: the
     # socket peer. Only a proxy that overwrites it may be trusted, or a client picks its own key.
     client_ip_header: str | None
+    mcp_api: str = "http://127.0.0.1:8200"
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -40,4 +41,5 @@ class Settings:
             cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
             rate_limit=int(env.get("VAL_SCOUT_RATE_LIMIT") or RATE),
             client_ip_header=(env.get("VAL_SCOUT_CLIENT_IP_HEADER") or "").lower() or None,
+            mcp_api=env.get("VAL_SCOUT_API") or "http://127.0.0.1:8200",
         )

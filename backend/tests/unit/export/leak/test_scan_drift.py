@@ -43,7 +43,7 @@ READ: dict[type[BaseModel], list[str]] = {
         "maps.decider",
         "usual.rate",
     ],
-    CountersOut: ["counters.hit", "counters.near.count"],
+    CountersOut: ["counters.hit", "counters.clear_with.count"],
     MapLayer: ["rows", "grid", "columns"],
 }
 

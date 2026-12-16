@@ -39,7 +39,7 @@ Dropped on 2026-12-14, because they hid data and had no statistical reason: the 
 Kept, because they are statistical or protect the licence:
 
 1. **Thin marks.** Every rate is `x/n` with its unit and the thin flag (n < 8). A thin rate is shown, with the mark.
-1. **Own statistical floors.** The outline and labels need 8 positions in a cell (`OUTLINE_MIN` stays as a statistical floor: a shape drawn from fewer is noise, not a privacy rule), counters need 8 rounds and near casts 8 casts (`core/counters.MIN_ROUNDS`, `export/near.NEAR_MIN_CASTS`), the usual-pick and decider rules need 2 series, the meta window needs 5 maps, a spot habit 4 maps (`HABIT_GAMES`), a spot centre 3 distinct rounds of casts. A figure under them is noise, not a secret.
+1. **Own statistical floors.** Counters need 8 rounds and near casts 8 casts (`core/counters.MIN_ROUNDS`, `export/near.NEAR_MIN_CASTS`), the usual-pick and decider rules need 2 series, the meta window needs 5 maps, a spot habit 4 maps (`HABIT_GAMES`), a spot centre 3 distinct rounds of casts. A figure under them is noise, not a secret.
 1. **Map cells.** Positions become 500 cm cells, snapped to the cell centre; the layer grid is 20 per side and sits on the catalog minimap of the map (`core/minimaps.py`, the only catalog part kept). A stray position off the image has no cell and is dropped.
 1. **Range planner.** `core/ranges.py` still cuts the team's patches into blocks of `MIN_RANGE_MAPS` (2) maps. It no longer protects anyone; it bounds the number of served ranges and so the export size.
 1. **No identifiers.** No GRID IDs or UUIDs. Teams are slugs, players public handles.
@@ -67,8 +67,8 @@ Accepted 2026-12-09, dropped 2026-12-14. The rule hid any `Rate` with n = 1 and 
 
 The habits marked "repeats" come from tests on every kept map of the GRID data (January 2025 to September 2026): split a team's maps by date, check that the earlier half predicts the later one. `uv run val-scout evaluate` runs them (`evaluate/evaluation.py`, a fixed bootstrap seed) and writes [evaluation.md](evaluation.md) with each test's teams, maps, value and 95% interval; the export serves the same notes through `GET /api/reference`. A habit that repeats is shown as a tendency with its `x/n` and the league figure; history is shown as what they did, never as a forecast.
 
-- Repeats (figures from evaluation.md, 2026-12-10): pace (rank correlation 0.59 on attack, 0.41 on defense), deaths traded within 5 s (0.38), rounds won after planting (0.45), attackers spread at the plant (0.22, interval just above 0), top comp on a map (33% of later maps vs 15% for the league's), the Operator bought per map and side (Brier skill +0.021), utility spots seen in 4+ maps and 80%+ of them (65% of later maps vs 50% for other teams on the same agent; spots under 40% return 4 points above other teams, 26% vs 21%), the first map ban within one event (51% vs 24% of later series, 17 teams).
-- History only: plant site, pistol rounds, force buy after a pistol loss, first-contact zone, the Operator setup in the first 20 s, Operator opening duels per player, the Operator on full buys, site after a lost round, comp against comp.
+- Repeats (figures from evaluation.md, 2026-12-10): pace (rank correlation 0.59 on attack, 0.41 on defense), deaths traded within 5 s (0.38), rounds won after planting (0.45), attackers spread at the plant (0.22, interval just above 0), top comp on a map (33% of later maps vs 15% for the league's), the Operator bought per map and side (Brier skill +0.021), utility spots seen in 4+ maps and 80%+ of them (65% of later maps vs 50% for other teams on the same agent; spots under 40% return 4 points above other teams, 26% vs 21%), the first map ban within one event (51% vs 24% of later series, 17 teams), the light buy after a lost pistol (by event, Brier skill +0.021 [+0.014, +0.029], 289/1714 rounds, weak).
+- History only: plant site, pistol rounds, utility follow-up per player and ability (Brier skill +0.000 held out by event), force buy (half or full) after a pistol loss, first-contact zone, the Operator setup in the first 20 s, Operator opening duels per player, the Operator on full buys, site after a lost round, comp against comp.
 
 ## 6. Default window: the meta window for comps and the veto
 
@@ -106,7 +106,7 @@ Added 2026-12-11. `val-scout evaluate` forecasts every series with recorded veto
 
 - Intervals: the repeat tests in `docs/evaluation.md` already carry a seeded 95% bootstrap interval that resamples whole teams (a team's maps are one cluster, wider than a series resample); nothing in the evaluation is a per-game hit rate, so no series bootstrap was added.
 - Multiple claims: no endpoint states p-value verdicts. Verdicts are fixed rules on x/n (`habit`, `history`, `too_few`, the spot `habit` rule), so Benjamini-Hochberg has nothing to adjust here and was not added.
-- Shrinkage: the repeat test already shrinks a team's rate towards the league's (`PRIOR`). The one ranking on raw small-n rates, the veto `after` rules, now ranks by the rate shrunk towards the team's overall share of the picked map; the shown x/n is unchanged.
+- Shrinkage: the repeat test shrinks a team's rate towards the league's with the habit's own k, the one it is served with (`SHRINK`, `shrink_of` in `core/rules.py`; `HABIT_STRENGTH` is gone: a habit's strength is the cutoffs applied to its evaluation note). The one ranking on raw small-n rates, the veto `after` rules, now ranks by the rate shrunk towards the team's overall share of the picked map; the shown x/n is unchanged.
 
 ## 10. Pipeline speed: same output, less waiting (2026-12-11)
 
@@ -157,22 +157,22 @@ Keys `last-5`, `last-10`, `last-20` (`core/last.py`, kind `last`): the team's mo
 
 - No unit floor: a map seen once in the last N is published like any other.
 - Served for every team with more than N maps (else it is `all`). Since 2026-12-14 no pair check holds a last window back, and `unavailable` no longer lists last-N windows.
-- Team only: the opponent side takes no last-N key (`RequestPolicy.filters` with an opponent, hence the matchup, the veto plan and the sheet, answer 404 `window_not_found`).
+- Opponent routes take a last-N key (decided 2026-12-16): `last` is in `OPPONENT_BASES`, so the slice `<last-N>>opponent` is stored for each opponent the team met inside its last N maps, and a pair is served when both teams have that Last N window (else 404 `window_not_found`). A 5-map slice is thin (under 8), as any count. The matchup, the veto plan and the sheet use the same pair rule.
 - League figures (habits, the Operator's opening duels, the spots' league share) of a last-N answer are read in the latest season the team's newest map falls in (`rows.league_window`), minus the team's own maps there; other teams' last N maps are not the same stretch of games.
 - A last-N window is stored like any other window; nothing is settled against other windows.
 
 ## 14. The opponent filter on the Operator, its timing and the utility map (2026-12-11)
 
-`GET /api/teams/{team}/{operator, operator/timing, maps/utility}` take an optional `opponent`: the answer counts only the maps the team played against that team. The slice is counted in an inner window `<window>><opponent slug>` (`core/windows.py` `OPP`, kind `opponent`, built in `dao/build_reads/units.py` `_opponent_level` from `all`, each season and the meta window) so every service runs unchanged; the export stores it under the window with the opponent in the answer key (`answers.opponent`), and the leak scan reads it in its own window. Events, patch ranges and last-N windows are not sliced (404 `no_games_in_window`).
+`GET /api/teams/{team}/{operator, maps/operator, maps/utility}` take an optional `opponent`: the answer counts only the maps the team played against that team. The slice is counted in an inner window `<window>><opponent slug>` (`core/windows.py` `OPP`, kind `opponent`, built in `dao/build_reads/units.py` `_opponent_level` from `all`, each season and the meta window) so every service and the floor run unchanged; the export stores it under the window with the opponent in the answer key (`answers.opponent`), and the leak scan reads it in its own window. Events, patch ranges and last-N windows are not sliced (404 `no_games_in_window`).
 
 - No unit floor inside the slice since 2026-12-14: a map counts when the team met the opponent on it at all.
 - No remainder relations since 2026-12-14.
 - Measured (2026-12-11, 12 cores shared, `--workers 4`): 93,581 to 101,687 answers (+8,106 slice answers: 1,129 per Operator weapon, 718 per timing weapon and for the utility map; 411 team x opponent x window slices, 67 teams), app database 41.7 MB to 43.0 MB, export 280 s to 353 s (1.26x). No cap was needed; the rows that would explode (opponent x every patch range x map) are the ones left out, the three base windows keep the extra work to one more level.
 - Since 2026-12-14 no answer is settled across windows, so a window and its slice are counted independently from the same maps.
 
-## 15. Who holds the Operator, by agent (2026-12-11)
+## 15. Who holds the Operator, by agent and by player (2026-12-11, revised 2026-12-14)
 
-`OperatorOut.by_agent` (per weapon, per map slice, and per opponent slice): for each agent whose player held the weapon in the window, `held` = x rounds held by that agent over n rounds the team held one (`services/operator/holds.py` `holder_agents`). Every agent is listed with its sample; the rounds left by the listed agents are not checked against the total (the relation rule is dropped, section 4). Across windows and map slices the agent entries are counted like any other.
+`OperatorOut.by_agent` and `by_player` (Operator, Outlaw and Judge; per map slice and per opponent slice): the agents and the named players that held the weapon in the window. Each row is the whole page counted for the holder (`held`, `maps`, `hold` by side, `by_buy`, `won_with`, `won_without`, `opening_duels`); a holder under 8 rounds is served with the thin mark (decided 2026-12-15 with the rule drop; `HOLDER_LEAST` removed).
 
 ## 16. Counter suggestions from strong habits (2026-12-11)
 
@@ -180,19 +180,18 @@ Keys `last-5`, `last-10`, `last-20` (`core/last.py`, kind `last`): the team's mo
 
 | Rule | Habit | Share | Minimum |
 | -- | -- | -- | -- |
-| `operator_hold` | Operator held in a side's rounds | 40% | 8 rounds |
-| `operator_agent` | one agent's player held it, of the rounds held | 50% | 8 rounds |
+| `operator_hold` | Operator held in a side's rounds | 40% (a lower share fired for 14 of 16 teams that hold one, so it did not tell teams apart; `evaluate` has no test for it) | 8 rounds |
+| `operator_agent` | one agent's player held it, of the rounds held | 40% (was 50%) | 8 rounds |
 | `spot` | one ability cast from one place, of the rounds on its agent (10 points above the league's share) | 60% | 8 rounds |
 | `first_ban` | one map banned first | 50% | 4 series |
-| `eco_threat` | eco rounds won | 30% | 8 rounds |
 
-Each suggestion has `rule`, `side`, `map`, `subject`, the `evidence` Rate (x/n with its unit) and the `threshold` it cleared; the list is strongest share first and may be empty. The league gap is there because a first run, without it, listed every Viper wall (cast in nearly every Viper round of every team): 739 suggestions over 60 teams, nearly all of that kind. There is no site data in the stored answers (a plant's site is not kept), so "a site they stack" is read through the spots; a site rule would need a new stored count. The shares are first choices, not tested against outcomes.
+Each suggestion is the common row (`schemas/common.py` `Suggestion`: `subject`, `action`, `rate` x/n with its unit, `league`, `map`, `side`, `why` the rule that fired, `evidence`, `test`); the share each rule must reach is in `core/counters.py` and the route text; the list is strongest share first and may be empty. The league gap is there because a first run, without it, listed every Viper wall (cast in nearly every Viper round of every team): 739 suggestions over 60 teams, nearly all of that kind. There is no site data in the stored answers (a plant's site is not kept), so "a site they stack" is read through the spots; a site rule would need a new stored count. The shares are first choices, not tested against outcomes.
 
 ## 17. Filters that read as the coach expects (2026-12-12)
 
 - Aliases. Equal sets are one window (section 11), so a key a coach can build from the pickers (a season or event with a range, a bare range) may name the maps of a window that exists under another key. `/filters` `windows[].also` lists, for each window, every other key with exactly its kept maps: the windows whose kept maps are equal, and the range keys that were not served because their maps equal it (`TeamRanges.aliases`, from `core/ranges.py` `plan`). `RequestPolicy.filters` resolves an alias to its window (`Catalog.canonical`, read from the stored filters answer), so every team route answers an alias key as its window and names the window in its `window` field. An alias of one team is not one of another.
 - Patches by scope. `patches[]` entries carry `seasons` and `events`, the season and event window keys that hold the team's maps on that patch (on the map, when given), so a patch picker can follow the season picked.
-- Opponents. `/filters` takes `window` (unset: the default window) and returns `opponents`, the slugs with a stored Operator slice there (decisions section 14), on the map when `map` is given. They are stored as filters rows with a window and no menu; names only, no counts.
+- Opponents. `/filters` takes `window` (unset: the default window) and returns `opponents`, the teams with a stored Operator slice there (decisions section 14) with their maps, on the map when `map` is given. They are stored as filters rows with a window and no menu.
 - Last-N diagnosis (2026-12-12, all 160 teams; before the one-game rule was dropped): a team with N maps or fewer has no last-N window (27, 57 and 99 teams for 5, 10 and 20). The remaining teams were held back by the floor or the pair check in part (last-5: 99 served of 132; last-10: 94 of 103; last-20: 54 of 61); since 2026-12-14 all of them are served.
 
 ## 18. Which weapons the Operator page's switch is worth (2026-12-12)
@@ -241,3 +240,65 @@ Test (scratch script, aggregates only, build database of 2026-12-11): every weap
 - Frenzy: an eco sidearm (354/44,393 full buys), 27/758 map pages. Ares: 145 rounds, 1/758 map pages. Neither.
 
 Decision (2026-12-12, the owner): the Judge is added as a fifth weapon and the Marshal is kept, so the switch is Operator, Outlaw, Marshal, Odin, Judge. `Weapon.judge` joins the enum, `ingest/metrics.py` `SNIPERS` takes `judge`, so the `sniper` column and `sniper_positions` cover it after a new ingest, and `EXPORT_VERSION` is bumped. The frontend needs its option.
+
+## 19. The site read (2026-12-14)
+
+What it says: by a window end, the area most alive attackers are nearest to (a site or a spawn, 3 or more of them, else `mixed`) and the site then planted, per team and the league. The question is "by 40 s, if 3 are on the North site, how often is it North".
+
+- Positions: the ingest takes the alive attackers once at the end of each `TIME_WINDOWS` window (20, 40, 60, 100 s after the buy phase), from the first state line at or after that time. A per-second table (11.6M rows in the research archive) is not needed: the read uses the window ends only (611,335 rows, 4 samples a round). Ingest of all 817 series with 8 workers took 435 s.
+
+- Look-ahead: a position counts only if its time is before the team's plant (strictly); a round without a plant has no site and is not counted. So the late windows hold only rounds planted late.
+
+- Areas: callouts of `core/callouts.py`, the nearest at any distance. Within 3 cells only (`near`) the league read names the plant site 48% of the time, the nearest at any distance 64%; 2 attackers instead of 3 reads 67% but is not "3 on North".
+
+- Sites for the plant: the nearest site callout to the plant's cell.
+
+- Held out by event (`evaluate/site_holdout.py`): the league read beats the map's plain split (+0.250 [+0.234, +0.267]); the team's own earlier cell split adds nothing over it (-0.003 [-0.006, +0.001]), so `evidence` is `history` and the league beside the team is the read to lean on. The research archive's per-team readability (q 0.083) agrees.
+
+- Privacy (revised 2026-12-14): the cell floor (`MIN_CELL`), the cell remainders across windows and the `thin_cell` scan rule were dropped; a one-round cell is served with the thin mark, and the league's cells follow the same rule.
+
+- The league of a Last N window is the league of the season its maps fall in (`rows.league_window`), as in the Operator and the habits, since other teams' last N maps are not the same stretch of games.
+
+- `evidence` is the marker of the held-out test in the evaluation (`Evaluation.site_read`), not a constant.
+
+- Memory (measured on the real export with `--workers 2` under a 5 GB cap): the ingest took 991 s with 2 workers, its largest process 3.6 GB; the export took 315 s with the leak scan clean (largest process 3.8 GB). To fit, DuckDB's own memory is capped at 1 GB per build or app connection (`connect(limit=)`), the checks run in 8 shares (`claims.shares`) in `workers - 1` processes, the claim check keeps its answers packed and reads only its teams' matchups, and the export frees its answer rows once they are written.
+
+- Real export: 5,270 `site_read` answers, none suppressed.
+
+## 20. Pipeline speed and memory (2026-12-16)
+
+Measured on the real data, every command with `--workers 1` inside `systemd-run --user --scope -p MemoryMax=5G -p MemorySwapMax=1G` (peak from the scope's journal line, one command at a time).
+
+| Command (VALORANT) | Before | After |
+| -- | -- | -- |
+| ingest, cold, all feeds | over 40 min (measured with other jobs running) | 1688 s, 4.2 GB |
+| export, wall | 802 to 875 s at about 7.9 GB; killed at 5 GB in the map jobs (5.7 GB peak) | 816 s, 4.5 GB, leak scan clean |
+| export, peak of the export process | 5068 MB in the map jobs, before the kill | 3939 MB in the map jobs, 4465 MB in the checks |
+| evaluate | 296 s, 2.5 GB | 229 s, 2.4 GB |
+
+What changed: an answer is packed to its zstd frame when built (`passes.dump`), and the spots answer takes its `drawn` count from the utility layer of the same key in the same map job (`passes.dump_spots`), so no JSON text of an answer is held; in one process the located spots of each map are kept as zstd frames of their pickle and unpickled when a claim reads them (`LocatedCache`), where live objects were the largest part of the process; evaluate places each map's casts once for both spot tests (`evaluation._spots_of_map`). Not kept: a single compiled regex for the ingest's line filter (10% on that step, about 2% of a feed).
+
+Answers: the app database tables hash the same between two exports with the final code, `docs/evaluation.md` is byte for byte the same, and the golden test passes. The hash of the code before could not be taken: that export needs about 7.9 GB, so it does not run inside the 5 GB scope.
+
+## 21. Speed review of the review, aim and early-read features (2026-12-16)
+
+Measured on the real data, every command with `--workers 1` inside `systemd-run --user --scope -p MemoryMax=5G -p MemorySwapMax=1G`, one command at a time, peak from the scope's journal line. "Before" is the code with the new features and no speed change (the first export of this round); "after" is the final code. The ingest is cold (every feed read again, since the reader changed to store the view vector).
+
+| Command (VALORANT) | Before | After |
+| -- | -- | -- |
+| ingest, cold | 1701 s, 4.9 GB | 1625 s, 4.2 GB |
+| evaluate | 314 s, 3.0 GB | 342 s, 1.5 GB |
+| export, wall (evaluation cached) | 1094 s | 1038 s |
+| export, tables / checks | 912 s / 178 s | 861 s / 173 s |
+| export, peak of the scope | 5 GB, 592 MB of it swapped | 4.1 GB, no swap |
+| export, peak in the map jobs / in the checks | 4455 MB / 4927 MB | 3178 MB / 4243 MB |
+
+Where the memory went: a map's casts were read once per window, and a cast belongs to about 15 windows of its map (lotus: 2.2M cast objects for 150k casts, 2.4 GB). `map_places` now builds one `Cast` and one `Base` per distinct row and shares it between the windows (lotus: 0.85 GB). The aim league index holds the shared casts instead of tuples of its own, and is built only for a spot that already passes the aim gate. The build tables are appended in chunks of 100,000 rows, so a table is no longer held twice while it is written.
+
+What the new features cost (cProfile of one export, 1660 profile seconds): the aim line about 100 (league index 45, line 29, league share 24; reduced by building the index only for a tight spot), concentration and card check 22, early site read 5, the review answers 5.7 s and history and replay 3 s in all. The evaluate tests added 7 s (aim), 2 s (review ledger) and the shared site rows. The cast read of the aim adds 3 floats to a cast in memory (148 MB on lotus before the sharing). The larger part of the export time, the spot search (`side_spots`, 780 profile seconds) and the leak scan walk (270), is work the app did before this round.
+
+Not done: sharing the league index's `TeamCast` tuples between windows (about 85 of the evaluate profile seconds and 135 of the export ones are spent building them) needs a second tuple type per cast or attribute access in the league count loop, which measured 25% slower per cast; left as it is. The evaluate wall time moved from 314 s to 342 s between the two runs with the same tests, which is inside the noise of a shared machine (other agents run jobs on it); its memory halved.
+
+Answers: the hash of every app database table (`apphash.py`, rows decoded and sorted) is the same before and after: `09894dc69ada9aedc5f4c5bcb494b3856bce0b293979564402aa0659e868ff22`. The build database hash is the same before and after the chunked write (`06a0fd96...`), and `docs/evaluation.md` is byte for byte the same.
+
+Decision, features built in this round with their tests: `review_lines` +0.267 [+0.246, +0.286] (4214/5697 lines held against 2693/5697, 554 series); `spots_concentration` +0.047 [+0.016, +0.080] (5375/9898 against 953/2083, 57 teams); `counter_still_holds` +0.336 [+0.268, +0.387] (200/351 against 77/330, 26 teams); `aim_direction` +0.067 [+0.054, +0.079] (8018/8939 against 7417/8939); `operator_timing_windows` marker passed through. These are marked `repeats` from their own `val-scout evaluate` row. `site_read_casts` is marked `history`: the team's own split in the cast area against the league's split in it is -0.003 [-0.006, -0.001] (12499 against 12689 of 25955 right), and the league read is the best simple read the app could show instead; the earlier +0.030 against the team's plain split was the wrong baseline. The review review (2026-12-16) cut the ledger and aim histories by each game's start, not its event's, so a map of an overlapping event played after the next event began is not history; only the aim counts moved (8077/9012 to 8018/8939), the gains did not. The tests of the concentration, card and aim lines run on 6 m and 5 m cells and a thrower's key, the served lines on the production spots and the same gate and hold functions; that difference is the proxy named in each field's description.

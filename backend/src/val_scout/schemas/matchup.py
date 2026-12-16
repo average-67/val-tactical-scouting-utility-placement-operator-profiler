@@ -1,10 +1,12 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.base import Out
-from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import HabitKey, Side
 from val_scout.schemas.overview import MapRecord
+from val_scout.schemas.rating import WinEstimate
+from val_scout.schemas.scope import Scoped
+from val_scout.schemas.spots import Check
 
 
 class OperatorSummary(Out):
@@ -27,20 +29,17 @@ class MatchupSide(Out):
     operator: OperatorSummary | None = Field(description="Null when the team has no rounds.")
 
 
-class HabitDiff(Out):
+class HabitDiff(Claimed):
     """One habit counted for both teams on all maps, side by side."""
 
     key: HabitKey = Field(description="The habit; what it counts: /api/reference.")
     side: Side | None = Field(description="The side it is counted on; null for both.")
     team: Rate = Field(description="`team`'s count, in the unit given.")
     opponent: Rate = Field(description="`opponent`'s count, in the same unit.")
-    repeats: bool = Field(
-        description="True: it carries to later games (a tendency); false: history only."
-    )
 
 
 class NearCast(Out):
-    """One ability the opponent cast near a spot on attack."""
+    """One ability the opponent casts near a spot on attack: a way to clear it."""
 
     ability: str = Field(description="Ability name.")
     count: Rate = Field(
@@ -49,22 +48,29 @@ class NearCast(Out):
     )
 
 
-class Counter(Out):
-    """One of `team`'s defense spots with `opponent`'s own attack casts near it."""
+class Counter(Claimed):
+    """One of `team`'s defense spots with `opponent`'s casts near it; a caster-position proxy."""
 
-    map: str = Field(description="Map name; `spot_cell` is on its outline frame.")
+    map: str = Field(description="Map name; `spot_cell` is on its minimap frame.")
     spot_cell: int = Field(
         description="Cell of the spot's centre: row * grid + col (`/spots` grid) on the map "
-        "outline's 0..1 frame."
+        "minimap's 0..1 frame."
     )
     ability: str = Field(description="The ability `team` casts there.")
-    near: list[NearCast] = Field(
-        description="Up to 3 abilities `opponent` cast 8+ times within 8 m of it on attack, "
-        "most first (ties by name); empty when none."
+    clear_with: list[NearCast] = Field(
+        description="What to clear the spot with: up to 3 abilities `opponent` cast 8+ times "
+        "within 8 m of it on attack, ranked by its cast rate `count` (x/n, the share of its "
+        "casts of the ability on the map that fall there), then by x, then by name; empty "
+        "when none."
     )
     hit: Rate = Field(
         description="x = `team`'s defense rounds with the ability cast within 3.5 m of the spot; "
         "n = their defense rounds on its agent. Only n >= 8."
+    )
+    check: Check | None = Field(
+        default=None,
+        description="Still holds? The spot's rate in the team's newest event against the older "
+        "ones; null without both.",
     )
 
 
@@ -85,4 +91,9 @@ class MatchupOut(Scoped):
     counters: list[Counter] = Field(
         description="Per map of `team`, its 3 most used defense spots with n >= 8 (most rounds "
         "first, ties by cell and ability)."
+    )
+    win: WinEstimate | None = Field(
+        default=None,
+        description="`team`'s chance of winning one map against `opponent` from both teams' map "
+        "results; null when either has no stored rating.",
     )

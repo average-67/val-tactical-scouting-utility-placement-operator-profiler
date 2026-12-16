@@ -3,41 +3,19 @@ from collections import Counter, defaultdict
 from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.callouts import callouts
-from val_scout.core.errors import NotFound
 from val_scout.core.floor import GRID
 from val_scout.core.minimaps import frame_image
 from val_scout.core.points import Point
 from val_scout.core.rules import OFF_IMAGE_SHARE, SIDES
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import ErrorCode, OutlineLabel
-from val_scout.schemas.maps import (
-    AbilityCasts,
-    CalloutEntry,
-    Frame,
-    LabelEntry,
-    MapLayer,
-    OutlineOut,
-)
+from val_scout.schemas.maps import Frame, MapLayer
 from val_scout.services import rows
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from sqlalchemy import Connection
-
-    from val_scout.schemas.spots import SpotsOut
-
-
-class Box(NamedTuple):
-    x0: float
-    x1: float
-    y0: float
-    y1: float
-
-    def rounded(self) -> dict[str, float]:
-        return {k: round(v, 3) for k, v in self._asdict().items()}
 
 
 class CellCount(NamedTuple):
@@ -128,35 +106,6 @@ def landmarks(conn: Connection, map_name: str) -> tuple[dict[str, Point], list[P
     ]
 
 
-# Bin positions on a data-derived box: the fallback drawing; the layers use the catalog minimap.
-def outline(conn: Connection, map_name: str, bins: int = 96) -> OutlineOut:
-    u = rows.units(conn)
-    qx0, qx1, qy0, qy1 = position_reads.outline_quantiles(conn, u, map_name)
-    if qx0 is None or qy0 is None:
-        raise NotFound(ErrorCode.map_not_found, map=map_name)
-    mx, my = (qx1 - qx0) * 0.05, (qy1 - qy0) * 0.05
-    box = Box(qx0 - mx, qx1 + mx, qy0 - my, qy1 + my)
-
-    names = {"attacker": OutlineLabel.attacker_spawn, "defender": OutlineLabel.defender_spawn}
-    spawns, found = counted_landmarks(conn, map_name)
-    labels = [LabelEntry(label=names[sd], x=x_, y=y_, n=n) for sd, (x_, y_, n) in spawns.items()]
-    labels += [
-        LabelEntry(label=OutlineLabel.plant_site, x=round(x_, 3), y=round(y_, 3), n=n)
-        for x_, y_, n in found
-    ]
-    return OutlineOut(
-        map=map_name,
-        bins=bins,
-        # quantiles differ in the last bits between engines: centimetres to 3 decimals
-        **box.rounded(),
-        cells=[tuple(r) for r in position_reads.outline_cells(conn, u, map_name, box, bins)],
-        labels=sorted(labels, key=lambda lb: (lb.label, lb.x, lb.y)),
-        callout_grid=GRID,
-        frame=Frame(image=frame_image(map_name), grid=GRID),
-        callouts=[CalloutEntry(name=n, cell=c) for n, c in callouts(map_name)],
-    )
-
-
 @per_run
 @cache
 def _casts_inside(conn: Connection) -> None:
@@ -208,18 +157,10 @@ def build(conn: Connection, team: str, window: str, map_name: str) -> MapLayer:
     )
 
 
-# Per ability, the casts the layer draws beside every cast of it: the spots answer's `uses` under
-# the same key, composed at request time so no new count is stored. A hidden `uses` hides the total.
-def ability_casts(found: MapLayer, spots: SpotsOut | None) -> list[AbilityCasts]:
+# Per ability, the casts the layer's cells draw: `AbilityRow.drawn` of /spots under the same key.
+def drawn_casts(found: MapLayer) -> Counter[str]:
     drawn: Counter[str] = Counter()
     at = found.columns.index("ability")
     for r in found.rows:
         drawn[found.names["ability"][r[at]]] += r[-1]
-    total: dict[str, int | None] = {}
-    for a in spots.abilities if spots else []:
-        total[a.ability] = (total.get(a.ability) or 0) + a.uses.x
-    out = [
-        AbilityCasts(ability=a, casts_total=total.get(a), casts_drawn=drawn[a])
-        for a in {*total, *drawn}
-    ]
-    return sorted(out, key=lambda c: (-(c.casts_total or c.casts_drawn), c.ability))
+    return drawn

@@ -1,5 +1,5 @@
-from val_scout.core.evidence import Rate
-from val_scout.schemas.enums import Side, SpotHabit, Unit
+from val_scout.core.evidence import Evidence, Rate
+from val_scout.schemas.enums import Side, Unit
 from val_scout.schemas.spots import Spot
 
 
@@ -14,7 +14,7 @@ def spot(cell: int, x: int, n: int, side: Side = Side.defender, ability: str = "
         league=Rate(x=0, n=0, unit=Unit.rounds),
         maps=Rate(x=2, n=2, unit=Unit.maps),
         early=Rate(x=x, n=x, unit=Unit.casts),
-        habit=SpotHabit.seen,
+        evidence=Evidence.history,
         players=[],
         median_t=None,
         timed=Rate(x=0, n=x, unit=Unit.casts),

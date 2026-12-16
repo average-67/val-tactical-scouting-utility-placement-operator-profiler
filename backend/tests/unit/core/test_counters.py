@@ -1,6 +1,5 @@
 from val_scout.core import counters as c
 from val_scout.core.counters import (
-    ECO_WIN_SHARE,
     FIRST_BAN_SHARE,
     MIN_ROUNDS,
     OPERATOR_AGENT_SHARE,
@@ -17,7 +16,6 @@ def test_counter_thresholds_are_shares_and_round_floor_is_respected() -> None:
             OPERATOR_AGENT_SHARE,
             SPOT_SHARE,
             FIRST_BAN_SHARE,
-            ECO_WIN_SHARE,
         )
     )
     assert MIN_ROUNDS == 8
@@ -29,7 +27,6 @@ def test_the_thresholds_are_the_documented_ones() -> None:
         c.OPERATOR_AGENT_SHARE,
         c.SPOT_SHARE,
         c.FIRST_BAN_SHARE,
-        c.ECO_WIN_SHARE,
         c.MIN_SERIES,
         c.SPOT_LEAGUE_GAP,
-    ) == (0.4, 0.5, 0.6, 0.5, 0.3, 4, 0.10)
+    ) == (0.3, 0.3, 0.6, 0.5, 4, 0.10)

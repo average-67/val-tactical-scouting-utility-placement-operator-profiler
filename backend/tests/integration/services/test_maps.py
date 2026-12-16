@@ -36,23 +36,6 @@ def test_a_cell_of_few_casts_is_drawn(spot_league: Connection) -> None:
     assert maps.build(spot_league, "T", "2024", synthetic.MAP).rows == []
 
 
-def test_kills_from_games_without_kept_units_do_not_expand_the_outline(tmp_path: Path) -> None:
-    rows = synthetic.tables()
-    for row in rows["game_team"]:
-        row |= {"map": synthetic.MAP, "event": "Cup 2025"}
-    rows["games"].append({"game_id": "unkept", "map": synthetic.MAP})
-    rows["kills"] = [{"game_id": "unkept", "kx": 100_000.0, "ky": 200_000.0}]
-    engine = build_db.write(tmp_path / "build.duckdb", rows)
-    try:
-        with engine.connect() as conn:
-            outline = maps.outline(conn, synthetic.MAP)
-    finally:
-        engine.dispose()
-
-    assert outline.x1 < 10_000
-    assert outline.y1 < 10_000
-
-
 def _layer_with_off_image_casts(tmp_path: Path, copies: int) -> None:
     rows = synthetic.tables()
     for row in rows["game_team"]:

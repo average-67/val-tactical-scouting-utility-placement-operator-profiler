@@ -1,10 +1,10 @@
-# The utility map's casts per ability: drawn from its cells, the total from the spots table.
+# The casts per ability the utility map draws, from its cells; /spots carries them as `drawn`.
 
 from val_scout.core.evidence import Rate
 from val_scout.schemas.enums import Unit
 from val_scout.schemas.maps import Frame, MapLayer
-from val_scout.schemas.spots import AbilityRow, SpotsOut
-from val_scout.services.maps import ability_casts
+from val_scout.schemas.spots import AbilityRow
+from val_scout.services.maps import drawn_casts
 
 FRAME = Frame(image="val-catalog:x", grid=20)
 
@@ -32,15 +32,16 @@ def row(ability: str, agent: str, uses: int, *, hidden: bool = False) -> Ability
     )
 
 
-def spots(*rows: AbilityRow) -> SpotsOut:
-    return SpotsOut(grid=20, frame=FRAME, spots=[], abilities=list(rows))
+def test_drawn_adds_the_cells_of_one_ability() -> None:
+    assert drawn_casts(layer([[1, 0, 1, 8], [2, 1, 1, 9], [3, 0, 0, 8]])) == {
+        "trapwire": 17,
+        "smoke": 8,
+    }
 
 
-def test_drawn_from_the_cells_and_total_from_the_spots_table() -> None:
-    got = ability_casts(layer([[1, 0, 1, 8], [2, 1, 1, 9]]), spots(row("trapwire", "cypher", 110)))
-    assert [(a.ability, a.casts_total, a.casts_drawn) for a in got] == [("trapwire", 110, 17)]
+def test_no_cells_draw_nothing() -> None:
+    assert drawn_casts(layer([])) == {}
 
 
-def test_no_spots_answer_leaves_the_total_unknown() -> None:
-    got = ability_casts(layer([[1, 0, 1, 8]]), None)
-    assert [(a.ability, a.casts_total, a.casts_drawn) for a in got] == [("trapwire", None, 8)]
+def test_the_row_defaults_to_nothing_drawn() -> None:
+    assert row("smoke", "omen", 30).drawn == 0

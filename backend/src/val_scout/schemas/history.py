@@ -1,0 +1,85 @@
+from pydantic import Field
+
+from val_scout.core.evidence import Claimed, Rate
+from val_scout.schemas.base import Out
+from val_scout.schemas.enums import VetoAction, VetoWho
+from val_scout.schemas.scope import Scoped
+
+
+class HistoryVeto(Out):
+    """One recorded veto step of the series."""
+
+    step: int = Field(description="Place in the veto, from 1.")
+    who: VetoWho = Field(description="The team that acted; both for the decider.")
+    action: VetoAction = Field(description="ban, pick or the map left as the decider.")
+    map: str = Field(description="The map.")
+
+
+class HistoryMap(Out):
+    """One map of a series: how it went and who played what."""
+
+    number: int = Field(description="Place in the series, 1-5; 0 when the data has none.")
+    date: str = Field(description="Date of the map, YYYY-MM-DD; empty when unknown.")
+    map: str = Field(description="Map name.")
+    won: bool | None = Field(description="True when the team won the map; null when unknown.")
+    score: Rate = Field(
+        description="x = rounds the team won; n = rounds played on the map; unit rounds."
+    )
+    picked_by: VetoWho | None = Field(
+        description="Who picked the map in the veto (both: the decider); null when no veto is "
+        "recorded."
+    )
+    agents: list[str] = Field(description="The team's agents on the map, by name.")
+    their_agents: list[str] = Field(description="The opponent's agents on the map, by name.")
+
+
+class HistorySeries(Out):
+    """One series of the team in the window, its maps in play order."""
+
+    key: str = Field(
+        description="The series, `date-team-team`: the date of its first map and both team slugs "
+        "in alphabetical order, `-2` and so on when the same pair met again that day. The `series` "
+        "of /replay."
+    )
+    date: str = Field(description="Date of the series' first map in the window, YYYY-MM-DD.")
+    event: str = Field(description="The event the series belongs to.")
+    opponent: str = Field(description="The opponent's team slug.")
+    score: Rate = Field(
+        description="x = maps the team won; n = its maps of this series in the window (whatever "
+        "`map` or `agent` cut from `maps`); unit maps."
+    )
+    won: bool = Field(description="True when the team won more maps than it lost.")
+    replay: bool = Field(
+        description="True when /replay has this series: the veto plan was scored on it."
+    )
+    veto: list[HistoryVeto] = Field(
+        description="The recorded veto steps in order; empty when the series has none (the data "
+        "records vetoes for some events only)."
+    )
+    maps: list[HistoryMap] = Field(
+        description="The maps in play order; with `map` or `agent` only those that match."
+    )
+
+
+class HistoryOut(Claimed, Scoped):
+    """A team's series and maps in the window, newest series first."""
+
+    record: Rate = Field(
+        description="x = listed maps the team won; n = listed maps (maps unit). After "
+        "`opponent`, `map` and `agent` it counts the maps they leave."
+    )
+    series_record: Rate = Field(
+        description="x = listed series the team won; n = listed series (those with a map left)."
+    )
+    matches: list[HistorySeries] = Field(
+        description="Newest series first (ties by key); empty when the cuts leave none."
+    )
+
+
+class StoredHistory(Out):
+    """The all-window history of one team as stored, with the windows of each map. Not served."""
+
+    matches: list[HistorySeries] = Field(description="Newest series first.")
+    windows: dict[str, list[str]] = Field(
+        description="`<series key>/<index in its maps>` -> the window keys the map is in."
+    )

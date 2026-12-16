@@ -48,7 +48,7 @@ function page(url, saved = {}) {
     fetch: async (target, options) => {
       requests.push({ target, options });
       let data = {};
-      if (target.includes("/operator/timing")) data = context.timing;
+      if (target.includes("/maps/operator")) data = context.timing;
       else if (target.includes("/operator?")) data = context.operator;
       else if (target.endsWith("/api/health")) data = context.api.health;
       else if (target.endsWith("/api/teams")) data = context.api.teams;
@@ -156,7 +156,7 @@ test("reconnecting with no teams clears selection and the old report", async () 
     context.document.getElementById(id).querySelector(".body").append("stale report");
   }
   context.document.getElementById("evidence").textContent = "stale evidence";
-  context.api.health = { maps: 0, teams: 0, data_cut: "", status: "no_data" };
+  context.api.health = { played: 0, teams: 0, data_cut: "", status: "no_data" };
   context.api.teams = [];
   context.api.reference = { fresh: true };
 
@@ -206,7 +206,7 @@ test("nearby cast rates render as nodes with x/n", async () => {
         map: "lotus",
         ability: "tripwire",
         hit: { x: 2, n: 3, unit: "rounds" },
-        near: [{ ability: "smoke", count: { x: 3, n: 4, unit: "casts" } }],
+        clear_with: [{ ability: "smoke", count: { x: 3, n: 4, unit: "casts" } }],
       },
     ],
   };
@@ -215,4 +215,16 @@ test("nearby cast rates render as nodes with x/n", async () => {
 
   assert.match(report, /Smoke 3\/4 casts/);
   assert.doesNotMatch(report, /\[object Object\]/);
+});
+test("the page calls only routes of the contract and none of the removed fields", () => {
+  const paths = Object.keys(JSON.parse(readFileSync(`${__dirname}/../contract/openapi.json`, "utf8")).paths);
+  const used = [
+    ...[...script.matchAll(/\b(?:team|mine)\("([a-z/-]+)"/g)].map((m) => `/api/teams/{team}/${m[1]}`),
+    ...[...script.matchAll(/get\(["](\/api\/[a-z/]+)["]/g)].map((m) => m[1]),
+  ];
+  assert.ok(used.length > 8);
+  for (const route of used) assert.ok(paths.includes(route), `${route} is not in the contract`);
+  for (const gone of ["/outline", ".repeats", ".chips", "s.habit", ".games", "t.league", "WORDS.habit["]) {
+    assert.ok(!script.includes(gone), `${gone} is no longer in the API`);
+  }
 });

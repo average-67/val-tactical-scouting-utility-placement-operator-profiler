@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
     from val_scout.dao.app import Row
 
-VETO_KEYS = {"maps", "after", "usual", "thin"}  # shares only, never one order
+VETO_KEYS = {"maps", "after", "usual", "thin", "pool"}  # shares only, never one order
 
 
 def scan_answers(found: list[Row], known: Known) -> Iterator[Finding]:
@@ -32,7 +32,7 @@ def _answer(r: dict) -> Iterator[str]:
         found = body["counters"]
         if any(c["hit"]["n"] < MIN_ROUNDS for c in found):
             yield "thin_counter"
-        if any(n["count"]["x"] < NEAR_MIN_CASTS for c in found for n in c["near"]):
+        if any(n["count"]["x"] < NEAR_MIN_CASTS for c in found for n in c["clear_with"]):
             yield "thin_near"
     if feature == "veto" and set(body) - VETO_KEYS:
         yield "veto_sequence"

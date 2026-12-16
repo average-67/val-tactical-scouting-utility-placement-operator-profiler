@@ -1,0 +1,47 @@
+from datetime import UTC, datetime
+
+from val_scout.evaluate.holder import Game, holdout
+
+
+def _at(day: int) -> datetime:
+    return datetime(2025, 1, day, tzinfo=UTC)
+
+
+def _game(name: str, event: str, day: int, team: str, holds: dict[str, int]) -> Game:
+    players = {p: (f"agent_{p}", h) for p, h in holds.items()}
+    agents = {f"agent_{p}": (20, h) for p, h in holds.items()}
+    return Game(name, f"s{name}", event, _at(day), team, agents, players)
+
+
+def test_the_player_whose_agent_the_league_holds_it_on_is_named() -> None:
+    games = [
+        _game(f"a{t}{i}", "a", 1 + i, f"t{t}", {"x": 15, "y": 0, "z": 0})
+        for t in range(3)
+        for i in range(3)
+    ] + [_game(f"b{t}", "b", 20, f"t{t}", {"x": 15, "y": 0, "z": 0}) for t in range(3)]
+    note = holdout(games)
+    assert note.hit is not None
+    assert (note.hit.x, note.hit.n) == (3, 3)
+    assert note.value is not None
+    assert note.value == 0
+
+
+def test_a_team_that_changed_its_holder_is_named_by_the_agent_not_the_earlier_holder() -> None:
+    older = [
+        _game(f"a{t}{i}", "a", 1 + i, f"t{t}", {"x": 0, "y": 3}) for t in range(4) for i in range(3)
+    ]
+    league = [_game(f"c{i}", "a", 5 + i, f"u{i}", {"x": 15, "y": 0}) for i in range(12)]
+    later = [_game(f"b{t}", "b", 30, f"t{t}", {"x": 15, "y": 0}) for t in range(4)]
+    note = holdout([*older, *league, *later])
+    assert note.hit is not None
+    assert note.hit.n == 4
+    assert note.value is not None
+    assert note.value > 0
+
+
+def test_a_map_the_team_never_held_the_weapon_on_is_not_scored() -> None:
+    games = [
+        _game("a1", "a", 1, "t", {"x": 5, "y": 0}),
+        _game("b1", "b", 9, "t", {"x": 0, "y": 0}),
+    ]
+    assert holdout(games).hit is None

@@ -7,7 +7,7 @@ GET {{host}}/api/teams/{{team}}/operator
 %}
 
 ### Operator timing
-GET {{host}}/api/teams/{{team}}/operator/timing?map={{map}}
+GET {{host}}/api/teams/{{team}}/maps/operator?map={{map}}
 
 > {%
   client.test("status", () => client.assert(response.status === 200));

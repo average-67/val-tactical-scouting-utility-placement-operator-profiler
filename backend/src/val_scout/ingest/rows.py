@@ -1,6 +1,7 @@
 # What one series yields: the row types and the step from the reader's collected state to rows.
 
 import json
+import math
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
@@ -14,6 +15,9 @@ if TYPE_CHECKING:
     from val_scout.ingest.game import FeedReader
 
 
+MIN_VIEW = 0.5  # a shorter view vector is not a direction
+
+
 @dataclass(slots=True)
 class Round:
     game_id: str
@@ -25,6 +29,7 @@ class Round:
     win_type: str | None = None
     win_event: str | None = None
     sides: dict[str, str] = field(default_factory=dict)
+    sampled: int = 0  # the attacker positions taken, one per window end
 
 
 @dataclass(slots=True)
@@ -35,8 +40,18 @@ class SeriesRows:
     plants: list[dict] = field(default_factory=list)
     abilities: list[dict] = field(default_factory=list)
     sniper_positions: list[dict] = field(default_factory=list)
+    attacker_positions: list[dict] = field(default_factory=list)
     vetoes: list[dict] = field(default_factory=list)
     stats: Counter = field(default_factory=Counter)  # counts for the ingest report, not a table
+
+
+def unit_view(view: dict | None) -> dict:
+    if not view:
+        return {"vx": None, "vy": None, "vz": None}
+    size = math.sqrt(sum(view[k] ** 2 for k in "xyz"))
+    if size < MIN_VIEW:
+        return {"vx": None, "vy": None, "vz": None}
+    return {"vx": view["x"] / size, "vy": view["y"] / size, "vz": view["z"] / size}
 
 
 # This includes buy-phase casts that the GRID feed misses (`in_grid: false`).
@@ -61,6 +76,7 @@ def read_casts(path: Path) -> list[dict]:
                 "y": frame["position"]["y"],
                 "precise": True,
                 "slot": c.get("slot"),
+                **unit_view(frame.get("view")),
             }
         )
     return casts
@@ -120,6 +136,9 @@ def series_rows(reader: FeedReader, casts: list[dict] | None = None) -> SeriesRo
     out.plants = _kept(reader, reader.plants, valid_round)
     out.vetoes = reader.vetoes
     out.sniper_positions = [v for k, v in reader.sniper_positions.items() if k[:2] in valid_round]
+    out.attacker_positions = [
+        v for k, v in reader.attacker_positions.items() if k[:2] in valid_round
+    ]
     for c in reader.grid_casts if casts is None else casts:
         game_rounds = by_game.get(c["game_id"])
         if not game_rounds or c["eid"] in reader.reverted or _voided(reader, c):
@@ -143,6 +162,9 @@ def series_rows(reader: FeedReader, casts: list[dict] | None = None) -> SeriesRo
                 "x": c["x"],
                 "y": c["y"],
                 "precise": c["precise"],
+                "vx": c.get("vx"),
+                "vy": c.get("vy"),
+                "vz": c.get("vz"),
                 "slot": c["slot"],
             }
         )

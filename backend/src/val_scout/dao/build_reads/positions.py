@@ -4,21 +4,18 @@
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    Integer,
     and_,
     case,
-    cast,
     func,
     select,
-    union_all,
 )
 
 from val_scout.core.rules import ROUND_SECONDS, SIDES, SPAWN_T
 from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
 from val_scout.dao.build_schema import (
     abilities,
+    attacker_positions,
     casts,
-    kills,
     loadouts,
     plants,
     sniper_positions,
@@ -77,49 +74,6 @@ def plant_points(conn: Connection, u: Subquery, map_name: str) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
-def _outline_points(u: Subquery, map_name: str) -> Subquery:
-    a, k = abilities.c, kills.c
-    kept = select(u.c.game_id, u.c.map).distinct().subquery("kept_games")
-    return union_all(
-        select(a.x, a.y)
-        .join_from(abilities, u, and_(a.game_id == u.c.game_id, a.team_id == u.c.team_id))
-        .where(u.c.map == map_name),
-        select(k.kx, k.ky)
-        .join_from(kills, kept, k.game_id == kept.c.game_id)
-        .where(kept.c.map == map_name),
-    ).subquery()
-
-
-# the 0.1% and 99.9% quantiles of x and of y over the map's casts and kills
-def outline_quantiles(conn: Connection, u: Subquery, map_name: str) -> Row:
-    points = _outline_points(u, map_name)
-    x, y = points.c.x, points.c.y
-    q = func.quantile_cont
-    quantiles = select(q(x, 0.001), q(x, 0.999), q(y, 0.001), q(y, 0.999))
-    return conn.execute(quantiles).one()
-
-
-# the count of positions in each bin of the box (x0, x1, y0, y1)
-def outline_cells(
-    conn: Connection, u: Subquery, map_name: str, box: tuple[float, float, float, float], bins: int
-) -> CursorResult:
-    points = _outline_points(u, map_name)
-    x, y = points.c.x, points.c.y
-    x0, x1, y0, y1 = box
-
-    def index(v: ColumnElement[float], lo: float, hi: float) -> ColumnElement[int]:
-        return cast(func.least(func.floor((v - lo) / (hi - lo + 1) * bins), bins - 1), Integer)
-
-    i, j = index(x, x0, x1).label("i"), index(y, y0, y1).label("j")
-    query = (
-        select(i, j, func.count())
-        .where(x.between(x0, x1), y.between(y0, y1))
-        .group_by(i, j)
-        .order_by(i, j)
-    )
-    return conn.execute(query)
-
-
 def _cast_joined(k: Table, f: FromClause) -> Select:
     c = casts.c
     return (
@@ -156,7 +110,21 @@ def cast_cells(conn: Connection, k: Table, map_name: str) -> CursorResult:
 # one map's casts of every window, then its agent rounds, then its team rounds
 def map_casts(conn: Connection, k: Table, map_name: str) -> CursorResult:
     c, tr = casts.c, team_round.c
-    cols = (c.game_id, c.round, c.t, c.player_id, c.side, c.ability, c.x, c.y, c.agent, c.slot)
+    cols = (
+        c.game_id,
+        c.round,
+        c.t,
+        c.player_id,
+        c.side,
+        c.ability,
+        c.x,
+        c.y,
+        c.agent,
+        c.slot,
+        c.vx,
+        c.vy,
+        c.vz,
+    )
     query = (
         select(k.c.window, k.c.team_id, *cols, tr.game_id.is_not(None))
         .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
@@ -236,3 +204,64 @@ def defender_positions(conn: Connection, k: Table, weapon: Weapon, map_name: str
         team_round.c.side == "defender", sp.t >= 0, sp.x.is_not(None), k.c.map == map_name
     )
     return conn.execute(query).all()
+
+
+# One map's alive attackers by minimap cell at each window end: (game, team, round, end, t, cell,
+# players). Only a sample taken before the team's plant counts, so the plant is never in view.
+def attacker_cells(conn: Connection, u: Subquery, map_name: str) -> Sequence[Row]:
+    ap, p, f = attacker_positions.c, plants.c, frame_table()
+    at = cell(ap.x, ap.y, f).label("cell")
+    query = (
+        select(ap.game_id, ap.team_id, ap.round, ap.window_end, ap.t, at, func.count())
+        .join_from(
+            attacker_positions, u, and_(ap.game_id == u.c.game_id, ap.team_id == u.c.team_id)
+        )
+        .join(f, f.c.map == u.c.map)
+        .join(plants, and_(p.game_id == ap.game_id, p.round == ap.round, p.team_id == ap.team_id))
+        .where(u.c.map == map_name, inside(ap.x, ap.y, f), ap.alive.is_not(False), ap.t < p.t)
+        .group_by(ap.game_id, ap.team_id, ap.round, ap.window_end, ap.t, at)
+        .order_by(ap.game_id, ap.team_id, ap.round, ap.window_end, ap.t, at)
+    )
+    return conn.execute(query).all()
+
+
+# One map's attacker casts of the live round before `until` seconds and before the team's plant:
+# (game, team, round, t, cell). A cast is where the caster stood.
+def attacker_casts(conn: Connection, u: Subquery, map_name: str, until: int) -> Sequence[Row]:
+    c, p, f = casts.c, plants.c, frame_table()
+    at = cell(c.x, c.y, f).label("cell")
+    query = (
+        select(c.game_id, c.team_id, c.round, c.t, at)
+        .join_from(casts, u, and_(c.game_id == u.c.game_id, c.team_id == u.c.team_id))
+        .join(f, f.c.map == u.c.map)
+        .join(plants, and_(p.game_id == c.game_id, p.round == c.round, p.team_id == c.team_id))
+        .where(
+            u.c.map == map_name,
+            inside(c.x, c.y, f),
+            c.side == "attacker",
+            c.t >= 0,
+            c.t < until,
+            c.t < p.t,
+        )
+        .order_by(c.game_id, c.team_id, c.round, c.t, at)
+    )
+    return conn.execute(query).all()
+
+
+# One map's plants: (game, team, round, t, cell), earliest first within a round.
+def plant_cells(conn: Connection, u: Subquery, map_name: str) -> Sequence[Row]:
+    p, f = plants.c, frame_table()
+    query = (
+        select(p.game_id, p.team_id, p.round, p.t, cell(p.x, p.y, f))
+        .join_from(plants, u, and_(p.game_id == u.c.game_id, p.team_id == u.c.team_id))
+        .join(f, f.c.map == u.c.map)
+        .where(u.c.map == map_name, inside(p.x, p.y, f), p.t.is_not(None))
+        .order_by(p.game_id, p.team_id, p.round, p.t)
+    )
+    return conn.execute(query).all()
+
+
+# the kept games of one map by team and window
+def window_games(conn: Connection, k: Table, map_name: str) -> Sequence[Row]:
+    query = select(k.c.team_id, k.c.window, k.c.game_id).where(k.c.map == map_name)
+    return conn.execute(query.order_by(k.c.team_id, k.c.window, k.c.game_id)).all()

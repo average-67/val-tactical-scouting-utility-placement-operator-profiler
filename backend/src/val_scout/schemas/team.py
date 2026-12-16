@@ -3,7 +3,8 @@ from pydantic import ConfigDict, Field
 from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.common import example, rated
-from val_scout.schemas.enums import HealthStatus, Unit, WindowKind
+from val_scout.schemas.enums import HealthStatus, Side, Unit, Weapon, WindowKind
+from val_scout.schemas.scope import Scoped
 
 
 class HealthOut(Out):
@@ -15,7 +16,7 @@ class HealthOut(Out):
                 {
                     "status": "ok",
                     "data_cut": "Game Changers NA - Split 2 2026",
-                    "maps": 1881,
+                    "played": 1881,
                     "teams": 146,
                     "export_version": "7",
                 }
@@ -30,7 +31,7 @@ class HealthOut(Out):
         description="the latest event in the data, a window label (never a date): every answer "
         'counts games up to it; "" with no data'
     )
-    maps: int = Field(description="valid maps in the data")
+    played: int = Field(description="valid maps in the data")
     teams: int = Field(description="teams with a valid map")
     export_version: str = Field(
         description='the shape of the app database the export wrote; "" with no data'
@@ -47,8 +48,8 @@ class TeamEntry(Out):
                     "slug": "cloud9",
                     "name": "Cloud9",
                     "tag": "CLO",
-                    "league": "VCT Americas",
-                    "games": 30,
+                    "competition": "VCT Americas",
+                    "played": 30,
                     "wins": 17,
                     "series": example(7, 9, Unit.series),
                 }
@@ -59,18 +60,48 @@ class TeamEntry(Out):
     slug: str = Field(description="team slug, e.g. cloud9: send it back as {team}")
     name: str = Field(description="team display name")
     tag: str = Field(description="initials for the badge")
-    league: str = Field(description='league of its latest event, e.g. "VCT Americas"')
-    games: int = Field(description="maps played")
-    wins: int = Field(description="maps won, of `games`")
+    competition: str = Field(description='league of its latest event, e.g. "VCT Americas"')
+    played: int = Field(description="maps played")
+    wins: int = Field(description="maps won, of `played`")
     series: Rate = Field(description=rated("x of n series: series won, of series played"))
 
 
-class FilterEntry(Out):
-    """One value a filter can take, with the games behind it."""
+class ValueEntry(Out):
+    """One agent or player the team has maps with."""
 
-    kind: str = Field(description="agent | player")
-    value: str = Field(description="send it back as the query parameter named by `kind`")
-    games: int = Field(description="the team's maps with this value")
+    value: str = Field(description="send it back as `agent` or `player`")
+    played: int = Field(description="the team's maps with this value")
+
+
+class SideEntry(Out):
+    """One side the team's habits and Operator layers answer for."""
+
+    value: Side = Field(description="send it back as `side`")
+    played: int = Field(
+        description="the team's maps in the window (on the map, when given): every map has both "
+        "sides"
+    )
+
+
+class SliceEntry(Out):
+    """One slice of the window per series: in VALORANT a map."""
+
+    value: str = Field(description="a map name, send it back as `map`")
+    played: int = Field(description="the team's maps on it in the window")
+
+
+class WeaponEntry(Out):
+    """One weapon `/operator` answers for."""
+
+    value: Weapon = Field(description="send it back as `weapon`")
+    held: Rate = Field(
+        description="x = rounds a player held it at the end of the buy phase; n = the team's "
+        "rounds, in the window (on the map, when given)"
+    )
+    holders: bool = Field(
+        description="True: `/operator` takes `agent` and `player` for it (the Operator, Outlaw "
+        "and Judge); False: 422"
+    )
 
 
 class WindowEntry(Out):
@@ -78,7 +109,7 @@ class WindowEntry(Out):
     maps in it."""
 
     value: str = Field(description="send it back as `window`")
-    games: int = Field(description="the team's maps in the window (on the map, when given)")
+    played: int = Field(description="the team's maps in the window (on the map, when given)")
     kind: WindowKind = Field(description="what the window is; `meta` is the default patch range")
     also: list[str] = Field(
         default=[],
@@ -86,13 +117,24 @@ class WindowEntry(Out):
         "event with a patch range whose maps equal a bare range, the meta window or a season); "
         "every team route accepts them and answers as this window. Show one entry, not each key.",
     )
+    first: str | None = Field(
+        default=None,
+        description="Date (YYYY-MM-DD) of the team's earliest map in the window; null when no map "
+        "of it has a start time.",
+    )
+    last: str | None = Field(
+        default=None, description="Date (YYYY-MM-DD) of the team's latest map in the window."
+    )
+    thin: bool = Field(
+        default=False, description="True when `played` is under 8: a lead, not a pattern."
+    )
 
 
 class PatchEntry(Out):
     """One patch the team played, with its maps."""
 
     patch: str = Field(description="the patch, e.g. 11.04: a start or end of a patch range")
-    games: int = Field(description="the team's maps on this patch (on the map, when given): 2+")
+    played: int = Field(description="the team's maps on this patch (on the map, when given)")
     seasons: list[str] = Field(
         default=[],
         description="the season window keys the team has maps on this patch in (on the map, when "
@@ -107,18 +149,18 @@ class OpponentMapEntry(Out):
     """One map the team played against an opponent in the window."""
 
     map: str = Field(description="Map name: send it back as `map` with `opponent`.")
-    maps: int = Field(description="The team's maps on it against the opponent.")
+    played: int = Field(description="The team's maps on it against the opponent.")
 
 
 class OpponentEntry(Out):
     """An opponent with a stored slice in the window, and the maps the team played against it."""
 
     team: str = Field(description="The opponent's slug: send it back as `opponent`.")
-    maps: int = Field(
+    played: int = Field(
         description="The team's maps against it in the window (on `map`, when given)."
     )
     by_map: list[OpponentMapEntry] = Field(
-        description="The maps against it, by name: /operator, /operator/timing, /maps/utility "
+        description="The maps against it, by name: /operator, /maps/operator, /maps/utility "
         "and /spots answer 200 on each with this `opponent`."
     )
 
@@ -127,29 +169,49 @@ class TeamMapsEntry(Out):
     """Another team with maps in the window: one the head to head accepts as `opponent`."""
 
     team: str = Field(description="The team's slug: send it back as `opponent`.")
-    maps: int = Field(description="Its maps in the window, as its own /filters lists them.")
+    played: int = Field(description="Its maps in the window, as its own /filters lists them.")
 
 
-class Filters(Out):
-    """The values the team's filters can take, with the games behind each."""
+class Filters(Scoped):
+    """The values the team's filters can take, with the maps behind each."""
 
     model_config = ConfigDict(
         json_schema_extra={
             "examples": [
                 {
-                    "values": [{"kind": "agent", "value": "omen", "games": 12}],
+                    "agents": [{"value": "omen", "played": 12}],
                     "windows": [
-                        {"value": "all", "games": 30},
-                        {"value": "2025", "games": 30},
-                        {"value": "example-event-2025", "games": 9},
+                        {"value": "all", "played": 30},
+                        {"value": "2025", "played": 30},
+                        {"value": "example-event-2025", "played": 9},
                     ],
                 }
             ]
         }
     )
 
-    values: list[FilterEntry] = Field(
-        description="patch, comp, agent and player values, by kind then most maps"
+    agents: list[ValueEntry] = Field(
+        default=[],
+        description="the agents the team played (on the map, when given), most maps first",
+    )
+    players: list[ValueEntry] = Field(
+        default=[], description="the players (on the map, when given), most maps first"
+    )
+    sides: list[SideEntry] = Field(
+        default=[],
+        description="the sides `/habits` and `/maps/operator` answer for in the window: attacker "
+        "then defender; empty without maps",
+    )
+    slices: list[SliceEntry] = Field(
+        default=[],
+        description="the maps the team played in the window (only the one asked, with "
+        "`map`), most maps first: the per-series slice of this app; the League app lists "
+        "`game_numbers` under the same key",
+    )
+    weapons: list[WeaponEntry] = Field(
+        default=[],
+        description="the weapons `/operator` has an answer for in the window (and on the map), "
+        "in `Weapon` order; one not listed is 404",
     )
     windows: list[WindowEntry] = Field(
         description="every valid `window` value: all, seasons, events and the served patch "
@@ -168,17 +230,12 @@ class Filters(Out):
         "not served (the export serves a bounded set of ranges); a request for one is a 404 "
         "`window_not_found`. Empty on a map.",
     )
-    opponents: list[str] = Field(
+    opponents: list[OpponentEntry] = Field(
         default=[],
-        description="slugs of the opponents that have a stored slice of the Operator, its timing "
-        "and the utility map in the window asked (`window`, else the default one); grey out the "
-        "others. The same opponents as `opponent_maps`, as slugs.",
-    )
-    opponent_maps: list[OpponentEntry] = Field(
-        default=[],
-        description="The opponents of `opponents` with the team's maps against each, in the window "
-        "asked (else the default one) and on `map` when given: every one listed answers 200 on "
-        "/operator with that `opponent`, an opponent not listed answers 404 or 422.",
+        description="The opponents that have a stored slice of the Operator, its timing and the "
+        "utility map in the window asked (else the default one), with the team's maps against "
+        "each (on `map` when given): every one listed answers 200 on /operator with that "
+        "`opponent`, one not listed answers 404 or 422. Grey out the others.",
     )
     teams_with_maps: list[TeamMapsEntry] = Field(
         default=[],

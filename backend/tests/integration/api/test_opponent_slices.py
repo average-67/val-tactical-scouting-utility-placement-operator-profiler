@@ -32,12 +32,12 @@ def test_the_operator_against_an_opponent_is_its_own_answer(client: TestClient) 
 
 def test_the_timing_takes_the_opponent_too(client: TestClient) -> None:
     got = client.get(
-        f"{T}/operator/timing", params={"window": "all", "map": "lotus", "opponent": "beta"}
+        f"{T}/maps/operator", params={"window": "all", "map": "lotus", "opponent": "beta"}
     )
     assert got.status_code in {200, 404}
     assert (
         got.status_code
-        == client.get(f"{T}/operator/timing", params={"window": "all", "map": "lotus"}).status_code
+        == client.get(f"{T}/maps/operator", params={"window": "all", "map": "lotus"}).status_code
     )
 
 
