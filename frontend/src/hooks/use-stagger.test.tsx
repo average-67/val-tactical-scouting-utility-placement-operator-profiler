@@ -43,3 +43,44 @@ it('starts an item that shows up after its turn at once', () => {
   expect(getByText('Map').style.getPropertyValue('--d')).toBe('0')
   expect(getByText('Note').style.getPropertyValue('--d')).toBe('0')
 })
+
+it('queues an item that shows up while others still play, never two at once', () => {
+  let now = 1000
+  vi.spyOn(performance, 'now').mockImplementation(() => now)
+  function Busy({ late }: { late: boolean }) {
+    const ref = useStagger<HTMLDivElement>()
+    return (
+      <div ref={ref}>
+        <span className="wipe-in">Map</span>
+        <button className="dot-in">Lotus</button>
+        {late && <p className="wipe-in">Note</p>}
+      </div>
+    )
+  }
+  const { getByText, rerender } = render(<Busy late={false} />)
+  now += 100
+  rerender(<Busy late />)
+  expect(Number(getByText('Note').style.getPropertyValue('--d'))).toBeCloseTo(380 / 240)
+})
+
+it('puts a late item into its place in the bar ahead of items still waiting', () => {
+  let now = 1000
+  vi.spyOn(performance, 'now').mockImplementation(() => now)
+  function Bar2({ late }: { late: boolean }) {
+    const ref = useStagger<HTMLDivElement>()
+    return (
+      <div ref={ref}>
+        {late && <button className="dot-in">Patch</button>}
+        <button className="dot-in">Lotus</button>
+        <button className="dot-in">Bind</button>
+      </div>
+    )
+  }
+  const { getByText, rerender } = render(<Bar2 late={false} />)
+  now += 100
+  rerender(<Bar2 late />)
+  const d = (text: string) => Number(getByText(text).style.getPropertyValue('--d'))
+  expect(d('Lotus')).toBe(0)
+  expect(d('Patch')).toBeCloseTo(140 / 240)
+  expect(d('Bind')).toBe(2)
+})

@@ -1,19 +1,36 @@
 import { useLayoutEffect, useRef } from 'react'
 
 export const STAGGERED = ':is(.dot-in, .wipe-in):not(.pop-in *)'
-export const STEP_MS = 40
+export const STEP_MS = 240
+const STAGGER_NAMES = new Set(['dot-in', 'dot-fill', 'wipe-in'])
+
+type Turn = { mount: number; slot: number }
 
 export function useStagger<T extends HTMLElement>() {
   const ref = useRef<T>(null)
-  const start = useRef(0)
+  const turns = useRef(new WeakMap<HTMLElement, Turn>())
   useLayoutEffect(() => {
     const now = performance.now()
-    start.current ||= now
-    const behind = (now - start.current) / STEP_MS
-    ref.current?.querySelectorAll<HTMLElement>(STAGGERED).forEach((el, i) => {
-      if (!el.style.getPropertyValue('--d'))
-        el.style.setProperty('--d', String(Math.max(0, i - behind)))
-    })
+    const items = [...(ref.current?.querySelectorAll<HTMLElement>(STAGGERED) ?? [])]
+    let free = now
+    for (const el of items) {
+      const t = turns.current.get(el)
+      if (t && t.slot <= now) free = Math.max(free, t.slot + STEP_MS)
+    }
+    for (const el of items) {
+      const t = turns.current.get(el) ?? { mount: now, slot: Infinity }
+      if (t.slot <= now) continue
+      t.slot = free
+      free += STEP_MS
+      turns.current.set(el, t)
+      el.style.setProperty('--d', String((t.slot - t.mount) / STEP_MS))
+      requestAnimationFrame(() =>
+        el.getAnimations?.().forEach((anim) => {
+          if (anim instanceof CSSAnimation && STAGGER_NAMES.has(anim.animationName))
+            anim.startTime = t.mount
+        }),
+      )
+    }
   })
   return ref
 }
