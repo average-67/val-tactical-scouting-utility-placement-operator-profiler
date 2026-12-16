@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
 import { useVeto, useVetoPlan } from '@/api/generated'
-import type { Evidence, Rate, VetoMap, VetoOut, VetoPlanOut, VetoStep } from '@/api/generated'
+import type { Rate, VetoMap, VetoOut, VetoPlanOut, VetoStep } from '@/api/generated'
 import { Block, Grid2, KpiStrip, Note, Verdict } from '@/components/shared/layout'
 import { useTop } from '@/hooks/use-top'
 import { Hint } from '@/components/shared/hint'
@@ -18,6 +18,9 @@ import { windowLabel } from '@/lib/nav/window'
 import { live, percent, solid } from '@/lib/stats/rate'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/query/api'
+import { Protect } from '@/components/veto/protect'
+import { Replay } from '@/components/veto/replay'
+import { EVIDENCE } from '@/lib/stats/veto'
 
 export const Route = createFileRoute('/teams/$team/veto')({
   validateSearch: pageSearch('window', 'vs'),
@@ -55,17 +58,11 @@ function Veto() {
           opponent={opponent}
           team={team}
           off={asked ? off : undefined}
+          window={asked}
         />
       )}
     </>
   )
-}
-
-const EVIDENCE: Record<Evidence, string> = {
-  repeats: 'Habit, tested',
-  history: 'From past vetoes',
-  estimated: 'Estimated',
-  untested: 'Not tested',
 }
 
 const often = (r: Rate) => (percent(r) >= 50 ? 'Usually' : 'Most often')
@@ -83,6 +80,7 @@ function Body({
   opponent,
   team,
   off,
+  window,
 }: {
   v: VetoOut
   p?: VetoPlanOut
@@ -91,6 +89,7 @@ function Body({
   opponent?: string
   team: string
   off?: OffReason
+  window?: string
 }) {
   const ban = top(v.maps, (m) => m.first_bans)
   const anyBan = top(v.maps, (m) => m.bans)
@@ -202,6 +201,10 @@ function Body({
           {planFailed && <Note>Could not build an order for this pair.</Note>}
           {p && opponent && <Plan p={p} opponent={opponent} team={team} />}
         </Block>
+      </Grid2>
+      <Grid2>
+        <Protect team={opponent} window={window} />
+        <Replay team={opponent} />
       </Grid2>
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
         <h2 className="text-base font-bold">
