@@ -4,13 +4,15 @@
   .nav-ind { animation: nav-ind-in 200ms ease-out; }
   .chip-in { animation: chip-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
   .word-in { animation: word-up 900ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(220ms + var(--w, 0) * 70ms) backwards; }
+  .head-sub { animation: sub-up 800ms cubic-bezier(0.2, 0.7, 0.2, 1) 520ms backwards; }
   html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal) { transition: opacity var(--reveal-fade, 600ms) cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms)), translate var(--reveal-rise, 700ms) cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms)), box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
   html.rv :is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in) { opacity: 0; translate: 0 28px; }
   html.rv :is(h2, h3) { transition: opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms) + 180ms), translate 800ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms) + 180ms); }
-  html.rv :is(.bg-card.rounded-lg, .reveal) p { transition: opacity 800ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms) + 420ms), translate 900ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms) + 420ms); }
-  html.rv :is(:is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in) :is(h2, h3, p), :is(h2, h3):not(.in):not(.bg-card.rounded-lg *):not(.reveal *)) { opacity: 0; translate: 0 0.6em; }
+  html.rv :is(.bg-card.rounded-lg, .reveal) p:not(.head-sub) { transition: opacity 800ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms) + 420ms), translate 900ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * var(--reveal-step, 90ms) + 420ms); }
+  html.rv :is(:is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in) :is(h2, h3, p:not(.head-sub)), :is(h2, h3):not(.in):not(.bg-card.rounded-lg *):not(.reveal *)) { opacity: 0; translate: 0 0.6em; }
 }
 @keyframes nav-ind-in { from { opacity: 0; } }
+@keyframes sub-up { from { opacity: 0; translate: 0 0.6em; } }
 @keyframes chip-in { from { transform: scale(0.94); } }
 .late-in { animation-name: late-in, pulse; animation-duration: 0s, 2s; animation-delay: 400ms, 400ms; animation-fill-mode: backwards, none; animation-iteration-count: 1, infinite; animation-timing-function: linear, cubic-bezier(0.4, 0, 0.6, 1); }
 @keyframes late-in { from { visibility: hidden; } }

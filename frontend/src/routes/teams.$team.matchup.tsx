@@ -53,7 +53,6 @@ function Matchup() {
   return (
     <>
       <PageHead
-        art={!opponent}
         title={title}
         sub={
           opponent

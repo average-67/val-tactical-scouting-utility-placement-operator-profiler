@@ -64,7 +64,7 @@ export function PageHead({
             <h1 className="text-[35px] leading-[0.95] font-bold break-words lg:text-[56px]">
               <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
             </h1>
-            {sub && <p className="mt-2.5 max-w-[65ch] text-muted-foreground">{sub}</p>}
+            {sub && <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">{sub}</p>}
           </div>
           {((scouted && team) || children) && (
             <div className="flex flex-col items-start gap-3 lg:items-end">
