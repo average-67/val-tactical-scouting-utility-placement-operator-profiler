@@ -54,7 +54,7 @@ export function PageHead({
       >
         {art && <HeadArt map={artMap} wait={artWait} />}
         <Horizon />
-        <div className="relative flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        <div className="relative flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
           <div className="min-w-0">
             {scouted && (
               <p className="mb-2.5 font-label text-[13px] font-medium text-muted-foreground">
@@ -68,15 +68,11 @@ export function PageHead({
             </h1>
             {sub && <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">{sub}</p>}
           </div>
-          {((scouted && team) || children) && (
-            <div className="flex flex-col items-start gap-3 lg:items-end">
-              {scouted && team && <TeamKpis team={team} />}
-              {children && (
-                <div className="no-print flex flex-wrap items-center gap-2">{children}</div>
-              )}
-            </div>
-          )}
+          {scouted && team && <TeamKpis team={team} />}
         </div>
+        {children && (
+          <div className="no-print relative mt-5 flex flex-wrap items-center gap-2">{children}</div>
+        )}
       </div>
       {filters && (
         <PageFilters

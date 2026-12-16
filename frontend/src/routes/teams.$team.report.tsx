@@ -34,9 +34,11 @@ function Report() {
         title={head}
         scope={scopeOf(q.data)}
         sub={
-          wanted
-            ? undefined
-            : 'The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print.'
+          solo
+            ? `A report on ${head} alone, with no opponent.`
+            : wanted
+              ? undefined
+              : 'The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print.'
         }
       >
         {wanted && (
