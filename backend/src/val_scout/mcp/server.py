@@ -30,14 +30,23 @@ class ApiClient:
         request = urllib.request.Request(url, headers=self.headers)  # noqa: S310
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310
-                return json.load(response), True
+                return self._body(response.status, response.read()), True
         except urllib.error.HTTPError as error:
-            return json.load(error), False
+            return self._body(error.code, error.read()), False
         except urllib.error.URLError as error:
             return {
                 "code": "api_unreachable",
                 "params": {"url": self.base, "reason": str(error.reason)},
             }, False
+
+    # an HTML error page or a proxy's text is not JSON: answer its status and the start of it
+    @staticmethod
+    def _body(status: int, raw: bytes) -> Any:  # noqa: ANN401
+        try:
+            return json.loads(raw)
+        except ValueError:
+            text = raw.decode("utf-8", "replace").strip()
+            return {"code": "not_json", "params": {"status": status, "text": text[:200]}}
 
 
 class Server:
