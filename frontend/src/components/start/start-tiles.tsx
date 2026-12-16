@@ -96,7 +96,7 @@ export function UtilityTile() {
 export function CounterTile() {
   const { team, window } = useStart()
   const q = useCounters(team, { window })
-  const s = ok(q.data)?.suggestions[0]
+  const s = ok(q.data)?.flags[0]
   return (
     <FeatureTile
       to="/teams/$team/counters"

@@ -172,6 +172,7 @@ class Served:
     claims: Claims = UNTESTED
     survived: Evidence = Evidence.untested
     light_recent: Evidence = Evidence.untested
+    agent_pool: Evidence = Evidence.history
 
 
 def served(evaluation: Evaluation) -> Served:
@@ -180,6 +181,7 @@ def served(evaluation: Evaluation) -> Served:
         Claims.of(lambda key: evidence_for(evaluation, key)),
         evidence_for(evaluation, TRAIT_SURVIVED_TEST),
         evidence_for(evaluation, LIGHT_RECENT_TEST),
+        evidence_of(evaluation.agent_pool.low),
     )
 
 

@@ -6,6 +6,7 @@ from val_scout.schemas.enums import HabitKey, Side
 from val_scout.schemas.overview import MapRecord
 from val_scout.schemas.rating import WinEstimate
 from val_scout.schemas.scope import Scoped
+from val_scout.schemas.spots import Check
 
 
 class OperatorSummary(Out):
@@ -65,6 +66,11 @@ class Counter(Claimed):
     hit: Rate = Field(
         description="x = `team`'s defense rounds with the ability cast within 3.5 m of the spot; "
         "n = their defense rounds on its agent. Only n >= 8."
+    )
+    check: Check | None = Field(
+        default=None,
+        description="Still holds? The spot's rate in the team's newest event against the older "
+        "ones; null without both.",
     )
 
 

@@ -1,12 +1,8 @@
 import type { TeamEntry } from '@/api/generated'
 
-export function TeamKpis({ team }: { team: Pick<TeamEntry, 'series' | 'wins' | 'played'> }) {
-  const kpis = [
-    ...(team.series.hidden || team.series.n === 0
-      ? []
-      : [{ label: 'Series won', x: team.series.x, n: team.series.n }]),
-    { label: 'Maps won', x: team.wins, n: team.played },
-  ]
+export function TeamKpis({ team }: { team: Pick<TeamEntry, 'series'> }) {
+  if (team.series.hidden || team.series.n === 0) return null
+  const kpis = [{ label: 'Series won', x: team.series.x, n: team.series.n }]
   return (
     <dl className="head-sub flex rounded-md bg-raised py-3.5 [--hd:640ms]">
       {kpis.map((k) => (

@@ -69,7 +69,7 @@ def router() -> APIRouter:
         description="Pick the opponent to scout. Lists every team in the data with its map "
         "record, series record (x/n series) and league, most maps first; send `slug` back as "
         "{team} in every team route.\n\n"
-        "Maps, wins and series count every valid map; the league is the one of the team's latest "
+        "Maps and series count every valid map; the league is the one of the team's latest "
         "event.",
     )
     def teams(catalog: CatalogDep) -> Response:

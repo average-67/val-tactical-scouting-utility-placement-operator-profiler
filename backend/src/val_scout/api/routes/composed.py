@@ -16,7 +16,7 @@ from val_scout.api.params import GoneQuery
 from val_scout.api.policy import Filters, Matchup
 from val_scout.api.responses import NOT_FOUND, problem, reply, scoped
 from val_scout.core.errors import NotFound
-from val_scout.schemas.counters import SuggestionsOut
+from val_scout.schemas.counters import FlagCountersOut
 from val_scout.schemas.enums import ErrorCode, Feature
 from val_scout.schemas.matchup import Counter, CountersOut, MatchupOut
 from val_scout.schemas.overview import OverviewOut
@@ -35,17 +35,21 @@ if TYPE_CHECKING:
 
 PAIR_ERRORS = NOT_FOUND | problem(
     422,
-    "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N",
+    "invalid input; no opponent; the opponent is the team (`same_team`), has no game in "
+    "window, or window is Last N",
     ErrorCode.invalid_request,
     ErrorCode.invalid_opponent,
+    ErrorCode.same_team,
 )
 
 
 SHEET_ERRORS = NOT_FOUND | problem(
     422,
-    "invalid input; opponent is the team, has no game in the window, or the window is Last N",
+    "invalid input; the opponent is the team (`same_team`), has no game in the window, "
+    "or the window is Last N",
     ErrorCode.invalid_request,
     ErrorCode.invalid_opponent,
+    ErrorCode.same_team,
 )
 
 
@@ -131,16 +135,16 @@ def router() -> APIRouter:
 
     @api.get(
         "/counters",
-        response_model=SuggestionsOut,
+        response_model=FlagCountersOut,
         summary="Suggest counters from the team's strongest habits",
         description="Decision: what to prepare against them.\n\n"
-        "Plain suggestions composed from the stored answers of the window (the meta window when "
+        "Flags composed from the stored answers of the window (the meta window when "
         "unset): the Operator held in 30%+ of a side's rounds (8+ rounds), one agent holding it "
         "in 30%+ of the rounds held, a spot (one ability from one place) in 60%+ of the rounds "
         "on its agent and above the league's, a map banned first in 50%+ of 4+ series. Each "
         "carries its x/n and the evidence of its own held-out test (`test`); a habit under the "
         "floor or the share is left out, so the list can be empty. A first ban counts as tested "
-        "only in an event window, a spot is history. The same suggestions as /flags. "
+        "only in an event window, a spot is history. The same flags as /flags. "
         "`counters` are the spot counters of /matchup (the same rows): with `opponent`, the "
         "abilities it cast near each of the team's defense spots; without, the spots alone.",
         responses=SHEET_ERRORS,
@@ -155,9 +159,8 @@ def router() -> APIRouter:
         )
         if found is None:
             raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
-        return scoped(
-            SuggestionsOut, found.model_copy(update={"counters": _spots(answers, f)}), catalog, f
-        )
+        both = FlagCountersOut(flags=found.flags, counters=_spots(answers, f))
+        return scoped(FlagCountersOut, both, catalog, f)
 
     @api.get(
         "/win-chance",

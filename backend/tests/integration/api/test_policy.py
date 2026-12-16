@@ -68,8 +68,8 @@ def test_zero_games_in_a_listed_window(tmp_path: Path) -> None:
 def test_opponent_is_team(policy: RequestPolicy) -> None:
     with pytest.raises(InvalidInput) as e:
         policy.filters("alpha", None, "alpha")
-    assert e.value.code == ErrorCode.invalid_opponent
-    assert e.value.params["reason"] == OpponentReason.same_team
+    assert e.value.code == ErrorCode.same_team
+    assert e.value.params["team"] == "alpha"
 
 
 def test_opponent_outside_the_window(policy: RequestPolicy) -> None:

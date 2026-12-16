@@ -264,3 +264,53 @@ What it says: by a window end, the area most alive attackers are nearest to (a s
 - Memory (measured on the real export with `--workers 2` under a 5 GB cap): the ingest took 991 s with 2 workers, its largest process 3.6 GB; the export took 315 s with the leak scan clean (largest process 3.8 GB). To fit, DuckDB's own memory is capped at 1 GB per build or app connection (`connect(limit=)`), the checks run in 8 shares (`claims.shares`) in `workers - 1` processes, the claim check keeps its answers packed and reads only its teams' matchups, and the export frees its answer rows once they are written.
 
 - Real export: 5,270 `site_read` answers, none suppressed.
+
+## 20. Pipeline speed and memory (2026-12-16)
+
+Measured on the real data, every command with `--workers 1` inside `systemd-run --user --scope -p MemoryMax=5G -p MemorySwapMax=1G` (peak from the scope's journal line, one command at a time).
+
+| Command (VALORANT) | Before | After |
+| -- | -- | -- |
+| ingest, cold, all feeds | over 40 min (measured with other jobs running) | 1688 s, 4.2 GB |
+| export, wall | 802 to 875 s at about 7.9 GB; killed at 5 GB in the map jobs (5.7 GB peak) | 816 s, 4.5 GB, leak scan clean |
+| export, peak of the export process | 5068 MB in the map jobs, before the kill | 3939 MB in the map jobs, 4465 MB in the checks |
+| evaluate | 296 s, 2.5 GB | 229 s, 2.4 GB |
+
+What changed: an answer is packed to its zstd frame when built (`passes.dump`), and the spots answer takes its `drawn` count from the utility layer of the same key in the same map job (`passes.dump_spots`), so no JSON text of an answer is held; in one process the located spots of each map are kept as zstd frames of their pickle and unpickled when a claim reads them (`LocatedCache`), where live objects were the largest part of the process; evaluate places each map's casts once for both spot tests (`evaluation._spots_of_map`). Not kept: a single compiled regex for the ingest's line filter (10% on that step, about 2% of a feed).
+
+Answers: the app database tables hash the same between two exports with the final code, `docs/evaluation.md` is byte for byte the same, and the golden test passes. The hash of the code before could not be taken: that export needs about 7.9 GB, so it does not run inside the 5 GB scope.
+
+## 21. Speed review of the review, aim and early-read features (2026-12-16)
+
+Measured on the real data, every command with `--workers 1` inside `systemd-run --user --scope -p MemoryMax=5G -p MemorySwapMax=1G`, one command at a time, peak from the scope's journal line. "Before" is the code with the new features and no speed change (the first export of this round); "after" is the final code. The ingest is cold (every feed read again, since the reader changed to store the view vector).
+
+| Command (VALORANT) | Before | After |
+| -- | -- | -- |
+| ingest, cold | 1701 s, 4.9 GB | 1625 s, 4.2 GB |
+| evaluate | 314 s, 3.0 GB | 342 s, 1.5 GB |
+| export, wall (evaluation cached) | 1094 s | 1038 s |
+| export, tables / checks | 912 s / 178 s | 861 s / 173 s |
+| export, peak of the scope | 5 GB, 592 MB of it swapped | 4.1 GB, no swap |
+| export, peak in the map jobs / in the checks | 4455 MB / 4927 MB | 3178 MB / 4243 MB |
+
+Where the memory went: a map's casts were read once per window, and a cast belongs to about 15 windows of its map (lotus: 2.2M cast objects for 150k casts, 2.4 GB). `map_places` now builds one `Cast` and one `Base` per distinct row and shares it between the windows (lotus: 0.85 GB). The aim league index holds the shared casts instead of tuples of its own, and is built only for a spot that already passes the aim gate. The build tables are appended in chunks of 100,000 rows, so a table is no longer held twice while it is written.
+
+What the new features cost (cProfile of one export, 1660 profile seconds): the aim line about 100 (league index 45, line 29, league share 24; reduced by building the index only for a tight spot), concentration and card check 22, early site read 5, the review answers 5.7 s and history and replay 3 s in all. The evaluate tests added 7 s (aim), 2 s (review ledger) and the shared site rows. The cast read of the aim adds 3 floats to a cast in memory (148 MB on lotus before the sharing). The larger part of the export time, the spot search (`side_spots`, 780 profile seconds) and the leak scan walk (270), is work the app did before this round.
+
+Not done: sharing the league index's `TeamCast` tuples between windows (about 85 of the evaluate profile seconds and 135 of the export ones are spent building them) needs a second tuple type per cast or attribute access in the league count loop, which measured 25% slower per cast; left as it is. The evaluate wall time moved from 314 s to 342 s between the two runs with the same tests, which is inside the noise of a shared machine (other agents run jobs on it); its memory halved.
+
+Answers: the hash of every app database table (`apphash.py`, rows decoded and sorted) is the same before and after: `09894dc69ada9aedc5f4c5bcb494b3856bce0b293979564402aa0659e868ff22`. The build database hash is the same before and after the chunked write (`06a0fd96...`), and `docs/evaluation.md` is byte for byte the same.
+
+Decision, features built in this round with their tests: `review_lines` +0.267 [+0.246, +0.286] (4214/5697 lines held against 2693/5697, 554 series); `spots_concentration` +0.047 [+0.016, +0.080] (5375/9898 against 953/2083, 57 teams); `counter_still_holds` +0.336 [+0.268, +0.387] (200/351 against 77/330, 26 teams); `aim_direction` +0.067 [+0.054, +0.079] (8018/8939 against 7417/8939); `operator_timing_windows` marker passed through. These are marked `repeats` from their own `val-scout evaluate` row. `site_read_casts` is marked `history`: the team's own split in the cast area against the league's split in it is -0.003 [-0.006, -0.001] (12499 against 12689 of 25955 right), and the league read is the best simple read the app could show instead; the earlier +0.030 against the team's plain split was the wrong baseline. The review review (2026-12-16) cut the ledger and aim histories by each game's start, not its event's, so a map of an overlapping event played after the next event began is not history; only the aim counts moved (8077/9012 to 8018/8939), the gains did not. The tests of the concentration, card and aim lines run on 6 m and 5 m cells and a thrower's key, the served lines on the production spots and the same gate and hold functions; that difference is the proxy named in each field's description.
+
+## 22. Parallel pipeline within 6 GB (2026-12-16)
+
+Measured on the real data inside `systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=1G`, one command at a time, peak from the scope (page cache included).
+
+| Command (VALORANT) | Before (main code) | After |
+| -- | -- | -- |
+| ingest, cold | 1625 s, 4.2 GB (1 worker); 439 s, 4.4 GB (6 workers, no orjson) | 369 s, 3.7 GB (6 workers) |
+| evaluate | 342 s (1 worker) | 147 s, 5.1 GB (6 workers) |
+| export | 1118 s, 4.5 GB (1 worker); killed at the checks with 2 workers | 729 s, 6.0 GB (2 workers) |
+
+Workers per command (`cli.WORKERS`): ingest 6, evaluate 6, export 2. Export with 4 and 6 workers was killed by the cap (6 workers within 22 s): a map job reads every window's casts of its map (lotus and haven: 0.9 GB for `map_places`, 2 GB for the job), so the largest maps running together do not fit next to the export process (1.8 to 4 GB). Tried and dropped: a 384 MB DuckDB limit per connection (killed the same way), interned strings in `map_places` (no change in the peak). `malloc_trim` after the answers are written is kept as a guard. Answers: the app database of the branch (2 workers) hashes the same, table by table (316,817 answers), as an export of main's code with 1 worker; the ingest tables hash the same too. The trait hold-out test now counts a player's earlier-event games only from before his next event began (events overlap); on this data the evaluation is identical, so no version changed.

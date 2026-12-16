@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core import callouts
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.rules import SITE_READ_TEST
+from val_scout.core.rules import CAST_READ_ENDS, SITE_READ_CASTS_TEST, SITE_READ_TEST
 from val_scout.core.windows import is_opponent_window
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.run_cache import per_run
@@ -13,7 +13,7 @@ from val_scout.schemas.site_read import SiteHit, SiteReadCell, SiteReadOut
 from val_scout.services import rows
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from sqlalchemy import Connection, Subquery
 
 MIXED = "mixed"
 MAJORITY = 3  # alive attackers in one named area: its majority of the five
@@ -56,7 +56,25 @@ def reads(conn: Connection, map_name: str) -> dict[tuple[str, str], list[Read]]:
     for (game, team, rnd, end), cells in sorted(seen.items()):
         if (game, team, rnd) in plant:
             out[game, team].append(Read(end, majority(map_name, cells), plant[game, team, rnd][1]))
+    for game, team, rnd, end, cells in _cast_cells(conn, u, map_name):
+        if (game, team, rnd) in plant:
+            out[game, team].append(Read(end, majority(map_name, cells), plant[game, team, rnd][1]))
     return dict(out)
+
+
+# the casts of every plant round by window end: a cast counts for an end it came before
+def _cast_cells(
+    conn: Connection, u: Subquery, map_name: str
+) -> list[tuple[str, str, int, int, dict[int, int]]]:
+    seen: dict[tuple[str, str, int, int], dict[int, int]] = defaultdict(dict)
+    for game, team, rnd, t, cell in position_reads.attacker_casts(
+        conn, u, map_name, max(CAST_READ_ENDS)
+    ):
+        for end in CAST_READ_ENDS:
+            if t < end:
+                found = seen[game, team, rnd, end]
+                found[cell] = found.get(cell, 0) + 1
+    return [(*key, cells) for key, cells in sorted(seen.items())]
 
 
 # the counts of every team and window on a map, from each kept map's reads
@@ -83,7 +101,9 @@ def league_counts(conn: Connection, map_name: str) -> dict[str, Counts]:
     return out
 
 
-def cells_of(map_name: str, found: Counts) -> list[SiteReadCell]:
+def cells_of(
+    map_name: str, found: Counts, casts: Evidence = Evidence.history
+) -> list[SiteReadCell]:
     rounds_at: Counter[int] = Counter()
     for (end, _), sites in found.items():
         rounds_at[end] += sum(sites.values())
@@ -95,6 +115,8 @@ def cells_of(map_name: str, found: Counts) -> list[SiteReadCell]:
         out.append(
             SiteReadCell(
                 by_s=end,
+                evidence=casts if end in CAST_READ_ENDS else None,
+                test=SITE_READ_CASTS_TEST if end in CAST_READ_ENDS else None,
                 area=area,
                 rounds=Rate(x=total, n=rounds_at[end], unit=Unit.rounds),
                 hits=[SiteHit(site=s, rate=Rate(x=x, n=total, unit=Unit.rounds)) for s, x in hits],
@@ -103,13 +125,21 @@ def cells_of(map_name: str, found: Counts) -> list[SiteReadCell]:
     return out
 
 
-# `evidence` is the marker of the served read's held-out test (`val-scout evaluate`)
+class Markers(NamedTuple):
+    positions: Evidence = Evidence.history
+    casts: Evidence = Evidence.history
+
+
+NO_MARKERS = Markers()
+
+
+# `evidence` holds the markers of the held-out tests of the position read and the cast read
 def build(
     conn: Connection,
     team: str,
     window: str,
     map_name: str,
-    evidence: Evidence = Evidence.history,
+    evidence: Markers = NO_MARKERS,
 ) -> SiteReadOut | None:
     mine = counts(conn, map_name).get((team, window), {})
     if not mine:
@@ -123,8 +153,8 @@ def build(
         if left:
             rest[cell] = left
     return SiteReadOut(
-        evidence=evidence,
+        evidence=evidence.positions,
         test=SITE_READ_TEST,
-        cells=cells_of(map_name, mine),
-        league=cells_of(map_name, rest),
+        cells=cells_of(map_name, mine, evidence.casts),
+        league=cells_of(map_name, rest, evidence.casts),
     )

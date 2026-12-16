@@ -6,7 +6,7 @@ from support.holders import block
 from support.spots import spot
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.schemas.enums import ErrorCode, HabitKey, Side, Strength, Unit, Weapon
+from val_scout.schemas.enums import ErrorCode, HabitKey, HabitStrength, Side, Unit, Weapon
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.schemas.maps import Frame, MapLayer
 from val_scout.schemas.operator import (
@@ -169,7 +169,7 @@ def test_a_habits_side_cut_drops_the_habits_with_no_side() -> None:
             rate=zero,
             league=zero,
             shrunk=None,
-            strength=Strength.none,
+            strength=HabitStrength.none,
             seen=zero,
             comp=None,
             evidence=Evidence.history,

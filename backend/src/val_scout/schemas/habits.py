@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from val_scout.core.evidence import Claimed, Rate
-from val_scout.schemas.enums import HabitKey, Side, Strength
+from val_scout.schemas.enums import HabitKey, HabitStrength, Side
 from val_scout.schemas.scope import Scoped
 
 
@@ -34,7 +34,7 @@ class Habit(Claimed):
         "pseudo-units (core/rules.py `SHRINK`), 0..1: what to expect next, where `rate` is what "
         "was counted. Null for comp."
     )
-    strength: Strength = Field(
+    strength: HabitStrength = Field(
         description="How strongly the habit repeated in its held-out test, read from the same "
         "evaluation as /api/reference (the cutoffs are there): strong, moderate, weak or none."
     )

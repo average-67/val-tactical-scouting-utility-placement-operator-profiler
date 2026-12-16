@@ -45,4 +45,4 @@ def test_an_unsliced_window_or_the_team_itself_is_refused(client: TestClient) ->
     event = client.get(f"{T}/operator", params={"window": "cup", "opponent": "beta"})
     assert (event.status_code, event.json()["code"]) == (404, "no_games_in_window")
     itself = client.get(f"{T}/operator", params={"window": "all", "opponent": "alpha"})
-    assert (itself.status_code, itself.json()["code"]) == (422, "invalid_opponent")
+    assert (itself.status_code, itself.json()["code"]) == (422, "same_team")

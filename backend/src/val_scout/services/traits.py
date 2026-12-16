@@ -55,11 +55,11 @@ def build(
         out.append(
             Trait(
                 trait=key,
-                rate=stood.rate,
+                played=stood.rate,
                 value=round(stood.rate.x / stood.rate.n, 3),
                 league=stood.league,
                 rank=stood.rank,
-                of=stood.of,
+                ranked=stood.of,
                 evidence=Evidence.history if under else evidence,
                 test=None if under else test,
             )

@@ -85,6 +85,17 @@ TOOLS = (
         },
         ("team",),
     ),
+    Tool(
+        "get_review",
+        "Score a series' sheet lines on the maps it played: each line held or not, with the "
+        "league's guess beside it. Without series, the series that have lines.",
+        "/api/teams/{team}/review",
+        {
+            "team": TEAM,
+            "series": {"type": "string", "description": "A series key from get_history."},
+        },
+        ("team",),
+    ),
     _team("get_overview", "A team's record and map pool.", "overview"),
     _pair("get_matchup", "Compare a team with its next opponent before the series.", "matchup"),
     _team(
@@ -181,7 +192,7 @@ TOOLS = (
     ),
     Tool(
         "get_reference",
-        "What the repeat tests showed, and every test behind the markers.",
+        "What the held-out tests showed, and every test behind the markers.",
         "/api/reference",
     ),
 )

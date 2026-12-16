@@ -38,6 +38,7 @@ def counters(
             ability=s.ability,
             clear_with=near[i] if near else [],
             hit=s.rounds,
+            check=s.check,
         )
         for i, (s, _) in enumerate(spots)
     ]

@@ -350,9 +350,9 @@ test('the Counters tile and the none of their habits line read as whole sentence
   page,
 }) => {
   await patch(page, /\/api\/teams\/[^/]+\/counters/, (body) => {
-    body.suggestions = [
+    body.flags = [
       {
-        ...body.suggestions[0],
+        ...body.flags[0],
         why: 'operator_hold',
         map: null,
         side: null,

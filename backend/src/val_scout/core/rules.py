@@ -3,10 +3,10 @@
 from val_scout.core.evidence import Evidence
 from val_scout.schemas.enums import (
     HabitKey,
+    HabitStrength,
     HabitTest,
     Side,
     SpotHabit,
-    Strength,
 )
 
 # the app database's shape: bump when an exported table or answer changes, so a database exported
@@ -92,8 +92,13 @@ from val_scout.schemas.enums import (
 # 70: the map win chance is `WinEstimate` (`chance`, `band`, `records`), test `win_estimate`
 # 71: early-cast habits (history), `recent` on the light-buy habit, tests of the leftovers
 # 72: one early-cast habit, history and replay answers, window dates, Last N opponent slices
-# 73: `/overview` `buys`: pistol conversion and bonus, and each buy against the other team's buy
-EXPORT_VERSION = 73
+# 73: Operator timing marker from its test, review lines, spot concentration and card check
+# 74: early plant site read from casts, aim line on spot cards
+# 75: early site read marked against the league read; agent pool marker from its test
+# 76: API sync with the LoL app: `flags`, `played` and `ranked` on traits, `kind` and a list
+#     `shown` on replay steps, `played` on players, no `wins` on teams, required window lists
+# 77: `/overview` `buys`: pistol conversion and bonus, and each buy against the other team's buy
+EXPORT_VERSION = 77
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -167,15 +172,15 @@ STRENGTH_CUTOFFS = {
 
 
 # none unless the 95% interval is above 0
-def strength_of(statistic: HabitTest, value: float | None, low: float | None) -> Strength:
+def strength_of(statistic: HabitTest, value: float | None, low: float | None) -> HabitStrength:
     if value is None or low is None or low <= 0:
-        return Strength.none
+        return HabitStrength.none
     strong, moderate, weak = STRENGTH_CUTOFFS[statistic]
     if value >= strong:
-        return Strength.strong
+        return HabitStrength.strong
     if value >= moderate:
-        return Strength.moderate
-    return Strength.weak if value >= weak else Strength.none
+        return HabitStrength.moderate
+    return HabitStrength.weak if value >= weak else HabitStrength.none
 
 
 # Utility follow-up (`/players` `follow_ups`): a cast of an initiator's non-ultimate ability in
@@ -194,9 +199,12 @@ FOLLOW_TEST = "utility_follow_up"
 AGENT_POOL_TEST = "agent_pool_last20_on_map"
 
 SITE_READ_TEST = "site_read"
+SITE_READ_CASTS_TEST = "site_read_casts"
+AIM_TEST = "aim_direction"
 SITE_PRIOR = (
     30  # rounds: a team's earlier site split is shrunk towards the league's before it forecasts
 )
+CAST_READ_ENDS = (5, 10, 15)  # s: the site read from casts, before the position read starts at 20 s
 SITE_LEAST = 4  # earlier rounds of the team and of the league in a cell before it is forecast
 
 WIN_CHANCE_TEST = "win_estimate"
@@ -211,6 +219,9 @@ SPOTS_OWN_ACROSS_TEST = "spots_own_across_events"
 SPOTS_STANDARD_ACROSS_TEST = "spots_standard_across_events"
 HOLDER_AGENT_TEST = "operator_holder_agent"
 OUTLAW_HOLDER_AGENT_TEST = "outlaw_holder_agent"
+REVIEW_LINES_TEST = "review_lines"
+CONCENTRATION_TEST = "spots_concentration"
+CARD_HOLDS_TEST = "counter_still_holds"
 FIRST_BAN_EVENT_TEST = "first_ban_in_event"
 FLAG_HOLD_TEST = "flag_operator_hold"
 FLAG_AGENT_TEST = "flag_operator_agent"

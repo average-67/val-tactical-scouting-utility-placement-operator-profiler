@@ -3,12 +3,13 @@ from pydantic import Field
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import (
+    CheckKey,
     EvalKind,
     HabitKey,
+    HabitStrength,
     HabitTest,
     LeagueWeapon,
     Side,
-    Strength,
     VetoAction,
     VetoVerdict,
     VetoWho,
@@ -71,7 +72,7 @@ class HabitNote(RepeatNote):
 class TestNote(RepeatNote):
     """A repeat test by key: what `test` in the answers names."""
 
-    key: str = Field(
+    key: CheckKey = Field(
         description="What `test` fields in the answers name: habit.<habit>[.<side>], spots_own, "
         "spots_standard, first_ban_in_event."
     )
@@ -79,7 +80,7 @@ class TestNote(RepeatNote):
         description="repeats: the interval is above 0; history: it is not; untested: too few "
         "teams to test."
     )
-    strength: Strength = Field(
+    strength: HabitStrength = Field(
         description="From the value and the cutoffs: rank correlation strong 0.50+, moderate "
         "0.30+, weak 0.10+; share gain 0.20+, 0.10+, 0.03+; Brier skill weak 0.01+, moderate "
         "0.05+. none when the interval reaches 0 or the value is under the weak cutoff."
@@ -132,7 +133,7 @@ class VetoHoldoutNote(Out):
 class FeatureNote(RepeatNote):
     """A held-out test of one served feature; `key` is what its `test` fields name."""
 
-    key: str = Field(description="The test key a `test` value names.")
+    key: CheckKey = Field(description="The test key a `test` value names.")
     label: str = Field(description="What the test counts, in words, for the evaluation report.")
     evidence: Evidence = Field(
         description="repeats: the interval is above 0 and passes the Benjamini-Hochberg cut over "
@@ -239,7 +240,7 @@ class EvalRow(EvalBase):
     the agent on the map and side). `league` is the plain pick on the team's own later units, so
     its n equals hit's n; for the spots, other teams' maps with the agent on the map and side."""
 
-    key: str = Field(
+    key: CheckKey = Field(
         description="The test key a `test` value names: the kind, `habit.comp` for comp."
     )
 

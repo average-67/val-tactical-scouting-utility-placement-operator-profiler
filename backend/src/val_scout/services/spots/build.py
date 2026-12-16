@@ -2,13 +2,16 @@
 # within 3.5 m, out of rounds where its agent was played; the league uses the same denominator rule.
 
 
+import pickle
 import statistics
 from collections import Counter, defaultdict
+from compression import zstd
 from functools import lru_cache
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core import callouts, minimaps
 from val_scout.core.abilities import CLASSES, utility_class
+from val_scout.core.aim import AIM_CLASSES
 from val_scout.core.evidence import Rate
 from val_scout.core.floor import GRID
 from val_scout.core.minimaps import MINIMAPS
@@ -29,6 +32,8 @@ from val_scout.schemas.enums import Side, SpotHabit, Unit
 from val_scout.schemas.maps import Frame
 from val_scout.schemas.spots import AbilityRow, Spot, SpotsOut
 from val_scout.services import rows
+from val_scout.services.ledger import GameInfo, game_info
+from val_scout.services.spots.aim import aim_index, aim_line
 from val_scout.services.spots.cluster import (
     UTILITY_RADIUS,
     AbilityPoint,
@@ -41,6 +46,7 @@ from val_scout.services.spots.cluster import (
     spot_hits_by_spot,
 )
 from val_scout.services.spots.picks import is_setup
+from val_scout.services.spots.review import annotate
 from val_scout.services.spots.shares import AgentRounds, TeamRounds, played_index, shares_of
 
 if TYPE_CHECKING:
@@ -81,6 +87,7 @@ def describe(found: Iterable[Cast], spots: list[AbilityPoint]) -> list[dict]:
                 "side": next(
                     iter(ranked(Counter(c.side for c in here if c.side is not None), 1)), ("",)
                 )[0],
+                "views": [(c.game_id, c.view) for c in here if c.view is not None],
                 "early": {
                     "x": sum(c.t is not None and c.t < SETUP_T for c in here),
                     "n": len(here),
@@ -106,11 +113,23 @@ def map_places(conn: Connection, map_name: str) -> dict[str, Place]:
     k = rows.kept(conn)
     handles = rows.handles(conn)
     found: dict[str, list[Cast]] = defaultdict(list)
+    same: dict[tuple, Cast] = {}
     for window, *r in position_reads.map_casts(conn, k, map_name):
-        found[window].append(Cast(*r[:-2], handles.get(r[4]), utility_class(r[6], r[-2]), r[-1]))
+        key = tuple(r)
+        c = same.get(key)
+        if c is None:
+            cls = utility_class(r[6], r[10])
+            view = (r[11], r[12], r[13]) if r[11] is not None and cls in AIM_CLASSES else None
+            c = same[key] = Cast(*r[:10], handles.get(r[4]), cls, r[-1], view)
+        found[window].append(c)
     base: dict[str, list[Base]] = defaultdict(list)
+    seen: dict[tuple, Base] = {}
     for window, *r in position_reads.map_agent_rounds(conn, k, map_name):
-        base[window].append(Base(*r))
+        key = tuple(r)
+        b = seen.get(key)
+        if b is None:
+            b = seen[key] = Base(*r)
+        base[window].append(b)
     rounds: dict[str, dict[str, int]] = defaultdict(dict)
     for window, team, n in position_reads.map_team_rounds(conn, k, map_name):
         rounds[window][team] = n
@@ -129,6 +148,7 @@ class Own(NamedTuple):
     casts: list[Cast]
     cls: dict[str, str]
     league: Place | None = None  # the window the league is read in, when not the team's own
+    info: GameInfo | None = None  # series and event of each game, for the concentration and check
 
 
 # The real cast centre, in centimetres, is used for export counters and never stored.
@@ -144,11 +164,9 @@ def side_spots(
     agents = [c["agent"] for c in found]
     played = played_index(p.base, side)
     none = AgentRounds()
-    team_shares = shares_of(
-        agents,
-        spot_hits_by_spot(mine, at, UTILITY_RADIUS),
-        [TeamRounds(played.get(a, none), team, own=True) for a in agents],
-    )
+    team_hits = spot_hits_by_spot(mine, at, UTILITY_RADIUS)
+    team_rounds = [TeamRounds(played.get(a, none), team, own=True) for a in agents]
+    team_shares = shares_of(agents, team_hits, team_rounds)
     order = sorted(
         (i for i, t in enumerate(team_shares) if t["rounds"]["x"]),
         key=lambda i: (-team_shares[i]["rounds"]["x"], *at[i]),
@@ -179,6 +197,8 @@ def side_spots(
             placeable = cls[at[j].ability] == "placeable" and side == Side.defender
             claim = (claim[0], SPOT_PLACEABLE_TEST if placeable else SPOT_PLAYER_TEST)
         cell = minimaps.cell_of(map_name, at[j].x, at[j].y)
+        hit = team_rounds[j].hits(team_hits.get(j, ())) if own.info else []
+        concentration, check = annotate(hit, team_rounds[j], own.info) if own.info else (None, None)
         spot = Spot(
             cell=cell,
             callout=callouts.near(map_name, cell),
@@ -195,7 +215,19 @@ def side_spots(
             owner=owner,
             median_t=seen[i]["median_t"],
             timed=Rate(x=seen[i]["timed"], n=seen[i]["uses"], unit=Unit.casts),
+            concentration=concentration,
+            check=check,
+            aim=aim_line(
+                map_name,
+                (at[j].ability, Point(at[j].x, at[j].y)),
+                seen[i]["views"],
+                (lambda: aim_index(lp.casts, side), team),
+                own.info,
+            )
+            if own.info
+            else None,
         )
+
         out.append((spot, Point(at[j].x, at[j].y)))
     return out
 
@@ -239,11 +271,13 @@ type Located = tuple[list[AbilityRow], list[tuple[Spot, Point]]] | None
 
 
 # Kept until export clears it, so spots and counters cluster only once; the export's workers
-# send theirs back to be added (`seed`).
+# send theirs back to be added (`seed`). Those are kept as zstd frames of their pickle, as live
+# objects they were about half of this process's memory in an export with one worker.
 class LocatedCache:
     def __init__(self, compute: Callable[[Connection, str, str, str], Located]) -> None:
         self.compute = compute
         self.found: dict[tuple[Connection, str, str, str], Located] = {}
+        self.seeded: dict[tuple[Connection, str, str, str], bytes] = {}
         # a worker's located, pickled there by claim share: the export forwards the bytes to the
         # claim shares, so this process neither unpickles nor pickles them again
         self.packed: dict[int, list[bytes]] = defaultdict(list)
@@ -251,27 +285,37 @@ class LocatedCache:
 
     def __call__(self, conn: Connection, team: str, window: str, map_name: str) -> Located:
         key = (conn, team, window, map_name)
+        if key in self.seeded:
+            return pickle.loads(zstd.decompress(self.seeded[key]))  # noqa: S301 - our own bytes
         if key not in self.found:
             self.computed += 1
             self.found[key] = self.compute(conn, team, window, map_name)
         return self.found[key]
 
     def seed(self, conn: Connection, found: dict[tuple[str, str, str], Located]) -> None:
-        self.found.update({(conn, *key): value for key, value in found.items()})
+        self.seed_frames(conn, {key: self.frame(value) for key, value in found.items()})
+
+    @staticmethod
+    def frame(value: Located) -> bytes:
+        return zstd.compress(pickle.dumps(value, pickle.HIGHEST_PROTOCOL))
+
+    def seed_frames(self, conn: Connection, frames: dict[tuple[str, str, str], bytes]) -> None:
+        self.seeded.update({(conn, *key): frame for key, frame in frames.items()})
 
     def cache_clear(self) -> None:
         self.found.clear()
+        self.seeded.clear()
         self.packed.clear()
 
 
 # The team's casts and the class of each of its abilities; only the team's own casts name a player,
 # the league's are counted by position alone.
-def own_casts(casts: list[Cast], league: Place | None = None) -> Own:
+def own_casts(casts: list[Cast], league: Place | None = None, info: GameInfo | None = None) -> Own:
     cls: dict[str, str] = {}
     for c in casts:
         if c.ability is not None:
             cls[c.ability] = max(cls.get(c.ability, c.cls), c.cls)
-    return Own(casts, cls, league)
+    return Own(casts, cls, league, info)
 
 
 def _located(conn: Connection, team: str, window: str, map_name: str) -> Located:
@@ -281,7 +325,7 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     # against one opponent the league is still every other team in the base window
     base = split_opponent(window)[0]
     league_place = place(conn, rows.league_window(conn, team, base), map_name)
-    own = own_casts(casts_by_team(p.casts).get(team, []), league_place)
+    own = own_casts(casts_by_team(p.casts).get(team, []), league_place, game_info(conn))
     mine = own.casts
     table = _abilities([c for c in mine if c.ability is not None], p.rounds.get(team, 0))
     sides = (Side.attacker, Side.defender)

@@ -197,7 +197,7 @@ function Body({
                   </button>
                 </td>
                 <td className="py-2 text-right">
-                  <RateText rate={pl.maps} compact />
+                  <RateText rate={pl.played} compact />
                   <span className="xn"> maps</span>
                 </td>
                 <td className="py-2 pl-6">

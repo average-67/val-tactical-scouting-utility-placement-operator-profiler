@@ -157,6 +157,68 @@
         "title": "AgentRate",
         "type": "object"
       },
+      "Aim": {
+        "description": "Where the team's casts from the spot are aimed, set against other teams' casts there.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "league": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "x = other teams' casts from the same spot aimed within 25 degrees of the same aim; n = their casts with an aim there; null under 10 casts or 3 teams."
+          },
+          "steady": {
+            "description": "Length of the mean unit aim vector of the casts, 0.9 to 1: 1 is every cast aimed alike.",
+            "title": "Steady",
+            "type": "number"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
+          "toward": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plain place name of the map 15 m along the mean aim, on the same rule as `Spot.callout`; null when the aim is mostly up or down or no area is near.",
+            "title": "Toward"
+          },
+          "within": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = casts aimed within 25 degrees of the mean aim; n = casts with an aim here, 4+ from 3+ series."
+          }
+        },
+        "required": [
+          "evidence",
+          "toward",
+          "steady",
+          "within",
+          "league"
+        ],
+        "title": "Aim",
+        "type": "object"
+      },
       "BuyChain": {
         "description": "One team's pistol rounds and what followed them.",
         "properties": {
@@ -345,6 +407,136 @@
         "title": "BySide",
         "type": "object"
       },
+      "Check": {
+        "description": "Whether the spot still shows in the team's newest event of the window.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "holds": {
+            "description": "True when the newer rate is at least half of the older rate; false: invalidated. A card that still holds shows again in the next event more often.",
+            "title": "Holds",
+            "type": "boolean"
+          },
+          "newer": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "The same in the window's newest event; only 15+ rounds, and the older side 30+ rounds from 3+ maps."
+          },
+          "older": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds with the ability cast at the spot in the window's earlier events; n = the team's rounds on the agent there."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "older",
+          "newer",
+          "holds"
+        ],
+        "title": "Check",
+        "type": "object"
+      },
+      "CheckKey": {
+        "enum": [
+          "agent_pool_last20_on_map",
+          "aim_direction",
+          "counter_still_holds",
+          "first_ban_in_event",
+          "flag_operator_agent",
+          "flag_operator_hold",
+          "habit.comp",
+          "habit.light_buy",
+          "habit.operator_gun_buys",
+          "habit.pace",
+          "habit.pace.attacker",
+          "habit.pace.defender",
+          "habit.pistol",
+          "habit.post_plant",
+          "habit.post_plant.attacker",
+          "habit.post_plant.defender",
+          "habit.spacing",
+          "habit.spacing.attacker",
+          "habit.spacing.defender",
+          "habit.trade",
+          "habit.utility_5",
+          "habit_light_buy_recent",
+          "habit_pace_attacker_across_events",
+          "operator_holder_agent",
+          "operator_timing_windows",
+          "outlaw_holder_agent",
+          "overview_economy_across_events",
+          "protect_best_win_rate",
+          "protect_most_played",
+          "review_lines",
+          "site_read",
+          "site_read_casts",
+          "spots_concentration",
+          "spots_own",
+          "spots_own_across_events",
+          "spots_player",
+          "spots_player_placeable",
+          "spots_standard",
+          "spots_standard_across_events",
+          "trait_survived_per_round",
+          "utility_follow_up",
+          "veto_decider",
+          "veto_first_ban",
+          "veto_pick",
+          "win_estimate"
+        ],
+        "title": "CheckKey",
+        "type": "string"
+      },
+      "Concentration": {
+        "description": "How much of a spot's rounds one series carries.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
+          "top": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds of the series with the most rounds at the spot; n = all its rounds; only spots with 6+ rounds from 3+ series."
+          },
+          "warn": {
+            "description": "True when the spot fails the drop-one-series gate: one series over half of its rounds, or fewer than 4 rounds from 2 series left without the largest. Such spots come back less often in the next event.",
+            "title": "Warn",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "evidence",
+          "top",
+          "warn"
+        ],
+        "title": "Concentration",
+        "type": "object"
+      },
       "Counter": {
         "description": "One of `team`'s defense spots with `opponent`'s casts near it; a caster-position proxy.",
         "properties": {
@@ -352,6 +544,17 @@
             "description": "The ability `team` casts there.",
             "title": "Ability",
             "type": "string"
+          },
+          "check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Check"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Still holds? The spot's rate in the team's newest event against the older ones; null without both."
           },
           "clear_with": {
             "description": "What to clear the spot with: up to 3 abilities `opponent` cast 8+ times within 8 m of it on attack, ranked by its cast rate `count` (x/n, the share of its casts of the ability on the map that fall there), then by x, then by name; empty when none.",
@@ -423,6 +626,7 @@
           "not_recorded",
           "map_not_found",
           "invalid_opponent",
+          "same_team",
           "invalid_request",
           "map_required",
           "not_found",
@@ -524,9 +728,8 @@
             "description": "x = later units the team's earlier habit named right; n = units."
           },
           "key": {
-            "description": "The test key a `test` value names: the kind, `habit.comp` for comp.",
-            "title": "Key",
-            "type": "string"
+            "$ref": "#/components/schemas/CheckKey",
+            "description": "The test key a `test` value names: the kind, `habit.comp` for comp."
           },
           "kind": {
             "$ref": "#/components/schemas/EvalKind",
@@ -569,30 +772,6 @@
       },
       "Filters": {
         "description": "The values the team's filters can take, with the maps behind each.",
-        "examples": [
-          {
-            "agents": [
-              {
-                "played": 12,
-                "value": "omen"
-              }
-            ],
-            "windows": [
-              {
-                "played": 30,
-                "value": "all"
-              },
-              {
-                "played": 30,
-                "value": "2025"
-              },
-              {
-                "played": 9,
-                "value": "example-event-2025"
-              }
-            ]
-          }
-        ],
         "properties": {
           "agents": {
             "default": [],
@@ -604,7 +783,6 @@
             "type": "array"
           },
           "events": {
-            "default": [],
             "description": "the event windows with their maps",
             "items": {
               "$ref": "#/components/schemas/WindowEntry"
@@ -633,7 +811,6 @@
             "type": "array"
           },
           "patches": {
-            "default": [],
             "description": "the patches the team played, oldest first",
             "items": {
               "$ref": "#/components/schemas/PatchEntry"
@@ -652,14 +829,9 @@
           },
           "scope": {
             "$ref": "#/components/schemas/ScopeOut",
-            "default": {
-              "played": 0,
-              "window": ""
-            },
             "description": "What this answer counted; the header and summary print it."
           },
           "seasons": {
-            "default": [],
             "description": "the season windows with their maps",
             "items": {
               "$ref": "#/components/schemas/WindowEntry"
@@ -722,29 +894,157 @@
           }
         },
         "required": [
-          "windows"
+          "windows",
+          "seasons",
+          "events",
+          "patches",
+          "scope"
         ],
         "title": "Filters",
         "type": "object"
       },
-      "FlagsOut": {
-        "description": "The team's habits that cleared the one flag threshold in the window.",
+      "Flag": {
+        "description": "One habit of the team that cleared its threshold: its own line.",
         "properties": {
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
-          "suggestions": {
-            "description": "Strongest share first (ties by rule, map, subject): the Operator held on a side or by one agent in 30%+ of 8+ rounds, a spot, a map banned first. Each carries its x/n and the evidence of its own held-out test; empty when nothing clears it.",
-            "items": {
-              "$ref": "#/components/schemas/Suggestion"
-            },
-            "title": "Suggestions",
-            "type": "array"
+          "league": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same count over every other team in the window, in the same unit; null where no league figure is stored for it."
+          },
+          "map": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The map it was seen on; null for all maps.",
+            "title": "Map"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x/n of the unit given: the team's own count behind it."
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side the habit is on; null when it has none."
+          },
+          "subject": {
+            "description": "What the flag is about: a map (first_ban), an agent (operator_agent), an ability (spot) or the Operator itself (operator_hold).",
+            "title": "Subject",
+            "type": "string"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
+          "threshold": {
+            "description": "The share of `rate.n` (0 to 1) the habit had to reach: 0.3 for the Operator rules, 0.5 for a first ban, 0.6 for a spot.",
+            "title": "Threshold",
+            "type": "number"
+          },
+          "why": {
+            "$ref": "#/components/schemas/FlagRule",
+            "description": "The rule that fired."
           }
         },
         "required": [
-          "suggestions",
+          "evidence",
+          "subject",
+          "why",
+          "rate",
+          "threshold"
+        ],
+        "title": "Flag",
+        "type": "object"
+      },
+      "FlagCountersOut": {
+        "description": "Flags plus the spot counters of the team.",
+        "properties": {
+          "counters": {
+            "default": [],
+            "description": "The spot counters, the same rows as `/matchup` `counters` and `/sheet`: per map the team's 3 most used defense spots with n >= 8; with `opponent`, the abilities it cast near each one (`clear_with`), else `clear_with` is empty.",
+            "items": {
+              "$ref": "#/components/schemas/Counter"
+            },
+            "title": "Counters",
+            "type": "array"
+          },
+          "flags": {
+            "description": "Largest share first (ties by rule, map, subject): the Operator held on a side or by one agent in 30%+ of 8+ rounds, a spot, a map banned first. Each carries its x/n and the evidence of its own held-out test; empty when nothing clears it.",
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
+          }
+        },
+        "required": [
+          "flags",
+          "scope"
+        ],
+        "title": "FlagCountersOut",
+        "type": "object"
+      },
+      "FlagRule": {
+        "enum": [
+          "operator_hold",
+          "operator_agent",
+          "spot",
+          "first_ban"
+        ],
+        "title": "FlagRule",
+        "type": "string"
+      },
+      "FlagsOut": {
+        "description": "The team's habits that cleared their flag threshold in the window.",
+        "properties": {
+          "flags": {
+            "description": "Largest share first (ties by rule, map, subject): the Operator held on a side or by one agent in 30%+ of 8+ rounds, a spot, a map banned first. Each carries its x/n and the evidence of its own held-out test; empty when nothing clears it.",
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
+          }
+        },
+        "required": [
+          "flags",
           "scope"
         ],
         "title": "FlagsOut",
@@ -906,7 +1206,7 @@
             "description": "The side it is counted on; null for both."
           },
           "strength": {
-            "$ref": "#/components/schemas/Strength",
+            "$ref": "#/components/schemas/HabitStrength",
             "description": "How strongly the habit repeated in its held-out test, read from the same evaluation as /api/reference (the cutoffs are there): strong, moderate, weak or none."
           },
           "test": {
@@ -1002,6 +1302,16 @@
           "comp"
         ],
         "title": "HabitKey",
+        "type": "string"
+      },
+      "HabitStrength": {
+        "enum": [
+          "strong",
+          "moderate",
+          "weak",
+          "none"
+        ],
+        "title": "HabitStrength",
         "type": "string"
       },
       "HabitTest": {
@@ -1912,7 +2222,6 @@
         "description": "One patch the team played, with its maps.",
         "properties": {
           "events": {
-            "default": [],
             "description": "the same for the event window keys (the tournaments)",
             "items": {
               "type": "string"
@@ -1931,7 +2240,6 @@
             "type": "integer"
           },
           "seasons": {
-            "default": [],
             "description": "the season window keys the team has maps on this patch in (on the map, when given); show a patch only under the season picked",
             "items": {
               "type": "string"
@@ -1942,7 +2250,9 @@
         },
         "required": [
           "patch",
-          "played"
+          "played",
+          "seasons",
+          "events"
         ],
         "title": "PatchEntry",
         "type": "object"
@@ -1971,14 +2281,14 @@
             "title": "Follow Ups",
             "type": "array"
           },
-          "maps": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = the player's maps for the team; n = the team's maps."
-          },
           "name": {
             "description": "Player handle, the `player` filter value.",
             "title": "Name",
             "type": "string"
+          },
+          "played": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = the player's maps for the team; n = the team's maps."
           },
           "test": {
             "anyOf": [
@@ -2005,7 +2315,7 @@
         "required": [
           "evidence",
           "name",
-          "maps",
+          "played",
           "agents"
         ],
         "title": "Player",
@@ -2424,10 +2734,6 @@
       "ReplayStep": {
         "description": "One step of the veto: the plan's call against what was played.",
         "properties": {
-          "action": {
-            "$ref": "#/components/schemas/VetoAction",
-            "description": "ban (the first ban), pick or decider."
-          },
           "hit": {
             "anyOf": [
               {
@@ -2437,8 +2743,12 @@
                 "type": "null"
               }
             ],
-            "description": "True when `shown` is among `played`; null when the plan named no map.",
+            "description": "True when `shown` holds a map among `played`; null when the plan named no map.",
             "title": "Hit"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/VetoAction",
+            "description": "ban (the first ban), pick or decider."
           },
           "played": {
             "description": "The map or maps that were played in this slot.",
@@ -2453,16 +2763,12 @@
             "description": "x = steps hit so far in the series, this step included; n = steps with a named map so far; unit steps."
           },
           "shown": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The map the plan named before the series, from the two teams' earlier series only; null when it named none.",
-            "title": "Shown"
+            "description": "The map the plan named before the series, from the two teams' earlier series only; empty when it named none.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Shown",
+            "type": "array"
           },
           "step": {
             "description": "Place among the plan's steps: team ban, opponent ban, team pick, opponent pick, decider (1-5).",
@@ -2481,7 +2787,7 @@
         "required": [
           "step",
           "who",
-          "action",
+          "kind",
           "shown",
           "played",
           "verdict",
@@ -2489,6 +2795,202 @@
           "running"
         ],
         "title": "ReplayStep",
+        "type": "object"
+      },
+      "ReviewEntry": {
+        "description": "A series with a review, in the index.",
+        "properties": {
+          "date": {
+            "description": "Date of the series, YYYY-MM-DD.",
+            "title": "Date",
+            "type": "string"
+          },
+          "held": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "Lines held, x of n, over the series."
+          },
+          "key": {
+            "description": "The series, the `date-team-team` key of /history.",
+            "title": "Key",
+            "type": "string"
+          },
+          "league": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "The league's guess for the same lines."
+          },
+          "opponent": {
+            "description": "The opponent's team slug.",
+            "title": "Opponent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "date",
+          "opponent",
+          "held",
+          "league"
+        ],
+        "title": "ReviewEntry",
+        "type": "object"
+      },
+      "ReviewIndexOut": {
+        "description": "The team's series that have lines to review, newest first.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "matches": {
+            "description": "Newest first (ties by key).",
+            "items": {
+              "$ref": "#/components/schemas/ReviewEntry"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "matches"
+        ],
+        "title": "ReviewIndexOut",
+        "type": "object"
+      },
+      "ReviewLine": {
+        "description": "One line of the sheet before a series, checked on one map the series played.",
+        "properties": {
+          "ability": {
+            "description": "The ability cast.",
+            "title": "Ability",
+            "type": "string"
+          },
+          "callout": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plain place name: the nearest named area of the map within 3 cells of `cell`; null when none is near.",
+            "title": "Callout"
+          },
+          "cell": {
+            "description": "Cell of the line's 6 m square: row * grid + col on the map's minimap frame.",
+            "title": "Cell",
+            "type": "integer"
+          },
+          "held": {
+            "description": "True when the ability was cast in the square in at least one round of the map, as lenient as the test.",
+            "title": "Held",
+            "type": "boolean"
+          },
+          "history": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "Before the series: x = rounds with the ability cast in the square; n = the team's rounds on the side on the map."
+          },
+          "league": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = other teams' earlier maps on the map and side with a cast in the square; n = those maps; the guess a line is judged against."
+          },
+          "map": {
+            "description": "Map name; `cell` is on its minimap frame.",
+            "title": "Map",
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The side the line is on."
+          }
+        },
+        "required": [
+          "map",
+          "side",
+          "ability",
+          "cell",
+          "callout",
+          "history",
+          "held",
+          "league"
+        ],
+        "title": "ReviewLine",
+        "type": "object"
+      },
+      "ReviewOut": {
+        "description": "A series' sheet lines scored on the maps it played.",
+        "properties": {
+          "date": {
+            "description": "Date of the series, YYYY-MM-DD.",
+            "title": "Date",
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "held": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = lines held; n = lines (one per map and side the line was on); the league's guess for the same lines is `league`."
+          },
+          "key": {
+            "description": "The series, the `date-team-team` key of /history.",
+            "title": "Key",
+            "type": "string"
+          },
+          "league": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = lines the league's rates would have held, rounded; n = the same lines."
+          },
+          "lines": {
+            "description": "By map, side and rounds, most rounds first.",
+            "items": {
+              "$ref": "#/components/schemas/ReviewLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "opponent": {
+            "description": "The opponent's team slug.",
+            "title": "Opponent",
+            "type": "string"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "key",
+          "date",
+          "opponent",
+          "held",
+          "league",
+          "lines"
+        ],
+        "title": "ReviewOut",
         "type": "object"
       },
       "ScopeOut": {
@@ -2749,14 +3251,25 @@
         "description": "The rounds in which one area held the attackers' majority by one second of the round.",
         "properties": {
           "area": {
-            "description": "The named area where 3 or more alive attackers stood (a site, the attacker spawn or the defender spawn); `mixed` when no area held 3.",
+            "description": "The named area where 3 or more alive attackers stood, or where 3 or more casts came from at 5, 10 and 15 s (a site, the attacker spawn or the defender spawn); `mixed` when no area held 3.",
             "title": "Area",
             "type": "string"
           },
           "by_s": {
-            "description": "Seconds after the buy phase: the attackers' positions at this time, 20, 40, 60 or 100 (the windows of /maps/operator).",
+            "description": "Seconds after the buy phase: 5, 10 or 15, read from the attackers' casts before then (`evidence` and `test` say how it fared), or the attackers' positions at 20, 40, 60 or 100 s (the windows of /maps/operator; the answer's own `evidence`).",
             "title": "By S",
             "type": "integer"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The marker of the cast read, set when `by_s` is 5, 10 or 15; null for the position read, which the answer's `evidence` covers."
           },
           "hits": {
             "description": "The site each of those rounds was planted on, most rounds first.",
@@ -2769,6 +3282,18 @@
           "rounds": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = rounds with this area as the majority at `by_s`; n = the rounds planted after `by_s` (the read never sees a position from after the plant)."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The test behind that marker in /api/reference.",
+            "title": "Test"
           }
         },
         "required": [
@@ -2863,6 +3388,17 @@
             "title": "Agent",
             "type": "string"
           },
+          "aim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Aim"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless 4+ flash, smoke, recon or stall casts from 3+ series here share one aim (mean aim vector 0.9+). Its `evidence` is the next-event test of the same rule on a thrower's 5 m cells."
+          },
           "callout": {
             "anyOf": [
               {
@@ -2879,6 +3415,28 @@
             "description": "Cell of the spot's centre (a real cast position): row * grid + col on the minimap image (`SpotsOut.frame`), row 0 at the top.",
             "title": "Cell",
             "type": "integer"
+          },
+          "check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Check"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless the window has an older and a newest event with enough rounds."
+          },
+          "concentration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Concentration"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless the spot has 6+ rounds from 3+ series."
           },
           "early": {
             "$ref": "#/components/schemas/Rate",
@@ -3022,16 +3580,6 @@
         "title": "Stance",
         "type": "string"
       },
-      "Strength": {
-        "enum": [
-          "strong",
-          "moderate",
-          "weak",
-          "none"
-        ],
-        "title": "Strength",
-        "type": "string"
-      },
       "Suggestion": {
         "description": "One ranked suggestion row: its subject, what to do, the team's count against the league.",
         "properties": {
@@ -3136,38 +3684,6 @@
         "title": "SuggestionAction",
         "type": "string"
       },
-      "SuggestionsOut": {
-        "description": "Counter suggestions for a team in a window, composed from its stored answers.",
-        "properties": {
-          "counters": {
-            "default": [],
-            "description": "The spot counters, the same rows as `/matchup` `counters` and `/sheet`: per map the team's 3 most used defense spots with n >= 8; with `opponent`, the abilities it cast near each one (`clear_with`), else `clear_with` is empty.",
-            "items": {
-              "$ref": "#/components/schemas/Counter"
-            },
-            "title": "Counters",
-            "type": "array"
-          },
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
-          },
-          "suggestions": {
-            "description": "Strongest share first (ties by rule, map, subject); empty when no habit clears its threshold and its floor.",
-            "items": {
-              "$ref": "#/components/schemas/Suggestion"
-            },
-            "title": "Suggestions",
-            "type": "array"
-          }
-        },
-        "required": [
-          "suggestions",
-          "scope"
-        ],
-        "title": "SuggestionsOut",
-        "type": "object"
-      },
       "TeamEntry": {
         "description": "One team: the slug every other route takes, and its record.",
         "examples": [
@@ -3185,8 +3701,7 @@
               "x": 7
             },
             "slug": "cloud9",
-            "tag": "CLO",
-            "wins": 17
+            "tag": "CLO"
           }
         ],
         "properties": {
@@ -3218,11 +3733,6 @@
             "description": "initials for the badge",
             "title": "Tag",
             "type": "string"
-          },
-          "wins": {
-            "description": "maps won, of `played`",
-            "title": "Wins",
-            "type": "integer"
           }
         },
         "required": [
@@ -3231,7 +3741,6 @@
           "tag",
           "competition",
           "played",
-          "wins",
           "series"
         ],
         "title": "TeamEntry",
@@ -3301,9 +3810,8 @@
             "description": "share_gain only: x = later units where the team's earlier favourite returned; n = later units, every team in the test; null for the other tests (the site reads: rounds whose likeliest site was planted)."
           },
           "key": {
-            "description": "What `test` fields in the answers name: habit.<habit>[.<side>], spots_own, spots_standard, first_ban_in_event.",
-            "title": "Key",
-            "type": "string"
+            "$ref": "#/components/schemas/CheckKey",
+            "description": "What `test` fields in the answers name: habit.<habit>[.<side>], spots_own, spots_standard, first_ban_in_event."
           },
           "league": {
             "anyOf": [
@@ -3350,7 +3858,7 @@
             "description": "correlation: rank correlation of team values across teams; brier_skill: the team's earlier rate against the league's as a forecast; share_gain: the share of later units the team's earlier favourite returns in, minus the baseline's share."
           },
           "strength": {
-            "$ref": "#/components/schemas/Strength",
+            "$ref": "#/components/schemas/HabitStrength",
             "description": "From the value and the cutoffs: rank correlation strong 0.50+, moderate 0.30+, weak 0.10+; share gain 0.20+, 0.10+, 0.03+; Brier skill weak 0.01+, moderate 0.05+. none when the interval reaches 0 or the value is under the weak cutoff."
           },
           "teams": {
@@ -3436,10 +3944,9 @@
             "description": "The same share over every other team's players with that main agent (the player's most played one) in the window, 0..1; null without any round.",
             "title": "League"
           },
-          "of": {
-            "description": "Players in that ranking; 0 when `rank` is null.",
-            "title": "Of",
-            "type": "integer"
+          "played": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = rounds survived; n = rounds played (held, for the Operator)."
           },
           "rank": {
             "anyOf": [
@@ -3453,9 +3960,10 @@
             "description": "1 = the highest value among the window's players with the same main agent and 150+ rounds; null under 150 rounds, and for operator_survival.",
             "title": "Rank"
           },
-          "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds survived; n = rounds played (held, for the Operator)."
+          "ranked": {
+            "description": "Players in that ranking; 0 when `rank` is null.",
+            "title": "Ranked",
+            "type": "integer"
           },
           "test": {
             "anyOf": [
@@ -3474,7 +3982,7 @@
             "description": "survived_per_round: rounds the player was not killed in; operator_survival: the same in the rounds he held the Operator at the end of the buy phase."
           },
           "value": {
-            "description": "x/n of `rate`, 0..1, 3 decimals.",
+            "description": "x/n of `played`, 0..1, 3 decimals.",
             "title": "Value",
             "type": "number"
           }
@@ -3482,11 +3990,11 @@
         "required": [
           "evidence",
           "trait",
-          "rate",
+          "played",
           "value",
           "league",
           "rank",
-          "of"
+          "ranked"
         ],
         "title": "Trait",
         "type": "object"
@@ -3508,7 +4016,10 @@
           "deaths",
           "attackers",
           "duels",
-          "steps"
+          "steps",
+          "lines",
+          "spots",
+          "cards"
         ],
         "title": "Unit",
         "type": "string"
@@ -4160,7 +4671,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date (YYYY-MM-DD) of the team's latest map in the window.",
+            "description": "Date (YYYY-MM-DD) of the team's latest map in the window; null as `first`.",
             "title": "Last"
           },
           "played": {
@@ -4169,7 +4680,6 @@
             "type": "integer"
           },
           "thin": {
-            "default": false,
             "description": "True when `played` is under 8: a lead, not a pattern.",
             "title": "Thin",
             "type": "boolean"
@@ -4183,7 +4693,10 @@
         "required": [
           "value",
           "played",
-          "kind"
+          "kind",
+          "first",
+          "last",
+          "thin"
         ],
         "title": "WindowEntry",
         "type": "object"
@@ -4459,7 +4972,7 @@
     },
     "/api/teams": {
       "get": {
-        "description": "Pick the opponent to scout. Lists every team in the data with its map record, series record (x/n series) and league, most maps first; send `slug` back as {team} in every team route.\n\nMaps, wins and series count every valid map; the league is the one of the team's latest event.",
+        "description": "Pick the opponent to scout. Lists every team in the data with its map record, series record (x/n series) and league, most maps first; send `slug` back as {team} in every team route.\n\nMaps and series count every valid map; the league is the one of the team's latest event.",
         "operationId": "teams",
         "responses": {
           "200": {
@@ -4541,7 +5054,7 @@
     },
     "/api/teams/{team}/counters": {
       "get": {
-        "description": "Decision: what to prepare against them.\n\nPlain suggestions composed from the stored answers of the window (the meta window when unset): the Operator held in 30%+ of a side's rounds (8+ rounds), one agent holding it in 30%+ of the rounds held, a spot (one ability from one place) in 60%+ of the rounds on its agent and above the league's, a map banned first in 50%+ of 4+ series. Each carries its x/n and the evidence of its own held-out test (`test`); a habit under the floor or the share is left out, so the list can be empty. A first ban counts as tested only in an event window, a spot is history. The same suggestions as /flags. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
+        "description": "Decision: what to prepare against them.\n\nFlags composed from the stored answers of the window (the meta window when unset): the Operator held in 30%+ of a side's rounds (8+ rounds), one agent holding it in 30%+ of the rounds held, a spot (one ability from one place) in 60%+ of the rounds on its agent and above the league's, a map banned first in 50%+ of 4+ series. Each carries its x/n and the evidence of its own held-out test (`test`); a habit under the floor or the share is left out, so the list can be empty. A first ban counts as tested only in an event window, a spot is history. The same flags as /flags. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
         "operationId": "counters",
         "parameters": [
           {
@@ -4567,7 +5080,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -4609,7 +5122,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuggestionsOut"
+                  "$ref": "#/components/schemas/FlagCountersOut"
                 }
               }
             },
@@ -4703,6 +5216,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -4710,7 +5231,7 @@
                 }
               }
             },
-            "description": "invalid input; opponent is the team, has no game in the window, or the window is Last N"
+            "description": "invalid input; the opponent is the team (`same_team`), has no game in the window, or the window is Last N"
           },
           "429": {
             "content": {
@@ -4787,7 +5308,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -4930,7 +5451,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -5096,7 +5617,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -5300,7 +5821,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -5540,7 +6061,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -5720,6 +6241,14 @@
                       "code": "map_required",
                       "params": {}
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -5727,7 +6256,7 @@
                 }
               }
             },
-            "description": "invalid input; no map; opponent is the team, has no game in window, or window is Last N"
+            "description": "invalid input; no map; the opponent is the team (`same_team`), has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -5782,7 +6311,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -5992,7 +6521,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -6210,6 +6739,14 @@
                       "code": "map_required",
                       "params": {}
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -6217,7 +6754,7 @@
                 }
               }
             },
-            "description": "invalid input; no map; opponent is the team, has no game in window, or window is Last N"
+            "description": "invalid input; no map; the opponent is the team (`same_team`), has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -6287,7 +6824,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -6401,6 +6938,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -6408,7 +6953,7 @@
                 }
               }
             },
-            "description": "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N"
+            "description": "invalid input; no opponent; the opponent is the team (`same_team`), has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -6474,7 +7019,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -6668,6 +7213,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -6675,7 +7228,7 @@
                 }
               }
             },
-            "description": "invalid input; the opponent is the team, has no game in the window, or the window is Last N"
+            "description": "invalid input; the opponent is the team (`same_team`), has no game in the window, or the window is Last N"
           },
           "429": {
             "content": {
@@ -6730,7 +7283,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -6896,7 +7449,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -7082,7 +7635,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -7394,6 +7947,180 @@
         ]
       }
     },
+    "/api/teams/{team}/review": {
+      "get": {
+        "description": "Decision: did the lines of the sheet hold in the series that was played?\n\nWith `series` (a `key` of /history) the team's lines as they stood before it: a spot (ability, 6 m square, side, map) with 6+ rounds from 3+ series and 25%+ of the side's rounds, each marked held when it was cast there in at least one round of the played map, with its history x/n and the league's guess beside it. Without `series`, the series that have lines. The marker and `test` come from `/api/reference`.",
+        "operationId": "review",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A series key from /history, `date-team-team`. Unset: the index.",
+            "in": "query",
+            "name": "series",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A series key from /history, `date-team-team`. Unset: the index.",
+              "examples": [
+                "2025-03-01-cloud9-sentinels"
+              ],
+              "title": "Series"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ReviewOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReviewIndexOut"
+                    }
+                  ],
+                  "title": "Response Review"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "map": "lotus",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "not_recorded": {
+                    "value": {
+                      "code": "not_recorded",
+                      "params": {
+                        "feature": "veto",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Score one series' sheet lines on the maps it played",
+        "tags": [
+          "team"
+        ]
+      }
+    },
     "/api/teams/{team}/sheet": {
       "get": {
         "description": "Decision: what to keep on the desk for each map of the series.\n\nPer map of the active pool (`pool` of /veto) the team played in the window, most played first: its veto shares, pistol and post-plant rounds won, top comp, the Operator on the map, the 3 busiest setups (most casts before 20 s) and the 3 counters of /matchup. The stored overview, veto, Operator, habits, spots and matchup answers on one page, nothing counted anew. Without `opponent` the counters are left out (empty lists), the rest is the same.",
@@ -7422,7 +8149,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -7558,6 +8285,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -7565,7 +8300,7 @@
                 }
               }
             },
-            "description": "invalid input; opponent is the team, has no game in the window, or the window is Last N"
+            "description": "invalid input; the opponent is the team (`same_team`), has no game in the window, or the window is Last N"
           },
           "429": {
             "content": {
@@ -7620,7 +8355,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -7857,6 +8592,14 @@
                       "code": "map_required",
                       "params": {}
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -7864,7 +8607,7 @@
                 }
               }
             },
-            "description": "invalid input; no map; opponent is the team, has no game in window, or window is Last N"
+            "description": "invalid input; no map; the opponent is the team (`same_team`), has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -7919,7 +8662,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -8127,7 +8870,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -8241,6 +8984,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -8248,7 +8999,7 @@
                 }
               }
             },
-            "description": "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N"
+            "description": "invalid input; no opponent; the opponent is the team (`same_team`), has no game in window, or window is Last N"
           },
           "429": {
             "content": {
@@ -8410,6 +9161,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -8417,7 +9176,7 @@
                 }
               }
             },
-            "description": "invalid input; no opponent; opponent is the team, has no game in window, or window is Last N"
+            "description": "invalid input; no opponent; the opponent is the team (`same_team`), has no game in window, or window is Last N"
           },
           "429": {
             "content": {

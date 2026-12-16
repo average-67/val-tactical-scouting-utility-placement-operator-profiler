@@ -1,9 +1,11 @@
 # Only lines with events needed for scouting are parsed (see `FeedReader.feed`).
 
 
-import json
+import re
 from collections import Counter
 from typing import TYPE_CHECKING
+
+import orjson
 
 from val_scout.core.rules import TIME_WINDOWS
 from val_scout.ingest.metrics import clock, sniper, spacing
@@ -41,6 +43,8 @@ REVERSALS = (
 TRACKED = ("player-damaged-player", "game-set-gameClock")
 NAMED = (*WANTED, *REVERSALS)
 ROW_EVENTS = frozenset((*NAMED, *TRACKED))
+NAMED_LINE = re.compile('"(?:' + "|".join(map(re.escape, NAMED)) + ')"')
+TRACKED_LINE = re.compile('"(?:' + "|".join(map(re.escape, TRACKED)) + ')"')
 SAMPLE_AT = tuple(end for _, end in TIME_WINDOWS)  # s after the buy phase
 
 
@@ -76,8 +80,8 @@ class FeedReader:
     # Every event updates state; a line with none of the named event types is not parsed: its
     # state waits in the tracker. Positions are tracked only while a sniper is held.
     def _named(self, line: str) -> bool:
-        return any(f'"{kind}"' in line for kind in NAMED) or (
-            bool(self.snipers) and any(f'"{kind}"' in line for kind in TRACKED)
+        return bool(NAMED_LINE.search(line)) or (
+            bool(self.snipers) and bool(TRACKED_LINE.search(line))
         )
 
     def feed(self, path: Path) -> None:
@@ -87,7 +91,7 @@ class FeedReader:
                 if due is not None:
                     self._sample(due)
                 continue
-            envelope = json.loads(line)
+            envelope = orjson.loads(line)
             at = ts(envelope["occurredAt"])
             for event in envelope["events"]:
                 self.state.apply(event)

@@ -68,7 +68,6 @@ class Catalog:
                 tag=r["tag"],
                 competition=r["league"],
                 played=r["maps"],
-                wins=r["wins"],
                 series=Rate(x=r["series_won"], n=r["series"], unit=Unit.series),
             )
             for r in found

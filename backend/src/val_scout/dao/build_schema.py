@@ -166,6 +166,9 @@ abilities = _table(
     Column("y", Double),
     Column("precise", Boolean),
     Column("slot", String),
+    Column("vx", Double),
+    Column("vy", Double),
+    Column("vz", Double),
 )
 
 vetoes = _table(
@@ -248,6 +251,9 @@ casts = _table(
     Column("y", Double),
     Column("precise", Boolean),
     Column("slot", String),
+    Column("vx", Double),
+    Column("vy", Double),
+    Column("vz", Double),
     Column("agent", String),
 )
 

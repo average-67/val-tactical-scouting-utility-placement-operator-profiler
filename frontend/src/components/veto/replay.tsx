@@ -66,12 +66,16 @@ function Step({ s }: { s: ReplayStep }) {
   const missed = s.hit === false
   return (
     <li className="grid grid-cols-[5rem_1fr_auto] items-start gap-3 py-2">
-      <span className="text-label text-muted-foreground">{stepLabel(s.action, s.who)}</span>
+      <span className="text-label text-muted-foreground">{stepLabel(s.kind, s.who)}</span>
       <span className="min-w-0">
-        {s.shown ? (
-          <span className="flex items-center gap-2">
-            <MapImage map={s.shown} width={44} height={20} />
-            <span className="truncate">{mapTitle(s.shown)}</span>
+        {s.shown.length > 0 ? (
+          <span className="flex flex-wrap items-center gap-2">
+            {s.shown.map((m) => (
+              <span key={m} className="flex min-w-0 items-center gap-2">
+                <MapImage map={m} width={44} height={20} />
+                <span className="truncate">{mapTitle(m)}</span>
+              </span>
+            ))}
           </span>
         ) : (
           <span className="text-muted-foreground">No map named</span>

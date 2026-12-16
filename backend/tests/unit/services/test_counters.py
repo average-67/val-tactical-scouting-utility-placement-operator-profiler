@@ -3,7 +3,7 @@ import pytest
 from support.holders import block
 from val_scout.core.counters import MIN_ROUNDS, MIN_SERIES, UNTESTED, Claims
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.schemas.enums import BuyKind, CounterRule, Feature, Side, Unit
+from val_scout.schemas.enums import BuyKind, CounterRule, Feature, FlagRule, Side, Unit
 from val_scout.schemas.maps import Frame
 from val_scout.schemas.operator import AgentHold, BySide, OperatorOut
 from val_scout.schemas.overview import BuyRecord, BuyResults, OverviewOut
@@ -104,11 +104,11 @@ def test_operator_hold_threshold_cases(evidence: Rate, expected: int) -> None:
     if expected:
         assert found == [
             counters.suggest(
-                CounterRule.operator_hold,
+                FlagRule.operator_hold,
                 UNTESTED,
                 side=Side.attacker,
                 map=None,
-                subject=None,
+                subject="Operator",
                 rate=evidence,
             )
         ]
@@ -139,7 +139,7 @@ def test_operator_agent_threshold_cases(evidence: Rate, expected: int) -> None:
     if expected:
         assert found == [
             counters.suggest(
-                CounterRule.operator_agent,
+                FlagRule.operator_agent,
                 UNTESTED,
                 side=None,
                 map=None,
@@ -170,7 +170,7 @@ def test_spot_threshold_cases(evidence: Rate, maps: Rate, expected: int) -> None
     if expected:
         assert found == [
             counters.suggest(
-                CounterRule.spot,
+                FlagRule.spot,
                 UNTESTED,
                 side=Side.attacker,
                 map="Ascent",
@@ -197,7 +197,7 @@ def test_first_ban_threshold_cases(evidence: Rate, expected: int) -> None:
     if expected:
         assert found == [
             counters.suggest(
-                CounterRule.first_ban,
+                FlagRule.first_ban,
                 UNTESTED,
                 side=None,
                 map=None,
@@ -210,7 +210,7 @@ def test_first_ban_threshold_cases(evidence: Rate, expected: int) -> None:
 def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
     found = [
         counters.suggest(
-            CounterRule.first_ban,
+            FlagRule.first_ban,
             UNTESTED,
             side=None,
             map="Ascent",
@@ -218,7 +218,7 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
             rate=rate(2, 4, Unit.series),
         ),
         counters.suggest(
-            CounterRule.spot,
+            FlagRule.spot,
             UNTESTED,
             side=Side.attacker,
             map="Lotus",
@@ -226,7 +226,7 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
             rate=rate(7, 10),
         ),
         counters.suggest(
-            CounterRule.first_ban,
+            FlagRule.first_ban,
             UNTESTED,
             side=None,
             map=None,
@@ -234,7 +234,7 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
             rate=rate(2, 4, Unit.series),
         ),
         counters.suggest(
-            CounterRule.first_ban,
+            FlagRule.first_ban,
             UNTESTED,
             side=None,
             map="Ascent",
@@ -246,10 +246,10 @@ def test_compose_orders_by_share_then_rule_map_and_subject() -> None:
     composed = counters.compose(found)
 
     assert [(s.why, s.map, s.subject) for s in composed] == [
-        (CounterRule.spot, "Lotus", "recon-bolt"),
-        (CounterRule.first_ban, None, "Haven"),
-        (CounterRule.first_ban, "Ascent", "Bind"),
-        (CounterRule.first_ban, "Ascent", "Split"),
+        (FlagRule.spot, "Lotus", "recon-bolt"),
+        (FlagRule.first_ban, None, "Haven"),
+        (FlagRule.first_ban, "Ascent", "Bind"),
+        (FlagRule.first_ban, "Ascent", "Split"),
     ]
 
 
@@ -276,8 +276,8 @@ def test_from_answers_reads_only_the_stored_answers_and_skips_the_missing() -> N
     read, seen = _read(stored)
     out = counters.from_answers(read, ["lotus", "bind"])
     assert out is not None
-    assert [(s.why, s.map) for s in out.suggestions] == [
-        (CounterRule.spot, "lotus"),
+    assert [(s.why, s.map) for s in out.flags] == [
+        (FlagRule.spot, "lotus"),
     ]
     assert {f for f, _ in seen} == {Feature.overview, Feature.operator, Feature.veto, Feature.spots}
     assert (Feature.spots, "bind") in seen
@@ -332,7 +332,7 @@ def test_a_flag_carries_the_evidence_of_its_test_from_the_reference() -> None:
     )
     out = counters.from_answers(read, [], claims)
     assert out is not None
-    assert {(s.why, s.evidence, s.test) for s in out.suggestions} == {
-        (CounterRule.operator_hold, Evidence.repeats, "flag_operator_hold"),
-        (CounterRule.operator_agent, Evidence.history, "flag_operator_agent"),
+    assert {(s.why, s.evidence, s.test) for s in out.flags} == {
+        (FlagRule.operator_hold, Evidence.repeats, "flag_operator_hold"),
+        (FlagRule.operator_agent, Evidence.history, "flag_operator_agent"),
     }

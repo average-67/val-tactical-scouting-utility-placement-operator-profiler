@@ -11,7 +11,7 @@ export function useTeamList() {
     slug: t.slug,
     name: t.name,
     tag: t.tag || teamTag(t.name),
-    sub: `${t.wins}/${t.played} maps won`,
+    sub: `${t.played} maps`,
     group: t.competition,
     tags:
       t.series.hidden || t.series.n === 0

@@ -1,6 +1,7 @@
 import itertools
 import statistics
 from collections import defaultdict
+from datetime import timedelta
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.evidence import Evidence
@@ -24,7 +25,8 @@ class PlayerEvent(NamedTuple):
     player: str
     event: str | None
     agent: str
-    at: datetime
+    game: str
+    at: datetime  # the game's own start
     rounds: int
     died: int
     won: int
@@ -46,9 +48,16 @@ def _spearman(pairs: list[Pair]) -> float | None:
         return None
 
 
-def _merged(found: Iterable[PlayerEvent]) -> dict[tuple[str, str | None], dict]:
-    out: dict[tuple[str, str | None], dict] = {}
+type Key = tuple[str, str | None]  # player, event
+
+
+def _merged(
+    found: Iterable[PlayerEvent], until: dict[Key, datetime] | None = None
+) -> dict[Key, dict]:
+    out: dict[Key, dict] = {}
     for r in found:
+        if until and r.at >= until.get((r.player, r.event), r.at + timedelta(1)):
+            continue
         cell = out.setdefault(
             (r.player, r.event),
             {"at": r.at, "rounds": 0, "died": 0, "won": 0, "agents": defaultdict(int)},
@@ -61,11 +70,16 @@ def _merged(found: Iterable[PlayerEvent]) -> dict[tuple[str, str | None], dict]:
     return out
 
 
-def residuals(found: Iterable[PlayerEvent]) -> dict[tuple[str, str | None], tuple[datetime, float]]:
+# `until`: a player's games of an event from his next event's first game on are not counted
+def residuals(
+    found: Iterable[PlayerEvent], until: dict[Key, datetime] | None = None
+) -> dict[Key, tuple[datetime, float]]:
     groups: dict[tuple[str, str | None], list[tuple[str, float, float, datetime]]] = defaultdict(
         list
     )
-    for (player, event), c in sorted(_merged(found).items(), key=lambda i: (i[0][0], str(i[0][1]))):
+    for (player, event), c in sorted(
+        _merged(found, until).items(), key=lambda i: (i[0][0], str(i[0][1]))
+    ):
         if c["rounds"] < TRAIT_LEAST_ROUNDS:
             continue
         agent = min(c["agents"], key=lambda a: (-c["agents"][a], a))
@@ -86,15 +100,27 @@ def residuals(found: Iterable[PlayerEvent]) -> dict[tuple[str, str | None], tupl
     return out
 
 
+# Events overlap: the games of the earlier event played after the next event began are not history
+# for it, so the "before" value of a pair counts only the games before that start.
 def test(found: Iterable[PlayerEvent]) -> FeatureNote:
-    by_player: dict[str, list[tuple[datetime, float]]] = defaultdict(list)
-    for (player, _), (at, value) in residuals(found).items():
-        by_player[player].append((at, value))
+    found = list(found)
+    full = residuals(found)
+    by_player: dict[str, list[tuple[datetime, str | None]]] = defaultdict(list)
+    for (player, event), (at, _) in full.items():
+        by_player[player].append((at, event))
+    until: dict[Key, datetime] = {}
+    for player, events in by_player.items():
+        events.sort(key=lambda e: (e[0], str(e[1])))
+        until |= {(player, a[1]): b[0] for a, b in itertools.pairwise(events)}
+    cut = residuals(found, until)
     pairs: dict[str, list[Pair]] = {}
     latest = max((at.year for found_ in by_player.values() for at, _ in found_), default=None)
     for player, events in by_player.items():
-        events.sort(key=lambda e: e[0])
-        scored = [Pair(a[1], b[1]) for a, b in itertools.pairwise(events) if b[0].year == latest]
+        scored = [
+            Pair(cut[player, a[1]][1], full[player, b[1]][1])
+            for a, b in itertools.pairwise(events)
+            if b[0].year == latest and (player, a[1]) in cut
+        ]
         if scored:
             pairs[player] = scored
     result = resampled(pairs, lambda groups: _spearman([p for g in groups for p in g]))

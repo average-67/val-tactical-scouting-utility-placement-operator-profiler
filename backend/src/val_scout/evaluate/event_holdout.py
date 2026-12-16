@@ -69,8 +69,8 @@ def holdout(rows: Iterable[Row], prior: int, least: int, count: Unit) -> RepeatN
             hit[1] += r.n
 
     def skill(pairs: list[tuple[float, float]]) -> float | None:
-        ref = sum(w for _, w in pairs)
-        return 1 - sum(o for o, _ in pairs) / ref if ref else None
+        denom = sum(w for _, w in pairs)
+        return 1 - sum(o for o, _ in pairs) / denom if denom else None
 
     found = resampled(scores, skill)
     return RepeatNote(

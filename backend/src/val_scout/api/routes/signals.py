@@ -19,11 +19,13 @@ from val_scout.schemas.counters import FlagsOut
 from val_scout.schemas.enums import ErrorCode, Feature
 from val_scout.schemas.history import HistoryOut, StoredHistory
 from val_scout.schemas.replay import ReplayIndexOut, ReplayOut, StoredReplay
+from val_scout.schemas.review import ReviewIndexOut, ReviewOut, StoredReview
 from val_scout.schemas.scope import ScopeOut
 from val_scout.schemas.veto import ProtectOut
 from val_scout.services import counters as counters_service
 from val_scout.services import history as history_service
 from val_scout.services import replay as replay_service
+from val_scout.services import review as review_service
 
 
 def router() -> APIRouter:
@@ -68,7 +70,7 @@ def router() -> APIRouter:
         )
         if found is None:
             raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
-        return scoped(FlagsOut, FlagsOut(suggestions=found.suggestions), catalog, f)
+        return scoped(FlagsOut, found, catalog, f)
 
     _record_routes(api)
     return api
@@ -134,6 +136,30 @@ def _record_routes(api: APIRouter) -> None:
         )
         if series is None:
             return reply(replay_service.index(stored))
+        found = next((r for r in stored.series if r.key == series), None)
+        if found is None:
+            raise NotFound(ErrorCode.not_found, series=series)
+        return reply(found)
+
+    @api.get(
+        "/review",
+        response_model=ReviewOut | ReviewIndexOut,
+        summary="Score one series' sheet lines on the maps it played",
+        description="Decision: did the lines of the sheet hold in the series that was played?\n\n"
+        "With `series` (a `key` of /history) the team's lines as they stood before it: a spot "
+        "(ability, 6 m square, side, map) with 6+ rounds from 3+ series and 25%+ of the side's "
+        "rounds, each marked held when it was cast there in at least one round of the played "
+        "map, with its history x/n and the league's guess beside it. Without `series`, the "
+        "series that have lines. The marker and `test` come from `/api/reference`.",
+        responses=ERRORS,
+    )
+    def review(team: Team, policy: Policy, answers: Answers, series: SeriesKey = None) -> Response:
+        policy.team(team)
+        stored = StoredReview.model_validate(
+            answers.read(AnswerKey.of(Feature.review, team=team, window=ALL))
+        )
+        if series is None:
+            return reply(review_service.index(stored))
         found = next((r for r in stored.series if r.key == series), None)
         if found is None:
             raise NotFound(ErrorCode.not_found, series=series)

@@ -124,12 +124,13 @@ def _ranked(p: Pools, anywhere: Pools, player: str, map_name: str | None) -> lis
     return sorted(counts.items(), key=lambda kv: (-recent[kv[0]], -kv[1], kv[0]))
 
 
-def build(
+def build(  # noqa: PLR0913, PLR0917 - two markers of two tests
     conn: Connection,
     team: str,
     window: str,
     map_name: str | None = None,
     survived: Evidence = Evidence.untested,
+    pool: Evidence = Evidence.history,
 ) -> PlayersOut | None:
     p = pools(conn).get((team, window, map_name or ""))
     if p is None:
@@ -139,17 +140,17 @@ def build(
     players = [
         Player(
             name=names[player],
-            maps=Rate(x=n, n=p.team_maps, unit=Unit.maps),
+            played=Rate(x=n, n=p.team_maps, unit=Unit.maps),
             agents=[
                 AgentRate(agent=a, maps=Rate(x=k, n=n, unit=Unit.maps))
                 for a, k in _ranked(p, anywhere, player, map_name)
             ],
             traits=[] if map_name else traits.build(conn, team, window, player, survived),
             follow_ups=_follow(conn, team, window, map_name or "", player),
-            evidence=Evidence.repeats if map_name else Evidence.history,
+            evidence=pool if map_name else Evidence.history,
             test=AGENT_POOL_TEST if map_name else None,
         )
         for player, n in p.maps.items()
         if player in names
     ]
-    return PlayersOut(players=sorted(players, key=lambda x: (-x.maps.x, x.name))[:SHOWN])
+    return PlayersOut(players=sorted(players, key=lambda x: (-x.played.x, x.name))[:SHOWN])

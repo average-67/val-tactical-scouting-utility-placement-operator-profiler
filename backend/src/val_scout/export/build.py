@@ -2,10 +2,13 @@
 # (core/floor.py). Move into place only after the leak scan, so a deploy cannot pick up a leak.
 
 
+import contextlib
+import ctypes
 import gc
 import logging
 import os
 import pickle
+import sys
 import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -14,7 +17,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from val_scout.core.rules import WIN_CHANCE_TEST
+from val_scout.core.rules import (
+    AIM_TEST,
+    CARD_HOLDS_TEST,
+    CONCENTRATION_TEST,
+    OPERATOR_WINDOWS_TEST,
+    REVIEW_LINES_TEST,
+    SITE_READ_CASTS_TEST,
+    WIN_CHANCE_TEST,
+)
 from val_scout.core.windows import ALL
 from val_scout.dao import app_schema, run_cache
 from val_scout.dao.build_store import write
@@ -23,6 +34,7 @@ from val_scout.export import answer_rows, claims, kept_rows, layout, map_jobs, p
 from val_scout.export.catalog_rows import teams
 from val_scout.export.leak.payload import Finding, Known
 from val_scout.export.leak.scan import scan
+from val_scout.export.marks import Marks
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.services import (
     habits,
@@ -33,11 +45,16 @@ from val_scout.services import (
     rating,
     reference,
     replay,
+    review,
     rows,
+    site_read,
 )
 from val_scout.services.operator import holds as operator
 from val_scout.services.spots import build as spots
 from val_scout.services.veto import history as veto
+
+if sys.platform != "win32":
+    import resource
 
 log = logging.getLogger("val_scout")
 
@@ -46,7 +63,10 @@ log = logging.getLogger("val_scout")
 def phase(name: str) -> Generator[None]:
     start = time.perf_counter()
     yield
-    log.info("phase %s %.1f s", name, time.perf_counter() - start)
+    peak = (
+        0 if sys.platform == "win32" else resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+    )
+    log.info("phase %s %.1f s, peak %d MB", name, time.perf_counter() - start, peak)
 
 
 if TYPE_CHECKING:
@@ -96,10 +116,11 @@ def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> M
                 # the answers are in the file: the checks read them back, so free these (the
                 # checks' processes hold their own copies)
                 del tables
+                _release_memory()
                 app = connect(tmp, read_only=True, limit=BUILD_LIMIT)
                 try:
                     with phase("checks (scan and claims)"):
-                        issues = _checks(app, build, conn, workers, habits.strengths(evaluation))
+                        issues = _checks(app, build, conn, workers, _basis(evaluation))
                 finally:
                     app.dispose()
             finally:
@@ -109,6 +130,13 @@ def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> M
         return Manifest(answers=counts["answers"], rows=counts, issues=tuple(issues))
     finally:
         tmp.unlink(missing_ok=True)
+
+
+# the answers are written: hand the heap back to the system before the checks' processes start
+def _release_memory() -> None:
+    gc.collect()
+    with contextlib.suppress(OSError, AttributeError):  # glibc only
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
 
 
 # A share builds millions of objects and frees them without cycles; the collector, run again and
@@ -140,7 +168,7 @@ def _claim_share(
     build_path: str,
     seed: list[bytes],
     share: tuple[int, int],
-    strengths: habits.Strengths,
+    basis: claims.Basis,
 ) -> tuple[list[Finding], float, float, int]:
     start = time.perf_counter()
     app = connect(written, read_only=True, limit=BUILD_LIMIT)
@@ -150,7 +178,7 @@ def _claim_share(
             for blob in seed:
                 spots.located.seed(conn, pickle.loads(blob))  # noqa: S301 - our own bytes
             seeded = time.perf_counter() - start
-            found = claims.check(app, build, conn, share, strengths)
+            found = claims.check(app, build, conn, share, basis)
             return found, time.perf_counter() - start, seeded, spots.located.computed
     finally:
         app.dispose()
@@ -162,13 +190,13 @@ def _claim_share(
 # for their teams, so none clusters again). The findings are the same either way; with workers
 # they come share by share.
 def _checks(
-    app: Engine, build: Engine, conn: Connection, workers: int, strengths: habits.Strengths
+    app: Engine, build: Engine, conn: Connection, workers: int, basis: claims.Basis
 ) -> list[Finding]:
     written = Path(str(app.url.database))
     known = Known.of(build, conn)
     path = build.url.database
     if workers < 2 or not path:  # noqa: PLR2004
-        return [*scan(app, known), *claims.check(app, build, conn, strengths=strengths)]
+        return [*scan(app, known), *claims.check(app, build, conn, basis=basis)]
     start = time.perf_counter()
     n = claims.shares(workers)
     ends: dict[str, list[float]] = {"claim": [], "scan": []}
@@ -182,7 +210,7 @@ def _checks(
                 path,
                 spots.located.packed.get(k, []),
                 (k, n),
-                strengths,
+                basis,
             )
             for k in range(n)
         ]
@@ -212,17 +240,36 @@ def _checks(
         return found
 
 
+def _marks(evaluation: Evaluation) -> Marks:
+    return Marks(
+        site_read.Markers(
+            reference.evidence_of(evaluation.site_read.low),
+            reference.evidence_for(evaluation, SITE_READ_CASTS_TEST),
+        ),
+        reference.evidence_for(evaluation, OPERATOR_WINDOWS_TEST),
+        reference.evidence_for(evaluation, CONCENTRATION_TEST),
+        reference.evidence_for(evaluation, CARD_HOLDS_TEST),
+        reference.evidence_for(evaluation, AIM_TEST),
+    )
+
+
+def _basis(evaluation: Evaluation) -> claims.Basis:
+    return claims.Basis(habits.strengths(evaluation), _marks(evaluation))
+
+
 def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str, list[tuple]]:
     groups = _groups(conn)
     opponents = passes.group(kept_rows.opponent_windows(conn), groups)
     # the maps run in the workers while this process does the rest
-    site_evidence = reference.evidence_of(evaluation.site_read.low)
+    marks = _marks(evaluation)
     with map_jobs.jobs(
-        conn, {t: [*ws, *opponents.get(t, [])] for t, ws in groups.items()}, workers, site_evidence
+        conn, {t: [*ws, *opponents.get(t, [])] for t, ws in groups.items()}, workers, marks
     ) as jobs:
         with phase("catalog"):
-            tables: dict[str, list[tuple]] = {"catalog_teams": teams(conn)}
-            tables["catalog_windows"] = passes.window_counts(kept_rows.windows(conn))
+            tables: dict[str, list[tuple]] = {
+                "catalog_teams": teams(conn),
+                "catalog_windows": passes.window_counts(kept_rows.windows(conn)),
+            }
         features = _features(conn, (groups, opponents), evaluation, jobs)
         with phase("filters and opponent rows"):
             found = (
@@ -252,11 +299,12 @@ def _features(
         out = _windows_of_teams(conn, groups[0], groups[1], reference.served(evaluation))
     with phase("map jobs: wait for results and assemble"):
         out += map_jobs.assemble(conn, jobs.results())
-    passes.attach_drawn(out)
     with phase("rating"):
         out += _rating_rows(conn, evaluation)
     with phase("history and replay"):
         out += _history_rows(conn, evaluation)
+    with phase("review"):
+        out += _review_rows(conn, evaluation)
     with phase("reference"):
         out.append(
             answer_rows.row(Feature.reference, passes.dump(reference.build(conn, evaluation)))
@@ -265,12 +313,15 @@ def _features(
 
 
 def _rating_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, object]]:
-    fit, teams = rating.build(
+    fit, by_team = rating.build(
         conn, reference.evidence_for(evaluation, WIN_CHANCE_TEST), WIN_CHANCE_TEST
     )
     return [
         answer_rows.row(Feature.rating, passes.dump(fit)),
-        *(answer_rows.row(Feature.rating, passes.dump(t), team=slug) for slug, t in teams.items()),
+        *(
+            answer_rows.row(Feature.rating, passes.dump(t), team=slug)
+            for slug, t in by_team.items()
+        ),
     ]
 
 
@@ -286,6 +337,14 @@ def _history_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, ob
             answer_rows.row(Feature.replay, passes.dump(r), team=team, window=ALL)
             for team, r in replays.items()
         ),
+    ]
+
+
+def _review_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, object]]:
+    marker = reference.evidence_for(evaluation, REVIEW_LINES_TEST)
+    return [
+        answer_rows.row(Feature.review, passes.dump(r), team=team, window=ALL)
+        for team, r in review.build(conn, marker).items()
     ]
 
 
@@ -320,7 +379,7 @@ def _windows_of_teams(
                 out.append(answer_rows.row(feature, passes.dump(model), team=team, window=window))
             for m in kept_maps:
                 for feature, model in (
-                    (Feature.players, players.build(conn, tid, window, m)),
+                    (Feature.players, players.build(conn, tid, window, m, pool=served.agent_pool)),
                     *_weapon_models(conn, tid, window, m),
                 ):
                     out.append(

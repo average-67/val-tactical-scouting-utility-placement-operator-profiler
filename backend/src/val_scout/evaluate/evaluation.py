@@ -9,6 +9,7 @@ from val_scout.core.counters import FLAG_SHARE, MIN_ROUNDS
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.order import ranked
 from val_scout.core.rules import (
+    CAST_READ_ENDS,
     EARLY_CAST_SECONDS,
     ECONOMY_ACROSS_TEST,
     FLAG_AGENT_TEST,
@@ -25,6 +26,7 @@ from val_scout.core.rules import (
     SETUP_T,
     SITE_LEAST,
     SITE_PRIOR,
+    SITE_READ_CASTS_TEST,
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
     SPOTS_OWN_ACROSS_TEST,
@@ -40,12 +42,14 @@ from val_scout.dao.build_reads import evaluation as evaluation_reads
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.evaluate import (
+    aim,
     event_holdout,
     flags,
     holder,
     player_holdout,
     protect,
     recent,
+    review,
     site_holdout,
     spots_player,
     traits,
@@ -62,6 +66,7 @@ from val_scout.schemas.reference import (
     RepeatNote,
 )
 from val_scout.services import habits, rows, site_read
+from val_scout.services.ledger import Ledger
 from val_scout.services.operator import timing as operator_timing
 from val_scout.services.spots import build as spots
 from val_scout.services.spots.cluster import UTILITY_RADIUS, AbilityPoint, candidates, spot_hits
@@ -73,7 +78,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 19  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 22  # part of the cache file name in jobs.py
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 FLAG_HOLD_LABEL = (
     "Operator hold flag: a side the team held an Operator on in 30%+ of 8+ earlier rounds, its "
@@ -243,24 +248,36 @@ def _first_bans(conn: Connection) -> tuple[dict[str, Shares], dict[str, set[str]
 # A team's setup spots from its earlier maps, by the share of earlier maps they were seen in: a
 # later map with the agent counts when the team casts there again; the baseline is every other
 # team's maps with that agent on that map and side.
-def _spots(
-    conn: Connection, later: set[tuple[str, str]], cost: Mapping[str, int], workers: int
-) -> tuple[dict, dict]:
+def _spots(by_map: Iterable[tuple[dict, dict]]) -> tuple[dict, dict]:
     own: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     standard: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
-    for found in per_map(conn, cost, _spots_of_map, later, workers).values():
+    for found in by_map:
         for total, part in ((own, found[0]), (standard, found[1])):
             for team, counts in part.items():
                 total[team] = [a + b for a, b in zip(total[team], counts, strict=True)]
     return own, standard
 
 
+# both spot tests of one map in one job: the map's casts are read and placed once
+def _spots_of_map(
+    conn: Connection,
+    m: str,
+    context: tuple[set[tuple[str, str]], set[tuple[str, str]], list[player_holdout.Played]],
+) -> tuple[tuple[dict, dict], tuple[dict, dict], tuple[spots_player.Counts, spots_player.Maps]]:
+    later, latest, played = context
+    p = spots.place(conn, ALL, m)
+    return (
+        _team_spots_of_map(p, later),
+        _team_spots_of_map(p, latest),
+        spots_player.of_map(conn, m, played),
+    )
+
+
 # one map's counts, to be added over the maps
-def _spots_of_map(conn: Connection, m: str, later: set[tuple[str, str]]) -> tuple[dict, dict]:
+def _team_spots_of_map(p: spots.Place, later: set[tuple[str, str]]) -> tuple[dict, dict]:
     own: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     standard: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     radius = UTILITY_RADIUS
-    p = spots.place(conn, ALL, m)
     for side in SIDES:
         on_side = [c for c in p.casts if c.side == side and c.t is not None and c.t < SETUP_T]
         base = [b for b in p.base if b.side == side]
@@ -324,11 +341,11 @@ def _tested(tested: player_holdout.Tested, unit: Unit) -> RepeatNote:
 
 # the served player tier, held out by event: one note per test key
 def _player_spots(
-    conn: Connection, played: list[player_holdout.Played], cost: Mapping[str, int], workers: int
+    found_by_map: Iterable[tuple[spots_player.Counts, spots_player.Maps]],
 ) -> dict[str, RepeatNote]:
     counts: dict[str, dict[str, list[int]]] = defaultdict(dict)
     maps: dict[str, set[str]] = defaultdict(set)
-    for found, seen in per_map(conn, cost, spots_player.of_map, played, workers).values():
+    for found, seen in found_by_map:
         for test, by_series in found.items():
             for series, row in by_series.items():
                 total = counts[test].setdefault(series, [0, 0, 0, 0])
@@ -367,18 +384,56 @@ def _follow_up(conn: Connection, u: Subquery) -> RepeatNote:
 
 
 # the served site read held out by event (evaluate/site_holdout.py): the read for each plant round
-def _site_read(
-    conn: Connection, u: Subquery, maps: Iterable[str]
-) -> tuple[RepeatNote, RepeatNote, RepeatNote]:
+SITE_CASTS_LABEL = (
+    "the team's own plant site split in the cell of its casts before 5, 10 and 15 s (the area most "
+    "casts are nearest, 3 or more), against the league's split in the same cell, event by event"
+)
+
+
+def _site_rows(conn: Connection, u: Subquery, maps: Iterable[str]) -> list[site_holdout.Row]:
     info = {(g, t): (s, e, at) for g, t, s, e, at in evaluation_reads.team_games(conn, u)}
-    found = [
+    return [
         site_holdout.Row(game, *info[game, team], team, m, r.end, r.area, r.site)
         for m in sorted(set(maps))
         for (game, team), reads in site_read.reads(conn, m).items()
         if (game, team) in info
         for r in reads
     ]
-    return site_holdout.holdout(found, SITE_PRIOR, SITE_LEAST)
+
+
+def _site_read(
+    rows_: list[site_holdout.Row],
+) -> tuple[RepeatNote, RepeatNote, RepeatNote]:
+    return site_holdout.holdout(
+        [r for r in rows_ if r.end not in CAST_READ_ENDS], SITE_PRIOR, SITE_LEAST
+    )
+
+
+# the early read from casts (5, 10 and 15 s): the team's own cell split against the league's split
+# in the same cell, the best simple read the app could show instead (the plain split is not)
+def _site_read_casts(rows_: list[site_holdout.Row]) -> FeatureNote:
+    league, _, _ = site_holdout.holdout(
+        [r for r in rows_ if r.end in CAST_READ_ENDS], SITE_PRIOR, SITE_LEAST
+    )
+    return FeatureNote(
+        key=SITE_READ_CASTS_TEST,
+        label=SITE_CASTS_LABEL,
+        statistic=league.statistic,
+        maps=league.maps,
+        teams=0,
+        value=league.value,
+        low=league.low,
+        high=league.high,
+        baseline=None,
+        p=None,
+        evidence=Evidence.untested
+        if league.value is None
+        else Evidence.repeats
+        if league.low is not None and league.low > 0
+        else Evidence.history,
+        hit=league.hit,
+        league=league.league,
+    )
 
 
 def _protect(conn: Connection, u: Subquery) -> list[FeatureNote]:
@@ -561,10 +616,13 @@ def _holder_agent(conn: Connection, u: Subquery) -> list[tuple[RepeatNote, str]]
 
 
 def _leftovers(
-    conn: Connection, u: Subquery, per_game: Mapping, games: dict[str, set[str]], workers: int
+    conn: Connection,
+    u: Subquery,
+    per_game: Mapping,
+    games: dict[str, set[str]],
+    across: tuple[dict, dict],
 ) -> list[FeatureNote]:
-    cost = Counter(m for *_, m in evaluation_reads.unit_games(conn, u))
-    own, standard = _spots(conn, _latest_event(conn, u), cost, workers)
+    own, standard = across
     gains = [share_gain(own), share_gain(standard)]
     notes = [
         (_light_recent(conn, u, per_game), LIGHT_RECENT_TEST),
@@ -624,25 +682,37 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
         _habit(HabitKey.comp, None, comp),
         _habit(HabitKey.light_buy, None, _light_buy(conn, u, per_game)),
     ]
-    own, standard = _spots(conn, later, Counter(m for *_, m in units), workers)
     bans, series = _first_bans(conn)
     series_games: dict[str, set[str]] = defaultdict(set)
     sid_of = dict(evaluation_reads.game_series(conn, u))
     for team, sids in series.items():
         series_games[team] = {g for g in games[team] if sid_of.get(g) in sids}
     played = player_holdout.from_rows(evaluation_reads.player_maps(conn, u))
-    player_spots = _player_spots(conn, played, Counter(m for *_, m in units), workers)
-    read, read_plain, read_league = _site_read(conn, u, (m for *_, m in units))
+    done = per_map(
+        conn,
+        Counter(m for *_, m in units),
+        _spots_of_map,
+        (later, _latest_event(conn, u), played),
+        workers,
+    ).values()
+    own, standard = _spots(found[0] for found in done)
+    across = _spots(found[1] for found in done)
+    player_spots = _player_spots(found[2] for found in done)
+    site_rows = _site_rows(conn, u, (m for *_, m in units))
+    read, read_plain, read_league = _site_read(site_rows)
     win_note, win_bands = win_chance.run(conn)
     vetoed, replay = holdout(conn)
     return Evaluation(
         features=[
             win_note,
+            _site_read_casts(site_rows),
             *_protect(conn, u),
+            *review.holdout(Ledger(conn, u)),
+            *aim.holdout(conn, u),
             *_traits(conn, u),
             *_flags(conn, u),
             *_across_events(conn, u, per_game),
-            *_leftovers(conn, u, per_game, games, workers),
+            *_leftovers(conn, u, per_game, games, across),
         ],
         win_bands=win_bands,
         habit_notes=notes,

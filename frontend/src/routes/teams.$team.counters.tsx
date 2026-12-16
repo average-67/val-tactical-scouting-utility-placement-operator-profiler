@@ -16,7 +16,7 @@ function Counters() {
   const { window } = Route.useSearch()
   const q = useCounters(team, { window })
   const out = ok(q.data)
-  const rows = out?.suggestions ?? []
+  const rows = out?.flags ?? []
   return (
     <>
       <PageHead scope={scopeOf(q.data)} filters={[]} />

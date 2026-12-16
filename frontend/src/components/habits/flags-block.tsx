@@ -3,7 +3,7 @@ import { Block } from '@/components/shared/layout'
 import { RateText } from '@/components/shared/rate'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { Hint } from '@/components/shared/hint'
-import type { Suggestion } from '@/api/generated'
+import type { Flag } from '@/api/generated'
 import { useTop } from '@/hooks/use-top'
 import { errorOf, ok } from '@/lib/query/api'
 import { evidenceWord, flagText } from '@/lib/stats/flags'
@@ -26,17 +26,17 @@ export function FlagsBlock({ team, window }: { team: string; window?: string }) 
         title="Plan against these first"
         sub="Habits that repeat enough to flag in this window. This is what they did, not a forecast."
       >
-        {d.suggestions.length === 0 ? (
+        {d.flags.length === 0 ? (
           <p className="text-muted-foreground">No habit repeats enough to flag in this window.</p>
         ) : (
-          <FlagList items={d.suggestions} />
+          <FlagList items={d.flags} />
         )}
       </Block>
     </div>
   )
 }
 
-function FlagList({ items }: { items: Suggestion[] }) {
+function FlagList({ items }: { items: Flag[] }) {
   const sorted = [...items].sort(
     (a, b) => Number(b.evidence === 'repeats') - Number(a.evidence === 'repeats'),
   )
