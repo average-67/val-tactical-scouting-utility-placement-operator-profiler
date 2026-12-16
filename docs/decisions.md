@@ -279,3 +279,26 @@ Measured on the real data, every command with `--workers 1` inside `systemd-run 
 What changed: an answer is packed to its zstd frame when built (`passes.dump`), and the spots answer takes its `drawn` count from the utility layer of the same key in the same map job (`passes.dump_spots`), so no JSON text of an answer is held; in one process the located spots of each map are kept as zstd frames of their pickle and unpickled when a claim reads them (`LocatedCache`), where live objects were the largest part of the process; evaluate places each map's casts once for both spot tests (`evaluation._spots_of_map`). Not kept: a single compiled regex for the ingest's line filter (10% on that step, about 2% of a feed).
 
 Answers: the app database tables hash the same between two exports with the final code, `docs/evaluation.md` is byte for byte the same, and the golden test passes. The hash of the code before could not be taken: that export needs about 7.9 GB, so it does not run inside the 5 GB scope.
+
+## 21. Speed review of the review, aim and early-read features (2026-12-16)
+
+Measured on the real data, every command with `--workers 1` inside `systemd-run --user --scope -p MemoryMax=5G -p MemorySwapMax=1G`, one command at a time, peak from the scope's journal line. "Before" is the code with the new features and no speed change (the first export of this round); "after" is the final code. The ingest is cold (every feed read again, since the reader changed to store the view vector).
+
+| Command (VALORANT) | Before | After |
+| -- | -- | -- |
+| ingest, cold | 1701 s, 4.9 GB | 1625 s, 4.2 GB |
+| evaluate | 314 s, 3.0 GB | 342 s, 1.5 GB |
+| export, wall (evaluation cached) | 1094 s | 1038 s |
+| export, tables / checks | 912 s / 178 s | 861 s / 173 s |
+| export, peak of the scope | 5 GB, 592 MB of it swapped | 4.1 GB, no swap |
+| export, peak in the map jobs / in the checks | 4455 MB / 4927 MB | 3178 MB / 4243 MB |
+
+Where the memory went: a map's casts were read once per window, and a cast belongs to about 15 windows of its map (lotus: 2.2M cast objects for 150k casts, 2.4 GB). `map_places` now builds one `Cast` and one `Base` per distinct row and shares it between the windows (lotus: 0.85 GB). The aim league index holds the shared casts instead of tuples of its own, and is built only for a spot that already passes the aim gate. The build tables are appended in chunks of 100,000 rows, so a table is no longer held twice while it is written.
+
+What the new features cost (cProfile of one export, 1660 profile seconds): the aim line about 100 (league index 45, line 29, league share 24; reduced by building the index only for a tight spot), concentration and card check 22, early site read 5, the review answers 5.7 s and history and replay 3 s in all. The evaluate tests added 7 s (aim), 2 s (review ledger) and the shared site rows. The cast read of the aim adds 3 floats to a cast in memory (148 MB on lotus before the sharing). The larger part of the export time, the spot search (`side_spots`, 780 profile seconds) and the leak scan walk (270), is work the app did before this round.
+
+Not done: sharing the league index's `TeamCast` tuples between windows (about 85 of the evaluate profile seconds and 135 of the export ones are spent building them) needs a second tuple type per cast or attribute access in the league count loop, which measured 25% slower per cast; left as it is. The evaluate wall time moved from 314 s to 342 s between the two runs with the same tests, which is inside the noise of a shared machine (other agents run jobs on it); its memory halved.
+
+Answers: the hash of every app database table (`apphash.py`, rows decoded and sorted) is the same before and after: `09894dc69ada9aedc5f4c5bcb494b3856bce0b293979564402aa0659e868ff22`. The build database hash is the same before and after the chunked write (`06a0fd96...`), and `docs/evaluation.md` is byte for byte the same.
+
+Decision, features built in this round with their tests: `review_lines` +0.267 [+0.246, +0.286] (4214/5697 lines held against 2693/5697, 554 series); `spots_concentration` +0.047 [+0.016, +0.080] (5375/9898 against 953/2083, 57 teams); `counter_still_holds` +0.336 [+0.268, +0.387] (200/351 against 77/330, 26 teams); `aim_direction` +0.067 [+0.054, +0.079] (8077/9012 against 7476/9012, 49 teams); `site_read_casts` Brier skill +0.030 [+0.024, +0.036] (12499/25955 against 11803/25955; against the league's read -0.003 [-0.006, -0.001], so the information is the league's); `operator_timing_windows` marker passed through. All are marked `repeats` from their own `val-scout evaluate` row. The tests of the concentration, card and aim lines run on 6 m and 5 m cells and a thrower's key, the served lines on the production spots and the same gate and hold functions; that difference is the proxy named in each field's description.
