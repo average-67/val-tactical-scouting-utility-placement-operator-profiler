@@ -19,6 +19,14 @@ describe('Hint', () => {
     expect(bubble()).not.toBeNull()
   })
 
+  it('stays open when a hovering mouse clicks the title', () => {
+    render(<Hint tip="More detail">Title</Hint>)
+    const title = screen.getByRole('button', { name: 'Title' })
+    fireEvent.pointerEnter(title, { pointerType: 'mouse' })
+    fireEvent.click(title)
+    expect(bubble()).not.toBeNull()
+  })
+
   it('ignores touch pointer enter', () => {
     render(<Hint tip="More detail">Title</Hint>)
     fireEvent.pointerEnter(screen.getByRole('button', { name: 'Title' }), { pointerType: 'touch' })
