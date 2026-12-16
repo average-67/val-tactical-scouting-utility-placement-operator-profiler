@@ -154,6 +154,18 @@ export interface AgentRate {
 }
 
 /**
+ * One team's pistol rounds and what followed them.
+ */
+export interface BuyChain {
+  /** x = conversions followed by a won round after them; n = conversions. */
+  bonus: Rate;
+  /** x = pistol wins followed by a won next round; n = pistol rounds won. */
+  conversion: Rate;
+  /** x = pistol rounds won; n = pistol rounds played. */
+  pistol: Rate;
+}
+
+/**
  * A weapon (the Operator in `buy_league`) across every team, all kept maps.
  */
 export interface BuyLeague {
@@ -163,6 +175,18 @@ export interface BuyLeague {
   won_with: Rate;
   /** x = rounds won; n = rounds without it. */
   won_without: Rate;
+}
+
+/**
+ * One team's rounds on one buy against the other team's buy.
+ */
+export interface BuyMatchup {
+  /** This team's buy: eco, half or full. */
+  buy: BuyKind;
+  /** The other team's buy in the same rounds: eco, half or full. */
+  versus: BuyKind;
+  /** x = rounds this team won; n = rounds played on this pairing. */
+  won: Rate;
 }
 
 /**
@@ -177,6 +201,26 @@ export interface BuyRecord {
   loadout_from: number | null;
   /** x = rounds won; n = rounds played with this buy. */
   won: Rate;
+}
+
+/**
+ * One team's round results by buy.
+ */
+export interface BuyView {
+  /** Pistol, conversion and bonus rounds. */
+  chain: BuyChain;
+  /** Nine pairings, by this team's buy (eco, half, full) then the other team's. */
+  matchups: BuyMatchup[];
+}
+
+/**
+ * Round results by buy for the team and for the opponents in the same games.
+ */
+export interface BuyResults {
+  /** The opponents in the same games, combined: the same rounds seen from their side. */
+  opponents: BuyView;
+  /** The scouted team. */
+  team: BuyView;
 }
 
 /**
@@ -1052,6 +1096,8 @@ export interface SideRecord {
  * The team's record, maps played and buy-type win rates: counted history, no strength claim.
  */
 export interface OverviewOut {
+  /** Pistol, conversion, bonus and each buy against the other team's buy, for the team and its opponents. Overtime rounds are left out: every player resets to 5,000 credits there. */
+  buys: BuyResults;
   /** Round win rate per buy kind (pistol, eco, half, full), in that order; the n of the four add up to `rounds`. */
   economy: BuyRecord[];
   /** repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run. */
