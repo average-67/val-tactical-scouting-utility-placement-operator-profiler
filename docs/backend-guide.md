@@ -103,6 +103,15 @@ Filters: `agents`, `players` (from the stored `values`), `sides`, `slices` (the 
 - `WindowEntry` (`/filters` `windows[]`): `first` and `last` date of the maps in the window and `thin` under 8 maps; null for a range with no maps.
 - Last 5, 10 and 20 maps (`kind` last) are in `OPPONENT_BASES`, so a team's opponent routes can be sliced by a Last N window when both teams have it.
 
+### 4.7 Signals added in export 73 and 74
+
+- The ledger (`services/ledger.py`, `dao/build_reads/ledger.py`): one SQL group-by gives the rounds with a cast per game, team, side, ability and 6 m cell (about 8000 team-map-side rows, 2 s), so the per-series questions never re-cluster the 1.4M casts. `core/review.py` holds the rules (line: 6+ rounds from 3+ series and 25%+ of the side's rounds; drop-one-series gate; card hold at half the older rate) and `services/ledger.py` walks the series in start order with a league pointer, so a series sees only games before it.
+- `GET /teams/{team}/review` (`?series=`): `Feature.review`, stored per team at window `all` and read like `/replay`. Each sheet line is scored held or not on the played series with the league guess beside it. Test `review_lines` (`evaluate/review.py`, same ledger code as the served answer).
+- `Spot.concentration` and `Spot.check` (and `Counter.check`): computed in `services/spots/review.py` from the spot's production hits and the same gate and hold functions the tests use; the tests run on 6 m cells (documented proxy). Markers `spots_concentration` and `counter_still_holds`.
+- `Spot.aim`: the ingest stores the unit view vector of every ability cast (`vx`, `vy`, `vz` in `abilities` and `casts`; null without one). `core/aim.py` has the rules and `services/spots/aim.py` the line (4+ casts from 3+ series, mean vector 0.9+, the area the aim points at 15 m on, and the league's share aimed the same way). Test `aim_direction` (`services/aim.py`, `evaluate/aim.py`) holds the next event of a thrower's 5 m cell against the league. A database ingested before export 74 has no view vectors and `val-scout ingest` must run again.
+- `/maps/site-read` `cells[]` with `by_s` 5, 10, 15: the area holding most of the attackers' early casts (`services/site_read.py`), marked per cell by `site_read_casts`. The late cells keep the position read.
+- `/operator/timing`: the export passes the verdict of `operator_timing_windows` to the map workers (`export/map_jobs.Marks`), so a passing test marks the windows `repeats` with `test`, a failing one leaves `history`.
+
 ## Diagrams
 
 - [Architecture](img/2026-12-12-architecture.svg): GRID files to the React app, with the leak scan.

@@ -346,3 +346,15 @@ Request-time only: the stored filters answers are unchanged (the export version 
 | `GET /teams/{team}/history` | none | new: `record`, `series_record`, `matches[]` (`key`, `date`, `event`, `opponent`, `score`, `won`, `replay`, `veto[]`, `maps[]`); query `window`, `opponent`, `map`, `agent`; `history` marker |
 | `GET /teams/{team}/replay` | none | new: without `series` the index of replayable series; with `series` the five veto steps with `shown`, `played`, `verdict`, `hit` and a running `Rate` of steps |
 | `HabitKey` | `utility_5`, `utility_10`, `first_cast` | `utility_5` only |
+
+# API changes: review, aim and early site read (EXPORT_VERSION 74)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `GET /teams/{team}/review` | none | new: without `series` the index `matches[]` (`key`, `date`, `opponent`, `held`, `league`); with `series` the series with `lines[]` (`map`, `side`, `ability`, `cell`, `callout`, `history`, `held`, `league`); `evidence`, `test` `review_lines` |
+| `Spot.concentration` | none | `top` (a `Rate` of rounds of the largest series), `warn`, `evidence`, `test`; null under 6 rounds from 3 series |
+| `Spot.check`, `Counter.check` | none | `older`, `newer` (`Rate` of rounds), `holds`, `evidence`, `test`; null without an older and a newest event with enough rounds |
+| `Spot.aim` | none | `toward`, `steady`, `within`, `league` (`Rate` of casts), `evidence`, `test` `aim_direction`; null unless 4+ casts from 3+ series share one aim |
+| `/maps/site-read` `cells[]` | `by_s` 20, 40, 60 and 100 | plus `by_s` 5, 10 and 15 from the area of early casts; every cell has `evidence` and `test` (null on the late cells) |
+| `/operator/timing` windows | `evidence` always `history` | the verdict of `operator_timing_windows`, with `test` when it passes |
+| Build database `abilities`, `casts` | no view | `vx`, `vy`, `vz`: unit view vector of the cast, null when the supplement has none |
