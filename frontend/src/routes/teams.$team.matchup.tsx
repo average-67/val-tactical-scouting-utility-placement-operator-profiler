@@ -148,8 +148,8 @@ function SideBySide({
     [...(d?.spots ?? [])]
       .sort((x, y) => y.rounds.x - x.rounds.x)
       .slice(0, 25)
-      .map((s) => ({
-        id: `${s.cell}${s.ability}${s.side}`,
+      .map((s, i) => ({
+        id: `${s.cell}${s.ability}${s.side}${i}`,
         u: ((s.cell % d!.grid) + 0.5) / d!.grid,
         v: (Math.floor(s.cell / d!.grid) + 0.5) / d!.grid,
         weight: s.rounds.x,

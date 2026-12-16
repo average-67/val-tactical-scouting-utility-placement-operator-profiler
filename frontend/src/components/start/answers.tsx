@@ -132,7 +132,7 @@ function UtilityAnswer({
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const d = ok(q.data)
   const [hover, setHover] = useState<string>()
-  const id = (s: Spot) => `${s.cell}${s.ability}${s.side}`
+  const id = (s: Spot) => String(d?.spots.indexOf(s))
   const rows = (d?.spots ?? []).filter((s) => !side || s.side === side)
   const solids = rows.filter((s) => solid(s.rounds))
   const pool = (f: (s: Spot) => boolean) =>

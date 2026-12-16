@@ -322,8 +322,8 @@ function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: strin
           )}
         </ul>
         <ul className="rp-setups">
-          {m.defaults.slice(0, 2).map((d) => (
-            <li key={`${d.cell}${d.ability}${d.side}`}>
+          {m.defaults.slice(0, 2).map((d, i) => (
+            <li key={`${d.cell}${d.ability}${d.side}${i}`}>
               <SideDot side={d.side} />
               <AbilityIcon ability={d.ability} size={24} />
               <span>{abilityTitle(d.ability)}</span>
@@ -339,9 +339,9 @@ function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: strin
           aria-label={`${mapTitle(m.map)} minimap: ${m.defaults.length} setup spots${spot ? ', Operator spot ringed' : ''}`}
         >
           <MapImage map={m.map} kind="map" width={98} height={98} />
-          {m.defaults.map((d) => (
+          {m.defaults.map((d, i) => (
             <span
-              key={`${d.cell}${d.ability}${d.side}`}
+              key={`${d.cell}${d.ability}${d.side}${i}`}
               className="rp-dot"
               style={{
                 left: `${(((d.cell % GRID) + 0.5) / GRID) * 100}%`,

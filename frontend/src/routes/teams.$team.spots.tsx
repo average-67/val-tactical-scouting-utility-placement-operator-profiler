@@ -185,9 +185,9 @@ function Spots() {
             }
           />
           <KpiStrip>
-            {kpiSpots.map((s) => (
+            {kpiSpots.map((s, i) => (
               <Kpi
-                key={`${s.cell}${s.ability}${s.side}`}
+                key={`${s.cell}${s.ability}${s.side}${i}`}
                 label={`${capitalise(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideWord(s.side)}`}
                 rate={s.rounds}
                 league={s.league}
