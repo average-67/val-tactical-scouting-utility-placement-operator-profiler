@@ -24,9 +24,9 @@ def _at(day: int) -> datetime:
     return datetime(2025, 1, 1, tzinfo=UTC) + timedelta(days=day)
 
 
-def cast(game: str, team: str, rnd: int, xy: tuple[float, float]) -> dict[str, Any]:
+def cast(gid: str, team: str, rnd: int, xy: tuple[float, float]) -> dict[str, Any]:
     return {
-        "game_id": game,
+        "game_id": gid,
         "round": rnd,
         "t": 5.0,
         "player_id": f"{team}1",
@@ -42,17 +42,17 @@ def cast(game: str, team: str, rnd: int, xy: tuple[float, float]) -> dict[str, A
 
 
 def game(
-    game: str, series: str, day: int, teams: tuple[str, str], event: str = EVENT
+    gid: str, series: str, day: int, teams: tuple[str, str], event: str = EVENT
 ) -> dict[str, list[dict]]:
     at = _at(day)
     out: dict[str, list[dict]] = {"games": [], "game_team": [], "team_round": [], "series_team": []}
     out["games"].append(
-        {"game_id": game, "series_id": series, "map": MAP, "patch": "1"}
+        {"game_id": gid, "series_id": series, "map": MAP, "patch": "1"}
         | {"started_at": at, "event": event}
     )
     for team, other in (teams, teams[::-1]):
         out["game_team"].append(
-            {"game_id": game, "series_id": series, "map": MAP, "started_at": at, "event": event}
+            {"game_id": gid, "series_id": series, "map": MAP, "started_at": at, "event": event}
             | {"team_id": team, "team_name": team, "won": team == teams[0], "opp_id": other}
         )
         out["series_team"].append(
@@ -61,7 +61,7 @@ def game(
         )
         for r in range(1, ROUNDS + 1):
             out["team_round"].append(
-                {"game_id": game, "round": r, "team_id": team, "map": MAP, "won": r < 7}
+                {"game_id": gid, "round": r, "team_id": team, "map": MAP, "won": r < 7}
                 | {"side": "attacker" if team == teams[0] else "defender", "opp_id": other}
             )
     return out

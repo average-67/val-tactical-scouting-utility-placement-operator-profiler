@@ -142,7 +142,7 @@ def build(conn: Connection, replayed: frozenset[str]) -> dict[str, StoredHistory
         opponent = reads.slugs[sides[first.game_id][first.team_id]]
         vetoed = _veto(reads.ids[team], reads.steps.get(series, []))
         ordered = sorted(
-            maps_of, key=lambda r: (r.game_number or 0, r.started_at is None, r.game_id)
+            maps_of, key=lambda m: (m.game_number or 0, m.started_at is None, m.game_id)
         )
         for i, r in enumerate(ordered):
             stored[team][f"{key}/{i}"] = sorted(reads.windows[team, r.game_id])

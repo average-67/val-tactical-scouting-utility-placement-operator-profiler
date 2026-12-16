@@ -251,8 +251,10 @@ def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str,
         conn, {t: [*ws, *opponents.get(t, [])] for t, ws in groups.items()}, workers, marks
     ) as jobs:
         with phase("catalog"):
-            tables: dict[str, list[tuple]] = {"catalog_teams": teams(conn)}
-            tables["catalog_windows"] = passes.window_counts(kept_rows.windows(conn))
+            tables: dict[str, list[tuple]] = {
+                "catalog_teams": teams(conn),
+                "catalog_windows": passes.window_counts(kept_rows.windows(conn)),
+            }
         features = _features(conn, (groups, opponents), evaluation, jobs)
         with phase("filters and opponent rows"):
             found = (
@@ -296,12 +298,15 @@ def _features(
 
 
 def _rating_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, object]]:
-    fit, teams = rating.build(
+    fit, by_team = rating.build(
         conn, reference.evidence_for(evaluation, WIN_CHANCE_TEST), WIN_CHANCE_TEST
     )
     return [
         answer_rows.row(Feature.rating, passes.dump(fit)),
-        *(answer_rows.row(Feature.rating, passes.dump(t), team=slug) for slug, t in teams.items()),
+        *(
+            answer_rows.row(Feature.rating, passes.dump(t), team=slug)
+            for slug, t in by_team.items()
+        ),
     ]
 
 

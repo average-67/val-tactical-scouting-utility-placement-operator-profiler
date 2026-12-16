@@ -52,7 +52,7 @@ def _first_bans(steps: Iterable[Step]) -> dict[str, list[tuple[str, str]]]:
 
 class Series:
     def __init__(self, results: Iterable[Result], steps: Iterable[Step]) -> None:
-        self.played = sorted(results, key=lambda r: (r.at, r.series, r.team, r.map))
+        self.played = sorted(results, key=lambda p: (p.at, p.series, p.team, p.map))
         self.pools: dict[str, set[str]] = defaultdict(set)
         listed = list(steps)
         for s in listed:

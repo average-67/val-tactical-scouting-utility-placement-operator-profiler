@@ -42,7 +42,7 @@ def blend(
 
 
 def holdout(rows: Iterable[Played], prior: int, least: int) -> RepeatNote:
-    played = sorted(rows, key=lambda r: (r.at, r.series, r.team))
+    played = sorted(rows, key=lambda p: (p.at, p.series, p.team))
     by_series: dict[str, list[Played]] = defaultdict(list)
     for r in played:
         by_series[r.series].append(r)
@@ -74,8 +74,8 @@ def holdout(rows: Iterable[Played], prior: int, least: int) -> RepeatNote:
             last[r.team].append((r.x, r.n))
 
     def skill(pairs: list[tuple[float, float]]) -> float | None:
-        ref = sum(w for _, w in pairs)
-        return 1 - sum(o for o, _ in pairs) / ref if ref else None
+        base = sum(w for _, w in pairs)
+        return 1 - sum(o for o, _ in pairs) / base if base else None
 
     found = resampled(scores, skill)
     return RepeatNote(
