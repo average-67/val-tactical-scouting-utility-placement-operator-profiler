@@ -180,7 +180,14 @@ export function useUtilityView() {
   })
   const on = hover ?? (ability && shaped.allowed.has(ability) ? ability : undefined)
   const againstName = against && teamName(against)
-  const drawn = drawnLine(layer?.abilities ?? [], ability)
+  const drawn = drawnLine(
+    rowsAll.map((r) => ({
+      ability: r.ability,
+      casts_drawn: r.drawn ?? 0,
+      casts_total: r.drawn === undefined || r.uses.hidden ? null : r.uses.x,
+    })),
+    ability,
+  )
   return {
     team,
     side,

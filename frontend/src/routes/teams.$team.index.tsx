@@ -4,15 +4,14 @@ import type { HabitNote, OperatorOut, Rate } from '@/api/generated'
 import {
   useHabits,
   useOperator,
-  useOperatorTiming,
-  useOutline,
+  useMapsOperator,
   useOverview,
   useReference,
   useSpots,
   useVeto,
 } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { Answers, callout } from '@/components/start/answers'
+import { Answers } from '@/components/start/answers'
 import { AbilityIcon } from '@/components/shared/icons'
 import { TileGrid } from '@/components/start/feature-tile'
 import { MapImage } from '@/components/shared/map-image'
@@ -112,15 +111,12 @@ function useOperatorCard(
   note: HabitNote | undefined,
 ): { card?: Sure; pending: boolean } {
   const map = pickOperatorMap(o)
-  const timing = useOperatorTiming(
+  const timing = useMapsOperator(
     team,
     { map: map ?? '', window },
     { query: { enabled: !!team && !!map } },
   )
   const t = ok(timing.data)
-  const outline = ok(
-    useOutline(map ?? '', { query: { enabled: !!map, staleTime: staleUnlessOk(Infinity) } }).data,
-  )
   const pending = !!map && timing.isPending
   const side = strongestSide(o)
   if (!o || !note || !map || !t || !side || percent(o.hold[side]) < 10) return { pending }
@@ -128,15 +124,13 @@ function useOperatorCard(
     .filter((c) => c.side === side)
     .sort((a, b) => b.count - a.count)[0]
   if (!top) return { pending }
-  const g = t.layer.grid
-  const near = callout(outline, Math.floor(top.v * g) * g + Math.floor(top.u * g), g)
   const card: Sure = {
     key: 'operator',
     visual: <Crop map={map} u={top.u} v={top.v} />,
     sentence: (
       <>
         {o.main_holder ?? 'Their Operator player'} holds the Operator on {sideWord(side)}. On{' '}
-        {mapTitle(map)} the spot they use most is {near ? `near ${near}` : 'the one marked'}.
+        {mapTitle(map)} the spot they use most is the one marked.
       </>
     ),
     rate: o.hold[side],

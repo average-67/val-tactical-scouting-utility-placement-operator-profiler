@@ -1,5 +1,5 @@
 import type { SheetMap } from '@/api/generated'
-import { useOperatorTiming } from '@/api/generated'
+import { useMapsOperator } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon, SideDot } from '@/components/shared/icons'
 import { MapImage } from '@/components/shared/map-image'
@@ -55,17 +55,17 @@ export function Sheet({
     .filter((m) => m.veto && solid(m.veto.bans) && m.veto.bans.x >= 2)
     .sort((a, b) => b.veto!.bans.x - a.veto!.bans.x)[0]
   const bestPlant = [...maps]
-    .filter((m) => solid(m.post_plant))
-    .sort((a, b) => percent(b.post_plant) - percent(a.post_plant))[0]
+    .filter((m) => solid(m.post_plant.rate))
+    .sort((a, b) => percent(b.post_plant.rate) - percent(a.post_plant.rate))[0]
   const bestPistol = [...maps]
-    .filter((m) => solid(m.pistol))
-    .sort((a, b) => percent(b.pistol) - percent(a.pistol))[0]
+    .filter((m) => solid(m.pistol.rate))
+    .sort((a, b) => percent(b.pistol.rate) - percent(a.pistol.rate))[0]
   const setups = maps
     .flatMap((m) => m.defaults.map((d) => ({ map: m.map, ...d })))
     .filter((d) => solid(d.rounds))
     .sort(
       (a, b) =>
-        Number(b.habit === 'theirs') - Number(a.habit === 'theirs') ||
+        Number(b.evidence === 'repeats') - Number(a.evidence === 'repeats') ||
         b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n,
     )
   const top = setups[0]
@@ -76,7 +76,7 @@ export function Sheet({
     )
   const hit = maps
     .flatMap((m) => m.counters.map((c) => ({ ...c, map: m.map })))
-    .filter((c) => c.near.length > 0 && solid(c.hit))[0]
+    .filter((c) => c.clear_with.length > 0 && solid(c.hit))[0]
 
   const BIG_MAP = { width: 72, height: 44 }
   const items: Tendency[] = []
@@ -111,7 +111,7 @@ export function Sheet({
       icon: <MapImage map={bestPlant.map} {...BIG_MAP} />,
       label: 'Best post-plant',
       name: mapTitle(bestPlant.map),
-      rate: bestPlant.post_plant,
+      rate: bestPlant.post_plant.rate,
       drag: { name: mapTitle(bestPlant.map), kind: 'map' },
     })
   if (hit)
@@ -127,7 +127,7 @@ export function Sheet({
       icon: <MapImage map={bestPistol.map} {...BIG_MAP} />,
       label: 'Best pistol rounds',
       name: mapTitle(bestPistol.map),
-      rate: bestPistol.pistol,
+      rate: bestPistol.pistol.rate,
       drag: { name: mapTitle(bestPistol.map), kind: 'map' },
     })
 
@@ -219,11 +219,14 @@ export function Sheet({
       name: capitalise(a),
       icon: <AgentIcon name={a} size={44} />,
     })),
-    map: [...MAPS].map((m) => ({ name: mapTitle(m), icon: <MapImage map={m} {...BIG_MAP} /> })),
+    map: [...MAPS].map((m) => ({
+      name: mapTitle(m),
+      icon: <MapImage map={m} {...BIG_MAP} />,
+    })),
   }
   const agents = [
     ...new Set([
-      ...maps.flatMap((m) => m.comp),
+      ...maps.flatMap((m) => m.comp?.comp ?? []),
       ...maps.flatMap((m) => m.defaults.map((d) => d.agent)),
     ]),
   ]
@@ -237,7 +240,10 @@ export function Sheet({
       opponent={draftOpponent}
       window={draftWindow}
       sections={sections}
-      pool={agents.map((name) => ({ name, icon: <AgentIcon name={name} size={32} /> }))}
+      pool={agents.map((name) => ({
+        name,
+        icon: <AgentIcon name={name} size={32} />,
+      }))}
       poolLabel="agents"
       board={board}
       maps={maps.map((m) => ({
@@ -278,7 +284,7 @@ export function Sheet({
 }
 
 function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: string }) {
-  const timing = useOperatorTiming(team, { map: m.map, window }, { query: { enabled: !!team } })
+  const timing = useMapsOperator(team, { map: m.map, window }, { query: { enabled: !!team } })
   const layer = ok(timing.data)?.layer
   const spot = (() => {
     if (!layer) return undefined
@@ -303,10 +309,10 @@ function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: strin
       </div>
       <div>
         <ul className="rp-agents">
-          {m.comp.length === 0 ? (
+          {!m.comp?.comp?.length ? (
             <li className="text-faint">no comp yet</li>
           ) : (
-            m.comp.map((a) => (
+            m.comp.comp.map((a) => (
               <li key={a}>
                 <DragChip name={capitalise(a)}>
                   <AgentIcon name={capitalise(a)} size={44} />

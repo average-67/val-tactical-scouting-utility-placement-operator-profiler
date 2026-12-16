@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useOperator, useOperatorTiming, useOutline, useOverview, useSpots } from '@/api/generated'
-import type { OutlineOut, Spot } from '@/api/generated'
+import { useMapsOperator, useOperator, useOverview, useSpots } from '@/api/generated'
+import type { Spot } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block, KpiStrip } from '@/components/shared/layout'
 import { noMapWhy } from '@/components/start/no-map'
@@ -15,23 +15,9 @@ import { Kpi } from '@/components/shared/viz'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle, cells } from '@/lib/map/layer'
 import { percentText, solid } from '@/lib/stats/rate'
-import { staleUnlessOk } from '@/lib/query/query'
 import { roleOf } from '@/lib/game/val-assets'
 import { errorOf, ok } from '@/lib/query/api'
 import { useGap } from './start-blocks'
-
-export function callout(o: OutlineOut | undefined, cell: number, grid: number) {
-  if (!o) return undefined
-  const at = (c: number, g: number) => [(c % g) / g, Math.floor(c / g) / g]
-  const [x, y] = at(cell, grid)
-  const best = o.callouts
-    .map((c) => ({
-      name: c.name,
-      d: Math.hypot(at(c.cell, o.callout_grid)[0] - x, at(c.cell, o.callout_grid)[1] - y),
-    }))
-    .sort((a, b) => a.d - b.d)[0]
-  return best && best.d < 0.2 ? best.name : undefined
-}
 
 const failed = (r: { status: number } | undefined) => !!r && r.status !== 200 && r.status !== 404
 
@@ -45,7 +31,11 @@ const broke = (q: { isError: boolean; data?: { status: number } }) => q.isError 
 
 type NoMap = { waiting: boolean; why: string }
 
-const STANCE = { forward: 'forward', held_back: 'held back', none: 'no position' } as const
+const STANCE = {
+  forward: 'forward',
+  held_back: 'held back',
+  none: 'no position',
+} as const
 
 export function Answers({ window: shown }: { window?: string } = {}) {
   const team = useRouteTeam() ?? ''
@@ -61,8 +51,11 @@ export function Answers({ window: shown }: { window?: string } = {}) {
     mapParam ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map ?? playedMap
   const why = mapParam ? '' : ', their most played Operator map'
   const sentinelTeam = name(team)
-  const noMap: NoMap = { waiting: !heldMap && overview.isPending, why: noMapWhy(overview) }
-  const totals = publishedTotals(ov?.maps ?? [], ov?.scope.maps ?? 0)
+  const noMap: NoMap = {
+    waiting: !heldMap && overview.isPending,
+    why: noMapWhy(overview),
+  }
+  const totals = publishedTotals(ov?.maps ?? [], ov?.scope.played ?? 0)
   const same = !!totals.maps.note && totals.maps.note === totals.rounds.note
   return (
     <>
@@ -138,10 +131,6 @@ function UtilityAnswer({
   noMap: NoMap
 }) {
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
-  const outline = useOutline(map ?? '', {
-    query: { enabled: !!map, staleTime: staleUnlessOk(Infinity) },
-  })
-  const o = ok(outline.data)
   const d = ok(q.data)
   const [hover, setHover] = useState<string>()
   const id = (s: Spot) => `${s.cell}${s.ability}${s.side}`
@@ -150,8 +139,8 @@ function UtilityAnswer({
   const pool = (f: (s: Spot) => boolean) =>
     solids.filter(f).sort((a, b) => b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
   const lead =
-    pool((s) => s.habit === 'theirs' && roleOf(s.agent) === 'sentinel')[0] ??
-    pool((s) => s.habit === 'theirs')[0] ??
+    pool((s) => s.evidence === 'repeats' && roleOf(s.agent) === 'sentinel')[0] ??
+    pool((s) => s.evidence === 'repeats')[0] ??
     pool(() => true)[0]
   const g = d?.grid ?? 20
   const top = [...rows]
@@ -174,7 +163,7 @@ function UtilityAnswer({
     rate: s.rounds,
     ring: lead && id(s) === id(lead),
   }))
-  const where = lead && callout(o, lead.cell, g)
+  const where = lead?.callout
   const waiting = map ? q.isPending : noMap.waiting
   const empty = !waiting && (!lead || !map)
   const on = `${map ? mapTitle(map) : 'any map'}${side ? ` on ${sideWord(side)}` : ''}`
@@ -226,7 +215,12 @@ function UtilityAnswer({
             />
             <BarList
               items={[
-                { key: 'r', label: 'Rounds with it', rate: lead.rounds, ref: lead.league },
+                {
+                  key: 'r',
+                  label: 'Rounds with it',
+                  rate: lead.rounds,
+                  ref: lead.league,
+                },
                 { key: 'e', label: 'Cast before 20 s', rate: lead.early },
                 {
                   key: 't',
@@ -273,7 +267,7 @@ function OperatorAnswer({
   who: string
   noMap: NoMap
 }) {
-  const q = useOperatorTiming(
+  const q = useMapsOperator(
     team,
     { map: map ?? '', window },
     { query: { enabled: !!team && !!map } },
