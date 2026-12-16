@@ -9,12 +9,10 @@ import { Horizon } from './horizon'
 import { PageFilters } from '@/components/filters/page-filters'
 import type { FilterKey } from '@/components/filters/page-filters'
 import { Heading } from './heading'
+import { HeadArt } from './head-art'
 import { lastHeading } from './heading-state'
 import { TeamKpis } from './team-kpis'
 import { useScouting } from '@/hooks/use-teams'
-
-const ART = 'url(/val/map/splash-ascent.webp)'
-const FADE = 'linear-gradient(90deg, transparent 10%, black 70%)'
 
 export function PageHead({
   scope,
@@ -50,18 +48,7 @@ export function PageHead({
       <div
         className={`${shownBefore ? 'in ' : ''}relative min-h-[237px] overflow-hidden rounded-lg border border-border bg-card px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:min-h-[236px] lg:pb-18`}
       >
-        {art && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-cover opacity-28 print:hidden"
-            style={{
-              backgroundImage: ART,
-              backgroundPosition: 'center 22%',
-              maskImage: FADE,
-              WebkitMaskImage: FADE,
-            }}
-          />
-        )}
+        {art && <HeadArt />}
         <Horizon />
         <div className="relative flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
           <div className="min-w-0">
