@@ -99,19 +99,19 @@ def test_the_recount_applies_the_export_markers_to_spots(
 ) -> None:
     real = claims.spots.build
 
-    def with_concentration(conn: Connection, team: str, window: str, m: str) -> SpotsOut | None:
-        out = real(conn, team, window, m)
+    def with_concentration(db: Connection, team: str, win: str, m: str) -> SpotsOut | None:
+        out = real(db, team, win, m)
         if out is None:
             return None
         rate = Rate(x=4, n=8, unit=Unit.rounds)
-        plain = spot(1, 4, 8).model_copy(
+        only = spot(1, 4, 8).model_copy(
             update={
                 "concentration": Concentration(
                     evidence=Evidence.history, test=CONCENTRATION_TEST, top=rate, warn=False
                 )
             }
         )
-        return out.model_copy(update={"spots": [plain]})
+        return out.model_copy(update={"spots": [only]})
 
     monkeypatch.setattr(claims.spots, "build", with_concentration)
     build = connect(shared_db3, read_only=True)

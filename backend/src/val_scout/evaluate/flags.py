@@ -44,7 +44,7 @@ def _flagged(history: Tally, team: str, group: str, share: float, least: int) ->
 
 
 def later_use(games: Iterable[Game], share: float, least: int, key: str, label: str) -> FeatureNote:
-    ordered = sorted(games, key=lambda g: (g.at, g.game, g.team, g.group))
+    ordered = sorted(games, key=lambda o: (o.at, o.game, o.team, o.group))
     by_event: dict[str | None, list[Game]] = defaultdict(list)
     for g in ordered:
         by_event[g.event].append(g)
@@ -72,8 +72,8 @@ def later_use(games: Iterable[Game], share: float, least: int, key: str, label: 
                 units.add((g.team, g.group, line))
 
     def gain(found: list[tuple[int, int, float]]) -> float:
-        return (sum(x for x, _, _ in found) - sum(e for *_, e in found)) / sum(
-            n for _, n, _ in found
+        return (sum(w for w, _, _ in found) - sum(e for *_, e in found)) / sum(
+            k for _, k, _ in found
         )
 
     result = resampled(scores, gain) if scores else None

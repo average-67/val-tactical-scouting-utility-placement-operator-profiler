@@ -8,8 +8,8 @@ from val_scout.schemas.operator import BySide
 
 
 def block(x: int, n: int, held: Rate | None = None) -> dict[str, Any]:
-    def rounds(x: int, n: int) -> Rate:
-        return Rate(x=x, n=n, unit=Unit.rounds)
+    def rounds(won: int, total: int) -> Rate:
+        return Rate(x=won, n=total, unit=Unit.rounds)
 
     return {
         "held": held or rounds(x, n),

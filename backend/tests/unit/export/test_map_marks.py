@@ -19,8 +19,8 @@ def _model() -> OperatorTimingOut:
 
 
 def test_a_passed_operator_test_marks_the_operator_timing_only() -> None:
-    marked = _timed(_model(), Weapon.operator, Evidence.repeats)
-    assert (marked.evidence, marked.test) == (Evidence.repeats, OPERATOR_WINDOWS_TEST)
+    timed = _timed(_model(), Weapon.operator, Evidence.repeats)
+    assert (timed.evidence, timed.test) == (Evidence.repeats, OPERATOR_WINDOWS_TEST)
     other = _timed(_model(), Weapon.outlaw, Evidence.repeats)
     assert (other.evidence, other.test) == (Evidence.history, None)
 

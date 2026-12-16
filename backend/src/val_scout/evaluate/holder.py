@@ -33,7 +33,7 @@ def _top(scores: dict[str, float]) -> str | None:
 
 
 def holdout(games: Iterable[Game]) -> RepeatNote:
-    played = sorted(games, key=lambda g: (g.at, g.game, g.team))
+    played = sorted(games, key=lambda m: (m.at, m.game, m.team))
     first: dict[str, datetime] = {}
     for g in played:
         first[g.event] = min(first.get(g.event, g.at), g.at)
@@ -76,8 +76,8 @@ def holdout(games: Iterable[Game]) -> RepeatNote:
             hit[1] += 1
 
     def gain(pairs: list[tuple[int, int, int]]) -> float | None:
-        n = sum(k for _, _, k in pairs)
-        return (sum(a - b for a, b, _ in pairs)) / n if n else None
+        total = sum(k for _, _, k in pairs)
+        return (sum(a - b for a, b, _ in pairs)) / total if total else None
 
     found = resampled(by_series, gain)
     return RepeatNote(

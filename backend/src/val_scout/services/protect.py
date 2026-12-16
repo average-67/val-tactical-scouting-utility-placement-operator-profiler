@@ -64,11 +64,12 @@ def build(conn: Connection, team: str, window: str, claims: Claims = UNTESTED) -
     on_pool = {m: found for m, found in record.maps.items() if m in pool}
     banned = first_bans(conn)
     series = window_teams(conn)[window]
-    faced = [
-        opp[0]
+    opposing = (
+        [m for t, m in banned.get(sid, []) if t != team]
         for sid, teams in sorted(series.items())
-        if team in teams and (opp := [m for t, m in banned.get(sid, []) if t != team])
-    ]
+        if team in teams
+    )
+    faced = [bans[0] for bans in opposing if bans]
     league: dict[str, int] = defaultdict(int)
     for sid, teams in series.items():
         if team not in teams:
