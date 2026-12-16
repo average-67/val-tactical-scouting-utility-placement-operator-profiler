@@ -15,7 +15,7 @@ const resultTone = (won: boolean | null) =>
 
 function Agents({ names, label }: { names: string[]; label: string }) {
   return (
-    <span className="flex items-center gap-0.5" aria-label={label}>
+    <span className="flex items-center gap-0.5" role="img" aria-label={label}>
       {names.map((a) => (
         <AgentIcon key={a} name={a} size={20} />
       ))}
@@ -47,7 +47,17 @@ function MapLine({ m, team, opponent }: { m: HistoryMap; team: string; opponent:
   )
 }
 
-export function SeriesRow({ s, team, id }: { s: HistorySeries; team: string; id: string }) {
+export function SeriesRow({
+  s,
+  team,
+  id,
+  showOpponent = true,
+}: {
+  s: HistorySeries
+  team: string
+  id: string
+  showOpponent?: boolean
+}) {
   const [open, setOpen] = useState(false)
   const { name, options } = useTeamList()
   const [us, them] = [name(team), name(s.opponent)]
@@ -61,9 +71,16 @@ export function SeriesRow({ s, team, id }: { s: HistorySeries; team: string; id:
         onClick={() => setOpen(!open)}
         className="flex w-full items-center gap-2 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <span className="grid min-w-0 flex-1 gap-1 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] sm:items-center sm:gap-3">
+        <span
+          className={cn(
+            'grid min-w-0 flex-1 gap-1 sm:items-center sm:gap-3',
+            showOpponent
+              ? 'sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]'
+              : 'sm:grid-cols-[6.5rem_minmax(0,1fr)]',
+          )}
+        >
           <span className="text-label text-muted-foreground">{s.date}</span>
-          <TeamTag tag={tag} slug={s.opponent} name={them} />
+          {showOpponent && <TeamTag tag={tag} slug={s.opponent} name={them} />}
           <span className="flex flex-wrap items-center gap-2">
             <span className={cn('font-medium', resultTone(s.won))}>{resultWord(s.won)}</span>
             <span className="xn">

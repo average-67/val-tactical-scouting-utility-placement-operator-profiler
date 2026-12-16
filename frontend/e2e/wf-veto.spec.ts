@@ -13,8 +13,7 @@ test('veto: protect and replay show their counts as x/n', async ({ page }) => {
   await expect(steps).toContainText(/\d+\/\d+/)
 })
 
-test('veto: without your team both widgets ask for it', async ({ page }) => {
+test('veto: without your team protect asks for it', async ({ page }) => {
   await open(page, `/teams/${APP.team}/veto?solo=true`)
   await expect(page.getByText('Pick your team to see which of its maps')).toBeVisible()
-  await expect(page.getByText('Pick your team to replay one of its series.')).toBeVisible()
 })

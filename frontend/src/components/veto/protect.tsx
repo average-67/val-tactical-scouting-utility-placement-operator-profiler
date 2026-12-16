@@ -49,9 +49,8 @@ export function Protect({ team, window }: { team?: string; window?: string }) {
                       </>
                     )}
                   </p>
-                  <p className="text-caption text-faint">
-                    {PROTECT_WORD[verdict]}. {EVIDENCE[s.evidence]}.
-                  </p>
+                  <p className="text-label text-foreground">{PROTECT_WORD[verdict]}</p>
+                  <p className="text-caption text-faint">{EVIDENCE[s.evidence]}</p>
                 </div>
               </li>
             ))}

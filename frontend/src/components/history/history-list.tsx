@@ -72,7 +72,7 @@ export function HistoryList({
           <button
             type="button"
             onClick={() => setCut(NO_CUT)}
-            className="text-label text-accent-text hover:underline"
+            className="text-label text-accent-text hover:underline max-md:min-h-11 max-md:px-2"
           >
             Clear
           </button>
@@ -104,7 +104,13 @@ export function HistoryList({
           </p>
           <ul className="mt-1">
             {top.rows.map((s) => (
-              <SeriesRow key={s.key} s={s} team={team} id={`${id}-${s.key}`} />
+              <SeriesRow
+                key={s.key}
+                s={s}
+                team={team}
+                id={`${id}-${s.key}`}
+                showOpponent={!opponent}
+              />
             ))}
           </ul>
           {top.toggle}

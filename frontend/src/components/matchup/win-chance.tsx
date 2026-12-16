@@ -34,7 +34,8 @@ function Records({ w, team, opponent }: { w: WinEstimate; team: string; opponent
 
 function Answer({ w, team, opponent }: { w: WinEstimate; team: string; opponent: string }) {
   const { name } = useTeamList()
-  const band = ok(useReference().data)?.win_bands?.find((b) => b.band === bandKey(w.band))
+  const band = ok(useReference().data)?.win_bands?.find((x) => x.band === bandKey(w.band))
+  const [a, b] = [w.records[team], w.records[opponent]]
   if (!w.ready)
     return (
       <p className="font-medium">
@@ -45,7 +46,8 @@ function Answer({ w, team, opponent }: { w: WinEstimate; team: string; opponent:
   return (
     <>
       <p className="text-base font-medium">
-        {name(team)} would win about {chancePercent(w.chance)} of maps against {name(opponent)}.
+        {name(team)} would win about {chancePercent(w.chance)} of maps against {name(opponent)}
+        {a && b && `, from ${a.x}/${a.n} and ${b.x}/${b.n} maps`}.
       </p>
       {band && (
         <p className="mt-1 text-muted-foreground">
@@ -63,7 +65,7 @@ export function WinChance({ team, opponent }: { team: string; opponent: string }
   return (
     <Block
       title="Chance on one map"
-      sub="Estimated from both teams' maps in every window. It is a chance for a single map, not a ranking of teams, and has no home side."
+      sub="Estimated from both teams' maps in every window. It is the chance on one map, with no home side."
     >
       {q.isPending && (
         <div

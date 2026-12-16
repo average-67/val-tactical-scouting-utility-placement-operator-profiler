@@ -89,7 +89,7 @@ function Matchup() {
         />
       )}
       {opponent && !noMaps && <Status pending={q.isPending} res={q.data} />}
-      <HeadToHead team={team} opponent={noMaps ? undefined : opponent} window={asked} />
+      <HeadToHead team={team} opponent={q.data && !m ? undefined : opponent} window={asked} />
       {m && opponent && <Body m={m} team={team} opponent={opponent} window={window} />}
     </>
   )

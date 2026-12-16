@@ -47,7 +47,11 @@ function Picker({
                 {m.date} vs {name(m.opponent)}
               </span>
               <span className="xn shrink-0">
-                {m.hit.hidden || m.hit.n === 0 ? 'no maps named' : `${m.hit.x}/${m.hit.n} steps`}
+                {m.hit.hidden
+                  ? 'hidden: too few games to publish'
+                  : m.hit.n === 0
+                    ? 'no maps named'
+                    : `${m.hit.x}/${m.hit.n} steps`}
               </span>
             </button>
           </li>
@@ -93,9 +97,11 @@ function Steps({ r }: { r: ReplayOut }) {
   return (
     <div className="mt-4">
       <p className="font-medium">
-        {r.hit.n === 0
-          ? `The plan named no map before the series against ${name(r.opponent)}.`
-          : `The plan would have named ${r.hit.x} of ${r.hit.n} maps right against ${name(r.opponent)}.`}
+        {r.hit.hidden
+          ? 'hidden: too few games to publish'
+          : r.hit.n === 0
+            ? `The plan named no map before the series against ${name(r.opponent)}.`
+            : `The plan would have named ${r.hit.x} of ${r.hit.n} maps right against ${name(r.opponent)}.`}
       </p>
       <p className="text-caption text-faint">
         {EVIDENCE[r.evidence]}. Counted from earlier series only.
@@ -109,19 +115,18 @@ function Steps({ r }: { r: ReplayOut }) {
   )
 }
 
-export function Replay({ team }: { team?: string }) {
+export function Replay({ team }: { team: string }) {
   const [picked, setPicked] = useState<string>()
-  const index = useReplay(team ?? '', undefined, { query: { enabled: !!team } })
+  const index = useReplay(team)
   const matches = ok(index.data)
   const list = matches && 'matches' in matches ? matches.matches : []
   const series = picked ?? list[0]?.key
-  const one = useReplay(team ?? '', { series }, { query: { enabled: !!team && !!series } })
+  const one = useReplay(team, { series }, { query: { enabled: !!series } })
   const replay = ok(one.data)
   return (
     <Block title="How would the plan have done in a past series?" sub={SUB}>
-      {!team && <Note>Pick your team to replay one of its series.</Note>}
-      {team && index.isPending && loading}
-      {team && index.data && !matches && <FailedNote res={index.data} />}
+      {index.isPending && loading}
+      {index.data && !matches && <FailedNote res={index.data} />}
       {matches && list.length === 0 && <Note>No series with a recorded veto to replay.</Note>}
       {list.length > 0 && <Picker matches={list} value={series} onPick={setPicked} />}
       {series && one.isPending && <div className="mt-4">{loading}</div>}

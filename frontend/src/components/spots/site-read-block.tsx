@@ -8,6 +8,10 @@ import { evidenceWord } from '@/lib/stats/flags'
 import { siteRows, strongest } from '@/lib/stats/site-read'
 import { mapTitle } from '@/lib/text/format'
 
+const Pending = () => (
+  <div role="status" aria-label="Loading" className="mt-4 h-24 animate-pulse rounded-lg bg-track" />
+)
+
 export function SiteReadBlock({
   team,
   map,
@@ -20,7 +24,7 @@ export function SiteReadBlock({
   const q = useMapsSiteRead(team, { map, window, side: 'attacker' })
   const d = ok(q.data)
   const err = errorOf(q.data)
-  if (q.data && q.data.status === 404) return null
+  if (q.isPending) return <Pending />
   if (err) return <ErrorNotice code={err.code} params={err.params} />
   if (!d) return null
   const rows = siteRows(d)
@@ -29,7 +33,7 @@ export function SiteReadBlock({
     <div className="mt-4">
       <Block
         title="Where do their attackers stand, and where do they plant?"
-        sub="Where 3 or more alive attackers stood at each time, and the site they then planted, against the league. Counts only rounds planted after that time."
+        sub="Where at least 3 attackers were alive by each time, and which site they planted next, against the league. Only rounds with a plant after that time count."
       >
         {rows.length === 0 ? (
           <p className="text-muted-foreground">
@@ -40,7 +44,7 @@ export function SiteReadBlock({
             <p className="font-medium">
               {best
                 ? `With attackers in ${best.row.area} by ${best.row.by_s} s, they plant ${best.hit.site} in ${best.hit.rate.x}/${best.hit.rate.n} rounds.`
-                : 'No time has enough rounds for a read, so counts are shown without a verdict.'}
+                : 'No time stands clearly above the league, so counts are shown without a verdict.'}
             </p>
             <p className="mt-1 text-label text-muted-foreground">{evidenceWord(d.evidence)}</p>
             <ul className="mt-3 grid gap-4 md:grid-cols-2">

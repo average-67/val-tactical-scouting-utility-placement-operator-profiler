@@ -32,13 +32,20 @@ export function siteRows(out: SiteReadOut): SiteRow[] {
   })
 }
 
+const above = (rate: Rate, league: Rate | null) =>
+  !rate.thin &&
+  !rate.hidden &&
+  rate.low !== null &&
+  !!league &&
+  !league.hidden &&
+  league.high !== null &&
+  rate.low > league.high
+
 export function strongest(rows: SiteRow[]): { row: SiteRow; hit: SiteHit } | undefined {
   const all = rows
     .filter((r) => !r.rounds.thin && !r.rounds.hidden && r.area !== 'mixed')
     .flatMap((row) =>
-      row.hits
-        .filter((h) => !h.hit.rate.thin && !h.hit.rate.hidden)
-        .map((h) => ({ row, hit: h.hit })),
+      row.hits.filter((h) => above(h.hit.rate, h.league)).map((h) => ({ row, hit: h.hit })),
     )
   return all.sort((a, b) => b.hit.rate.x / b.hit.rate.n - a.hit.rate.x / a.hit.rate.n)[0]
 }

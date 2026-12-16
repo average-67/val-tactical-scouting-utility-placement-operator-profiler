@@ -10,7 +10,7 @@ export function HeadToHead({
   opponent?: string
   window?: string
 }) {
-  if (!opponent) return null
+  if (!opponent || opponent === team) return null
   return (
     <>
       <WinChance team={team} opponent={opponent} />

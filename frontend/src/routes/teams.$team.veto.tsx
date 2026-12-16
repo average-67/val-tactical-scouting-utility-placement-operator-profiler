@@ -204,7 +204,7 @@ function Body({
       </Grid2>
       <Grid2>
         <Protect team={opponent} window={window} />
-        <Replay team={opponent} />
+        <Replay team={team} />
       </Grid2>
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
         <h2 className="text-base font-bold">

@@ -8,23 +8,25 @@ import { useTop } from '@/hooks/use-top'
 import { errorOf, ok } from '@/lib/query/api'
 import { evidenceWord, flagText } from '@/lib/stats/flags'
 
+const Pending = () => (
+  <div role="status" aria-label="Loading" className="mt-4 h-24 animate-pulse rounded-lg bg-track" />
+)
+
 export function FlagsBlock({ team, window }: { team: string; window?: string }) {
   const q = useFlags(team, { window })
   const d = ok(q.data)
   const err = errorOf(q.data)
-  if (q.data && q.data.status === 404) return null
+  if (q.isPending) return <Pending />
   if (err) return <ErrorNotice code={err.code} params={err.params} />
   if (!d) return null
   return (
     <div className="mt-4">
       <Block
         title="Plan against these first"
-        sub="Habits that cleared the flag threshold in this window, strongest first. History is what they did, not a forecast."
+        sub="Habits that repeat enough to flag in this window. This is what they did, not a forecast."
       >
         {d.suggestions.length === 0 ? (
-          <p className="text-muted-foreground">
-            No habit clears the flag threshold in this window.
-          </p>
+          <p className="text-muted-foreground">No habit repeats enough to flag in this window.</p>
         ) : (
           <FlagList items={d.suggestions} />
         )}
@@ -54,7 +56,13 @@ function FlagList({ items }: { items: Suggestion[] }) {
                   league <RateText rate={s.league} />
                 </span>
               )}
-              <Hint tip={s.test ? `Held-out test: ${s.test}` : 'No held-out test passed'}>
+              <Hint
+                tip={
+                  s.evidence === 'repeats'
+                    ? 'It held in a test on later games.'
+                    : 'It has not been tested on later games.'
+                }
+              >
                 <span className={s.evidence === 'repeats' ? 'text-foreground' : 'text-faint'}>
                   {evidenceWord(s.evidence)}
                 </span>
