@@ -1,4 +1,4 @@
-import { rangeKey, splitWindow } from '@/lib/nav/window'
+import { rangeKey, splitWindow, windowLabel } from '@/lib/nav/window'
 import { type Choice, Control, type Field, type PanelProps, Pick, Reasons } from './filter-panel'
 
 const lastN = (v: string) => Number(v.slice(5))
@@ -8,25 +8,17 @@ function lastChoices(p: PanelProps): Choice[] {
   return [
     ...p.windows
       .filter((w) => w.kind === 'last')
-      .map((w) => {
-        const dropped = lastN(w.value) - (w.count ?? lastN(w.value))
-        return {
-          ...w,
-          count: dropped > 0 ? undefined : w.count,
-          label: dropped > 0 ? `Last ${lastN(w.value)}, ${w.count} kept` : `Last ${lastN(w.value)}`,
-          note: dropped > 0 ? undefined : `${w.count} ${p.unit}`,
-          hint:
-            dropped > 0
-              ? `${dropped} ${dropped === 1 ? `${one} was the only one` : `${p.unit} were the only ones`} of their event and ${dropped === 1 ? 'is' : 'are'} never shown alone`
-              : undefined,
-          off: w.off ?? p.lastOff,
-        }
-      }),
+      .map((w) => ({
+        ...w,
+        count: undefined,
+        label: windowLabel(w.value),
+        off: w.off ?? p.lastOff,
+      })),
     ...Object.keys(p.hidden ?? {})
       .filter((v) => v.startsWith('last-'))
       .map((v) => ({
         value: v,
-        label: `Last ${lastN(v)}`,
+        label: windowLabel(v),
         off:
           p.lastOff ??
           `Not offered: it differs from a longer window by one ${one}, which would reveal that ${one}'s numbers`,
