@@ -5,6 +5,7 @@ import type {
   OverviewOut,
   Rate,
 } from '@/api/generated'
+import { Hint } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
 import { TeamTag } from '@/components/teams/team-tag'
 import { loadoutBounds, matchupRate } from '@/lib/stats/buys'
@@ -55,8 +56,9 @@ function Group({
   )
   return (
     <div className="min-w-0">
-      <h3 className="text-label font-semibold">{title}</h3>
-      <p className="h-4 text-label text-faint">{bounds}</p>
+      <h3 className="text-label font-semibold">
+        {bounds ? <Hint tip={bounds}>{title}</Hint> : title}
+      </h3>
       <table className="mt-1 w-full table-fixed border-separate border-spacing-1">
         <thead className="table-footer-group">
           <tr className="text-label text-muted-foreground">
@@ -109,43 +111,37 @@ export function BuyResults({
   ]
   const against = (view: BuyResultsOut['team'], buy: BuyKind): Cell[] =>
     VERSUS.map((v) => ({ key: v.buy, rate: matchupRate(view, buy, v.buy) }))
-  const bounds = (buy: BuyKind) => loadoutBounds(economy.find((e) => e.buy === buy))
+  const bounds = (buy: BuyKind) => {
+    const b = loadoutBounds(economy.find((e) => e.buy === buy))
+    return b && `Loadout ${b}`
+  }
   const buyGroups: { buy: BuyKind; title: string }[] = [
     { buy: 'eco', title: 'On eco' },
     { buy: 'half', title: 'On half buy' },
     { buy: 'full', title: 'On full buy' },
   ]
   return (
-    <>
-      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
+      <Group
+        first
+        title="Pistol ► Conv. ► Bonus"
+        bounds="First round of each half"
+        heads={['Pistol', 'Conv.', 'Bonus']}
+        team={{ subject, cells: chain(buys.team) }}
+        opponents={chain(buys.opponents)}
+      />
+      {buyGroups.map((g) => (
         <Group
-          first
-          title="Pistol ► Conv. ► Bonus"
-          bounds="first round of each half"
-          heads={['Pistol', 'Conv.', 'Bonus']}
-          team={{ subject, cells: chain(buys.team) }}
-          opponents={chain(buys.opponents)}
+          key={g.buy}
+          first={false}
+          title={g.title}
+          bounds={bounds(g.buy)}
+          heads={VERSUS.map((v) => v.label)}
+          team={{ subject, cells: against(buys.team, g.buy) }}
+          opponents={against(buys.opponents, g.buy)}
         />
-        {buyGroups.map((g) => (
-          <Group
-            key={g.buy}
-            first={false}
-            title={g.title}
-            bounds={bounds(g.buy)}
-            heads={VERSUS.map((v) => v.label)}
-            team={{ subject, cells: against(buys.team, g.buy) }}
-            opponents={against(buys.opponents, g.buy)}
-          />
-        ))}
-      </div>
-      <p className="mt-4 text-label text-faint">
-        Conv.: the next round won after a pistol win. Bonus: the round after that, won after a
-        converted pistol.
-      </p>
-      <p className="mt-1 text-label text-faint">
-        Overtime rounds are left out: in overtime every player resets to 5,000 credits.
-      </p>
-    </>
+      ))}
+    </div>
   )
 }
 
@@ -156,7 +152,7 @@ export function BuyResultsBlock({ o, subject }: { o: OverviewOut; subject?: Subj
       fresh
       className="mt-4"
       title="Round results by buy"
-      sub="Rounds won by what each team spent at the end of the buy phase, against the same rounds seen from the opponents' side"
+      sub="Rounds won by what each team spent at the end of the buy phase, against the same rounds seen from the opponents' side. Conv.: the next round won after a pistol win. Bonus: the round after that, won after a converted pistol. Overtime rounds are left out: in overtime every player resets to 5,000 credits."
     >
       <BuyResults buys={o.buys} economy={o.economy} subject={subject} />
     </Block>
