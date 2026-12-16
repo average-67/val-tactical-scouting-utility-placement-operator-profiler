@@ -204,12 +204,11 @@ function Body({
         </Block>
       </Grid2>
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
-        <div className="flex items-start gap-1.5">
-          <h2 className="text-base font-bold">What do they pick when a map is gone?</h2>
-          <Hint label="What do they pick when a map is gone?">
-            Their next choice after a given map left the pool; thin counts are dimmed
+        <h2 className="text-base font-bold">
+          <Hint tip="Their next choice after a given map left the pool; thin counts are dimmed">
+            What do they pick when a map is gone?
           </Hint>
-        </div>
+        </h2>
         {after.rows.length === 0 ? (
           <p className="mt-3 text-muted-foreground">No repeated follow-up choice in this window.</p>
         ) : (

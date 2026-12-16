@@ -87,10 +87,7 @@ export function Block({
         className,
       )}
     >
-      <div className="flex items-start gap-1.5">
-        <h2 className="text-base font-bold">{title}</h2>
-        {sub && <Hint label={title}>{sub}</Hint>}
-      </div>
+      <h2 className="text-base font-bold">{sub ? <Hint tip={sub}>{title}</Hint> : title}</h2>
       <div className="mt-3.5">{children}</div>
     </section>
   )
