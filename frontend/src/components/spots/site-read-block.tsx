@@ -1,0 +1,71 @@
+import { useMapsSiteRead } from '@/api/generated'
+import { BarList } from '@/components/shared/bars'
+import { ErrorNotice } from '@/components/errors/error-notice'
+import { Block } from '@/components/shared/layout'
+import { RateText } from '@/components/shared/rate'
+import { errorOf, ok } from '@/lib/query/api'
+import { evidenceWord } from '@/lib/stats/flags'
+import { siteRows, strongest } from '@/lib/stats/site-read'
+import { mapTitle } from '@/lib/text/format'
+
+export function SiteReadBlock({
+  team,
+  map,
+  window,
+}: {
+  team: string
+  map: string
+  window?: string
+}) {
+  const q = useMapsSiteRead(team, { map, window, side: 'attacker' })
+  const d = ok(q.data)
+  const err = errorOf(q.data)
+  if (q.data && q.data.status === 404) return null
+  if (err) return <ErrorNotice code={err.code} params={err.params} />
+  if (!d) return null
+  const rows = siteRows(d)
+  const best = strongest(rows)
+  return (
+    <div className="mt-4">
+      <Block
+        title="Where do their attackers stand, and where do they plant?"
+        sub="Where 3 or more alive attackers stood at each time, and the site they then planted, against the league. Counts only rounds planted after that time."
+      >
+        {rows.length === 0 ? (
+          <p className="text-muted-foreground">
+            No planted round on {mapTitle(map)} in this window.
+          </p>
+        ) : (
+          <>
+            <p className="font-medium">
+              {best
+                ? `With attackers in ${best.row.area} by ${best.row.by_s} s, they plant ${best.hit.site} in ${best.hit.rate.x}/${best.hit.rate.n} rounds.`
+                : 'No time has enough rounds for a read, so counts are shown without a verdict.'}
+            </p>
+            <p className="mt-1 text-label text-muted-foreground">{evidenceWord(d.evidence)}</p>
+            <ul className="mt-3 grid gap-4 md:grid-cols-2">
+              {rows.map((r) => (
+                <li key={r.by_s} className="min-w-0">
+                  <p className="mb-1">
+                    <span className="font-medium">
+                      By {r.by_s} s: {r.area}
+                    </span>{' '}
+                    <RateText rate={r.rounds} />
+                  </p>
+                  <BarList
+                    items={r.hits.map((h) => ({
+                      key: h.hit.site,
+                      label: h.hit.site,
+                      rate: h.hit.rate,
+                      ref: h.league ?? undefined,
+                    }))}
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Block>
+    </div>
+  )
+}
