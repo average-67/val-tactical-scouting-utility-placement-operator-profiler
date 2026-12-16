@@ -32,6 +32,7 @@ export function SiteReadBlock({
   return (
     <div className="mt-4">
       <Block
+        fresh
         title="Where do their attackers stand, and where do they plant?"
         sub="Where at least 3 attackers were alive by each time, and which site they planted next, against the league. Only rounds with a plant after that time count."
       >

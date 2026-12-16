@@ -2,18 +2,16 @@ import { useId, useState } from 'react'
 import { useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { Select } from '@/components/filters/filter-panel'
-import { Hint } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
-import { RateText } from '@/components/shared/rate'
 import { useTeamList } from '@/hooks/use-teams'
-import { useTop } from '@/hooks/use-top'
 import { errorOf, ok } from '@/lib/query/api'
-import { historyOptions } from '@/lib/text/history-text'
+import { byEvent, historyOptions } from '@/lib/text/history-text'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { SeriesRow } from './series-row'
 
 type Cut = { opponent: string; map: string; agent: string }
 const NO_CUT: Cut = { opponent: '', map: '', agent: '' }
+const LIMIT = 5
 
 export function HistoryList({
   team,
@@ -40,11 +38,23 @@ export function HistoryList({
   const options = historyOptions(ok(all.data)?.matches ?? [])
   const h = ok(q.data)
   const err = errorOf(q.data)
-  const top = useTop(h?.matches ?? [], 10)
+  const [more, setMore] = useState(false)
+  const matches = h?.matches ?? []
+  const shown = more ? matches : matches.slice(0, LIMIT)
+  const lost = h ? h.series_record.n - h.series_record.x : 0
   const cuts = [cut.opponent, cut.map, cut.agent].some(Boolean)
   return (
     <Block
+      fresh
       title={title}
+      aside={
+        h &&
+        h.matches.length > 0 && (
+          <span className="font-label text-caption text-faint">
+            {h.series_record.x}–{lost}
+          </span>
+        )
+      }
       sub="Counted from the recorded results, newest series first. This is history, not a forecast."
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -95,25 +105,29 @@ export function HistoryList({
       )}
       {h && h.matches.length > 0 && (
         <>
-          <p className="mt-3">
-            <Hint tip="Series won and maps won in the rows below">
-              <span>
-                Won <RateText rate={h.series_record} />, <RateText rate={h.record} />
-              </span>
-            </Hint>
-          </p>
-          <ul className="mt-1">
-            {top.rows.map((s) => (
-              <SeriesRow
-                key={s.key}
-                s={s}
-                team={team}
-                id={`${id}-${s.key}`}
-                showOpponent={!opponent}
-              />
+          <div className="mt-3 space-y-3">
+            {byEvent(shown).map(([event, rows]) => (
+              <section key={event} className="overflow-hidden rounded-md border border-border">
+                <h3 className="bg-raised px-3 py-2 text-center text-label font-medium">{event}</h3>
+                <ul>
+                  {rows.map((s) => (
+                    <SeriesRow key={s.key} s={s} team={team} id={`${id}-${s.key}`} />
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
-          {top.toggle}
+          </div>
+          {matches.length > LIMIT && (
+            <div className="mt-3 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setMore(!more)}
+                className="text-label text-accent-text hover:underline max-md:min-h-11 max-md:px-3"
+              >
+                {more ? 'Show fewer' : `Show all matches (${matches.length})`}
+              </button>
+            </div>
+          )}
         </>
       )}
     </Block>

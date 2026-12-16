@@ -76,20 +76,28 @@ export function Block({
   sub,
   children,
   className,
+  fresh,
+  aside,
 }: {
   title: string
   sub?: string
   children: ReactNode
   className?: string
+  fresh?: boolean
+  aside?: ReactNode
 }) {
   return (
     <section
       className={cn(
         'min-w-0 rounded-lg border border-border bg-card px-5 pt-[18px] pb-4',
+        fresh && 'bg-fresh!',
         className,
       )}
     >
-      <h2 className="text-base font-bold">{sub ? <Hint tip={sub}>{title}</Hint> : title}</h2>
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <h2 className="text-base font-bold">{sub ? <Hint tip={sub}>{title}</Hint> : title}</h2>
+        {aside}
+      </div>
       <div className="mt-3.5">{children}</div>
     </section>
   )

@@ -17,7 +17,7 @@ export function Protect({ team, window }: { team?: string; window?: string }) {
     s.subject ? [{ s, map: s.subject, verdict: protectVerdict(s) }] : [],
   )
   return (
-    <Block title="Which of your maps will they ban first?" sub={SUB}>
+    <Block fresh title="Which of your maps will they ban first?" sub={SUB}>
       {!team && <Note>Pick your team to see which of its maps opponents ban first.</Note>}
       {team && res.isPending && (
         <div

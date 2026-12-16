@@ -21,7 +21,7 @@ function Overview() {
       <PageHead art={false} scope={scopeOf(q.data)} filters={[]} />
       <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} />}
-      <HistoryList team={team} window={window} title="Match history" />
+      <HistoryList team={team} window={window} title="Recent matches" />
     </>
   )
 }

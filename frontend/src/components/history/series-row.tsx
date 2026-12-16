@@ -1,11 +1,11 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import type { HistoryMap, HistorySeries } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { MapImage } from '@/components/shared/map-image'
 import { TeamTag } from '@/components/teams/team-tag'
 import { useTeamList } from '@/hooks/use-teams'
-import { pickedWord, vetoSentence } from '@/lib/text/history-text'
+import { pickedWord, shortDate, vetoSentence } from '@/lib/text/history-text'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
@@ -47,60 +47,50 @@ function MapLine({ m, team, opponent }: { m: HistoryMap; team: string; opponent:
   )
 }
 
-export function SeriesRow({
-  s,
-  team,
-  id,
-  showOpponent = true,
-}: {
-  s: HistorySeries
-  team: string
-  id: string
-  showOpponent?: boolean
-}) {
+export function SeriesRow({ s, team, id }: { s: HistorySeries; team: string; id: string }) {
   const [open, setOpen] = useState(false)
   const { name, options } = useTeamList()
   const [us, them] = [name(team), name(s.opponent)]
-  const tag = options.find((o) => o.slug === s.opponent)?.tag ?? s.opponent.slice(0, 3)
+  const tagOf = (slug: string) => options.find((o) => o.slug === slug)?.tag ?? slug.slice(0, 3)
+  const lead = s.won === null ? '' : 'text-foreground'
+  const [ours, theirs] = s.won === false ? ['', 'text-foreground'] : [lead, s.won ? '' : lead]
   return (
-    <li className="border-t border-border first:border-t-0">
+    <li className="border-t border-border bg-muted/30 first:border-t-0 even:bg-transparent">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_1rem] items-center gap-x-2 gap-y-0.5 px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:grid-cols-[5.5rem_minmax(0,1fr)_auto_minmax(0,1fr)_1rem] sm:gap-x-3"
       >
-        <span
-          className={cn(
-            'grid min-w-0 flex-1 gap-1 sm:items-center sm:gap-3',
-            showOpponent
-              ? 'sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]'
-              : 'sm:grid-cols-[6.5rem_minmax(0,1fr)]',
-          )}
-        >
-          <span className="text-label text-muted-foreground">{s.date}</span>
-          {showOpponent && <TeamTag tag={tag} slug={s.opponent} name={them} />}
-          <span className="flex flex-wrap items-center gap-2">
-            <span className={cn('font-medium', resultTone(s.won))}>{resultWord(s.won)}</span>
-            <span className="xn">
-              {s.score.x}/{s.score.n} maps
-            </span>
-            <span className="flex gap-1">
-              {s.maps.map((m) => (
-                <MapImage key={m.number + m.map} map={m.map} width={32} height={16} />
-              ))}
-            </span>
-          </span>
+        <span className="col-span-full font-label text-caption text-faint sm:col-span-1">
+          {shortDate(s.date)}
         </span>
-        <ChevronDown
-          className={cn('size-4 shrink-0 text-faint transition-transform', open && 'rotate-180')}
+        <TeamTag
+          tag={tagOf(team)}
+          slug={team}
+          name={us}
+          current
+          className="min-w-0 flex-row-reverse justify-self-end"
+        />
+        <span className="font-label font-bold">
+          <span className={cn('text-muted-foreground', ours)}>{s.score.x}</span>
+          <span className="text-muted-foreground"> : </span>
+          <span className={cn('text-muted-foreground', theirs)}>{s.score.n - s.score.x}</span>
+        </span>
+        <TeamTag
+          tag={tagOf(s.opponent)}
+          slug={s.opponent}
+          name={them}
+          className="min-w-0 text-muted-foreground"
+        />
+        <ChevronRight
+          className={cn('size-4 shrink-0 text-faint transition-transform', open && 'rotate-90')}
           aria-hidden
         />
       </button>
       {open && (
-        <div id={id} className="pb-3 pl-0 sm:pl-[6.5rem]">
-          <p className="text-caption text-faint">{s.event}</p>
+        <div id={id} className="px-3 pb-3">
           <ul className="divide-y divide-border">
             {s.maps.map((m) => (
               <MapLine key={m.number + m.map} m={m} team={us} opponent={them} />

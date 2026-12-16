@@ -15,10 +15,15 @@ for (const viewport of VIEWPORTS) {
       const errors = watch(page)
       await open(page, `/teams/${team}/overview?window=all`)
       const history = page.locator('section', {
-        has: page.getByRole('heading', { name: 'Match history' }),
+        has: page.getByRole('heading', { name: 'Recent matches' }),
       })
       const rows = history.locator('li[class*="border-t"]')
       await expect(rows.first()).toBeVisible()
+      await expect(rows).toHaveCount(5)
+      await history.getByRole('button', { name: /^Show all matches \(\d+\)$/ }).click()
+      expect(await rows.count()).toBeGreaterThan(5)
+      await history.getByRole('button', { name: 'Show fewer' }).click()
+      await expect(rows).toHaveCount(5)
       await rows.first().getByRole('button').click()
       await expect(history.getByText(/\d+\/\d+ rounds/).first()).toBeVisible()
       const before = await rows.count()

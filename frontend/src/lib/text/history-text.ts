@@ -44,3 +44,11 @@ export const historyOptions = (matches: HistorySeries[]): HistoryOptions => {
   }
   return { opponents: sorted(opponents), maps: sorted(maps), agents: sorted(agents) }
 }
+
+export const shortDate = (iso: string) => iso.split('-').reverse().join('/')
+
+export const byEvent = (rows: HistorySeries[]) => {
+  const groups = new Map<string, HistorySeries[]>()
+  for (const s of rows) groups.set(s.event, [...(groups.get(s.event) ?? []), s])
+  return [...groups]
+}
