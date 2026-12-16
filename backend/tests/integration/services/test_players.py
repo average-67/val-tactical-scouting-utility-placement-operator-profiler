@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 def test_players_count_every_map(league: Connection) -> None:
     out = players.build(league, TANGO, "all")
     assert out is not None
-    assert [(p.name, p.maps.x, p.maps.n) for p in out.players] == [
+    assert [(p.name, p.played.x, p.played.n) for p in out.players] == [
         ("Ace", 4, 4),
         ("Bee", 3, 4),
         ("Cid", 1, 4),

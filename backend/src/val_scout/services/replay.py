@@ -38,8 +38,8 @@ def _series(records: list[ReplayRecord], *, ours: bool) -> ReplayOut:
             ReplayStep(
                 step=r.step,
                 who=r.who if ours else _flip(r.who),
-                action=r.action,
-                shown=r.shown,
+                kind=r.action,
+                shown=[] if r.shown is None else [r.shown],
                 played=r.played,
                 verdict=r.verdict,
                 hit=hit,

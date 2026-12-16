@@ -140,7 +140,7 @@ def build(  # noqa: PLR0913, PLR0917 - two markers of two tests
     players = [
         Player(
             name=names[player],
-            maps=Rate(x=n, n=p.team_maps, unit=Unit.maps),
+            played=Rate(x=n, n=p.team_maps, unit=Unit.maps),
             agents=[
                 AgentRate(agent=a, maps=Rate(x=k, n=n, unit=Unit.maps))
                 for a, k in _ranked(p, anywhere, player, map_name)
@@ -153,4 +153,4 @@ def build(  # noqa: PLR0913, PLR0917 - two markers of two tests
         for player, n in p.maps.items()
         if player in names
     ]
-    return PlayersOut(players=sorted(players, key=lambda x: (-x.maps.x, x.name))[:SHOWN])
+    return PlayersOut(players=sorted(players, key=lambda x: (-x.played.x, x.name))[:SHOWN])

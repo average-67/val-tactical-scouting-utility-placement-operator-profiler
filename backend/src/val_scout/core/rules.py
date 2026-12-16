@@ -3,10 +3,10 @@
 from val_scout.core.evidence import Evidence
 from val_scout.schemas.enums import (
     HabitKey,
+    HabitStrength,
     HabitTest,
     Side,
     SpotHabit,
-    Strength,
 )
 
 # the app database's shape: bump when an exported table or answer changes, so a database exported
@@ -95,7 +95,9 @@ from val_scout.schemas.enums import (
 # 73: Operator timing marker from its test, review lines, spot concentration and card check
 # 74: early plant site read from casts, aim line on spot cards
 # 75: early site read marked against the league read; agent pool marker from its test
-EXPORT_VERSION = 75
+# 76: API sync with the LoL app: `flags`, `played` and `ranked` on traits, `kind` and a list
+#     `shown` on replay steps, `played` on players, no `wins` on teams, required window lists
+EXPORT_VERSION = 76
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -166,15 +168,15 @@ STRENGTH_CUTOFFS = {
 
 
 # none unless the 95% interval is above 0
-def strength_of(statistic: HabitTest, value: float | None, low: float | None) -> Strength:
+def strength_of(statistic: HabitTest, value: float | None, low: float | None) -> HabitStrength:
     if value is None or low is None or low <= 0:
-        return Strength.none
+        return HabitStrength.none
     strong, moderate, weak = STRENGTH_CUTOFFS[statistic]
     if value >= strong:
-        return Strength.strong
+        return HabitStrength.strong
     if value >= moderate:
-        return Strength.moderate
-    return Strength.weak if value >= weak else Strength.none
+        return HabitStrength.moderate
+    return HabitStrength.weak if value >= weak else HabitStrength.none
 
 
 # Utility follow-up (`/players` `follow_ups`): a cast of an initiator's non-ultimate ability in

@@ -85,9 +85,9 @@ def test_a_map_slice_counts_only_that_map(conn_of) -> None:  # noqa: ANN001
     assert whole is not None
     assert lotus is not None
     assert bind is not None
-    pool = {p.name: (p.maps.x, p.maps.n) for p in whole.players}
+    pool = {p.name: (p.played.x, p.played.n) for p in whole.players}
     on = {
-        m: {p.name: (p.maps.x, p.maps.n) for p in out.players}
+        m: {p.name: (p.played.x, p.played.n) for p in out.players}
         for m, out in (("l", lotus), ("b", bind))
     }
     assert pool["Ace"] == (5, 5)

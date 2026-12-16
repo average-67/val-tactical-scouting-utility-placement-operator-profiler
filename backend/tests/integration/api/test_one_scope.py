@@ -50,7 +50,16 @@ def meta_client(app_db: Path, tmp_path_factory: pytest.TempPathFactory) -> TestC
     where = "feature = 'filters' AND team = 'alpha' AND \"window\" = '' AND map = ''"
     found = con.execute(f"SELECT payload FROM answers WHERE {where}").fetchone()  # noqa: S608 (fixed text)
     assert found is not None
-    body = json.loads(unpack(found[0])) | {"meta": {"value": "cup", "played": 2, "kind": "meta"}}
+    body = json.loads(unpack(found[0])) | {
+        "meta": {
+            "value": "cup",
+            "played": 2,
+            "kind": "meta",
+            "first": None,
+            "last": None,
+            "thin": True,
+        }
+    }
     con.execute(f"UPDATE answers SET payload = ? WHERE {where}", [pack(json.dumps(body))])  # noqa: S608 (fixed text)
     con.close()
     return client_of(copy)

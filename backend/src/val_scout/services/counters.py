@@ -6,14 +6,14 @@ from val_scout.core.counters import (
     MIN_SERIES,
     OPERATOR_AGENT_SHARE,
     OPERATOR_HOLD_SHARE,
+    SPOT_SHARE,
     UNTESTED,
     Claims,
     qualifies,
 )
 from val_scout.core.evidence import Evidence
-from val_scout.schemas.common import Suggestion
-from val_scout.schemas.counters import SuggestionsOut
-from val_scout.schemas.enums import CounterRule, Feature, Side, SuggestionAction
+from val_scout.schemas.counters import Flag, FlagsOut
+from val_scout.schemas.enums import CounterRule, Feature, FlagRule, Side
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.reference import ReferenceOut
 from val_scout.schemas.spots import SpotsOut
@@ -26,22 +26,23 @@ if TYPE_CHECKING:
     from val_scout.dao.answers import Read
 
 
-ACTIONS = {
-    CounterRule.operator_hold: SuggestionAction.hold,
-    CounterRule.operator_agent: SuggestionAction.hold,
-    CounterRule.spot: SuggestionAction.cast,
-    CounterRule.first_ban: SuggestionAction.ban,
+OPERATOR = "Operator"  # the subject of an operator_hold flag: no agent or map
+THRESHOLDS = {
+    FlagRule.operator_hold: OPERATOR_HOLD_SHARE,
+    FlagRule.operator_agent: OPERATOR_AGENT_SHARE,
+    FlagRule.spot: SPOT_SHARE,
+    FlagRule.first_ban: FIRST_BAN_SHARE,
 }
 
 
-def suggest(rule: CounterRule, claims: Claims, **fields: object) -> Suggestion:
-    evidence, test = claims.rules[rule]
-    return Suggestion.model_validate(
-        {"why": rule, "action": ACTIONS[rule], "evidence": evidence, "test": test} | fields
+def suggest(rule: FlagRule, claims: Claims, **fields: object) -> Flag:
+    evidence, test = claims.rules[CounterRule(rule)]
+    return Flag.model_validate(
+        {"why": rule, "threshold": THRESHOLDS[rule], "evidence": evidence, "test": test} | fields
     )
 
 
-def operator_rules(out: OperatorOut, claims: Claims = UNTESTED) -> list[Suggestion]:
+def operator_rules(out: OperatorOut, claims: Claims = UNTESTED) -> list[Flag]:
     found = []
     for side, sample in (
         (Side.attacker, out.hold.attacker),
@@ -50,17 +51,17 @@ def operator_rules(out: OperatorOut, claims: Claims = UNTESTED) -> list[Suggesti
         if qualifies(sample, MIN_ROUNDS, OPERATOR_HOLD_SHARE):
             found.append(
                 suggest(
-                    CounterRule.operator_hold,
+                    FlagRule.operator_hold,
                     claims,
                     side=side,
-                    subject=None,
+                    subject=OPERATOR,
                     rate=sample,
                 )
             )
 
     found.extend(
         suggest(
-            CounterRule.operator_agent,
+            FlagRule.operator_agent,
             claims,
             subject=agent.agent,
             rate=agent.held,
@@ -71,10 +72,10 @@ def operator_rules(out: OperatorOut, claims: Claims = UNTESTED) -> list[Suggesti
     return found
 
 
-def spot_rules(map_name: str, out: SpotsOut, claims: Claims = UNTESTED) -> list[Suggestion]:
+def spot_rules(map_name: str, out: SpotsOut, claims: Claims = UNTESTED) -> list[Flag]:
     return [
         suggest(
-            CounterRule.spot,
+            FlagRule.spot,
             claims,
             side=spot.side,
             map=map_name,
@@ -92,10 +93,10 @@ def _event_claim(claims: Claims) -> dict[str, object]:
     return {"evidence": evidence, "test": test}
 
 
-def veto_rules(out: VetoOut, claims: Claims = UNTESTED, *, event: bool = False) -> list[Suggestion]:
+def veto_rules(out: VetoOut, claims: Claims = UNTESTED, *, event: bool = False) -> list[Flag]:
     return [
         suggest(
-            CounterRule.first_ban,
+            FlagRule.first_ban,
             claims,
             subject=map_entry.map,
             rate=map_entry.first_bans,
@@ -113,11 +114,11 @@ def claims_of(reference: object) -> Claims:
     return Claims.of(lambda key: tests.get(key, Evidence.untested))
 
 
-def compose(found: list[Suggestion]) -> list[Suggestion]:
-    def sort_key(suggestion: Suggestion) -> tuple[float, str, str, str]:
+def compose(found: list[Flag]) -> list[Flag]:
+    def sort_key(suggestion: Flag) -> tuple[float, str, str, str]:
         rate = suggestion.rate
         share = rate.x / rate.n if rate.n else 0.0
-        return -share, str(suggestion.why), suggestion.map or "", suggestion.subject or ""
+        return -share, str(suggestion.why), suggestion.map or "", suggestion.subject
 
     return sorted(found, key=sort_key)
 
@@ -130,11 +131,11 @@ READS = (Feature.overview, Feature.operator, Feature.veto, Feature.spots)
 # ban was tested to repeat in.
 def from_answers(
     read: Read, maps: Iterable[str], claims: Claims = UNTESTED, *, event: bool = False
-) -> SuggestionsOut | None:
+) -> FlagsOut | None:
     overview = read(Feature.overview, None)
     if overview is None:
         return None
-    found: list[Suggestion] = []
+    found: list[Flag] = []
     if (body := read(Feature.operator, None)) is not None:
         found += operator_rules(OperatorOut.model_validate(body), claims)
     if (body := read(Feature.veto, None)) is not None:
@@ -142,4 +143,4 @@ def from_answers(
     for m in maps:
         if (body := read(Feature.spots, m)) is not None:
             found += spot_rules(m, SpotsOut.model_validate(body), claims)
-    return SuggestionsOut(suggestions=compose(found))
+    return FlagsOut(flags=compose(found))

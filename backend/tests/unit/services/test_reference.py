@@ -2,8 +2,8 @@ from val_scout.core.evidence import Evidence, Rate
 from val_scout.schemas.enums import (
     EvalKind,
     HabitKey,
+    HabitStrength,
     HabitTest,
-    Strength,
     Unit,
     VetoAction,
     VetoWindow,
@@ -128,7 +128,7 @@ def test_a_test_without_counts_has_no_row() -> None:
 # a habit test is keyed by habit and side only where the test ran per side; the spot and first
 # ban tests by their kind; no interval is `untested`, an interval above 0 `repeats`
 def test_test_notes_carry_their_key_and_evidence() -> None:
-    notes = {n.key: n for n in reference_tests(evaluation())}
+    notes = {str(n.key): n for n in reference_tests(evaluation())}
     assert list(notes) == [
         "habit.trade",
         "habit.comp",
@@ -145,7 +145,7 @@ def test_test_notes_carry_their_key_and_evidence() -> None:
     assert notes["spots_own"].evidence == Evidence.repeats
     assert notes["spots_standard"].evidence == Evidence.history
     thin = evaluation().model_copy(update={"first_ban": note(4, 8, 2, Unit.series, None)})
-    assert {n.key: n.evidence for n in reference_tests(thin)}[
+    assert {str(n.key): n.evidence for n in reference_tests(thin)}[
         "first_ban_in_event"
     ] == Evidence.untested
 
@@ -153,17 +153,17 @@ def test_test_notes_carry_their_key_and_evidence() -> None:
 # the agent pool test comes from the evaluation, so a `test` value resolves to the numbers
 # `val-scout evaluate` counted
 def test_the_pool_test_carries_the_evaluation_counts() -> None:
-    notes = {n.key: n for n in reference_tests(evaluation())}
+    notes = {str(n.key): n for n in reference_tests(evaluation())}
     pool = notes["agent_pool_last20_on_map"]
     assert pool.hit is not None
     assert pool.league is not None
     assert (pool.hit.x, pool.hit.n, pool.league.x, pool.hit.unit) == (34, 100, 25, Unit.maps)
-    assert (pool.low, pool.evidence, pool.strength) == (0.07, Evidence.repeats, Strength.weak)
+    assert (pool.low, pool.evidence, pool.strength) == (0.07, Evidence.repeats, HabitStrength.weak)
 
 
 # the player spot tests come from the evaluation, with its counts and the league's
 def test_the_player_spot_tests_carry_the_evaluation_counts() -> None:
-    notes = {n.key: n for n in reference_tests(evaluation())}
+    notes = {str(n.key): n for n in reference_tests(evaluation())}
     own, placeable = notes["spots_player"], notes["spots_player_placeable"]
     assert own.hit is not None
     assert placeable.league is not None

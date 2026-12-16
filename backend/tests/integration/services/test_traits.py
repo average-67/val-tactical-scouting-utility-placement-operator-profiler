@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 def _by_key(league: Connection, player: str, survived: Evidence) -> dict[TraitKey, tuple]:
     found = traits.build(league, TANGO, "all", player, survived)
-    return {t.trait: (t.rate.x, t.rate.n, t.rank, t.evidence, t.test) for t in found}
+    return {t.trait: (t.played.x, t.played.n, t.rank, t.evidence, t.test) for t in found}
 
 
 def test_survival_is_the_rounds_a_player_was_not_killed_in(league: Connection) -> None:

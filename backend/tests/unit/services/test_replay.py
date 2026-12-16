@@ -64,3 +64,13 @@ def test_the_index_lists_the_newest_series_first_and_the_keys_are_known() -> Non
         ("2025-01-01-a-b", 0, 1),
     ]
     assert replay.keys([*RECORDS, *older]) == {"2025-01-02-a-b", "2025-01-01-a-b"}
+
+
+def test_a_step_names_its_kind_and_shows_a_list_that_is_empty_without_a_named_map() -> None:
+    found = replay.build(RECORDS)["a"].series[0]
+    assert [(s.kind, s.shown) for s in found.steps] == [
+        (VetoAction.ban, ["ascent"]),
+        (VetoAction.ban, ["bind"]),
+        (VetoAction.pick, []),
+        (VetoAction.decider, ["haven"]),
+    ]

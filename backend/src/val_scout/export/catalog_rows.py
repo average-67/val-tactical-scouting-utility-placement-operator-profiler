@@ -36,6 +36,5 @@ def teams(conn: Connection) -> list[tuple]:
         mine = series[team]
         n, won = len(mine), sum(1 for _, _, w, _ in mine if w)
         name = found[0].name
-        wins = sum(1 for g in found if g.won)
-        out.append((team, name, tag(name), league(mine[0][3]), len(found), wins, n, won))
+        out.append((team, name, tag(name), league(mine[0][3]), len(found), n, won))
     return out

@@ -28,8 +28,8 @@ def conn(db2: Path) -> Iterator[Connection]:
 
 def test_the_catalog_of_the_kept_teams(conn: Connection) -> None:
     assert catalog_rows.teams(conn) == [
-        ("alpha", "Alpha", "ALP", "Cup", 2, 1, 2, 1),
-        ("beta", "Beta", "BET", "Cup", 2, 1, 2, 1),
+        ("alpha", "Alpha", "ALP", "Cup", 2, 2, 1),
+        ("beta", "Beta", "BET", "Cup", 2, 2, 1),
     ]
     assert kept_rows.data_cut(conn) == "Cup"
 

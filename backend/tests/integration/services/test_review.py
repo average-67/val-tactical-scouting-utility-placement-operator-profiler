@@ -27,7 +27,7 @@ def conn(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
 
 
 def test_the_tests_count_lines_spots_and_cards_with_their_baselines(conn: Connection) -> None:
-    notes = {n.key: n for n in review_test.holdout(Ledger(conn, rows.units(conn)))}
+    notes = {str(n.key): n for n in review_test.holdout(Ledger(conn, rows.units(conn)))}
     assert set(notes) == {REVIEW_LINES_TEST, CONCENTRATION_TEST, CARD_HOLDS_TEST}
     lines = notes[REVIEW_LINES_TEST]
     assert lines.hit is not None
