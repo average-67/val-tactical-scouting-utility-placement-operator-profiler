@@ -30,7 +30,7 @@ export function Reasons({ id, choices }: { id: string; choices: Choice[] }) {
     .forEach((c) => why.set(c.off!, [...(why.get(c.off!) ?? []), c.label]))
   if (why.size === 0) return null
   return (
-    <p id={id} className="basis-full text-caption text-faint">
+    <p id={id} className="wipe-in basis-full text-caption text-faint">
       {[...why]
         .map(([text, labels]) =>
           why.size === 1 && labels.length === choices.length

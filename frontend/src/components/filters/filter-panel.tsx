@@ -90,7 +90,7 @@ export function Control({ f }: { f: Field }) {
   const container = useContext(Portal)
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span id={id} className="min-w-12 text-label text-muted-foreground">
+      <span id={id} className="wipe-in min-w-12 text-label text-muted-foreground">
         {f.label}
         {f.page && <span className="ml-1 text-caption text-faint">(this page)</span>}
       </span>
@@ -211,7 +211,7 @@ export function FilterPanel(p: PanelProps) {
     <button
       type="button"
       onClick={p.onClear}
-      className="shrink-0 whitespace-nowrap text-label text-brand-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+      className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
     >
       Clear all
     </button>
