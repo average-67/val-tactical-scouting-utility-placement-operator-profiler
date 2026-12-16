@@ -54,6 +54,5 @@ export const CUTS: { param: string; key: string[]; label: string; team?: boolean
   { param: 'weapon', key: ['weapon'], label: 'Weapon' },
 ]
 export const REASONS: Record<string, string> = {
-  last_window: 'Last N games take no opponent: remove it, or pick a season, event or patch range.',
   no_games_in_window: 'It has no games in this window.',
 }

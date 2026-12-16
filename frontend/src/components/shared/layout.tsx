@@ -66,7 +66,9 @@ export const KpiStrip = ({ children }: { children: ReactNode }) => (
 )
 
 export const Grid2 = ({ children }: { children: ReactNode }) => (
-  <div className="mt-[18px] grid items-start gap-[18px] xl:grid-cols-2">{children}</div>
+  <div className="mt-[18px] grid grid-cols-[minmax(0,1fr)] items-start gap-[18px] xl:grid-cols-2">
+    {children}
+  </div>
 )
 
 export function Block({

@@ -46,7 +46,7 @@ function Matchup() {
   )
   const m = ok(q.data)
   const err = q.data?.status === 422 ? errorOf(q.data) : undefined
-  const noMaps = err?.code === 'invalid_opponent' && !err.params?.reason && opponent !== team
+  const noMaps = err?.code === 'invalid_opponent' && err.params?.reason === 'no_games_in_window'
   const { missing, title } = useVersus()
   const navigate = useNavigate()
   return (
