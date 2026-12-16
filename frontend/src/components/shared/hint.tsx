@@ -29,7 +29,7 @@ export function Hint({ tip, children }: { tip: ReactNode; children: ReactNode })
           onPointerLeave={hover(false)}
           onFocus={(e) => e.currentTarget.matches(':focus-visible') && setOpen(true)}
           onBlur={() => setOpen(false)}
-          className="cursor-help rounded-sm text-left max-md:inline-flex max-md:min-h-11 max-md:items-center underline decoration-faint decoration-dotted underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="cursor-help rounded-sm text-left max-md:inline-flex max-md:min-h-11 max-md:items-center focus-visible:outline-2 focus-visible:outline-ring"
         >
           {children}
         </button>
