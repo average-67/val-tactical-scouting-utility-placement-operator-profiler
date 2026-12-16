@@ -54,7 +54,10 @@ function Group({
   opponents: Cell[]
   first: boolean
 }) {
-  const labelClass = cn('w-14 pr-1 text-left font-normal', !first && 'xl:sr-only')
+  const labelClass = cn(
+    'w-14 pr-1 text-left font-normal',
+    !first && 'xl:w-0 xl:overflow-hidden xl:p-0 xl:whitespace-nowrap xl:[clip-path:inset(50%)]',
+  )
   return (
     <div className="min-w-0">
       <h3 className="text-label font-semibold">{title}</h3>
