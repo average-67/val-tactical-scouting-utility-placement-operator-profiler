@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
 import { useOverview } from '@/api/generated'
+import { HistoryList } from '@/components/history/history-list'
 import { Body } from '@/components/overview/overview-body'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { ok } from '@/lib/query/api'
@@ -20,6 +21,7 @@ function Overview() {
       <PageHead art={false} scope={scopeOf(q.data)} filters={[]} />
       <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} />}
+      <HistoryList team={team} window={window} title="Match history" />
     </>
   )
 }

@@ -23,6 +23,7 @@ import { EmptyState } from '@/components/shared/section'
 import { windowLabel } from '@/lib/nav/window'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { TeamPair } from '@/components/teams/team-tag'
+import { HeadToHead } from '@/components/matchup/head-to-head'
 import { Kpi } from '@/components/shared/viz'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { apart, LABEL, SHORT } from '@/lib/stats/habits'
@@ -88,6 +89,7 @@ function Matchup() {
         />
       )}
       {opponent && !noMaps && <Status pending={q.isPending} res={q.data} />}
+      <HeadToHead team={team} opponent={noMaps ? undefined : opponent} window={asked} />
       {m && opponent && <Body m={m} team={team} opponent={opponent} window={window} />}
     </>
   )
