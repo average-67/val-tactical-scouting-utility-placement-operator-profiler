@@ -92,7 +92,8 @@ from val_scout.schemas.enums import (
 # 70: the map win chance is `WinEstimate` (`chance`, `band`, `records`), test `win_estimate`
 # 71: early-cast habits (history), `recent` on the light-buy habit, tests of the leftovers
 # 72: one early-cast habit, history and replay answers, window dates, Last N opponent slices
-EXPORT_VERSION = 72
+# 73: `/overview` `buys`: pistol conversion and bonus, and each buy against the other team's buy
+EXPORT_VERSION = 73
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -102,6 +103,9 @@ DECIDER_LEAST = 2
 
 ECO_LOADOUT = 10_000  # credits: a team loadout under this is an eco ...
 HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy
+REGULATION_ROUNDS = (
+    24  # rounds numbered above this are overtime, where every player resets to 5,000
+)
 LIGHT_LOADOUT = 4_000  # credits: from this loadout, the round after a lost pistol is a light buy
 GUN_BUYS = ("half", "full")  # gun rounds: neither pistol nor eco
 EARLY = 20.0  # s after the buy phase: a first kill before this is an early first kill
