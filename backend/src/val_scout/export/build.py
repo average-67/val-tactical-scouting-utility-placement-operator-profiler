@@ -20,6 +20,7 @@ from val_scout.core.rules import (
     CONCENTRATION_TEST,
     OPERATOR_WINDOWS_TEST,
     REVIEW_LINES_TEST,
+    SITE_READ_CASTS_TEST,
     WIN_CHANCE_TEST,
 )
 from val_scout.core.windows import ALL
@@ -42,6 +43,7 @@ from val_scout.services import (
     replay,
     review,
     rows,
+    site_read,
 )
 from val_scout.services.operator import holds as operator
 from val_scout.services.spots import build as spots
@@ -223,7 +225,10 @@ def _checks(
 
 def _marks(evaluation: Evaluation) -> map_jobs.Marks:
     return map_jobs.Marks(
-        reference.evidence_of(evaluation.site_read.low),
+        site_read.Markers(
+            reference.evidence_of(evaluation.site_read.low),
+            reference.evidence_for(evaluation, SITE_READ_CASTS_TEST),
+        ),
         reference.evidence_for(evaluation, OPERATOR_WINDOWS_TEST),
         reference.evidence_for(evaluation, CONCENTRATION_TEST),
         reference.evidence_for(evaluation, CARD_HOLDS_TEST),

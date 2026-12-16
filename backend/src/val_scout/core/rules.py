@@ -191,9 +191,11 @@ FOLLOW_TEST = "utility_follow_up"
 AGENT_POOL_TEST = "agent_pool_last20_on_map"
 
 SITE_READ_TEST = "site_read"
+SITE_READ_CASTS_TEST = "site_read_casts"
 SITE_PRIOR = (
     30  # rounds: a team's earlier site split is shrunk towards the league's before it forecasts
 )
+CAST_READ_ENDS = (5, 10, 15)  # s: the site read from casts, before the position read starts at 20 s
 SITE_LEAST = 4  # earlier rounds of the team and of the league in a cell before it is forecast
 
 WIN_CHANCE_TEST = "win_estimate"

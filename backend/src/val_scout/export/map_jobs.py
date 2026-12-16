@@ -36,7 +36,7 @@ if TYPE_CHECKING:
 
 
 class Marks(NamedTuple):
-    site: Evidence = Evidence.history
+    site: site_read.Markers = site_read.NO_MARKERS
     timing: Evidence = Evidence.history
     concentration: Evidence = Evidence.history
     card: Evidence = Evidence.history

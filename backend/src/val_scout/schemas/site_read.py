@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Claimed, Rate
+from val_scout.core.evidence import Claimed, Evidence, Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.scope import Scoped
 
@@ -18,12 +18,22 @@ class SiteReadCell(Out):
     """The rounds in which one area held the attackers' majority by one second of the round."""
 
     by_s: int = Field(
-        description="Seconds after the buy phase: the attackers' positions at this time, 20, 40, "
-        "60 or 100 (the windows of /maps/operator)."
+        description="Seconds after the buy phase: 5, 10 or 15, read from the attackers' casts "
+        "before then (`evidence` and `test` say how it fared), or the attackers' positions at "
+        "20, 40, 60 or 100 s (the windows of /maps/operator; the answer's own `evidence`)."
+    )
+    evidence: Evidence | None = Field(
+        default=None,
+        description="The marker of the cast read, set when `by_s` is 5, 10 or 15; null for the "
+        "position read, which the answer's `evidence` covers.",
+    )
+    test: str | None = Field(
+        default=None, description="The test behind that marker in /api/reference."
     )
     area: str = Field(
-        description="The named area where 3 or more alive attackers stood (a site, the attacker "
-        "spawn or the defender spawn); `mixed` when no area held 3."
+        description="The named area where 3 or more alive attackers stood, or where 3 or more "
+        "casts came from at 5, 10 and 15 s (a site, the attacker spawn or the defender spawn); "
+        "`mixed` when no area held 3."
     )
     rounds: Rate = Field(
         description="x = rounds with this area as the majority at `by_s`; n = the rounds planted "

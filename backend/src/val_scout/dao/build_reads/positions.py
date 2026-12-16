@@ -211,6 +211,29 @@ def attacker_cells(conn: Connection, u: Subquery, map_name: str) -> Sequence[Row
     return conn.execute(query).all()
 
 
+# One map's attacker casts of the live round before `until` seconds and before the team's plant:
+# (game, team, round, t, cell). A cast is where the caster stood.
+def attacker_casts(conn: Connection, u: Subquery, map_name: str, until: int) -> Sequence[Row]:
+    c, p, f = casts.c, plants.c, frame_table()
+    at = cell(c.x, c.y, f).label("cell")
+    query = (
+        select(c.game_id, c.team_id, c.round, c.t, at)
+        .join_from(casts, u, and_(c.game_id == u.c.game_id, c.team_id == u.c.team_id))
+        .join(f, f.c.map == u.c.map)
+        .join(plants, and_(p.game_id == c.game_id, p.round == c.round, p.team_id == c.team_id))
+        .where(
+            u.c.map == map_name,
+            inside(c.x, c.y, f),
+            c.side == "attacker",
+            c.t >= 0,
+            c.t < until,
+            c.t < p.t,
+        )
+        .order_by(c.game_id, c.team_id, c.round, c.t, at)
+    )
+    return conn.execute(query).all()
+
+
 # One map's plants: (game, team, round, t, cell), earliest first within a round.
 def plant_cells(conn: Connection, u: Subquery, map_name: str) -> Sequence[Row]:
     p, f = plants.c, frame_table()

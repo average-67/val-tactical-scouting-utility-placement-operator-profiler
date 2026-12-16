@@ -7,6 +7,7 @@ import pytest
 
 from support import build_db, site_league
 from support.build_db import OSCAR, TANGO
+from val_scout.core.evidence import Evidence
 from val_scout.services import site_read
 
 if TYPE_CHECKING:
@@ -103,3 +104,57 @@ def test_a_cell_of_one_round_is_listed() -> None:
         (20, "West site", 1, 9),
         (40, "mixed", 8, 8),
     ]
+
+
+@pytest.fixture(scope="module")
+def cast_read(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
+    rows = site_league.tables()
+    here, there = site_league.at(site_league.EAST), site_league.at(site_league.WEST)
+    for g in site_league.KEPT:
+        for team, rounds, spots in (
+            (
+                TANGO,
+                site_league.MORE[TANGO],
+                [(2.0, here), (3.0, here), (4.0, here), (12.0, there)],
+            ),
+            (OSCAR, site_league.MORE[OSCAR], [(2.0, there), (3.0, there), (60.0, there)]),
+        ):
+            rows["casts"] += [
+                {"game_id": g, "round": r, "t": t, "player_id": f"{team}-0", "team_id": team}
+                | {"side": "attacker", "ability": "trapwire", "x": xy[0], "y": xy[1]}
+                | {"precise": True, "slot": None, "agent": "killjoy"}
+                for r in rounds
+                for t, xy in spots
+            ]
+    engine = build_db.write(tmp_path_factory.mktemp("cast-read") / "build.duckdb", rows)
+    with engine.connect() as conn:
+        yield conn
+    engine.dispose()
+
+
+def test_three_casts_in_an_area_before_the_cut_name_the_read(cast_read: Connection) -> None:
+    out = site_read.build(cast_read, TANGO, "all", "lotus")
+    assert out is not None
+    early = [c for c in out.cells if c.by_s < 20]
+    assert [(c.by_s, c.area, c.rounds.x, c.rounds.n) for c in early] == [
+        (5, "East site", 12, 12),
+        (10, "East site", 12, 12),
+        (15, "East site", 12, 12),
+    ]
+    assert {c.test for c in early} == {"site_read_casts"}
+    assert all(c.test is None for c in out.cells if c.by_s >= 20)
+
+
+def test_two_casts_do_not_name_an_area_and_a_late_cast_is_never_read(cast_read: Connection) -> None:
+    out = site_read.build(cast_read, OSCAR, "all", "lotus")
+    assert out is not None
+    early = [(c.by_s, c.area) for c in out.cells if c.by_s < 20]
+    assert early == [(5, "mixed"), (10, "mixed"), (15, "mixed")]
+
+
+def test_the_cast_markers_reach_the_cells(cast_read: Connection) -> None:
+    out = site_read.build(
+        cast_read, TANGO, "all", "lotus", site_read.Markers(casts=Evidence.repeats)
+    )
+    assert out is not None
+    assert {c.evidence for c in out.cells if c.by_s < 20} == {Evidence.repeats}

@@ -9,6 +9,7 @@ from val_scout.core.counters import FLAG_SHARE, MIN_ROUNDS
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.order import ranked
 from val_scout.core.rules import (
+    CAST_READ_ENDS,
     EARLY_CAST_SECONDS,
     ECONOMY_ACROSS_TEST,
     FLAG_AGENT_TEST,
@@ -25,6 +26,7 @@ from val_scout.core.rules import (
     SETUP_T,
     SITE_LEAST,
     SITE_PRIOR,
+    SITE_READ_CASTS_TEST,
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
     SPOTS_OWN_ACROSS_TEST,
@@ -381,18 +383,51 @@ def _follow_up(conn: Connection, u: Subquery) -> RepeatNote:
 
 
 # the served site read held out by event (evaluate/site_holdout.py): the read for each plant round
-def _site_read(
-    conn: Connection, u: Subquery, maps: Iterable[str]
-) -> tuple[RepeatNote, RepeatNote, RepeatNote]:
+SITE_CASTS_LABEL = (
+    "the team's plant site read from its casts before 5, 10 and 15 s (the area most casts are "
+    "nearest, 3 or more), against the team's own split of plants over the map, event by event"
+)
+
+
+def _site_rows(conn: Connection, u: Subquery, maps: Iterable[str]) -> list[site_holdout.Row]:
     info = {(g, t): (s, e, at) for g, t, s, e, at in evaluation_reads.team_games(conn, u)}
-    found = [
+    return [
         site_holdout.Row(game, *info[game, team], team, m, r.end, r.area, r.site)
         for m in sorted(set(maps))
         for (game, team), reads in site_read.reads(conn, m).items()
         if (game, team) in info
         for r in reads
     ]
-    return site_holdout.holdout(found, SITE_PRIOR, SITE_LEAST)
+
+
+def _site_read(
+    rows_: list[site_holdout.Row],
+) -> tuple[RepeatNote, RepeatNote, RepeatNote]:
+    return site_holdout.holdout(
+        [r for r in rows_ if r.end not in CAST_READ_ENDS], SITE_PRIOR, SITE_LEAST
+    )
+
+
+# the early read from casts (5, 10 and 15 s) against the team's own split of plants over the map
+def _site_read_casts(rows_: list[site_holdout.Row]) -> FeatureNote:
+    _, plain, _ = site_holdout.holdout(
+        [r for r in rows_ if r.end in CAST_READ_ENDS], SITE_PRIOR, SITE_LEAST
+    )
+    return FeatureNote(
+        key=SITE_READ_CASTS_TEST,
+        label=SITE_CASTS_LABEL,
+        statistic=plain.statistic,
+        maps=plain.maps,
+        teams=0,
+        value=plain.value,
+        low=plain.low,
+        high=plain.high,
+        baseline=None,
+        p=None,
+        evidence=Evidence.untested,
+        hit=plain.hit,
+        league=plain.league,
+    )
 
 
 def _protect(conn: Connection, u: Subquery) -> list[FeatureNote]:
@@ -657,12 +692,14 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     own, standard = _spots(found[0] for found in done)
     across = _spots(found[1] for found in done)
     player_spots = _player_spots(found[2] for found in done)
-    read, read_plain, read_league = _site_read(conn, u, (m for *_, m in units))
+    site_rows = _site_rows(conn, u, (m for *_, m in units))
+    read, read_plain, read_league = _site_read(site_rows)
     win_note, win_bands = win_chance.run(conn)
     vetoed, replay = holdout(conn)
     return Evaluation(
         features=[
             win_note,
+            *settle([_site_read_casts(site_rows)]),
             *_protect(conn, u),
             *review.holdout(Ledger(conn, u)),
             *_traits(conn, u),
