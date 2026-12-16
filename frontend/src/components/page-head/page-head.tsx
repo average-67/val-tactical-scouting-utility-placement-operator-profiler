@@ -25,6 +25,7 @@ export function PageHead({
   sub,
   art = true,
   artMap,
+  artWait,
   yours,
 }: {
   scope?: ScopeOut
@@ -37,6 +38,7 @@ export function PageHead({
   sub?: ReactNode
   art?: boolean
   artMap?: string
+  artWait?: boolean
   yours?: boolean
 }) {
   const { slug, team } = useScouting()
@@ -50,7 +52,7 @@ export function PageHead({
       <div
         className={`${shownBefore ? 'in ' : ''}relative min-h-[237px] overflow-hidden rounded-lg border border-border bg-card px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:min-h-[236px] lg:pb-18`}
       >
-        {art && <HeadArt map={artMap} />}
+        {art && <HeadArt map={artMap} wait={artWait} />}
         <Horizon />
         <div className="relative flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
           <div className="min-w-0">

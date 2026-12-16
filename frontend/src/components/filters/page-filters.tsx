@@ -6,7 +6,7 @@ import { mapTitle, splitCsv, capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { rememberMyTeam } from '@/lib/teams/my-team'
 import { LAST_N_OFF, sameCut, usePageMap, useYourTeamOff } from '@/hooks/page-scope'
-import { MIN_HELD, WEAPONS } from '@/lib/game/weapons'
+import { LAYERED, MIN_HELD, WEAPONS } from '@/lib/game/weapons'
 import { useWeaponRounds } from '@/hooks/use-weapon-rounds'
 import { windowLabel } from '@/lib/nav/window'
 import { AgentIcon } from '@/components/shared/agent-icon'
@@ -151,7 +151,7 @@ const againstField = (c: Ctx): Field => ({
   onChange: (v) => c.set({ against: v[0] }),
 })
 
-const weaponField = (c: Ctx): Field => ({
+const weaponField = (c: Ctx, wait = WEAPONS.every((w) => !c.rounds[w])): Field => ({
   key: 'weapon',
   label: 'Weapon',
   any: 'Operator',
@@ -166,8 +166,12 @@ const weaponField = (c: Ctx): Field => ({
         <WeaponImage weapon={w} width={52} />
       </span>
     ),
-    note:
-      c.rounds[w] && !c.rounds[w].hidden && c.rounds[w].held >= MIN_HELD
+    wait,
+    note: wait
+      ? LAYERED.includes(w)
+        ? '00/000 rounds'
+        : undefined
+      : c.rounds[w] && !c.rounds[w].hidden && c.rounds[w].held >= MIN_HELD
         ? `${c.rounds[w].held}/${c.rounds[w].of} rounds`
         : undefined,
     off:

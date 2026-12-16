@@ -8,6 +8,8 @@ const SLICE_STAGGER_MS = 70
 
 type Layer = { id: number; map?: string; fresh: boolean }
 
+let lastArt: string | undefined
+
 function ArtLayer({ map, fresh }: { map?: string; fresh: boolean }) {
   const [shown, setShown] = useState(!fresh)
   useEffect(() => {
@@ -40,10 +42,13 @@ function ArtLayer({ map, fresh }: { map?: string; fresh: boolean }) {
   )
 }
 
-export function HeadArt({ map: shown }: { map?: string }) {
+export function HeadArt({ map: shown, wait }: { map?: string; wait?: boolean }) {
   const { map } = useSearch({ strict: false }) as { map?: unknown }
   const asked = shown ?? map
-  const wanted = isMapSlug(asked) ? asked : undefined
+  const wanted = wait ? lastArt : isMapSlug(asked) ? asked : undefined
+  useEffect(() => {
+    lastArt = wanted
+  }, [wanted])
   const [layers, setLayers] = useState<Layer[]>([{ id: 0, map: wanted, fresh: false }])
   const nextId = useRef(1)
   const current = layers[layers.length - 1]

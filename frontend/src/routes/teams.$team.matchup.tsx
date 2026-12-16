@@ -54,11 +54,7 @@ function Matchup() {
     <>
       <PageHead
         title={title}
-        sub={
-          opponent
-            ? undefined
-            : "Head to head sets their habits and maps next to your team's, from the games both teams played in the window."
-        }
+        sub="Head to head sets their habits and maps next to your team's, from the games both teams played in the window."
         scope={scopeOf(q.data)}
         filters={opponent ? ['vs'] : undefined}
         required={['vs']}

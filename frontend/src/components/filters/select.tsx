@@ -6,7 +6,7 @@ import type { Choice, Field } from './filter-panel'
 
 const count = (c: Choice) =>
   c.note ? (
-    <span className="xn">{c.note}</span>
+    <span className={cn('xn', c.wait && 'invisible')}>{c.note}</span>
   ) : c.count === undefined ? null : (
     <span className="xn">{c.count}</span>
   )
@@ -102,7 +102,13 @@ export function Segmented({
           chipStyle={chipStyle}
         />
       ))}
-      <Reasons id={`${id}-why`} choices={f.choices} />
+      {f.choices.some((c) => c.wait) ? (
+        <p aria-hidden className="invisible basis-full text-caption">
+          Held in too few rounds; 8+ needed
+        </p>
+      ) : (
+        <Reasons id={`${id}-why`} choices={f.choices} />
+      )}
     </div>
   )
 }

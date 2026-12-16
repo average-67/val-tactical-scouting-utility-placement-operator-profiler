@@ -21,7 +21,16 @@ function Overview() {
     <>
       <PageHead
         artMap={o && strongestMap(o.maps)?.map}
-        sub={o && <Strongest o={o} />}
+        artWait={q.isPending}
+        sub={
+          o ? (
+            <Strongest o={o} />
+          ) : (
+            q.isPending && (
+              <span className="invisible">Strongest on Lotus. Rounds won: 58% 62/106 rounds.</span>
+            )
+          )
+        }
         scope={scopeOf(q.data)}
         filters={[]}
       />

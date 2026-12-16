@@ -22,6 +22,7 @@ export type Choice = {
   label: string
   count?: number
   note?: string
+  wait?: boolean
   icon?: ReactNode
   off?: string
   hint?: string

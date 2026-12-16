@@ -11,7 +11,7 @@ import type { Line } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
-import { MIN_HELD, WEAPONS } from '@/lib/game/weapons'
+import { LAYERED, MIN_HELD, WEAPONS } from '@/lib/game/weapons'
 import { useWeaponRounds } from '@/hooks/use-weapon-rounds'
 import { RateText } from '@/components/shared/rate'
 import { live } from '@/lib/stats/rate'
@@ -35,7 +35,6 @@ const STANCE = {
   held_back: 'Holder held back',
   none: 'No position',
 } as const
-const LAYERED: Weapon[] = ['operator', 'outlaw', 'judge']
 
 function Operator() {
   const { team } = Route.useParams()
@@ -47,6 +46,7 @@ function Operator() {
     <>
       <PageHead
         artMap={drawn}
+        artWait={!drawn && q.isPending}
         scope={scopeOf(q.data)}
         filters={['weapon', 'against', 'map', 'side']}
       />
