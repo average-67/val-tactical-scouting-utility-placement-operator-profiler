@@ -502,14 +502,9 @@ function Timing({
       title={
         map ? `Where does the ${gun} stand on ${mapTitle(map)}?` : `Where does the ${gun} stand?`
       }
-      sub="Holder positions in the first 100 s of the round, cells with 8 or more positions; pick a map in the filters or in the list below"
+      sub={`${map && !chosen ? 'Their most held map. The numbers on this page count all maps. ' : ''}Holder positions in the first 100 s of the round, cells with 8 or more positions; pick a map in the filters or in the list below`}
       className="h-full"
     >
-      {map && !chosen && (
-        <p className="mb-2 text-label text-muted-foreground">
-          Their most held map. The numbers on this page count all maps.
-        </p>
-      )}
       {empty ?? noLayer}
       {t && map && LAYERED.includes(weapon) && (
         <MapView

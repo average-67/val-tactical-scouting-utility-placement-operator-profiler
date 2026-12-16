@@ -223,7 +223,7 @@ function Spots() {
             <div data-attn="spots-list" className="min-w-0 [&>section]:h-full">
               <Block
                 title="Which abilities, and are they habits?"
-                sub="Share of their rounds with the cast at that spot, against the league"
+                sub="Share of their rounds with the cast at that spot, against the league. Setup: more than half of the casts before 20 s. Their habit: a setup in 4 or more maps, in 80% or more of them, well above the league."
               >
                 <div className="mb-4 flex flex-wrap items-center gap-2">
                   <Seg
@@ -331,10 +331,6 @@ function Spots() {
                   </div>
                 )}
                 {shown.toggle}
-                <p className="mt-3 text-label text-faint">
-                  Setup: more than half of the casts before 20 s. Their habit: a setup in 4 or more
-                  maps, in 80% or more of them, well above the league.
-                </p>
               </Block>
             </div>
           </div>

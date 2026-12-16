@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useReference } from '@/api/generated'
 import type { EvalKind, HabitTest, ReferenceOut } from '@/api/generated'
+import { Hint } from '@/components/shared/hint'
 import { RateText } from '@/components/shared/rate'
 import { BarList } from '@/components/shared/bars'
 import { Block, Grid2, Verdict } from '@/components/shared/layout'
@@ -111,12 +112,10 @@ function Body({ r }: { r: ReferenceOut }) {
       {!!r.evaluation?.length && (
         <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card p-5 shadow-1">
           <h2 className="text-section font-semibold">
-            How often did the earlier habit name what came next?
+            <Hint tip="Each team's earlier maps against its later ones, next to the league's most common choice on the same later maps">
+              How often did the earlier habit name what came next?
+            </Hint>
           </h2>
-          <p className="mt-0.5 text-label text-faint">
-            Each team's earlier maps against its later ones, next to the league's most common choice
-            on the same later maps
-          </p>
           <table className="mt-3 w-full min-w-[560px] border-collapse">
             <thead>
               <tr className="border-b border-border text-left text-label text-muted-foreground">

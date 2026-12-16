@@ -184,9 +184,14 @@ function Body({
         <Block
           title="What order does the veto take?"
           sub={
-            opponent
-              ? 'Best of three, the scouted team bans first. Built from what each team did before.'
-              : 'Best of three, the scouted team bans first. Pick your team to build the order.'
+            opponent ? (
+              <>
+                Best of three, the scouted team bans first. Built from what each team did before.
+                {p && <Windows p={p} team={team} opponent={opponent} />}
+              </>
+            ) : (
+              'Best of three, the scouted team bans first. Pick your team to build the order.'
+            )
           }
         >
           {!opponent && <OpponentField off={off} />}
@@ -251,25 +256,24 @@ function Body({
   )
 }
 
-function Plan({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent: string }) {
+function Windows({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent: string }) {
   const { name } = useTeamList()
-  const windows = (
-    <p data-testid="veto-windows" className="mb-3 text-label text-muted-foreground">
+  return (
+    <span data-testid="veto-windows">
+      {' '}
       Read in each team's own window: {name(team)}, {windowLabel(p.team_window)}; {name(opponent)},{' '}
       {windowLabel(p.opponent_window)}.
-    </p>
+    </span>
   )
+}
+
+function Plan({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent: string }) {
+  const { name } = useTeamList()
   if (p.order.length === 0)
-    return (
-      <>
-        {windows}
-        <Note>Neither team has enough recorded vetoes to suggest an order.</Note>
-      </>
-    )
+    return <Note>Neither team has enough recorded vetoes to suggest an order.</Note>
   return (
     <>
-      {windows}
-      <ol className="space-y-2">
+      <ol data-testid="veto-order" className="space-y-2">
         {p.order.map((s) => (
           <Step
             key={s.step}

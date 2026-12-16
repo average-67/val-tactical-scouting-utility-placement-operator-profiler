@@ -103,9 +103,6 @@ function Steps({ r }: { r: ReplayOut }) {
             ? `The plan named no map before the series against ${name(r.opponent)}.`
             : `The plan would have named ${r.hit.x} of ${r.hit.n} maps right against ${name(r.opponent)}.`}
       </p>
-      <p className="text-caption text-faint">
-        {EVIDENCE[r.evidence]}. Counted from earlier series only.
-      </p>
       <ol data-testid="replay-steps" className="mt-2 divide-y divide-border">
         {r.steps.map((s) => (
           <Step key={s.step} s={s} />
@@ -124,7 +121,15 @@ export function Replay({ team }: { team: string }) {
   const one = useReplay(team, { series }, { query: { enabled: !!series } })
   const replay = ok(one.data)
   return (
-    <Block fresh title="How would the plan have done in a past series?" sub={SUB}>
+    <Block
+      fresh
+      title="How would the plan have done in a past series?"
+      sub={
+        replay && 'steps' in replay
+          ? `${SUB} ${EVIDENCE[replay.evidence]}. Counted from earlier series only.`
+          : SUB
+      }
+    >
       {index.isPending && loading}
       {index.data && !matches && <FailedNote res={index.data} />}
       {matches && list.length === 0 && <Note>No series with a recorded veto to replay.</Note>}

@@ -80,7 +80,7 @@ export function Block({
   aside,
 }: {
   title: string
-  sub?: string
+  sub?: ReactNode
   children: ReactNode
   className?: string
   fresh?: boolean

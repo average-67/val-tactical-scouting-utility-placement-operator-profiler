@@ -124,7 +124,7 @@ export function Body({ o, subject }: { o: OverviewOut; subject?: { slug: string;
         </Block>
         <Block
           title="Which buys win rounds?"
-          sub="Buy decided by loadout value at the end of the buy phase; the tick marks an even split (50%)"
+          sub={`Buy decided by loadout value at the end of the buy phase; the tick marks an even split (50%).${full ? ` Loadouts: ${o.economy.map((b) => `${BUY[b.buy]} ${credits(b)}`).join(', ')}.` : ''}`}
         >
           <BarList
             refName="even split"
@@ -136,11 +136,6 @@ export function Body({ o, subject }: { o: OverviewOut; subject?: { slug: string;
               hint: `${credits(b)}. `,
             }))}
           />
-          {full && (
-            <p className="mt-4 text-label text-faint">
-              Loadouts: {o.economy.map((b) => `${BUY[b.buy]} ${credits(b)}`).join(', ')}
-            </p>
-          )}
         </Block>
       </Grid2>
       <BuyResultsBlock o={o} subject={subject} />

@@ -10,7 +10,7 @@ test('B12 veto: the copy names the scouted team as first to ban, as the plan doe
   const hint = page.getByRole('dialog')
   await expect(hint).toContainText('the scouted team bans first')
   await expect(hint).not.toContainText('your team bans first')
-  const first = page.locator('[data-testid=veto-windows] + ol li').first()
+  const first = page.getByTestId('veto-order').locator('li').first()
   await expect(first).toContainText('Cloud9')
   await expect(first).toContainText('Ban')
 })

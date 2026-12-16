@@ -226,7 +226,7 @@ function Utility() {
             <div data-attn="utility-list" className="min-w-0 [&>section]:h-full">
               <Block
                 title="Which abilities do they use?"
-                sub="Placed utility first. Rounds with a cast, out of all their rounds on the map; click a row to filter the map"
+                sub="Placed utility first. Rounds with a cast, out of all their rounds on the map; click a row to filter the map. In buy phase: casts before the round goes live, out of the ability's casts. Median, live: seconds after the buy phase, with the casts behind it. The name under each ability: who cast it most."
               >
                 <div className="mb-4">
                   <Seg
@@ -347,11 +347,6 @@ function Utility() {
                     </table>
                   </div>
                 )}
-                <p className="mt-3 text-label text-faint">
-                  In buy phase: casts before the round goes live, out of the ability's casts.
-                  Median, live: seconds after the buy phase, with the casts behind it. The name
-                  under each ability: who cast it most.
-                </p>
               </Block>
             </div>
           </div>
