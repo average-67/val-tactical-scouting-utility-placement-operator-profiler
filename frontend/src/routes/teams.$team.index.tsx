@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
-import type { HabitNote, OperatorOut, Rate } from '@/api/generated'
+import type { OperatorOut, Rate } from '@/api/generated'
+import { type HabitNote, habitNotes } from '@/lib/stats/habits'
 import {
   useHabits,
   useOperator,
@@ -34,7 +35,6 @@ import {
 } from '@/components/start/start-tiles'
 import { useTeamList } from '@/hooks/use-teams'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
-import { staleUnlessOk } from '@/lib/query/query'
 import { abilityTitle, cells } from '@/lib/map/layer'
 import { percent } from '@/lib/stats/rate'
 import { ok } from '@/lib/query/api'
@@ -159,7 +159,7 @@ function Start() {
     { query: { enabled: !!team && !!map } },
   )
   const comp = pickComp(ok(hq.data)?.habits)
-  const compNote = tested(r?.habit_notes, 'comp')
+  const compNote = tested(r?.tests, 'comp')
   const cards: Sure[] = []
   if (comp && compNote && map)
     cards.push({
@@ -186,16 +186,16 @@ function Start() {
       map,
       more: 'Open Habits',
     })
-  const operatorCard = useOperatorCard(team, window, o, tested(r?.habit_notes, 'operator'))
+  const operatorCard = useOperatorCard(team, window, o, tested(r?.tests, 'operator_gun_buys'))
   if (operatorCard.card) cards.push(operatorCard.card)
   const vq = useVeto(team, { window })
   const ban = pickBan(ok(vq.data))
   const banTest = evalRow(r?.evaluation, 'veto_first_ban')
-  if (ban && banTest)
+  if (ban?.subject && banTest?.league)
     cards.push({
       key: 'first-ban',
-      visual: <MapImage map={ban.map} width={44} height={20} />,
-      sentence: <>{mapTitle(ban.map)} is their usual first ban.</>,
+      visual: <MapImage map={ban.subject} width={44} height={20} />,
+      sentence: <>{mapTitle(ban.subject)} is their usual first ban.</>,
       rate: ban.rate,
       margin: banTest.gain ?? 0,
       held: (
@@ -210,7 +210,7 @@ function Start() {
   const sq = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const spot = pickSpot(ok(sq.data))
   const spotTest = evalRow(r?.evaluation, 'spots_own')
-  if (spot && spotTest && map)
+  if (spot && spotTest?.league && map)
     cards.push({
       key: 'spot',
       visual: <AbilityIcon ability={spot.ability} size={34} />,
@@ -237,7 +237,7 @@ function Start() {
       map,
       more: 'Open Spots',
     })
-  const held = heldNotes(r?.habit_notes)
+  const held = heldNotes(r?.tests)
   const name = useTeamList().name(team)
   const pending =
     ovq.isPending ||
@@ -267,7 +267,7 @@ function Start() {
           <SpotsTile />
           <MatchupTile />
         </TileGrid>
-        {r && r.habit_notes.length > 0 && (
+        {r && habitNotes(r.tests).length > 0 && (
           <HeldStrip
             items={[
               {
@@ -275,7 +275,7 @@ function Start() {
                 label: 'Habits that held up in later maps',
                 ours: (
                   <span className="xn">
-                    {held.length}/{r.habit_notes.length} habits
+                    {held.length}/{habitNotes(r.tests).length} habits
                   </span>
                 ),
               },

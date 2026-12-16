@@ -23,7 +23,6 @@ const failed = (r: { status: number } | undefined) => !!r && r.status !== 200 &&
 
 const REFUSAL: Record<string, string> = {
   no_games_in_window: 'no games for this filter',
-  below_privacy_floor: 'too few games to show',
 }
 const refusal = (r: { status: number; data: unknown } | undefined) =>
   r?.status === 404 ? REFUSAL[errorOf(r)?.code ?? ''] : undefined

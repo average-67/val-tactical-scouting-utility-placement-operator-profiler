@@ -82,11 +82,12 @@ function Spots() {
     matchesAgent(s.agent, agent) &&
     (!player.length || player.some((p) => s.players.includes(p))) &&
     (!ability || s.ability === ability) &&
-    (!theirs || s.habit === 'theirs')
+    (!theirs || s.evidence === 'repeats')
   const list = (d?.spots ?? [])
     .filter((s) => keep(s) && (!pin || id(s) === pin))
     .sort(
-      (a, b) => Number(b.habit === 'theirs') - Number(a.habit === 'theirs') || share(b) - share(a),
+      (a, b) =>
+        Number(b.evidence === 'repeats') - Number(a.evidence === 'repeats') || share(b) - share(a),
     )
   const shown = useTop(list, 10)
   const g = d?.grid ?? 20
@@ -100,17 +101,17 @@ function Spots() {
     side: s.side,
     agent: capitalise(s.agent),
     ability: s.ability,
-    label: `${abilityTitle(s.ability)}${s.habit === 'theirs' ? ', their habit' : ''}`,
+    label: `${abilityTitle(s.ability)}${s.evidence === 'repeats' ? ', their habit' : ''}`,
     rate: s.rounds,
     badge: rank.get(id(s)),
-    ring: s.habit === 'theirs',
+    ring: s.evidence === 'repeats',
     tip: (
       <div className="text-muted-foreground">
         League <RateText rate={s.league} compact />, {s.players.join(', ')}
       </div>
     ),
   }))
-  const habits = kept.filter((s) => s.habit === 'theirs')
+  const habits = kept.filter((s) => s.evidence === 'repeats')
   const repeated = [...kept].filter((s) => solid(s.rounds)).sort((a, b) => share(b) - share(a))
   const lines: Line[] = habits.length
     ? habits.slice(0, 3).map((s) => ({
@@ -188,7 +189,7 @@ function Spots() {
                 label={`${capitalise(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideWord(s.side)}`}
                 rate={s.rounds}
                 league={s.league}
-                note={`rounds with this cast, ${s.habit === 'theirs' ? 'their habit' : s.habit === 'standard' ? 'league standard' : 'repeated spot'}`}
+                note={`rounds with this cast, ${s.evidence === 'repeats' ? 'their habit' : 'repeated spot'}`}
               />
             ))}
           </KpiStrip>
@@ -305,14 +306,9 @@ function Spots() {
                                 <span className="min-w-0 truncate" title={abilityTitle(s.ability)}>
                                   {abilityTitle(s.ability)}
                                 </span>
-                                {s.habit === 'theirs' && (
+                                {s.evidence === 'repeats' && (
                                   <span className="shrink-0 whitespace-nowrap rounded-chip bg-accent-tint px-[7px] py-0.5 text-[11px] font-semibold text-accent-text">
                                     Their habit
-                                  </span>
-                                )}
-                                {s.habit === 'standard' && (
-                                  <span className="shrink-0 whitespace-nowrap text-caption text-faint">
-                                    league standard
                                   </span>
                                 )}
                                 {s.early.x * 2 > s.early.n && (

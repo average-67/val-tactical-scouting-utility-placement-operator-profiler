@@ -167,7 +167,7 @@ function Utility() {
           </KpiStrip>
           <p className="mt-2 text-label text-faint">
             {[
-              scope ? `${scope.maps} maps on ${mapTitle(map)}` : mapTitle(map),
+              scope ? `${scope.played} maps on ${mapTitle(map)}` : mapTitle(map),
               againstName && `against ${againstName}`,
             ]
               .filter(Boolean)

@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useOperator, useOperatorTiming } from '@/api/generated'
+import { useOperator, useMapsOperator } from '@/api/generated'
 import type { BuyKind, OperatorOut, Weapon } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
@@ -111,8 +111,9 @@ function NoWeapon({
       <p className="mt-1 text-muted-foreground">
         Held in {held}
         {against ? ` against ${againstName}` : ''}
-        {map ? ` on ${mapTitle(map)}` : ''} ({o.scope.maps} {o.scope.maps === 1 ? 'map' : 'maps'}).
-        The page needs {MIN_HELD}+ held rounds to say who holds it and where.
+        {map ? ` on ${mapTitle(map)}` : ''} ({o.scope.played}{' '}
+        {o.scope.played === 1 ? 'map' : 'maps'}). The page needs {MIN_HELD}+ held rounds to say who
+        holds it and where.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         {bestRounds && bestRounds.held >= MIN_HELD && (
@@ -226,11 +227,12 @@ function Body({
     {
       label: 'Rounds with a mid-round pickup',
       rate: o.pickups,
-      note: o.pickups_precise.hidden
-        ? undefined
-        : `${o.pickups_precise.x}/${o.pickups_precise.n} ${o.pickups_precise.unit} with a known pickup spot`,
+      note:
+        !o.pickups_precise || o.pickups_precise.hidden
+          ? undefined
+          : `${o.pickups_precise.x}/${o.pickups_precise.n} ${o.pickups_precise.unit} with a known pickup spot`,
     },
-  ]
+  ].flatMap((k) => (k.rate ? [{ ...k, rate: k.rate }] : []))
   return (
     <>
       <Verdict
@@ -381,7 +383,9 @@ function Body({
                 rate: o.opening_duels,
                 ref: o.league_opening_duels,
               },
-              { key: 'pick', label: 'Known pickup spot', rate: o.pickups_precise },
+              ...(o.pickups_precise
+                ? [{ key: 'pick', label: 'Known pickup spot', rate: o.pickups_precise }]
+                : []),
             ]}
             refName="comparison"
           />
@@ -427,7 +431,7 @@ function Timing({
   against?: string
   mode: 'map' | 'timing'
 }) {
-  const q = useOperatorTiming(
+  const q = useMapsOperator(
     team,
     { map: map ?? '', window, weapon, opponent: against },
     { query: { enabled: !!team && !!map } },
