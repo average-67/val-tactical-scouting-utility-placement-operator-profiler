@@ -28,16 +28,21 @@ export const Route = createFileRoute('/teams/$team/habits')({
 const HELP: Record<HabitKey, string> = {
   pace: 'Rounds with the first kill in the first 20 s after the buy phase',
   trade: 'Their deaths avenged by a teammate within 5 s',
-  operator: 'Half and full buys where they held an Operator',
+  operator_gun_buys: 'Half and full buys where they held an Operator',
   post_plant: 'Rounds won after the plant, on attack',
   spacing: 'Attackers far from the group when the spike goes down',
   pistol: 'First round of each half',
+  utility_5: 'Share of their casts in the first 5 s after the buy phase',
+  light_buy: 'Rounds after a lost pistol bought light, with 4,000 credits or more',
   comp: 'The five agents they field most on this map',
 }
 const MORE: Record<HabitKey, [string, string]> = {
   pace: ['Plays faster than the league', 'Plays slower than the league'],
   trade: ['Trades deaths more often than the league', 'Trades deaths less often than the league'],
-  operator: ['Holds the Operator more than the league', 'Holds the Operator less than the league'],
+  operator_gun_buys: [
+    'Holds the Operator more than the league',
+    'Holds the Operator less than the league',
+  ],
   post_plant: [
     'Wins more post-plant rounds than the league',
     'Wins fewer post-plant rounds than the league',
@@ -47,6 +52,11 @@ const MORE: Record<HabitKey, [string, string]> = {
     'Stays tighter than the league at the plant',
   ],
   pistol: ['Wins more pistol rounds than the league', 'Wins fewer pistol rounds than the league'],
+  utility_5: ['Casts utility earlier than the league', 'Casts utility later than the league'],
+  light_buy: [
+    'Buys light after a lost pistol more than the league',
+    'Buys light after a lost pistol less than the league',
+  ],
   comp: ['', ''],
 }
 
@@ -135,7 +145,7 @@ function Body({
 }) {
   const comp = h.habits.find((x) => x.key === 'comp')
   const rows = h.habits.filter((x) => x.key !== 'comp')
-  const plan = rows.filter((x) => gap(x) !== 0 && x.repeats)
+  const plan = rows.filter((x) => gap(x) !== 0 && x.evidence === 'repeats')
   const lines: Line[] = plan.slice(0, 3).map((x) => ({
     lead: `${who} ${MORE[x.key][gap(x) === 1 ? 0 : 1].replace(/^./, (c) => c.toLowerCase())}${x.side ? ` on ${sideWord(x.side)}` : ''}.`,
     rest: (
@@ -212,8 +222,8 @@ function Body({
               {rows.map((x) => (
                 <li key={`${x.key}${x.side}`} className="flex items-center justify-between gap-3">
                   <span className="truncate text-muted-foreground">{name(x)}</span>
-                  <span className={x.repeats ? 'font-medium' : 'text-faint'}>
-                    {x.repeats ? 'Yes, tested' : 'History only'}
+                  <span className={x.evidence === 'repeats' ? 'font-medium' : 'text-faint'}>
+                    {x.evidence === 'repeats' ? 'Yes, tested' : 'History only'}
                   </span>
                 </li>
               ))}
@@ -258,7 +268,7 @@ function Body({
                   <RateText rate={x.seen} compact />
                 </td>
                 <td className="pl-6 text-muted-foreground">
-                  {x.repeats ? 'Yes, tested' : 'History only'}
+                  {x.evidence === 'repeats' ? 'Yes, tested' : 'History only'}
                 </td>
               </tr>
             ))}

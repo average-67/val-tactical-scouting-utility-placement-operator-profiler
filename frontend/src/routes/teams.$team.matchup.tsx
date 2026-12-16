@@ -237,7 +237,7 @@ function Body({
   const [them, us] = [name(team), name(opponent)]
   const label = (h: MatchupOut['habits'][number]) =>
     `${SHORT[h.key]}${h.side ? `, ${sideWord(h.side)}` : ''}`
-  const diffs = m.habits.filter((h) => apart(h.team, h.opponent) !== 0 && h.repeats)
+  const diffs = m.habits.filter((h) => apart(h.team, h.opponent) !== 0 && h.evidence === 'repeats')
   const lines: Line[] = diffs.slice(0, 3).map((h) => ({
     lead: `${LABEL[h.key]}${h.side ? ` on ${sideWord(h.side)}` : ''}: ${apart(h.team, h.opponent) > 0 ? them : us} more.`,
     rest: (
@@ -258,7 +258,7 @@ function Body({
         percent(b.o!.rounds) - percent(b.t.rounds) - (percent(a.o!.rounds) - percent(a.t.rounds)),
     )[0]
   const kpis = [...diffs, ...m.habits.filter((h) => !diffs.includes(h))].slice(0, 4)
-  const hits = m.counters.filter((c) => c.near.length > 0)
+  const hits = m.counters.filter((c) => c.clear_with.length > 0)
   const hitMaps = [...new Set(hits.map((c) => c.map))]
   const sideMaps = maps.filter((x) => x.o).map((x) => x.map)
   const [pickedSide, setPickedSide] = useState<string>()
@@ -289,7 +289,7 @@ function Body({
     rate: c.hit,
     tip: (
       <ul className="mt-1 space-y-0.5">
-        {c.near.map((n) => (
+        {c.clear_with.map((n) => (
           <li key={n.ability} className="flex items-center gap-1.5 text-muted-foreground">
             <AbilityIcon ability={n.ability} size={14} />
             our {abilityTitle(n.ability).toLowerCase()}{' '}
@@ -446,7 +446,7 @@ function Body({
                   </td>
                   <td className="py-1.5">
                     <ul className="space-y-1">
-                      {c.near.map((n) => (
+                      {c.clear_with.map((n) => (
                         <li
                           key={n.ability}
                           className="flex items-center gap-2 text-muted-foreground"

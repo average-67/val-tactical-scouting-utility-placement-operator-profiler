@@ -199,7 +199,7 @@ export function AppShell() {
                 By average-67, not affiliated with Cloud9, JetBrains or GRID. Player countries:
                 Liquipedia, CC BY-SA 3.0.{' '}
                 {cut && cut.status === 'ok'
-                  ? `Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.maps.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams.`
+                  ? `Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.played.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams.`
                   : cut
                     ? 'No data loaded.'
                     : null}

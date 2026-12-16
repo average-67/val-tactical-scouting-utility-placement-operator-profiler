@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
 import { useVeto, useVetoPlan } from '@/api/generated'
-import type { Rate, VetoMap, VetoOut, VetoPlanOut, VetoStep, VetoVerdict } from '@/api/generated'
+import type { Evidence, Rate, VetoMap, VetoOut, VetoPlanOut, VetoStep } from '@/api/generated'
 import { Block, Grid2, KpiStrip, Note, Verdict } from '@/components/shared/layout'
 import { useTop } from '@/hooks/use-top'
 import { Hint } from '@/components/shared/hint'
@@ -61,11 +61,11 @@ function Veto() {
   )
 }
 
-const VERDICT: Record<VetoVerdict, string> = {
-  habit: 'Habit, meta window',
+const EVIDENCE: Record<Evidence, string> = {
+  repeats: 'Habit, tested',
   history: 'From past vetoes',
-  too_few: 'Too few vetoes to say',
-  no_data: 'No veto on record',
+  estimated: 'Estimated',
+  untested: 'Not tested',
 }
 
 const often = (r: Rate) => (percent(r) >= 50 ? 'Usually' : 'Most often')
@@ -278,10 +278,6 @@ function Plan({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent: s
           />
         ))}
       </ol>
-      <p className="mt-4 border-t border-border pt-3 text-label text-faint">
-        First ban of {name(team)}: {VERDICT[p.team_verdict].toLowerCase()}, first ban of{' '}
-        {name(opponent)}: {VERDICT[p.opponent_verdict].toLowerCase()}
-      </p>
     </>
   )
 }
@@ -309,7 +305,7 @@ function Step({ s, who }: { s: VetoStep; who: string }) {
             <span className={cn('block font-medium', ban && 'text-muted-foreground line-through')}>
               {mapTitle(s.map)}
             </span>
-            <span className="text-caption text-faint">{VERDICT[s.verdict]}</span>
+            <span className="text-caption text-faint">{EVIDENCE[s.evidence]}</span>
             {s.rate && (
               <span className="ml-2">
                 <RateText rate={s.rate} />

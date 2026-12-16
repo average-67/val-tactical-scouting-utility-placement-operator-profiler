@@ -1,11 +1,11 @@
 import type { TeamEntry } from '@/api/generated'
 
-export function TeamKpis({ team }: { team: Pick<TeamEntry, 'series' | 'wins' | 'games'> }) {
+export function TeamKpis({ team }: { team: Pick<TeamEntry, 'series' | 'wins' | 'played'> }) {
   const kpis = [
     ...(team.series.hidden || team.series.n === 0
       ? []
       : [{ label: 'Series won', x: team.series.x, n: team.series.n }]),
-    { label: 'Maps won', x: team.wins, n: team.games },
+    { label: 'Maps won', x: team.wins, n: team.played },
   ]
   return (
     <dl className="flex rounded-md bg-raised py-3.5">

@@ -148,7 +148,7 @@ export function MapsTile() {
   const best = ov?.maps
     .filter((m) => solid(m.rounds))
     .sort((a, b) => percent(b.rounds) - percent(a.rounds))[0]
-  const totals = ov && publishedTotals(ov.maps, ov.scope.maps)
+  const totals = ov && publishedTotals(ov.maps, ov.scope.played)
   return (
     <FeatureTile
       to="/teams/$team/overview"
@@ -221,7 +221,7 @@ export function HabitsTile() {
         {(rows) => (
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="text-kpi leading-none font-semibold">
-              {rows.filter((x) => x.repeats).length}/{rows.length}
+              {rows.filter((x) => x.evidence === 'repeats').length}/{rows.length}
             </span>
             <span className="xn">habits repeat from game to game</span>
           </div>
@@ -274,7 +274,7 @@ export function SpotsTile() {
         {(s) => (
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="text-kpi leading-none font-semibold">
-              {s.spots.filter((x) => x.habit === 'theirs').length}/{s.spots.length}
+              {s.spots.filter((x) => x.evidence === 'repeats').length}/{s.spots.length}
             </span>
             <span className="xn">
               spots on {map ? mapTitle(map) : 'the map'} are their own habit

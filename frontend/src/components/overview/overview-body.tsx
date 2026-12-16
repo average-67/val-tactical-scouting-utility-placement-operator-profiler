@@ -67,7 +67,7 @@ export function Body({ o }: { o: OverviewOut }) {
       ),
     })
   const shown = useTop(maps, 10)
-  const totals = publishedTotals(maps, o.scope.maps)
+  const totals = publishedTotals(maps, o.scope.played)
   const focus = best ?? maps[0]
   return (
     <>
