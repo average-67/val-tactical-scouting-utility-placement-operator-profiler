@@ -1,5 +1,7 @@
 import io
 import json
+import urllib.error
+from email.message import Message
 from typing import TYPE_CHECKING, Any
 
 from val_scout.core.settings import CONTRACT
@@ -7,7 +9,18 @@ from val_scout.mcp.server import ApiClient, Server
 from val_scout.mcp.tools import BY_NAME, TOOLS
 
 if TYPE_CHECKING:
+    from typing import Self
+
     import pytest
+
+
+class Reply(io.BytesIO):
+    def __init__(self, status: int, body: bytes) -> None:
+        super().__init__(body)
+        self.status = status
+
+    def __enter__(self) -> Self:
+        return self
 
 
 class FakeApi(ApiClient):
@@ -90,9 +103,9 @@ def test_the_client_encodes_a_repeated_parameter_as_a_repeated_key(
 ) -> None:
     urls: list[str] = []
 
-    def fake_open(request: Any, **_: object) -> io.StringIO:
+    def fake_open(request: Any, **_: object) -> Reply:
         urls.append(request.full_url)
-        return io.StringIO("{}")
+        return Reply(200, b"{}")
 
     monkeypatch.setattr("urllib.request.urlopen", fake_open)
     ApiClient("http://x/").get("/p", {"gone": ["a", "b"], "map": "lotus"})
@@ -118,3 +131,22 @@ def test_every_tool_matches_the_contract() -> None:
         assert set(tool.properties) - {"team"} <= declared, tool.name
         assert required <= set(tool.required), tool.name
     assert len(BY_NAME) == len(TOOLS)
+
+
+def test_a_body_that_is_not_json_answers_the_status_and_a_short_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def refuse(request: Any, **_: object) -> Reply:
+        raise urllib.error.HTTPError(
+            request.full_url, 502, "Bad Gateway", Message(), io.BytesIO(b"<html>" + b"x" * 500)
+        )
+
+    monkeypatch.setattr("urllib.request.urlopen", refuse)
+    body, ok = ApiClient("http://x").get("/p", {})
+    assert ok is False
+    assert body["code"] == "not_json"
+    assert body["params"]["status"] == 502
+    assert len(body["params"]["text"]) == 200
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *_, **__: Reply(200, b"<html>ok"))
+    assert ApiClient("http://x").get("/p", {})[0]["params"] == {"status": 200, "text": "<html>ok"}

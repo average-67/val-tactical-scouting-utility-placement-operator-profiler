@@ -2,6 +2,8 @@
 # (core/floor.py). Move into place only after the leak scan, so a deploy cannot pick up a leak.
 
 
+import contextlib
+import ctypes
 import gc
 import logging
 import os
@@ -109,6 +111,7 @@ def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> M
                 # the answers are in the file: the checks read them back, so free these (the
                 # checks' processes hold their own copies)
                 del tables
+                _release_memory()
                 app = connect(tmp, read_only=True, limit=BUILD_LIMIT)
                 try:
                     with phase("checks (scan and claims)"):
@@ -122,6 +125,13 @@ def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> M
         return Manifest(answers=counts["answers"], rows=counts, issues=tuple(issues))
     finally:
         tmp.unlink(missing_ok=True)
+
+
+# the answers are written: hand the heap back to the system before the checks' processes start
+def _release_memory() -> None:
+    gc.collect()
+    with contextlib.suppress(OSError, AttributeError):  # glibc only
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
 
 
 # A share builds millions of objects and frees them without cycles; the collector, run again and
