@@ -281,3 +281,8 @@ test('loadTemplates returns a stored template without the x/n badges of the repo
   const own = loadTemplates('val')[0].layout.own
   expect(own.b.rows![0]).toEqual({ id: 'r', label: 'R', kind: 'entity', max: 3, items: ['Jett'] })
 })
+
+test('keeps the draft of a report for one team apart from one without your team', () => {
+  expect(draftKey('val', 'cloud9', null, 'all')).toBe('report-draft:val:cloud9::all')
+  expect(draftKey('val', 'cloud9', null)).not.toBe(draftKey('val', 'cloud9', 'none'))
+})

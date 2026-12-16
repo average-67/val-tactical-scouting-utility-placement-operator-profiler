@@ -30,3 +30,11 @@ it('turns opponent into vs on Start, Matchup, Veto and Report and drops it elsew
   expect(renameOpponent('operator', { opponent: 'b', window: 'all' })).toEqual({ window: 'all' })
   expect(renameOpponent('veto', { opponent: 'b', vs: 'c' })).toEqual({ vs: 'c' })
 })
+
+it('reads solo as true only for true or "true"', () => {
+  const read = pageSearch('solo')
+  expect(read({ solo: true })).toEqual({ solo: true })
+  expect(read({ solo: 'true' })).toEqual({ solo: true })
+  expect(read({ solo: 'false' })).toEqual({ solo: undefined })
+  expect(read({})).toEqual({ solo: undefined })
+})
