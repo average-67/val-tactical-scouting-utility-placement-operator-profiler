@@ -24,6 +24,19 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('startReveal', () => {
+  it('watches section headings outside cards, not headings inside them', async () => {
+    startReveal({ isFetching: () => 0, subscribe: () => {} })
+    const wrap = document.createElement('section')
+    const loose = document.createElement('h2')
+    const boxed = card()
+    const inner = document.createElement('h2')
+    boxed.append(inner)
+    wrap.append(loose, boxed)
+    document.body.append(wrap)
+    await tick()
+    expect([...watched]).toEqual([loose, boxed])
+  })
+
   it('watches added cards only, not the rest of the page', async () => {
     startReveal({ isFetching: () => 0, subscribe: () => {} })
     const old = card()
