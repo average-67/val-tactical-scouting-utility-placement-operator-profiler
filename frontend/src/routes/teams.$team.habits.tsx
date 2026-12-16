@@ -16,6 +16,7 @@ import { usePageMap } from '@/hooks/page-scope'
 import { useTeamList } from '@/hooks/use-teams'
 import { MapImage } from '@/components/shared/map-image'
 import { Kpi } from '@/components/shared/viz'
+import { FlagsBlock } from '@/components/habits/flags-block'
 import { LABEL, SHORT } from '@/lib/stats/habits'
 import { live, solid } from '@/lib/stats/rate'
 import { ok } from '@/lib/query/api'
@@ -90,6 +91,7 @@ function Habits() {
     <>
       <PageHead art={false} scope={scopeOf(q.data)} filters={['map']} />
       <Status pending={q.isPending} res={q.data} />
+      <FlagsBlock team={team} window={window} />
       {empty && (
         <EmptyState
           what={`No habit to show${map ? ` on ${mapTitle(map)}` : ''}`}

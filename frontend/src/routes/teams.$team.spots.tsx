@@ -8,6 +8,7 @@ import { AbilityIcon, SideDot } from '@/components/shared/icons'
 import { Block, KpiStrip, Seg, Verdict } from '@/components/shared/layout'
 import { useTop } from '@/hooks/use-top'
 import type { Line } from '@/components/shared/layout'
+import { SiteReadBlock } from '@/components/spots/site-read-block'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
 import { usePageMap } from '@/hooks/page-scope'
@@ -153,6 +154,7 @@ function Spots() {
       />
       <Status pending={false} res={q.data} />
       {noMap && <EmptyState {...noMap} />}
+      {map && <SiteReadBlock team={team} map={map} window={window} />}
       {d && map && d.spots.length === 0 && (
         <EmptyState
           what={`No repeated spot on ${mapTitle(map)}`}
