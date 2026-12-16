@@ -48,7 +48,7 @@ export function AloneButton() {
     <button
       type="button"
       onClick={() => navigate({ to: '.', search: { ...search, vs: undefined, solo: true } })}
-      className="no-print font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+      className="no-print min-h-11 font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
     >
       Report for this team alone
     </button>
