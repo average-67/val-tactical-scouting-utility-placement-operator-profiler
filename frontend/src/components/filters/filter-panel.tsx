@@ -2,6 +2,7 @@ import { ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { useStagger } from '@/hooks/use-stagger'
+import { FOLD, leave } from '@/lib/app/leave'
 import { cn } from '@/lib/utils'
 import { useMedia } from '@/hooks/use-media'
 import { QuickWindows, WindowFields } from './window-fields'
@@ -110,16 +111,21 @@ function FilterChip({
   remove,
   children,
   wide,
+  leaves,
 }: {
   label: string
   text: string
   remove?: () => void
   children: ReactNode
   wide?: boolean
+  leaves?: boolean
 }) {
   const container = useContext(Portal)
   return (
-    <li className="dot-in inline-flex shrink-0 items-stretch rounded-md border border-brand bg-accent-tint text-label">
+    <li
+      data-leaves={leaves || undefined}
+      className="dot-in inline-flex shrink-0 items-stretch rounded-md border border-brand bg-accent-tint text-label"
+    >
       <Popover.Root>
         <Popover.Trigger
           data-chip
@@ -149,7 +155,7 @@ function FilterChip({
       {remove && (
         <button
           type="button"
-          onClick={remove}
+          onClick={(e) => (leaves ? leave([e.currentTarget.closest('li')], remove!) : remove!())}
           aria-label={`Remove ${label}: ${text}`}
           className="grid min-w-6 place-items-center rounded-r-md border-l border-brand/40 px-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
         >
@@ -194,6 +200,16 @@ export function FilterPanel(p: PanelProps) {
     at[Math.min(focusAt.current, at.length - 1)]?.focus()
     focusAt.current = null
   }, [n])
+  const shut = () =>
+    dialog &&
+    leave(
+      [dialog],
+      () => {
+        dialog.close()
+        dialog.getAnimations().forEach((a) => a.cancel())
+      },
+      FOLD,
+    )
   const drop = (i: number, run: () => void) => () => {
     focusAt.current = i
     run()
@@ -212,7 +228,15 @@ export function FilterPanel(p: PanelProps) {
   const clear = n > 0 && (
     <button
       type="button"
-      onClick={p.onClear}
+      onClick={(e) =>
+        leave(
+          [
+            e.currentTarget,
+            ...[...(list.current?.querySelectorAll('li[data-leaves]') ?? [])].reverse(),
+          ],
+          p.onClear,
+        )
+      }
       className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
     >
       Clear all
@@ -283,6 +307,7 @@ export function FilterPanel(p: PanelProps) {
               return (
                 <FilterChip
                   key={`${f.key}:${v}`}
+                  leaves
                   label={f.label.toLowerCase()}
                   text={text}
                   remove={drop(fi + Number(timed), () =>
@@ -311,7 +336,11 @@ export function FilterPanel(p: PanelProps) {
         <dialog
           ref={setDialog}
           aria-label="Filters"
-          onClick={(e) => e.target === dialog && dialog.close()}
+          onClick={(e) => e.target === dialog && shut()}
+          onCancel={(e) => {
+            e.preventDefault()
+            shut()
+          }}
           className="pop-in m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-popover shadow-3 p-4 text-foreground backdrop:bg-black/50"
         >
           <div className="mb-3 flex items-center justify-between">
@@ -319,7 +348,7 @@ export function FilterPanel(p: PanelProps) {
             <button
               type="button"
               aria-label="Close"
-              onClick={() => dialog?.close()}
+              onClick={shut}
               className="grid size-8 place-items-center rounded-md hover:bg-accent"
             >
               <X className="size-4" />
@@ -328,7 +357,7 @@ export function FilterPanel(p: PanelProps) {
           <Portal.Provider value={dialog ?? undefined}>{body}</Portal.Provider>
           <button
             type="button"
-            onClick={() => dialog?.close()}
+            onClick={shut}
             className="mt-4 w-full rounded-md bg-primary px-3 py-2 text-label font-medium text-primary-foreground"
           >
             {timed ? `Show ${p.total ?? winCount ?? ''} ${p.unit}` : 'Done'}
