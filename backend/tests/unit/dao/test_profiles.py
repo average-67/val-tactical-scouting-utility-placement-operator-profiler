@@ -1,0 +1,40 @@
+import json
+from typing import TYPE_CHECKING
+
+from val_scout.dao.profiles import Profiles
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+def _data(tmp_path: Path) -> Path:
+    teams = {"a": {"country": "us", "colour": "#000000"}, "b": {"country": "ru"}}
+    players = {"x": "br", "y": "by"}
+    (tmp_path / "teams.json").write_text(
+        json.dumps({"source": "Liquipedia", "fetched": "2026-12-12", "teams": teams})
+    )
+    (tmp_path / "players.json").write_text(json.dumps({"countries": players}))
+    return tmp_path
+
+
+def test_a_team_takes_its_country_colours_and_logos(tmp_path: Path) -> None:
+    logos = tmp_path / "logos"
+    logos.mkdir()
+    (logos / "a.png").write_bytes(b"")
+    (logos / "a.dark.png").write_bytes(b"")
+    team = Profiles(logos, _data(tmp_path)).team("a")
+    assert team == {
+        "country": "us",
+        "region": None,
+        "colour": "#000000",
+        "ink": None,
+        "logo": "/logos/a.png",
+        "logo_dark": "/logos/a.dark.png",
+    }
+
+
+def test_hidden_countries_and_missing_logos_are_null(tmp_path: Path) -> None:
+    found = Profiles(None, _data(tmp_path))
+    assert found.team("b")["country"] is None
+    assert found.team("b")["logo"] is None
+    assert found.players == {"x": "br"}

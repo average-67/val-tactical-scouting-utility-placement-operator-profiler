@@ -619,6 +619,36 @@
         "title": "CounterRule",
         "type": "string"
       },
+      "CountriesOut": {
+        "description": "Players' countries: handle -> ISO 3166 code in lower case.",
+        "properties": {
+          "fetched": {
+            "description": "date of the snapshot, YYYY-MM-DD",
+            "title": "Fetched",
+            "type": "string"
+          },
+          "players": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "player handle in lower case -> country code; a player without one is left out",
+            "title": "Players",
+            "type": "object"
+          },
+          "source": {
+            "description": "where the countries come from, with its licence",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "fetched",
+          "players"
+        ],
+        "title": "CountriesOut",
+        "type": "object"
+      },
       "ErrorCode": {
         "enum": [
           "team_not_found",
@@ -3706,10 +3736,70 @@
           }
         ],
         "properties": {
+          "colour": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "badge colour, #rrggbb",
+            "title": "Colour"
+          },
           "competition": {
             "description": "league of its latest event, e.g. \"VCT Americas\"",
             "title": "Competition",
             "type": "string"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ISO 3166 code in lower case, e.g. us; from Liquipedia",
+            "title": "Country"
+          },
+          "ink": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "text colour on the badge, #rrggbb",
+            "title": "Ink"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "path of the team's logo on this host; null: show the badge",
+            "title": "Logo"
+          },
+          "logo_dark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "path of the logo for a dark background, when it has one",
+            "title": "Logo Dark"
           },
           "name": {
             "description": "team display name",
@@ -3720,6 +3810,18 @@
             "description": "maps played",
             "title": "Played",
             "type": "integer"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "region when the team has no country, e.g. \"Latin America\"",
+            "title": "Region"
           },
           "series": {
             "$ref": "#/components/schemas/Rate",
@@ -4725,6 +4827,84 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/countries": {
+      "get": {
+        "description": "Put a flag next to a player: each handle's country, from Liquipedia (CC BY-SA 3.0). Show the source with the flags.",
+        "operationId": "countries",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountriesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "List the players' countries",
+        "tags": [
+          "data"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "description": "Before anything else: whether the API has data, the data cut (the latest event in the data, a window label, never a date), how many maps and teams it publishes and the export version.",

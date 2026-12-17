@@ -1,6 +1,4 @@
 import { teamInfo } from '@/lib/teams/team-info'
-import { teamLogo } from '@/lib/teams/team-logos'
-import { cn } from '@/lib/utils'
 
 const SHAPES = {
   circle: <circle cx="24" cy="24" r="21" />,
@@ -14,37 +12,7 @@ const COLOURS = 10
 
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
 
-export function TeamLogo({
-  slug,
-  alt = '',
-  className,
-}: {
-  slug: string
-  alt?: string
-  className?: string
-}) {
-  const logo = teamLogo(slug)
-  if (!logo) return null
-  return (
-    <>
-      <img
-        src={logo.light}
-        alt={alt}
-        className={cn('shrink-0 object-contain', logo.dark && 'logo-light', className)}
-      />
-      {logo.dark && (
-        <img
-          src={logo.dark}
-          alt={alt}
-          className={cn('logo-dark shrink-0 object-contain', className)}
-        />
-      )}
-    </>
-  )
-}
-
 export function TeamBadge({ slug, tag }: { slug: string; tag: string }) {
-  if (teamLogo(slug)) return <TeamLogo slug={slug} className="size-16" />
   const h = hash(slug)
   const own = teamInfo(slug)
   const colour = own.colour ?? `var(--badge-${(h % COLOURS) + 1})`

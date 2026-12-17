@@ -99,7 +99,8 @@ from val_scout.schemas.enums import (
 #     `shown` on replay steps, `played` on players, no `wins` on teams, required window lists
 # 77: `/overview` `buys`: pistol conversion and bonus, and each buy against the other team's buy
 # 78: the win chance under 10 maps has its own test, `win_estimate_under_ready`, and marker
-EXPORT_VERSION = 78
+# 79: team names without GRID's "(1)", "(2)"; sister teams take their league
+EXPORT_VERSION = 79
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%

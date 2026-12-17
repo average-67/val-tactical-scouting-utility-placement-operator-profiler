@@ -1,3 +1,12 @@
+# API changes: team logos and countries
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/api/teams` `TeamEntry` | none | `country`, `region`, `colour`, `ink` (Liquipedia, CC BY-SA 3.0), `logo`, `logo_dark` (paths under `/logos`, null without a file) |
+| `GET /api/countries` | the frontend's `player-countries.json` | `CountriesOut`: `source`, `fetched`, `players` (handle -> country code; Russia and Belarus left out) |
+| `GET /logos/<file>` | logos built into the frontend | the host's logo folder (`VAL_SCOUT_LOGOS`), outside git |
+| team `name` | GRID's name, `MIBR (1)` | without GRID's number; sister teams `MIBR · VCT Americas` (EXPORT_VERSION 79) |
+
 # API changes: privacy-only data rules dropped (EXPORT_VERSION 64)
 
 | Where | Old | New |
