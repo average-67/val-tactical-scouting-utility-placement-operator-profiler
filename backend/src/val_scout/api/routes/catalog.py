@@ -1,7 +1,4 @@
-from typing import Annotated
-
 from fastapi import APIRouter, Request, Response
-from fastapi import Path as PathParam
 
 from val_scout.api.deps import Answers, CatalogDep, Policy, check_map, get_answers
 from val_scout.api.params import MapQuery, Team, WindowKey
@@ -25,11 +22,6 @@ from val_scout.services.operator import holds as operator_service
 from val_scout.services.operator.holds import BLOCK_WEAPONS
 
 NO_DATA = problem(404, "the export stored no reference", ErrorCode.not_found)
-
-MapName = Annotated[
-    str,
-    PathParam(max_length=40, description="Map name from /api/maps.", examples=["lotus"]),
-]
 
 
 # the sides, maps and weapons the window (and the map) answers for, from the stored answers

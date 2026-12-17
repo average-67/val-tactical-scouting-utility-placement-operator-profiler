@@ -180,12 +180,12 @@ Keys `last-5`, `last-10`, `last-20` (`core/last.py`, kind `last`): the team's mo
 
 | Rule | Habit | Share | Minimum |
 | -- | -- | -- | -- |
-| `operator_hold` | Operator held in a side's rounds | 40% (a lower share fired for 14 of 16 teams that hold one, so it did not tell teams apart; `evaluate` has no test for it) | 8 rounds |
-| `operator_agent` | one agent's player held it, of the rounds held | 40% (was 50%) | 8 rounds |
+| `operator_hold` | Operator held in a side's rounds | 30% (`FLAG_SHARE`; 40% when this section was written, because a lower share then fired for 14 of 16 teams that hold one; 30% since the shared flag shape, one threshold for every flag, with the held-out test `flag_operator_hold`) | 8 rounds |
+| `operator_agent` | one agent's player held it, of the rounds held | 30% (`FLAG_SHARE`; 40% when written, 50% before; held-out test `flag_operator_agent`) | 8 rounds |
 | `spot` | one ability cast from one place, of the rounds on its agent (10 points above the league's share) | 60% | 8 rounds |
 | `first_ban` | one map banned first | 50% | 4 series |
 
-Each suggestion is the common row (`schemas/common.py` `Suggestion`: `subject`, `action`, `rate` x/n with its unit, `league`, `map`, `side`, `why` the rule that fired, `evidence`, `test`); the share each rule must reach is in `core/counters.py` and the route text; the list is strongest share first and may be empty. The league gap is there because a first run, without it, listed every Viper wall (cast in nearly every Viper round of every team): 739 suggestions over 60 teams, nearly all of that kind. There is no site data in the stored answers (a plant's site is not kept), so "a site they stack" is read through the spots; a site rule would need a new stored count. The shares are first choices, not tested against outcomes.
+Each flag is a `Flag` row (`schemas/counters.py`: `subject`, `rate` x/n with its unit, `league`, `threshold`, `map`, `side`, `why` the rule that fired, `evidence`, `test`; the route is `/flags`, and `/counters` repeats the flags with the spot counters). The Operator flags take their `evidence` and `test` from the stored `reference` answer (`flag_operator_hold`, `flag_operator_agent`); `spot` and `first_ban` are fixed `history` in `core/counters.py` `Claims`, not read from `evaluate`; the share each rule must reach is in `core/counters.py` and the route text; the list is strongest share first and may be empty. The league gap is there because a first run, without it, listed every Viper wall (cast in nearly every Viper round of every team): 739 suggestions over 60 teams, nearly all of that kind. There is no site data in the stored answers (a plant's site is not kept), so "a site they stack" is read through the spots; a site rule would need a new stored count. The `spot` and `first_ban` shares are first choices, not tested against outcomes.
 
 ## 17. Filters that read as the coach expects (2026-12-12)
 
