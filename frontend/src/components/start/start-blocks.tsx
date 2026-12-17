@@ -71,8 +71,8 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
             .sort(byMargin)
             .slice(0, 3)
             .map((c) => (
-              <Card asChild className="flex min-w-0 flex-col gap-3 p-5 shadow-1">
-                <li key={c.key} data-attn="sure-card">
+              <Card key={c.key} asChild className="flex min-w-0 flex-col gap-3 p-5 shadow-1">
+                <li data-attn="sure-card">
                   <div className="flex items-start gap-3">
                     <span className="shrink-0">{c.visual}</span>
                     <p className="min-w-0 font-semibold leading-snug">{c.sentence}</p>
