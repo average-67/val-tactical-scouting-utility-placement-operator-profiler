@@ -265,7 +265,7 @@ function Spots() {
                         <TableRow>
                           <TableHead className="w-11">#</TableHead>
                           <TableHead>Ability</TableHead>
-                          <TableHead className="w-[7.5rem] text-right">Their rounds</TableHead>
+                          <TableHead className="w-[8.5rem] text-right">Their rounds</TableHead>
                           <TableHead className="w-[7.5rem] pl-2 text-right">League</TableHead>
                         </TableRow>
                       </TableHeader>

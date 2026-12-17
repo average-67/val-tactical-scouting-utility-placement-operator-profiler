@@ -216,14 +216,16 @@ test('match report without your team asks /sheet with no opponent', async ({ pag
   expect(sheets.every((u) => !new URL(u).searchParams.has('opponent'))).toBe(true)
 })
 
-test('accuracy: each held-out test shows x/n beside the league', async ({ page }) => {
+test('accuracy: each held-out test carries x/n with its percent and the league', async ({
+  page,
+}) => {
   await open(page, '/accuracy')
   const table = main(page)
     .locator('section')
     .filter({ hasText: 'How often did the earlier habit name what came next?' })
     .locator('table')
   await expect(table.locator('tbody tr').first()).toContainText(
-    /\d+% \d+\/\d+ \w+.*\d+% \d+\/\d+ \w+/,
+    /\d+%\s*\d+\/\d+ \w+.*\d+%\s*\d+\/\d+ \w+/,
   )
 })
 
