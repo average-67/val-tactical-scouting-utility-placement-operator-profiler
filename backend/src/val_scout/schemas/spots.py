@@ -141,8 +141,8 @@ class AbilityRow(Out):
     drawn: int = Field(
         default=0,
         description="Of the casts of this ability on the map (all its agents), those in the cells "
-        "of /maps/utility under the same key: a cell needs 8+ casts to show, so the rest of "
-        "`uses.x` are not drawn. Set by the export from that layer.",
+        "of /maps/utility under the same key: every cell with a count is listed, so the rest of "
+        "`uses.x` are casts off the minimap image, not drawn. Set by the export from that layer.",
     )
 
 

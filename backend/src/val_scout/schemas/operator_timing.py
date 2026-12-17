@@ -33,5 +33,5 @@ class OperatorTimingOut(Scoped, Claimed):
     )
     layer: MapLayer = Field(
         description='Holder positions (one a second per holder, first 100 s): columns "cell", '
-        '"side" (index into names.side), "count"; cells with 8+ positions only.'
+        '"side" (index into names.side), "count"; every cell with a count is listed.'
     )
