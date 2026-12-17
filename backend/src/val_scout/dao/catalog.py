@@ -12,6 +12,7 @@ from val_scout.core.rules import EXPORT_VERSION
 from val_scout.core.windows import PATCHES
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.app_schema import answers, catalog_teams, catalog_windows
+from val_scout.dao.profiles import Profiles
 from val_scout.schemas.enums import ErrorCode, Feature, HealthStatus, Unit
 from val_scout.schemas.team import Filters, HealthOut, OpponentEntry, TeamEntry, TeamMapsEntry
 
@@ -27,8 +28,9 @@ class WindowRow:
 
 # Cached reads are safe because the app database never changes while the app runs.
 class Catalog:
-    def __init__(self, engine: Engine) -> None:
+    def __init__(self, engine: Engine, profiles: Profiles | None = None) -> None:
         self.answers = AnswerDao(engine)
+        self.profiles = profiles or Profiles()
         self.engine = engine
         self._meta: dict[str, str | None] = {}
         self._events: dict[str, frozenset[str]] = {}
@@ -69,6 +71,7 @@ class Catalog:
                 competition=r["league"],
                 played=r["maps"],
                 series=Rate(x=r["series_won"], n=r["series"], unit=Unit.series),
+                **self.profiles.team(r["team"]),
             )
             for r in found
         ]

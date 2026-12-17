@@ -62,6 +62,30 @@ class TeamEntry(Out):
     competition: str = Field(description='league of its latest event, e.g. "VCT Americas"')
     played: int = Field(description="maps played")
     series: Rate = Field(description=rated("x of n series: series won, of series played"))
+    country: str | None = Field(
+        default=None, description="ISO 3166 code in lower case, e.g. us; from Liquipedia"
+    )
+    region: str | None = Field(
+        default=None, description='region when the team has no country, e.g. "Latin America"'
+    )
+    colour: str | None = Field(default=None, description="badge colour, #rrggbb")
+    ink: str | None = Field(default=None, description="text colour on the badge, #rrggbb")
+    logo: str | None = Field(
+        default=None, description="path of the team's logo on this host; null: show the badge"
+    )
+    logo_dark: str | None = Field(
+        default=None, description="path of the logo for a dark background, when it has one"
+    )
+
+
+class CountriesOut(Out):
+    """Players' countries: handle -> ISO 3166 code in lower case."""
+
+    source: str = Field(description="where the countries come from, with its licence")
+    fetched: str = Field(description="date of the snapshot, YYYY-MM-DD")
+    players: dict[str, str] = Field(
+        description="player handle in lower case -> country code; a player without one is left out"
+    )
 
 
 class ValueEntry(Out):

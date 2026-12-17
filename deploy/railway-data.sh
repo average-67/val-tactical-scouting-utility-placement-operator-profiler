@@ -7,4 +7,10 @@ service=${1:?usage: deploy/railway-data.sh <service>}
 db=$(git rev-parse --show-toplevel)/backend/data/app.duckdb
 [ -f "$db" ] || { echo "no $db: run \`uv run val-scout export\` first" >&2; exit 1; }
 railway volume --service "$service" files upload --overwrite "$db" /app.duckdb
+logos=$(dirname "$db")/logos
+if [ -d "$logos" ]; then
+  for f in "$logos"/*; do
+    railway volume --service "$service" files upload --overwrite "$f" "/logos/$(basename "$f")"
+  done
+fi
 railway redeploy --service "$service" --yes

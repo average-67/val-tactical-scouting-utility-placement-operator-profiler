@@ -11,6 +11,7 @@ from val_scout.schemas.enums import ErrorCode, Feature, Side
 from val_scout.schemas.reference import ReferenceOut
 from val_scout.schemas.scope import ScopeOut
 from val_scout.schemas.team import (
+    CountriesOut,
     Filters,
     HealthOut,
     SideEntry,
@@ -66,6 +67,17 @@ def router() -> APIRouter:
     )
     def teams(catalog: CatalogDep) -> Response:
         return reply(catalog.teams())
+
+    @api.get(
+        "/countries",
+        response_model=CountriesOut,
+        summary="List the players' countries",
+        description="Put a flag next to a player: each handle's country, from Liquipedia (CC BY-SA "
+        "3.0). Show the source with the flags.",
+    )
+    def countries(catalog: CatalogDep) -> Response:
+        p = catalog.profiles
+        return reply(CountriesOut(source=p.source, fetched=p.fetched, players=p.players))
 
     @api.get(
         "/maps",

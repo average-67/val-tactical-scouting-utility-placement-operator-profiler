@@ -18,6 +18,7 @@ class Settings:
     data_dir: Path
     build_db: Path
     app_db: Path
+    logos_dir: Path
     demo_dir: Path | None  # the demo the API serves at /, when the repo has one
     password: str | None  # the demo's shared password (HTTP Basic, any user name)
     cors_origins: tuple[str, ...]  # empty: local pages only
@@ -32,10 +33,12 @@ class Settings:
         env = os.environ
         demo = REPO / "demo"
         origins = env.get("VAL_SCOUT_CORS_ORIGINS") or ""
+        app_db = Path(env.get("VAL_SCOUT_APP_DB") or APP_DB)
         return cls(
             data_dir=Path(env.get("STL_DATA_DIR") or "../stl-hackathon-2026-grid-starter"),
             build_db=BUILD_DB,
-            app_db=Path(env.get("VAL_SCOUT_APP_DB") or APP_DB),
+            app_db=app_db,
+            logos_dir=Path(env.get("VAL_SCOUT_LOGOS") or app_db.parent / "logos"),
             demo_dir=demo if demo.is_dir() else None,
             password=env.get("VAL_SCOUT_PASSWORD") or None,
             cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),

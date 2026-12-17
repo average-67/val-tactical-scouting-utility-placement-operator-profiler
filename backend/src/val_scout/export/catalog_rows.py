@@ -13,7 +13,6 @@ def tag(name: str) -> str:
     return ("".join(w[0] for w in words[:3]) if len(words) > 1 else name[:3]).upper()
 
 
-# GRID numbers teams of one organisation, as "MIBR (1)" and "MIBR (2)"
 NUMBERED = re.compile(r"\s*\(\d+\)$")
 
 
@@ -28,8 +27,6 @@ def _latest_first[T: tuple](found: list[T], at: int, key: int) -> list[T]:
     return [*timed, *(r for r in by_key if r[at] is None)]
 
 
-# GRID's number dropped; a name two teams then share takes each team's league, and the GRID name
-# when the league does not tell them apart either. `found`: (team ID, GRID name, league)
 def shown_names(found: list[tuple[str, str, str]]) -> dict[str, str]:
     bare = {team: NUMBERED.sub("", name) for team, name, _ in found}
     twice = Counter(bare.values())
