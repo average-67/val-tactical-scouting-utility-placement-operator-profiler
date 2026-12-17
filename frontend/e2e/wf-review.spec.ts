@@ -28,5 +28,23 @@ for (const viewport of VIEWPORTS) {
       await expect(review.getByText(/known spots showed up|No spot was known/)).toBeVisible()
       expect(errors).toEqual([])
     })
+
+    test('a team with no review gets a note, not an error', async ({ page }) => {
+      await page.route(/\/api\/teams\/[^/]+\/review/, (route) =>
+        route.fulfill({
+          status: 404,
+          json: {
+            code: 'not_recorded',
+            params: { team: APP.team, window: 'all', feature: 'review' },
+          },
+        }),
+      )
+      await open(page, `/teams/${APP.team}/overview?window=all`)
+      const review = page.locator('section', {
+        has: page.getByRole('heading', { name: 'Did their known spots show up in a past series?' }),
+      })
+      await expect(review.getByText('No past series with known spots to check.')).toBeVisible()
+      await expect(review.getByRole('alert')).toHaveCount(0)
+    })
   })
 }

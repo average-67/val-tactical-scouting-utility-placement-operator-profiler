@@ -77,6 +77,7 @@ export function SeriesReview({ team }: { team: string }) {
   const one = useReview(team, { series }, { query: { enabled: !!series } })
   const review = ok(one.data)
   const err = errorOf(index.data) ?? errorOf(one.data)
+  const none = err?.code === 'not_recorded' || (!!answer && list.length === 0)
   return (
     <Block
       className="mt-4"
@@ -84,8 +85,8 @@ export function SeriesReview({ team }: { team: string }) {
       sub={review && 'lines' in review ? `${SUB} ${evidenceWord(review.evidence)}.` : SUB}
     >
       {index.isPending && loading}
-      {err && <ErrorNotice code={err.code} params={err.params} />}
-      {answer && list.length === 0 && <Note>No past series with known spots to check.</Note>}
+      {err && !none && <ErrorNotice code={err.code} params={err.params} />}
+      {none && <Note>No past series with known spots to check.</Note>}
       {list.length > 0 && (
         <SeriesPicker matches={list} value={series} onPick={setPicked} note={entryNote} />
       )}
