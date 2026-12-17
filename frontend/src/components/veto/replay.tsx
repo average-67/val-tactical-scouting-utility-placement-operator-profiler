@@ -3,8 +3,8 @@ import { useReplay } from '@/api/generated'
 import type { ReplayEntry, ReplayOut, ReplayStep } from '@/api/generated'
 import { Block, Note } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
+import { SeriesPicker } from '@/components/shared/series-picker'
 import { useTeamList } from '@/hooks/use-teams'
-import { useTop } from '@/hooks/use-top'
 import { ok } from '@/lib/query/api'
 import { EVIDENCE, stepLabel } from '@/lib/stats/veto'
 import { mapTitle } from '@/lib/text/format'
@@ -18,49 +18,12 @@ const SUB =
 
 const loading = <Skeleton role="status" className="h-24" aria-label="Loading" />
 
-function Picker({
-  matches,
-  value,
-  onPick,
-}: {
-  matches: ReplayEntry[]
-  value?: string
-  onPick: (key: string) => void
-}) {
-  const { name } = useTeamList()
-  const top = useTop(matches, 5)
-  return (
-    <>
-      <ul className="space-y-1">
-        {top.rows.map((m) => (
-          <li key={m.key}>
-            <button
-              type="button"
-              aria-pressed={value === m.key}
-              onClick={() => onPick(m.key)}
-              className={cn(
-                'flex min-h-11 w-full items-center justify-between gap-3 rounded-md border border-input px-3 text-left hover:border-brand focus-visible:outline-2 focus-visible:outline-ring',
-                value === m.key && 'border-primary bg-accent-tint',
-              )}
-            >
-              <span className="min-w-0 truncate">
-                {m.date} vs {name(m.opponent)}
-              </span>
-              <span className="xn shrink-0">
-                {m.hit.hidden
-                  ? 'hidden: too few games to publish'
-                  : m.hit.n === 0
-                    ? 'no maps named'
-                    : `${m.hit.x}/${m.hit.n} steps`}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {top.toggle}
-    </>
-  )
-}
+const stepsNote = (m: ReplayEntry) =>
+  m.hit.hidden
+    ? 'hidden: too few games to publish'
+    : m.hit.n === 0
+      ? 'no maps named'
+      : `${m.hit.x}/${m.hit.n} steps`
 
 function Step({ s }: { s: ReplayStep }) {
   const missed = s.hit === false
@@ -138,7 +101,9 @@ export function Replay({ team }: { team: string }) {
       {index.isPending && loading}
       {index.data && !matches && <FailedNote res={index.data} />}
       {matches && list.length === 0 && <Note>No series with a recorded veto to replay.</Note>}
-      {list.length > 0 && <Picker matches={list} value={series} onPick={setPicked} />}
+      {list.length > 0 && (
+        <SeriesPicker matches={list} value={series} onPick={setPicked} note={stepsNote} />
+      )}
       {series && one.isPending && <div className="mt-4">{loading}</div>}
       {replay && 'steps' in replay && <Steps r={replay} />}
     </Block>
