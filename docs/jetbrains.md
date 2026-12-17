@@ -122,6 +122,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the shadcn Button, Skeleton, Collapsible and Card swap | One finding: a Start card's list `key` sat on the `li` inside `Card asChild` instead of the mapped `Card`. Found no lost props, class merges or collapsible wiring issues | Moved the key to `Card` | this PR |
 | 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the shadcn ToggleGroup and Command swap | One finding: the ToggleGroup wrapper let callers override its fixed `role` and `rovingFocus`. Found group values matching the chips' on flags and the Command selection, disabled rows and multi-select wired right | Spread the props first so the fixed settings win | this PR |
 | 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the move of unit tests to `frontend/tests` | No findings. Checked the `@/` imports, Vitest discovery and the tsconfig include | Nothing to change | this PR |
+| 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the animation load PR | No findings. Checked the `Block` cards for absolute, fixed and sticky content that `content-visibility` could clip | Nothing to change | this PR |
 
 ## Air review findings and their fixes
 

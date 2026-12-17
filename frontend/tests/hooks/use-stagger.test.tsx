@@ -85,3 +85,25 @@ it('puts a late item into its place in the bar ahead of items still waiting', ()
   expect(d('Patch')).toBeCloseTo(140 / 240)
   expect(d('Bind')).toBe(2)
 })
+
+it('schedules one frame for a whole batch of new items, none when nothing waits', () => {
+  vi.spyOn(performance, 'now').mockReturnValue(1000)
+  const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0)
+  function Bar({ n }: { n: number }) {
+    const ref = useStagger<HTMLDivElement>()
+    return (
+      <div ref={ref}>
+        {Array.from({ length: n }, (_, i) => (
+          <button key={i} className="dot-in">
+            {i}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  const { rerender } = render(<Bar n={6} />)
+  expect(raf).toHaveBeenCalledTimes(1)
+  vi.mocked(performance.now).mockReturnValue(5000)
+  rerender(<Bar n={6} />)
+  expect(raf).toHaveBeenCalledTimes(1)
+})
