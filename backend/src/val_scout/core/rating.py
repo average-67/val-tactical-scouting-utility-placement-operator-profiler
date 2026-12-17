@@ -100,6 +100,7 @@ class Called:
     p_first: float
     first_won: bool
     ready: bool
+    games: int
 
 
 def walk(results: list[dict[str, Any]]) -> Iterator[Called]:
@@ -115,6 +116,7 @@ def walk(results: list[dict[str, Any]]) -> Iterator[Called]:
                 p_first=ratings.p_first(g["first"], g["second"]),
                 first_won=g["winner"] == g["first"],
                 ready=ratings.ready(g["first"], g["second"]),
+                games=min(ratings.games[g["first"]], ratings.games[g["second"]]),
             )
             for g in games
         ]

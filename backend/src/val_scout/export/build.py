@@ -25,6 +25,7 @@ from val_scout.core.rules import (
     REVIEW_LINES_TEST,
     SITE_READ_CASTS_TEST,
     WIN_CHANCE_TEST,
+    WIN_UNDER_READY_TEST,
 )
 from val_scout.core.windows import ALL
 from val_scout.dao import app_schema, run_cache
@@ -314,7 +315,9 @@ def _features(
 
 def _rating_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, object]]:
     fit, by_team = rating.build(
-        conn, reference.evidence_for(evaluation, WIN_CHANCE_TEST), WIN_CHANCE_TEST
+        conn,
+        (reference.evidence_for(evaluation, WIN_CHANCE_TEST), WIN_CHANCE_TEST),
+        (reference.evidence_for(evaluation, WIN_UNDER_READY_TEST), WIN_UNDER_READY_TEST),
     )
     return [
         answer_rows.row(Feature.rating, passes.dump(fit)),
