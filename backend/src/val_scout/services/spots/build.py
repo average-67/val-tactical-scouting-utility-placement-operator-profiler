@@ -4,9 +4,9 @@
 
 import pickle
 import statistics
+import sys
 from collections import Counter, defaultdict
 from compression import zstd
-from functools import lru_cache
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core import callouts, minimaps
@@ -50,7 +50,7 @@ from val_scout.services.spots.review import annotate
 from val_scout.services.spots.shares import AgentRounds, TeamRounds, played_index, shares_of
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Collection, Iterable
 
     from sqlalchemy import Connection
 
@@ -105,17 +105,41 @@ class Place(NamedTuple):
     rounds: dict[str, int]  # each team's rounds
 
 
-# One map's casts, agent rounds and team rounds for every window at once: three reads per map
-# instead of three per window and map. The export walks map by map, so one map is held at a time.
-@per_run
-@lru_cache(maxsize=1)
-def map_places(conn: Connection, map_name: str) -> dict[str, Place]:
+# One map's casts, agent rounds and team rounds for the windows asked for, three reads per map
+# instead of three per window and map; a cast that belongs to many windows is built once. The export
+# asks for the windows of one job in one call (`prepare`), so a job holds only its own windows; any
+# other window is read when first needed. One map is held at a time.
+class PlaceCache:
+    def __init__(self) -> None:
+        self.found: dict[tuple[Connection, str], dict[str, Place]] = {}
+
+    def prepare(self, conn: Connection, map_name: str, windows: Collection[str]) -> None:
+        held = self.found.get((conn, map_name), {})
+        self.found = {(conn, map_name): held}  # one map at a time
+        missing = sorted(set(windows) - held.keys())
+        if missing:
+            held.update(_read_places(conn, map_name, missing))
+
+    def __call__(self, conn: Connection, window: str, map_name: str) -> Place:
+        self.prepare(conn, map_name, [window])
+        return self.found[conn, map_name][window]
+
+    def cache_clear(self) -> None:
+        self.found.clear()
+
+
+# the same text from the database is a new string each row: a game's ID was held once per cast
+def _one(value: object) -> object:
+    return sys.intern(value) if type(value) is str else value
+
+
+def _read_places(conn: Connection, map_name: str, windows: list[str]) -> dict[str, Place]:
     k = rows.kept(conn)
     handles = rows.handles(conn)
     found: dict[str, list[Cast]] = defaultdict(list)
     same: dict[tuple, Cast] = {}
-    for window, *r in position_reads.map_casts(conn, k, map_name):
-        key = tuple(r)
+    for window, *r in position_reads.map_casts(conn, k, map_name, windows):
+        key = tuple(map(_one, r))
         c = same.get(key)
         if c is None:
             cls = utility_class(r[6], r[10])
@@ -124,23 +148,20 @@ def map_places(conn: Connection, map_name: str) -> dict[str, Place]:
         found[window].append(c)
     base: dict[str, list[Base]] = defaultdict(list)
     seen: dict[tuple, Base] = {}
-    for window, *r in position_reads.map_agent_rounds(conn, k, map_name):
-        key = tuple(r)
+    for window, *r in position_reads.map_agent_rounds(conn, k, map_name, windows):
+        key = tuple(map(_one, r))
         b = seen.get(key)
         if b is None:
             b = seen[key] = Base(*r)
         base[window].append(b)
     rounds: dict[str, dict[str, int]] = defaultdict(dict)
-    for window, team, n in position_reads.map_team_rounds(conn, k, map_name):
+    for window, team, n in position_reads.map_team_rounds(conn, k, map_name, windows):
         rounds[window][team] = n
-    return {
-        w: Place(found.get(w, []), base.get(w, []), rounds.get(w, {}))
-        for w in {*found, *base, *rounds}
-    }
+    # a window with nothing is held empty too, so it is not read again
+    return {w: Place(found.get(w, []), base.get(w, []), rounds.get(w, {})) for w in windows}
 
 
-def place(conn: Connection, window: str, map_name: str) -> Place:
-    return map_places(conn, map_name).get(window, Place([], [], {}))
+place = per_run(PlaceCache())
 
 
 # A team's casts and the class of each of its abilities.
@@ -301,6 +322,10 @@ class LocatedCache:
 
     def seed_frames(self, conn: Connection, frames: dict[tuple[str, str, str], bytes]) -> None:
         self.seeded.update({(conn, *key): frame for key, frame in frames.items()})
+
+    # the export's job is done with a window: what it worked out there is not read again
+    def forget(self) -> None:
+        self.found.clear()
 
     def cache_clear(self) -> None:
         self.found.clear()

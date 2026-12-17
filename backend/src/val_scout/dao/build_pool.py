@@ -58,8 +58,12 @@ class Jobs[K: Hashable, T]:
         path = conn.engine.url.database
         if workers >= 2 and path and cost:  # noqa: PLR2004
             order = sorted(cost, key=lambda job: (-cost[job], str(job)))
+            # a process per job: what one job leaves in the heap is not carried into the next
             self.pool = ProcessPoolExecutor(
-                min(workers, len(order)), initializer=_open, initargs=(path, work, context)
+                min(workers, len(order)),
+                initializer=_open,
+                initargs=(path, work, context),
+                max_tasks_per_child=1,
             )
             self.futures = {job: self.pool.submit(_run, job) for job in order}
             for future in self.futures.values():
