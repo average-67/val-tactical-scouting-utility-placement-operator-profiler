@@ -15,7 +15,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import {
   type Draft,
   type Group,
@@ -65,11 +65,16 @@ export { draftKey } from '@/lib/report/report-store'
 export function EditToggle() {
   const editing = useEditMode((s) => s.editing)
   const set = useEditMode((s) => s.set)
+  const flip = () => set(!editing)
+  const toggle = () =>
+    'startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? document.startViewTransition(() => flushSync(flip))
+      : flip()
   return (
     <button
       type="button"
       aria-pressed={editing}
-      onClick={() => set(!editing)}
+      onClick={toggle}
       className={cn(
         'inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1 text-label focus-visible:outline-2 focus-visible:outline-ring',
         editing ? 'bg-secondary font-medium text-foreground' : 'text-foreground row-live',

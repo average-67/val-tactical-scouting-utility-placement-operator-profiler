@@ -3,7 +3,6 @@ import { Weapon } from '@/api/generated'
 export type PageSearch = {
   window?: string
   vs?: string
-  solo?: boolean
   against?: string
   map?: string
   side?: 'attacker' | 'defender'
@@ -19,7 +18,6 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   window: (v) =>
     (typeof v === 'string' || typeof v === 'number') && String(v) ? String(v) : undefined,
   vs: text,
-  solo: (v) => (v === true || v === 'true' ? true : undefined),
   against: text,
   map: text,
   side: (v) => (v === 'attacker' || v === 'defender' ? v : undefined),

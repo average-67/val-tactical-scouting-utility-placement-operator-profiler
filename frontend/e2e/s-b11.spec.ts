@@ -4,7 +4,7 @@ import { open } from './helpers'
 
 test('the team picker search shows a focus ring', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 })
-  await open(page, `/teams/${APP.team}/report`)
+  await open(page, `/teams/${APP.team}/matchup`)
   const input = page
     .getByRole('region', { name: 'Pick your team' })
     .getByRole('searchbox', { name: 'Search teams' })

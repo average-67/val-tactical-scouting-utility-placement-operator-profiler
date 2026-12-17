@@ -1,29 +1,30 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
 import { useFilterValues, useSheet } from '@/api/generated'
-import { useYourTeamOff } from '@/hooks/page-scope'
+import { LAST_N_OFF, useYourTeamOff } from '@/hooks/page-scope'
+import { useTeamList } from '@/hooks/use-teams'
 import { ReportActions, useReportMeta } from '@/components/report/report'
 import { Sheet } from '@/components/report/sheet'
-import { NeedOpponent } from '@/components/teams/need-opponent'
-import { AloneButton, NotInData, OpponentField, useVersus } from '@/components/teams/team-picker'
-import { NOT_IN_DATA } from '@/lib/teams/my-team'
+import { OpponentField } from '@/components/teams/team-picker'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { ok } from '@/lib/query/api'
+import { Skeleton } from '@/components/ui/skeleton'
 
 export const Route = createFileRoute('/teams/$team/report')({
-  validateSearch: pageSearch('window', 'vs', 'solo'),
+  validateSearch: pageSearch('window', 'vs'),
   component: Report,
 })
 
 function Report() {
   const { team } = Route.useParams()
   const { vs: opponent, window: asked } = Route.useSearch()
-  const { missing, solo, title: head } = useVersus()
-  const { off, ready } = useYourTeamOff()
+  const { name } = useTeamList()
+  const { off, window: listed } = useYourTeamOff()
+  const listedQ = useFilterValues(team, { window: listed })
+  const met = new Set(ok(listedQ.data)?.opponents?.map((o) => o.team))
   const filters = useFilterValues(team)
   const fd = ok(filters.data)
-  const wanted = !!opponent || missing || solo
-  const q = useSheet(team, { opponent, window: asked }, { query: { enabled: !!team && wanted } })
+  const q = useSheet(team, { opponent, window: asked }, { query: { enabled: !!team } })
   const s = ok(q.data)
   const draftWindow = asked ?? (filters.data ? (fd?.meta?.value ?? 'all') : undefined)
   const window = asked ?? s?.scope.window
@@ -31,45 +32,34 @@ function Report() {
   return (
     <>
       <PageHead
-        title={head}
+        title={opponent ? `${name(team)} vs ${name(opponent)}` : name(team)}
         scope={scopeOf(q.data)}
-        sub={
-          solo
-            ? `A report on ${head} alone, with no opponent.`
-            : wanted
-              ? undefined
-              : 'The match report is a one-page plan for the desk: for each map of the series, their Operator, utility and defaults against your team, ready to edit and print.'
-        }
+        sub={opponent ? undefined : `A report on ${name(team)} alone, with no opponent.`}
       >
-        {wanted && (
-          <>
-            <OpponentField off={off} />
-            {!solo && <AloneButton />}
-            <ReportActions ready={!!s} />
-          </>
-        )}
-      </PageHead>
-      {missing && <NotInData what="this report leaves out where your casts meet theirs." />}
-      {!wanted && ready && (
-        <>
-          <NeedOpponent
-            off={off}
-            missing="If your team is not in the list, the report still works and leaves out where your casts meet theirs."
+        {!opponent && listed?.startsWith('last-') ? (
+          <span className="text-label text-muted-foreground">{LAST_N_OFF}</span>
+        ) : listedQ.data ? (
+          <OpponentField
+            allowed={(t) => met.has(t) && !off(t)}
+            label="Opponent"
+            any="Choose opponent"
           />
-          <AloneButton />
-        </>
-      )}
-      {wanted && <Status pending={q.isPending} res={q.data} />}
+        ) : (
+          <Skeleton className="h-8 w-52" />
+        )}
+        <ReportActions ready={!!s} />
+      </PageHead>
+      <Status pending={q.isPending} res={q.data} />
       {s && s.maps.length === 0 && (
         <p className="mt-10 text-muted-foreground">No map in the predicted pool.</p>
       )}
       {s && draftWindow && s.maps.length > 0 && (
         <Sheet
           maps={s.maps}
-          meta={solo ? meta : { ...meta, opponent: meta.opponent ?? 'your team' }}
+          meta={meta}
           team={team}
           opponent={opponent}
-          draftOpponent={opponent ?? (solo ? null : NOT_IN_DATA)}
+          draftOpponent={opponent ?? null}
           window={window}
           draftWindow={draftWindow}
         />
