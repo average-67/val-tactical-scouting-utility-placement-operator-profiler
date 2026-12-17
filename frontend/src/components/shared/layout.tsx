@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Hint } from './hint'
+import { Card } from '@/components/ui/card'
 
 export type Line = { lead: string; rest: ReactNode }
 
@@ -16,48 +17,47 @@ export function Verdict({
   compact?: boolean
 }) {
   return (
-    <section
-      data-attn="verdict"
-      className={cn(
-        'relative mt-[18px] overflow-hidden rounded-lg border border-border bg-card',
-        compact ? 'px-5 py-4' : 'p-6',
-      )}
+    <Card
+      asChild
+      className={cn('relative mt-[18px] overflow-hidden', compact ? 'px-5 py-4' : 'p-6')}
     >
-      {image && !compact && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/3 items-center justify-end opacity-35 sm:flex"
-          style={{
-            maskImage: 'linear-gradient(90deg, transparent, black 60%)',
-            WebkitMaskImage: 'linear-gradient(90deg, transparent, black 60%)',
-          }}
-        >
-          {image}
-        </div>
-      )}
-      {lines.length === 0 ? (
-        <p className="relative max-w-[65ch] text-section text-muted-foreground">{empty}</p>
-      ) : (
-        <ol className={cn('relative space-y-3', !compact && 'max-w-[62%] max-sm:max-w-none')}>
-          {lines.slice(0, 3).map((l, i) => (
-            <li key={l.lead} className="max-w-[65ch]">
-              <div
-                className={cn(
-                  'font-semibold',
-                  i === 0 &&
-                    (compact
-                      ? 'text-page'
-                      : 'text-[22px] leading-7 tracking-[-0.01em] sm:text-answer sm:leading-[38px]'),
-                )}
-              >
-                {l.lead}
-              </div>
-              <div className="mt-0.5 text-muted-foreground">{l.rest}</div>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
+      <section data-attn="verdict">
+        {image && !compact && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/3 items-center justify-end opacity-35 sm:flex"
+            style={{
+              maskImage: 'linear-gradient(90deg, transparent, black 60%)',
+              WebkitMaskImage: 'linear-gradient(90deg, transparent, black 60%)',
+            }}
+          >
+            {image}
+          </div>
+        )}
+        {lines.length === 0 ? (
+          <p className="relative max-w-[65ch] text-section text-muted-foreground">{empty}</p>
+        ) : (
+          <ol className={cn('relative space-y-3', !compact && 'max-w-[62%] max-sm:max-w-none')}>
+            {lines.slice(0, 3).map((l, i) => (
+              <li key={l.lead} className="max-w-[65ch]">
+                <div
+                  className={cn(
+                    'font-semibold',
+                    i === 0 &&
+                      (compact
+                        ? 'text-page'
+                        : 'text-[22px] leading-7 tracking-[-0.01em] sm:text-answer sm:leading-[38px]'),
+                  )}
+                >
+                  {l.lead}
+                </div>
+                <div className="mt-0.5 text-muted-foreground">{l.rest}</div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    </Card>
   )
 }
 
@@ -96,22 +96,19 @@ export function Block({
     </h2>
   )
   return (
-    <section
-      className={cn(
-        'min-w-0 rounded-lg border border-border bg-card px-5 pt-[18px] pb-4',
-        className,
-      )}
-    >
-      {aside ? (
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          {heading}
-          {aside}
-        </div>
-      ) : (
-        heading
-      )}
-      <div className="mt-3.5">{children}</div>
-    </section>
+    <Card asChild className={cn('min-w-0 px-5 pt-[18px] pb-4', className)}>
+      <section>
+        {aside ? (
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            {heading}
+            {aside}
+          </div>
+        ) : (
+          heading
+        )}
+        <div className="mt-3.5">{children}</div>
+      </section>
+    </Card>
   )
 }
 

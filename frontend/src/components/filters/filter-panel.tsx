@@ -16,6 +16,7 @@ import {
   type PickProps,
   type SelectProps,
 } from './select'
+import { Button } from '@/components/ui/button'
 
 export { Reasons }
 
@@ -226,8 +227,7 @@ export function FilterPanel(p: PanelProps) {
   )
   const trigger = `Filters (${n})`
   const clear = n > 0 && (
-    <button
-      type="button"
+    <Button
       onClick={(e) =>
         leave(
           [
@@ -237,10 +237,11 @@ export function FilterPanel(p: PanelProps) {
           p.onClear,
         )
       }
-      className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+      variant="link"
+      className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2"
     >
       Clear all
-    </button>
+    </Button>
   )
   const all = narrow ? (
     <button
@@ -345,23 +346,14 @@ export function FilterPanel(p: PanelProps) {
         >
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-section font-semibold">Filters</h2>
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={shut}
-              className="grid size-8 place-items-center rounded-md hover:bg-accent"
-            >
+            <Button aria-label="Close" onClick={shut} variant="ghost" size="icon">
               <X className="size-4" />
-            </button>
+            </Button>
           </div>
           <Portal.Provider value={dialog ?? undefined}>{body}</Portal.Provider>
-          <button
-            type="button"
-            onClick={shut}
-            className="mt-4 w-full rounded-md bg-primary px-3 py-2 text-label font-medium text-primary-foreground"
-          >
+          <Button onClick={shut} className="mt-4 w-full px-3 py-2 text-label font-medium">
             {timed ? `Show ${p.total ?? winCount ?? ''} ${p.unit}` : 'Done'}
-          </button>
+          </Button>
         </dialog>
       )}
     </section>

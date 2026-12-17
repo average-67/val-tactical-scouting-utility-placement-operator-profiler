@@ -6,6 +6,7 @@ import { RateText } from '@/components/shared/rate'
 import { useTeamList } from '@/hooks/use-teams'
 import { errorOf, ok } from '@/lib/query/api'
 import { bandKey, bandLabel, chancePercent } from '@/lib/text/history-text'
+import { Skeleton } from '@/components/ui/skeleton'
 
 function Records({ w, team, opponent }: { w: WinEstimate; team: string; opponent: string }) {
   const { name } = useTeamList()
@@ -67,13 +68,7 @@ export function WinChance({ team, opponent }: { team: string; opponent: string }
       title="Chance on one map"
       sub="Estimated from both teams' maps in every window. It is the chance on one map, with no home side."
     >
-      {q.isPending && (
-        <div
-          role="status"
-          aria-label="Loading"
-          className="h-20 animate-pulse rounded-lg bg-track"
-        />
-      )}
+      {q.isPending && <Skeleton role="status" aria-label="Loading" className="h-20" />}
       {err && <ErrorNotice code={err.code} params={err.params} />}
       {w && (
         <>

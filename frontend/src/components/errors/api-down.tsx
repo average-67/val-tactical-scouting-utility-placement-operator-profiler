@@ -4,8 +4,10 @@ import { useRouter } from '@tanstack/react-router'
 import { useEffect, useSyncExternalStore } from 'react'
 import { getTeamsQueryKey } from '@/api/generated'
 import { TeamListFailed } from '@/lib/query/load-teams'
-import { API_DOWN_TEXT, API_DOWN_TITLE, primary } from './error-copy'
+import { API_DOWN_TEXT, API_DOWN_TITLE } from './error-copy'
 import { RouteError } from './not-found'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 export function TeamLayoutError(props: ErrorComponentProps) {
   return props.error instanceof TeamListFailed ? <TeamListDown /> : <RouteError {...props} />
@@ -16,12 +18,12 @@ function TeamListDown() {
   const router = useRouter()
   useEffect(() => setApiDown(false), [])
   return (
-    <div role="alert" className="mt-6 rounded-lg border border-border bg-card p-5">
+    <Card role="alert" className="mt-6 p-5">
       <h1 className="text-section font-semibold">{API_DOWN_TITLE}</h1>
       <p className="mt-1 text-muted-foreground">{API_DOWN_TEXT}</p>
-      <button
-        type="button"
-        className={`${primary} mt-3`}
+      <Button
+        size="touch"
+        className="mt-3"
         onClick={() =>
           queryClient
             .invalidateQueries({ queryKey: getTeamsQueryKey() })
@@ -29,8 +31,8 @@ function TeamListDown() {
         }
       >
         Try again
-      </button>
-    </div>
+      </Button>
+    </Card>
   )
 }
 
@@ -50,16 +52,16 @@ export function ApiDownBanner() {
   const queryClient = useQueryClient()
   if (!isDown) return null
   return (
-    <div role="alert" className="mt-6 rounded-lg border border-border bg-card shadow-1 p-5">
+    <Card role="alert" className="mt-6 shadow-1 p-5">
       <h2 className="text-section font-semibold">{API_DOWN_TITLE}</h2>
       <p className="mt-1 text-muted-foreground">{API_DOWN_TEXT}</p>
-      <button
-        type="button"
-        className={`${primary} mt-3`}
+      <Button
+        size="touch"
+        className="mt-3"
         onClick={() => queryClient.refetchQueries({ type: 'active' })}
       >
         Try again
-      </button>
-    </div>
+      </Button>
+    </Card>
   )
 }

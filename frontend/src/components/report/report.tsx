@@ -8,6 +8,7 @@ import { RateText } from '@/components/shared/rate'
 import { useTeamList } from '@/hooks/use-teams'
 import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
 import { TeamTag } from '@/components/teams/team-tag'
+import { Button } from '@/components/ui/button'
 
 type WindowList = { meta?: { value: string } | null }
 
@@ -34,14 +35,13 @@ export type Meta = ReturnType<typeof useReportMeta>
 export function ReportActions({ ready = true }: { ready?: boolean }) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
-      <button
-        type="button"
+      <Button
         disabled={!ready}
         onClick={() => globalThis.print()}
-        className="rounded-md disabled:opacity-50 bg-primary px-3 py-1 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
+        className="px-3 py-1 text-label font-medium"
       >
         Print / Save as PDF
-      </button>
+      </Button>
       <SheetThemePicker />
       <EditToggle />
     </div>

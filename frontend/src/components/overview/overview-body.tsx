@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Card } from '@/components/ui/card'
 
 const credits = (b: BuyRecord) =>
   b.loadout_from === null
@@ -147,42 +148,44 @@ export function Body({ o, subject }: { o: OverviewOut; subject?: { slug: string;
         </Block>
       </Grid2>
       <BuyResultsBlock o={o} subject={subject} />
-      <section className="relative mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
-        <h2 className="text-section font-semibold">Map pool in detail</h2>
-        <Table className="mt-3 min-w-[480px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="pl-3">Map</TableHead>
-              <TableHead className="text-center">Maps won</TableHead>
-              <TableHead className="text-center">Rounds won</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {shown.rows.map((m) => (
-              <TableRow
-                key={m.map}
-                onMouseEnter={() => setHl(m.map)}
-                onMouseLeave={() => setHl(undefined)}
-                className="row-live h-16"
-              >
-                <TableCell className="pl-3">
-                  <span className="flex items-center gap-2.5">
-                    <MapImage map={m.map} width={112} height={48} />
-                    {mapTitle(m.map)}
-                  </span>
-                </TableCell>
-                <TableCell className="text-center tabular-nums">
-                  <RateText rate={m.maps} tip />
-                </TableCell>
-                <TableCell className="text-center tabular-nums">
-                  <RateText rate={m.rounds} tip />
-                </TableCell>
+      <Card asChild className="relative mt-4 overflow-x-auto shadow-1 p-5">
+        <section>
+          <h2 className="text-section font-semibold">Map pool in detail</h2>
+          <Table className="mt-3 min-w-[480px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-3">Map</TableHead>
+                <TableHead className="text-center">Maps won</TableHead>
+                <TableHead className="text-center">Rounds won</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        {shown.toggle}
-      </section>
+            </TableHeader>
+            <TableBody>
+              {shown.rows.map((m) => (
+                <TableRow
+                  key={m.map}
+                  onMouseEnter={() => setHl(m.map)}
+                  onMouseLeave={() => setHl(undefined)}
+                  className="row-live h-16"
+                >
+                  <TableCell className="pl-3">
+                    <span className="flex items-center gap-2.5">
+                      <MapImage map={m.map} width={112} height={48} />
+                      {mapTitle(m.map)}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-center tabular-nums">
+                    <RateText rate={m.maps} tip />
+                  </TableCell>
+                  <TableCell className="text-center tabular-nums">
+                    <RateText rate={m.rounds} tip />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {shown.toggle}
+        </section>
+      </Card>
     </>
   )
 }

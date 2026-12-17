@@ -6,6 +6,7 @@ import { ok } from '@/lib/query/api'
 import { EVIDENCE, PROTECT_WORD, protectLead, protectVerdict, WHY_WORD } from '@/lib/stats/veto'
 import { mapTitle } from '@/lib/text/format'
 import { FailedNote } from './failed-note'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const SUB =
   'How often opponents spent their first ban on your best map and your most played map, against the league. Few events recorded vetoes, so counts are small.'
@@ -19,13 +20,7 @@ export function Protect({ team, window }: { team?: string; window?: string }) {
   return (
     <Block title="Which of your maps will they ban first?" sub={SUB}>
       {!team && <Note>Pick your team to see which of its maps opponents ban first.</Note>}
-      {team && res.isPending && (
-        <div
-          role="status"
-          className="h-24 animate-pulse rounded-lg bg-track"
-          aria-label="Loading"
-        />
-      )}
+      {team && res.isPending && <Skeleton role="status" className="h-24" aria-label="Loading" />}
       {team && res.data && !data && <FailedNote res={res.data} />}
       {data && rows.length === 0 && (
         <Note>No map has enough games to say which one gets banned first.</Note>

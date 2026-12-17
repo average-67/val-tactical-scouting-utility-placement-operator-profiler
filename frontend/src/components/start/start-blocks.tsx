@@ -12,6 +12,10 @@ import {
 import type { Rate } from '@/api/generated'
 import { RateText } from '@/components/shared/rate'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { Card } from '@/components/ui/card'
 
 type To =
   | '/teams/$team/habits'
@@ -57,7 +61,7 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
       {pending && (
         <div role="status" aria-label="Loading" className={`mt-3 grid gap-4 ${COLS[3]}`}>
           {[0, 1, 2].map((i) => (
-            <div key={i} className="late-in h-60 animate-pulse rounded-lg bg-track" />
+            <Skeleton key={i} className="late-in h-60" />
           ))}
         </div>
       )}
@@ -67,26 +71,27 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
             .sort(byMargin)
             .slice(0, 3)
             .map((c) => (
-              <li
-                key={c.key}
-                data-attn="sure-card"
-                className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-1"
-              >
-                <div className="flex items-start gap-3">
-                  <span className="shrink-0">{c.visual}</span>
-                  <p className="min-w-0 font-semibold leading-snug">{c.sentence}</p>
-                </div>
-                <RateText rate={c.rate} />
-                {c.held && <p className="text-label text-muted-foreground">{c.held}</p>}
-                <Link
-                  to={c.to}
-                  params={{ team: team ?? '' }}
-                  search={{ ...search, ...(c.map ? { map: c.map } : {}) }}
-                  className="mt-auto inline-flex min-h-11 items-center text-label text-accent-text hover:underline"
-                >
-                  {c.more}
-                </Link>
-              </li>
+              <Card key={c.key} asChild className="flex min-w-0 flex-col gap-3 p-5 shadow-1">
+                <li data-attn="sure-card">
+                  <div className="flex items-start gap-3">
+                    <span className="shrink-0">{c.visual}</span>
+                    <p className="min-w-0 font-semibold leading-snug">{c.sentence}</p>
+                  </div>
+                  <RateText rate={c.rate} />
+                  {c.held && <p className="text-label text-muted-foreground">{c.held}</p>}
+                  <Link
+                    to={c.to}
+                    params={{ team: team ?? '' }}
+                    search={{ ...search, ...(c.map ? { map: c.map } : {}) }}
+                    className={cn(
+                      buttonVariants({ variant: 'link' }),
+                      'mt-auto inline-flex min-h-11 items-center text-label',
+                    )}
+                  >
+                    {c.more}
+                  </Link>
+                </li>
+              </Card>
             ))}
         </ul>
       )}
@@ -106,7 +111,10 @@ export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) 
         </h2>
         <Link
           to="/accuracy"
-          className="inline-flex min-h-11 items-center text-label text-accent-text hover:underline"
+          className={cn(
+            buttonVariants({ variant: 'link' }),
+            'inline-flex min-h-11 items-center text-label',
+          )}
         >
           How we test them
         </Link>
@@ -166,37 +174,36 @@ export function GapList({ children }: { children: ReactNode }) {
     <Gaps.Provider value={report}>
       {children}
       {list.length > 0 && (
-        <details
-          data-attn="not-enough"
-          className="mt-8 rounded-lg border border-border bg-card p-4"
-        >
-          <summary className="cursor-pointer text-section font-semibold">
-            Not enough data yet ({list.length})
-          </summary>
-          <p className="mt-1 text-label text-faint">
-            Each needs more games in this window; the button beside it widens the window where that
-            helps.
-          </p>
-          <ul className="mt-3 divide-y divide-border">
-            {list.map(([key, g]) => (
-              <li key={key} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-                <span className="min-w-0">
-                  <span className="font-medium">{g.title}</span>
-                  <span className="block text-label text-muted-foreground">{g.reason}</span>
-                </span>
-                {g.fix && (
-                  <button
-                    type="button"
-                    onClick={g.fix.run}
-                    className="rounded-md border border-border px-3 py-1.5 text-label font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    {g.fix.label}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </details>
+        <Card asChild className="mt-8 p-4">
+          <details data-attn="not-enough">
+            <summary className="cursor-pointer text-section font-semibold">
+              Not enough data yet ({list.length})
+            </summary>
+            <p className="mt-1 text-label text-faint">
+              Each needs more games in this window; the button beside it widens the window where
+              that helps.
+            </p>
+            <ul className="mt-3 divide-y divide-border">
+              {list.map(([key, g]) => (
+                <li key={key} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+                  <span className="min-w-0">
+                    <span className="font-medium">{g.title}</span>
+                    <span className="block text-label text-muted-foreground">{g.reason}</span>
+                  </span>
+                  {g.fix && (
+                    <Button
+                      onClick={g.fix.run}
+                      variant="ghost"
+                      className="border border-border px-3 py-1.5 text-label font-medium"
+                    >
+                      {g.fix.label}
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </Card>
       )}
     </Gaps.Provider>
   )

@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
+import { Card } from '@/components/ui/card'
 
 const LINKS = [
   {
@@ -32,7 +33,7 @@ export function AboutTeam({ app, sibling }: { app: string; sibling: string }) {
     <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
       <div>
         <h2 className="mb-1.5 font-sans tracking-normal text-label text-faint">Team</h2>
-        <div className="rounded-lg border border-border bg-card shadow-1 p-6">
+        <Card className="shadow-1 p-6">
           <div className="flex items-center gap-4">
             <img src="/favicon.png" alt="average-67 logo" className="size-16 rounded-lg" />
             <div>
@@ -50,40 +51,44 @@ export function AboutTeam({ app, sibling }: { app: string; sibling: string }) {
           <p className="mt-3 max-w-[62ch] text-label text-faint">
             Player countries from Liquipedia, CC BY-SA 3.0.
           </p>
-        </div>
+        </Card>
       </div>
       <div className="space-y-4">
         {LINKS.map((g) => (
           <div key={g.group}>
             <h2 className="mb-1.5 font-sans tracking-normal text-label text-faint">{g.group}</h2>
-            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card shadow-1">
-              {g.items.map((l) => (
-                <li key={l.href}>
-                  <a
-                    href={l.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium text-foreground">
-                        {l.name}
-                        {'note' in l && (
-                          <span className="ml-1.5 text-label font-normal text-faint">{l.note}</span>
-                        )}
+            <Card asChild className="divide-y divide-border overflow-hidden shadow-1">
+              <ul>
+                {g.items.map((l) => (
+                  <li key={l.href}>
+                    <a
+                      href={l.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium text-foreground">
+                          {l.name}
+                          {'note' in l && (
+                            <span className="ml-1.5 text-label font-normal text-faint">
+                              {l.note}
+                            </span>
+                          )}
+                        </span>
+                        <span className="block truncate font-mono text-label text-muted-foreground">
+                          {l.text}
+                        </span>
                       </span>
-                      <span className="block truncate font-mono text-label text-muted-foreground">
-                        {l.text}
-                      </span>
-                    </span>
-                    <ArrowUpRight
-                      className="size-4 shrink-0 text-faint group-hover:text-accent-text"
-                      aria-hidden
-                    />
-                  </a>
-                </li>
-              ))}
-            </ul>
+                      <ArrowUpRight
+                        className="size-4 shrink-0 text-faint group-hover:text-accent-text"
+                        aria-hidden
+                      />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Card>
           </div>
         ))}
       </div>

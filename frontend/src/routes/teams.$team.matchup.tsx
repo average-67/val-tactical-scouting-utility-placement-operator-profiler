@@ -38,6 +38,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Card } from '@/components/ui/card'
 
 export const Route = createFileRoute('/teams/$team/matchup')({
   validateSearch: pageSearch('window', 'vs'),
@@ -163,40 +165,45 @@ function SideBySide({
         rate: s.rounds,
       }))
   return (
-    <section className="mt-4 rounded-lg border border-border bg-card shadow-1 p-5">
-      <h2 className="text-base font-bold">
-        <Hint
-          side="right"
-          tip={`The 25 most repeated spots in the chosen window, same size scale (${biggestMark(top)})`}
-        >{`Where do both teams put utility on ${mapTitle(map)}?`}</Hint>
-      </h2>
-      {children && <div className="mt-3">{children}</div>}
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        {(
-          [
-            [names[0], sa, a],
-            [names[1], sb, b],
-          ] as const
-        ).map(([n, d, res]) => (
-          <div key={n}>
-            <div className="mb-2 font-medium">{n}</div>
-            {d ? (
-              <MapView map={map} points={pts(d)} unit="rounds" max={max} defaultMode="icons" bare />
-            ) : res.isPending ? (
-              <div
-                className="aspect-square w-full animate-pulse rounded-lg bg-track"
-                role="status"
-                aria-label="Loading"
-              />
-            ) : res.data && res.data.status !== 200 ? (
-              <Note>{`No spots for ${n} on ${mapTitle(map)} in this window.`}</Note>
-            ) : (
-              <Note>No repeated spots on this map.</Note>
-            )}
-          </div>
-        ))}
-      </div>
-    </section>
+    <Card asChild className="mt-4 shadow-1 p-5">
+      <section>
+        <h2 className="text-base font-bold">
+          <Hint
+            side="right"
+            tip={`The 25 most repeated spots in the chosen window, same size scale (${biggestMark(top)})`}
+          >{`Where do both teams put utility on ${mapTitle(map)}?`}</Hint>
+        </h2>
+        {children && <div className="mt-3">{children}</div>}
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          {(
+            [
+              [names[0], sa, a],
+              [names[1], sb, b],
+            ] as const
+          ).map(([n, d, res]) => (
+            <div key={n}>
+              <div className="mb-2 font-medium">{n}</div>
+              {d ? (
+                <MapView
+                  map={map}
+                  points={pts(d)}
+                  unit="rounds"
+                  max={max}
+                  defaultMode="icons"
+                  bare
+                />
+              ) : res.isPending ? (
+                <Skeleton className="aspect-square w-full" role="status" aria-label="Loading" />
+              ) : res.data && res.data.status !== 200 ? (
+                <Note>{`No spots for ${n} on ${mapTitle(map)} in this window.`}</Note>
+              ) : (
+                <Note>No repeated spots on this map.</Note>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    </Card>
   )
 }
 
@@ -383,96 +390,98 @@ function Body({
           )}
         </SideBySide>
       )}
-      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
-        <h2 className="text-base font-bold">
-          <Hint
-            side="right"
-            tip={`${them}'s most used defence spots, and what ${us} casts within 8 m of each on attack`}
-          >{`Where ${us} already plays into ${them}`}</Hint>
-        </h2>
-        {hitMaps.length > 1 && (
-          <div className="mt-3">
-            <Seg
-              label="Map"
-              value={shownMap ?? ''}
-              options={hitMaps.map((m) => [m, mapTitle(m)] as const)}
-              onChange={(m) => {
-                setPickedMap(m)
-                setPin(undefined)
-              }}
-            />
-          </div>
-        )}
-        {shownMap && (
-          <div className="mt-4 max-w-[520px]">
-            <MapView
-              map={shownMap}
-              points={points}
-              unit="rounds"
-              defaultMode="icons"
-              hover={hover}
-              onHover={setHover}
-              selected={pin}
-              onSelect={setPin}
-            />
-          </div>
-        )}
-        {hits.length === 0 ? (
-          <Note>
-            None of their most used defence spots has 8 or more of our attack casts near it.
-          </Note>
-        ) : (
-          <Table className="mt-3 min-w-[520px]">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Map</TableHead>
-                <TableHead>Their defence spot</TableHead>
-                <TableHead>Our attack casts near it</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.rows.map((c) => (
-                <TableRow
-                  key={`${c.map}${c.spot_cell}${c.ability}`}
-                  onMouseEnter={() => setHover(cid(c))}
-                  onMouseLeave={() => setHover(undefined)}
-                  onClick={() => setPin(pin === cid(c) ? undefined : cid(c))}
-                  className={`row-live cursor-pointer align-middle ${hover === cid(c) || pin === cid(c) ? 'bg-accent' : ''}`}
-                >
-                  <TableCell className="h-10">
-                    <span className="flex items-center gap-2.5">
-                      <MapImage map={c.map} />
-                      {mapTitle(c.map)}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="flex items-center gap-2">
-                      <AbilityIcon ability={c.ability} />
-                      {abilityTitle(c.ability)}: <RateText rate={c.hit} />
-                    </span>
-                  </TableCell>
-                  <TableCell className="py-1.5">
-                    <ul className="space-y-1">
-                      {c.clear_with.map((n) => (
-                        <li
-                          key={n.ability}
-                          className="flex items-center gap-2 text-muted-foreground"
-                        >
-                          <AbilityIcon ability={n.ability} size={18} />
-                          {abilityTitle(n.ability)} <RateText rate={n.count} compact />
-                          <span className="xn">casts</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </TableCell>
+      <Card asChild className="mt-4 overflow-x-auto shadow-1 p-5">
+        <section>
+          <h2 className="text-base font-bold">
+            <Hint
+              side="right"
+              tip={`${them}'s most used defence spots, and what ${us} casts within 8 m of each on attack`}
+            >{`Where ${us} already plays into ${them}`}</Hint>
+          </h2>
+          {hitMaps.length > 1 && (
+            <div className="mt-3">
+              <Seg
+                label="Map"
+                value={shownMap ?? ''}
+                options={hitMaps.map((m) => [m, mapTitle(m)] as const)}
+                onChange={(m) => {
+                  setPickedMap(m)
+                  setPin(undefined)
+                }}
+              />
+            </div>
+          )}
+          {shownMap && (
+            <div className="mt-4 max-w-[520px]">
+              <MapView
+                map={shownMap}
+                points={points}
+                unit="rounds"
+                defaultMode="icons"
+                hover={hover}
+                onHover={setHover}
+                selected={pin}
+                onSelect={setPin}
+              />
+            </div>
+          )}
+          {hits.length === 0 ? (
+            <Note>
+              None of their most used defence spots has 8 or more of our attack casts near it.
+            </Note>
+          ) : (
+            <Table className="mt-3 min-w-[520px]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Map</TableHead>
+                  <TableHead>Their defence spot</TableHead>
+                  <TableHead>Our attack casts near it</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-        {rows.toggle}
-        {unmatched && <p className="mt-3 text-label text-faint">{unmatched}</p>}
-      </section>
+              </TableHeader>
+              <TableBody>
+                {rows.rows.map((c) => (
+                  <TableRow
+                    key={`${c.map}${c.spot_cell}${c.ability}`}
+                    onMouseEnter={() => setHover(cid(c))}
+                    onMouseLeave={() => setHover(undefined)}
+                    onClick={() => setPin(pin === cid(c) ? undefined : cid(c))}
+                    className={`row-live cursor-pointer align-middle ${hover === cid(c) || pin === cid(c) ? 'bg-accent' : ''}`}
+                  >
+                    <TableCell className="h-10">
+                      <span className="flex items-center gap-2.5">
+                        <MapImage map={c.map} />
+                        {mapTitle(c.map)}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="flex items-center gap-2">
+                        <AbilityIcon ability={c.ability} />
+                        {abilityTitle(c.ability)}: <RateText rate={c.hit} />
+                      </span>
+                    </TableCell>
+                    <TableCell className="py-1.5">
+                      <ul className="space-y-1">
+                        {c.clear_with.map((n) => (
+                          <li
+                            key={n.ability}
+                            className="flex items-center gap-2 text-muted-foreground"
+                          >
+                            <AbilityIcon ability={n.ability} size={18} />
+                            {abilityTitle(n.ability)} <RateText rate={n.count} compact />
+                            <span className="xn">casts</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+          {rows.toggle}
+          {unmatched && <p className="mt-3 text-label text-faint">{unmatched}</p>}
+        </section>
+      </Card>
     </>
   )
 }

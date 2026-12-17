@@ -1,5 +1,6 @@
 import { rangeKey, splitWindow, windowLabel } from '@/lib/nav/window'
 import { type Choice, Control, type Field, type PanelProps, Pick, Reasons } from './filter-panel'
+import { Button } from '@/components/ui/button'
 
 const lastN = (v: string) => Number(v.slice(5))
 
@@ -160,13 +161,13 @@ export function WindowFields({ p }: { p: PanelProps }) {
           <Control f={fromField} />
           {cur.from && <Control f={toField} />}
           {p.defaultWindow && !isDefault && (
-            <button
-              type="button"
+            <Button
               onClick={() => p.onWindow(p.defaultWindow!)}
-              className="text-label text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+              variant="link"
+              className="text-label text-muted-foreground underline-offset-2 hover:text-foreground"
             >
               Back to the default patch
-            </button>
+            </Button>
           )}
           {isDefault && (
             <span className="text-caption text-faint">

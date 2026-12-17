@@ -13,6 +13,8 @@ import { HeadArt } from './head-art'
 import { lastHeading } from './heading-state'
 import { TeamKpis } from './team-kpis'
 import { useScouting } from '@/hooks/use-teams'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Card } from '@/components/ui/card'
 
 export function PageHead({
   scope,
@@ -49,9 +51,9 @@ export function PageHead({
   const name = team?.name ?? slug
   return (
     <>
-      <div
+      <Card
         data-head
-        className={`${shownBefore ? 'in ' : ''}relative min-h-[237px] overflow-hidden rounded-lg border border-border bg-card px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:min-h-[236px] lg:pb-18`}
+        className={`${shownBefore ? 'in ' : ''}relative min-h-[237px] overflow-hidden px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:min-h-[236px] lg:pb-18`}
       >
         {art && <HeadArt map={artMap} wait={artWait} />}
         <Horizon />
@@ -76,7 +78,7 @@ export function PageHead({
             {children}
           </div>
         )}
-      </div>
+      </Card>
       {filters && (
         <PageFilters
           keys={filters}
@@ -102,13 +104,7 @@ export function Status({
   res?: { status: number; data: unknown }
 }) {
   if (pending)
-    return (
-      <div
-        role="status"
-        className="late-in mt-4 h-[520px] animate-pulse rounded-lg bg-track"
-        aria-label="Loading"
-      />
-    )
+    return <Skeleton role="status" className="late-in mt-4 h-[520px]" aria-label="Loading" />
   if (res && res.status !== 200) {
     const e = errorOf(res)
     return <ErrorNotice code={e?.code} params={e?.params} />

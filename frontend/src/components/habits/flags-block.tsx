@@ -7,10 +7,9 @@ import type { Flag } from '@/api/generated'
 import { useTop } from '@/hooks/use-top'
 import { errorOf, ok } from '@/lib/query/api'
 import { evidenceWord, flagText } from '@/lib/stats/flags'
+import { Skeleton } from '@/components/ui/skeleton'
 
-const Pending = () => (
-  <div role="status" aria-label="Loading" className="mt-4 h-24 animate-pulse rounded-lg bg-track" />
-)
+const Pending = () => <Skeleton role="status" aria-label="Loading" className="mt-4 h-24" />
 
 export function FlagsBlock({ team, window }: { team: string; window?: string }) {
   const q = useFlags(team, { window })

@@ -119,6 +119,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-16 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the scouting tools PR: one-team report, head art, buy results, motion, tooltips, and the main merge with its API renames | No findings. Checked the buy backend, the motion and filter code, and every renamed field the frontend reads. A second pass on the two later `/filters` fixes also found nothing | None needed | this PR |
 | 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the stagger delay fix for the CI float drift | No findings. Checked the `--d` readers in CSS, the rounding (at most 0.5 ms) and other delay maths; ran the `use-stagger` tests (4 passed). Wrote no files | None needed | this PR |
 | 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the tooltip, shadcn table and filter scroll PR | Two findings: percent-only cells keep `x/n` in the tooltip, and a `Tip` on an empty heat cell opens by mouse only. Found no table or scroll callback issue | Kept both: the user asked for `x/n` in the tooltip and screen readers still read it; the cell had a mouse-only native `title` on main | this PR |
+| 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the shadcn Button, Skeleton, Collapsible and Card swap | One finding: a Start card's list `key` sat on the `li` inside `Card asChild` instead of the mapped `Card`. Found no lost props, class merges or collapsible wiring issues | Moved the key to `Card` | this PR |
 
 ## Air review findings and their fixes
 

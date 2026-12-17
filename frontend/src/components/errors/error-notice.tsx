@@ -1,9 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useMatch, useNavigate } from '@tanstack/react-router'
 import { capitalise } from '@/lib/text/format'
-import { button, CODES, CUTS, type Fix, primary, REASONS } from './error-copy'
+import { CODES, CUTS, type Fix, REASONS } from './error-copy'
 import { StartLink } from './not-found'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 export function ErrorNotice({
   code,
@@ -51,47 +53,35 @@ export function ErrorNotice({
   const generic =
     !(code === 'invalid_opponent' && cuts.length > 0) && !(fix === 'wider' && cuts.length > 0)
   return (
-    <div
-      role="alert"
-      className="mt-10 max-w-xl rounded-lg border border-border bg-card shadow-1 p-5"
-    >
+    <Card role="alert" className="mt-10 max-w-xl shadow-1 p-5">
       <p className="text-foreground">{why ?? text}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {cuts.map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            className={primary}
-            onClick={() => go({ ...search, [c.key]: undefined })}
-          >
+          <Button key={c.key} size="touch" onClick={() => go({ ...search, [c.key]: undefined })}>
             Remove {shown(c)}
-          </button>
+          </Button>
         ))}
         {fix === 'wider' && generic && (
-          <button
-            type="button"
-            className={primary}
-            onClick={() => go({ ...search, window: 'all' })}
-          >
+          <Button size="touch" onClick={() => go({ ...search, window: 'all' })}>
             Show all games
-          </button>
+          </Button>
         )}
         {fix === 'reset' && (
-          <button type="button" className={primary} onClick={() => go({})}>
+          <Button size="touch" onClick={() => go({})}>
             Reset filters
-          </button>
+          </Button>
         )}
         {fix === 'retry' && (
-          <button
-            type="button"
-            className={primary}
-            onClick={() => queryClient.refetchQueries({ type: 'active' })}
-          >
+          <Button size="touch" onClick={() => queryClient.refetchQueries({ type: 'active' })}>
             Try again
-          </button>
+          </Button>
         )}
-        {fix !== 'retry' && <StartLink className={button}>Go to Start</StartLink>}
+        {fix !== 'retry' && (
+          <StartLink className={buttonVariants({ variant: 'outline', size: 'touch' })}>
+            Go to Start
+          </StartLink>
+        )}
       </div>
-    </div>
+    </Card>
   )
 }

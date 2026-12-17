@@ -7,6 +7,8 @@ import { Control, type Field } from '@/components/filters/filter-panel'
 import { useStagger } from '@/hooks/use-stagger'
 import { TeamBadge } from './team-badge'
 import type { TeamOption } from '@/lib/teams/team-option'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 const STEP = 16
 
@@ -120,22 +122,26 @@ export function TeamList({
       <ul className="mt-4 grid [--reveal-fade:300ms] [--reveal-rise:350ms] [--reveal-step:35ms] grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
         {matches.slice(0, shown).map((t) => (
           <li key={t.slug}>
-            <button
-              type="button"
-              aria-disabled={!!t.off}
-              onClick={() => !t.off && onPick(t.slug)}
+            <Card
+              asChild
               className={cn(
-                'lift flex w-full min-w-0 items-center gap-4 rounded-lg border border-border bg-card p-4 text-left hover:border-border motion-safe:hover:-translate-y-1 sm:px-6 sm:py-5',
+                'lift flex w-full min-w-0 items-center gap-4 p-4 text-left hover:border-border motion-safe:hover:-translate-y-1 sm:px-6 sm:py-5',
                 t.off && 'cursor-not-allowed opacity-45',
               )}
             >
-              <TeamBadge slug={t.slug} tag={t.tag} />
-              <span className="min-w-0">
-                <span className="block font-semibold break-words">{t.name}</span>
-                <TeamPlace slug={t.slug} />
-                {t.off && <span className="block text-caption text-faint">{t.off}</span>}
-              </span>
-            </button>
+              <button
+                type="button"
+                aria-disabled={!!t.off}
+                onClick={() => !t.off && onPick(t.slug)}
+              >
+                <TeamBadge slug={t.slug} tag={t.tag} />
+                <span className="min-w-0">
+                  <span className="block font-semibold break-words">{t.name}</span>
+                  <TeamPlace slug={t.slug} />
+                  {t.off && <span className="block text-caption text-faint">{t.off}</span>}
+                </span>
+              </button>
+            </Card>
           </li>
         ))}
       </ul>
@@ -144,13 +150,13 @@ export function TeamList({
       )}
       {left > 0 && (
         <div className="mt-5 flex justify-center">
-          <button
-            type="button"
+          <Button
             onClick={() => setShown(shown + STEP)}
-            className="min-w-[200px] rounded-md bg-raised px-6 py-2.5 font-medium hover:bg-accent"
+            variant="secondary"
+            className="min-w-[200px] px-6 py-2.5 font-medium hover:bg-accent"
           >
             Load more ({left})
-          </button>
+          </Button>
         </div>
       )}
     </>
