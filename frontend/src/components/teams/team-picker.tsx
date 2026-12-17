@@ -12,18 +12,14 @@ export function useVersus() {
   const search = usePageSearch()
   const { name } = useTeamList()
   const mine = useMyTeam()
-  const solo = !search.vs && !!search.solo
-  const missing = !search.vs && !solo && mine === NOT_IN_DATA
+  const missing = !search.vs && mine === NOT_IN_DATA
   return {
     missing,
-    solo,
     title: search.vs
       ? `${name(team)} vs ${name(search.vs)}`
-      : solo
-        ? name(team)
-        : missing
-          ? `${name(team)} vs your team`
-          : undefined,
+      : missing
+        ? `${name(team)} vs your team`
+        : undefined,
   }
 }
 
@@ -42,40 +38,39 @@ export function NotInData({ what }: { what: string }) {
   )
 }
 
-export function AloneButton() {
-  const search = usePageSearch()
-  const navigate = useNavigate()
-  return (
-    <Button
-      onClick={() => navigate({ to: '.', search: { ...search, vs: undefined, solo: true } })}
-      variant="link"
-      className="no-print min-h-11 font-medium underline-offset-2"
-    >
-      Report for this team alone
-    </Button>
-  )
-}
-
-export function OpponentField({ off }: { off?: OffReason }) {
+export function OpponentField({
+  off,
+  allowed,
+  label = 'Your team',
+  any = 'Choose a team',
+}: {
+  off?: OffReason
+  allowed?: (slug: string) => boolean
+  label?: string
+  any?: string
+}) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
   const teams = useTeamList().options
   const set = (vs?: string) => {
     rememberMyTeam(vs ?? '')
-    navigate({ to: '.', search: { ...search, vs, solo: undefined } })
+    navigate({ to: '.', search: { ...search, vs } })
   }
+  const choices = teams.filter(
+    (t) => t.slug !== team && (t.slug === search.vs || (allowed?.(t.slug) ?? true)),
+  )
+  if (allowed && !choices.length) return null
   return (
     <div className="flex items-center gap-2">
       <Control
         f={{
           key: 'vs',
-          label: 'Your team',
-          any: 'Choose a team',
+          label,
+          any,
           required: true,
           values: search.vs ? [search.vs] : [],
-          choices: teams
-            .filter((t) => t.slug !== team)
+          choices: choices
             .map((t) => ({
               value: t.slug,
               label: t.name,
@@ -92,7 +87,7 @@ export function OpponentField({ off }: { off?: OffReason }) {
       />
       {search.vs && (
         <Button
-          aria-label="Clear your team"
+          aria-label={`Clear ${label.toLowerCase()}`}
           onClick={() => set(undefined)}
           variant="ghost"
           className="grid size-6 place-items-center"

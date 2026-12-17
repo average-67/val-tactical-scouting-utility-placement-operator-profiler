@@ -108,15 +108,12 @@ for (const link of [
   })
 }
 
-test('a draft saved for a report without your team opens under the not-in-data key', async ({
-  page,
-}) => {
+test('a draft saved for a one-team report opens with no opponent', async ({ page }) => {
   await page.addInitScript(
-    ([key, value, mine]) => {
+    ([key, value]) => {
       if (!localStorage.getItem(key)) localStorage.setItem(key, value)
-      localStorage.setItem('my-team', mine)
     },
-    [...saved(`report-draft:val:${team}:none:all`), 'none'] as [string, string, string],
+    saved(`report-draft:val:${team}::all`),
   )
   await page.goto(`/teams/${team}/report?window=all`)
   await expect(page.getByText('Draft saved under the old key').first()).toBeVisible({
