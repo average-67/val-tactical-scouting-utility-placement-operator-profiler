@@ -220,7 +220,7 @@ test('accuracy: each held-out test shows x/n beside the league', async ({ page }
   await open(page, '/accuracy')
   const table = main(page)
     .locator('section')
-    .filter({ hasText: 'How often did the earlier habit name what came next?' })
+    .filter({ hasText: 'How often did the earlier habit predict what came next?' })
     .locator('table')
   await expect(table.locator('tbody tr').first()).toContainText(
     /\d+% \d+\/\d+ \w+.*\d+% \d+\/\d+ \w+/,

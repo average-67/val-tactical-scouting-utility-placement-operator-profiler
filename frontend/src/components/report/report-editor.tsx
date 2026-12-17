@@ -392,7 +392,9 @@ function Inner({
         const start = getEventCoordinates(activatorEvent)
         const under = start ? document.elementsFromPoint(start.x + delta.x, start.y + delta.y) : []
         if (!start || under.some((el) => el.closest(`[data-board="${CSS.escape(a.block)}"]`)))
-          return say('Cannot move there: the row is full, holds it already or takes another kind.')
+          return say(
+            "Can't move there: the row is full, already has it, or holds a different kind.",
+          )
         patchOwn(a.block, { rows: removeToken(rows, a.row, a.index) })
         return say(`${a.name} removed from ${a.label}.`)
       }
@@ -453,7 +455,7 @@ function Inner({
       const rows = rowsOf(o.block)
       const next = addToken(rows, o.row, a.name, o.type === 'token' ? o.index : undefined, a.badge)
       if (next === rows)
-        return say('Cannot move there: the row is full, holds it already or takes another kind.')
+        return say("Can't move there: the row is full, already has it, or holds a different kind.")
       patchOwn(o.block, { rows: next })
       const target = next.find((r) => r.id === o.row)!
       say(

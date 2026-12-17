@@ -107,7 +107,7 @@ function NoMaps({
   return (
     <EmptyState
       what={`${name(opponent)} has no maps in ${windowLabel(window)}`}
-      why={`Head to head sets both teams' habits side by side, so they do not need to have met. It still needs maps from both teams in the same window, and ${name(team)} is read in ${windowLabel(window)}.`}
+      why={`Head to head sets both teams' habits side by side, so they do not need to have met. It still needs maps from both teams in the same window, and ${name(team)}'s numbers here are from ${windowLabel(window)}.`}
       remove={[
         ...(window !== 'all' ? [{ label: 'Widen to All games', run: onWiden }] : []),
         { label: 'Pick another team', run: onClear },
@@ -302,7 +302,7 @@ function Body({
     <>
       <Verdict
         lines={lines}
-        empty="No clear difference in habits that also carries to later games."
+        empty="No clear habit gap that also holds in later games."
         image={
           edge && (
             <MapImage

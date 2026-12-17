@@ -192,9 +192,10 @@ export function Board({
     <div className="ed-board" data-board={id}>
       {editing && (
         <p className="ed-help no-print">
-          Drag a {def?.noun ?? 'name'} to reorder it, move it to another row, or off the board to
-          remove it. Keyboard: focus it, then left and right reorder, up and down change row, Delete
-          removes; or Space picks it up, the arrows move it, Space drops it.
+          Drag a {def?.noun ?? 'name'} to reorder it or move it to another row; drag it off the
+          board to remove it. Keyboard: focus it, then use left and right to reorder, up and down to
+          change row, and Delete to remove. Or press Space to pick it up, the arrows to move it, and
+          Space to drop it.
         </p>
       )}
       {rows.map((r, ri) => (

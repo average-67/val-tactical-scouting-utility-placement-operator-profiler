@@ -178,7 +178,7 @@ export function useDragSensors(keys: KeyboardCoordinateGetter) {
 export function tokenMove(rows: BoardRow[], from: Place, to: Place): [BoardRow[], string] {
   const next = moveToken(rows, from, to)
   if (next === rows)
-    return [rows, 'Cannot move there: the row is full, holds it already or takes another kind.']
+    return [rows, "Can't move there: the row is full, already has it, or holds a different kind."]
   const name = rows.find((r) => r.id === from.row)!.items[from.index]
   const target = next.find((r) => r.id === to.row)!
   return [

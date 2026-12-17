@@ -15,6 +15,7 @@ Avoid all lexical, structural, and punctuation patterns strongly associated with
   - Avoid starting sentences with participle phrases like "By leveraging...", "Ensuring that...", or "Streamlining the...".
   - Avoid hollow summary conclusions ("In summary," "Ultimately," "Overall,").
 - **Tone & Clarity:** Write directly and plainly. Use active voice, concrete nouns, and short sentences. State what the code or feature does without marketing hype.
+- **Check:** in the VAL frontend, `npm run lint:copy` (Vale, style in `frontend/.vale/Humanizer/`) enforces the words, dashes and sentence shapes above in UI strings, and CI runs it.
 
 ## 2. Anti-AI UI & Frontend Design Rules
 

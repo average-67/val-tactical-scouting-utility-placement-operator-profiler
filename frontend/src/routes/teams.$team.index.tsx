@@ -136,7 +136,7 @@ function useOperatorCard(
     rate: o.hold[side],
     held: heldLine(
       note,
-      "A team's earlier Operator rounds called its later ones better than the league rate did.",
+      "A team's earlier Operator rounds predicted its later ones better than the league rate did.",
     ),
     to: '/teams/$team/operator',
     map,

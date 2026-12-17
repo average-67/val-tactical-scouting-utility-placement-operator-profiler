@@ -113,7 +113,7 @@ function Body({ r }: { r: ReferenceOut }) {
         <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card p-5 shadow-1">
           <h2 className="text-section font-semibold">
             <Hint tip="Each team's earlier maps against its later ones, next to the league's most common choice on the same later maps">
-              How often did the earlier habit name what came next?
+              How often did the earlier habit predict what came next?
             </Hint>
           </h2>
           <table className="mt-3 w-full min-w-[560px] border-collapse">

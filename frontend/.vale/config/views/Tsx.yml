@@ -1,0 +1,6 @@
+engine: tree-sitter
+scopes:
+  - name: jsx
+    expr: (jsx_text) @jsx
+  - name: string
+    expr: (string_fragment) @string

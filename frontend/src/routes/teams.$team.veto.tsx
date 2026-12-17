@@ -212,7 +212,7 @@ function Body({
       </Grid2>
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
         <h2 className="text-base font-bold">
-          <Hint tip="Their next choice after a given map left the pool; thin counts are dimmed">
+          <Hint tip="Their next pick after a map leaves the pool; small samples are dimmed">
             What do they pick when a map is gone?
           </Hint>
         </h2>
@@ -261,8 +261,8 @@ function Windows({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent
   return (
     <span data-testid="veto-windows">
       {' '}
-      Read in each team's own window: {name(team)}, {windowLabel(p.team_window)}; {name(opponent)},{' '}
-      {windowLabel(p.opponent_window)}.
+      Each team is measured in its own window: {name(team)}, {windowLabel(p.team_window)};{' '}
+      {name(opponent)}, {windowLabel(p.opponent_window)}.
     </span>
   )
 }

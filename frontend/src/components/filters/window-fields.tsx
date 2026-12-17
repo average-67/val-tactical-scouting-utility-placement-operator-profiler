@@ -105,7 +105,7 @@ export function WindowFields({ p }: { p: PanelProps }) {
     choices: patches.map((x) => ({
       ...x,
       note: x.count === undefined ? undefined : `${x.count} ${p.unit}`,
-      off: firstTo(x.value) ? undefined : `No served range starts at ${x.label} here`,
+      off: firstTo(x.value) ? undefined : `No range starts at ${x.label} here`,
     })),
     values: cur.from ? [cur.from] : [],
     onChange: (v) => {

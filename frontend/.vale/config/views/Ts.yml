@@ -1,0 +1,4 @@
+engine: tree-sitter
+scopes:
+  - name: string
+    expr: (string_fragment) @string

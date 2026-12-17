@@ -30,7 +30,7 @@ function Counters() {
           {rows.length > 3 && (
             <Block
               title="Every counter, strongest first"
-              sub="Each line is a habit that cleared its rule, with its own sample"
+              sub="Each line is a habit that passed its check, with its own sample"
               className="mt-4"
             >
               <ul className="divide-y divide-border">
@@ -51,9 +51,10 @@ function Counters() {
           )}
           <div className="reveal mt-4">
             <Note>
-              A rule fires only on a habit that clears the privacy floor and a set share, for
-              example the same spot in 60% of an agent's rounds and 10 points above the league.
-              These shares are our first choice; we have not tested them against match results.
+              A line shows only when a habit has 8 or more rounds (4 or more series for a first ban)
+              and passes a set share, such as the same spot in 60% of an agent's rounds and 10
+              points above the league. We chose these shares ourselves and have not tested them
+              against match results.
             </Note>
           </div>
         </>

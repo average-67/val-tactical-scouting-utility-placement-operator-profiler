@@ -95,7 +95,7 @@ function Habits() {
       {empty && (
         <EmptyState
           what={`No habit to show${map ? ` on ${mapTitle(map)}` : ''}`}
-          why="Every habit here has no rounds, or too few to publish."
+          why="No habit here has enough rounds to publish."
           remove={
             map
               ? [
@@ -116,7 +116,7 @@ function Habits() {
 function MapChoice({ maps, onPick }: { maps: string[]; onPick: (map: string) => void }) {
   return (
     <div role="group" aria-label="Choose a map">
-      <p className="text-muted-foreground">A comp is defined on one map. Choose one:</p>
+      <p className="text-muted-foreground">Comps are counted per map. Choose a map:</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {maps.map((m) => (
           <button
@@ -166,7 +166,7 @@ function Body({
     <>
       <Verdict
         lines={lines}
-        empty="No habit stands out from the league in this window: none is seen in 3 or more maps and carried to later games."
+        empty="No habit stands out from the league in this window: none shows up in 3 or more maps and carries to later games."
         image={lead && <AgentIcon name={lead} size={150} className="rounded-none bg-transparent" />}
       />
       <KpiStrip>

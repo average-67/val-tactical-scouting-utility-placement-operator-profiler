@@ -239,7 +239,7 @@ function Body({
       <Verdict
         compact
         lines={lines}
-        empty={`No clear ${gun} pattern: little holding, or no clear gap in wins or opening duels.`}
+        empty={`No clear ${gun} pattern: they rarely hold it, or it makes no clear difference to wins or opening duels.`}
         image={
           holderAgent ? (
             <img

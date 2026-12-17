@@ -1,0 +1,28 @@
+extends: existence
+message: "'%s' is AI filler. Say what it does in plain words."
+level: error
+ignorecase: true
+tokens:
+  - delve[sd]?
+  - delving
+  - tapestry
+  - testament
+  - underscor(?:e|es|ed|ing)
+  - pivotal
+  - seamless(?:ly)?
+  - elevat(?:e|es|ed|ing)
+  - foster(?:s|ed|ing)?
+  - harness(?:es|ed|ing)?
+  - landscapes?
+  - realms?
+  - vibrant
+  - intricate
+  - crucial
+  - embark(?:s|ed|ing)?
+  - (?<!stim[- ])beacons?
+  - symphony
+  - robust
+  - cutting-edge
+  - game-changers?
+  - unlock(?:s|ed|ing)?
+  - unleash(?:es|ed|ing)?
