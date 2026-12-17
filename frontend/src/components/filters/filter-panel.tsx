@@ -67,6 +67,7 @@ export type PanelProps = {
   total?: number
   unit: string
   onClear: () => void
+  loading?: boolean
 }
 
 const Portal = createContext<HTMLElement | undefined>(undefined)
@@ -226,7 +227,7 @@ export function FilterPanel(p: PanelProps) {
     </div>
   )
   const trigger = `Filters (${n})`
-  const clear = n > 0 && (
+  const clear = n > 0 && !p.loading && (
     <Button
       onClick={(e) =>
         leave(
@@ -243,7 +244,7 @@ export function FilterPanel(p: PanelProps) {
       Clear all
     </Button>
   )
-  const all = narrow ? (
+  const all = p.loading ? null : narrow ? (
     <button
       type="button"
       onClick={() => dialog?.showModal()}
@@ -321,7 +322,7 @@ export function FilterPanel(p: PanelProps) {
             }),
           )}
           {p.quick && <QuickWindows p={p} />}
-          {!narrow && <li className="shrink-0">{all}</li>}
+          {!narrow && all && <li className="shrink-0">{all}</li>}
           {!narrow && clear && <li className="shrink-0">{clear}</li>}
         </ul>
         {narrow && clear}
