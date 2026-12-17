@@ -12,6 +12,13 @@
   .pop-in[data-state=closed] { animation: pop-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards; }
   .wipe-in { --dd: calc(var(--d, 0) * 240ms); animation: wipe-in 220ms cubic-bezier(0.22, 1, 0.36, 1) var(--dd) backwards; }
   .pop-in :is(.dot-in, .wipe-in) { animation: none; }
+  .ed-layout > .paper { view-transition-name: report-sheet; animation: sheet-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .ed-panel { view-transition-name: report-editor; }
+  ::view-transition-group(report-sheet) { animation-duration: 500ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  ::view-transition-old(root), ::view-transition-old(report-sheet) { display: none; }
+  ::view-transition-new(root), ::view-transition-new(report-sheet) { animation: none; }
+  ::view-transition-new(report-editor) { animation: editor-in 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  ::view-transition-old(report-editor) { animation: editor-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards; }
   .pop-in .dot-in.chip-in { animation: chip-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
   :is(.dot-in, .wipe-in, li:has(> :is(.dot-in, .wipe-in))):nth-child(n+2) { --d: 1; }
   :is(.dot-in, .wipe-in, li:has(> :is(.dot-in, .wipe-in))):nth-child(n+3) { --d: 2; }
@@ -35,6 +42,9 @@
 @property --draw { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
 @keyframes mark-draw { from { --draw: 0%; } }
 @keyframes sub-up { from { opacity: 0; translate: 0 0.6em; } }
+@keyframes sheet-in { from { opacity: 0; translate: 0 28px; } }
+@keyframes editor-in { from { opacity: 0; translate: -32px 0; } }
+@keyframes editor-out { to { opacity: 0; translate: -32px 0; } }
 @keyframes chip-in { from { transform: scale(0.94); } }
 @keyframes dot-in { 0% { clip-path: inset(50% 100% 50% 0 round 3px); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); } 30% { clip-path: inset(calc(50% - 3px) calc(100% - 6px) calc(50% - 3px) 0 round 3px); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); } 100% { clip-path: inset(0 round 0); } }
 @keyframes wipe-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
