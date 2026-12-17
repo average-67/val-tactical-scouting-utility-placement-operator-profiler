@@ -27,11 +27,11 @@ function useNavTeam() {
 function Brand() {
   const team = useNavTeam()
   const search = usePageSearch()
-  const className = 'flex items-center gap-2.5 text-[15px] font-semibold'
+  const className = 'flex items-center gap-2.5 pl-1 text-[18px] font-semibold'
   const mark = (
     <>
-      <img src={`/logo-${APP.logo}.png`} alt="" className="logo-dark h-[30px]" />
-      <img src={`/logo-${APP.logo}-light.png`} alt="" className="logo-light h-[30px]" />
+      <img src={`/logo-${APP.logo}.png`} alt="" className="brand-mark logo-dark h-[36px]" />
+      <img src={`/logo-${APP.logo}-light.png`} alt="" className="brand-mark logo-light h-[36px]" />
       <span>{APP.name}</span>
     </>
   )
