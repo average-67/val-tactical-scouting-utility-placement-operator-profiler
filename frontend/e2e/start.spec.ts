@@ -96,7 +96,13 @@ test('Match report opens on the scouted team alone, and Choose opponent lists on
   await expect(page.locator('main')).not.toContainText(/your team|Our casts reach/)
   await page.getByRole('button', { name: 'Opponent: Choose opponent' }).click()
   const list = page.getByRole('listbox', { name: 'Opponent' })
-  await expect(list.getByRole('option').first()).toBeVisible()
+  const api = `/api/teams/${APP.team}/filters`
+  const meta = (await (await page.request.get(api)).json()).meta?.value
+  const f = await (await page.request.get(meta ? `${api}?window=${meta}` : api)).json()
+  const accepted = new Set(f.teams_with_maps.map((t: { team: string }) => t.team))
+  const met = f.opponents.filter((o: { team: string }) => accepted.has(o.team)).length
+  expect(met).toBeGreaterThan(0)
+  await expect(list.getByRole('option')).toHaveCount(met)
   await expect(list.getByRole('option', { disabled: true })).toHaveCount(0)
   await page.getByRole('combobox', { name: 'Search opponent' }).fill('Sentinels')
   await list.getByRole('option', { name: /Sentinels/ }).click()
