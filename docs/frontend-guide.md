@@ -88,4 +88,4 @@ Run these from `frontend/`:
 
 In local development, the [Vite config](../frontend/vite.config.ts) proxies `/api` to `http://localhost:8200`. On Railway one image serves the React app and the API on one origin (the [Dockerfile](../Dockerfile)), so `/api` needs no rewrite or CORS setting.
 
-Vitest uses jsdom and excludes `e2e/`. The [Playwright config](../frontend/playwright.config.ts) runs end-to-end tests against servers you start separately, with a default base URL of `http://localhost:5174`; set `E2E_BASE_URL` if Vite uses another address. It launches system Chrome, using `/usr/bin/google-chrome-stable` by default, or the executable specified by `CHROME`.
+Vitest uses jsdom, finds unit tests in `tests/` (mirroring `src/`) and excludes `e2e/`. The [Playwright config](../frontend/playwright.config.ts) runs end-to-end tests against servers you start separately, with a default base URL of `http://localhost:5174`; set `E2E_BASE_URL` if Vite uses another address. It launches system Chrome, using `/usr/bin/google-chrome-stable` by default, or the executable specified by `CHROME`.
