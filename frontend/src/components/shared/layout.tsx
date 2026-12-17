@@ -97,7 +97,13 @@ export function Block({
     </h2>
   )
   return (
-    <Card asChild className={cn('min-w-0 px-5 pt-[18px] pb-4', className)}>
+    <Card
+      asChild
+      className={cn(
+        'min-w-0 px-5 pt-[18px] pb-4 not-print:[contain-intrinsic-block-size:auto_320px] not-print:[content-visibility:auto]',
+        className,
+      )}
+    >
       <section>
         {aside ? (
           <div className="flex flex-wrap items-baseline gap-x-2">

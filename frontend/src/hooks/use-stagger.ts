@@ -17,6 +17,7 @@ export function useStagger<T extends HTMLElement>() {
       const t = turns.current.get(el)
       if (t && t.slot <= now) free = Math.max(free, t.slot + STEP_MS)
     }
+    const waiting: [HTMLElement, Turn][] = []
     for (const el of items) {
       const t = turns.current.get(el) ?? { mount: now, slot: Infinity }
       if (t.slot <= now) continue
@@ -24,13 +25,16 @@ export function useStagger<T extends HTMLElement>() {
       free += STEP_MS
       turns.current.set(el, t)
       el.style.setProperty('--d', String(Math.round(t.slot - t.mount) / STEP_MS))
-      requestAnimationFrame(() =>
+      waiting.push([el, t])
+    }
+    if (waiting.length === 0) return
+    requestAnimationFrame(() => {
+      for (const [el, t] of waiting)
         el.getAnimations?.().forEach((anim) => {
           if (anim instanceof CSSAnimation && STAGGER_NAMES.has(anim.animationName))
             anim.startTime = t.mount
-        }),
-      )
-    }
+        })
+    })
   })
   return ref
 }
