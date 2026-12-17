@@ -34,7 +34,7 @@ export function useYourTeamOff() {
   const last = !!window?.startsWith('last-')
   const f = useFilterValues(team ?? '', { window }, { query: { enabled: !last && !!team } })
   const d = f.data?.status === 200 ? f.data.data : undefined
-  const maps = new Map(d?.teams_with_maps?.map((t) => [t.team, t.maps]))
+  const maps = new Map(d?.teams_with_maps?.map((t) => [t.team, t.played]))
   const off: OffReason = (slug) =>
     last
       ? LAST_N_OFF
@@ -61,11 +61,11 @@ export const topOverviewMap = (maps: MapRecord[]) => topMap(playedOf(maps), roun
 
 export function rankPageMaps(
   against: string | undefined,
-  met: { by_map: { map: string; maps: number | null }[] } | undefined,
+  met: { by_map: { map: string; played: number | null }[] } | undefined,
   maps: MapRecord[] | undefined,
 ) {
   const played = new Map<string, number | null>(
-    met ? met.by_map.map((m) => [m.map, m.maps]) : !against && maps ? [...playedOf(maps)] : [],
+    met ? met.by_map.map((m) => [m.map, m.played]) : !against && maps ? [...playedOf(maps)] : [],
   )
   const rounds = !against && maps ? roundsOf(maps) : new Map<string, number>()
   return { played, top: topMap(played, rounds) }
@@ -87,7 +87,7 @@ export function usePageMap(against?: string, enabled = true, startWindow?: strin
   )
   const met =
     against && f.data?.status === 200
-      ? f.data.data.opponent_maps?.find((o) => o.team === against)
+      ? f.data.data.opponents?.find((o) => o.team === against)
       : undefined
   const { played, top } = rankPageMaps(
     against,

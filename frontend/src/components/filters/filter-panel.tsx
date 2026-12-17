@@ -1,6 +1,8 @@
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
+import { useStagger } from '@/hooks/use-stagger'
+import { FOLD, leave } from '@/lib/app/leave'
 import { cn } from '@/lib/utils'
 import { useMedia } from '@/hooks/use-media'
 import { QuickWindows, WindowFields } from './window-fields'
@@ -22,6 +24,7 @@ export type Choice = {
   label: string
   count?: number
   note?: string
+  wait?: boolean
   icon?: ReactNode
   off?: string
   hint?: string
@@ -68,7 +71,7 @@ export type PanelProps = {
 const Portal = createContext<HTMLElement | undefined>(undefined)
 const chip = (on: boolean, off?: boolean) =>
   cn(
-    'inline-flex min-h-6 min-w-6 items-center justify-center gap-1.5 rounded-chip border px-2 py-1 font-label text-label font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+    'dot-in inline-flex min-h-6 min-w-6 items-center justify-center gap-1.5 rounded-chip border px-2 py-1 font-label text-label font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
     on
       ? 'border-brand bg-accent-tint font-medium text-foreground'
       : 'border-input text-muted-foreground hover:border-line-strong hover:text-foreground',
@@ -89,7 +92,7 @@ export function Control({ f }: { f: Field }) {
   const container = useContext(Portal)
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span id={id} className="min-w-12 text-label text-muted-foreground">
+      <span id={id} className="wipe-in min-w-12 text-label text-muted-foreground">
         {f.label}
         {f.page && <span className="ml-1 text-caption text-faint">(this page)</span>}
       </span>
@@ -108,16 +111,21 @@ function FilterChip({
   remove,
   children,
   wide,
+  leaves,
 }: {
   label: string
   text: string
   remove?: () => void
   children: ReactNode
   wide?: boolean
+  leaves?: boolean
 }) {
   const container = useContext(Portal)
   return (
-    <li className="inline-flex shrink-0 items-stretch rounded-md border border-brand bg-accent-tint text-label">
+    <li
+      data-leaves={leaves || undefined}
+      className="dot-in inline-flex shrink-0 items-stretch rounded-md border border-brand bg-accent-tint text-label"
+    >
       <Popover.Root>
         <Popover.Trigger
           data-chip
@@ -136,7 +144,7 @@ function FilterChip({
             sideOffset={6}
             collisionPadding={12}
             className={cn(
-              'z-50 rounded-lg border border-border bg-popover p-3 text-foreground shadow-3',
+              'pop-in z-50 rounded-lg border border-border bg-popover p-3 text-foreground shadow-3',
               wide ? 'max-h-[75svh] w-[min(46rem,94vw)] overflow-y-auto' : 'w-[min(18rem,90vw)]',
             )}
           >
@@ -147,7 +155,7 @@ function FilterChip({
       {remove && (
         <button
           type="button"
-          onClick={remove}
+          onClick={(e) => (leaves ? leave([e.currentTarget.closest('li')], remove!) : remove!())}
           aria-label={`Remove ${label}: ${text}`}
           className="grid min-w-6 place-items-center rounded-r-md border-l border-brand/40 px-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
         >
@@ -168,6 +176,7 @@ export function FilterPanel(p: PanelProps) {
   const narrow = useMedia('(max-width: 639px)')
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
   const list = useRef<HTMLUListElement>(null)
+  const stagger = useStagger<HTMLElement>()
   const focusAt = useRef<number | null>(null)
   const used = p.answer?.value ?? p.window
   const name = (v: string) =>
@@ -191,6 +200,16 @@ export function FilterPanel(p: PanelProps) {
     at[Math.min(focusAt.current, at.length - 1)]?.focus()
     focusAt.current = null
   }, [n])
+  const shut = () =>
+    dialog &&
+    leave(
+      [dialog],
+      () => {
+        dialog.close()
+        dialog.getAnimations().forEach((a) => a.cancel())
+      },
+      FOLD,
+    )
   const drop = (i: number, run: () => void) => () => {
     focusAt.current = i
     run()
@@ -209,8 +228,16 @@ export function FilterPanel(p: PanelProps) {
   const clear = n > 0 && (
     <button
       type="button"
-      onClick={p.onClear}
-      className="shrink-0 whitespace-nowrap text-label text-brand-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+      onClick={(e) =>
+        leave(
+          [
+            e.currentTarget,
+            ...[...(list.current?.querySelectorAll('li[data-leaves]') ?? [])].reverse(),
+          ],
+          p.onClear,
+        )
+      }
+      className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
     >
       Clear all
     </button>
@@ -237,7 +264,7 @@ export function FilterPanel(p: PanelProps) {
           collisionPadding={12}
           aria-label="All filters"
           className={cn(
-            'z-50 max-h-[75svh] overflow-y-auto rounded-lg border border-border bg-popover p-4 text-foreground shadow-3',
+            'pop-in z-50 max-h-[75svh] overflow-y-auto rounded-lg border border-border bg-popover p-4 text-foreground shadow-3',
             timed ? 'w-[min(46rem,94vw)]' : 'w-max max-w-[94vw]',
           )}
         >
@@ -247,7 +274,7 @@ export function FilterPanel(p: PanelProps) {
     </Popover.Root>
   )
   return (
-    <section role="group" aria-label="Filters" className="no-print mt-[18px]">
+    <section ref={stagger} role="group" aria-label="Filters" className="no-print mt-[18px]">
       <div className="flex items-center gap-2">
         <span className="sr-only" aria-live="polite">
           {p.total !== undefined ? `${p.total} ${p.unit}, ` : ''}
@@ -280,6 +307,7 @@ export function FilterPanel(p: PanelProps) {
               return (
                 <FilterChip
                   key={`${f.key}:${v}`}
+                  leaves
                   label={f.label.toLowerCase()}
                   text={text}
                   remove={drop(fi + Number(timed), () =>
@@ -308,15 +336,19 @@ export function FilterPanel(p: PanelProps) {
         <dialog
           ref={setDialog}
           aria-label="Filters"
-          onClick={(e) => e.target === dialog && dialog.close()}
-          className="m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-popover shadow-3 p-4 text-foreground backdrop:bg-black/50"
+          onClick={(e) => e.target === dialog && shut()}
+          onCancel={(e) => {
+            e.preventDefault()
+            shut()
+          }}
+          className="pop-in m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-popover shadow-3 p-4 text-foreground backdrop:bg-black/50"
         >
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-section font-semibold">Filters</h2>
             <button
               type="button"
               aria-label="Close"
-              onClick={() => dialog?.close()}
+              onClick={shut}
               className="grid size-8 place-items-center rounded-md hover:bg-accent"
             >
               <X className="size-4" />
@@ -325,7 +357,7 @@ export function FilterPanel(p: PanelProps) {
           <Portal.Provider value={dialog ?? undefined}>{body}</Portal.Provider>
           <button
             type="button"
-            onClick={() => dialog?.close()}
+            onClick={shut}
             className="mt-4 w-full rounded-md bg-primary px-3 py-2 text-label font-medium text-primary-foreground"
           >
             {timed ? `Show ${p.total ?? winCount ?? ''} ${p.unit}` : 'Done'}

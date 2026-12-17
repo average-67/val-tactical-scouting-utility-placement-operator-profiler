@@ -77,6 +77,7 @@ describe('Overview totals', () => {
       scope: { maps: 8 },
     } as unknown as OverviewOut
     render(<Body o={o} />)
-    expect(screen.getAllByText(/Few games: no verdict\..*Left out: Bind/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Few games: no verdict.').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Left out: Bind/).length).toBeGreaterThan(0)
   })
 })

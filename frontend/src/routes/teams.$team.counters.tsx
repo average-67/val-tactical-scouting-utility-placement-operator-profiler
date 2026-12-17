@@ -16,7 +16,7 @@ function Counters() {
   const { window } = Route.useSearch()
   const q = useCounters(team, { window })
   const out = ok(q.data)
-  const rows = out?.suggestions ?? []
+  const rows = out?.flags ?? []
   return (
     <>
       <PageHead scope={scopeOf(q.data)} filters={[]} />
@@ -49,7 +49,7 @@ function Counters() {
               </ul>
             </Block>
           )}
-          <div className="mt-4">
+          <div className="reveal mt-4">
             <Note>
               A rule fires only on a habit that clears the privacy floor and a set share, for
               example the same spot in 60% of an agent's rounds and 10 points above the league.

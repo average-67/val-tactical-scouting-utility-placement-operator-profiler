@@ -2,7 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { FileRouteTypes } from '@/routeTree.gen'
 import { cn } from '@/lib/utils'
-import { Hint } from '@/components/shared/hint'
+import { LinkHint } from '@/components/shared/hint'
 import { useGap, useStartSearch } from './start-blocks'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 
@@ -58,23 +58,23 @@ export function FeatureTile({
   if (empty) return null
   return (
     <div className="reveal relative flex min-w-0">
-      <Link
-        to={to}
-        params={{ team: team ?? '' }}
-        search={start}
-        className={cn(
-          'lift flex min-w-0 flex-1 flex-col rounded-lg border bg-card p-5 shadow-1',
-          lead ? 'border-brand/50' : 'border-border',
-        )}
-      >
-        <h3 className={cn('pr-8', lead ? 'text-kpi font-semibold' : 'text-section font-semibold')}>
-          {name}
-        </h3>
-        <div className="mt-4 flex min-h-20 min-w-0 flex-col gap-3">{children}</div>
-      </Link>
-      <Hint label={name} className="absolute top-4 right-4">
-        {line}
-      </Hint>
+      <LinkHint tip={line}>
+        <Link
+          to={to}
+          params={{ team: team ?? '' }}
+          search={start}
+          className={cn(
+            'lift flex min-w-0 flex-1 flex-col rounded-lg border bg-card p-5 shadow-1',
+            lead ? 'border-brand/50' : 'border-border',
+          )}
+        >
+          <h3 className={cn(lead ? 'text-kpi font-semibold' : 'text-section font-semibold')}>
+            {name}
+          </h3>
+          <p className="mt-1 text-label text-muted-foreground md:hidden">{line}</p>
+          <div className="mt-4 flex min-h-20 min-w-0 flex-col gap-3">{children}</div>
+        </Link>
+      </LinkHint>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
 import { useVeto, useVetoPlan } from '@/api/generated'
-import type { Rate, VetoMap, VetoOut, VetoPlanOut, VetoStep, VetoVerdict } from '@/api/generated'
+import type { Rate, VetoMap, VetoOut, VetoPlanOut, VetoStep } from '@/api/generated'
 import { Block, Grid2, KpiStrip, Note, Verdict } from '@/components/shared/layout'
 import { useTop } from '@/hooks/use-top'
 import { Hint } from '@/components/shared/hint'
@@ -18,6 +18,9 @@ import { windowLabel } from '@/lib/nav/window'
 import { live, percent, solid } from '@/lib/stats/rate'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/query/api'
+import { Protect } from '@/components/veto/protect'
+import { Replay } from '@/components/veto/replay'
+import { EVIDENCE } from '@/lib/stats/veto'
 
 export const Route = createFileRoute('/teams/$team/veto')({
   validateSearch: pageSearch('window', 'vs'),
@@ -39,7 +42,6 @@ function Veto() {
   return (
     <>
       <PageHead
-        art={false}
         scope={scopeOf(veto.data)}
         filters={['vs']}
         labels={{ vs: 'Your team' }}
@@ -55,17 +57,11 @@ function Veto() {
           opponent={opponent}
           team={team}
           off={asked ? off : undefined}
+          window={asked}
         />
       )}
     </>
   )
-}
-
-const VERDICT: Record<VetoVerdict, string> = {
-  habit: 'Habit, meta window',
-  history: 'From past vetoes',
-  too_few: 'Too few vetoes to say',
-  no_data: 'No veto on record',
 }
 
 const often = (r: Rate) => (percent(r) >= 50 ? 'Usually' : 'Most often')
@@ -83,6 +79,7 @@ function Body({
   opponent,
   team,
   off,
+  window,
 }: {
   v: VetoOut
   p?: VetoPlanOut
@@ -91,6 +88,7 @@ function Body({
   opponent?: string
   team: string
   off?: OffReason
+  window?: string
 }) {
   const ban = top(v.maps, (m) => m.first_bans)
   const anyBan = top(v.maps, (m) => m.bans)
@@ -186,9 +184,14 @@ function Body({
         <Block
           title="What order does the veto take?"
           sub={
-            opponent
-              ? 'Best of three, the scouted team bans first. Built from what each team did before.'
-              : 'Best of three, the scouted team bans first. Pick your team to build the order.'
+            opponent ? (
+              <>
+                Best of three, the scouted team bans first. Built from what each team did before.
+                {p && <Windows p={p} team={team} opponent={opponent} />}
+              </>
+            ) : (
+              'Best of three, the scouted team bans first. Pick your team to build the order.'
+            )
           }
         >
           {!opponent && <OpponentField off={off} />}
@@ -203,13 +206,16 @@ function Body({
           {p && opponent && <Plan p={p} opponent={opponent} team={team} />}
         </Block>
       </Grid2>
+      <Grid2>
+        <Protect team={opponent} window={window} />
+        <Replay team={team} />
+      </Grid2>
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
-        <div className="flex items-start gap-1.5">
-          <h2 className="text-base font-bold">What do they pick when a map is gone?</h2>
-          <Hint label="What do they pick when a map is gone?">
-            Their next choice after a given map left the pool; thin counts are dimmed
+        <h2 className="text-base font-bold">
+          <Hint tip="Their next choice after a given map left the pool; thin counts are dimmed">
+            What do they pick when a map is gone?
           </Hint>
-        </div>
+        </h2>
         {after.rows.length === 0 ? (
           <p className="mt-3 text-muted-foreground">No repeated follow-up choice in this window.</p>
         ) : (
@@ -250,25 +256,24 @@ function Body({
   )
 }
 
-function Plan({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent: string }) {
+function Windows({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent: string }) {
   const { name } = useTeamList()
-  const windows = (
-    <p data-testid="veto-windows" className="mb-3 text-label text-muted-foreground">
+  return (
+    <span data-testid="veto-windows">
+      {' '}
       Read in each team's own window: {name(team)}, {windowLabel(p.team_window)}; {name(opponent)},{' '}
       {windowLabel(p.opponent_window)}.
-    </p>
+    </span>
   )
+}
+
+function Plan({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent: string }) {
+  const { name } = useTeamList()
   if (p.order.length === 0)
-    return (
-      <>
-        {windows}
-        <Note>Neither team has enough recorded vetoes to suggest an order.</Note>
-      </>
-    )
+    return <Note>Neither team has enough recorded vetoes to suggest an order.</Note>
   return (
     <>
-      {windows}
-      <ol className="space-y-2">
+      <ol data-testid="veto-order" className="space-y-2">
         {p.order.map((s) => (
           <Step
             key={s.step}
@@ -279,10 +284,6 @@ function Plan({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent: s
           />
         ))}
       </ol>
-      <p className="mt-4 border-t border-border pt-3 text-label text-faint">
-        First ban of {name(team)}: {VERDICT[p.team_verdict].toLowerCase()}, first ban of{' '}
-        {name(opponent)}: {VERDICT[p.opponent_verdict].toLowerCase()}
-      </p>
     </>
   )
 }
@@ -310,7 +311,7 @@ function Step({ s, who }: { s: VetoStep; who: string }) {
             <span className={cn('block font-medium', ban && 'text-muted-foreground line-through')}>
               {mapTitle(s.map)}
             </span>
-            <span className="text-caption text-faint">{VERDICT[s.verdict]}</span>
+            <span className="text-caption text-faint">{EVIDENCE[s.evidence]}</span>
             {s.rate && (
               <span className="ml-2">
                 <RateText rate={s.rate} />

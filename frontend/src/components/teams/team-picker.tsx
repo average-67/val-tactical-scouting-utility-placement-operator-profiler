@@ -11,14 +11,18 @@ export function useVersus() {
   const search = usePageSearch()
   const { name } = useTeamList()
   const mine = useMyTeam()
-  const missing = !search.vs && mine === NOT_IN_DATA
+  const solo = !search.vs && !!search.solo
+  const missing = !search.vs && !solo && mine === NOT_IN_DATA
   return {
     missing,
+    solo,
     title: search.vs
       ? `${name(team)} vs ${name(search.vs)}`
-      : missing
-        ? `${name(team)} vs your team`
-        : undefined,
+      : solo
+        ? name(team)
+        : missing
+          ? `${name(team)} vs your team`
+          : undefined,
   }
 }
 
@@ -37,6 +41,20 @@ export function NotInData({ what }: { what: string }) {
   )
 }
 
+export function AloneButton() {
+  const search = usePageSearch()
+  const navigate = useNavigate()
+  return (
+    <button
+      type="button"
+      onClick={() => navigate({ to: '.', search: { ...search, vs: undefined, solo: true } })}
+      className="no-print min-h-11 font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      Report for this team alone
+    </button>
+  )
+}
+
 export function OpponentField({ off }: { off?: OffReason }) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
@@ -44,7 +62,7 @@ export function OpponentField({ off }: { off?: OffReason }) {
   const teams = useTeamList().options
   const set = (vs?: string) => {
     rememberMyTeam(vs ?? '')
-    navigate({ to: '.', search: { ...search, vs } })
+    navigate({ to: '.', search: { ...search, vs, solo: undefined } })
   }
   return (
     <div className="flex items-center gap-2">

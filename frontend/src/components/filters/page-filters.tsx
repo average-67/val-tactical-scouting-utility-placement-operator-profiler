@@ -6,7 +6,7 @@ import { mapTitle, splitCsv, capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { rememberMyTeam } from '@/lib/teams/my-team'
 import { LAST_N_OFF, sameCut, usePageMap, useYourTeamOff } from '@/hooks/page-scope'
-import { MIN_HELD, WEAPONS } from '@/lib/game/weapons'
+import { LAYERED, MIN_HELD, WEAPONS } from '@/lib/game/weapons'
 import { useWeaponRounds } from '@/hooks/use-weapon-rounds'
 import { windowLabel } from '@/lib/nav/window'
 import { AgentIcon } from '@/components/shared/agent-icon'
@@ -41,7 +41,7 @@ export function PageFilters(props: FilterProps) {
     <FilterPanel
       {...useFilterFields(props)}
       quick={props.quick}
-      total={props.scope?.maps}
+      total={props.scope?.played}
       unit="maps"
     />
   )
@@ -64,8 +64,8 @@ type Ctx = {
   used: string
   isLast: boolean
   slices: boolean
-  listed: Map<string, { maps?: number | null }>
-  inWindow: Map<string, { maps?: number | null }>
+  listed: Map<string, { played: number }>
+  inWindow: Map<string, { played: number }>
   yourOff: (slug: string) => string | undefined
   yourMaps: Map<string, number | null>
   rounds: ReturnType<typeof useWeaponRounds>
@@ -120,11 +120,7 @@ const vsField = (c: Ctx): Field => ({
     .map((t) => ({
       value: t.slug,
       label: t.name,
-      note: c.inWindow.get(t.slug)?.maps
-        ? `met in ${c.inWindow.get(t.slug)?.maps} maps`
-        : c.yours && c.yourMaps.get(t.slug)
-          ? `${c.yourMaps.get(t.slug)} maps`
-          : undefined,
+      note: c.yours && c.yourMaps.get(t.slug) ? `${c.yourMaps.get(t.slug)} maps` : undefined,
       off: c.yours ? c.yourOff(t.slug) : c.isLast ? LAST_N_OFF : undefined,
     }))
     .sort(byOff),
@@ -144,7 +140,7 @@ const againstField = (c: Ctx): Field => ({
     .map((t) => ({
       value: t.slug,
       label: t.name,
-      note: c.listed.get(t.slug)?.maps ? `${c.listed.get(t.slug)?.maps} maps` : undefined,
+      note: c.listed.get(t.slug)?.played ? `${c.listed.get(t.slug)?.played} maps` : undefined,
       off: c.isLast
         ? LAST_N_OFF
         : c.slices && !c.listed.has(t.slug)
@@ -155,7 +151,7 @@ const againstField = (c: Ctx): Field => ({
   onChange: (v) => c.set({ against: v[0] }),
 })
 
-const weaponField = (c: Ctx): Field => ({
+const weaponField = (c: Ctx, wait = WEAPONS.every((w) => !c.rounds[w])): Field => ({
   key: 'weapon',
   label: 'Weapon',
   any: 'Operator',
@@ -170,8 +166,12 @@ const weaponField = (c: Ctx): Field => ({
         <WeaponImage weapon={w} width={52} />
       </span>
     ),
-    note:
-      c.rounds[w] && !c.rounds[w].hidden && c.rounds[w].held >= MIN_HELD
+    wait,
+    note: wait
+      ? LAYERED.includes(w)
+        ? '00/000 rounds'
+        : undefined
+      : c.rounds[w] && !c.rounds[w].hidden && c.rounds[w].held >= MIN_HELD
         ? `${c.rounds[w].held}/${c.rounds[w].of} rounds`
         : undefined,
     off:
@@ -240,24 +240,23 @@ function useFilterFields({
   const page = usePageMap(keys.includes('against') ? search.against : undefined, wantsMap)
   const f = ok(all.data)
   const g = (search.map ? ok(onMap.data) : undefined) ?? f
-  const listed = new Map(g?.opponent_maps?.map((o) => [o.team, o]))
-  const inWindow = new Map(f?.opponent_maps?.map((o) => [o.team, o]))
+  const listed = new Map(g?.opponents?.map((o) => [o.team, o]))
+  const inWindow = new Map(f?.opponents?.map((o) => [o.team, o]))
   const rounds = useWeaponRounds(
     team,
     { window: search.window, map: search.map, against: search.against },
     keys.includes('weapon'),
   )
-  const values = (search.map ? ok(onMap.data) : undefined)?.values ?? f?.values ?? []
   const map = search.map ?? (required.includes('map') ? page.map : undefined)
   const defaultWindow = pageDefault ?? f?.meta?.value ?? scope?.window
   const current = search.window ?? defaultWindow ?? ''
   const used = sameCut(f, scope?.window, current) ? current : (scope?.window ?? current)
-  const onThisMap = new Map((g?.windows ?? []).map((w) => [w.value, w.games]))
+  const onThisMap = new Map((g?.windows ?? []).map((w) => [w.value, w.played]))
   const listedWindows = new Set((f?.windows ?? []).map((w) => w.value))
   const windows: WindowChoice[] = (f?.windows ?? []).map((w) => ({
     value: w.value,
     label: windowLabel(w.value),
-    count: search.map ? (onThisMap.get(w.value) ?? 0) : w.games,
+    count: search.map ? (onThisMap.get(w.value) ?? 0) : w.played,
     off:
       search.map && !onThisMap.get(w.value)
         ? `No games for this team on ${mapTitle(search.map)} in ${windowLabel(w.value)}`
@@ -268,10 +267,10 @@ function useFilterFields({
   const patches = (f?.patches ?? []).map((x) => ({
     value: x.patch,
     label: x.patch,
-    count: x.games,
+    count: x.played,
     scopes: [...(x.seasons ?? []), ...(x.events ?? [])],
   }))
-  const hidden = Object.fromEntries((f?.unavailable ?? []).map((w) => [w.value, w.games]))
+  const hidden = Object.fromEntries((f?.unavailable ?? []).map((w) => [w.value, w.played]))
   const set = (patch: Record<string, string | undefined>) =>
     navigate({ to: '.', search: { ...search, ...patch } })
   const ctx: Ctx = {
@@ -296,14 +295,12 @@ function useFilterFields({
     yourMaps,
     rounds,
     choicesOf: (kind) =>
-      values
-        .filter((x) => x.kind === kind)
-        .map((x) => ({
-          value: x.value,
-          label: capitalise(x.value),
-          count: x.games,
-          icon: kind === 'agent' ? <AgentIcon name={x.value} size={18} /> : undefined,
-        })),
+      ((kind === 'agent' ? g?.agents : g?.players) ?? []).map((x) => ({
+        value: x.value,
+        label: capitalise(x.value),
+        count: x.played,
+        icon: kind === 'agent' ? <AgentIcon name={x.value} size={18} /> : undefined,
+      })),
   }
   const out: Record<FilterKey, () => Field> = {
     map: () =>
@@ -319,7 +316,7 @@ function useFilterFields({
   const fields = [...keys.map((k) => out[k]()), ...extra]
   const winCount = (f?.windows ?? []).find(
     (w) => w.value === used || (w as { also?: string[] }).also?.includes(used),
-  )?.games
+  )?.played
   return {
     windows,
     patches,

@@ -157,3 +157,19 @@ test('your team not in the data: the report says so and still renders without th
     page.getByRole('status').filter({ hasText: 'Your team is not in the data' }),
   ).toBeVisible()
 })
+
+test('the report can be made for one team alone, and an opponent can be added or dropped', async ({
+  page,
+}) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `${APP.report.url}`)
+  await page.getByRole('button', { name: 'Report for this team alone' }).click()
+  await expect(page).toHaveURL(/solo=true/)
+  await expect(page.getByRole('region', { name: 'Pick your team' })).toHaveCount(0)
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Your team is not in the data' }),
+  ).toHaveCount(0)
+  await expect(page.locator('h1').first()).not.toContainText(' vs ')
+  await expect(page.getByRole('button', { name: /^Print/ })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText(/your team|Our casts reach/)
+})

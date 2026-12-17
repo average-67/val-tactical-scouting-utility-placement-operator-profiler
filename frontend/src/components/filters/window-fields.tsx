@@ -32,7 +32,7 @@ export function QuickWindows({ p }: { p: PanelProps }) {
   if (!all && last.length === 0) return null
   return (
     <li className="shrink-0">
-      <div role="group" aria-label="Recent games" className="relative flex items-center gap-1">
+      <div role="group" aria-label="Recent games" className="relative flex items-center gap-2">
         {all && (
           <Pick
             c={{ value: all.value, label: 'All games' }}
@@ -176,7 +176,7 @@ export function WindowFields({ p }: { p: PanelProps }) {
         </div>
       )}
       {last.length > 0 && (
-        <div role="group" aria-label="Recent games" className="flex flex-wrap items-center gap-1">
+        <div role="group" aria-label="Recent games" className="flex flex-wrap items-center gap-2">
           <span className="min-w-16 text-label text-muted-foreground">Recent</span>
           {last.map((w) => (
             <Pick

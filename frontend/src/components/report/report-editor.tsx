@@ -327,7 +327,7 @@ export function Sections({ group }: { group: Group }) {
 type Props = {
   game: string
   team: string
-  opponent: string
+  opponent: string | null
   window?: string
   sections: SectionDef[]
   pool?: Entity[]

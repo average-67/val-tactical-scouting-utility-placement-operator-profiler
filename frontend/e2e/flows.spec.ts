@@ -85,28 +85,6 @@ test('map: hover shows a tooltip with a sample inside the map, click pins it', a
   await expect(tip.filter({ hasText: SAMPLE })).toBeVisible()
 })
 
-test('map: area buttons zoom to a named area and "Whole map" resets', async ({ page }) => {
-  await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `${APP.mapPage}?vs=${APP.opponent}`)
-  const bar = page.getByRole('group', { name: 'Show an area' }).first()
-  await bar.scrollIntoViewIfNeeded()
-  const whole = bar.getByRole('button', { name: 'Whole map' })
-  await expect(whole).toHaveAttribute('aria-pressed', 'true')
-  expect(await bar.getByRole('button').count()).toBeGreaterThan(2)
-  const layer = page
-    .locator('[role=group][aria-label*="Zoom with the buttons"]')
-    .first()
-    .locator('> div')
-    .first()
-  const area = bar.getByRole('button').nth(1)
-  await area.click()
-  await expect(area).toHaveAttribute('aria-pressed', 'true')
-  await expect(layer).toHaveAttribute('style', /--s: 2;/)
-  await whole.click()
-  await expect(whole).toHaveAttribute('aria-pressed', 'true')
-  await expect(layer).toHaveAttribute('style', /--s: 1;/)
-})
-
 test('report editor: hide a section and edit a sentence, the draft survives a reload, print has no editor', async ({
   page,
 }) => {

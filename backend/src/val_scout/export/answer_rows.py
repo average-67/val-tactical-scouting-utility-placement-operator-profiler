@@ -132,7 +132,14 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
         # ranges with 2+ maps that are not served, with their maps (the range floor drops the rest)
         body["unavailable"] = (
             [
-                {"value": k, "played": n, "kind": kind}
+                {
+                    "value": k,
+                    "played": n,
+                    "kind": kind,
+                    "first": None,
+                    "last": None,
+                    "thin": n < THIN,
+                }
                 for k, (kind, n) in sorted(
                     tr.unavailable.items(), key=lambda item: (-item[1][1], item[0])
                 )

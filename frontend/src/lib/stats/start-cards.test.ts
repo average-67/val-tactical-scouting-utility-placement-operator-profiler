@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { EvalRow, Habit, HabitNote, OperatorOut, Rate } from '@/api/generated'
+import type { EvalRow, Habit, OperatorOut, Rate, TestNote } from '@/api/generated'
 import {
   evalRow,
   heldLine,
@@ -15,19 +15,21 @@ import {
 
 const rate = (x: number, n: number, more: Partial<Rate> = {}) =>
   ({ x, n, unit: 'rounds', hidden: false, low: null, high: null, thin: false, ...more }) as Rate
-const note = (key: string, repeats: boolean, side?: string) =>
-  ({ key, repeats, side, maps: 1200, teams: 30 }) as unknown as HabitNote
+const note = (key: string, repeats: boolean) =>
+  ({ key, evidence: repeats ? 'repeats' : 'history', maps: 1200, teams: 30 }) as unknown as TestNote
 const evalOf = (kind: string, beats: boolean, hit: Rate) =>
-  ({ kind, beats_league: beats, hit, league: rate(1, 4) }) as unknown as EvalRow
+  ({ kind, evidence: beats ? 'repeats' : 'history', hit, league: rate(1, 4) }) as unknown as EvalRow
 
 describe('start cards', () => {
   it('tested picks only a repeating note of the key', () => {
-    expect(tested([note('comp', false), note('operator', true)], 'comp')).toBeUndefined()
-    expect(tested([note('comp', true)], 'comp')?.key).toBe('comp')
+    expect(tested([note('habit.comp', false), note('habit.trade', true)], 'comp')).toBeUndefined()
+    expect(tested([note('habit.comp', true)], 'comp')?.habit).toBe('comp')
   })
 
   it('heldLine names the maps and teams tested', () => {
-    expect(heldLine(note('comp', true), 'Held.')).toBe('Held. Tested on 1,200 maps of 30 teams.')
+    expect(heldLine(note('habit.comp', true), 'Held.')).toBe(
+      'Held. Tested on 1,200 maps of 30 teams.',
+    )
   })
 
   it('strongestSide takes the side with the higher solid hold', () => {
@@ -49,7 +51,9 @@ describe('start cards', () => {
 
   it('pickComp needs a repeating comp at 25% or more', () => {
     const h = (r: Rate, repeats = true) =>
-      [{ key: 'comp', repeats, comp: ['jett'], rate: r }] as unknown as Habit[]
+      [
+        { key: 'comp', evidence: repeats ? 'repeats' : 'history', comp: ['jett'], rate: r },
+      ] as unknown as Habit[]
     expect(pickComp(h(rate(3, 10)))).toBeDefined()
     expect(pickComp(h(rate(2, 10)))).toBeUndefined()
     expect(pickComp(h(rate(5, 10), false))).toBeUndefined()
@@ -76,8 +80,8 @@ describe('start cards', () => {
   })
 
   it('heldNote lists what held, or says none did', () => {
-    expect(heldNote(heldNotes([note('comp', false)]))).toMatch(/None held\.$/)
-    expect(heldNote(heldNotes([note('operator', true, 'defender')]))).toMatch(
+    expect(heldNote(heldNotes([note('habit.comp', false)]))).toMatch(/None held\.$/)
+    expect(heldNote(heldNotes([note('habit.trade.defender', true)]))).toMatch(
       /Held: .* on defence\.$/,
     )
   })

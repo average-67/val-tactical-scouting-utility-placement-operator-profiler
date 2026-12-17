@@ -1,29 +1,3 @@
-export function placeLabels(
-  callouts: { name: string; cell: number }[],
-  grid: number,
-  w: number,
-  v: { s: number; tx: number; ty: number },
-) {
-  const out: { name: string; x: number; y: number }[] = []
-  for (const c of callouts) {
-    const half = (c.name.length * 6.6 + 10) / 2
-    const [fx, fy] = [
-      (((c.cell % grid) + 0.5) / grid) * v.s + v.tx,
-      ((Math.floor(c.cell / grid) + 0.5) / grid) * v.s + v.ty,
-    ]
-    if (fx < -0.02 || fx > 1.02 || fy < -0.02 || fy > 1.02) continue
-    const x = Math.min(w - half - 2, Math.max(half + 2, fx * w))
-    const y = Math.min(w - 9, Math.max(9, fy * w))
-    if (
-      out.every(
-        (p) => Math.abs(p.x - x) > half + (p.name.length * 6.6 + 10) / 2 || Math.abs(p.y - y) > 18,
-      )
-    )
-      out.push({ name: c.name, x, y })
-  }
-  return out
-}
-
 export function placeTags(
   points: { u: number; v: number; text: string }[],
   taken: { x: number; y: number; hw: number }[],

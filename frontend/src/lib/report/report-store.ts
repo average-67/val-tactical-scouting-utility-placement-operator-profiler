@@ -70,8 +70,8 @@ export const useSheetTheme = create<{ theme: SheetTheme; set: (t: SheetTheme) =>
   },
 }))
 
-export const draftKey = (game: string, team: string, opponent: string, window?: string) =>
-  `report-draft:${game}:${team}:${opponent}:${window ?? 'default'}`
+export const draftKey = (game: string, team: string, opponent: string | null, window?: string) =>
+  `report-draft:${game}:${team}:${opponent ?? ''}:${window ?? 'default'}`
 const isObj = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v)
 const strings = (v: unknown) =>

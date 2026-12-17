@@ -66,7 +66,9 @@ export const KpiStrip = ({ children }: { children: ReactNode }) => (
 )
 
 export const Grid2 = ({ children }: { children: ReactNode }) => (
-  <div className="mt-[18px] grid items-start gap-[18px] xl:grid-cols-2">{children}</div>
+  <div className="mt-[18px] grid grid-cols-[minmax(0,1fr)] items-start gap-[18px] xl:grid-cols-2">
+    {children}
+  </div>
 )
 
 export function Block({
@@ -74,23 +76,35 @@ export function Block({
   sub,
   children,
   className,
+  fresh,
+  aside,
 }: {
   title: string
-  sub?: string
+  sub?: ReactNode
   children: ReactNode
   className?: string
+  fresh?: boolean
+  aside?: ReactNode
 }) {
+  const heading = (
+    <h2 className="text-base font-bold">{sub ? <Hint tip={sub}>{title}</Hint> : title}</h2>
+  )
   return (
     <section
       className={cn(
         'min-w-0 rounded-lg border border-border bg-card px-5 pt-[18px] pb-4',
+        fresh && 'bg-fresh!',
         className,
       )}
     >
-      <div className="flex items-start gap-1.5">
-        <h2 className="text-base font-bold">{title}</h2>
-        {sub && <Hint label={title}>{sub}</Hint>}
-      </div>
+      {aside ? (
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          {heading}
+          {aside}
+        </div>
+      ) : (
+        heading
+      )}
       <div className="mt-3.5">{children}</div>
     </section>
   )
