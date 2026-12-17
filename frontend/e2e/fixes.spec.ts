@@ -104,5 +104,5 @@ test('the team search box takes focus when the your team list opens', async ({ p
     .getByRole('button', { name: 'Your team: Choose a team' })
     .first()
     .click()
-  await expect(page.getByRole('textbox', { name: 'Search your team' })).toBeFocused()
+  await expect(page.getByRole('combobox', { name: 'Search your team' })).toBeFocused()
 })

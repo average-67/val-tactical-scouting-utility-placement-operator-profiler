@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Hint } from './hint'
 import { Card } from '@/components/ui/card'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 export type Line = { lead: string; rest: ReactNode }
 
@@ -128,12 +129,11 @@ export function Seg<T extends string>({
   onChange: (v: T) => void
 }) {
   return (
-    <div className="flex flex-wrap gap-1" role="group" aria-label={label}>
+    <ToggleGroup value={[value]} aria-label={label} className="flex flex-wrap gap-1">
       {options.map(([v, text]) => (
-        <button
+        <ToggleGroupItem
           key={v}
-          type="button"
-          aria-pressed={value === v}
+          value={v}
           onClick={() => onChange(v)}
           className={cn(
             'rounded-chip border border-input px-2 py-1 font-label text-label font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
@@ -141,8 +141,8 @@ export function Seg<T extends string>({
           )}
         >
           {text}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   )
 }

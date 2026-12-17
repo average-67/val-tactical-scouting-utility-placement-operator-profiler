@@ -39,7 +39,7 @@ for (const theme of ['dark', 'light']) {
       await page.setViewportSize(size)
       await open(page, `/teams/${APP.team}/spots`)
       await page.getByRole('button', { name: /^Map:/ }).click()
-      const input = page.getByRole('textbox', { name: 'Search map' })
+      const input = page.getByRole('combobox', { name: 'Search map' })
       await expect(input).toBeFocused()
       await expect.poll(() => ring(input)).not.toBeNull()
     })
