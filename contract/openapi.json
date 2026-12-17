@@ -25,7 +25,7 @@
           },
           "drawn": {
             "default": 0,
-            "description": "Of the casts of this ability on the map (all its agents), those in the cells of /maps/utility under the same key: a cell needs 8+ casts to show, so the rest of `uses.x` are not drawn. Set by the export from that layer.",
+            "description": "Of the casts of this ability on the map (all its agents), those in the cells of /maps/utility under the same key: every cell with a count is listed, so the rest of `uses.x` are casts off the minimap image, not drawn. Set by the export from that layer.",
             "title": "Drawn",
             "type": "integer"
           },
@@ -2036,7 +2036,7 @@
           },
           "layer": {
             "$ref": "#/components/schemas/MapLayer",
-            "description": "Holder positions (one a second per holder, first 100 s): columns \"cell\", \"side\" (index into names.side), \"count\"; cells with 8+ positions only."
+            "description": "Holder positions (one a second per holder, first 100 s): columns \"cell\", \"side\" (index into names.side), \"count\"; every cell with a count is listed."
           },
           "league": {
             "description": "The same four windows over every other team in the same window and map: the league curve to read the team's stance against: a count, no test.",
@@ -6025,7 +6025,7 @@
     },
     "/api/teams/{team}/maps/operator": {
       "get": {
-        "description": "Decision: when to expect their Operator forward on defense.\n\nPer time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.",
+        "description": "Decision: when to expect their Operator forward on defense.\n\nPer time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (every cell with a count). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.",
         "operationId": "maps_operator",
         "parameters": [
           {
@@ -6496,7 +6496,7 @@
     },
     "/api/teams/{team}/maps/utility": {
       "get": {
-        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; cells with 8+ casts only; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).",
+        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; every cell with a count is listed; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).",
         "operationId": "maps_utility",
         "parameters": [
           {

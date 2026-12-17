@@ -136,7 +136,7 @@ def _window(i: int, x: int, n: int) -> TimingWindow:
     )
 
 
-# Only the Operator, the Outlaw and the Judge have the 8+ positions a cell needs (marshal: 34 cells
+# Only the Operator, the Outlaw and the Judge have enough positions for a layer (marshal: 34 cells
 # in the meta window, odin: 0, and 6 of 590 Odin positions on Icebox are off the minimap, which the
 # 1% guard rightly refuses; judge: 171 team x map units over 75 teams have a cell in the all window,
 # the Outlaw 183 over 76): the layer of the others is empty and is not read at all.
