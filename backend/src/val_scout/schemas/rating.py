@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Claimed, Rate
+from val_scout.core.evidence import Claimed, Evidence, Rate
 from val_scout.schemas.base import Out
 
 
@@ -45,3 +45,10 @@ class RatingFitOut(Claimed):
     """The one scale that turns a rating gap into a chance, and the test behind the chance."""
 
     scale: float = Field(description="Logit units per rating point.")
+    under_ready_evidence: Evidence = Field(
+        description="The marker of a chance while a team has under 10 maps (`ready` false), from "
+        "its own test `under_ready_test`; `evidence` marks the ready chance."
+    )
+    under_ready_test: str | None = Field(
+        default=None, description="Key of the test behind `under_ready_evidence`."
+    )

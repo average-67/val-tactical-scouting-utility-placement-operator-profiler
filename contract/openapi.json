@@ -495,7 +495,8 @@
           "veto_decider",
           "veto_first_ban",
           "veto_pick",
-          "win_estimate"
+          "win_estimate",
+          "win_estimate_under_ready"
         ],
         "title": "CheckKey",
         "type": "string"

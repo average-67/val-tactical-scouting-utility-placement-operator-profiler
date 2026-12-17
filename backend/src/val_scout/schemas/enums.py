@@ -191,6 +191,7 @@ class CheckKey(StrEnum):
     veto_first_ban = "veto_first_ban"
     veto_pick = "veto_pick"
     win_estimate = "win_estimate"
+    win_estimate_under_ready = "win_estimate_under_ready"
 
 
 # a held-out test with counts, as /api/reference lists it (docs/evaluation.md)
