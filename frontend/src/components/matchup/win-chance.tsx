@@ -64,7 +64,6 @@ export function WinChance({ team, opponent }: { team: string; opponent: string }
   const err = errorOf(q.data)
   return (
     <Block
-      fresh
       title="Chance on one map"
       sub="Estimated from both teams' maps in every window. It is the chance on one map, with no home side."
     >

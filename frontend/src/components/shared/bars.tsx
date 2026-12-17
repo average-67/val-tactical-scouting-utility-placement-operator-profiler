@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Rate } from '@/api/generated'
-import { live, percent } from '@/lib/stats/rate'
+import { live, percent, rangeText } from '@/lib/stats/rate'
 import { cn } from '@/lib/utils'
+import { Tip } from './hint'
 import { RateText } from './rate'
 
 export type BarItem = {
@@ -42,6 +43,7 @@ export function BarList({
         const tip = `${it.hint ?? ''}${has ? `${percent(r)}%, ${r.x}/${r.n} ${r.unit}${r.thin ? ', few games' : ''}` : 'not enough games to show'}${
           tick !== undefined ? `, ${refName} ${Math.round(tick)}%` : ''
         }`
+        const range = has && !r.thin ? rangeText(r) : undefined
         const row = cn(
           'grid w-full grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]',
           hl === it.key && 'bg-accent-tint',
@@ -81,29 +83,29 @@ export function BarList({
           </>
         )
         return (
-          <li
-            key={it.key}
-            onMouseEnter={() => onHover?.(it.key)}
-            onMouseLeave={() => onHover?.(undefined)}
-            title={tip}
-            className={onPick ? undefined : row}
-          >
-            {onPick ? (
-              <button
-                type="button"
-                aria-pressed={hl === it.key}
-                onClick={() => onPick(it.key)}
-                className={cn(
-                  row,
-                  'cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
-                )}
-              >
-                {inner}
-              </button>
-            ) : (
-              inner
-            )}
-          </li>
+          <Tip key={it.key} tip={range ? `${tip}. ${range}` : tip}>
+            <li
+              onMouseEnter={() => onHover?.(it.key)}
+              onMouseLeave={() => onHover?.(undefined)}
+              className={onPick ? undefined : row}
+            >
+              {onPick ? (
+                <button
+                  type="button"
+                  aria-pressed={hl === it.key}
+                  onClick={() => onPick(it.key)}
+                  className={cn(
+                    row,
+                    'cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
+                  )}
+                >
+                  {inner}
+                </button>
+              ) : (
+                inner
+              )}
+            </li>
+          </Tip>
         )
       })}
     </ul>

@@ -76,24 +76,29 @@ export function Block({
   sub,
   children,
   className,
-  fresh,
   aside,
 }: {
   title: string
   sub?: ReactNode
   children: ReactNode
   className?: string
-  fresh?: boolean
   aside?: ReactNode
 }) {
   const heading = (
-    <h2 className="text-base font-bold">{sub ? <Hint tip={sub}>{title}</Hint> : title}</h2>
+    <h2 className="text-base font-bold">
+      {sub ? (
+        <Hint side="right" tip={sub}>
+          {title}
+        </Hint>
+      ) : (
+        title
+      )}
+    </h2>
   )
   return (
     <section
       className={cn(
         'min-w-0 rounded-lg border border-border bg-card px-5 pt-[18px] pb-4',
-        fresh && 'bg-fresh!',
         className,
       )}
     >

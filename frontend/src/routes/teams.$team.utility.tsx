@@ -16,8 +16,17 @@ import { Kpi } from '@/components/shared/viz'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { portrait } from '@/lib/game/val-assets'
+import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
 import { casts, CLS_OPTIONS, classHeading, useUtilityView } from '@/hooks/utility-view'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 export const Route = createFileRoute('/teams/$team/utility')({
   validateSearch: pageSearch('window', 'map', 'side', 'against', 'agent', 'player', 'ability'),
@@ -252,27 +261,27 @@ function Utility() {
                   <Note>No ability for this filter.</Note>
                 ) : (
                   <div className="max-h-[640px] overflow-auto">
-                    <table className="w-full border-collapse sm:table-fixed">
-                      <thead>
-                        <tr className="border-b border-border text-left text-label text-muted-foreground">
-                          <th className="py-1.5 font-medium">Ability, by</th>
-                          <th className="w-[7rem] py-1.5 pl-3 text-right font-medium">
+                    <Table className="sm:table-fixed">
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Ability, by</TableHead>
+                          <TableHead className="w-[7rem] pl-3 text-right">
                             Rounds with a cast
-                          </th>
-                          <th className="w-[7rem] py-1.5 pl-3 text-right font-medium max-sm:hidden">
+                          </TableHead>
+                          <TableHead className="w-[7rem] pl-3 text-right max-sm:hidden">
                             In buy phase
-                          </th>
-                          <th className="w-[4.5rem] py-1.5 pl-3 text-right font-medium max-sm:hidden">
+                          </TableHead>
+                          <TableHead className="w-[4.5rem] pl-3 text-right max-sm:hidden">
                             Median, live
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {visible.map((r: AbilityRow, i) => (
                           <Fragment key={r.ability}>
                             {(i === 0 || visible[i - 1].cls !== r.cls) && (
-                              <tr key={`h-${r.cls}`}>
-                                <td
+                              <TableRow key={`h-${r.cls}`} className="border-0">
+                                <TableCell
                                   colSpan={4}
                                   className="pt-3 pb-1 text-label font-medium text-faint"
                                 >
@@ -282,19 +291,19 @@ function Utility() {
                                       , {classHeading(r.cls)?.[2]}
                                     </span>
                                   )}
-                                </td>
-                              </tr>
+                                </TableCell>
+                              </TableRow>
                             )}
-                            <tr
+                            <TableRow
                               onMouseEnter={() => setHover(r.ability)}
                               onMouseLeave={() => setHover(undefined)}
                               onClick={() => setAbility(r.ability)}
                               className={cn(
-                                'cursor-pointer border-b border-border hover:bg-accent',
+                                'cursor-pointer hover:bg-accent',
                                 (on === r.ability || ability === r.ability) && 'bg-accent',
                               )}
                             >
-                              <td className="py-1.5">
+                              <TableCell className="py-1.5">
                                 <button
                                   type="button"
                                   aria-label={`Filter by ${abilityTitle(r.ability)}`}
@@ -319,18 +328,18 @@ function Utility() {
                                     {r.top_player}
                                   </span>
                                 )}
-                              </td>
-                              <td className="pl-3 text-right">
+                              </TableCell>
+                              <TableCell className="pl-3 text-right">
                                 <RateText rate={r.rounds} compact />
-                              </td>
-                              <td className="pl-3 text-right max-sm:hidden">
+                              </TableCell>
+                              <TableCell className="pl-3 text-right max-sm:hidden">
                                 <RateText rate={r.buy_phase} compact />
-                              </td>
-                              <td className="pl-3 text-right max-sm:hidden">
+                              </TableCell>
+                              <TableCell className="pl-3 text-right max-sm:hidden">
                                 {r.median_t === null ? (
-                                  <span className="text-faint" title="Under 2 maps">
-                                    none
-                                  </span>
+                                  <Tip tip="Under 2 maps">
+                                    <span className="text-faint">none</span>
+                                  </Tip>
                                 ) : (
                                   <>
                                     <span className="xn">{Math.round(r.median_t)} s</span>
@@ -339,12 +348,12 @@ function Utility() {
                                     </span>
                                   </>
                                 )}
-                              </td>
-                            </tr>
+                              </TableCell>
+                            </TableRow>
                           </Fragment>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                 )}
               </Block>

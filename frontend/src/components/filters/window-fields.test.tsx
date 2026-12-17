@@ -26,7 +26,8 @@ it('keeps the reason a recent window already carries when the panel has none of 
   render(<WindowFields p={props({})} />)
   const chip = screen.getByRole('button', { name: /^Last 10/ })
   expect(chip.getAttribute('aria-disabled')).toBe('true')
-  expect(chip.getAttribute('title')).toBe('No games for this team on Bind in Last 10')
+  const why = document.getElementById(chip.getAttribute('aria-describedby') ?? '')
+  expect(why?.textContent).toContain('No games for this team on Bind in Last 10')
 })
 
 it('says the unit of the page in the default note', () => {

@@ -8,6 +8,7 @@ import { useTop } from '@/hooks/use-top'
 import { ok } from '@/lib/query/api'
 import { EVIDENCE, stepLabel } from '@/lib/stats/veto'
 import { mapTitle } from '@/lib/text/format'
+import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
 import { FailedNote } from './failed-note'
 
@@ -88,9 +89,11 @@ function Step({ s }: { s: ReplayStep }) {
         <span className={cn('block font-medium', missed && 'text-muted-foreground')}>
           {s.hit === null ? 'No call' : s.hit ? 'Hit' : 'Miss'}
         </span>
-        <span className="xn" title="Steps hit so far">
-          {s.running.x}/{s.running.n}
-        </span>
+        <Tip tip="Steps hit so far">
+          <span className="xn">
+            {s.running.x}/{s.running.n}
+          </span>
+        </Tip>
       </span>
     </li>
   )
@@ -126,7 +129,6 @@ export function Replay({ team }: { team: string }) {
   const replay = ok(one.data)
   return (
     <Block
-      fresh
       title="How would the plan have done in a past series?"
       sub={
         replay && 'steps' in replay

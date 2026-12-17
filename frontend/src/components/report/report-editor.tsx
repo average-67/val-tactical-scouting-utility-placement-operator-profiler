@@ -32,6 +32,7 @@ import {
   useEditMode,
 } from '@/lib/report/report-store'
 import { live } from '@/lib/stats/rate'
+import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
 import { Board, MapDrop } from './board'
 import {
@@ -114,14 +115,11 @@ export function Ed({
         onCommit={(v) => ed.setText(id, v, text)}
       />
       {edited && (
-        <button
-          type="button"
-          className="ed-reset no-print"
-          onClick={() => ed.setText(id)}
-          title={`Data text: ${text}`}
-        >
-          <RotateCcw className="size-3" aria-hidden /> reset to data
-        </button>
+        <Tip tip={`Data text: ${text}`}>
+          <button type="button" className="ed-reset no-print" onClick={() => ed.setText(id)}>
+            <RotateCcw className="size-3" aria-hidden /> reset to data
+          </button>
+        </Tip>
       )}
     </>
   )
@@ -221,20 +219,21 @@ export function KeptTile({
         s.isDragging && 'ed-dragging',
       )}
     >
-      <button
-        type="button"
-        ref={s.setActivatorNodeRef}
-        className="ed-grab no-print"
-        aria-label={`Drag ${label}`}
-        title="Drag to move or copy it; a click moves it one place earlier"
-        data-name={drag?.name}
-        data-kind={drag && (drag.kind ?? 'entity')}
-        {...s.attributes}
-        {...s.listeners}
-        onClick={() => ed && list && earlier(ed, section, list.keys, k, label)}
-      >
-        <GripVertical className="size-3.5" aria-hidden />
-      </button>
+      <Tip tip="Drag to move or copy it; a click moves it one place earlier">
+        <button
+          type="button"
+          ref={s.setActivatorNodeRef}
+          className="ed-grab no-print"
+          aria-label={`Drag ${label}`}
+          data-name={drag?.name}
+          data-kind={drag && (drag.kind ?? 'entity')}
+          {...s.attributes}
+          {...s.listeners}
+          onClick={() => ed && list && earlier(ed, section, list.keys, k, label)}
+        >
+          <GripVertical className="size-3.5" aria-hidden />
+        </button>
+      </Tip>
       <PickBox k={k} />
       {children}
     </li>

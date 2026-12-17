@@ -56,14 +56,14 @@ export function AboutTeam({ app, sibling }: { app: string; sibling: string }) {
         {LINKS.map((g) => (
           <div key={g.group}>
             <h2 className="mb-1.5 font-sans tracking-normal text-label text-faint">{g.group}</h2>
-            <ul className="divide-y divide-border rounded-lg border border-border bg-card shadow-1">
+            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card shadow-1">
               {g.items.map((l) => (
                 <li key={l.href}>
                   <a
                     href={l.href}
                     target="_blank"
                     rel="noreferrer"
-                    className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                    className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium text-foreground">

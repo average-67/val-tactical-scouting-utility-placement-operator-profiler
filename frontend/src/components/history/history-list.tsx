@@ -40,7 +40,7 @@ export function HistoryList({
   const cuts = [cut.opponent, cut.map, cut.agent].some(Boolean)
   return (
     <Block
-      fresh
+      className="mt-4"
       title={title}
       aside={
         h &&
@@ -136,8 +136,8 @@ function SeriesGroups({ matches, team }: { matches: HistorySeries[]; team: strin
     <>
       <div className="mt-3 space-y-3">
         {byEvent(shown).map(([event, rows]) => (
-          <section key={event} className="overflow-hidden rounded-md border border-border">
-            <h3 className="bg-raised px-3 py-2 text-center text-label font-medium">{event}</h3>
+          <section key={event} className="overflow-hidden rounded-md">
+            <h3 className="bg-raised px-3 py-4 text-center text-lg font-medium">{event}</h3>
             <ul>
               {rows.map((s) => (
                 <SeriesRow key={s.key} s={s} team={team} id={`${id}-${s.key}`} />

@@ -55,13 +55,13 @@ export function SeriesRow({ s, team, id }: { s: HistorySeries; team: string; id:
   const lead = s.won === null ? '' : 'text-foreground'
   const [ours, theirs] = s.won === false ? ['', 'text-foreground'] : [lead, s.won ? '' : lead]
   return (
-    <li className="border-t border-border bg-muted/30 first:border-t-0 even:bg-transparent">
+    <li className="border-t border-border bg-stripe first:border-t-0 even:bg-transparent">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
-        className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_1rem] items-center gap-x-2 gap-y-0.5 px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:grid-cols-[5.5rem_minmax(0,1fr)_auto_minmax(0,1fr)_1rem] sm:gap-x-3"
+        className="row-live grid w-full grid-cols-[1rem_minmax(0,1fr)_auto_minmax(0,1fr)_1rem] items-center gap-x-2 gap-y-0.5 px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:grid-cols-[5.5rem_minmax(0,1fr)_auto_minmax(0,1fr)_5.5rem] sm:gap-x-3"
       >
         <span className="col-span-full font-label text-caption text-faint sm:col-span-1">
           {shortDate(s.date)}
@@ -71,7 +71,7 @@ export function SeriesRow({ s, team, id }: { s: HistorySeries; team: string; id:
           slug={team}
           name={us}
           current
-          className="min-w-0 flex-row-reverse justify-self-end"
+          className="col-start-2 min-w-0 flex-row-reverse justify-self-end sm:col-start-auto"
         />
         <span className="font-label font-bold">
           <span className={cn('text-muted-foreground', ours)}>{s.score.x}</span>
@@ -85,7 +85,10 @@ export function SeriesRow({ s, team, id }: { s: HistorySeries; team: string; id:
           className="min-w-0 text-muted-foreground"
         />
         <ChevronRight
-          className={cn('size-4 shrink-0 text-faint transition-transform', open && 'rotate-90')}
+          className={cn(
+            'size-4 shrink-0 justify-self-end text-faint transition-transform',
+            open && 'rotate-90',
+          )}
           aria-hidden
         />
       </button>

@@ -30,6 +30,14 @@ import { apart, LABEL, SHORT } from '@/lib/stats/habits'
 import { abilityTitle } from '@/lib/map/layer'
 import { live, makeRate, percent, solid } from '@/lib/stats/rate'
 import { errorOf, ok } from '@/lib/query/api'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 export const Route = createFileRoute('/teams/$team/matchup')({
   validateSearch: pageSearch('window', 'vs'),
@@ -158,6 +166,7 @@ function SideBySide({
     <section className="mt-4 rounded-lg border border-border bg-card shadow-1 p-5">
       <h2 className="text-base font-bold">
         <Hint
+          side="right"
           tip={`The 25 most repeated spots in the chosen window, same size scale (${biggestMark(top)})`}
         >{`Where do both teams put utility on ${mapTitle(map)}?`}</Hint>
       </h2>
@@ -377,6 +386,7 @@ function Body({
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
         <h2 className="text-base font-bold">
           <Hint
+            side="right"
             tip={`${them}'s most used defence spots, and what ${us} casts within 8 m of each on attack`}
           >{`Where ${us} already plays into ${them}`}</Hint>
         </h2>
@@ -412,36 +422,36 @@ function Body({
             None of their most used defence spots has 8 or more of our attack casts near it.
           </Note>
         ) : (
-          <table className="mt-3 w-full min-w-[520px] border-collapse">
-            <thead>
-              <tr className="border-b border-border text-left text-label text-muted-foreground">
-                <th className="py-1.5 font-medium">Map</th>
-                <th className="py-1.5 font-medium">Their defence spot</th>
-                <th className="py-1.5 font-medium">Our attack casts near it</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="mt-3 min-w-[520px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Map</TableHead>
+                <TableHead>Their defence spot</TableHead>
+                <TableHead>Our attack casts near it</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.rows.map((c) => (
-                <tr
+                <TableRow
                   key={`${c.map}${c.spot_cell}${c.ability}`}
                   onMouseEnter={() => setHover(cid(c))}
                   onMouseLeave={() => setHover(undefined)}
                   onClick={() => setPin(pin === cid(c) ? undefined : cid(c))}
-                  className={`row-live cursor-pointer border-b border-border align-middle ${hover === cid(c) || pin === cid(c) ? 'bg-accent' : ''}`}
+                  className={`row-live cursor-pointer align-middle ${hover === cid(c) || pin === cid(c) ? 'bg-accent' : ''}`}
                 >
-                  <td className="h-10">
+                  <TableCell className="h-10">
                     <span className="flex items-center gap-2.5">
                       <MapImage map={c.map} />
                       {mapTitle(c.map)}
                     </span>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <span className="flex items-center gap-2">
                       <AbilityIcon ability={c.ability} />
                       {abilityTitle(c.ability)}: <RateText rate={c.hit} />
                     </span>
-                  </td>
-                  <td className="py-1.5">
+                  </TableCell>
+                  <TableCell className="py-1.5">
                     <ul className="space-y-1">
                       {c.clear_with.map((n) => (
                         <li
@@ -454,11 +464,11 @@ function Body({
                         </li>
                       ))}
                     </ul>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
         {rows.toggle}
         {unmatched && <p className="mt-3 text-label text-faint">{unmatched}</p>}
