@@ -46,6 +46,7 @@ export function Horizon() {
       draw()
     }
     const tick = (now: number) => {
+      if (still.matches) mx = my = OFF
       t += now - last
       last = now
       draw()
