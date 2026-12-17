@@ -23,7 +23,7 @@ from val_scout.dao.build_schema import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Collection, Sequence
 
     from sqlalchemy import (
         ColumnElement,
@@ -88,7 +88,7 @@ def cast_off_image(conn: Connection, k: Table) -> CursorResult:
     return off_image(conn, _cast_joined(k, f), c.x, c.y, f)
 
 
-def cast_cells(conn: Connection, k: Table, map_name: str) -> CursorResult:
+def cast_cells(conn: Connection, k: Table, map_name: str, windows: Collection[str]) -> CursorResult:
     c, f = casts.c, frame_table()
     at = cell(c.x, c.y, f).label("cell")
     n = func.count().label("n")
@@ -101,6 +101,7 @@ def cast_cells(conn: Connection, k: Table, map_name: str) -> CursorResult:
             c.ability.is_not(None),
             inside(c.x, c.y, f),  # a stray position off the image has no cell
             k.c.map == map_name,
+            k.c.window.in_(windows),
         )
         .group_by(k.c.team_id, k.c.window, k.c.map, at, c.side, c.ability)
     )
@@ -108,7 +109,7 @@ def cast_cells(conn: Connection, k: Table, map_name: str) -> CursorResult:
 
 
 # one map's casts of every window, then its agent rounds, then its team rounds
-def map_casts(conn: Connection, k: Table, map_name: str) -> CursorResult:
+def map_casts(conn: Connection, k: Table, map_name: str, windows: Collection[str]) -> CursorResult:
     c, tr = casts.c, team_round.c
     cols = (
         c.game_id,
@@ -136,29 +137,33 @@ def map_casts(conn: Connection, k: Table, map_name: str) -> CursorResult:
                 tr.team_id == c.team_id,
             ),
         )
-        .where(k.c.map == map_name)
+        .where(k.c.map == map_name, k.c.window.in_(windows))
         .order_by(k.c.window, c.game_id, c.round, c.t, c.player_id, c.ability, c.x, c.y)
     )
     return conn.execute(query)
 
 
-def map_agent_rounds(conn: Connection, k: Table, map_name: str) -> CursorResult:
+def map_agent_rounds(
+    conn: Connection, k: Table, map_name: str, windows: Collection[str]
+) -> CursorResult:
     lo = loadouts.c
     query = (
         select(k.c.window, lo.agent, lo.game_id, lo.round, lo.team_id, lo.side)
         .distinct()
         .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
-        .where(k.c.map == map_name, lo.agent.is_not(None))
+        .where(k.c.map == map_name, k.c.window.in_(windows), lo.agent.is_not(None))
     )
     return conn.execute(query)
 
 
-def map_team_rounds(conn: Connection, k: Table, map_name: str) -> CursorResult:
+def map_team_rounds(
+    conn: Connection, k: Table, map_name: str, windows: Collection[str]
+) -> CursorResult:
     tr = team_round.c
     query = (
         select(k.c.window, k.c.team_id, func.count())
         .join_from(team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
-        .where(k.c.map == map_name)
+        .where(k.c.map == map_name, k.c.window.in_(windows))
         .group_by(k.c.window, k.c.team_id)
     )
     return conn.execute(query)
@@ -184,14 +189,22 @@ def holder_off_image(conn: Connection, k: Table, weapon: Weapon) -> CursorResult
 
 
 # a weapon holder's cells (team, window, map, cell, side, count)
-def holder_cells(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
+def holder_cells(
+    conn: Connection, k: Table, weapon: Weapon, map_name: str, windows: Collection[str]
+) -> CursorResult:
     sp, tr, f = sniper_positions.c, team_round.c, frame_table()
     at = cell(sp.x, sp.y, f).label("cell")
     n = func.count().label("n")
     query = (
         _positions(k, weapon, at, tr.side, n)
         .join(f, f.c.map == k.c.map)
-        .where(sp.x.is_not(None), tr.side.in_(SIDES), inside(sp.x, sp.y, f))
+        .where(
+            sp.x.is_not(None),
+            tr.side.in_(SIDES),
+            inside(sp.x, sp.y, f),
+            k.c.map == map_name,
+            k.c.window.in_(windows),
+        )
         .group_by(k.c.team_id, k.c.window, k.c.map, at, tr.side)
     )
     return conn.execute(query)

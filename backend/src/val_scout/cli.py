@@ -67,9 +67,9 @@ def run_serve(args: argparse.Namespace) -> int:
     return 0
 
 
-# worker processes by default, from measured peaks under a 6 GB cap (docs/decisions.md): ingest
-# holds only the rows of a feed per worker, an export map job up to 2 GB, so the export fits two
-WORKERS = {"ingest": 6, "export": 2, "evaluate": 6}
+# worker processes by default, from measured peaks under a 6 GB cap (docs/decisions.md); the same
+# counts as the League app
+WORKERS = {"ingest": 6, "export": 6, "evaluate": 6}
 
 
 def workers_help(command: str) -> str:

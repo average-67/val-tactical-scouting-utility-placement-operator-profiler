@@ -59,6 +59,9 @@ if sys.platform != "win32":
 
 log = logging.getLogger("val_scout")
 
+# claim shares at once: each holds up to 2 GB; more of them next to this process do not fit 6 GB
+CHECK_PROCESSES = 3
+
 
 @contextmanager
 def phase(name: str) -> Generator[None]:
@@ -117,6 +120,11 @@ def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> M
                 # the answers are in the file: the checks read them back, so free these (the
                 # checks' processes hold their own copies)
                 del tables
+                if workers >= 2 and build.url.database:  # noqa: PLR2004
+                    # the shares read the build database themselves: only their seed is kept
+                    seed = dict(spots.located.packed)
+                    run_cache.clear()
+                    spots.located.packed.update(seed)
                 _release_memory()
                 app = connect(tmp, read_only=True, limit=BUILD_LIMIT)
                 try:
@@ -201,9 +209,11 @@ def _checks(
     start = time.perf_counter()
     n = claims.shares(workers)
     ends: dict[str, list[float]] = {"claim": [], "scan": []}
-    # one process fewer than `workers` (this one holds the export's caches): the claim shares (the
-    # longer work) are submitted first, then the scan shares; a share costs 1 to 2 GB
-    with ProcessPoolExecutor(max(1, workers - 1)) as pool:
+    # at most `CHECK_PROCESSES`, one fewer than `workers`: claim shares (the longer work) first,
+    # then the scan shares
+    with ProcessPoolExecutor(
+        max(1, min(workers - 1, CHECK_PROCESSES)), max_tasks_per_child=1
+    ) as pool:
         claimed = [
             pool.submit(
                 _claim_share,
@@ -298,6 +308,8 @@ def _features(
 ) -> list[dict[str, object]]:
     with phase("windows of teams (this process, while the maps run)"):
         out = _windows_of_teams(conn, groups[0], groups[1], reference.served(evaluation))
+    if jobs.pool is not None:  # the reads of the teams' windows are not held while the maps finish
+        run_cache.clear()
     with phase("map jobs: wait for results and assemble"):
         out += map_jobs.assemble(conn, jobs.results())
     with phase("rating"):
