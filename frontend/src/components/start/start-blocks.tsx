@@ -45,17 +45,7 @@ const byMargin = (a: Sure, b: Sure) =>
 export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean }) {
   const search = useStartSearch()
   const team = useRouteTeam()
-  if (pending)
-    return (
-      <div
-        role="status"
-        aria-label="Loading"
-        className="late-in mt-6 h-36 animate-pulse rounded-lg bg-track"
-      >
-        <span className="sr-only">Loading what we're sure of</span>
-      </div>
-    )
-  if (cards.length === 0) return null
+  if (!pending && cards.length === 0) return null
   return (
     <section aria-labelledby="sure-h" className="mt-6">
       <h2 id="sure-h" className="text-section font-semibold">
@@ -64,33 +54,42 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
       <p className="mt-0.5 text-label text-faint">
         Only findings of a kind that held up in later games, across every team
       </p>
-      <ul className={`mt-3 grid gap-4 ${COLS[Math.min(cards.length, 3)]}`}>
-        {[...cards]
-          .sort(byMargin)
-          .slice(0, 3)
-          .map((c) => (
-            <li
-              key={c.key}
-              data-attn="sure-card"
-              className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-1"
-            >
-              <div className="flex items-start gap-3">
-                <span className="shrink-0">{c.visual}</span>
-                <p className="min-w-0 font-semibold leading-snug">{c.sentence}</p>
-              </div>
-              <RateText rate={c.rate} />
-              {c.held && <p className="text-label text-muted-foreground">{c.held}</p>}
-              <Link
-                to={c.to}
-                params={{ team: team ?? '' }}
-                search={{ ...search, ...(c.map ? { map: c.map } : {}) }}
-                className="mt-auto inline-flex min-h-11 items-center text-label text-accent-text hover:underline"
-              >
-                {c.more}
-              </Link>
-            </li>
+      {pending && (
+        <div role="status" aria-label="Loading" className={`mt-3 grid gap-4 ${COLS[3]}`}>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="late-in h-60 animate-pulse rounded-lg bg-track" />
           ))}
-      </ul>
+        </div>
+      )}
+      {!pending && (
+        <ul className={`mt-3 grid gap-4 ${COLS[Math.min(cards.length, 3)]}`}>
+          {[...cards]
+            .sort(byMargin)
+            .slice(0, 3)
+            .map((c) => (
+              <li
+                key={c.key}
+                data-attn="sure-card"
+                className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-1"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="shrink-0">{c.visual}</span>
+                  <p className="min-w-0 font-semibold leading-snug">{c.sentence}</p>
+                </div>
+                <RateText rate={c.rate} />
+                {c.held && <p className="text-label text-muted-foreground">{c.held}</p>}
+                <Link
+                  to={c.to}
+                  params={{ team: team ?? '' }}
+                  search={{ ...search, ...(c.map ? { map: c.map } : {}) }}
+                  className="mt-auto inline-flex min-h-11 items-center text-label text-accent-text hover:underline"
+                >
+                  {c.more}
+                </Link>
+              </li>
+            ))}
+        </ul>
+      )}
     </section>
   )
 }
@@ -100,7 +99,7 @@ type HeldItem = { key: string; label: string; ours: ReactNode; league?: ReactNod
 export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) {
   if (items.length === 0) return null
   return (
-    <section aria-labelledby="held-h" className="mt-8 border-t border-border pt-5">
+    <section aria-labelledby="held-h" className="reveal mt-8 border-t border-border pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="held-h" className="text-section font-semibold">
           How often these held

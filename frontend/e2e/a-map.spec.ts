@@ -163,12 +163,6 @@ const NO_MAP = [
     { code: 'no_games_in_window', params: {} },
     'No games for this filter. Try a wider window.',
   ],
-  [
-    'too few games',
-    404,
-    { code: 'below_privacy_floor', params: {} },
-    'Too few games to show. Try a wider window.',
-  ],
   ['no maps in the window', 200, { maps: [] }, 'No maps in this window. Try a wider window.'],
 ] as const
 
@@ -221,7 +215,7 @@ test('Utility: hovering a row does not repaint the heat map', async ({ page }) =
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/teams/${APP.team}/utility`)
   await expect(page.locator('[data-attn="utility-map"] canvas')).toBeVisible()
-  await page.getByRole('button', { name: 'About: Where do they cast from?' }).click()
+  await page.getByRole('button', { name: 'Where do they cast from?' }).click()
   await expect(page.getByRole('dialog')).toContainText(
     'Hover or focus a row in the list to light its casts; tap one to keep only those',
   )

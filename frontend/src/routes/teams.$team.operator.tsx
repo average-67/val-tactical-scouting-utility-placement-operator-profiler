@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useOperator, useOperatorTiming } from '@/api/generated'
+import { useOperator, useMapsOperator } from '@/api/generated'
 import type { BuyKind, OperatorOut, Weapon } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
@@ -11,7 +11,7 @@ import type { Line } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
-import { MIN_HELD, WEAPONS } from '@/lib/game/weapons'
+import { LAYERED, MIN_HELD, WEAPONS } from '@/lib/game/weapons'
 import { useWeaponRounds } from '@/hooks/use-weapon-rounds'
 import { RateText } from '@/components/shared/rate'
 import { live } from '@/lib/stats/rate'
@@ -35,17 +35,18 @@ const STANCE = {
   held_back: 'Holder held back',
   none: 'No position',
 } as const
-const LAYERED: Weapon[] = ['operator', 'outlaw', 'judge']
 
 function Operator() {
   const { team } = Route.useParams()
   const { window, map, side, against, weapon = 'operator' } = Route.useSearch()
   const q = useOperator(team, { window, map, weapon, opponent: against })
   const o = ok(q.data)
+  const drawn = map ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map
   return (
     <>
       <PageHead
-        art={false}
+        artMap={drawn}
+        artWait={!drawn && q.isPending}
         scope={scopeOf(q.data)}
         filters={['weapon', 'against', 'map', 'side']}
       />
@@ -111,8 +112,9 @@ function NoWeapon({
       <p className="mt-1 text-muted-foreground">
         Held in {held}
         {against ? ` against ${againstName}` : ''}
-        {map ? ` on ${mapTitle(map)}` : ''} ({o.scope.maps} {o.scope.maps === 1 ? 'map' : 'maps'}).
-        The page needs {MIN_HELD}+ held rounds to say who holds it and where.
+        {map ? ` on ${mapTitle(map)}` : ''} ({o.scope.played}{' '}
+        {o.scope.played === 1 ? 'map' : 'maps'}). The page needs {MIN_HELD}+ held rounds to say who
+        holds it and where.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         {bestRounds && bestRounds.held >= MIN_HELD && (
@@ -226,11 +228,12 @@ function Body({
     {
       label: 'Rounds with a mid-round pickup',
       rate: o.pickups,
-      note: o.pickups_precise.hidden
-        ? undefined
-        : `${o.pickups_precise.x}/${o.pickups_precise.n} ${o.pickups_precise.unit} with a known pickup spot`,
+      note:
+        !o.pickups_precise || o.pickups_precise.hidden
+          ? undefined
+          : `${o.pickups_precise.x}/${o.pickups_precise.n} ${o.pickups_precise.unit} with a known pickup spot`,
     },
-  ]
+  ].flatMap((k) => (k.rate ? [{ ...k, rate: k.rate }] : []))
   return (
     <>
       <Verdict
@@ -259,6 +262,7 @@ function Body({
             weapon={weapon}
             against={against}
             mode="map"
+            chosen={!!map}
           />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
@@ -381,7 +385,9 @@ function Body({
                 rate: o.opening_duels,
                 ref: o.league_opening_duels,
               },
-              { key: 'pick', label: 'Known pickup spot', rate: o.pickups_precise },
+              ...(o.pickups_precise
+                ? [{ key: 'pick', label: 'Known pickup spot', rate: o.pickups_precise }]
+                : []),
             ]}
             refName="comparison"
           />
@@ -418,6 +424,7 @@ function Timing({
   weapon,
   against,
   mode,
+  chosen,
 }: {
   team: string
   window?: string
@@ -426,8 +433,9 @@ function Timing({
   weapon: Weapon
   against?: string
   mode: 'map' | 'timing'
+  chosen?: boolean
 }) {
-  const q = useOperatorTiming(
+  const q = useMapsOperator(
     team,
     { map: map ?? '', window, weapon, opponent: against },
     { query: { enabled: !!team && !!map } },
@@ -491,8 +499,10 @@ function Timing({
     )
   return (
     <Block
-      title={`Where does the ${gun} stand?`}
-      sub={`${map ? mapTitle(map) : ''}: holder positions in the first 100 s of the round, cells with 8 or more positions; pick a map in the filters or in the list below`}
+      title={
+        map ? `Where does the ${gun} stand on ${mapTitle(map)}?` : `Where does the ${gun} stand?`
+      }
+      sub={`${map && !chosen ? 'Their most held map. The numbers on this page count all maps. ' : ''}Holder positions in the first 100 s of the round, cells with 8 or more positions; pick a map in the filters or in the list below`}
       className="h-full"
     >
       {empty ?? noLayer}

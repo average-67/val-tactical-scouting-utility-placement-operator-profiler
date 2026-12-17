@@ -8,6 +8,7 @@ import { AbilityIcon, SideDot } from '@/components/shared/icons'
 import { Block, KpiStrip, Seg, Verdict } from '@/components/shared/layout'
 import { useTop } from '@/hooks/use-top'
 import type { Line } from '@/components/shared/layout'
+import { SiteReadBlock } from '@/components/spots/site-read-block'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
 import { usePageMap } from '@/hooks/page-scope'
@@ -82,11 +83,12 @@ function Spots() {
     matchesAgent(s.agent, agent) &&
     (!player.length || player.some((p) => s.players.includes(p))) &&
     (!ability || s.ability === ability) &&
-    (!theirs || s.habit === 'theirs')
+    (!theirs || s.evidence === 'repeats')
   const list = (d?.spots ?? [])
     .filter((s) => keep(s) && (!pin || id(s) === pin))
     .sort(
-      (a, b) => Number(b.habit === 'theirs') - Number(a.habit === 'theirs') || share(b) - share(a),
+      (a, b) =>
+        Number(b.evidence === 'repeats') - Number(a.evidence === 'repeats') || share(b) - share(a),
     )
   const shown = useTop(list, 10)
   const g = d?.grid ?? 20
@@ -100,17 +102,17 @@ function Spots() {
     side: s.side,
     agent: capitalise(s.agent),
     ability: s.ability,
-    label: `${abilityTitle(s.ability)}${s.habit === 'theirs' ? ', their habit' : ''}`,
+    label: `${abilityTitle(s.ability)}${s.evidence === 'repeats' ? ', their habit' : ''}`,
     rate: s.rounds,
     badge: rank.get(id(s)),
-    ring: s.habit === 'theirs',
+    ring: s.evidence === 'repeats',
     tip: (
       <div className="text-muted-foreground">
         League <RateText rate={s.league} compact />, {s.players.join(', ')}
       </div>
     ),
   }))
-  const habits = kept.filter((s) => s.habit === 'theirs')
+  const habits = kept.filter((s) => s.evidence === 'repeats')
   const repeated = [...kept].filter((s) => solid(s.rounds)).sort((a, b) => share(b) - share(a))
   const lines: Line[] = habits.length
     ? habits.slice(0, 3).map((s) => ({
@@ -138,7 +140,6 @@ function Spots() {
   return (
     <>
       <PageHead
-        art={false}
         scope={scopeOf(q.data)}
         filters={['map', 'side', 'agent', 'player', 'ability']}
         required={['map']}
@@ -152,6 +153,7 @@ function Spots() {
       />
       <Status pending={false} res={q.data} />
       {noMap && <EmptyState {...noMap} />}
+      {map && <SiteReadBlock team={team} map={map} window={window} />}
       {d && map && d.spots.length === 0 && (
         <EmptyState
           what={`No repeated spot on ${mapTitle(map)}`}
@@ -182,13 +184,13 @@ function Spots() {
             }
           />
           <KpiStrip>
-            {kpiSpots.map((s) => (
+            {kpiSpots.map((s, i) => (
               <Kpi
-                key={`${s.cell}${s.ability}${s.side}`}
+                key={`${s.cell}${s.ability}${s.side}${i}`}
                 label={`${capitalise(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideWord(s.side)}`}
                 rate={s.rounds}
                 league={s.league}
-                note={`rounds with this cast, ${s.habit === 'theirs' ? 'their habit' : s.habit === 'standard' ? 'league standard' : 'repeated spot'}`}
+                note={`Rounds with this cast, ${s.evidence === 'repeats' ? 'their habit' : 'repeated spot'}`}
               />
             ))}
           </KpiStrip>
@@ -221,7 +223,7 @@ function Spots() {
             <div data-attn="spots-list" className="min-w-0 [&>section]:h-full">
               <Block
                 title="Which abilities, and are they habits?"
-                sub="Share of their rounds with the cast at that spot, against the league"
+                sub="Share of their rounds with the cast at that spot, against the league. Setup: more than half of the casts before 20 s. Their habit: a setup in 4 or more maps, in 80% or more of them, well above the league."
               >
                 <div className="mb-4 flex flex-wrap items-center gap-2">
                   <Seg
@@ -305,14 +307,9 @@ function Spots() {
                                 <span className="min-w-0 truncate" title={abilityTitle(s.ability)}>
                                   {abilityTitle(s.ability)}
                                 </span>
-                                {s.habit === 'theirs' && (
+                                {s.evidence === 'repeats' && (
                                   <span className="shrink-0 whitespace-nowrap rounded-chip bg-accent-tint px-[7px] py-0.5 text-[11px] font-semibold text-accent-text">
                                     Their habit
-                                  </span>
-                                )}
-                                {s.habit === 'standard' && (
-                                  <span className="shrink-0 whitespace-nowrap text-caption text-faint">
-                                    league standard
                                   </span>
                                 )}
                                 {s.early.x * 2 > s.early.n && (
@@ -334,10 +331,6 @@ function Spots() {
                   </div>
                 )}
                 {shown.toggle}
-                <p className="mt-3 text-label text-faint">
-                  Setup: more than half of the casts before 20 s. Their habit: a setup in 4 or more
-                  maps, in 80% or more of them, well above the league.
-                </p>
               </Block>
             </div>
           </div>

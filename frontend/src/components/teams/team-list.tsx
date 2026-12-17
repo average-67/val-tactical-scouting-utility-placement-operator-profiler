@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
 import { Control, type Field } from '@/components/filters/filter-panel'
+import { useStagger } from '@/hooks/use-stagger'
 import { TeamBadge } from './team-badge'
 import type { TeamOption } from '@/lib/teams/team-option'
 
@@ -69,6 +70,7 @@ export function TeamList({
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(STEP)
   const input = useRef<HTMLInputElement>(null)
+  const stagger = useStagger<HTMLDivElement>()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
@@ -91,7 +93,12 @@ export function TeamList({
   const left = matches.length - shown
   return (
     <>
-      <div role="group" aria-label="Filters" className="flex flex-wrap gap-x-6 gap-y-3">
+      <div
+        ref={stagger}
+        role="group"
+        aria-label="Filters"
+        className="flex flex-wrap gap-x-6 gap-y-3"
+      >
         {fields.map((f) => (
           <Control key={f.key} f={f} />
         ))}

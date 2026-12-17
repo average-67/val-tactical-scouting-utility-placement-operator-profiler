@@ -6,7 +6,7 @@ import type { Choice, Field } from './filter-panel'
 
 const count = (c: Choice) =>
   c.note ? (
-    <span className="xn">{c.note}</span>
+    <span className={cn('xn', c.wait && 'invisible')}>{c.note}</span>
   ) : c.count === undefined ? null : (
     <span className="xn">{c.count}</span>
   )
@@ -30,7 +30,7 @@ export function Reasons({ id, choices }: { id: string; choices: Choice[] }) {
     .forEach((c) => why.set(c.off!, [...(why.get(c.off!) ?? []), c.label]))
   if (why.size === 0) return null
   return (
-    <p id={id} className="basis-full text-caption text-faint">
+    <p id={id} className="wipe-in basis-full text-caption text-faint">
       {[...why]
         .map(([text, labels]) =>
           why.size === 1 && labels.length === choices.length
@@ -82,7 +82,7 @@ export function Segmented({
       role="group"
       aria-label={labelledBy ? undefined : f.label}
       aria-labelledby={labelledBy}
-      className="flex flex-wrap items-center gap-1"
+      className="flex flex-wrap items-center gap-2"
     >
       {!f.required && (
         <Pick
@@ -102,7 +102,13 @@ export function Segmented({
           chipStyle={chipStyle}
         />
       ))}
-      <Reasons id={`${id}-why`} choices={f.choices} />
+      {f.choices.some((c) => c.wait) ? (
+        <p aria-hidden className="invisible basis-full text-caption">
+          Held in too few rounds; 8+ needed
+        </p>
+      ) : (
+        <Reasons id={`${id}-why`} choices={f.choices} />
+      )}
     </div>
   )
 }
@@ -199,7 +205,7 @@ export function Options({ f, done }: { f: Field; done: () => void }) {
 }
 
 const menu =
-  'z-50 w-[min(18rem,90vw)] rounded-lg border border-border bg-popover p-2 text-foreground shadow-3'
+  'pop-in z-50 w-[min(18rem,90vw)] rounded-lg border border-border bg-popover p-2 text-foreground shadow-3'
 
 export function Dropdown({
   f,

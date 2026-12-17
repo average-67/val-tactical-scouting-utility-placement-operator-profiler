@@ -9,7 +9,7 @@ export function useTop<T>(items: T[], limit = 10) {
         <button
           type="button"
           onClick={() => setAll(!all)}
-          className="mt-3 text-label text-accent-text hover:underline"
+          className="mt-3 text-label text-accent-text hover:underline max-md:min-h-11"
         >
           {all ? 'Show fewer' : `Show all ${items.length}`}
         </button>

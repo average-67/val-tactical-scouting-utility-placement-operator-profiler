@@ -10,7 +10,8 @@ test('B5 head to head: a self-match and a Last N window do not claim a team has 
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(main(page)).not.toContainText(/has no maps in/)
   await open(page, '/teams/cloud9/matchup?vs=sentinels&window=last-10')
-  await expect(page.getByRole('alert')).toContainText("Last N maps can't take an opponent")
+  await expect(page.getByRole('heading', { name: 'Cloud9 vs Sentinels', level: 1 })).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(main(page)).not.toContainText(/has no maps in/)
 })
 
@@ -22,6 +23,8 @@ test('B6 head to head: the side by side spots follow every map both teams played
   await expect(group.getByRole('button', { name: 'Icebox' })).toBeVisible()
   await group.getByRole('button', { name: 'Icebox' }).click()
   await expect(
-    main(page).getByRole('heading', { name: 'Where do both teams put utility on Icebox?' }),
+    main(page).getByRole('heading', {
+      name: 'Where do both teams put utility on Icebox?',
+    }),
   ).toBeVisible()
 })

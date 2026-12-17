@@ -225,3 +225,8 @@ def test_the_stored_values_are_split_into_agents_and_players(app_db: Path, tmp_p
         [{"value": "jett", "played": 3}],
         [{"value": "ace", "played": 2}],
     )
+
+
+def test_a_map_the_team_never_played_has_empty_filters(tmp_path: Path) -> None:
+    found = catalog_of(tmp_path / "app.duckdb").filter_values("alpha", "lotus")
+    assert (found.windows, found.seasons, found.events, found.patches) == ([], [], [], [])

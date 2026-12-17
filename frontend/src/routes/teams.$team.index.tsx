@@ -1,18 +1,18 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
-import type { HabitNote, OperatorOut, Rate } from '@/api/generated'
+import type { OperatorOut, Rate } from '@/api/generated'
+import { type HabitNote, habitNotes } from '@/lib/stats/habits'
 import {
   useHabits,
   useOperator,
-  useOperatorTiming,
-  useOutline,
+  useMapsOperator,
   useOverview,
   useReference,
   useSpots,
   useVeto,
 } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { Answers, callout } from '@/components/start/answers'
+import { Answers } from '@/components/start/answers'
 import { AbilityIcon } from '@/components/shared/icons'
 import { TileGrid } from '@/components/start/feature-tile'
 import { MapImage } from '@/components/shared/map-image'
@@ -35,7 +35,6 @@ import {
 } from '@/components/start/start-tiles'
 import { useTeamList } from '@/hooks/use-teams'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
-import { staleUnlessOk } from '@/lib/query/query'
 import { abilityTitle, cells } from '@/lib/map/layer'
 import { percent } from '@/lib/stats/rate'
 import { ok } from '@/lib/query/api'
@@ -112,15 +111,12 @@ function useOperatorCard(
   note: HabitNote | undefined,
 ): { card?: Sure; pending: boolean } {
   const map = pickOperatorMap(o)
-  const timing = useOperatorTiming(
+  const timing = useMapsOperator(
     team,
     { map: map ?? '', window },
     { query: { enabled: !!team && !!map } },
   )
   const t = ok(timing.data)
-  const outline = ok(
-    useOutline(map ?? '', { query: { enabled: !!map, staleTime: staleUnlessOk(Infinity) } }).data,
-  )
   const pending = !!map && timing.isPending
   const side = strongestSide(o)
   if (!o || !note || !map || !t || !side || percent(o.hold[side]) < 10) return { pending }
@@ -128,15 +124,13 @@ function useOperatorCard(
     .filter((c) => c.side === side)
     .sort((a, b) => b.count - a.count)[0]
   if (!top) return { pending }
-  const g = t.layer.grid
-  const near = callout(outline, Math.floor(top.v * g) * g + Math.floor(top.u * g), g)
   const card: Sure = {
     key: 'operator',
     visual: <Crop map={map} u={top.u} v={top.v} />,
     sentence: (
       <>
         {o.main_holder ?? 'Their Operator player'} holds the Operator on {sideWord(side)}. On{' '}
-        {mapTitle(map)} the spot they use most is {near ? `near ${near}` : 'the one marked'}.
+        {mapTitle(map)} the spot they use most is the one marked.
       </>
     ),
     rate: o.hold[side],
@@ -165,7 +159,7 @@ function Start() {
     { query: { enabled: !!team && !!map } },
   )
   const comp = pickComp(ok(hq.data)?.habits)
-  const compNote = tested(r?.habit_notes, 'comp')
+  const compNote = tested(r?.tests, 'comp')
   const cards: Sure[] = []
   if (comp && compNote && map)
     cards.push({
@@ -192,16 +186,16 @@ function Start() {
       map,
       more: 'Open Habits',
     })
-  const operatorCard = useOperatorCard(team, window, o, tested(r?.habit_notes, 'operator'))
+  const operatorCard = useOperatorCard(team, window, o, tested(r?.tests, 'operator_gun_buys'))
   if (operatorCard.card) cards.push(operatorCard.card)
   const vq = useVeto(team, { window })
   const ban = pickBan(ok(vq.data))
   const banTest = evalRow(r?.evaluation, 'veto_first_ban')
-  if (ban && banTest)
+  if (ban?.subject && banTest?.league)
     cards.push({
       key: 'first-ban',
-      visual: <MapImage map={ban.map} width={44} height={20} />,
-      sentence: <>{mapTitle(ban.map)} is their usual first ban.</>,
+      visual: <MapImage map={ban.subject} width={44} height={20} />,
+      sentence: <>{mapTitle(ban.subject)} is their usual first ban.</>,
       rate: ban.rate,
       margin: banTest.gain ?? 0,
       held: (
@@ -216,7 +210,7 @@ function Start() {
   const sq = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const spot = pickSpot(ok(sq.data))
   const spotTest = evalRow(r?.evaluation, 'spots_own')
-  if (spot && spotTest && map)
+  if (spot && spotTest?.league && map)
     cards.push({
       key: 'spot',
       visual: <AbilityIcon ability={spot.ability} size={34} />,
@@ -243,7 +237,7 @@ function Start() {
       map,
       more: 'Open Spots',
     })
-  const held = heldNotes(r?.habit_notes)
+  const held = heldNotes(r?.tests)
   const name = useTeamList().name(team)
   const pending =
     ovq.isPending ||
@@ -273,7 +267,7 @@ function Start() {
           <SpotsTile />
           <MatchupTile />
         </TileGrid>
-        {r && r.habit_notes.length > 0 && (
+        {r && habitNotes(r.tests).length > 0 && (
           <HeldStrip
             items={[
               {
@@ -281,7 +275,7 @@ function Start() {
                 label: 'Habits that held up in later maps',
                 ours: (
                   <span className="xn">
-                    {held.length}/{r.habit_notes.length} habits
+                    {held.length}/{habitNotes(r.tests).length} habits
                   </span>
                 ),
               },

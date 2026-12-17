@@ -49,7 +49,7 @@ function Players() {
   }
   return (
     <>
-      <PageHead art={false} scope={scopeOf(q.data)} filters={['map', 'player', 'agent']} />
+      <PageHead scope={scopeOf(q.data)} filters={['map', 'player', 'agent']} />
       <Status pending={q.isPending} res={q.data} />
       {p && (
         <Body
@@ -197,7 +197,7 @@ function Body({
                   </button>
                 </td>
                 <td className="py-2 text-right">
-                  <RateText rate={pl.maps} compact />
+                  <RateText rate={pl.played} compact />
                   <span className="xn"> maps</span>
                 </td>
                 <td className="py-2 pl-6">

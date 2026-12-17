@@ -11,12 +11,12 @@ export function useTeamList() {
     slug: t.slug,
     name: t.name,
     tag: t.tag || teamTag(t.name),
-    sub: `${t.wins}/${t.games} maps won`,
-    group: t.league,
+    sub: `${t.played} maps`,
+    group: t.competition,
     tags:
       t.series.hidden || t.series.n === 0
-        ? [t.league]
-        : [t.league, `${t.series.x}/${t.series.n} series won`],
+        ? [t.competition]
+        : [t.competition, `${t.series.x}/${t.series.n} series won`],
   }))
   return { list, options, name: (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug }
 }

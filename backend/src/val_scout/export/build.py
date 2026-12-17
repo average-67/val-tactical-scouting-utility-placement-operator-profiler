@@ -8,7 +8,7 @@ import gc
 import logging
 import os
 import pickle
-import resource
+import sys
 import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -53,6 +53,9 @@ from val_scout.services.operator import holds as operator
 from val_scout.services.spots import build as spots
 from val_scout.services.veto import history as veto
 
+if sys.platform != "win32":
+    import resource
+
 log = logging.getLogger("val_scout")
 
 
@@ -60,7 +63,9 @@ log = logging.getLogger("val_scout")
 def phase(name: str) -> Generator[None]:
     start = time.perf_counter()
     yield
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+    peak = (
+        0 if sys.platform == "win32" else resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+    )
     log.info("phase %s %.1f s, peak %d MB", name, time.perf_counter() - start, peak)
 
 

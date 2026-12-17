@@ -23,6 +23,7 @@ import { EmptyState } from '@/components/shared/section'
 import { windowLabel } from '@/lib/nav/window'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { TeamPair } from '@/components/teams/team-tag'
+import { HeadToHead } from '@/components/matchup/head-to-head'
 import { Kpi } from '@/components/shared/viz'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { apart, LABEL, SHORT } from '@/lib/stats/habits'
@@ -46,19 +47,14 @@ function Matchup() {
   )
   const m = ok(q.data)
   const err = q.data?.status === 422 ? errorOf(q.data) : undefined
-  const noMaps = err?.code === 'invalid_opponent' && !err.params?.reason && opponent !== team
+  const noMaps = err?.code === 'invalid_opponent' && err.params?.reason === 'no_games_in_window'
   const { missing, title } = useVersus()
   const navigate = useNavigate()
   return (
     <>
       <PageHead
-        art={!opponent}
         title={title}
-        sub={
-          opponent
-            ? undefined
-            : "Head to head sets their habits and maps next to your team's, from the games both teams played in the window."
-        }
+        sub="Head to head sets their habits and maps next to your team's, from the games both teams played in the window."
         scope={scopeOf(q.data)}
         filters={opponent ? ['vs'] : undefined}
         required={['vs']}
@@ -88,6 +84,7 @@ function Matchup() {
         />
       )}
       {opponent && !noMaps && <Status pending={q.isPending} res={q.data} />}
+      <HeadToHead team={team} opponent={q.data && !m ? undefined : opponent} window={asked} />
       {m && opponent && <Body m={m} team={team} opponent={opponent} window={window} />}
     </>
   )
@@ -146,8 +143,8 @@ function SideBySide({
     [...(d?.spots ?? [])]
       .sort((x, y) => y.rounds.x - x.rounds.x)
       .slice(0, 25)
-      .map((s) => ({
-        id: `${s.cell}${s.ability}${s.side}`,
+      .map((s, i) => ({
+        id: `${s.cell}${s.ability}${s.side}${i}`,
         u: ((s.cell % d!.grid) + 0.5) / d!.grid,
         v: (Math.floor(s.cell / d!.grid) + 0.5) / d!.grid,
         weight: s.rounds.x,
@@ -159,12 +156,11 @@ function SideBySide({
       }))
   return (
     <section className="mt-4 rounded-lg border border-border bg-card shadow-1 p-5">
-      <div className="flex items-start gap-1.5">
-        <h2 className="text-base font-bold">{`Where do both teams put utility on ${mapTitle(map)}?`}</h2>
-        <Hint label={`Where do both teams put utility on ${mapTitle(map)}?`}>
-          The 25 most repeated spots in the chosen window, same size scale ({biggestMark(top)})
-        </Hint>
-      </div>
+      <h2 className="text-base font-bold">
+        <Hint
+          tip={`The 25 most repeated spots in the chosen window, same size scale (${biggestMark(top)})`}
+        >{`Where do both teams put utility on ${mapTitle(map)}?`}</Hint>
+      </h2>
       {children && <div className="mt-3">{children}</div>}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         {(
@@ -238,7 +234,7 @@ function Body({
   const [them, us] = [name(team), name(opponent)]
   const label = (h: MatchupOut['habits'][number]) =>
     `${SHORT[h.key]}${h.side ? `, ${sideWord(h.side)}` : ''}`
-  const diffs = m.habits.filter((h) => apart(h.team, h.opponent) !== 0 && h.repeats)
+  const diffs = m.habits.filter((h) => apart(h.team, h.opponent) !== 0 && h.evidence === 'repeats')
   const lines: Line[] = diffs.slice(0, 3).map((h) => ({
     lead: `${LABEL[h.key]}${h.side ? ` on ${sideWord(h.side)}` : ''}: ${apart(h.team, h.opponent) > 0 ? them : us} more.`,
     rest: (
@@ -259,7 +255,7 @@ function Body({
         percent(b.o!.rounds) - percent(b.t.rounds) - (percent(a.o!.rounds) - percent(a.t.rounds)),
     )[0]
   const kpis = [...diffs, ...m.habits.filter((h) => !diffs.includes(h))].slice(0, 4)
-  const hits = m.counters.filter((c) => c.near.length > 0)
+  const hits = m.counters.filter((c) => c.clear_with.length > 0)
   const hitMaps = [...new Set(hits.map((c) => c.map))]
   const sideMaps = maps.filter((x) => x.o).map((x) => x.map)
   const [pickedSide, setPickedSide] = useState<string>()
@@ -290,7 +286,7 @@ function Body({
     rate: c.hit,
     tip: (
       <ul className="mt-1 space-y-0.5">
-        {c.near.map((n) => (
+        {c.clear_with.map((n) => (
           <li key={n.ability} className="flex items-center gap-1.5 text-muted-foreground">
             <AbilityIcon ability={n.ability} size={14} />
             our {abilityTitle(n.ability).toLowerCase()}{' '}
@@ -379,12 +375,11 @@ function Body({
         </SideBySide>
       )}
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
-        <div className="flex items-start gap-1.5">
-          <h2 className="text-base font-bold">{`Where ${us} already plays into ${them}`}</h2>
+        <h2 className="text-base font-bold">
           <Hint
-            label={`Where ${us} already plays into ${them}`}
-          >{`${them}'s most used defence spots, and what ${us} casts within 8 m of each on attack`}</Hint>
-        </div>
+            tip={`${them}'s most used defence spots, and what ${us} casts within 8 m of each on attack`}
+          >{`Where ${us} already plays into ${them}`}</Hint>
+        </h2>
         {hitMaps.length > 1 && (
           <div className="mt-3">
             <Seg
@@ -448,7 +443,7 @@ function Body({
                   </td>
                   <td className="py-1.5">
                     <ul className="space-y-1">
-                      {c.near.map((n) => (
+                      {c.clear_with.map((n) => (
                         <li
                           key={n.ability}
                           className="flex items-center gap-2 text-muted-foreground"

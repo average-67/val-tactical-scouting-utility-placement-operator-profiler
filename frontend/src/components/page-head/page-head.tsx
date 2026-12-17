@@ -9,12 +9,10 @@ import { Horizon } from './horizon'
 import { PageFilters } from '@/components/filters/page-filters'
 import type { FilterKey } from '@/components/filters/page-filters'
 import { Heading } from './heading'
+import { HeadArt } from './head-art'
 import { lastHeading } from './heading-state'
 import { TeamKpis } from './team-kpis'
 import { useScouting } from '@/hooks/use-teams'
-
-const ART = 'url(/val/map/splash-ascent.webp)'
-const FADE = 'linear-gradient(90deg, transparent 10%, black 70%)'
 
 export function PageHead({
   scope,
@@ -26,6 +24,8 @@ export function PageHead({
   title,
   sub,
   art = true,
+  artMap,
+  artWait,
   yours,
 }: {
   scope?: ScopeOut
@@ -35,8 +35,10 @@ export function PageHead({
   required?: FilterKey[]
   labels?: Partial<Record<FilterKey, string>>
   title?: string
-  sub?: string
+  sub?: ReactNode
   art?: boolean
+  artMap?: string
+  artWait?: boolean
   yours?: boolean
 }) {
   const { slug, team } = useScouting()
@@ -48,43 +50,32 @@ export function PageHead({
   return (
     <>
       <div
+        data-head
         className={`${shownBefore ? 'in ' : ''}relative min-h-[237px] overflow-hidden rounded-lg border border-border bg-card px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:min-h-[236px] lg:pb-18`}
       >
-        {art && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-cover opacity-28 print:hidden"
-            style={{
-              backgroundImage: ART,
-              backgroundPosition: 'center 22%',
-              maskImage: FADE,
-              WebkitMaskImage: FADE,
-            }}
-          />
-        )}
+        {art && <HeadArt map={artMap} wait={artWait} />}
         <Horizon />
-        <div className="relative flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        <div className="relative flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
           <div className="min-w-0">
             {scouted && (
-              <p className="mb-2.5 font-label text-[13px] font-medium text-muted-foreground">
+              <p className="head-sub mb-2.5 font-label text-[13px] font-medium text-muted-foreground [--hd:120ms]">
                 <span className="text-brand">{'{'}</span> {name}
-                {team?.league && `, ${team.league}`} <span className="text-brand">{'}'}</span>
+                {team?.competition && `, ${team.competition}`}{' '}
+                <span className="text-brand">{'}'}</span>
               </p>
             )}
             <h1 className="text-[35px] leading-[0.95] font-bold break-words lg:text-[56px]">
               <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
             </h1>
-            {sub && <p className="mt-2.5 max-w-[65ch] text-muted-foreground">{sub}</p>}
+            {sub && <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">{sub}</p>}
           </div>
-          {((scouted && team) || children) && (
-            <div className="flex flex-col items-start gap-3 lg:items-end">
-              {scouted && team && <TeamKpis team={team} />}
-              {children && (
-                <div className="no-print flex flex-wrap items-center gap-2">{children}</div>
-              )}
-            </div>
-          )}
+          {scouted && team && <TeamKpis team={team} />}
         </div>
+        {children && (
+          <div className="head-sub no-print relative mt-5 flex flex-wrap items-center gap-2 [--hd:760ms]">
+            {children}
+          </div>
+        )}
       </div>
       {filters && (
         <PageFilters

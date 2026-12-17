@@ -37,9 +37,9 @@ test('a cut that leaves too few rounds names the opponent and a button removes i
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/teams/${APP.team}/operator?window=all&against=${APP.opponent}`)
+  await open(page, `/teams/${APP.team}/operator?window=all&weapon=odin&against=${APP.opponent}`)
   const empty = page.getByRole('region', { name: /^No .+ data$/ })
-  await expect(empty).toContainText(/Held in \d+\/\d+ rounds against /)
+  await expect(empty).toContainText(/Held in (\d+\/\d+ rounds|too few rounds to publish) against /)
   await empty.getByRole('button', { name: /^Remove Against: / }).click()
   await expect(page).not.toHaveURL(/against=/)
 })

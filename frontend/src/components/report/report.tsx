@@ -23,7 +23,7 @@ export function useReportMeta(
   const date = new Date().toLocaleDateString('en-CA')
   return {
     team: name(team),
-    opponent: opponent ? name(opponent) : 'your team',
+    opponent: opponent ? name(opponent) : undefined,
     window: win ? windowLabel(win) : '',
     date,
   }
@@ -92,7 +92,7 @@ const pageBoxes = (
   dark: boolean,
 ) => `@media print { @page {
 ${dark ? `  background: ${DARK_PAGE[document.documentElement.dataset.game ?? ''] ?? '#0e1624'};` : '  background-color: #fff;'}
-  @top-left { content: ${JSON.stringify(`${meta.team} vs ${meta.opponent}`)}; }
+  @top-left { content: ${JSON.stringify(meta.opponent ? `${meta.team} vs ${meta.opponent}` : meta.team)}; }
   @top-right { content: ${JSON.stringify(`${meta.window} · generated ${meta.date}`)}; }
   @bottom-left { content: ${JSON.stringify(`${riotNotice(app)} ${credit} ${LICENCE}`)}; }
 ${['top-left', 'top-right', 'bottom-left', 'bottom-right'].map((box) => `  @${box} { ${boxStyle(box, dark)} }`).join('\n')}
@@ -140,7 +140,7 @@ export function Cover({
 }: {
   kicker?: string
   team: string
-  forTeam: string
+  forTeam?: string
   tag?: string
   forTag?: string
   slug?: string
@@ -162,14 +162,16 @@ export function Cover({
             {tag && <TeamTag tag={tag} slug={slug} current />}
             <Ed k="title" text={team} as="h1" className="rp-title" />
           </div>
-          <div>
-            <span className="rp-vs">vs</span>
-            {forTag ? (
-              <TeamTag tag={forTag} slug={forSlug} name={forTeam} className="rp-foe" />
-            ) : (
-              <strong className="rp-foe">{forTeam}</strong>
-            )}
-          </div>
+          {forTeam && (
+            <div>
+              <span className="rp-vs">vs</span>
+              {forTag ? (
+                <TeamTag tag={forTag} slug={forSlug} name={forTeam} className="rp-foe" />
+              ) : (
+                <strong className="rp-foe">{forTeam}</strong>
+              )}
+            </div>
+          )}
         </div>
         <dl className="rp-facts">
           {facts.map((f) => (

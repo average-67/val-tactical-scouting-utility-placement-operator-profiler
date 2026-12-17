@@ -1,4 +1,5 @@
-const CARD = ':is(.bg-card.rounded-lg:not(.chip-in), .reveal):not(.reveal *):not(.in)'
+const CARD =
+  ':is(.bg-card.rounded-lg:not(.chip-in), .reveal, :is(h2, h3):not(.bg-card.rounded-lg *)):not(.reveal *):not(.in)'
 const MAX_HOLD_MS = 1500
 
 type Busy = { isFetching: () => number; subscribe: (fn: () => void) => void }

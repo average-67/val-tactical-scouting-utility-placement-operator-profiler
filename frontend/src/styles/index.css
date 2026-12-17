@@ -50,6 +50,7 @@
   --color-faint: var(--faint);
   --color-accent-text: var(--accent-text);
   --color-accent-tint: var(--accent-tint);
+  --color-fresh: var(--fresh);
   --color-brand: var(--brand);
   --color-brand-2: var(--brand-2);
   --color-side-1: var(--side-1);
@@ -135,6 +136,7 @@
 }
 
 [data-game="lol"] {
+  --fresh: #102d3c;
   --ink-1: #0a1428;
   --ink-2: #111c2e;
   --ink-3: #1a2636;
@@ -163,6 +165,7 @@
 }
 
 [data-game="val"] {
+  --fresh: #231316;
   --ink-1: #000000;
   --ink-2: #0b0b0d;
   --ink-3: #151518;
@@ -203,6 +206,7 @@
 }
 
 [data-game="lol"][data-theme="light"] {
+  --fresh: #ebf5f6;
   --shadow-ink: 10 20 40;
   --ink-1: #f3f6f9;
   --ink-2: #ffffff;
@@ -232,6 +236,7 @@
 }
 
 [data-game="val"][data-theme="light"] {
+  --fresh: #fbf0f2;
   --shadow-ink: 15 25 35;
   --ink-1: #eef0f3;
   --ink-2: #ffffff;

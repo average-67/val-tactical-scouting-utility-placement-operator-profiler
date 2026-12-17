@@ -18,7 +18,7 @@ export function useNoMap(
   const what = `${page} needs a map`
   if (res.status === 200) {
     if (against) {
-      const met = ok(filters.data)?.opponent_maps?.find((o) => o.team === against)
+      const met = ok(filters.data)?.opponents?.find((o) => o.team === against)
       if (met?.by_map.length) return undefined
       return {
         what,
@@ -34,8 +34,6 @@ export function useNoMap(
   const code = errorOf(res)?.code
   if (code === 'no_games_in_window')
     return { what, why: 'No games for this filter. Try a wider window.' }
-  if (code === 'below_privacy_floor')
-    return { what, why: 'Too few games to show. Try a wider window.' }
   return {
     what,
     why: 'We could not find a map for this team. Choose one in the filters, or reload.',
