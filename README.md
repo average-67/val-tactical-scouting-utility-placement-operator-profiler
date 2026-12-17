@@ -93,12 +93,9 @@ GRID data is licensed for this hackathon only. Never commit it, or anything buil
 
 ## Team logos
 
-Team logos come from Liquipedia, which shows them as fair use, and for teams Liquipedia has no logo for, the newest logo on Logopedia (logos.fandom.com) when its page is an esports team's. A Game Changers team without its own logo takes its organisation's (Team Liquid Visa takes Team Liquid's). The logos belong to the teams.
+Only Cloud9's logos are committed (`frontend/src/assets/logos/`): the organizers allow Cloud9's name and logo when the app does not look owned or endorsed by Cloud9. No other team gave us permission to copy its logo, so the production build shows every other team as a badge in its own colour. Other logos stay in `frontend/src/assets/logos-dev/`, git-ignored, on a developer's machine only; only the dev server shows them. The script that fetches them and writes `team-info.json` lives on the branch `feat/team-logo-fetch`.
 
-1. `frontend/src/assets/logos/` is committed: the logos the app shows, in dev and in production. `frontend/src/lib/teams/team-info.json` holds each team's country or region, flag and badge colours, from Liquipedia text under CC BY-SA 3.0.
-1. `frontend/src/assets/logos-dev/` stays git-ignored, on the developer's machine only. It holds the teams whose organisations' terms forbid using their logos without written permission: 100 Thieves, G2 Esports, MIBR, Fnatic, Paper Rex, GIANTX, Karmine Corp, Shopify Rebellion, FlyQuest, Barça eSports and SK Gaming. Only the dev server shows them; a production build leaves them out and shows those teams' badges in their own colour.
-1. The script that fetches the logos and writes `team-info.json` lives on the branch `feat/team-logo-fetch`, to merge when the logos need a refresh.
-1. After judging, delete both folders: every team falls back to its badge. The committed logos stay in the git history until it is rewritten.
+`frontend/src/lib/teams/team-info.json` holds each team's country or region, flag and badge colours, from Liquipedia text under CC BY-SA 3.0.
 
 ## Riot legal notice
 
