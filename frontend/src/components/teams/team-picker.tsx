@@ -3,7 +3,6 @@ import { X } from 'lucide-react'
 import type { OffReason } from '@/hooks/page-scope'
 import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
 import { Control } from '@/components/filters/filter-panel'
-import { TeamLogo } from './team-badge'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { Button } from '@/components/ui/button'
 
@@ -80,11 +79,6 @@ export function OpponentField({ off }: { off?: OffReason }) {
               value: t.slug,
               label: t.name,
               off: off?.(t.slug),
-              icon: (
-                <span className="flex size-5 shrink-0 items-center">
-                  <TeamLogo slug={t.slug} className="size-5" />
-                </span>
-              ),
             }))
             .sort((a, b) => Number(!!a.off) - Number(!!b.off)),
           onChange: (v) => set(v[0]),

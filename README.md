@@ -91,11 +91,9 @@ CI has no GRID data and deploys nothing: hosting is Railway, set up and deployed
 
 GRID data is licensed for this hackathon only. Never commit it, or anything built from it: `.cache/`, `backend/data/`, CSV and `.zst` files are git-ignored. Results, statistics and charts may appear in the hosted demo, single-match counts included; GRID files, raw event data and GRID IDs never.
 
-## Team logos
+## Team badges
 
-Only Cloud9's logos are committed (`frontend/src/assets/logos/`): the organizers allow Cloud9's name and logo when the app does not look owned or endorsed by Cloud9. No other team gave us permission to copy its logo, so the production build shows every other team as a badge in its own colour. Other logos stay in `frontend/src/assets/logos-dev/`, git-ignored, on a developer's machine only; only the dev server shows them. The script that fetches them and writes `team-info.json` lives on the branch `feat/team-logo-fetch`.
-
-`frontend/src/lib/teams/team-info.json` holds each team's country or region, flag and badge colours, from Liquipedia text under CC BY-SA 3.0.
+The app shows no team logos: no team gave us permission to copy its logo. Each team is a badge in its own colour with its tag. `frontend/src/lib/teams/team-info.json` holds each team's country or region, flag and badge colours, from Liquipedia text under CC BY-SA 3.0.
 
 ## Riot legal notice
 
