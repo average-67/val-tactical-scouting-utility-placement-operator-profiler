@@ -123,6 +123,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the shadcn ToggleGroup and Command swap | One finding: the ToggleGroup wrapper let callers override its fixed `role` and `rovingFocus`. Found group values matching the chips' on flags and the Command selection, disabled rows and multi-select wired right | Spread the props first so the fixed settings win | this PR |
 | 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the move of unit tests to `frontend/tests` | No findings. Checked the `@/` imports, Vitest discovery and the tsconfig include | Nothing to change | this PR |
 | 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the animation load PR | No findings. Checked the `Block` cards for absolute, fixed and sticky content that `content-visibility` could clip | Nothing to change | this PR |
+| 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the pixel star on the head horizon | Two findings: turning on reduced motion mid-hover kept the loop running, and the wave keeps its drifted phase after the pointer leaves | Stop the star and loop when reduced motion turns on; keep the drifted phase, since snapping back would jump | this PR |
 
 ## Air review findings and their fixes
 
