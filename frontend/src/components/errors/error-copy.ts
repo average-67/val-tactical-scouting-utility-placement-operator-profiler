@@ -1,11 +1,6 @@
 export const API_DOWN_TITLE = 'API not reachable'
 export const API_DOWN_TEXT = "We couldn't reach the data. Wait a moment, then press Try again."
 
-export const button =
-  'inline-flex min-h-11 items-center rounded-md border border-border bg-card px-3 py-1.5 text-label font-medium hover:border-brand focus-visible:outline-2 focus-visible:outline-ring'
-export const primary =
-  'inline-flex min-h-11 items-center rounded-md bg-primary px-3 py-1.5 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring'
-
 export type Fix = 'wider' | 'reset' | 'retry' | 'start' | 'none'
 
 export const CODES: Record<string, { text: string; fix: Fix }> = {

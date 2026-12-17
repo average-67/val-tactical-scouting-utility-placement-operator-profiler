@@ -27,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Card } from '@/components/ui/card'
 
 export const Route = createFileRoute('/teams/$team/players')({
   validateSearch: pageSearch('window', 'map', 'player', 'agent'),
@@ -180,59 +181,61 @@ function Body({
           />
         </Block>
       </Grid2>
-      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
-        <h2 className="text-section font-semibold">Players and agent pools</h2>
-        <Table className="mt-3 min-w-[520px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Player</TableHead>
-              <TableHead className="text-right">Maps</TableHead>
-              <TableHead className="pl-6">Agents, most played first</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.rows.map((pl) => (
-              <TableRow key={pl.name} className="row-live align-top">
-                <TableCell className="py-2 font-medium">
-                  <button
-                    type="button"
-                    aria-label={`Filter by ${pl.name}`}
-                    onClick={() => onFilter('player', pl.name)}
-                    className={pick}
-                  >
-                    <PlayerFlag handle={pl.name} />
-                    {pl.name}
-                  </button>
-                </TableCell>
-                <TableCell className="py-2 text-right">
-                  <RateText rate={pl.played} compact />
-                  <span className="xn"> maps</span>
-                </TableCell>
-                <TableCell className="py-2 pl-6">
-                  <ul className="space-y-1.5">
-                    {pl.agents.map((a) => (
-                      <li key={a.agent} className="flex items-center gap-2.5">
-                        <button
-                          type="button"
-                          aria-label={`Filter by ${capitalise(a.agent)}`}
-                          onClick={() => onFilter('agent', a.agent)}
-                          className={`flex items-center gap-2.5 ${pick}`}
-                        >
-                          <AgentIcon name={capitalise(a.agent)} size={22} />
-                          <RoleIcon agent={a.agent} size={14} />
-                          <span className="w-24 truncate">{capitalise(a.agent)}</span>
-                        </button>
-                        <RateText rate={a.maps} />
-                      </li>
-                    ))}
-                  </ul>
-                </TableCell>
+      <Card asChild className="mt-4 overflow-x-auto shadow-1 p-5">
+        <section>
+          <h2 className="text-section font-semibold">Players and agent pools</h2>
+          <Table className="mt-3 min-w-[520px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Player</TableHead>
+                <TableHead className="text-right">Maps</TableHead>
+                <TableHead className="pl-6">Agents, most played first</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        {rows.toggle}
-      </section>
+            </TableHeader>
+            <TableBody>
+              {rows.rows.map((pl) => (
+                <TableRow key={pl.name} className="row-live align-top">
+                  <TableCell className="py-2 font-medium">
+                    <button
+                      type="button"
+                      aria-label={`Filter by ${pl.name}`}
+                      onClick={() => onFilter('player', pl.name)}
+                      className={pick}
+                    >
+                      <PlayerFlag handle={pl.name} />
+                      {pl.name}
+                    </button>
+                  </TableCell>
+                  <TableCell className="py-2 text-right">
+                    <RateText rate={pl.played} compact />
+                    <span className="xn"> maps</span>
+                  </TableCell>
+                  <TableCell className="py-2 pl-6">
+                    <ul className="space-y-1.5">
+                      {pl.agents.map((a) => (
+                        <li key={a.agent} className="flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            aria-label={`Filter by ${capitalise(a.agent)}`}
+                            onClick={() => onFilter('agent', a.agent)}
+                            className={`flex items-center gap-2.5 ${pick}`}
+                          >
+                            <AgentIcon name={capitalise(a.agent)} size={22} />
+                            <RoleIcon agent={a.agent} size={14} />
+                            <span className="w-24 truncate">{capitalise(a.agent)}</span>
+                          </button>
+                          <RateText rate={a.maps} />
+                        </li>
+                      ))}
+                    </ul>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {rows.toggle}
+        </section>
+      </Card>
     </>
   )
 }

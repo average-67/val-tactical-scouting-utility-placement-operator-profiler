@@ -24,6 +24,8 @@ import { portrait } from '@/lib/game/val-assets'
 import { apart } from '@/lib/stats/habits'
 import { cells } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 export const Route = createFileRoute('/teams/$team/operator')({
   validateSearch: pageSearch('window', 'map', 'side', 'against', 'weapon'),
@@ -101,51 +103,49 @@ function NoWeapon({
       ? 'too few rounds to publish'
       : `${o.hold.attacker.x + o.hold.defender.x}/${o.hold.attacker.n + o.hold.defender.n} rounds`
   return (
-    <section
-      aria-label={`No ${gun} data`}
-      className="mt-10 max-w-xl rounded-lg border border-border bg-card p-5 shadow-1"
-    >
-      <WeaponImage weapon={weapon} width={120} />
-      <h2 className="mt-3 text-section font-semibold">
-        Too few {gun} rounds for {name}
-      </h2>
-      <p className="mt-1 text-muted-foreground">
-        Held in {held}
-        {against ? ` against ${againstName}` : ''}
-        {map ? ` on ${mapTitle(map)}` : ''} ({o.scope.played}{' '}
-        {o.scope.played === 1 ? 'map' : 'maps'}). The page needs {MIN_HELD}+ held rounds to say who
-        holds it and where.
-      </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {bestRounds && bestRounds.held >= MIN_HELD && (
-          <button
-            type="button"
-            onClick={() => go({ weapon: best === 'operator' ? undefined : best })}
-            className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            Show the {capitalise(best)}: held in {bestRounds.held}/{bestRounds.of} rounds
-          </button>
-        )}
-        {against && (
-          <button
-            type="button"
-            onClick={() => go({ against: undefined })}
-            className="rounded-md border border-border bg-card px-4 py-2 font-medium hover:border-brand focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            Remove Against: {againstName}
-          </button>
-        )}
-        {map && (
-          <button
-            type="button"
-            onClick={() => go({ map: undefined })}
-            className="rounded-md border border-border bg-card px-4 py-2 font-medium hover:border-brand focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            Remove Map: {mapTitle(map)}
-          </button>
-        )}
-      </div>
-    </section>
+    <Card asChild className="mt-10 max-w-xl p-5 shadow-1">
+      <section aria-label={`No ${gun} data`}>
+        <WeaponImage weapon={weapon} width={120} />
+        <h2 className="mt-3 text-section font-semibold">
+          Too few {gun} rounds for {name}
+        </h2>
+        <p className="mt-1 text-muted-foreground">
+          Held in {held}
+          {against ? ` against ${againstName}` : ''}
+          {map ? ` on ${mapTitle(map)}` : ''} ({o.scope.played}{' '}
+          {o.scope.played === 1 ? 'map' : 'maps'}). The page needs {MIN_HELD}+ held rounds to say
+          who holds it and where.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {bestRounds && bestRounds.held >= MIN_HELD && (
+            <Button
+              onClick={() => go({ weapon: best === 'operator' ? undefined : best })}
+              className="px-4 py-2 font-medium"
+            >
+              Show the {capitalise(best)}: held in {bestRounds.held}/{bestRounds.of} rounds
+            </Button>
+          )}
+          {against && (
+            <Button
+              onClick={() => go({ against: undefined })}
+              variant="outline"
+              className="px-4 py-2 font-medium"
+            >
+              Remove Against: {againstName}
+            </Button>
+          )}
+          {map && (
+            <Button
+              onClick={() => go({ map: undefined })}
+              variant="outline"
+              className="px-4 py-2 font-medium"
+            >
+              Remove Map: {mapTitle(map)}
+            </Button>
+          )}
+        </div>
+      </section>
+    </Card>
   )
 }
 

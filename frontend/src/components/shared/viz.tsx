@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { Hint, Tip } from './hint'
 import { RateText } from './rate'
 import { TableCell } from '@/components/ui/table'
+import { Card } from '@/components/ui/card'
 
 const HATCH = 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparent 3px 6px)'
 
@@ -28,7 +29,7 @@ export function Kpi({
   const delta = lg !== undefined && solid(rate) ? percent(rate) - Math.round(lg) : undefined
   const empty = !live(rate)
   return (
-    <div className="rounded-lg border border-border bg-card shadow-1 p-4">
+    <Card className="shadow-1 p-4">
       <div className="text-label text-muted-foreground">
         {note ? (
           <Hint side="right" tip={note}>
@@ -80,7 +81,7 @@ export function Kpi({
           rate.thin && !empty && 'Few games: no verdict.'
         )}
       </div>
-    </div>
+    </Card>
   )
 }
 

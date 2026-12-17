@@ -11,13 +11,12 @@ import { mapTitle } from '@/lib/text/format'
 import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
 import { FailedNote } from './failed-note'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const SUB =
   'Pick a past series to see what the plan would have named before it, set against the maps that were played. History, not a forecast.'
 
-const loading = (
-  <div role="status" className="h-24 animate-pulse rounded-lg bg-track" aria-label="Loading" />
-)
+const loading = <Skeleton role="status" className="h-24" aria-label="Loading" />
 
 function Picker({
   matches,

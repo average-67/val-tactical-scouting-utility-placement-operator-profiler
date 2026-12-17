@@ -27,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Button } from '@/components/ui/button'
 
 export const Route = createFileRoute('/teams/$team/utility')({
   validateSearch: pageSearch('window', 'map', 'side', 'against', 'agent', 'player', 'ability'),
@@ -248,13 +249,9 @@ function Utility() {
                 {pin && (
                   <p className="mb-3 text-label text-muted-foreground">
                     Showing the abilities cast in the pinned cell.{' '}
-                    <button
-                      type="button"
-                      className="text-accent-text hover:underline"
-                      onClick={() => setPin(undefined)}
-                    >
+                    <Button variant="link" onClick={() => setPin(undefined)}>
                       Show all
-                    </button>
+                    </Button>
                   </p>
                 )}
                 {visible.length === 0 ? (
