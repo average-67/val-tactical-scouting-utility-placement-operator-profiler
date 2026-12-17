@@ -65,7 +65,7 @@ phase ended.
 **Access.** With `VAL_SCOUT_PASSWORD` set, every route but `/api/health` sits behind HTTP \
 Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the \
 allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to \
-`VAL_SCOUT_RATE_LIMIT` requests a minute (default 300; over it: 429). `VAL_SCOUT_APP_DB` points \
+`VAL_SCOUT_RATE_LIMIT` requests a minute (default 1200; over it: 429). `VAL_SCOUT_APP_DB` points \
 the API at another app database.
 
 **Errors.** Every 404, 422, 401 and 429 answers `{"code", "params"}`: a stable code and the \

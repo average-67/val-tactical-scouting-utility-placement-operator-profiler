@@ -1,6 +1,16 @@
-import { Check, ChevronDown, Search } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 import { Popover } from 'radix-ui'
-import { type KeyboardEvent, useState } from 'react'
+import { useState } from 'react'
+import { Tip } from '@/components/shared/hint'
+import {
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command'
+import { Toggle } from '@/components/ui/toggle'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 import type { Choice, Field } from './filter-panel'
 
@@ -11,7 +21,13 @@ const count = (c: Choice) =>
     <span className="xn">{c.count}</span>
   )
 export type ChipStyle = (on: boolean, off?: boolean) => string
-export type PickProps = { c: Choice; on: boolean; onPick: () => void; describedBy?: string }
+export type PickProps = {
+  c: Choice
+  on: boolean
+  onPick: () => void
+  describedBy?: string
+  solo?: boolean
+}
 export type SelectProps = {
   label: string
   value: string
@@ -47,22 +63,26 @@ export function Pick({
   on,
   onPick,
   describedBy,
+  solo,
   chipStyle,
 }: PickProps & { chipStyle: ChipStyle }) {
+  const chip = {
+    'aria-disabled': !!c.off,
+    ...(c.off && describedBy ? { 'aria-describedby': describedBy } : {}),
+    onClick: () => !c.off && onPick(),
+    className: cn(chipStyle(on, !!c.off), on && 'chip-in'),
+    children: (
+      <>
+        {c.icon}
+        {c.label}
+        {count(c)}
+      </>
+    ),
+  }
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-disabled={!!c.off}
-      aria-describedby={c.off ? describedBy : undefined}
-      title={c.off ?? c.hint}
-      onClick={() => !c.off && onPick()}
-      className={cn(chipStyle(on, !!c.off), on && 'chip-in')}
-    >
-      {c.icon}
-      {c.label}
-      {count(c)}
-    </button>
+    <Tip tip={c.off ?? c.hint}>
+      {solo ? <Toggle pressed={on} {...chip} /> : <ToggleGroupItem value={c.value} {...chip} />}
+    </Tip>
   )
 }
 
@@ -78,8 +98,8 @@ export function Segmented({
   chipStyle: ChipStyle
 }) {
   return (
-    <div
-      role="group"
+    <ToggleGroup
+      value={f.values.length === 0 ? [''] : f.values}
       aria-label={labelledBy ? undefined : f.label}
       aria-labelledby={labelledBy}
       className="flex flex-wrap items-center gap-2"
@@ -109,7 +129,7 @@ export function Segmented({
       ) : (
         <Reasons id={`${id}-why`} choices={f.choices} />
       )}
-    </div>
+    </ToggleGroup>
   )
 }
 
@@ -125,65 +145,32 @@ export function Options({ f, done }: { f: Field; done: () => void }) {
       done()
     }
   }
-  const move = (e: KeyboardEvent<HTMLDivElement>) => {
-    const items = [...e.currentTarget.querySelectorAll<HTMLElement>('input,[role=option]')]
-    const i = items.indexOf(document.activeElement as HTMLElement)
-    if (e.key === 'ArrowDown') items[Math.min(i + 1, items.length - 1)]?.focus()
-    else if (e.key === 'ArrowUp') items[Math.max(i - 1, 0)]?.focus()
-    else return
-    e.preventDefault()
+  const any = () => {
+    f.onChange([])
+    if (!f.multi) done()
   }
+  const search = `Search ${f.label.toLowerCase()}`
   return (
-    <div onKeyDown={move}>
-      <label className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
-        <Search className="size-3.5 text-faint" />
-        <input
-          autoFocus
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) =>
-            e.key === 'Enter' &&
-            shown.find((c) => !c.off) &&
-            toggle(shown.find((c) => !c.off) as Choice)
-          }
-          placeholder={`Search ${f.label.toLowerCase()}`}
-          aria-label={`Search ${f.label.toLowerCase()}`}
-          className="w-full bg-transparent text-label outline-none"
-        />
-      </label>
-      <div
-        role="listbox"
-        aria-multiselectable={f.multi}
-        aria-label={f.label}
-        className="mt-2 max-h-64 overflow-y-auto"
-      >
-        {!f.required && (
-          <button
-            type="button"
-            role="option"
-            aria-selected={f.values.length === 0}
-            onClick={() => {
-              f.onChange([])
-              if (!f.multi) done()
-            }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+    <Command shouldFilter={false} label={search}>
+      <CommandInput autoFocus value={q} onValueChange={setQ} placeholder={search} />
+      <CommandList label={f.label} aria-multiselectable={f.multi} className="mt-2">
+        {!f.required && !q.trim() && (
+          <CommandItem
+            aria-checked={f.values.length === 0}
+            onSelect={any}
+            className="text-muted-foreground"
           >
             <span className="w-4">{f.values.length === 0 && <Check className="size-3.5" />}</span>
             {f.any}
-          </button>
+          </CommandItem>
         )}
         {shown.map((c) => (
-          <button
+          <CommandItem
             key={c.value}
-            type="button"
-            role="option"
-            aria-selected={f.values.includes(c.value)}
-            aria-disabled={!!c.off}
-            onClick={() => toggle(c)}
-            className={cn(
-              'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
-              c.off && 'cursor-not-allowed opacity-45',
-            )}
+            value={c.value}
+            disabled={!!c.off}
+            aria-checked={f.values.includes(c.value)}
+            onSelect={() => toggle(c)}
           >
             <span className="w-4 shrink-0">
               {f.values.includes(c.value) && <Check className="size-3.5 text-brand" />}
@@ -194,13 +181,11 @@ export function Options({ f, done }: { f: Field; done: () => void }) {
               {c.off && <span className="block text-caption text-faint">{c.off}</span>}
             </span>
             {count(c)}
-          </button>
+          </CommandItem>
         ))}
-        {shown.length === 0 && (
-          <p className="px-2 py-3 text-label text-faint">Nothing matches "{q}".</p>
-        )}
-      </div>
-    </div>
+        <CommandEmpty>Nothing matches "{q}".</CommandEmpty>
+      </CommandList>
+    </Command>
   )
 }
 

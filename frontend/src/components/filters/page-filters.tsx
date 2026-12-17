@@ -329,6 +329,7 @@ function useFilterFields({
     window: current,
     answer: winCount !== undefined ? { value: used, games: winCount } : undefined,
     defaultWindow,
+    loading: all.isLoading,
     onWindow: (w: string) => set({ window: w === defaultWindow ? undefined : w }),
     fields,
     onClear: () => {

@@ -98,7 +98,8 @@ from val_scout.schemas.enums import (
 # 76: API sync with the LoL app: `flags`, `played` and `ranked` on traits, `kind` and a list
 #     `shown` on replay steps, `played` on players, no `wins` on teams, required window lists
 # 77: `/overview` `buys`: pistol conversion and bonus, and each buy against the other team's buy
-EXPORT_VERSION = 77
+# 78: the win chance under 10 maps has its own test, `win_estimate_under_ready`, and marker
+EXPORT_VERSION = 78
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -208,6 +209,7 @@ CAST_READ_ENDS = (5, 10, 15)  # s: the site read from casts, before the position
 SITE_LEAST = 4  # earlier rounds of the team and of the league in a cell before it is forecast
 
 WIN_CHANCE_TEST = "win_estimate"
+WIN_UNDER_READY_TEST = "win_estimate_under_ready"
 PACE_ACROSS_TEST = "habit_pace_attacker_across_events"
 ECONOMY_ACROSS_TEST = "overview_economy_across_events"
 LIGHT_RECENT_TEST = "habit_light_buy_recent"

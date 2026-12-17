@@ -18,6 +18,7 @@ import {
   moveBy,
 } from '@/lib/report/report-store'
 import { capitalise } from '@/lib/text/format'
+import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
 import { Select } from '@/components/filters/filter-panel'
 import { useTemplates } from './use-templates'
@@ -109,22 +110,23 @@ function TrayItem({ e }: { e: Entity }) {
   const on = ed.picked === e.name
   return (
     <li>
-      <button
-        type="button"
-        ref={d.setNodeRef}
-        className={cn('ed-tray-item', d.isDragging && 'ed-dragging')}
-        aria-label={e.name}
-        title={e.name}
-        {...d.attributes}
-        aria-pressed={on}
-        {...d.listeners}
-        onClick={() => {
-          ed.pick(on ? '' : e.name)
-          ed.say(on ? `${e.name} put back.` : `${e.name} picked: tap a map to place it.`)
-        }}
-      >
-        {e.icon}
-      </button>
+      <Tip tip={e.name}>
+        <button
+          type="button"
+          ref={d.setNodeRef}
+          className={cn('ed-tray-item', d.isDragging && 'ed-dragging')}
+          aria-label={e.name}
+          {...d.attributes}
+          aria-pressed={on}
+          {...d.listeners}
+          onClick={() => {
+            ed.pick(on ? '' : e.name)
+            ed.say(on ? `${e.name} put back.` : `${e.name} picked: tap a map to place it.`)
+          }}
+        >
+          {e.icon}
+        </button>
+      </Tip>
     </li>
   )
 }
@@ -292,15 +294,16 @@ export function Panel({
                   <Trash2 className="size-3.5" aria-hidden />
                 </button>
               ) : (
-                <button
-                  type="button"
-                  className="ed-icon"
-                  aria-label={`Reset ${t} to data`}
-                  title="Reset this section: show it, keep all items, restore edited text"
-                  onClick={() => reset(id)}
-                >
-                  <RotateCcw className="size-3.5" aria-hidden />
-                </button>
+                <Tip tip="Reset this section: show it, keep all items, restore edited text">
+                  <button
+                    type="button"
+                    className="ed-icon"
+                    aria-label={`Reset ${t} to data`}
+                    onClick={() => reset(id)}
+                  >
+                    <RotateCcw className="size-3.5" aria-hidden />
+                  </button>
+                </Tip>
               )}
             </SectionRow>
           )

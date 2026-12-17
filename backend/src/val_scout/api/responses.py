@@ -50,7 +50,7 @@ GATES = problem(
     ErrorCode.unauthorized,
 ) | problem(
     429,
-    "more than the rate limit (300 requests a minute by default) from one client",
+    "more than the rate limit (1200 requests a minute by default) from one client",
     ErrorCode.rate_limited,
 )
 

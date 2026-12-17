@@ -2,8 +2,10 @@ import type { ReactNode } from 'react'
 import type { Rate } from '@/api/generated'
 import { live, percent, percentText, solid } from '@/lib/stats/rate'
 import { cn } from '@/lib/utils'
-import { Hint } from './hint'
+import { Hint, Tip } from './hint'
 import { RateText } from './rate'
+import { TableCell } from '@/components/ui/table'
+import { Card } from '@/components/ui/card'
 
 const HATCH = 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparent 3px 6px)'
 
@@ -27,9 +29,15 @@ export function Kpi({
   const delta = lg !== undefined && solid(rate) ? percent(rate) - Math.round(lg) : undefined
   const empty = !live(rate)
   return (
-    <div className="rounded-lg border border-border bg-card shadow-1 p-4">
+    <Card className="shadow-1 p-4">
       <div className="text-label text-muted-foreground">
-        {note ? <Hint tip={note}>{label}</Hint> : label}
+        {note ? (
+          <Hint side="right" tip={note}>
+            {label}
+          </Hint>
+        ) : (
+          label
+        )}
       </div>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         {empty ? (
@@ -56,11 +64,9 @@ export function Kpi({
           />
         )}
         {lg !== undefined && (
-          <span
-            className="absolute -top-1 h-3 w-0.5 bg-brand"
-            style={{ left: `${lg}%` }}
-            title={`${name} ${Math.round(lg)}%`}
-          />
+          <Tip tip={delta === undefined ? `${name} ${Math.round(lg)}%` : undefined}>
+            <span className="absolute -top-1 h-3 w-0.5 bg-brand" style={{ left: `${lg}%` }} />
+          </Tip>
         )}
       </div>
       <div className="mt-2 text-label text-faint">
@@ -75,25 +81,22 @@ export function Kpi({
           rate.thin && !empty && 'Few games: no verdict.'
         )}
       </div>
-    </div>
+    </Card>
   )
 }
 
 export function HeatCell({ rate }: { rate: Rate }) {
   if (!live(rate))
     return (
-      <td className="p-0.5">
-        <div
-          className="grid h-10 place-items-center rounded-sm text-label text-faint"
-          title={rate.hidden ? `too few ${rate.unit} to show` : 'none in this window'}
-        >
-          —
-        </div>
-      </td>
+      <TableCell className="p-0.5">
+        <Tip tip={rate.hidden ? `too few ${rate.unit} to show` : 'none in this window'}>
+          <div className="grid h-10 place-items-center rounded-sm text-label text-faint">—</div>
+        </Tip>
+      </TableCell>
     )
   const p = percent(rate)
   return (
-    <td className="p-0.5">
+    <TableCell className="p-0.5">
       <div
         className="grid h-10 place-items-center rounded-sm text-label text-foreground"
         style={
@@ -106,14 +109,13 @@ export function HeatCell({ rate }: { rate: Rate }) {
                 background: `color-mix(in srgb, var(--chart-1) ${Math.max(8, Math.round(p * 0.45))}%, var(--card))`,
               }
         }
-        title={`${p}%, ${rate.x}/${rate.n} ${rate.unit}${rate.thin ? ', few games' : ''}`}
       >
         <span className="font-medium">{p}%</span>
         <span className="text-caption">
           {rate.x}/{rate.n}
         </span>
       </div>
-    </td>
+    </TableCell>
   )
 }
 

@@ -7,10 +7,9 @@ import { errorOf, ok } from '@/lib/query/api'
 import { evidenceWord } from '@/lib/stats/flags'
 import { siteRows, strongest } from '@/lib/stats/site-read'
 import { mapTitle } from '@/lib/text/format'
+import { Skeleton } from '@/components/ui/skeleton'
 
-const Pending = () => (
-  <div role="status" aria-label="Loading" className="mt-4 h-24 animate-pulse rounded-lg bg-track" />
-)
+const Pending = () => <Skeleton role="status" aria-label="Loading" className="mt-4 h-24" />
 
 export function SiteReadBlock({
   team,
@@ -32,7 +31,6 @@ export function SiteReadBlock({
   return (
     <div className="mt-4">
       <Block
-        fresh
         title="Where do their attackers stand, and where do they plant?"
         sub="Where at least 3 attackers were alive by each time, and which site they planted next, against the league. Only rounds with a plant after that time count."
       >

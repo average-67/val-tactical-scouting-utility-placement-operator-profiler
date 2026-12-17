@@ -41,9 +41,16 @@ startReveal({
   subscribe: (fn) => queryClient.getQueryCache().subscribe(fn),
 })
 
+let renderedPath = window.location.pathname
+
 const router = createRouter({
   routeTree,
   context: { queryClient },
+  scrollRestoration: ({ location }) => {
+    const newPage = location.pathname !== renderedPath
+    renderedPath = location.pathname
+    return newPage
+  },
   defaultNotFoundComponent: () => <NotFound tools={FEATURED} />,
   defaultErrorComponent: RouteError,
   stringifySearch: stringifySearchWith((v) => (typeof v === 'string' ? v : JSON.stringify(v))),

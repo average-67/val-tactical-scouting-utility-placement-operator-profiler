@@ -19,6 +19,7 @@ function Bar() {
 }
 
 it('numbers the filter items in page order, leaving popovers out', () => {
+  vi.spyOn(performance, 'now').mockReturnValue(8069.413517838903)
   const { getByText } = render(<Bar />)
   const d = (text: string) => getByText(text).style.getPropertyValue('--d')
   expect([d('Map'), d('Lotus'), d('Bind')]).toEqual(['0', '1', '2'])

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { type HistorySeries, useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { Select } from '@/components/filters/filter-panel'
@@ -8,6 +8,8 @@ import { errorOf, ok } from '@/lib/query/api'
 import { byEvent, historyOptions } from '@/lib/text/history-text'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { SeriesRow } from './series-row'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Button } from '@/components/ui/button'
 
 type Cut = { opponent: string; map: string; agent: string }
 const NO_CUT: Cut = { opponent: '', map: '', agent: '' }
@@ -40,7 +42,7 @@ export function HistoryList({
   const cuts = [cut.opponent, cut.map, cut.agent].some(Boolean)
   return (
     <Block
-      fresh
+      className="mt-4"
       title={title}
       aside={
         h &&
@@ -57,13 +59,7 @@ export function HistoryList({
         setCut={setCut}
         options={opponent ? { ...options, opponents: [] } : options}
       />
-      {q.isPending && (
-        <div
-          role="status"
-          aria-label="Loading"
-          className="late-in mt-3 h-40 animate-pulse rounded-lg bg-track"
-        />
-      )}
+      {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in mt-3 h-40" />}
       {err && <ErrorNotice code={err.code} params={err.params} />}
       {h && h.matches.length === 0 && (
         <p className="mt-3 text-muted-foreground">
@@ -116,31 +112,30 @@ function HistoryFilters({
         onChange={(v) => setCut({ ...cut, agent: v })}
       />
       {cuts && (
-        <button
-          type="button"
+        <Button
           onClick={() => setCut(NO_CUT)}
-          className="text-label text-accent-text hover:underline max-md:min-h-11 max-md:px-2"
+          variant="link"
+          className="text-label max-md:min-h-11 max-md:px-2"
         >
           Clear
-        </button>
+        </Button>
       )}
     </div>
   )
 }
 
 function SeriesGroups({ matches, team }: { matches: HistorySeries[]; team: string }) {
-  const id = useId()
   const [more, setMore] = useState(false)
   const shown = more ? matches : matches.slice(0, LIMIT)
   return (
     <>
       <div className="mt-3 space-y-3">
         {byEvent(shown).map(([event, rows]) => (
-          <section key={event} className="overflow-hidden rounded-md border border-border">
-            <h3 className="bg-raised px-3 py-2 text-center text-label font-medium">{event}</h3>
+          <section key={event} className="overflow-hidden rounded-md">
+            <h3 className="bg-raised px-3 py-4 text-center text-lg font-medium">{event}</h3>
             <ul>
               {rows.map((s) => (
-                <SeriesRow key={s.key} s={s} team={team} id={`${id}-${s.key}`} />
+                <SeriesRow key={s.key} s={s} team={team} />
               ))}
             </ul>
           </section>
@@ -148,13 +143,13 @@ function SeriesGroups({ matches, team }: { matches: HistorySeries[]; team: strin
       </div>
       {matches.length > LIMIT && (
         <div className="mt-4 flex justify-center">
-          <button
-            type="button"
+          <Button
             onClick={() => setMore(!more)}
-            className="min-h-11 rounded-md bg-raised px-8 text-label font-medium hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
+            variant="secondary"
+            className="min-h-11 px-8 text-label font-medium"
           >
             {more ? 'Show fewer' : `Show all matches (${matches.length})`}
-          </button>
+          </Button>
         </div>
       )}
     </>

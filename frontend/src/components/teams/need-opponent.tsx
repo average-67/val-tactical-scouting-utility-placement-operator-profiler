@@ -7,6 +7,7 @@ import { type OffReason, useYourTeamOff } from '@/hooks/page-scope'
 import type { TeamOption } from '@/lib/teams/team-option'
 import { TeamList } from './team-list'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
+import { Button } from '@/components/ui/button'
 
 export function NeedOpponent({ off, missing }: { off?: OffReason; missing?: string }) {
   const team = useRouteTeam() ?? ''
@@ -47,13 +48,13 @@ export function NeedOpponent({ off, missing }: { off?: OffReason; missing?: stri
       {missing && (
         <p className="mt-4 text-muted-foreground">
           {missing}{' '}
-          <button
-            type="button"
+          <Button
             onClick={() => rememberMyTeam(NOT_IN_DATA)}
-            className="font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            variant="link"
+            className="font-medium underline-offset-2"
           >
             My team is not in the data
-          </button>
+          </Button>
         </p>
       )}
     </section>

@@ -2,9 +2,11 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { FileRouteTypes } from '@/routeTree.gen'
 import { cn } from '@/lib/utils'
-import { LinkHint } from '@/components/shared/hint'
+import { Tip } from '@/components/shared/hint'
 import { useGap, useStartSearch } from './start-blocks'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Card } from '@/components/ui/card'
 
 export function TileGrid({ children }: { children: ReactNode }) {
   return (
@@ -58,23 +60,23 @@ export function FeatureTile({
   if (empty) return null
   return (
     <div className="reveal relative flex min-w-0">
-      <LinkHint tip={line}>
-        <Link
-          to={to}
-          params={{ team: team ?? '' }}
-          search={start}
+      <Tip tip={line}>
+        <Card
+          asChild
           className={cn(
-            'lift flex min-w-0 flex-1 flex-col rounded-lg border bg-card p-5 shadow-1',
-            lead ? 'border-brand/50' : 'border-border',
+            'lift flex min-w-0 flex-1 flex-col p-5 shadow-1',
+            lead ? 'border-brand/50' : '',
           )}
         >
-          <h3 className={cn(lead ? 'text-kpi font-semibold' : 'text-section font-semibold')}>
-            {name}
-          </h3>
-          <p className="mt-1 text-label text-muted-foreground md:hidden">{line}</p>
-          <div className="mt-4 flex min-h-20 min-w-0 flex-col gap-3">{children}</div>
-        </Link>
-      </LinkHint>
+          <Link to={to} params={{ team: team ?? '' }} search={start}>
+            <h3 className={cn(lead ? 'text-kpi font-semibold' : 'text-section font-semibold')}>
+              {name}
+            </h3>
+            <p className="mt-1 text-label text-muted-foreground md:hidden">{line}</p>
+            <div className="mt-4 flex min-h-20 min-w-0 flex-col gap-3">{children}</div>
+          </Link>
+        </Card>
+      </Tip>
     </div>
   )
 }
@@ -88,10 +90,7 @@ export function Peek<T>({
   data: T | undefined
   children: (d: T) => ReactNode
 }) {
-  if (pending)
-    return (
-      <div role="status" aria-label="Loading" className="h-20 animate-pulse rounded-md bg-track" />
-    )
+  if (pending) return <Skeleton role="status" aria-label="Loading" className="h-20 rounded-md" />
   if (data === undefined)
     return <p className="text-label text-muted-foreground">Too few games to show in this window.</p>
   return <>{children(data)}</>

@@ -31,7 +31,7 @@ def map_results(conn: Connection) -> list[dict]:
 
 
 def build(
-    conn: Connection, evidence: Evidence, test: str
+    conn: Connection, ready: tuple[Evidence, str], under_ready: tuple[Evidence, str]
 ) -> tuple[RatingFitOut, dict[str, RatingOut]]:
     ratings = rated(map_results(conn))
     slugs = {gid: slug for slug, gid in rows.team_ids(conn).items()}
@@ -42,7 +42,14 @@ def build(
         for t in sorted(ratings.games)
         if t in slugs
     }
-    return RatingFitOut(scale=ratings.fit.scale, evidence=evidence, test=test), teams
+    fit = RatingFitOut(
+        scale=ratings.fit.scale,
+        evidence=ready[0],
+        test=ready[1],
+        under_ready_evidence=under_ready[0],
+        under_ready_test=under_ready[1],
+    )
+    return fit, teams
 
 
 def chance(
@@ -56,12 +63,13 @@ def chance(
         Fit(fit.scale),
     )
     p = round(ratings.p_first(*slugs), 3)
+    ready = ratings.ready(*slugs)
     return WinEstimate(
-        evidence=fit.evidence,
-        test=fit.test,
+        evidence=fit.evidence if ready else fit.under_ready_evidence,
+        test=fit.test if ready else fit.under_ready_test,
         chance=p,
         band=band_of(p),
-        ready=ratings.ready(*slugs),
+        ready=ready,
         records={
             slug: Rate(x=found.won, n=found.played, unit=Unit.maps)
             for slug, found in zip(slugs, (first, second), strict=True)

@@ -18,3 +18,8 @@ export const makeRate = (x: number, n: number, unit: Unit): Rate => ({
 })
 
 export const percentText = (rate: Rate) => (rate.hidden || rate.n === 0 ? '–' : `${percent(rate)}%`)
+
+export const rangeText = (rate: Rate) =>
+  rate.low !== null && rate.high !== null
+    ? `Likely between ${Math.round(rate.low * 100)}% and ${Math.round(rate.high * 100)}%`
+    : undefined

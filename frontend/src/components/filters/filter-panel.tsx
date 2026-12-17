@@ -16,6 +16,7 @@ import {
   type PickProps,
   type SelectProps,
 } from './select'
+import { Button } from '@/components/ui/button'
 
 export { Reasons }
 
@@ -66,6 +67,7 @@ export type PanelProps = {
   total?: number
   unit: string
   onClear: () => void
+  loading?: boolean
 }
 
 const Portal = createContext<HTMLElement | undefined>(undefined)
@@ -74,7 +76,7 @@ const chip = (on: boolean, off?: boolean) =>
     'dot-in inline-flex min-h-6 min-w-6 items-center justify-center gap-1.5 rounded-chip border px-2 py-1 font-label text-label font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
     on
       ? 'border-brand bg-accent-tint font-medium text-foreground'
-      : 'border-input text-muted-foreground hover:border-line-strong hover:text-foreground',
+      : 'border-input text-muted-foreground [--dot-fill:transparent] hover:border-line-strong hover:text-foreground',
     off && 'cursor-not-allowed opacity-45 hover:border-input hover:text-muted-foreground',
   )
 
@@ -225,9 +227,8 @@ export function FilterPanel(p: PanelProps) {
     </div>
   )
   const trigger = `Filters (${n})`
-  const clear = n > 0 && (
-    <button
-      type="button"
+  const clear = n > 0 && !p.loading && (
+    <Button
       onClick={(e) =>
         leave(
           [
@@ -237,12 +238,13 @@ export function FilterPanel(p: PanelProps) {
           p.onClear,
         )
       }
-      className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+      variant="link"
+      className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2"
     >
       Clear all
-    </button>
+    </Button>
   )
-  const all = narrow ? (
+  const all = p.loading ? null : narrow ? (
     <button
       type="button"
       onClick={() => dialog?.showModal()}
@@ -259,7 +261,7 @@ export function FilterPanel(p: PanelProps) {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
-          align={timed ? 'end' : 'start'}
+          align="start"
           sideOffset={6}
           collisionPadding={12}
           aria-label="All filters"
@@ -320,7 +322,7 @@ export function FilterPanel(p: PanelProps) {
             }),
           )}
           {p.quick && <QuickWindows p={p} />}
-          {!narrow && <li className="shrink-0">{all}</li>}
+          {!narrow && all && <li className="shrink-0">{all}</li>}
           {!narrow && clear && <li className="shrink-0">{clear}</li>}
         </ul>
         {narrow && clear}
@@ -345,23 +347,14 @@ export function FilterPanel(p: PanelProps) {
         >
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-section font-semibold">Filters</h2>
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={shut}
-              className="grid size-8 place-items-center rounded-md hover:bg-accent"
-            >
+            <Button aria-label="Close" onClick={shut} variant="ghost" size="icon">
               <X className="size-4" />
-            </button>
+            </Button>
           </div>
           <Portal.Provider value={dialog ?? undefined}>{body}</Portal.Provider>
-          <button
-            type="button"
-            onClick={shut}
-            className="mt-4 w-full rounded-md bg-primary px-3 py-2 text-label font-medium text-primary-foreground"
-          >
+          <Button onClick={shut} className="mt-4 w-full px-3 py-2 text-label font-medium">
             {timed ? `Show ${p.total ?? winCount ?? ''} ${p.unit}` : 'Done'}
-          </button>
+          </Button>
         </dialog>
       )}
     </section>

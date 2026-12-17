@@ -1,16 +1,35 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
-import { Hint, LinkHint } from './hint'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Hint, Tip } from './hint'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+const rest = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 
 const bubble = () => screen.queryByText('More detail', { selector: '[data-state]' })
 
 describe('Hint', () => {
-  it('opens on mouse hover', () => {
+  it('opens after the mouse rests on it', () => {
+    vi.useFakeTimers()
     render(<Hint tip="More detail">Title</Hint>)
     fireEvent.pointerEnter(screen.getByRole('button', { name: 'Title' }), { pointerType: 'mouse' })
+    expect(bubble()).toBeNull()
+    rest(300)
     expect(bubble()).not.toBeNull()
+  })
+
+  it('stays shut when the mouse passes over quickly', () => {
+    vi.useFakeTimers()
+    render(<Hint tip="More detail">Title</Hint>)
+    const title = screen.getByRole('button', { name: 'Title' })
+    fireEvent.pointerEnter(title, { pointerType: 'mouse' })
+    rest(100)
+    fireEvent.pointerLeave(title, { pointerType: 'mouse' })
+    rest(500)
+    expect(bubble()).toBeNull()
   })
 
   it('opens on tap', () => {
@@ -21,8 +40,10 @@ describe('Hint', () => {
 
   it('stays open when a hovering mouse clicks the title', () => {
     render(<Hint tip="More detail">Title</Hint>)
+    vi.useFakeTimers()
     const title = screen.getByRole('button', { name: 'Title' })
     fireEvent.pointerEnter(title, { pointerType: 'mouse' })
+    rest(300)
     fireEvent.click(title)
     expect(bubble()).not.toBeNull()
   })
@@ -40,14 +61,55 @@ describe('Hint', () => {
   })
 })
 
-describe('LinkHint', () => {
+describe('Tip', () => {
   it('opens on keyboard focus and keeps the link', () => {
     render(
-      <LinkHint tip="More detail">
+      <Tip tip="More detail">
         <a href="/x">Go</a>
-      </LinkHint>,
+      </Tip>,
     )
     fireEvent.focus(screen.getByRole('link', { name: 'Go' }))
     expect(screen.getAllByText('More detail').length).toBeGreaterThan(0)
+  })
+
+  it('shows only the outer tip when tips are nested', () => {
+    render(
+      <Tip tip="Outer">
+        <a href="/x">
+          <Tip tip="Inner">
+            <span>Go</span>
+          </Tip>
+        </a>
+      </Tip>,
+    )
+    fireEvent.focus(screen.getByRole('link', { name: 'Go' }))
+    fireEvent.focus(screen.getByText('Go'))
+    expect(screen.getAllByText('Outer').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Inner')).toBeNull()
+  })
+
+  it('skips a tip whose text is already printed beside it', () => {
+    render(
+      <p>
+        <span>
+          <Tip tip="Brimstone">
+            <a href="/x">icon</a>
+          </Tip>
+        </span>
+        Brimstone
+      </p>,
+    )
+    fireEvent.focus(screen.getByRole('link', { name: 'icon' }))
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
+  it('renders the child alone when there is no tip', () => {
+    render(
+      <Tip tip={undefined}>
+        <a href="/x">Go</a>
+      </Tip>,
+    )
+    fireEvent.focus(screen.getByRole('link', { name: 'Go' }))
+    expect(screen.getByRole('link').getAttribute('data-state')).toBeNull()
   })
 })

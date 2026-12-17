@@ -26,7 +26,7 @@ from val_scout.services.spots import build as spots
 from val_scout.services.spots import picks
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
+    from collections.abc import Callable, Collection
 
     from pydantic import BaseModel
     from sqlalchemy import Connection
@@ -42,7 +42,7 @@ class MapRows:
     pairs: list[tuple[tuple[str, str, str], list[Counter]]] = field(default_factory=list)
     located: dict[tuple[str, str, str], spots.Located] = field(default_factory=dict)
     framed: dict[tuple[str, str, str], bytes] = field(default_factory=dict)  # one process's located
-    packed: dict[int, bytes] = field(default_factory=dict)  # a worker's located, by claim share
+    packed: dict[int, list[bytes]] = field(default_factory=lambda: defaultdict(list))  # by share
 
 
 def _timed(model: OperatorTimingOut, weapon: Weapon, evidence: Evidence) -> OperatorTimingOut:
@@ -77,12 +77,49 @@ def _dumped(
     return [(f, dump_spots(m, layer) if f == Feature.spots else dump(m)) for f, m in models]
 
 
-def map_rows(
+# an opponent's slice has the timing, the utility map and spots only
+def _slice_rows(
+    conn: Connection,
+    result: MapRows,
+    where: tuple[str, str, dict[str, str]],
+    teams: list[str],
+    marks: Marks,
+) -> None:
+    window, m, ids = where
+    base, opponent = split_opponent(window)
+    for team in teams:
+        result.out += [
+            answer_rows.row(feature, payload, team=team, window=base, opponent=opponent)
+            | {"map": m}
+            for feature, payload in _dumped(
+                [
+                    *_map_models(conn, ids[team], window, m, marks.timing),
+                    (Feature.spots, spots_marked(spots.build(conn, ids[team], window, m), marks)),
+                ]
+            )
+        ]
+
+
+# the reads of a job's windows (and the league windows its spots compare with), made once for all
+# of them, so the job holds those windows and no others
+def _prepare(conn: Connection, m: str, found_here: list[tuple[str, str]]) -> None:
+    mine = {w for w, _ in found_here}
+    spots.place.prepare(
+        conn, m, mine | {rows.league_window(conn, t, split_opponent(w)[0]) for w, t in found_here}
+    )
+    maps.cast_cells.prepare(conn, m, mine)
+    for weapon in operator_timing.LAYERED:
+        operator_timing.holder_cells.prepare(conn, (weapon, m), mine)
+
+
+def map_rows(  # noqa: PLR0913 - a job's inputs; `flush` is the export's hook
     conn: Connection,
     groups: dict,
     m: str,
     only: Collection[str] | None = None,
     marks: Marks = NO_MARKS,
+    *,
+    flush: Callable[[MapRows], None] | None = None,
 ) -> MapRows:
     ids = rows.team_ids(conn)
     names = {tid: team for team, tid in ids.items() if team in groups}
@@ -92,27 +129,14 @@ def map_rows(
         for window, kept_maps in by_window
         if m in kept_maps and (only is None or window in only)
     )
+    _prepare(conn, m, found_here)
     result = MapRows()
     for window, here in groupby(found_here, key=itemgetter(0)):
+        if flush:
+            flush(result)  # the previous window's located leave memory before this one's work
         targets = {}
-        if is_opponent_window(
-            window
-        ):  # an opponent's slice has the timing, the utility map and spots only
-            base, opponent = split_opponent(window)
-            for _, team in here:
-                result.out += [
-                    answer_rows.row(feature, payload, team=team, window=base, opponent=opponent)
-                    | {"map": m}
-                    for feature, payload in _dumped(
-                        [
-                            *_map_models(conn, ids[team], window, m, marks.timing),
-                            (
-                                Feature.spots,
-                                spots_marked(spots.build(conn, ids[team], window, m), marks),
-                            ),
-                        ]
-                    )
-                ]
+        if is_opponent_window(window):
+            _slice_rows(conn, result, (window, m, ids), [t for _, t in here], marks)
             continue
         for _, team in here:
             tid = ids[team]
@@ -141,6 +165,8 @@ def map_rows(
             if opponent is not None and any(w == window for w, _ in groups[opponent]):
                 found = matchup.counters(m, targets[team], near)
                 result.pairs.append(((team, opponent, window), [c for c in found if c.clear_with]))
+    if flush:
+        flush(result)
     return result
 
 
@@ -188,25 +214,30 @@ def _cost(groups: dict, plan: dict[Job, list[str]], games: Games) -> dict[Job, i
     return {job: sum(teams[job[0], window] for window in plan[job]) for job in plan}
 
 
-# In a worker the located spots leave as one pickle per claim share (pickling here, in parallel,
-# not in the export process); `packed` is the number of shares, 0 in one process, where each is
-# kept as its own frame so that the live objects of every map are not held until the export ends.
+# In a worker the located spots leave as pickles by claim share (pickling here, in parallel, not in
+# the export process); `packed` is the number of shares, 0 in one process, where each is kept as
+# its own frame. Both happen window by window, so the live objects of a job are never all held.
 def _run_of(
     conn: Connection, job: Job, context: tuple[dict, dict[Job, list[str]], int, Marks]
 ) -> MapRows:
     groups, plan, packed, marks = context
-    found = map_rows(conn, groups, job[0], plan[job], marks)
-    if not packed:
-        found.framed = {k: spots.located.frame(v) for k, v in found.located.items()}
+    share_of = claims.share_index(rows.team_ids(conn), packed) if packed else {}
+
+    def flush(found: MapRows) -> None:
+        spots.located.forget()
+        if not found.located:
+            return
+        if not packed:
+            found.framed |= {k: spots.located.frame(v) for k, v in found.located.items()}
+        else:
+            by_share: dict[int, dict] = defaultdict(dict)
+            for key, located in found.located.items():
+                by_share[share_of[key[0]]][key] = located
+            for k, part in by_share.items():
+                found.packed[k].append(pickle.dumps(part, pickle.HIGHEST_PROTOCOL))
         found.located = {}
-    else:
-        share_of = claims.share_index(rows.team_ids(conn), packed)
-        by_share: dict[int, dict] = defaultdict(dict)
-        for key, located in found.located.items():
-            by_share[share_of[key[0]]][key] = located
-        found.packed = {k: pickle.dumps(v, pickle.HIGHEST_PROTOCOL) for k, v in by_share.items()}
-        found.located = {}
-    return found
+
+    return map_rows(conn, groups, job[0], plan[job], marks, flush=flush)
 
 
 def jobs(
@@ -234,8 +265,8 @@ def assemble(conn: Connection, done: dict[Job, MapRows]) -> list[dict[str, objec
     for found in done.values():
         spots.located.seed(conn, found.located)
         spots.located.seed_frames(conn, found.framed)
-        for k, blob in found.packed.items():
-            spots.located.packed[k].append(blob)
+        for k, blobs in found.packed.items():
+            spots.located.packed[k].extend(blobs)
         out += found.out
         for team, window, counters in found.base:
             base[team, window] += counters

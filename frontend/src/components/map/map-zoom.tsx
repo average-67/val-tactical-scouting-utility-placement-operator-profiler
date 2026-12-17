@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react'
 import { cn } from '@/lib/utils'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 export type ZoomView = { s: number; tx: number; ty: number }
 export type MapArea = { name: string; u: number; v: number }
@@ -69,31 +70,25 @@ function AreaButtons({
         : 'border-border text-muted-foreground hover:border-input hover:text-foreground',
     )
   return (
-    <div
-      role="group"
+    <ToggleGroup
+      value={[zoom.area ?? '']}
       aria-label="Show an area"
       className={cn('mb-2 flex flex-wrap items-center gap-1 print:hidden', className)}
     >
-      <button
-        type="button"
-        aria-pressed={!zoom.area}
-        onClick={() => zoom.setArea(undefined)}
-        className={btn(!zoom.area)}
-      >
+      <ToggleGroupItem value="" onClick={() => zoom.setArea(undefined)} className={btn(!zoom.area)}>
         Whole map
-      </button>
+      </ToggleGroupItem>
       {zoom.areas.map((a) => (
-        <button
+        <ToggleGroupItem
           key={a.name}
-          type="button"
-          aria-pressed={zoom.area === a.name}
+          value={a.name}
           onClick={() => zoom.setArea(zoom.area === a.name ? undefined : a.name)}
           className={btn(zoom.area === a.name)}
         >
           {a.name}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   )
 }
 

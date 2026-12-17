@@ -5,7 +5,7 @@ import { ok } from '@/lib/query/api'
 import { chooseTarget, FEATURED, NAV, pageOf, UNSCOUTED } from '@/lib/nav/nav'
 import { getSavedTeam } from '@/lib/teams/saved-team'
 import { ApiDownBanner } from '@/components/errors/api-down'
-import { LinkHint } from '@/components/shared/hint'
+import { Tip } from '@/components/shared/hint'
 import { Intro } from './intro'
 import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 import { TeamTag } from '@/components/teams/team-tag'
@@ -27,11 +27,11 @@ function useNavTeam() {
 function Brand() {
   const team = useNavTeam()
   const search = usePageSearch()
-  const className = 'flex items-center gap-2.5 text-[15px] font-semibold'
+  const className = 'flex items-center gap-2.5 pl-1 text-[18px] font-semibold'
   const mark = (
     <>
-      <img src={`/logo-${APP.logo}.png`} alt="" className="logo-dark h-[30px]" />
-      <img src={`/logo-${APP.logo}-light.png`} alt="" className="logo-light h-[30px]" />
+      <img src={`/logo-${APP.logo}.png`} alt="" className="brand-mark logo-dark h-[36px]" />
+      <img src={`/logo-${APP.logo}-light.png`} alt="" className="brand-mark logo-light h-[36px]" />
       <span>{APP.name}</span>
     </>
   )
@@ -112,7 +112,7 @@ function NavLinks({ row }: { row?: boolean }) {
               </div>
             ) : (
               <div key={t.to} className="relative">
-                <LinkHint tip={t.sub}>{link}</LinkHint>
+                <Tip tip={t.sub}>{link}</Tip>
               </div>
             )
           })}

@@ -7,7 +7,7 @@ from val_scout.core.rules import FORWARD, ROUND_SECONDS, SIDES, TIME_WINDOWS
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.build_reads import rounds as round_reads
-from val_scout.dao.run_cache import per_run
+from val_scout.dao.run_cache import ByWindow, per_run
 from val_scout.schemas.enums import Stance, Unit, Weapon
 from val_scout.schemas.operator_timing import OperatorTimingOut, TimingWindow
 from val_scout.services import maps, rows
@@ -21,15 +21,25 @@ type Key = tuple[str, str, str]  # (team, window, map)
 
 @per_run
 @cache
-def holder_cells(
-    conn: Connection, weapon: Weapon = Weapon.operator
-) -> dict[Key, list[maps.CellCount]]:
-    k = rows.kept(conn)
-    maps.require_inside(position_reads.holder_off_image(conn, k, weapon))
-    out = defaultdict(list)
-    for team, window, m, cell, side, count in position_reads.holder_cells(conn, k, weapon):
-        out[team, window, m].append(maps.CellCount(cell, side, count))
+def _holders_inside(conn: Connection, weapon: Weapon) -> None:
+    maps.require_inside(position_reads.holder_off_image(conn, rows.kept(conn), weapon))
+
+
+# a weapon's holder cells on a map, by window: a job holds its own windows only
+def _read_holders(
+    conn: Connection, scope: tuple[Weapon, str], windows: list[str]
+) -> dict[str, dict[Key, list[maps.CellCount]]]:
+    weapon, map_name = scope
+    _holders_inside(conn, weapon)
+    out: dict[str, dict[Key, list[maps.CellCount]]] = {w: {} for w in windows}
+    for team, window, m, cell, side, count in position_reads.holder_cells(
+        conn, rows.kept(conn), weapon, map_name, windows
+    ):
+        out[window].setdefault((team, window, m), []).append(maps.CellCount(cell, side, count))
     return out
+
+
+holder_cells = per_run(ByWindow(_read_holders))
 
 
 type Geometry = tuple[float, float, float, float, float, list[tuple[float, float, float]]]
@@ -136,7 +146,7 @@ def _window(i: int, x: int, n: int) -> TimingWindow:
     )
 
 
-# Only the Operator, the Outlaw and the Judge have the 8+ positions a cell needs (marshal: 34 cells
+# Only the Operator, the Outlaw and the Judge have enough positions for a layer (marshal: 34 cells
 # in the meta window, odin: 0, and 6 of 590 Odin positions on Icebox are off the minimap, which the
 # 1% guard rightly refuses; judge: 171 team x map units over 75 teams have a cell in the all window,
 # the Outlaw 183 over 76): the layer of the others is empty and is not read at all.
@@ -153,7 +163,7 @@ def build(
     others = {
         i: (x - found.get(i, (0, 0))[0], n - found.get(i, (0, 0))[1]) for i, (x, n) in total.items()
     }
-    cells = holder_cells(conn, weapon).get(key, []) if weapon in LAYERED else []
+    cells = holder_cells(conn, (weapon, map_name), window).get(key, []) if weapon in LAYERED else []
     return OperatorTimingOut(
         evidence=Evidence.history,
         windows=[_window(i, *found.get(i, (0, 0))) for i in range(len(WINDOWS))],

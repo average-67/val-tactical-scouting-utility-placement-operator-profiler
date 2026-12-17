@@ -443,6 +443,7 @@ def test_the_win_chance_is_one_map_against_the_opponent(local: TestClient) -> No
     assert ([r["n"] for r in body["records"].values()], body["ready"]) == ([3, 3], False)
     assert 0 < body["chance"] < 1
     assert body["evidence"] in {"estimated", "history", "untested"}
+    assert body["test"] == "win_estimate_under_ready"
     assert local.get(f"{T}/matchup", params={"opponent": "beta"}).json()["win"] == body
     swapped = local.get("/api/teams/beta/win-chance", params={"opponent": "alpha"}).json()
     assert swapped["chance"] == pytest.approx(1 - body["chance"], abs=0.002)

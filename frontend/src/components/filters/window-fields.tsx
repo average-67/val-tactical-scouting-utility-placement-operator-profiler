@@ -1,5 +1,7 @@
 import { rangeKey, splitWindow, windowLabel } from '@/lib/nav/window'
 import { type Choice, Control, type Field, type PanelProps, Pick, Reasons } from './filter-panel'
+import { Button } from '@/components/ui/button'
+import { ToggleGroup } from '@/components/ui/toggle-group'
 
 const lastN = (v: string) => Number(v.slice(5))
 
@@ -32,7 +34,11 @@ export function QuickWindows({ p }: { p: PanelProps }) {
   if (!all && last.length === 0) return null
   return (
     <li className="shrink-0">
-      <div role="group" aria-label="Recent games" className="relative flex items-center gap-2">
+      <ToggleGroup
+        value={[p.window, ...(all?.also?.includes(p.window) ? [all.value] : [])]}
+        aria-label="Recent games"
+        className="relative flex items-center gap-2"
+      >
         {all && (
           <Pick
             c={{ value: all.value, label: 'All games' }}
@@ -52,7 +58,7 @@ export function QuickWindows({ p }: { p: PanelProps }) {
         <span id="flt-quick-why" className="sr-only">
           {[...new Set(last.flatMap((c) => c.off ?? []))].join('. ')}
         </span>
-      </div>
+      </ToggleGroup>
     </li>
   )
 }
@@ -151,6 +157,7 @@ export function WindowFields({ p }: { p: PanelProps }) {
           <Pick
             c={{ value: all.value, label: 'All games', note: `${all.count} ${p.unit}` }}
             on={p.window === all.value}
+            solo
             onPick={() => p.onWindow(all.value)}
           />
         )}
@@ -160,13 +167,13 @@ export function WindowFields({ p }: { p: PanelProps }) {
           <Control f={fromField} />
           {cur.from && <Control f={toField} />}
           {p.defaultWindow && !isDefault && (
-            <button
-              type="button"
+            <Button
               onClick={() => p.onWindow(p.defaultWindow!)}
-              className="text-label text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+              variant="link"
+              className="text-label text-muted-foreground underline-offset-2 hover:text-foreground"
             >
               Back to the default patch
-            </button>
+            </Button>
           )}
           {isDefault && (
             <span className="text-caption text-faint">
@@ -176,7 +183,11 @@ export function WindowFields({ p }: { p: PanelProps }) {
         </div>
       )}
       {last.length > 0 && (
-        <div role="group" aria-label="Recent games" className="flex flex-wrap items-center gap-2">
+        <ToggleGroup
+          value={[p.window]}
+          aria-label="Recent games"
+          className="flex flex-wrap items-center gap-2"
+        >
           <span className="min-w-16 text-label text-muted-foreground">Recent</span>
           {last.map((w) => (
             <Pick
@@ -188,7 +199,7 @@ export function WindowFields({ p }: { p: PanelProps }) {
             />
           ))}
           <Reasons id="flt-recent-why" choices={last} />
-        </div>
+        </ToggleGroup>
       )}
     </div>
   )

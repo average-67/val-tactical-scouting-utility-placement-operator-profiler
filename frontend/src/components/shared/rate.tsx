@@ -1,38 +1,47 @@
 import type { Rate } from '@/api/generated'
-import { live, percentText } from '@/lib/stats/rate'
+import { Hint, Tip } from '@/components/shared/hint'
+import { live, percentText, rangeText } from '@/lib/stats/rate'
 import { cn } from '@/lib/utils'
 
 export function RateText({
   rate,
   className,
   compact,
+  tip,
 }: {
   rate: Rate
   className?: string
   compact?: boolean
+  tip?: boolean
 }) {
   if (!live(rate)) {
     const text = rate.hidden ? `too few ${rate.unit} to publish` : 'none in this window'
     return (
-      <span className={cn('text-label text-faint', className)} title={text}>
-        {compact ? '—' : text}
-      </span>
+      <Tip tip={compact ? text : undefined}>
+        <span className={cn('text-label text-faint', className)}>{compact ? '—' : text}</span>
+      </Tip>
     )
   }
-  const range =
-    rate.low !== null && rate.high !== null
-      ? `Likely between ${Math.round(rate.low * 100)}% and ${Math.round(rate.high * 100)}%`
-      : undefined
+  if (tip) {
+    return (
+      <Hint tip={`${rate.x}/${rate.n} ${rate.unit}`}>
+        <span className="font-medium">{percentText(rate)}</span>
+      </Hint>
+    )
+  }
+  const note = rate.thin ? 'Few games: no verdict' : rangeText(rate)
+  const share = (
+    <span className={rate.thin ? 'text-faint' : 'font-medium'}>{percentText(rate)}</span>
+  )
   return (
-    <span
-      className={cn('whitespace-nowrap', className)}
-      title={rate.thin ? 'Few games: no verdict' : range}
-    >
-      <span className={rate.thin ? 'text-faint' : 'font-medium'}>{percentText(rate)}</span>{' '}
-      <span className="xn">
-        {rate.x}/{rate.n}
-        {!compact && ` ${rate.unit}`}
+    <Tip tip={note}>
+      <span className={cn('whitespace-nowrap', className)}>
+        {share}{' '}
+        <span className="xn">
+          {rate.x}/{rate.n}
+          {!compact && ` ${rate.unit}`}
+        </span>
       </span>
-    </span>
+    </Tip>
   )
 }

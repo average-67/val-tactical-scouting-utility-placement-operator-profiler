@@ -3,15 +3,16 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
 import { teamFromPath } from '@/lib/nav/nav'
 import { getSavedTeam } from '@/lib/teams/saved-team'
-import { button, primary } from './error-copy'
 import { useRouteTeam } from '@/hooks/use-teams'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mx-auto mt-16 max-w-xl rounded-lg border border-border bg-card shadow-1 p-6">
+    <Card className="mx-auto mt-16 max-w-xl shadow-1 p-6">
       <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{title}</h1>
       {children}
-    </div>
+    </Card>
   )
 }
 
@@ -37,12 +38,17 @@ export function NotFound({ tools }: { tools: readonly { to: string; label: strin
         There is no page at this address. Go to Start or open one of the tools.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link to="/" className={primary}>
+        <Link to="/" className={buttonVariants({ size: 'touch' })}>
           Start
         </Link>
         {team &&
           tools.map((t) => (
-            <Link key={t.to} to={t.to} params={{ team }} className={button}>
+            <Link
+              key={t.to}
+              to={t.to}
+              params={{ team }}
+              className={buttonVariants({ variant: 'outline', size: 'touch' })}
+            >
               {t.label}
             </Link>
           ))}
@@ -58,7 +64,7 @@ export function TeamNotFound() {
         That team isn't in the data. Choose another team.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link to="/teams" className={primary}>
+        <Link to="/teams" className={buttonVariants({ size: 'touch' })}>
           Choose team
         </Link>
       </div>
@@ -75,17 +81,19 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
         The rest of the app still works. Try again, or go back to Start.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className={primary} onClick={reset}>
+        <Button size="touch" onClick={reset}>
           Try again
-        </button>
-        <button
-          type="button"
-          className={button}
+        </Button>
+        <Button
+          variant="outline"
+          size="touch"
           onClick={() => navigator.clipboard.writeText(details).then(() => setCopied(true))}
         >
           {copied ? 'Copied' : 'Copy details'}
-        </button>
-        <StartLink className={button}>Go to Start</StartLink>
+        </Button>
+        <StartLink className={buttonVariants({ variant: 'outline', size: 'touch' })}>
+          Go to Start
+        </StartLink>
       </div>
     </Panel>
   )

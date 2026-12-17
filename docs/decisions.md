@@ -180,12 +180,12 @@ Keys `last-5`, `last-10`, `last-20` (`core/last.py`, kind `last`): the team's mo
 
 | Rule | Habit | Share | Minimum |
 | -- | -- | -- | -- |
-| `operator_hold` | Operator held in a side's rounds | 40% (a lower share fired for 14 of 16 teams that hold one, so it did not tell teams apart; `evaluate` has no test for it) | 8 rounds |
-| `operator_agent` | one agent's player held it, of the rounds held | 40% (was 50%) | 8 rounds |
+| `operator_hold` | Operator held in a side's rounds | 30% (`FLAG_SHARE`; 40% when this section was written, because a lower share then fired for 14 of 16 teams that hold one; 30% since the shared flag shape, one threshold for every flag, with the held-out test `flag_operator_hold`) | 8 rounds |
+| `operator_agent` | one agent's player held it, of the rounds held | 30% (`FLAG_SHARE`; 40% when written, 50% before; held-out test `flag_operator_agent`) | 8 rounds |
 | `spot` | one ability cast from one place, of the rounds on its agent (10 points above the league's share) | 60% | 8 rounds |
 | `first_ban` | one map banned first | 50% | 4 series |
 
-Each suggestion is the common row (`schemas/common.py` `Suggestion`: `subject`, `action`, `rate` x/n with its unit, `league`, `map`, `side`, `why` the rule that fired, `evidence`, `test`); the share each rule must reach is in `core/counters.py` and the route text; the list is strongest share first and may be empty. The league gap is there because a first run, without it, listed every Viper wall (cast in nearly every Viper round of every team): 739 suggestions over 60 teams, nearly all of that kind. There is no site data in the stored answers (a plant's site is not kept), so "a site they stack" is read through the spots; a site rule would need a new stored count. The shares are first choices, not tested against outcomes.
+Each flag is a `Flag` row (`schemas/counters.py`: `subject`, `rate` x/n with its unit, `league`, `threshold`, `map`, `side`, `why` the rule that fired, `evidence`, `test`; the route is `/flags`, and `/counters` repeats the flags with the spot counters). The Operator flags take their `evidence` and `test` from the stored `reference` answer (`flag_operator_hold`, `flag_operator_agent`); `spot` and `first_ban` are fixed `history` in `core/counters.py` `Claims`, not read from `evaluate`; the share each rule must reach is in `core/counters.py` and the route text; the list is strongest share first and may be empty. The league gap is there because a first run, without it, listed every Viper wall (cast in nearly every Viper round of every team): 739 suggestions over 60 teams, nearly all of that kind. There is no site data in the stored answers (a plant's site is not kept), so "a site they stack" is read through the spots; a site rule would need a new stored count. The `spot` and `first_ban` shares are first choices, not tested against outcomes.
 
 ## 17. Filters that read as the coach expects (2026-12-12)
 
@@ -314,3 +314,20 @@ Measured on the real data inside `systemd-run --user --scope -p MemoryMax=6G -p 
 | export | 1118 s, 4.5 GB (1 worker); killed at the checks with 2 workers | 729 s, 6.0 GB (2 workers) |
 
 Workers per command (`cli.WORKERS`): ingest 6, evaluate 6, export 2. Export with 4 and 6 workers was killed by the cap (6 workers within 22 s): a map job reads every window's casts of its map (lotus and haven: 0.9 GB for `map_places`, 2 GB for the job), so the largest maps running together do not fit next to the export process (1.8 to 4 GB). Tried and dropped: a 384 MB DuckDB limit per connection (killed the same way), interned strings in `map_places` (no change in the peak). `malloc_trim` after the answers are written is kept as a guard. Answers: the app database of the branch (2 workers) hashes the same, table by table (316,817 answers), as an export of main's code with 1 worker; the ingest tables hash the same too. The trait hold-out test now counts a player's earlier-event games only from before his next event began (events overlap); on this data the evaluation is identical, so no version changed.
+
+## 23. Export with 6 workers within 6 GB (2026-12-17)
+
+Measured on the real data, main code at `e0969298` (EXPORT_VERSION 78, EVALUATION_VERSION 23) against this branch, same build database and same cached evaluation, one command at a time, memory from the scope's journal line (page cache included). Export and ingest ran under `MemoryMax=8G` (the cap the owner allowed for this round); the export's peak is under 6 GB, so it fits the old cap too.
+
+| Command (VALORANT) | Main | This branch | Workers |
+| -- | -- | -- | -- |
+| ingest, cold | 313 s, 5.1 GB | unchanged code | 6 / 6 |
+| evaluate | 142 s, 5.1 GB | 132 s, 3.1 GB | 6 / 6 |
+| export, wall | 649 s, 6.0 GB with 736 MB swapped (at the cap) | 284 s, 5.9 GB | 2 / 6 |
+| export, tables (map jobs and the rest) | 409 s | 187 s |  |
+| export, checks (leak scan and claims) | 232 s | 92 s |  |
+| export at 4 workers | killed at the cap | 386 s, 4.8 GB | 4 |
+
+What made the difference, found by profiling one job (`haven`, 1.9 GB at its end): the plan cut a map's windows into runs, but every run read the casts of all windows of its map (`map_places`), the cast cells and the holder cells of all windows of all maps, and kept every located spot until it ended. Now a job asks for its own windows and the league windows its spots compare with (`spots.place.prepare`, `ByWindow` in `dao/run_cache.py` for the cast cells and holder cells; a window nobody prepared is read when first asked, so an answer never depends on what was prepared), pickles and frees its located spots window by window, and the pool starts a process per job (`max_tasks_per_child=1`), so a job's heap is not carried into the next. Strings of the cast rows are interned (a game's ID was held once per cast). A job of `haven` ends at 1.25 GB instead of 1.9 GB. The export process drops its run caches after the team windows and before the checks, and the checks run at most 3 processes next to it (each claim share holds up to 2 GB). Not kept as the main lever: a smaller DuckDB limit per connection (no change in the peak).
+
+Answers: the app database tables hash the same (sha256 over every table's sorted rows, packed answers decoded; total `65ec57cf0f49d9dd9c18c33e3397276df770cec3d061e0701f92b9ee2966a6b7`) for main at 2 workers and this branch at 4 and at 6 workers (316,817 answers); the evaluation JSON and `docs/evaluation.md` are byte for byte the same.

@@ -78,7 +78,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Subquery
 
-EVALUATION_VERSION = 22  # part of the cache file name in jobs.py
+EVALUATION_VERSION = 23  # part of the cache file name in jobs.py
 LIGHT_LEAST = 4  # earlier rounds a team needs before its own light-buy rate forecasts
 FLAG_HOLD_LABEL = (
     "Operator hold flag: a side the team held an Operator on in 30%+ of 8+ earlier rounds, its "
@@ -700,11 +700,12 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     player_spots = _player_spots(found[2] for found in done)
     site_rows = _site_rows(conn, u, (m for *_, m in units))
     read, read_plain, read_league = _site_read(site_rows)
-    win_note, win_bands = win_chance.run(conn)
+    win_note, under_note, win_bands = win_chance.run(conn)
     vetoed, replay = holdout(conn)
     return Evaluation(
         features=[
             win_note,
+            under_note,
             _site_read_casts(site_rows),
             *_protect(conn, u),
             *review.holdout(Ledger(conn, u)),

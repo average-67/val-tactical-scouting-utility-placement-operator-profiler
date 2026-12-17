@@ -138,12 +138,13 @@ test('the utility answer names the rounds its rate counts and gives the after 20
   await expect(answer.locator('p').first()).toContainText(
     /% of their [A-Za-z]+ rounds on [A-Za-z ]+, on (attack|defence)\./,
   )
-  await expect(
-    answer.locator('li').filter({ hasText: 'Cast before 20 s' }).locator('[title^="Likely"]'),
-  ).toHaveAttribute('title', 'Likely between 15% and 38%')
-  await expect(
-    answer.locator('li').filter({ hasText: 'Cast after 20 s' }).locator('[title^="Likely"]'),
-  ).toHaveAttribute('title', 'Likely between 62% and 85%')
+  for (const [row, range] of [
+    ['Cast before 20 s', 'Likely between 15% and 38%'],
+    ['Cast after 20 s', 'Likely between 62% and 85%'],
+  ]) {
+    await answer.locator('li').filter({ hasText: row }).hover()
+    await expect(page.getByRole('tooltip')).toContainText(range)
+  }
 })
 
 test('the Operator timing answer says it counts defence rounds of the team, not one player on both sides', async ({

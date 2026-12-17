@@ -1,5 +1,5 @@
 import math
-from collections import Counter, defaultdict
+from collections import Counter
 from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -8,7 +8,7 @@ from val_scout.core.minimaps import frame_image
 from val_scout.core.points import Point
 from val_scout.core.rules import OFF_IMAGE_SHARE, SIDES
 from val_scout.dao.build_reads import positions as position_reads
-from val_scout.dao.run_cache import per_run
+from val_scout.dao.run_cache import ByWindow, per_run
 from val_scout.schemas.maps import Frame, MapLayer
 from val_scout.services import rows
 
@@ -112,17 +112,20 @@ def _casts_inside(conn: Connection) -> None:
     require_inside(position_reads.cast_off_image(conn, rows.kept(conn)))
 
 
-# one map at a time: every cell of every map at once would hold millions of rows in memory
-@per_run
-@cache
-def cast_cells(conn: Connection, map_name: str) -> dict[tuple[str, str, str], list[CellCount]]:
+# the cells of a map's windows; a job holds its own windows only
+def _read_cells(
+    conn: Connection, map_name: str, windows: list[str]
+) -> dict[str, dict[tuple[str, str, str], list[CellCount]]]:
     _casts_inside(conn)
-    out = defaultdict(list)
+    out: dict[str, dict[tuple[str, str, str], list[CellCount]]] = {w: {} for w in windows}
     for team, window, m, at_, side, ability, count in position_reads.cast_cells(
-        conn, rows.kept(conn), map_name
+        conn, rows.kept(conn), map_name, windows
     ):
-        out[team, window, m].append(CellCount(at_, side, count, ability))
+        out[window].setdefault((team, window, m), []).append(CellCount(at_, side, count, ability))
     return out
+
+
+cast_cells = per_run(ByWindow(_read_cells))
 
 
 # Side and extra-column values are indices into the layer's name tables.
@@ -153,7 +156,9 @@ def layer(map_name: str, found: list[CellCount], *, with_ability: bool = False) 
 
 def build(conn: Connection, team: str, window: str, map_name: str) -> MapLayer:
     return layer(
-        map_name, cast_cells(conn, map_name).get((team, window, map_name), []), with_ability=True
+        map_name,
+        cast_cells(conn, map_name, window).get((team, window, map_name), []),
+        with_ability=True,
     )
 
 

@@ -21,6 +21,16 @@ import { ok } from '@/lib/query/api'
 import { Protect } from '@/components/veto/protect'
 import { Replay } from '@/components/veto/replay'
 import { EVIDENCE } from '@/lib/stats/veto'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Card } from '@/components/ui/card'
 
 export const Route = createFileRoute('/teams/$team/veto')({
   validateSearch: pageSearch('window', 'vs'),
@@ -151,33 +161,33 @@ function Body({
           sub="Share of the series where the map was in the veto. A dash means too few series to publish, or none"
         >
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[420px] border-separate border-spacing-0">
-              <thead>
-                <tr className="text-left text-label text-muted-foreground">
-                  <th className="py-1.5 font-medium">Map</th>
+            <Table className="min-w-[420px] border-separate border-spacing-0">
+              <TableHeader>
+                <TableRow className="border-0">
+                  <TableHead>Map</TableHead>
                   {['Banned', 'First ban', 'Picked', 'Decider'].map((h) => (
-                    <th key={h} className="py-1.5 text-center font-medium">
+                    <TableHead key={h} className="text-center">
                       {h}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {v.maps.map((m) => (
-                  <tr key={m.map}>
-                    <td className="pr-2">
+                  <TableRow key={m.map} className="border-0">
+                    <TableCell className="pr-2">
                       <span className="flex items-center gap-2">
                         <MapImage map={m.map} width={44} height={20} />
                         {mapTitle(m.map)}
                       </span>
-                    </td>
+                    </TableCell>
                     {[m.bans, m.first_bans, m.picks, m.decider].map((r, i) => (
                       <HeatCell key={i} rate={r} />
                     ))}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           <HeatCellLegend />
         </Block>
@@ -195,13 +205,7 @@ function Body({
           }
         >
           {!opponent && <OpponentField off={off} />}
-          {planPending && (
-            <div
-              role="status"
-              className="h-24 animate-pulse rounded-lg bg-track"
-              aria-label="Loading"
-            />
-          )}
+          {planPending && <Skeleton role="status" className="h-24" aria-label="Loading" />}
           {planFailed && <Note>Could not build an order for this pair.</Note>}
           {p && opponent && <Plan p={p} opponent={opponent} team={team} />}
         </Block>
@@ -210,48 +214,55 @@ function Body({
         <Protect team={opponent} window={window} />
         <Replay team={team} />
       </Grid2>
-      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
-        <h2 className="text-base font-bold">
-          <Hint tip="Their next choice after a given map left the pool; thin counts are dimmed">
-            What do they pick when a map is gone?
-          </Hint>
-        </h2>
-        {after.rows.length === 0 ? (
-          <p className="mt-3 text-muted-foreground">No repeated follow-up choice in this window.</p>
-        ) : (
-          <table className="mt-3 w-full min-w-[420px] border-collapse">
-            <thead>
-              <tr className="border-b border-border text-left text-label text-muted-foreground">
-                <th className="py-1.5 font-medium">When this map is gone</th>
-                <th className="py-1.5 font-medium">They pick</th>
-                <th className="py-1.5 text-right font-medium">Series</th>
-              </tr>
-            </thead>
-            <tbody>
-              {after.rows.map((a) => (
-                <tr key={`${a.gone}${a.then}`} className="row-live h-9 border-b border-border">
-                  <td>
-                    <span className="flex items-center gap-2.5">
-                      <MapImage map={a.gone} />
-                      {mapTitle(a.gone)}
-                    </span>
-                  </td>
-                  <td>
-                    <span className="flex items-center gap-2.5">
-                      <MapImage map={a.then} />
-                      {mapTitle(a.then)}
-                    </span>
-                  </td>
-                  <td className="text-right">
-                    <RateText rate={a.rate} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {after.toggle}
-      </section>
+      <Card asChild className="mt-4 overflow-x-auto shadow-1 p-5">
+        <section>
+          <h2 className="text-base font-bold">
+            <Hint
+              side="right"
+              tip="Their next choice after a given map left the pool; thin counts are dimmed"
+            >
+              What do they pick when a map is gone?
+            </Hint>
+          </h2>
+          {after.rows.length === 0 ? (
+            <p className="mt-3 text-muted-foreground">
+              No repeated follow-up choice in this window.
+            </p>
+          ) : (
+            <Table className="mt-3 min-w-[420px]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>When this map is gone</TableHead>
+                  <TableHead>They pick</TableHead>
+                  <TableHead className="text-right">Series</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {after.rows.map((a) => (
+                  <TableRow key={`${a.gone}${a.then}`} className="row-live h-9">
+                    <TableCell>
+                      <span className="flex items-center gap-2.5">
+                        <MapImage map={a.gone} />
+                        {mapTitle(a.gone)}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="flex items-center gap-2.5">
+                        <MapImage map={a.then} />
+                        {mapTitle(a.then)}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <RateText rate={a.rate} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+          {after.toggle}
+        </section>
+      </Card>
     </>
   )
 }

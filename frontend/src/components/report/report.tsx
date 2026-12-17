@@ -8,6 +8,8 @@ import { RateText } from '@/components/shared/rate'
 import { useTeamList } from '@/hooks/use-teams'
 import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
 import { TeamTag } from '@/components/teams/team-tag'
+import { Button } from '@/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 type WindowList = { meta?: { value: string } | null }
 
@@ -34,14 +36,13 @@ export type Meta = ReturnType<typeof useReportMeta>
 export function ReportActions({ ready = true }: { ready?: boolean }) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
-      <button
-        type="button"
+      <Button
         disabled={!ready}
         onClick={() => globalThis.print()}
-        className="rounded-md disabled:opacity-50 bg-primary px-3 py-1 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
+        className="px-3 py-1 text-label font-medium"
       >
         Print / Save as PDF
-      </button>
+      </Button>
       <SheetThemePicker />
       <EditToggle />
     </div>
@@ -52,16 +53,15 @@ function SheetThemePicker() {
   const theme = useSheetTheme((s) => s.theme)
   const set = useSheetTheme((s) => s.set)
   return (
-    <div
-      role="group"
+    <ToggleGroup
+      value={[theme]}
       aria-label="Sheet colours"
       className="inline-flex rounded-md border border-input p-0.5"
     >
       {(['light', 'dark'] as const).map((t) => (
-        <button
+        <ToggleGroupItem
           key={t}
-          type="button"
-          aria-pressed={theme === t}
+          value={t}
           onClick={() => set(t)}
           className={cn(
             'rounded-[4px] px-2.5 py-0.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
@@ -71,9 +71,9 @@ function SheetThemePicker() {
           )}
         >
           {t === 'light' ? 'Light sheet' : 'Dark sheet'}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   )
 }
 

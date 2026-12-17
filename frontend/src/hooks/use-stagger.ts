@@ -23,7 +23,7 @@ export function useStagger<T extends HTMLElement>() {
       t.slot = free
       free += STEP_MS
       turns.current.set(el, t)
-      el.style.setProperty('--d', String((t.slot - t.mount) / STEP_MS))
+      el.style.setProperty('--d', String(Math.round(t.slot - t.mount) / STEP_MS))
       requestAnimationFrame(() =>
         el.getAnimations?.().forEach((anim) => {
           if (anim instanceof CSSAnimation && STAGGER_NAMES.has(anim.animationName))

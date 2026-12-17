@@ -179,7 +179,7 @@ def router() -> APIRouter:
         description="Decision: when to expect their Operator forward on defense.\n\n"
         "Per time window of the round, whether defense holders stand forward (past the nearest "
         "plant site toward the attackers) or held back, as x/n rounds; and the cells holders "
-        "stand in during the first 100 s (8+ positions per cell). History only: setups repeat "
+        "stand in during the first 100 s (every cell with a count). History only: setups repeat "
         "weakly. Map required. `weapon` as in /operator: the heat layer is filled for the "
         "Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per "
         "cell, the "
@@ -205,7 +205,7 @@ def router() -> APIRouter:
         summary="Show where a team casts its utility on a map",
         description="Decision: which areas their utility covers.\n\n"
         'Cast positions (the caster\'s, not where the utility landed) as cells: columns "cell", '
-        '"side" and "ability" (indexes into names), "count"; cells with 8+ casts only; '
+        '"side" and "ability" (indexes into names), "count"; every cell with a count is listed; '
         "/spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. "
         "`opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an "
         "agent through its abilities in /spots).",

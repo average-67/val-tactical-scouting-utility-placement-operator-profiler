@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Tip } from '@/components/shared/hint'
 import { pageSearch } from '@/lib/nav/page-search'
 import { useHabits } from '@/api/generated'
 import type { Habit, HabitKey, HabitsOut } from '@/api/generated'
@@ -20,6 +21,16 @@ import { FlagsBlock } from '@/components/habits/flags-block'
 import { LABEL, SHORT } from '@/lib/stats/habits'
 import { live, solid } from '@/lib/stats/rate'
 import { ok } from '@/lib/query/api'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 export const Route = createFileRoute('/teams/$team/habits')({
   validateSearch: pageSearch('window', 'map'),
@@ -119,15 +130,15 @@ function MapChoice({ maps, onPick }: { maps: string[]; onPick: (map: string) => 
       <p className="text-muted-foreground">A comp is defined on one map. Choose one:</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {maps.map((m) => (
-          <button
+          <Button
             key={m}
-            type="button"
             onClick={() => onPick(m)}
-            className="flex items-center gap-2 rounded-md border border-border bg-card px-2 py-1 text-label hover:border-brand focus-visible:outline-2 focus-visible:outline-ring"
+            variant="outline"
+            className="flex items-center gap-2 px-2 py-1 text-label"
           >
             <MapImage map={m} width={44} height={20} />
             {mapTitle(m)}
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -233,51 +244,55 @@ function Body({
           </Block>
         </div>
       </Grid2>
-      <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
-        <h2 className="text-section font-semibold">Every habit against the league</h2>
-        <table className="mt-3 w-full min-w-[640px] border-collapse">
-          <thead>
-            <tr className="border-b border-border text-left text-label text-muted-foreground">
-              <th className="py-1.5 font-medium">Habit</th>
-              <th className="py-1.5 font-medium">Side</th>
-              <th className="py-1.5 text-right font-medium">Team</th>
-              <th className="py-1.5 text-right font-medium">League</th>
-              <th className="py-1.5 text-right font-medium">Seen in maps</th>
-              <th className="py-1.5 pl-6 font-medium">Carries to later games</th>
-            </tr>
-          </thead>
-          <tbody>
-            {all.rows.map((x) => (
-              <tr key={`${x.key}${x.side}`} className="row-live h-9 border-b border-border">
-                <td title={HELP[x.key]}>{LABEL[x.key]}</td>
-                <td>
-                  {x.side ? (
-                    <span className="flex items-center gap-2 text-muted-foreground">
-                      <SideDot side={x.side} />
-                      {capitalise(sideWord(x.side))}
-                    </span>
-                  ) : (
-                    <span className="text-faint">Both</span>
-                  )}
-                </td>
-                <td className="text-right">
-                  <RateText rate={x.rate} />
-                </td>
-                <td className="text-right">
-                  <RateText rate={x.league} />
-                </td>
-                <td className="text-right">
-                  <RateText rate={x.seen} compact />
-                </td>
-                <td className="pl-6 text-muted-foreground">
-                  {x.evidence === 'repeats' ? 'Yes, tested' : 'History only'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {all.toggle}
-      </section>
+      <Card asChild className="mt-4 overflow-x-auto shadow-1 p-5">
+        <section>
+          <h2 className="text-section font-semibold">Every habit against the league</h2>
+          <Table className="mt-3 min-w-[640px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Habit</TableHead>
+                <TableHead>Side</TableHead>
+                <TableHead className="text-right">Team</TableHead>
+                <TableHead className="text-right">League</TableHead>
+                <TableHead className="text-right">Seen in maps</TableHead>
+                <TableHead className="pl-6">Carries to later games</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {all.rows.map((x) => (
+                <TableRow key={`${x.key}${x.side}`} className="row-live h-9">
+                  <Tip tip={HELP[x.key]}>
+                    <TableCell>{LABEL[x.key]}</TableCell>
+                  </Tip>
+                  <TableCell>
+                    {x.side ? (
+                      <span className="flex items-center gap-2 text-muted-foreground">
+                        <SideDot side={x.side} />
+                        {capitalise(sideWord(x.side))}
+                      </span>
+                    ) : (
+                      <span className="text-faint">Both</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <RateText rate={x.rate} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <RateText rate={x.league} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <RateText rate={x.seen} compact />
+                  </TableCell>
+                  <TableCell className="pl-6 text-muted-foreground">
+                    {x.evidence === 'repeats' ? 'Yes, tested' : 'History only'}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {all.toggle}
+        </section>
+      </Card>
     </>
   )
 }
