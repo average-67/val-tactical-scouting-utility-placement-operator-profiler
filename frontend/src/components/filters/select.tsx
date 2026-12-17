@@ -1,6 +1,7 @@
 import { Check, ChevronDown, Search } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { type KeyboardEvent, useState } from 'react'
+import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
 import type { Choice, Field } from './filter-panel'
 
@@ -50,19 +51,20 @@ export function Pick({
   chipStyle,
 }: PickProps & { chipStyle: ChipStyle }) {
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-disabled={!!c.off}
-      aria-describedby={c.off ? describedBy : undefined}
-      title={c.off ?? c.hint}
-      onClick={() => !c.off && onPick()}
-      className={cn(chipStyle(on, !!c.off), on && 'chip-in')}
-    >
-      {c.icon}
-      {c.label}
-      {count(c)}
-    </button>
+    <Tip tip={c.off ?? c.hint}>
+      <button
+        type="button"
+        aria-pressed={on}
+        aria-disabled={!!c.off}
+        {...(c.off && describedBy ? { 'aria-describedby': describedBy } : {})}
+        onClick={() => !c.off && onPick()}
+        className={cn(chipStyle(on, !!c.off), on && 'chip-in')}
+      >
+        {c.icon}
+        {c.label}
+        {count(c)}
+      </button>
+    </Tip>
   )
 }
 

@@ -10,6 +10,14 @@ import { Block } from '@/components/shared/layout'
 import { TeamTag } from '@/components/teams/team-tag'
 import { loadoutBounds, matchupRate } from '@/lib/stats/buys'
 import { cn } from '@/lib/utils'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 type Subject = { slug: string; tag: string }
 type Cell = { key: string; rate: Rate | undefined }
@@ -22,7 +30,7 @@ const VERSUS: { buy: BuyKind; label: string }[] = [
 
 function ShareCell({ rate }: { rate: Rate | undefined }) {
   return (
-    <td className="rounded-md bg-raised py-2 text-center tabular-nums">
+    <TableCell className="rounded-md bg-raised py-2 text-center tabular-nums">
       {rate && rate.n > 0 ? (
         <>
           <b className="font-semibold">{rate.x}</b>
@@ -31,7 +39,7 @@ function ShareCell({ rate }: { rate: Rate | undefined }) {
       ) : (
         <span className="text-faint">–</span>
       )}
-    </td>
+    </TableCell>
   )
 }
 
@@ -51,46 +59,52 @@ function Group({
   first: boolean
 }) {
   const labelClass = cn(
-    'w-14 pr-1 text-left font-normal',
+    'w-14 py-0 pr-1 text-left font-normal',
     !first && 'xl:w-0 xl:overflow-hidden xl:p-0 xl:whitespace-nowrap xl:[clip-path:inset(50%)]',
   )
   return (
     <div className="min-w-0">
       <h3 className="text-label font-semibold">
-        {bounds ? <Hint tip={bounds}>{title}</Hint> : title}
+        {bounds ? (
+          <Hint side="right" tip={bounds}>
+            {title}
+          </Hint>
+        ) : (
+          title
+        )}
       </h3>
-      <table className="mt-1 w-full table-fixed border-separate border-spacing-1">
-        <thead className="table-footer-group">
-          <tr className="text-label text-muted-foreground">
-            <th className={labelClass}>
+      <Table className="mt-1 table-fixed border-separate border-spacing-1">
+        <TableHeader className="table-footer-group">
+          <TableRow className="border-0">
+            <TableHead className={labelClass}>
               <span className="sr-only">Team</span>
-            </th>
+            </TableHead>
             {heads.map((h) => (
-              <th key={h} className="px-1 text-center font-normal">
+              <TableHead key={h} className="px-1 py-0 text-center font-normal">
                 {h}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row" className={labelClass}>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow className="border-0">
+            <TableHead scope="row" className={labelClass}>
               <TeamTag tag={team.subject.tag} slug={team.subject.slug} current />
-            </th>
+            </TableHead>
             {team.cells.map((c) => (
               <ShareCell key={c.key} rate={c.rate} />
             ))}
-          </tr>
-          <tr>
-            <th scope="row" className={cn(labelClass, 'text-label text-muted-foreground')}>
+          </TableRow>
+          <TableRow className="border-0">
+            <TableHead scope="row" className={cn(labelClass, 'text-label text-muted-foreground')}>
               Opp.
-            </th>
+            </TableHead>
             {opponents.map((c) => (
               <ShareCell key={c.key} rate={c.rate} />
             ))}
-          </tr>
-        </tbody>
-      </table>
+          </TableRow>
+        </TableBody>
+      </Table>
     </div>
   )
 }
@@ -149,7 +163,6 @@ export function BuyResultsBlock({ o, subject }: { o: OverviewOut; subject?: Subj
   if (!o.buys || !subject) return null
   return (
     <Block
-      fresh
       className="mt-4"
       title="Round results by buy"
       sub="Rounds won by what each team spent at the end of the buy phase, against the same rounds seen from the opponents' side. Conv.: the next round won after a pistol win. Bonus: the round after that, won after a converted pistol. Overtime rounds are left out: in overtime every player resets to 5,000 credits."

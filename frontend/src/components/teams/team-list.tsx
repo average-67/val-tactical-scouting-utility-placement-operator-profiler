@@ -123,7 +123,6 @@ export function TeamList({
             <button
               type="button"
               aria-disabled={!!t.off}
-              title={t.off}
               onClick={() => !t.off && onPick(t.slug)}
               className={cn(
                 'lift flex w-full min-w-0 items-center gap-4 rounded-lg border border-border bg-card p-4 text-left hover:border-border motion-safe:hover:-translate-y-1 sm:px-6 sm:py-5',

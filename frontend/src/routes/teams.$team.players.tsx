@@ -19,6 +19,14 @@ import type { Role } from '@/lib/game/val-assets'
 import { ok } from '@/lib/query/api'
 import { matchesAgent } from '@/lib/game/agents'
 import { roleShare } from '@/lib/stats/role-share'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 export const Route = createFileRoute('/teams/$team/players')({
   validateSearch: pageSearch('window', 'map', 'player', 'agent'),
@@ -120,41 +128,41 @@ function Body({
           sub="Share of the player's maps on each agent; hatched: fewer than 8 maps"
         >
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[460px] border-separate border-spacing-0">
-              <thead>
-                <tr>
-                  <th />
+            <Table className="min-w-[460px] border-separate border-spacing-0">
+              <TableHeader>
+                <TableRow className="border-0">
+                  <TableHead className="p-0" />
                   {cols.map((a) => (
-                    <th key={a} className="px-0.5 pb-1 font-normal">
+                    <TableHead key={a} className="px-0.5 pt-0 pb-1 font-normal">
                       <span className="flex flex-col items-center gap-0.5 text-caption text-muted-foreground">
                         <AgentIcon name={a} size={28} />
                         {capitalise(a)}
                       </span>
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {p.players.map((pl) => (
-                  <tr key={pl.name}>
-                    <td className="pr-2 font-medium">
+                  <TableRow key={pl.name} className="border-0">
+                    <TableCell className="pr-2 font-medium">
                       <PlayerFlag handle={pl.name} />
                       {pl.name}
-                    </td>
+                    </TableCell>
                     {cols.map((a) => {
                       const r = rate(pl, a)
                       return r ? (
                         <HeatCell key={a} rate={r} />
                       ) : (
-                        <td key={a} className="p-0.5">
+                        <TableCell key={a} className="p-0.5">
                           <div className="h-10" />
-                        </td>
+                        </TableCell>
                       )
                     })}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           <HeatCellLegend />
         </Block>
@@ -174,18 +182,18 @@ function Body({
       </Grid2>
       <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-1 p-5">
         <h2 className="text-section font-semibold">Players and agent pools</h2>
-        <table className="mt-3 w-full min-w-[520px] border-collapse">
-          <thead>
-            <tr className="border-b border-border text-left text-label text-muted-foreground">
-              <th className="py-1.5 font-medium">Player</th>
-              <th className="py-1.5 text-right font-medium">Maps</th>
-              <th className="py-1.5 pl-6 font-medium">Agents, most played first</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="mt-3 min-w-[520px]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Player</TableHead>
+              <TableHead className="text-right">Maps</TableHead>
+              <TableHead className="pl-6">Agents, most played first</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.rows.map((pl) => (
-              <tr key={pl.name} className="row-live border-b border-border align-top">
-                <td className="py-2 font-medium">
+              <TableRow key={pl.name} className="row-live align-top">
+                <TableCell className="py-2 font-medium">
                   <button
                     type="button"
                     aria-label={`Filter by ${pl.name}`}
@@ -195,12 +203,12 @@ function Body({
                     <PlayerFlag handle={pl.name} />
                     {pl.name}
                   </button>
-                </td>
-                <td className="py-2 text-right">
+                </TableCell>
+                <TableCell className="py-2 text-right">
                   <RateText rate={pl.played} compact />
                   <span className="xn"> maps</span>
-                </td>
-                <td className="py-2 pl-6">
+                </TableCell>
+                <TableCell className="py-2 pl-6">
                   <ul className="space-y-1.5">
                     {pl.agents.map((a) => (
                       <li key={a.agent} className="flex items-center gap-2.5">
@@ -218,11 +226,11 @@ function Body({
                       </li>
                     ))}
                   </ul>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
         {rows.toggle}
       </section>
     </>

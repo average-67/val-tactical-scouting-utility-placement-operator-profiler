@@ -46,11 +46,11 @@
   --color-chart-5: var(--chart-5);
 
   --color-raised: var(--raised);
+  --color-stripe: var(--stripe);
   --color-line-strong: var(--line-strong);
   --color-faint: var(--faint);
   --color-accent-text: var(--accent-text);
   --color-accent-tint: var(--accent-tint);
-  --color-fresh: var(--fresh);
   --color-brand: var(--brand);
   --color-brand-2: var(--brand-2);
   --color-side-1: var(--side-1);
@@ -107,6 +107,7 @@
   --popover: var(--ink-3);
   --popover-foreground: var(--ink-12);
   --raised: var(--ink-3);
+  --stripe: color-mix(in oklab, var(--muted) 30%, transparent);
   --secondary: var(--ink-4);
   --secondary-foreground: var(--ink-12);
   --muted: var(--ink-4);
@@ -136,7 +137,6 @@
 }
 
 [data-game="lol"] {
-  --fresh: #102d3c;
   --ink-1: #0a1428;
   --ink-2: #111c2e;
   --ink-3: #1a2636;
@@ -165,11 +165,11 @@
 }
 
 [data-game="val"] {
-  --fresh: #231316;
   --ink-1: #000000;
   --ink-2: #0b0b0d;
   --ink-3: #151518;
   --ink-4: #2c1f29;
+  --stripe: #1c1c1f;
   --ink-5: #2a3644;
   --ink-6: #1f1f23;
   --ink-7: #445466;
@@ -206,7 +206,6 @@
 }
 
 [data-game="lol"][data-theme="light"] {
-  --fresh: #ebf5f6;
   --shadow-ink: 10 20 40;
   --ink-1: #f3f6f9;
   --ink-2: #ffffff;
@@ -236,12 +235,12 @@
 }
 
 [data-game="val"][data-theme="light"] {
-  --fresh: #fbf0f2;
   --shadow-ink: 15 25 35;
   --ink-1: #eef0f3;
   --ink-2: #ffffff;
   --ink-3: #e5e8ec;
   --ink-4: #fdecee;
+  --stripe: color-mix(in oklab, var(--muted) 30%, transparent);
   --ink-5: #e3e6ea;
   --ink-6: #dce0e5;
   --ink-7: #c5cbd3;
@@ -272,6 +271,7 @@
 
 @layer base {
   * { @apply border-border outline-ring/50; }
+  :where(table.border-collapse) :where(th, td) + :where(th, td) { padding-inline-start: 1rem; }
   body { @apply bg-background text-foreground font-sans text-body antialiased; font-variant-numeric: tabular-nums; }
   body::before { content: ""; position: fixed; inset: 0; z-index: -20; pointer-events: none; background-image: var(--grain); opacity: var(--grain-strength); }
   h1, h2, h3 { font-family: var(--font-heading); letter-spacing: var(--tracking-heading); }

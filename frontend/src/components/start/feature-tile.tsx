@@ -2,7 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { FileRouteTypes } from '@/routeTree.gen'
 import { cn } from '@/lib/utils'
-import { LinkHint } from '@/components/shared/hint'
+import { Tip } from '@/components/shared/hint'
 import { useGap, useStartSearch } from './start-blocks'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 
@@ -58,7 +58,7 @@ export function FeatureTile({
   if (empty) return null
   return (
     <div className="reveal relative flex min-w-0">
-      <LinkHint tip={line}>
+      <Tip tip={line}>
         <Link
           to={to}
           params={{ team: team ?? '' }}
@@ -74,7 +74,7 @@ export function FeatureTile({
           <p className="mt-1 text-label text-muted-foreground md:hidden">{line}</p>
           <div className="mt-4 flex min-h-20 min-w-0 flex-col gap-3">{children}</div>
         </Link>
-      </LinkHint>
+      </Tip>
     </div>
   )
 }

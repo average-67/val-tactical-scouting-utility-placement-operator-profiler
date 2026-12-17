@@ -12,6 +12,7 @@ import {
   placePin,
   removeToken,
 } from '@/lib/report/report-store'
+import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
 import { Editable } from './own-blocks'
 import { DIRS, EditorCtx, focusToken, type Entity, type Spot, tokenMove } from './dnd'
@@ -98,35 +99,36 @@ function PinIcon({
     )
   const { onKeyDown: _skip, ...pointer } = d.listeners ?? {}
   return (
-    <button
-      type="button"
-      ref={d.setNodeRef}
-      className={cn('ed-pin', d.isDragging && 'ed-dragging')}
-      style={style}
-      aria-label={`${pin.name} on the map`}
-      title="Drag it, or use the arrow keys; Delete removes it"
-      {...pointer}
-      onKeyDown={(e) => {
-        const step = DIRS[e.key]
-        if (step) {
-          setPins(placePin(pins, pin.name, pin.x + step[0] * 0.02, pin.y + step[1] * 0.02, index))
-          ed.say(`${pin.name} moved on the map.`)
-        } else if (e.key === 'Delete' || e.key === 'Backspace') {
-          const box = e.currentTarget.parentElement
-          setPins(pins.filter((_, i) => i !== index))
-          ed.say(`${pin.name} removed from the map.`)
-          requestAnimationFrame(() =>
-            (
-              box?.querySelector<HTMLElement>('.ed-pin') ??
-              box?.parentElement?.querySelector<HTMLElement>('.no-print button')
-            )?.focus(),
-          )
-        } else return
-        e.preventDefault()
-      }}
-    >
-      {icon}
-    </button>
+    <Tip tip="Drag it, or use the arrow keys; Delete removes it">
+      <button
+        type="button"
+        ref={d.setNodeRef}
+        className={cn('ed-pin', d.isDragging && 'ed-dragging')}
+        style={style}
+        aria-label={`${pin.name} on the map`}
+        {...pointer}
+        onKeyDown={(e) => {
+          const step = DIRS[e.key]
+          if (step) {
+            setPins(placePin(pins, pin.name, pin.x + step[0] * 0.02, pin.y + step[1] * 0.02, index))
+            ed.say(`${pin.name} moved on the map.`)
+          } else if (e.key === 'Delete' || e.key === 'Backspace') {
+            const box = e.currentTarget.parentElement
+            setPins(pins.filter((_, i) => i !== index))
+            ed.say(`${pin.name} removed from the map.`)
+            requestAnimationFrame(() =>
+              (
+                box?.querySelector<HTMLElement>('.ed-pin') ??
+                box?.parentElement?.querySelector<HTMLElement>('.no-print button')
+              )?.focus(),
+            )
+          } else return
+          e.preventDefault()
+        }}
+      >
+        {icon}
+      </button>
+    </Tip>
   )
 }
 
@@ -397,9 +399,9 @@ function Token({
       {icon}
       <span className="ed-tname">{name}</span>
       {badge && (
-        <span className="ed-badge" title={`${badge}: the count on the tile it was copied from`}>
-          {badge}
-        </span>
+        <Tip tip={`${badge}: the count on the tile it was copied from`}>
+          <span className="ed-badge">{badge}</span>
+        </Tip>
       )}
       {editing && (
         <button

@@ -35,9 +35,9 @@
 @keyframes chip-in { from { transform: scale(0.94); } }
 @keyframes dot-in { 0% { clip-path: inset(50% 100% 50% 0 round 3px); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); } 30% { clip-path: inset(calc(50% - 3px) calc(100% - 6px) calc(50% - 3px) 0 round 3px); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); } 100% { clip-path: inset(0 round 0); } }
 @keyframes wipe-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes pop-out { to { clip-path: inset(0 100% 100% 0 round 8px); } }
+@keyframes pop-out { from { clip-path: inset(0 0 0 0 round 0); } to { clip-path: inset(0 100% 100% 0 round 8px); } }
 @keyframes pop-in { from { clip-path: inset(0 100% 100% 0 round 8px); } to { clip-path: inset(0 0 0 0 round 0); } }
-@keyframes dot-fill { 0%, 50% { background-color: var(--brand); } }
+@keyframes dot-fill { 0%, 50% { background-color: var(--dot-fill, var(--brand)); } }
 .late-in { animation-name: late-in, pulse; animation-duration: 0s, 2s; animation-delay: 400ms, 400ms; animation-fill-mode: backwards, none; animation-iteration-count: 1, infinite; animation-timing-function: linear, cubic-bezier(0.4, 0, 0.6, 1); }
 @keyframes late-in { from { visibility: hidden; } }
 @keyframes word-up { from { opacity: 0; translate: 0 105%; } }

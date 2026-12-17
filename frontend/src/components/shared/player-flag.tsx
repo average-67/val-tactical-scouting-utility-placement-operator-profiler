@@ -1,3 +1,4 @@
+import { Tip } from '@/components/shared/hint'
 import { countryName, playerCountry } from '@/lib/game/flags'
 
 export function PlayerFlag({
@@ -23,13 +24,14 @@ export function Flag({
   className?: string
 }) {
   return (
-    <img
-      src={src}
-      alt={name}
-      title={name || undefined}
-      width={16}
-      height={12}
-      className={`inline-block h-3 w-4 rounded-[2px] object-cover align-baseline ${className}`}
-    />
+    <Tip tip={name}>
+      <img
+        src={src}
+        alt={name}
+        width={16}
+        height={12}
+        className={`inline-block h-3 w-4 rounded-[2px] object-cover align-baseline ${className}`}
+      />
+    </Tip>
   )
 }

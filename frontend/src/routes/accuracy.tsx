@@ -12,6 +12,14 @@ import { sideWord } from '@/lib/text/format'
 import { LABEL, type HabitNote, habitNotes } from '@/lib/stats/habits'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/query/api'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 export const Route = createFileRoute('/accuracy')({ component: Accuracy })
 
@@ -31,7 +39,7 @@ const EVAL: Record<EvalKind, string> = {
 }
 const noteName = (n: HabitNote) =>
   [LABEL[n.habit], sideWord(n.side ?? undefined)].filter(Boolean).join(', ')
-const num = (v: number | null) => (v === null ? '—' : v.toFixed(2))
+const num = (v: number | null) => (v === null ? '—' : (Math.round(v * 100) / 100 || 0).toFixed(2))
 const sample = (n: HabitNote) => `${n.maps.toLocaleString('en')} maps, ${n.teams} teams`
 
 function Accuracy() {
@@ -110,81 +118,88 @@ function Body({ r }: { r: ReferenceOut }) {
         </Block>
       </Grid2>
       {!!r.evaluation?.length && (
-        <section className="mt-4 overflow-x-auto rounded-lg border border-border bg-card p-5 shadow-1">
+        <section className="relative mt-4 overflow-x-auto rounded-lg border border-border bg-card p-5 shadow-1">
           <h2 className="text-section font-semibold">
-            <Hint tip="Each team's earlier maps against its later ones, next to the league's most common choice on the same later maps">
+            <Hint
+              side="right"
+              tip="Each team's earlier maps against its later ones, next to the league's most common choice on the same later maps"
+            >
               How often did the earlier habit name what came next?
             </Hint>
           </h2>
-          <table className="mt-3 w-full min-w-[560px] border-collapse">
-            <thead>
-              <tr className="border-b border-border text-left text-label text-muted-foreground">
-                <th className="py-1.5 font-medium">What the page names</th>
-                <th className="py-1.5 text-right font-medium">Right, from their habit</th>
-                <th className="py-1.5 text-right font-medium">Right, from the league</th>
-                <th className="py-1.5 pl-6 font-medium">Result</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="mt-3 min-w-[560px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>What the page names</TableHead>
+                <TableHead className="text-center">Right, from their habit</TableHead>
+                <TableHead className="text-center">Right, from the league</TableHead>
+                <TableHead className="pl-6">Result</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {r.evaluation.map((e) => (
-                <tr key={e.kind} className="row-live h-9 border-b border-border">
-                  <th scope="row" className="text-left font-normal">
+                <TableRow key={e.kind} className="row-live h-9">
+                  <TableHead scope="row" className="py-0 font-normal">
                     {EVAL[e.kind] ?? e.kind}
-                  </th>
-                  <td className="text-right">
-                    <RateText rate={e.hit} />
-                  </td>
-                  <td className="text-right">{e.league ? <RateText rate={e.league} /> : '—'}</td>
-                  <td
+                  </TableHead>
+                  <TableCell className="text-center tabular-nums">
+                    <RateText rate={e.hit} tip />
+                  </TableCell>
+                  <TableCell className="text-center tabular-nums">
+                    {e.league ? <RateText rate={e.league} tip /> : '—'}
+                  </TableCell>
+                  <TableCell
                     className={cn(
                       'pl-6',
                       e.evidence === 'repeats' ? 'font-medium text-positive' : 'text-faint',
                     )}
                   >
                     {e.evidence === 'repeats' ? 'Beats the league' : 'No clear gain'}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </section>
       )}
       <details className="mt-6 rounded-lg border border-border bg-card shadow-1 p-5">
         <summary className="cursor-pointer text-section font-semibold">Show all tests</summary>
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse">
-            <thead>
-              <tr className="border-b border-border text-left text-label text-muted-foreground">
-                <th className="py-1.5 font-medium">Habit</th>
-                <th className="py-1.5 font-medium">What was tested</th>
-                <th className="py-1.5 text-right font-medium">Maps / teams</th>
-                <th className="py-1.5 text-right font-medium">Score</th>
-                <th className="py-1.5 text-right font-medium">Range</th>
-                <th className="py-1.5 pl-6 font-medium">Result</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="min-w-[640px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Habit</TableHead>
+                <TableHead>What was tested</TableHead>
+                <TableHead className="text-right">Maps / teams</TableHead>
+                <TableHead className="text-right">Score</TableHead>
+                <TableHead className="text-center">Range</TableHead>
+                <TableHead className="text-center">Result</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {notes.map((n) => (
-                <tr key={n.key} className="row-live h-9 border-b border-border">
-                  <td>{noteName(n)}</td>
-                  <td className="text-muted-foreground">
+                <TableRow key={n.key} className="row-live h-9">
+                  <TableCell>{noteName(n)}</TableCell>
+                  <TableCell className="text-muted-foreground">
                     {TEST[n.statistic]}
                     {n.baseline !== null && (
                       <span className="text-faint"> (chance level {n.baseline.toFixed(2)})</span>
                     )}
-                  </td>
-                  <td className="xn text-right">
+                  </TableCell>
+                  <TableCell className="xn text-right">
                     {n.maps.toLocaleString('en')} / {n.teams}
-                  </td>
-                  <td className="xn text-right">{num(n.value)}</td>
-                  <td className="xn text-right">
+                  </TableCell>
+                  <TableCell className="xn text-right">{num(n.value)}</TableCell>
+                  <TableCell className="xn text-center">
                     {num(n.low)} to {num(n.high)}
-                  </td>
-                  <td className="pl-6">{n.evidence === 'repeats' ? 'Held' : 'History only'}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    {n.evidence === 'repeats' ? 'Held' : 'History only'}
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </details>
       <details className="mt-3 rounded-lg border border-border bg-card shadow-1 p-5">

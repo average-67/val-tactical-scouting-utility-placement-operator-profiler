@@ -1,3 +1,4 @@
+import { Tip } from '@/components/shared/hint'
 import { capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { cn } from '@/lib/utils'
@@ -31,24 +32,25 @@ function Glyph({
 }) {
   const m = `url("${src}")`
   return (
-    <span
-      role="img"
-      aria-label={label}
-      title={label}
-      className={cn('inline-block shrink-0 bg-foreground', className)}
-      style={{
-        width: w,
-        height: h,
-        maskImage: m,
-        WebkitMaskImage: m,
-        maskSize: 'contain',
-        WebkitMaskSize: 'contain',
-        maskRepeat: 'no-repeat',
-        WebkitMaskRepeat: 'no-repeat',
-        maskPosition: 'center',
-        WebkitMaskPosition: 'center',
-      }}
-    />
+    <Tip tip={label}>
+      <span
+        role="img"
+        aria-label={label}
+        className={cn('inline-block shrink-0 bg-foreground', className)}
+        style={{
+          width: w,
+          height: h,
+          maskImage: m,
+          WebkitMaskImage: m,
+          maskSize: 'contain',
+          WebkitMaskSize: 'contain',
+          maskRepeat: 'no-repeat',
+          WebkitMaskRepeat: 'no-repeat',
+          maskPosition: 'center',
+          WebkitMaskPosition: 'center',
+        }}
+      />
+    </Tip>
   )
 }
 
@@ -71,13 +73,14 @@ export function AbilityIcon({
       className={cn('bg-muted-foreground', className)}
     />
   ) : (
-    <span
-      title={name}
-      className="inline-grid shrink-0 place-items-center rounded-sm bg-secondary text-caption text-muted-foreground"
-      style={{ width: size, height: size }}
-    >
-      {name[0]}
-    </span>
+    <Tip tip={name}>
+      <span
+        className="inline-grid shrink-0 place-items-center rounded-sm bg-secondary text-caption text-muted-foreground"
+        style={{ width: size, height: size }}
+      >
+        {name[0]}
+      </span>
+    </Tip>
   )
 }
 

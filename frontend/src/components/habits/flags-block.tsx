@@ -22,7 +22,6 @@ export function FlagsBlock({ team, window }: { team: string; window?: string }) 
   return (
     <div className="mt-4">
       <Block
-        fresh
         title="Plan against these first"
         sub="Habits that repeat enough to flag in this window. This is what they did, not a forecast."
       >

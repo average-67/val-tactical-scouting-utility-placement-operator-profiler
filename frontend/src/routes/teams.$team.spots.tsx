@@ -22,9 +22,18 @@ import { useNoMap } from '@/hooks/use-no-map'
 import { usePin } from '@/hooks/use-pin'
 import { portrait } from '@/lib/game/val-assets'
 import { solid } from '@/lib/stats/rate'
+import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/query/api'
 import { matchesAgent } from '@/lib/game/agents'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 export const Route = createFileRoute('/teams/$team/spots')({
   validateSearch: pageSearch('window', 'map', 'side', 'agent', 'player', 'ability'),
@@ -251,28 +260,28 @@ function Spots() {
                     role="region"
                     aria-label="Spots table"
                   >
-                    <table className="w-full min-w-[420px] table-fixed border-collapse">
-                      <thead>
-                        <tr className="border-b border-border text-left text-label text-muted-foreground">
-                          <th className="w-11 py-1.5 font-medium">#</th>
-                          <th className="py-1.5 font-medium">Ability</th>
-                          <th className="w-[7.5rem] py-1.5 text-right font-medium">Their rounds</th>
-                          <th className="w-[7.5rem] py-1.5 pl-2 text-right font-medium">League</th>
-                        </tr>
-                      </thead>
-                      <tbody>
+                    <Table className="min-w-[420px] table-fixed">
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-11">#</TableHead>
+                          <TableHead>Ability</TableHead>
+                          <TableHead className="w-[7.5rem] text-right">Their rounds</TableHead>
+                          <TableHead className="w-[7.5rem] pl-2 text-right">League</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {shown.rows.map((s, i) => (
-                          <tr
+                          <TableRow
                             key={id(s)}
                             onMouseEnter={() => setHover(id(s))}
                             onMouseLeave={() => setHover(undefined)}
                             onClick={() => setPin(pin === id(s) ? undefined : id(s))}
                             className={cn(
-                              'h-11 cursor-pointer border-b border-border',
+                              'h-11 cursor-pointer',
                               (hover === id(s) || pin === id(s)) && 'bg-accent',
                             )}
                           >
-                            <td className="xn">
+                            <TableCell className="xn">
                               <button
                                 type="button"
                                 aria-label={`Pin spot ${i + 1}, ${abilityTitle(s.ability)}`}
@@ -287,8 +296,8 @@ function Spots() {
                               >
                                 {i + 1}
                               </button>
-                            </td>
-                            <td className="overflow-hidden">
+                            </TableCell>
+                            <TableCell className="overflow-hidden">
                               <span className="flex min-w-0 items-center gap-2">
                                 <SideDot side={s.side} />
                                 <button
@@ -304,9 +313,11 @@ function Spots() {
                                   <AgentIcon name={capitalise(s.agent)} size={22} />
                                 </button>
                                 <AbilityIcon ability={s.ability} size={20} />
-                                <span className="min-w-0 truncate" title={abilityTitle(s.ability)}>
-                                  {abilityTitle(s.ability)}
-                                </span>
+                                <Tip tip={abilityTitle(s.ability)}>
+                                  <span className="min-w-0 truncate">
+                                    {abilityTitle(s.ability)}
+                                  </span>
+                                </Tip>
                                 {s.evidence === 'repeats' && (
                                   <span className="shrink-0 whitespace-nowrap rounded-chip bg-accent-tint px-[7px] py-0.5 text-[11px] font-semibold text-accent-text">
                                     Their habit
@@ -316,18 +327,18 @@ function Spots() {
                                   <span className="shrink-0 text-caption text-faint">setup</span>
                                 )}
                               </span>
-                            </td>
-                            <td className="whitespace-nowrap text-right">
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap text-right">
                               <RateText rate={s.rounds} compact />
                               <span className="xn"> {s.rounds.unit}</span>
-                            </td>
-                            <td className="whitespace-nowrap pl-2 text-right">
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap pl-2 text-right">
                               <RateText rate={s.league} compact />
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                 )}
                 {shown.toggle}
