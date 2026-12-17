@@ -83,18 +83,25 @@ for (const vp of VIEWPORTS.concat([{ name: '1024', width: 1024, height: 800 }]))
   })
 }
 
-test('Match report without your team explains itself and lists the teams inline, with no dialog button', async ({
+test('Match report opens on the scouted team alone, and Choose opponent lists only teams that met them', async ({
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
+  await page.addInitScript((t) => localStorage.setItem('my-team', t), APP.opponent)
   await open(page, `${APP.report.url}`)
-  const empty = page.getByRole('region', { name: 'Pick your team' })
-  await expect(page.getByText(/for the desk/)).toBeVisible()
-  await expect(empty.getByRole('button', { name: 'Which team are you?' })).toHaveCount(0)
-  await empty.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
-  await empty.getByRole('button', { name: /Sentinels/ }).click()
-  await expect(page).toHaveURL(/vs=sentinels/)
+  await expect(page).not.toHaveURL(/vs=/)
+  await expect(page.locator('h1').first()).not.toContainText(' vs ')
   await expect(page.getByRole('region', { name: 'Pick your team' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Print/ })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText(/your team|Our casts reach/)
+  await page.getByRole('button', { name: 'Opponent: Choose opponent' }).click()
+  const list = page.getByRole('listbox', { name: 'Opponent' })
+  await expect(list.getByRole('option').first()).toBeVisible()
+  await expect(list.getByRole('option', { disabled: true })).toHaveCount(0)
+  await page.getByRole('combobox', { name: 'Search opponent' }).fill('Sentinels')
+  await list.getByRole('option', { name: /Sentinels/ }).click()
+  await expect(page).toHaveURL(/vs=sentinels/)
+  await expect(page.locator('h1').first()).toContainText(' vs ')
 })
 
 test('Head to head without your team lists the teams inline, and a pick sets your team', async ({
@@ -109,28 +116,24 @@ test('Head to head without your team lists the teams inline, and a pick sets you
   await expect(page).toHaveURL(/vs=sentinels/)
 })
 
-test('your team is remembered on this device and fills in Match report and Head to head; the head reads "<them> vs <you>"', async ({
+test('your team is remembered on this device and fills in Head to head; the head reads "<them> vs <you>"', async ({
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await page.addInitScript((t) => localStorage.setItem('my-team', t), APP.opponent)
-  for (const path of [APP.report.url, `${APP.teamPath}/matchup`]) {
-    await open(page, `${path}`)
-    await expect(page).toHaveURL(new RegExp(`vs=${APP.opponent}`))
-    await expect(page.locator('h1').first()).toHaveText(/ vs /)
-  }
+  await open(page, `${APP.teamPath}/matchup`)
+  await expect(page).toHaveURL(new RegExp(`vs=${APP.opponent}`))
+  await expect(page.locator('h1').first()).toHaveText(/ vs /)
 })
 
-test('a pick in the prompt is remembered for the next page', async ({ page }) => {
+test('an opponent picked on the report is remembered for the next page', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `${APP.report.url}`)
+  await page.getByRole('button', { name: 'Opponent: Choose opponent' }).click()
+  await page.getByRole('combobox', { name: 'Search opponent' }).fill('Sentinels')
   await page
-    .getByRole('region', { name: 'Pick your team' })
-    .getByRole('searchbox', { name: 'Search teams' })
-    .fill('Sentinels')
-  await page
-    .getByRole('region', { name: 'Pick your team' })
-    .getByRole('button', { name: /Sentinels/ })
+    .getByRole('listbox', { name: 'Opponent' })
+    .getByRole('option', { name: /Sentinels/ })
     .click()
   await expect(page).toHaveURL(/vs=/)
   const picked = new URL(page.url()).searchParams.get('vs')
@@ -138,38 +141,37 @@ test('a pick in the prompt is remembered for the next page', async ({ page }) =>
   await expect(page).toHaveURL(new RegExp(`vs=${picked}`))
 })
 
-test('your team not in the data: the report says so and still renders without the parts aimed at you', async ({
+test('your team not in the data: head to head says so, and the report stays on the scouted team alone', async ({
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `${APP.report.url}`)
+  await open(page, `/teams/${APP.team}/matchup`)
   await page.getByRole('button', { name: 'My team is not in the data' }).click()
   await expect(
     page.getByRole('status').filter({ hasText: 'Your team is not in the data' }),
   ).toBeVisible()
-  await expect(page.locator('h1').first()).toHaveText(/ vs your team$/)
-  await expect(page.getByRole('button', { name: /^Print/ })).toBeVisible()
-  await expect(page.locator('main')).not.toContainText(
-    /Banned against them by|Our casts reach|Meetings with you/,
-  )
-  await open(page, `/teams/${APP.team}/matchup`)
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Your team is not in the data' }),
-  ).toBeVisible()
-})
-
-test('the report can be made for one team alone, and an opponent can be added or dropped', async ({
-  page,
-}) => {
-  await page.setViewportSize(VIEWPORTS[0])
   await open(page, `${APP.report.url}`)
-  await page.getByRole('button', { name: 'Report for this team alone' }).click()
-  await expect(page).toHaveURL(/solo=true/)
-  await expect(page.getByRole('region', { name: 'Pick your team' })).toHaveCount(0)
+  await expect(page.locator('h1').first()).not.toContainText(' vs ')
   await expect(
     page.getByRole('status').filter({ hasText: 'Your team is not in the data' }),
   ).toHaveCount(0)
+})
+
+test('clearing the opponent takes the report back to the scouted team alone', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `${APP.report.url}?vs=${APP.opponent}`)
+  await expect(page.locator('h1').first()).toContainText(' vs ')
+  await page.getByRole('button', { name: 'Clear opponent' }).click()
+  await expect(page).not.toHaveURL(/vs=/)
   await expect(page.locator('h1').first()).not.toContainText(' vs ')
-  await expect(page.getByRole('button', { name: /^Print/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Opponent: Choose opponent' })).toBeVisible()
   await expect(page.locator('main')).not.toContainText(/your team|Our casts reach/)
+})
+
+test('in a Last N window the report says why no opponent can be chosen', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `${APP.report.url}?window=last-10`)
+  await expect(page.getByText(/^Not with Last N maps/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Opponent: Choose opponent' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Print/ })).toBeVisible()
 })

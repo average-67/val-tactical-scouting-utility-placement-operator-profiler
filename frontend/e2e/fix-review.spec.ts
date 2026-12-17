@@ -206,12 +206,14 @@ test('head to head: the Operator line names both holders in one sentence', async
   await expect(main(page)).not.toContainText('held in hidden')
 })
 
-test('match report without your team asks /sheet with no opponent', async ({ page }) => {
+test('match report with no opponent asks /sheet with no opponent, even with a remembered team', async ({
+  page,
+}) => {
   const sheets: string[] = []
   page.on('request', (r) => /\/sheet(\?|$)/.test(r.url()) && sheets.push(r.url()))
-  await page.addInitScript(() => localStorage.setItem('my-team', 'none'))
+  await page.addInitScript((t) => localStorage.setItem('my-team', t), APP.opponent)
   await open(page, `/teams/${APP.team}/report`)
-  await expect(main(page)).toContainText('Your team is not in the data')
+  await expect(page.locator('.paper')).toBeVisible()
   expect(sheets.length).toBeGreaterThan(0)
   expect(sheets.every((u) => !new URL(u).searchParams.has('opponent'))).toBe(true)
 })

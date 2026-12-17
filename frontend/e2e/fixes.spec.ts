@@ -2,7 +2,7 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open, watch } from './helpers'
 
-test('the clear button on your team stays cleared: the remembered team does not fill straight back in', async ({
+test('the clear button on the opponent stays cleared: the remembered team does not fill straight back in', async ({
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
@@ -12,10 +12,9 @@ test('the clear button on your team stays cleared: the remembered team does not 
       sessionStorage.setItem('seeded', '1')
     }
   }, APP.opponent)
-  await open(page, `${APP.report.url}`)
-  await expect(page).toHaveURL(new RegExp(`vs=${APP.opponent}`))
-  await page.getByRole('button', { name: 'Clear your team' }).click()
-  await expect(page.getByRole('region', { name: 'Pick your team' })).toBeVisible()
+  await open(page, `${APP.report.url}?vs=${APP.opponent}`)
+  await page.getByRole('button', { name: 'Clear opponent' }).click()
+  await expect(page.getByRole('button', { name: 'Opponent: Choose opponent' })).toBeVisible()
   await expect(page).not.toHaveURL(/vs=/)
   expect(await page.evaluate(() => localStorage.getItem('my-team'))).toBeNull()
 })
@@ -56,7 +55,7 @@ test("a new team shows loading, never the last team's numbers under the new name
   await expect(page.getByLabel('Loading').first()).toBeVisible()
 })
 
-test('report sheet: no kicker above the title, and the printed head names your team when it is not in the data', async ({
+test('report sheet: no kicker above the title, and the printed head of a one-team report names no opponent', async ({
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
@@ -64,11 +63,9 @@ test('report sheet: no kicker above the title, and the printed head names your t
   await expect(page.locator('.paper')).toBeVisible()
   await expect(page.locator('.paper')).not.toContainText('Match report ·')
   await open(page, `${APP.report.url}`)
-  await page.getByRole('button', { name: 'My team is not in the data' }).click()
   await expect(page.locator('.paper')).toBeVisible()
   const head = await page.locator('.paper style').textContent()
-  expect(head).toMatch(/vs your team"/)
-  expect(head).not.toMatch(/ vs "/)
+  expect(head).not.toMatch(/ vs /)
 })
 
 test('blocked storage: the page still gets a theme, and the theme button still switches it', async ({
