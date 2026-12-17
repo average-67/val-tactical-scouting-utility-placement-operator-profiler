@@ -6,6 +6,7 @@
 # plant by 4 alive attackers, 1 far) and defends rounds 3-4 (a won half buy, a lost full buy with
 # an Operator). Kills: round 1, Oscar's Dot kills Ace at 10 s and Bee kills Dot at 12 s (traded);
 # round 2, Dot kills Bee at 30 s (not traded); round 3, Ace kills Dot at 5 s.
+# Oscar loses the pistol of every map and buys 6,000 in round 2 on g1 and g2, 2,000 on g3.
 # Players: Ace (Jett in all three), Bee (Omen in g1 and g2, Sova in g3), Cid (g3 only: one map).
 # Tango's Operator: Bee holds it in round 2, Ace in round 4 (two holders on every map); round 2's
 # first kill (Dot kills Bee) is a first duel its holder lost.
@@ -46,6 +47,8 @@ ROUNDS = {
     3: ("defender", "half", True, 0),
     4: ("defender", "full", False, 1),
 }
+# loadout of both teams in round 2 (the round after Oscar's lost pistol): a light buy from 4,000
+LOADOUT_ROUND_2 = {"g1": 6_000, "g2": 6_000, "g3": 2_000, "g4": 6_000}
 OTHER = {"attacker": "defender", "defender": "attacker"}
 COMPS = {
     TANGO: ("astra jett omen sova viper", "astra jett omen sova viper", "jett kayo sova viper yoru")
@@ -114,6 +117,7 @@ def tables() -> dict[str, list[dict[str, Any]]]:
                 out["team_round"].append(
                     {"game_id": game, "round": r, "team_id": team, "side": s, "won": w}
                     | {"map": m, "buy": buy, "operators": o}
+                    | ({"loadout": LOADOUT_ROUND_2[game]} if r == 2 else {})
                 )
             for player, team, agent in _players(game):
                 own = OTHER[side] if team == OSCAR else side

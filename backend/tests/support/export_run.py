@@ -1,5 +1,7 @@
-from typing import TYPE_CHECKING
+import json
+from typing import TYPE_CHECKING, Any
 
+from val_scout.dao.app_schema import unpack
 from val_scout.evaluate.evaluation import evaluate
 from val_scout.export.build import run
 
@@ -16,3 +18,8 @@ def run_export(build: Engine, out: Path, workers: int = 1) -> Manifest:
     with build.connect() as conn:
         evaluation = evaluate(conn, workers)
     return run(build, out, evaluation, workers)
+
+
+# an answer row's body: the export holds each as its stored zstd frame
+def body_of(row: dict) -> Any:
+    return json.loads(unpack(row["payload"]))

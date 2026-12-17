@@ -17,6 +17,13 @@ log = logging.getLogger("val_scout")
 type Command = Callable[[argparse.Namespace], int]
 
 
+def run_mcp(args: argparse.Namespace) -> int:
+    from val_scout.mcp.server import run
+
+    settings = Settings.from_env()
+    return run(args.api or settings.mcp_api, settings.password)
+
+
 # Keep ingest and export imports out of serve and openapi.
 def _job(name: str) -> Command:
     def run(args: argparse.Namespace) -> int:
@@ -60,10 +67,13 @@ def run_serve(args: argparse.Namespace) -> int:
     return 0
 
 
-# worker processes by default: more than 4 run the main process no faster and, at about 1.5 GB
-# each, swap on a 16 GB machine
-WORKERS = 4
-WORKERS_HELP = f"worker processes (default {WORKERS}; 1 runs in one process)"
+# worker processes by default, from measured peaks under a 6 GB cap (docs/decisions.md): ingest
+# holds only the rows of a feed per worker, an export map job up to 2 GB, so the export fits two
+WORKERS = {"ingest": 6, "export": 2, "evaluate": 6}
+
+
+def workers_help(command: str) -> str:
+    return f"worker processes (default {WORKERS[command]}; 1 runs in one process)"
 
 
 def parser() -> argparse.ArgumentParser:
@@ -73,7 +83,7 @@ def parser() -> argparse.ArgumentParser:
     i = sub.add_parser("ingest", help="read the GRID data into the build database")
     i.add_argument("--data", type=Path, default=settings.data_dir)
     i.add_argument("--out", type=Path, default=settings.build_db)
-    i.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
+    i.add_argument("--workers", type=int, default=WORKERS["ingest"], help=workers_help("ingest"))
     i.set_defaults(run=_job("run_ingest"))
     o = sub.add_parser("openapi", help="write contract/openapi.json from the API")
     o.add_argument("--out", type=Path, default=CONTRACT)
@@ -82,12 +92,14 @@ def parser() -> argparse.ArgumentParser:
     x = sub.add_parser("export", help="write the aggregate-only app database, then leak-scan it")
     x.add_argument("--build", type=Path, default=settings.build_db)
     x.add_argument("--out", type=Path, default=settings.app_db)
-    x.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
+    x.add_argument("--workers", type=int, default=WORKERS["export"], help=workers_help("export"))
     x.set_defaults(run=_job("run_export"))
     e = sub.add_parser("evaluate", help="run the habit repeat tests for the reference and docs")
     e.add_argument("--build", type=Path, default=settings.build_db)
     e.add_argument("--markdown", type=Path, default=REPO / "docs/evaluation.md")
-    e.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
+    e.add_argument(
+        "--workers", type=int, default=WORKERS["evaluate"], help=workers_help("evaluate")
+    )
     e.set_defaults(run=_job("run_evaluate"))
     v = sub.add_parser("serve", help="serve the API over the app database")
     v.add_argument(
@@ -99,6 +111,13 @@ def parser() -> argparse.ArgumentParser:
     v.add_argument("--host", default="127.0.0.1")
     v.add_argument("--port", type=int, default=8200)
     v.set_defaults(run=run_serve)
+    m = sub.add_parser(
+        "mcp", help="serve the read endpoints as MCP tools over stdio, for a running `serve`"
+    )
+    m.add_argument(
+        "--api", default=None, help="the API address (default: VAL_SCOUT_API, else :8200)"
+    )
+    m.set_defaults(run=run_mcp)
     return root
 
 

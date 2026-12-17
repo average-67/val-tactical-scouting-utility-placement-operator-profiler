@@ -3,14 +3,21 @@
 
 from collections import Counter, defaultdict
 from functools import cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from val_scout.core.evidence import Rate
 from val_scout.core.order import ranked
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import BuyKind, Feature, Unit, Weapon, weapon_feature
-from val_scout.schemas.operator import AgentHold, BySide, MapHold, OperatorOut, WeaponHeld
+from val_scout.schemas.operator import (
+    AgentHold,
+    BySide,
+    MapHold,
+    OperatorOut,
+    PlayerHold,
+    WeaponHeld,
+)
 from val_scout.services import rows
 
 if TYPE_CHECKING:
@@ -75,6 +82,51 @@ def holder_agents(
     }
 
 
+# the weapons whose holders are listed: Marshal and Odin are held in too few rounds per holder
+BLOCK_WEAPONS = frozenset({Weapon.operator, Weapon.outlaw, Weapon.judge})
+
+type Who = tuple[str, str]  # ("player", id) or ("agent", name)
+
+
+# One holder's rounds: held, won, per side and buy, and his first duels, by slice.
+@per_run
+@cache
+def blocks(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, dict[Who, Counter]]:
+    out: dict[Slice, dict[Who, Counter]] = defaultdict(lambda: defaultdict(Counter))
+    for team, window, m, player, agent, side, buy, n, won in round_reads.holder_rounds(
+        conn, rows.kept(conn), weapon
+    ):
+        for at in ("", m):
+            for who in (("player", player), ("agent", agent)):
+                if who[1] is not None:
+                    c = out[team, window, at][who]
+                    c["held"] += n
+                    c["won"] += int(won or 0)
+                    c[side] += n
+                    c[buy] += n
+    for team, window, m, player, agent, n, x in round_reads.holder_openings(
+        conn, rows.kept(conn), weapon
+    ):
+        for at in ("", m):
+            for who in (("player", player), ("agent", agent)):
+                if who[1] is not None:
+                    c = out[team, window, at][who]
+                    c["duels"] += n
+                    c["duels_won"] += int(x or 0)
+    return out
+
+
+# Maps each player held the weapon on, by slice.
+@per_run
+@cache
+def holder_maps(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, Counter[str]]:
+    out: dict[Slice, Counter[str]] = defaultdict(Counter)
+    for team, window, m, _, player, _ in round_reads.holders(conn, rows.kept(conn), weapon):
+        for at in ("", m):
+            out[team, window, at][player] += 1
+    return out
+
+
 # A duel is the round's first kill with a holder as killer or victim.
 @per_run
 @cache
@@ -137,6 +189,7 @@ def build(
     names = rows.handles(conn)
     top = ranked({(p not in names, names.get(p, ""), p or ""): n for p, n in held_by.items()}, 1)
     leader = top[0][0][2] if top else None
+    played = maps_played(conn)[team, window]
     hands = changed[True] + changed[False]
     league_at = rows.league_window(conn, team, window)
     mine = openings(conn, weapon).get((team, window, at), Counter())
@@ -144,9 +197,34 @@ def build(
     by_map = [MapHold(map=m, hold=_rate(c["held"], c["n"])) for m, c in per_map.items()]
     held_total = total["held"]
     picked = pickup_rounds(conn, weapon).get((team, window, at), Counter())
+    mine_blocks = (
+        blocks(conn, weapon).get((team, window, at), {}) if weapon in BLOCK_WEAPONS else {}
+    )
+
+    team_maps = played[at] if at else sum(played.values())
+
+    def block(who: Who, maps: int) -> dict[str, Any]:
+        own = mine_blocks.get(who, Counter())
+        return {
+            "held": _rate(own["held"], held_total),
+            "maps": Rate(x=maps, n=team_maps, unit=Unit.maps),
+            "hold": BySide(**{p: _rate(own[p], side[p]["n"]) for p in BySide.model_fields}),
+            "by_buy": {b: _rate(own[b], buy[b]["n"]) for b in BuyKind},
+            "won_with": _rate(own["won"], own["held"]),
+            "won_without": _rate(total["won"] - own["won"], total["n"] - own["held"]),
+            "opening_duels": _duels(Counter(x=own["duels_won"], n=own["duels"])),
+        }
+
     agents = [
-        AgentHold(agent=a, held=_rate(n, held_total))
-        for a, (n, _) in holder_agents(conn, weapon).get((team, window, at), {}).items()
+        AgentHold(agent=a, **block(("agent", a), maps))
+        for a, (_, maps) in holder_agents(conn, weapon).get((team, window, at), {}).items()
+        if weapon in BLOCK_WEAPONS
+    ]
+    on_maps = holder_maps(conn, weapon).get((team, window, at), Counter())
+    listed = [
+        PlayerHold(player=names[p], **block(("player", p), maps))
+        for p, maps in on_maps.items()
+        if weapon in BLOCK_WEAPONS and p in names
     ]
     return OperatorOut(
         hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),
@@ -163,6 +241,7 @@ def build(
         ),
         by_map=sorted(by_map, key=lambda h: (-h.hold.n, h.map)),
         by_agent=sorted(agents, key=lambda a: (-a.held.x, a.agent)),
+        by_player=sorted(listed, key=lambda p: (-p.held.x, p.player)),
     )
 
 

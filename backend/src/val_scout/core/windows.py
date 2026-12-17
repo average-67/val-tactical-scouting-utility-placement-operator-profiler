@@ -28,7 +28,9 @@ def patch_key(first: str, last: str, base: str = "") -> str:
 # with the opponent in its key and is never a window of its own.
 OPP = ">"
 OPPONENT = "opponent"  # the kind of such a window
-OPPONENT_BASES = frozenset({"all", "season", "meta"})  # the kinds of window an opponent slices
+OPPONENT_BASES = frozenset(
+    {"all", "season", "meta", "last"}
+)  # the kinds of window an opponent slices
 
 
 def opponent_key(base: str, opponent: str) -> str:

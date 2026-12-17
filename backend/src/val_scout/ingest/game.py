@@ -1,10 +1,13 @@
 # Only lines with events needed for scouting are parsed (see `FeedReader.feed`).
 
 
-import json
+import re
 from collections import Counter
 from typing import TYPE_CHECKING
 
+import orjson
+
+from val_scout.core.rules import TIME_WINDOWS
 from val_scout.ingest.metrics import clock, sniper, spacing
 from val_scout.ingest.rows import Round, SeriesRows, read_casts, series_rows
 from val_scout.ingest.stream import StateTracker, lines, ts
@@ -40,6 +43,9 @@ REVERSALS = (
 TRACKED = ("player-damaged-player", "game-set-gameClock")
 NAMED = (*WANTED, *REVERSALS)
 ROW_EVENTS = frozenset((*NAMED, *TRACKED))
+NAMED_LINE = re.compile('"(?:' + "|".join(map(re.escape, NAMED)) + ')"')
+TRACKED_LINE = re.compile('"(?:' + "|".join(map(re.escape, TRACKED)) + ')"')
+SAMPLE_AT = tuple(end for _, end in TIME_WINDOWS)  # s after the buy phase
 
 
 class FeedReader:
@@ -60,6 +66,9 @@ class FeedReader:
         self.snipers: dict[str, str] = {}  # player -> sniper, this round, while alive
         self.killed_snipers: dict[str, tuple[str, str]] = {}
         self.sniper_positions: dict[tuple[str, int, str, int], dict] = {}
+        self.attacker_positions: dict[
+            tuple[str, int, str, int], dict
+        ] = {}  # key ends in the window
         self.vetoes: list[dict] = []
         self.veto_events: dict[str, dict] = {}
         self.reverted: set[str] = set()  # event IDs undone by a later `!` event
@@ -71,15 +80,18 @@ class FeedReader:
     # Every event updates state; a line with none of the named event types is not parsed: its
     # state waits in the tracker. Positions are tracked only while a sniper is held.
     def _named(self, line: str) -> bool:
-        return any(f'"{kind}"' in line for kind in NAMED) or (
-            bool(self.snipers) and any(f'"{kind}"' in line for kind in TRACKED)
+        return bool(NAMED_LINE.search(line)) or (
+            bool(self.snipers) and bool(TRACKED_LINE.search(line))
         )
 
     def feed(self, path: Path) -> None:
         for line in lines(path):
+            due = self._due(line)
             if not self._named(line) and self.state.defer(line):
+                if due is not None:
+                    self._sample(due)
                 continue
-            envelope = json.loads(line)
+            envelope = orjson.loads(line)
             at = ts(envelope["occurredAt"])
             for event in envelope["events"]:
                 self.state.apply(event)
@@ -92,6 +104,52 @@ class FeedReader:
                     self._revert(event, at)
                 if self.snipers and kind in TRACKED:
                     self._track(event, at)
+            if due is not None:
+                self._sample(due)
+
+    # The time of a line, once the round's next window end has passed: the attackers are then read
+    # from the state as of this line (the first of the second), so a position is never from later.
+    def _due(self, line: str) -> float | None:
+        r = self.current
+        if r is None or r.freeze_end is None or r.sampled >= len(SAMPLE_AT):
+            return None
+        start = line.find('"occurredAt":"')
+        if start < 0:
+            return None
+        start += 14
+        at = ts(line[start : line.index('"', start)])
+        return at if at - r.freeze_end >= SAMPLE_AT[r.sampled] else None
+
+    def _sample(self, at: float) -> None:
+        r = self.current
+        if r is None or r.sampled >= len(SAMPLE_AT):
+            return
+        now = self._clock(at)
+        # the line may have started the next round: its state is not this round's
+        if now is None or now < SAMPLE_AT[r.sampled]:
+            return
+        game = self.state.game(r.game_id)
+        if game is None:
+            return
+        end = SAMPLE_AT[r.sampled]
+        r.sampled += 1
+        for team in game.get("teams") or []:
+            if r.sides.get(team.get("id")) != "attacker":
+                continue
+            for p in team.get("players") or []:
+                pos = p.get("position")
+                if pos:
+                    self.attacker_positions[r.game_id, r.number, p["id"], end] = {
+                        "game_id": r.game_id,
+                        "round": r.number,
+                        "t": now,
+                        "window_end": end,
+                        "player_id": p["id"],
+                        "team_id": team["id"],
+                        "alive": p.get("alive"),
+                        "x": pos["x"],
+                        "y": pos["y"],
+                    }
 
     def _track(self, e: dict, at: float) -> None:
         r, now = self.current, self._clock(at)
@@ -168,6 +226,9 @@ class FeedReader:
         self.loadouts = {k: v for k, v in self.loadouts.items() if not match(*k[:2])}
         self.sniper_positions = {
             k: v for k, v in self.sniper_positions.items() if not match(*k[:2])
+        }
+        self.attacker_positions = {
+            k: v for k, v in self.attacker_positions.items() if not match(*k[:2])
         }
         self.kills = [r for r in self.kills if not match(r["game_id"], r["round"])]
         self.plants = [r for r in self.plants if not match(r["game_id"], r["round"])]

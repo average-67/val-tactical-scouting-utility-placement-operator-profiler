@@ -241,3 +241,33 @@ def test_stats_count_rounds_without_a_winner(tmp_path: Path) -> None:
     assert rows.stats["rounds"] == 1
     assert rows.stats["rounds:no_winner"] == 1
     assert rows.rounds[0]["decided"] is False
+
+
+def test_attackers_are_sampled_at_each_window_end_from_the_state_then(tmp_path: Path) -> None:
+    def moved(at: str, x: int, y: int, *, alive: bool = True) -> dict:
+        team = {"id": "B", "players": [{"id": "p2", "alive": alive, "position": {"x": x, "y": y}}]}
+        state = {"games": [{"id": G, "teams": [team]}]}
+        event = {"type": "player-damaged-player", "seriesState": state}
+        return env(f"2025-01-01T{at}.000Z", event)
+
+    frozen = FEED[1]  # the buy phase ends at 00:00:30
+    second = {"id": G, "stateDelta": {"segments": [{"sequenceNumber": 2}]}}
+    feed = [
+        FEED[0],
+        frozen,
+        moved("00:00:45", 1, 1),
+        moved("00:00:52", 2, 2),  # 22 s: the first line after 20 s is the sample
+        moved("00:00:55", 3, 3),
+        moved("00:01:11", 4, 4, alive=False),  # 41 s: the 40 s sample
+        env("2025-01-01T00:01:20.000Z", started("r2", None) | {"actor": second}),
+        *FEED[3:],
+    ]
+    write(tmp_path / "f.zst", feed)
+    rows = read_series("s", tmp_path / "f.zst", None, {G})
+    assert [(p["window_end"], p["t"], p["x"], p["alive"]) for p in rows.attacker_positions] == [
+        (20, 22.0, 2, True),
+        (40, 41.0, 4, False),
+    ]
+    assert {(p["player_id"], p["team_id"], p["round"]) for p in rows.attacker_positions} == {
+        ("p2", "B", 1)
+    }

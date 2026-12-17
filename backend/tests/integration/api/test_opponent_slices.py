@@ -32,12 +32,12 @@ def test_the_operator_against_an_opponent_is_its_own_answer(client: TestClient) 
 
 def test_the_timing_takes_the_opponent_too(client: TestClient) -> None:
     got = client.get(
-        f"{T}/operator/timing", params={"window": "all", "map": "lotus", "opponent": "beta"}
+        f"{T}/maps/operator", params={"window": "all", "map": "lotus", "opponent": "beta"}
     )
     assert got.status_code in {200, 404}
     assert (
         got.status_code
-        == client.get(f"{T}/operator/timing", params={"window": "all", "map": "lotus"}).status_code
+        == client.get(f"{T}/maps/operator", params={"window": "all", "map": "lotus"}).status_code
     )
 
 
@@ -45,4 +45,4 @@ def test_an_unsliced_window_or_the_team_itself_is_refused(client: TestClient) ->
     event = client.get(f"{T}/operator", params={"window": "cup", "opponent": "beta"})
     assert (event.status_code, event.json()["code"]) == (404, "no_games_in_window")
     itself = client.get(f"{T}/operator", params={"window": "all", "opponent": "alpha"})
-    assert (itself.status_code, itself.json()["code"]) == (422, "invalid_opponent")
+    assert (itself.status_code, itself.json()["code"]) == (422, "same_team")

@@ -1,6 +1,7 @@
-# Change this alongside the League of Legends app's evidence rules.
+# The same text in both apps but the package name: change both together.
 
 import math
+from enum import StrEnum
 from functools import lru_cache
 
 from pydantic import ConfigDict, Field, computed_field
@@ -10,6 +11,31 @@ from val_scout.schemas.enums import Unit
 
 Z95 = 1.959964
 THIN = 8  # fewer chances than this is a thin sample: a lead, not a pattern
+
+# the sentences every answer's descriptions share, so they are never retyped
+HISTORY_NOTE = "History, never a forecast."
+
+
+class Evidence(StrEnum):
+    repeats = "repeats"
+    history = "history"
+    estimated = "estimated"
+    untested = "untested"
+
+
+class Claimed(Out):
+    """A block that says what kind of statement it makes and the test behind it."""
+
+    evidence: Evidence = Field(
+        description="repeats: a held-out test passed, a tendency; history: counted from the "
+        f"record, no test passed. {HISTORY_NOTE} estimated: inferred or shrunk, not read; "
+        "untested: a test exists but could not run."
+    )
+    test: str | None = Field(
+        default=None,
+        description="Key of the test behind `evidence` in /api/reference `tests[].key`; null "
+        "when none was run.",
+    )
 
 
 class Rate(Out):
@@ -33,6 +59,12 @@ class Rate(Out):
     x: int = Field(description="Events counted: the numerator, 0 <= x <= n.")
     n: int = Field(description="Chances: the denominator and sample size; 0 when there was none.")
     unit: Unit = Field(description="What x and n count, plural, e.g. rounds or maps.")
+    series_count: int | None = Field(
+        default=None,
+        exclude_if=lambda v: v is None,
+        description="Bans only: the distinct series the x games fall in (x games can repeat a "
+        "ban inside one series; a pick cannot under Fearless); left out when not counted.",
+    )
     hidden: bool = Field(
         default=False,
         description="Always false: no count is hidden. Kept so older clients still read a Rate.",

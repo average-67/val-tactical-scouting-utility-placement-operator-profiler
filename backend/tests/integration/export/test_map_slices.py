@@ -5,7 +5,6 @@
 # and g3 on Lotus, and g5 on Bind only. g6 has no first duel: Tango's holder duels are 3 on Lotus,
 # 1 on Bind (shown, with its sample), 4 in all.
 
-import json
 from copy import deepcopy
 from typing import Any
 
@@ -13,6 +12,7 @@ import pytest
 
 from support import build_db
 from support.build_db import TANGO
+from support.export_run import body_of
 from val_scout.export import build, claims
 from val_scout.schemas.enums import OPERATOR_FEATURES
 from val_scout.services import players, rows
@@ -75,7 +75,7 @@ def stored(found: list[dict[str, Any]], feature: str, window: str, m: str) -> di
         for r in found
         if (r["team"], r["feature"], r["window"], r.get("map", "")) == ("tango", feature, window, m)
     )
-    return json.loads(str(row["payload"]))
+    return body_of(row)
 
 
 def test_a_map_slice_counts_only_that_map(conn_of) -> None:  # noqa: ANN001
@@ -85,9 +85,9 @@ def test_a_map_slice_counts_only_that_map(conn_of) -> None:  # noqa: ANN001
     assert whole is not None
     assert lotus is not None
     assert bind is not None
-    pool = {p.name: (p.maps.x, p.maps.n) for p in whole.players}
+    pool = {p.name: (p.played.x, p.played.n) for p in whole.players}
     on = {
-        m: {p.name: (p.maps.x, p.maps.n) for p in out.players}
+        m: {p.name: (p.played.x, p.played.n) for p in out.players}
         for m, out in (("l", lotus), ("b", bind))
     }
     assert pool["Ace"] == (5, 5)
@@ -104,6 +104,7 @@ def test_an_operator_slice_counts_only_that_map(conn_of) -> None:  # noqa: ANN00
     assert bind is not None
     assert (lotus.hold.attacker.n, bind.hold.attacker.n) == (6, 4)
     assert [m.map for m in lotus.by_map] == ["lotus"]
+    assert bind.changes_hands is not None
     assert (bind.changes_hands.x, bind.changes_hands.n) == (2, 2)
 
 
@@ -131,7 +132,7 @@ def test_the_claim_recount_matches_the_export(
 ) -> None:
     recounted = claims.settled(conn_of, rows.team_ids(conn_of))
     wanted = {
-        (r["team"], r["window"], r["feature"], r.get("map", "")): json.loads(str(r["payload"]))
+        (r["team"], r["window"], r["feature"], r.get("map", "")): body_of(r)
         for r in found
         if r["payload"] and r["feature"] in {"veto", "operator", "overview", "habits"}
     }

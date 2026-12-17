@@ -3,6 +3,8 @@
 # the catalog minimap): row 0 is the top. Callouts never share or touch a cell: a spawn label on
 # a site is placed 2 to 3 cells outward on its own side.
 
+import math
+
 from val_scout.core.floor import GRID
 
 type Place = tuple[str, int, int]  # name, row, col
@@ -42,3 +44,36 @@ SPAWNS: dict[str, tuple[Place, Place]] = {
 def callouts(map_name: str) -> list[tuple[str, int]]:
     found = [*SPAWNS.get(map_name, ()), *PLACES.get(map_name, [])]
     return [(name, row * GRID + col) for name, row, col in found]
+
+
+NEAR = 3.0  # cells: a spot further than this from every callout of its map has no place name
+
+
+# the nearest callout's name within NEAR cells (ties by name); shortcut: straight-line distance on
+# the grid, no walls, so a spot behind a wall may take the neighbour's name
+def near(map_name: str, cell: int) -> str | None:
+    row, col = divmod(cell, GRID)
+    found = sorted(
+        (math.hypot(row - c // GRID, col - c % GRID), name) for name, c in callouts(map_name)
+    )
+    return found[0][1] if found and found[0][0] <= NEAR else None
+
+
+# the nearest callout at any distance (ties by name); None: a map without callouts
+def nearest(map_name: str, cell: int) -> str | None:
+    row, col = divmod(cell, GRID)
+    found = sorted(
+        (math.hypot(row - c // GRID, col - c % GRID), name) for name, c in callouts(map_name)
+    )
+    return found[0][1] if found else None
+
+
+def sites(map_name: str) -> list[str]:
+    return [name for name, _, _ in PLACES.get(map_name, [])]
+
+
+# the site a position is nearest to, at any distance (ties by name); None: a map without sites
+def nearest_site(map_name: str, cell: int) -> str | None:
+    row, col = divmod(cell, GRID)
+    found = sorted((math.hypot(row - r, col - c), name) for name, r, c in PLACES.get(map_name, []))
+    return found[0][1] if found else None

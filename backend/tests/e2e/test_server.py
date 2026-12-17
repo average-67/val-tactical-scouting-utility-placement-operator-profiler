@@ -12,6 +12,7 @@ from support.server import CONTRACT, server
 from support.urls import FEATURE_URLS, REFUSED, SERVED
 from support.urls import URLS as CATALOG_URLS
 from val_scout.export.leak.payload import Known, payload
+from val_scout.mcp.server import ApiClient, Server
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -102,3 +103,24 @@ def test_the_password_gate_over_http(app_db: Path) -> None:
     with server(app_db, "1", "pw") as url, httpx.Client(base_url=url, timeout=30) as c:
         assert c.get("/api/maps").status_code == 401
         assert c.get("/api/maps", auth=("anyone", "pw")).status_code == 200
+
+
+def test_the_mcp_server_reads_the_live_api(app_db: Path) -> None:
+    with server(app_db, "1") as url:
+        mcp = Server(ApiClient(url))
+        calls = (
+            ("list_teams", {}),
+            ("get_history", {"team": "alpha", "opponent": "beta"}),
+            ("get_veto_plan", {"team": "alpha", "opponent": "beta", "gone": ["lotus"]}),
+        )
+        for index, (name, args) in enumerate(calls):
+            reply = mcp.handle(
+                {
+                    "jsonrpc": "2.0",
+                    "id": index,
+                    "method": "tools/call",
+                    "params": {"name": name, "arguments": args},
+                }
+            )
+            assert reply is not None
+            assert reply["result"]["isError"] is False, name

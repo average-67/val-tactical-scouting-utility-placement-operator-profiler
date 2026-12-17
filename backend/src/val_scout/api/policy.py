@@ -2,7 +2,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from val_scout.core.errors import InvalidInput, NotFound
-from val_scout.core.last import last_count
 from val_scout.dao.answers import AnswerKey
 from val_scout.schemas.enums import ErrorCode, OpponentReason
 
@@ -64,7 +63,7 @@ class RequestPolicy:
         self.team(team)
         if opponent is not None:
             if opponent == team:
-                raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
+                raise InvalidInput(ErrorCode.same_team, team=opponent)
             self.team(opponent)
         keys = [w.key for w in self.catalog.windows(team)]
         chosen = self.catalog.canonical(
@@ -74,15 +73,13 @@ class RequestPolicy:
             raise NotFound(ErrorCode.window_not_found, window=chosen)
         if self.catalog.games(team, chosen) == 0:
             raise NotFound(ErrorCode.no_games_in_window, team=team, window=chosen)
-        if opponent and last_count(chosen) is not None:
+        if opponent and not self.catalog.shares_window(team, opponent, chosen):
             raise InvalidInput(
                 ErrorCode.invalid_opponent,
                 team=opponent,
                 window=chosen,
-                reason=OpponentReason.last_window,
+                reason=OpponentReason.no_games_in_window,
             )
-        if opponent and not self.catalog.shares_window(team, opponent, chosen):
-            raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
         return Filters(team, chosen, opponent, map_name)
 
     # with no window: the latest season, or with `meta` (patch-driven answers) the meta window when
@@ -93,6 +90,13 @@ class RequestPolicy:
             return found
         return max((k for k in keys if k.isdigit()), key=int, default="all")
 
+    def pair(self, team: str, opponent: str) -> tuple[str, str]:
+        self.team(team)
+        self.team(opponent)
+        if opponent == team:
+            raise InvalidInput(ErrorCode.same_team, team=opponent)
+        return team, opponent
+
     # with no window each team is read in its own default window; with one, both in it
     def veto_pair(self, team: str, opponent: str, window: str | None = None) -> VetoPair:
         if window:
@@ -100,7 +104,7 @@ class RequestPolicy:
             return VetoPair(team, opponent, f.window, f.window)
         self.team(team)
         if opponent == team:
-            raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
+            raise InvalidInput(ErrorCode.same_team, team=opponent)
         mine = self.filters(team, None, None, meta=True)
         theirs = self.filters(opponent, None, None, meta=True)
         return VetoPair(team, opponent, mine.window, theirs.window)

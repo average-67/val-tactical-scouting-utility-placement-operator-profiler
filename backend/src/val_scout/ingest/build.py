@@ -35,6 +35,7 @@ SORT = {
     "kills": ["killer_team", "game_id", "round", "t", "killer_id", "victim_id"],
     "plants": ["team_id", "game_id", "round", "t", "player_id"],
     "sniper_positions": ["team_id", "game_id", "round", "t", "player_id"],
+    "attacker_positions": ["team_id", "game_id", "round", "window_end", "player_id"],
     "abilities": ["team_id", "game_id", "round", "t", "player_id", "ability"],
     "vetoes": ["series_id", "seq"],
 }
@@ -323,6 +324,6 @@ def ingest(data: Path, db: Path, workers: int = 1) -> IngestReport:
     report.add_checks(tables["games"], tables["vetoes"])
     report.add_tables(tables)
     tables["ingest_report"] = report.rows()
-    build_store.write({name: table_rows(name, rows) for name, rows in tables.items()}, db)
+    build_store.write({name: table_rows(name, tables.pop(name)) for name in list(tables)}, db)
     report.write(db.with_name("ingest_report.json"))
     return report

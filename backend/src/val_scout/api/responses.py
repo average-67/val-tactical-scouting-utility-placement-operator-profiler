@@ -1,3 +1,4 @@
+from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 
 from fastapi import Response
@@ -5,12 +6,13 @@ from pydantic_core import to_json
 
 from val_scout.api.policy import Filters as Scope
 from val_scout.api.policy import Matchup
-from val_scout.schemas.common import Scoped, ScopeOut
 from val_scout.schemas.enums import ErrorCode
 from val_scout.schemas.errors import ErrorOut
+from val_scout.schemas.scope import Scoped, ScopeOut
 
 if TYPE_CHECKING:
     from val_scout.api.deps import CatalogDep
+    from val_scout.services.cuts import RowCut
 
 # the params each code carries, as the docs show them; a code not listed carries none
 EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
@@ -19,7 +21,12 @@ EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
     ErrorCode.no_games_in_window: {"team": "team-slug", "window": "2025", "map": "lotus"},
     ErrorCode.not_recorded: {"team": "team-slug", "window": "2025", "feature": "veto"},
     ErrorCode.map_not_found: {"map": "ascent"},
-    ErrorCode.invalid_opponent: {"team": "team-slug", "window": "last-10", "reason": "last_window"},
+    ErrorCode.invalid_opponent: {
+        "team": "team-slug",
+        "window": "last-10",
+        "reason": "no_games_in_window",
+    },
+    ErrorCode.same_team: {"team": "team-slug"},
     ErrorCode.invalid_request: {"field": "map", "reason": "string_too_long"},
 }
 
@@ -67,17 +74,28 @@ NOT_FOUND = problem(
 ERRORS = NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
 
 
-def scope(catalog: CatalogDep, f: Scope | Matchup) -> ScopeOut:
-    m, opponent = (f.map, f.opponent) if isinstance(f, Scope) else (None, None)
+def scope(catalog: CatalogDep, f: Scope | Matchup, cut: RowCut | None = None) -> ScopeOut:
+    m = f.map if isinstance(f, Scope) else None
     return ScopeOut(
         window=f.window,
-        maps=catalog.maps_in(f.team, f.window, m, opponent),
+        played=catalog.maps_in(f.team, f.window, m, f.opponent if isinstance(f, Scope) else None),
         map=m,
-        opponent=opponent,
+        opponent=f.opponent,
+        **(asdict(cut) if cut else {}),
     )
 
 
-# a stored answer (or one composed from them) with what it counted
-def scoped(model: type[Scoped], body: object, catalog: CatalogDep, f: Scope | Matchup) -> Response:
+# a stored answer (or one composed from them) with what it counted, and the cut it was read with;
+# a cut that changes the count (an Operator holder's maps) sets `scope.played` on the answer
+def scoped(
+    model: type[Scoped],
+    body: object,
+    catalog: CatalogDep,
+    f: Scope | Matchup,
+    cut: RowCut | None = None,
+) -> Response:
     found = body if isinstance(body, Scoped) else model.model_validate(body)
-    return reply(found.model_copy(update={"scope": scope(catalog, f)}))
+    counted = scope(catalog, f, cut)
+    if found.scope.played:
+        counted = counted.model_copy(update={"played": found.scope.played})
+    return reply(found.model_copy(update={"scope": counted}))

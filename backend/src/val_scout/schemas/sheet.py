@@ -1,21 +1,11 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Rate
 from val_scout.schemas.base import Out
-from val_scout.schemas.common import Scoped
-from val_scout.schemas.enums import HabitKey
+from val_scout.schemas.habits import Habit
 from val_scout.schemas.matchup import Counter, OperatorSummary
+from val_scout.schemas.scope import Scoped
 from val_scout.schemas.spots import Spot
 from val_scout.schemas.veto import VetoMap
-
-
-class Chip(Out):
-    """The tag of one figure on the map's page: whether it repeats."""
-
-    field: HabitKey = Field(description="The figure it tags: pistol, post_plant or comp.")
-    repeats: bool = Field(
-        description="True: the habit test showed it carries to later games; false: history only."
-    )
 
 
 class SheetMap(Out):
@@ -25,13 +15,11 @@ class SheetMap(Out):
     veto: VetoMap | None = Field(
         description="How often the team bans and picks it; null without a vetoed series."
     )
-    pistol: Rate = Field(description="x = pistol rounds won; n = pistol rounds (history only).")
-    post_plant: Rate = Field(description="x = attack rounds won after planting; n = plants.")
-    chips: list[Chip] = Field(
-        description="One tag per figure above (pistol, post_plant, comp), the same words as "
-        "`Habit.repeats`, so a page prints without the habits answer."
+    pistol: Habit = Field(description="The `pistol` row of /habits on this map.")
+    post_plant: Habit = Field(description="The `post_plant` row of /habits on this map.")
+    comp: Habit | None = Field(
+        description="The `comp` row of /habits on this map; null with no comp."
     )
-    comp: list[str] = Field(description="The five agents of the team's top comp; empty if none.")
     operator: OperatorSummary = Field(
         description="Rounds with an Operator held on this map; the main holder of the window."
     )
@@ -48,6 +36,6 @@ class SheetOut(Scoped):
     """The one-page sheet on a team, against one opponent when given, from stored answers."""
 
     maps: list[SheetMap] = Field(
-        description="The predicted pool: the team's maps in the window, most played first, "
-        "without a map it bans in most of its vetoed series."
+        description="The team's maps in the window that are in the active pool (`pool` of /veto), "
+        "most played first; every map it played when no veto is stored."
     )

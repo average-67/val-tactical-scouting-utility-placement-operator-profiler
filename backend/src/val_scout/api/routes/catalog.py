@@ -3,14 +3,26 @@ from typing import Annotated
 from fastapi import APIRouter, Request, Response
 from fastapi import Path as PathParam
 
-from val_scout.api.deps import Answers, CatalogDep, Policy, check_map
+from val_scout.api.deps import Answers, CatalogDep, Policy, check_map, get_answers
 from val_scout.api.params import MapQuery, Team, WindowKey
+from val_scout.api.policy import Filters as Scope
 from val_scout.api.responses import problem, reply
 from val_scout.core.errors import NotFound
-from val_scout.schemas.enums import ErrorCode, Feature
-from val_scout.schemas.maps import OutlineOut
+from val_scout.core.order import ranked
+from val_scout.dao.catalog import Catalog
+from val_scout.schemas.enums import ErrorCode, Feature, Side
 from val_scout.schemas.reference import ReferenceOut
-from val_scout.schemas.team import Filters, HealthOut, TeamEntry
+from val_scout.schemas.scope import ScopeOut
+from val_scout.schemas.team import (
+    Filters,
+    HealthOut,
+    SideEntry,
+    SliceEntry,
+    TeamEntry,
+    WeaponEntry,
+)
+from val_scout.services.operator import holds as operator_service
+from val_scout.services.operator.holds import BLOCK_WEAPONS
 
 NO_DATA = problem(404, "the export stored no reference", ErrorCode.not_found)
 
@@ -18,6 +30,22 @@ MapName = Annotated[
     str,
     PathParam(max_length=40, description="Map name from /api/maps.", examples=["lotus"]),
 ]
+
+
+# the sides, maps and weapons the window (and the map) answers for, from the stored answers
+def _slices(catalog: Catalog, answers: Answers, f: Scope) -> dict[str, list]:
+    played = catalog.maps_in(f.team, f.window, f.map)
+    maps = [f.map] if f.map else catalog.maps()
+    found = {m: catalog.maps_in(f.team, f.window, m) for m in maps}
+    held = operator_service.weapons_held(lambda w: answers.fetch(f.key(w)))
+    return {
+        "sides": [SideEntry(value=s, played=played) for s in Side if played],
+        "slices": [SliceEntry(value=m, played=n) for m, n in ranked(found) if n],
+        "weapons": [
+            WeaponEntry(value=w.weapon, held=w.held, holders=w.weapon in BLOCK_WEAPONS)
+            for w in held
+        ],
+    }
 
 
 def router() -> APIRouter:
@@ -41,7 +69,7 @@ def router() -> APIRouter:
         description="Pick the opponent to scout. Lists every team in the data with its map "
         "record, series record (x/n series) and league, most maps first; send `slug` back as "
         "{team} in every team route.\n\n"
-        "Maps, wins and series count every valid map; the league is the one of the team's latest "
+        "Maps and series count every valid map; the league is the one of the team's latest "
         "event.",
     )
     def teams(catalog: CatalogDep) -> Response:
@@ -58,33 +86,14 @@ def router() -> APIRouter:
         return reply(catalog.maps())
 
     @api.get(
-        "/maps/{map_name}/outline",
-        response_model=OutlineOut,
-        summary="Draw a map from the data",
-        description="Draw the map under every position in the app, without Riot map art.\n\n"
-        "Every cast and kill position on the map, all teams and all games, is counted in a "
-        "96 x 96 grid whose box is the 0.1% to 99.9% range plus a 5% margin. Spawns are the "
-        "median cast position in the 40 s before the round starts, per side; plant sites are "
-        "the centres of the plant positions (k-means, 3 on Haven and Lotus, else 2, with 5+ "
-        "plants per site). It describes the map, not a team, so no filter applies. The team map "
-        "layers (`/maps/utility`, `/operator/timing`, `/spots`) count cells of a 20 x 20 grid "
-        "over the same box: its 0..1 frame. Built from the published games; cells and labels "
-        "need n >= 8, labels sit on 500 cm cell centres.",
-        responses=problem(404, "unknown map", ErrorCode.map_not_found)
-        | problem(422, "map_name longer than 40 characters", ErrorCode.invalid_request),
-    )
-    def outline(map_name: MapName, catalog: CatalogDep) -> Response:
-        return reply(catalog.outline(map_name))
-
-    @api.get(
         "/reference",
         response_model=ReferenceOut,
-        summary="Show what the repeat tests showed, the league Operator figure and label codes",
+        summary="Show what the repeat tests showed, the league Operator figure",
         description="Decision: how far to trust each habit and the Operator answers.\n\n"
-        "Per habit whether a team's earlier games predict its later ones (a tendency) or not "
-        "(history only), with the rank correlation range the tests measured; the Operator "
-        "across every team (rounds held, won with and without it); and the outline label "
-        "codes. Measured once; the client words them.",
+        "Per test (`tests`, keyed by `key`, the value of every `test` field) whether a team's "
+        "earlier games predict its later ones (repeats) or not (history), with the range the "
+        "tests measured; the held-out counts (`evaluation`); the Operator "
+        "across every team (rounds held, won with and without it). Measured once.",
         responses=NO_DATA,
     )
     def reference(answers: Answers) -> Response:
@@ -107,9 +116,10 @@ def scoped() -> APIRouter:
         "the map, when given), each with the number of maps behind it, and the valid `window` "
         "values with the team's maps in each; a map without data gives empty lists.\n\n"
         "Show the maps next to each value so a coach does not pick a window of 1 map.\n\n"
-        "`window` (default: the meta window, else the latest season, as every team route) only "
-        "picks the window `opponents` and `opponent_maps` are listed for; with `map`, the "
-        "opponents the team met on that map, with their maps there.",
+        "`window` (default: the meta window, else the latest season, as every team route) picks "
+        "the window `opponents`, `sides`, `slices` (the maps) and `weapons` are listed for; "
+        "with `map`, the opponents the team met on that map, with their maps there. Key names "
+        "match the League app's where they apply: `sides`, `slices`, `opponents`, `windows`.",
         responses=problem(
             404,
             "unknown team or map",
@@ -139,11 +149,16 @@ def scoped() -> APIRouter:
         # only the opponents the request check accepts in this window
         listed = [o for o in listed if catalog.shares_window(team, o.team, chosen)]
         met = catalog.teams_with_maps(team, chosen) if chosen else []
-        update = {
-            "opponents": [o.team for o in listed],
-            "opponent_maps": listed,
-            "teams_with_maps": met,
-        }
+        counted = ScopeOut(
+            window=chosen,
+            played=catalog.maps_in(team, chosen, map_name or None),
+            map=map_name or None,
+        )
+        update = {"opponents": listed, "teams_with_maps": met, "scope": counted}
+        if chosen:
+            update |= _slices(
+                policy.catalog, get_answers(request), Scope(team, chosen, None, map_name or None)
+            )
         return reply(found.model_copy(update=update))
 
     return api

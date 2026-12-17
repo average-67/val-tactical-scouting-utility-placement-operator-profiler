@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "val-scout": {
+      "command": "uv",
+      "args": [
+        "run",
+        "val-scout",
+        "mcp"
+      ],
+      "env": {
+        "VAL_SCOUT_API": "http://127.0.0.1:8200"
+      }
+    }
+  }
+}

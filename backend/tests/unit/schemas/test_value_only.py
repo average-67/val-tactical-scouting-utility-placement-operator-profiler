@@ -11,11 +11,11 @@ from val_scout.schemas.players import PlayersOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
 
-PROSE = {"text", "label", "word", "note", "why", "definition", "verdict_text"}
+PROSE = {"text", "label", "word", "note", "definition", "verdict_text"}
 # what names one game, a date or a GRID ID
 PER_GAME = {"game_id", "series_id", "started_at", "date", "player_id", "team_id", "form"}
 # a raw position or moment: the map views carry cells and medians only
-RAW = {"y", "t", "round", "evidence", "gap"}  # x is also a Rate count
+RAW = {"y", "t", "round", "gap"}  # x is also a Rate count; `evidence` is the marker
 FEATURES = (PlayersOut, VetoOut, HabitsOut, OverviewOut, OperatorOut, OperatorTimingOut)
 
 

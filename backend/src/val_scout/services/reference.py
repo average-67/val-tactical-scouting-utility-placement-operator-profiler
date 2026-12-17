@@ -1,20 +1,32 @@
 from collections import Counter
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Rate
+from val_scout.core.counters import UNTESTED, Claims
+from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.rules import (
+    AGENT_POOL_TEST,
+    FOLLOW_TEST,
+    LIGHT_RECENT_TEST,
+    SITE_READ_TEST,
+    SPOT_PLACEABLE_TEST,
+    SPOT_PLAYER_TEST,
+    TRAIT_SURVIVED_TEST,
+    habit_test,
+    strength_of,
+)
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.schemas.enums import (
     EvalKind,
     HabitKey,
     LeagueWeapon,
-    OutlineLabel,
     Unit,
     VetoAction,
     VetoWindow,
 )
-from val_scout.schemas.reference import BuyLeague, EvalRow, ReferenceOut, WeaponLeague
-from val_scout.services import rows
+from val_scout.schemas.reference import BuyLeague, EvalRow, ReferenceOut, TestNote, WeaponLeague
+from val_scout.services import habits, rows
 from val_scout.services.operator import holds as operator
 
 if TYPE_CHECKING:
@@ -67,17 +79,24 @@ VETO_KINDS = {
 }
 
 
-def _row(kind: EvalKind, note: RepeatNote) -> EvalRow | None:
+def evidence_of(low: float | None) -> Evidence:
+    if low is None:
+        return Evidence.untested
+    return Evidence.repeats if low > 0 else Evidence.history
+
+
+def _row(kind: EvalKind, note: RepeatNote, key: str) -> EvalRow | None:
     if note.hit is None or note.league is None:
         return None
     return EvalRow(
+        key=key,
         kind=kind,
         hit=note.hit,
         league=note.league,
         gain=note.value,
         gain_low=note.low,
         gain_high=note.high,
-        beats_league=note.low is not None and note.low > 0,
+        evidence=evidence_of(note.low),
     )
 
 
@@ -85,34 +104,98 @@ def _row(kind: EvalKind, note: RepeatNote) -> EvalRow | None:
 def held_out(evaluation: Evaluation) -> list[EvalRow]:
     out = [
         EvalRow(
+            key=VETO_KINDS[n.step].value,
             kind=VETO_KINDS[n.step],
             hit=Rate(x=n.hits, n=n.steps, unit=Unit.steps),
             league=Rate(x=n.league_hits, n=n.steps, unit=Unit.steps),
             gain=n.gain,
             gain_low=n.gain_low,
             gain_high=n.gain_high,
-            beats_league=n.gain_low is not None and n.gain_low > 0,
+            evidence=evidence_of(n.gain_low),
         )
         for n in evaluation.veto_holdout.by_window
         if n.window == VetoWindow.meta
     ]
     comp = next((n for n in evaluation.habit_notes if n.key == HabitKey.comp), None)
     shares = [
-        (EvalKind.first_ban_in_event, evaluation.first_ban),
-        *([(EvalKind.comp, comp)] if comp else []),
-        (EvalKind.spots_own, evaluation.spots_own),
-        (EvalKind.spots_standard, evaluation.spots_standard),
+        (EvalKind.first_ban_in_event, evaluation.first_ban, EvalKind.first_ban_in_event.value),
+        *([(EvalKind.comp, comp, habit_test(HabitKey.comp, None))] if comp else []),
+        (EvalKind.spots_own, evaluation.spots_own, EvalKind.spots_own.value),
+        (EvalKind.spots_standard, evaluation.spots_standard, EvalKind.spots_standard.value),
     ]
-    out += [r for kind, note in shares if (r := _row(kind, note))]
+    out += [r for kind, note, key in shares if (r := _row(kind, note, key))]
     return out
+
+
+# every test a `test` field can name: the habit tests, the spot tests, the first ban in an event
+def reference_tests(evaluation: Evaluation) -> list[TestNote]:
+    spots = [
+        (EvalKind.spots_own.value, evaluation.spots_own),
+        (EvalKind.spots_standard.value, evaluation.spots_standard),
+        (EvalKind.first_ban_in_event.value, evaluation.first_ban),
+        (SPOT_PLAYER_TEST, evaluation.spots_player),
+        (SPOT_PLACEABLE_TEST, evaluation.spots_player_placeable),
+        (AGENT_POOL_TEST, evaluation.agent_pool),
+        (FOLLOW_TEST, evaluation.follow_up),
+        (SITE_READ_TEST, evaluation.site_read),
+    ]
+    out = [
+        TestNote(
+            key=habit_test(n.key, n.side),
+            **n.model_dump(exclude={"key", "side", "evidence"}),
+            evidence=Evidence.untested if n.value is None else n.evidence,
+            strength=strength_of(n.statistic, n.value, n.low),
+        )
+        for n in evaluation.habit_notes
+    ]
+    out += [
+        TestNote(
+            key=key,
+            evidence=evidence_of(n.low),
+            strength=strength_of(n.statistic, n.value, n.low),
+            **n.model_dump(),
+        )
+        for key, n in spots
+    ]
+    return out + [
+        TestNote(
+            **n.model_dump(exclude={"label", "p"}),
+            strength=strength_of(n.statistic, n.value, n.low),
+        )
+        for n in evaluation.features
+    ]
+
+
+@dataclass(frozen=True, slots=True)
+class Served:
+    strengths: habits.Strengths | None = None
+    claims: Claims = UNTESTED
+    survived: Evidence = Evidence.untested
+    light_recent: Evidence = Evidence.untested
+    agent_pool: Evidence = Evidence.history
+
+
+def served(evaluation: Evaluation) -> Served:
+    return Served(
+        habits.strengths(evaluation),
+        Claims.of(lambda key: evidence_for(evaluation, key)),
+        evidence_for(evaluation, TRAIT_SURVIVED_TEST),
+        evidence_for(evaluation, LIGHT_RECENT_TEST),
+        evidence_of(evaluation.agent_pool.low),
+    )
+
+
+def evidence_for(evaluation: Evaluation, key: str) -> Evidence:
+    note = next((n for n in evaluation.features if n.key == key), None)
+    return Evidence.untested if note is None else note.evidence
 
 
 # The habit notes come from `val-scout evaluate` (evaluate/evaluation.py), cached beside the build.
 def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
     return ReferenceOut(
-        habit_notes=evaluation.habit_notes,
+        tests=reference_tests(evaluation),
         evaluation=held_out(evaluation),
+        win_bands=evaluation.win_bands,
         buy_league=buy_league(conn),
         weapon_league=weapon_league(conn),
-        outline_labels=list(OutlineLabel),
     )

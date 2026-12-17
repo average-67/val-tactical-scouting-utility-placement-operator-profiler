@@ -13,7 +13,8 @@ if TYPE_CHECKING:
     from val_scout.core.evidence import Rate
 
 
-def xn(r: Rate) -> tuple[int, int]:
+def xn(r: Rate | None) -> tuple[int, int]:
+    assert r is not None
     return r.x, r.n
 
 
@@ -110,6 +111,8 @@ def test_pickups_count_operator_kills_by_a_player_who_did_not_hold_it(tmp_path: 
         engine.dispose()
     assert out is not None
     assert (xn(out.pickups), xn(out.pickups_precise)) == ((2, 3), (1, 2))
+    assert out.pickups is not None
+    assert out.pickups_precise is not None
     assert (out.pickups.unit, out.pickups_precise.unit) == (Unit.rounds, Unit.rounds)
 
 
@@ -178,3 +181,51 @@ def test_the_judge_counts_its_own_rounds(tmp_path: Path) -> None:
     assert outlaw is not None
     assert (xn(judge.hold.attacker), xn(judge.hold.defender)) == ((1, 8), (0, 8))
     assert (xn(outlaw.hold.attacker), xn(outlaw.hold.defender)) == ((0, 8), (0, 8))
+
+
+def _block(b) -> dict:  # noqa: ANN001 (a player or agent row)
+    return {
+        "held": xn(b.held),
+        "hold": (xn(b.hold.attacker), xn(b.hold.defender)),
+        "full": xn(b.by_buy[BuyKind.full]),
+        "won": (xn(b.won_with), xn(b.won_without)),
+        "duels": xn(b.opening_duels),
+    }
+
+
+# the whole page counted for each holder: his rounds over the team's
+def test_players_and_agents_carry_the_page_counted_for_them(league: Connection) -> None:
+    out = operator.build(league, TANGO, "all")
+    assert out is not None
+    players = {p.player: _block(p) for p in out.by_player}
+    assert players == {
+        "Ace": {
+            "held": (4, 7),
+            "hold": ((0, 8), (4, 8)),
+            "full": (4, 8),
+            "won": ((0, 4), (8, 12)),
+            "duels": (0, 0),
+        },
+        "Bee": {
+            "held": (3, 7),
+            "hold": ((3, 8), (0, 8)),
+            "full": (3, 8),
+            "won": ((0, 3), (8, 13)),
+            "duels": (0, 3),  # Dot kills Bee first in round 2
+        },
+    }
+    assert [p.player for p in out.by_player] == ["Ace", "Bee"]
+    agents = {a.agent: _block(a) for a in out.by_agent}
+    assert agents["jett"] == players["Ace"]  # Ace plays Jett on every map
+    assert agents["omen"]["held"] == (2, 7)  # Bee on Omen on two maps; Sova is on one
+
+
+def test_the_marshal_and_odin_keep_the_team_summary_only(tmp_path: Path) -> None:
+    engine = _with_weapon(tmp_path, "odin")
+    try:
+        with engine.connect() as conn:
+            odin = operator.build(conn, TANGO, "all", None, Weapon.odin)
+    finally:
+        engine.dispose()
+    assert odin is not None
+    assert (odin.by_agent, odin.by_player) == ([], [])

@@ -244,6 +244,7 @@ notebooks/
 *.key
 backend/http/http-client.private.env.json
 .mcp.json
+!/.mcp.json
 
 # frontend
 frontend/dist/

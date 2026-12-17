@@ -1,10 +1,10 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Claimed, Rate
 from val_scout.schemas.base import Out
-from val_scout.schemas.common import Scoped
 from val_scout.schemas.enums import Stance
 from val_scout.schemas.maps import MapLayer
+from val_scout.schemas.scope import Scoped
 
 
 class TimingWindow(Out):
@@ -23,10 +23,14 @@ class TimingWindow(Out):
     )
 
 
-class OperatorTimingOut(Scoped):
+class OperatorTimingOut(Scoped, Claimed):
     """The team's Operator holders on one map in the window: stance by time and where they stand."""
 
     windows: list[TimingWindow] = Field(description="0-20, 20-40, 40-60 and 60-100 s, in order.")
+    league: list[TimingWindow] = Field(
+        description="The same four windows over every other team in the same window and map: the "
+        "league curve to read the team's stance against: a count, no test."
+    )
     layer: MapLayer = Field(
         description='Holder positions (one a second per holder, first 100 s): columns "cell", '
         '"side" (index into names.side), "count"; cells with 8+ positions only.'

@@ -82,9 +82,13 @@ def test_the_scan_finds_each_kind_of_leak(app_db: Path, known: Known, tmp_path: 
     assert isinstance(layer, dict)
     layer["grid"] = 96
     with app.begin() as db:
-        db.execute(text("ALTER TABLE outline ADD COLUMN game_id VARCHAR DEFAULT 'g1'"))
-        db.execute(text("INSERT INTO outline (map, i, j, n, maps) VALUES ('x', 1, 1, 3, 1)"))
-        db.execute(text("INSERT INTO labels VALUES ('x', 'plant_site', 100, 250, 8, 2)"))
+        db.execute(text("ALTER TABLE catalog_teams ADD COLUMN game_id VARCHAR DEFAULT 'g1'"))
+        db.execute(
+            text(
+                "INSERT INTO catalog_teams (team, name, tag, league, maps, series, "
+                "series_won) VALUES ('x', 'x', 'x', 'x', 1, 1, 0)"
+            )
+        )
         db.execute(
             text(
                 "UPDATE answers SET payload = :p WHERE feature = 'overview' AND team = 'alpha' "
@@ -109,10 +113,7 @@ def test_the_scan_finds_each_kind_of_leak(app_db: Path, known: Known, tmp_path: 
     found = {(f.table, f.rule) for f in scan(app, known)}
     app.dispose()
     assert {
-        ("outline", "forbidden_column"),
-        ("outline", "grid_id"),
-        ("outline", "thin_cell"),
-        ("labels", "fine_grid"),
+        ("catalog_teams", "forbidden_column"),
         ("answers", "forbidden_column"),
         ("answers", "grid_id"),
         ("answers", "fine_grid"),

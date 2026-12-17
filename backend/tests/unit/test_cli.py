@@ -24,3 +24,9 @@ def test_default_paths_are_anchored_to_the_repo(monkeypatch: pytest.MonkeyPatch)
     settings = Settings.from_env()
     assert settings.build_db == REPO / ".cache" / "build.duckdb"
     assert (REPO / "pyproject.toml").is_file()
+
+
+def test_mcp_reads_the_api_address_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert cli.parser().parse_args(["mcp"]).api is None
+    monkeypatch.setenv("VAL_SCOUT_API", "http://api:1")
+    assert Settings.from_env().mcp_api == "http://api:1"

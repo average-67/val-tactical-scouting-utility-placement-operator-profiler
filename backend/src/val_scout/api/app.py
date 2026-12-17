@@ -57,8 +57,8 @@ the team's latest season, and nothing stored for the request is 404 `no_games_in
 `not_recorded` when the team has games there but the data never recorded the feature (map \
 vetoes).
 
-**Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map \
-outline's box (`/api/maps/{map_name}/outline`, in centimetres). A utility position is the \
+**Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map's \
+catalog minimap image (`frame` in the answer). A utility position is the \
 caster's position at the cast, not where the utility landed. Times are seconds after the buy \
 phase ended.
 
@@ -75,12 +75,12 @@ values for its message; the client words it.
 only. The data is never published; the API serves aggregates only.
 
 **Riot notice.** val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot \
-Games, Inc. No Riot art, logos or icons are used: map outlines are drawn from the data.
+Games, Inc. No Riot art, logos or icons are used: map images are from the public content catalog.
 """
 TAGS = [
     {
         "name": "data",
-        "description": "What there is: health, teams, maps and outlines, filter values, reference.",
+        "description": "What there is: health, teams, maps, filter values, reference.",
     },
     {
         "name": "team",

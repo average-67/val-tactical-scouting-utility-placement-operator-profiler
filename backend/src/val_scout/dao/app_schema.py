@@ -6,7 +6,6 @@ from sqlalchemy import (
     JSON,
     BigInteger,
     Column,
-    Double,
     LargeBinary,
     MetaData,
     String,
@@ -66,27 +65,12 @@ answers = Table(
 )
 
 
-outline = Table(
-    "outline",
-    metadata,
-    Column("map", String),
-    *_counts("i", "j", "n", "maps", "bins"),
-    *(Column(c, Double) for c in ("x0", "x1", "y0", "y1")),
-)
-labels = Table(
-    "labels",
-    metadata,
-    *_strings("map", "label"),
-    *_counts("x", "y", "n", "maps"),
-)
-COUNTERS = (outline, labels)
-
 catalog_teams = Table(
     "catalog_teams",
     metadata,
     Column("team", String, primary_key=True),
     *_strings("name", "tag", "league"),
-    *_counts("maps", "wins", "series", "series_won"),
+    *_counts("maps", "series", "series_won"),
 )
 catalog_windows = Table(
     "catalog_windows",

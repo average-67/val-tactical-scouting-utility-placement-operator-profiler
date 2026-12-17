@@ -4,31 +4,22 @@ from val_scout.schemas.enums import Feature, HabitKey
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.matchup import OperatorSummary
 from val_scout.schemas.operator import OperatorOut
-from val_scout.schemas.sheet import Chip, SheetMap, SheetOut
+from val_scout.schemas.sheet import SheetMap, SheetOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
+from val_scout.services.spots.picks import defaults
 
 if TYPE_CHECKING:
     from val_scout.dao.answers import Read
     from val_scout.schemas.matchup import Counter
     from val_scout.schemas.overview import OverviewOut
-    from val_scout.schemas.spots import Spot
-
-DEFAULTS = 3
-CHIPPED = (HabitKey.pistol, HabitKey.post_plant, HabitKey.comp)  # the figures a page tags
 
 
+# the maps in rotation (`VetoOut.pool`, the one definition) the team has played, most played first;
+# without a stored veto every map it played
 def pool(overview: OverviewOut, veto: VetoOut | None) -> list[str]:
-    bans = {v.map: v.bans for v in veto.maps} if veto else {}
-    return [
-        m.map for m in overview.maps if not (m.map in bans and 2 * bans[m.map].x > bans[m.map].n)
-    ]
-
-
-# The habit test defines a setup as most casts before 20 seconds.
-def defaults(spots: SpotsOut | None) -> list[Spot]:
-    found = [s for s in spots.spots if 2 * s.early.x > s.early.n] if spots else []
-    return sorted(found, key=lambda s: (-s.rounds.x, s.side, s.cell, s.ability))[:DEFAULTS]
+    active = set(veto.pool) if veto and veto.pool else None
+    return [m.map for m in overview.maps if active is None or m.map in active]
 
 
 def _operator(op: OperatorOut | None, map_name: str) -> OperatorSummary:
@@ -46,17 +37,15 @@ def compose(
     out = []
     for m, (habits, spots) in maps.items():
         by_key = {h.key: h for h in habits.habits}
-        comp = by_key.get(HabitKey.comp)
         out.append(
             SheetMap(
                 map=m,
                 veto=vetoes.get(m),
-                pistol=by_key[HabitKey.pistol].rate,
-                post_plant=by_key[HabitKey.post_plant].rate,
-                chips=[Chip(field=k, repeats=by_key[k].repeats) for k in CHIPPED if k in by_key],
-                comp=(comp.comp or []) if comp else [],
+                pistol=by_key[HabitKey.pistol],
+                post_plant=by_key[HabitKey.post_plant],
+                comp=by_key.get(HabitKey.comp),
                 operator=_operator(operator, m),
-                defaults=defaults(spots),
+                defaults=defaults(spots.spots) if spots else [],
                 counters=[c for c in counters if c.map == m],
             )
         )

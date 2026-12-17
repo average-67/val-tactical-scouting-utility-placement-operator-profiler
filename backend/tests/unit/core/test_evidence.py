@@ -1,6 +1,6 @@
 from collections import Counter
 
-from val_scout.core.evidence import THIN, Rate, wilson
+from val_scout.core.evidence import THIN, Claimed, Evidence, Rate, wilson
 from val_scout.core.order import ranked
 from val_scout.schemas.enums import Unit
 
@@ -43,3 +43,16 @@ def test_thin_is_one_rule_on_the_sample() -> None:
     assert Rate(x=7, n=7, unit=Unit.rounds).thin
     assert not Rate(x=0, n=8, unit=Unit.rounds).thin
     assert Rate(x=3, n=4, unit=Unit.rounds).model_dump()["thin"] is True
+
+
+def test_claimed_is_flat_and_its_test_is_optional() -> None:
+    assert list(Evidence) == ["repeats", "history", "estimated", "untested"]
+    got = Claimed(evidence=Evidence.history)
+    assert got.model_dump() == {"evidence": "history", "test": None}
+    assert Claimed(evidence="repeats", test="habit.comp").test == "habit.comp"
+
+
+def test_the_series_count_is_left_out_unless_it_is_counted() -> None:
+    assert "series_count" not in Rate(x=1, n=2, unit=Unit.maps).model_dump(mode="json")
+    counted = Rate(x=3, n=8, unit=Unit.maps, series_count=2)
+    assert counted.model_dump(mode="json")["series_count"] == 2

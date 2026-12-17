@@ -5,26 +5,18 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
-from val_scout.core.callouts import callouts
 from val_scout.core.errors import NotFound
 from val_scout.core.evidence import Rate
-from val_scout.core.floor import GRID
-from val_scout.core.last import last_count
-from val_scout.core.minimaps import frame_image
 from val_scout.core.order import ranked
 from val_scout.core.rules import EXPORT_VERSION
 from val_scout.core.windows import PATCHES
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.app_schema import answers, catalog_teams, catalog_windows
-from val_scout.dao.counters import CounterDao
 from val_scout.schemas.enums import ErrorCode, Feature, HealthStatus, Unit
-from val_scout.schemas.maps import CalloutEntry, Frame, LabelEntry, OutlineOut
 from val_scout.schemas.team import Filters, HealthOut, OpponentEntry, TeamEntry, TeamMapsEntry
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
-
-BOX = ("x0", "x1", "y0", "y1")
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,22 +29,22 @@ class WindowRow:
 class Catalog:
     def __init__(self, engine: Engine) -> None:
         self.answers = AnswerDao(engine)
-        self.counters = CounterDao(engine)
         self.engine = engine
         self._meta: dict[str, str | None] = {}
+        self._events: dict[str, frozenset[str]] = {}
 
     def health(self) -> HealthOut:
         version = self.answers.manifest("version")
         if version is None:
             return HealthOut(
-                status=HealthStatus.no_data, data_cut="", teams=0, maps=0, export_version=""
+                status=HealthStatus.no_data, data_cut="", teams=0, played=0, export_version=""
             )
         maps = int(str(self.answers.manifest("maps")))
         return HealthOut(
             status=HealthStatus.ok if maps else HealthStatus.no_data,
             data_cut=str(self.answers.manifest("data_cut")),
             teams=int(str(self.answers.manifest("teams"))),
-            maps=maps,
+            played=maps,
             export_version=str(version),
         )
 
@@ -74,9 +66,8 @@ class Catalog:
                 slug=r["team"],
                 name=r["name"],
                 tag=r["tag"],
-                league=r["league"],
-                games=r["maps"],
-                wins=r["wins"],
+                competition=r["league"],
+                played=r["maps"],
                 series=Rate(x=r["series_won"], n=r["series"], unit=Unit.series),
             )
             for r in found
@@ -140,19 +131,24 @@ class Catalog:
             self._meta[team] = (meta or {}).get("value") if "meta" in found else first
         return self._meta[team]
 
+    # an event window (one split or tournament), as the team's filters answer lists them
+    def is_event(self, team: str, window: str) -> bool:
+        if team not in self._events:
+            got = self.answers.get(Feature.filters, team=team)
+            found: dict = got if isinstance(got, dict) else {}
+            self._events[team] = frozenset(e["value"] for e in found.get("events", []))
+        return window in self._events[team]
+
     def games(self, team: str, window: str) -> int:
         return next((w.games for w in self.windows(team) if w.key == window), 0)
 
     def shares_window(self, team: str, opponent: str, window: str) -> bool:
         return self.games(team, window) > 0 and self.games(opponent, window) > 0
 
-    # the other teams the opponent check accepts in the window, most maps first; a Last N window
-    # takes no opponent
+    # the other teams the opponent check accepts in the window, most maps first
     def teams_with_maps(self, team: str, window: str) -> list[TeamMapsEntry]:
-        if last_count(window) is not None:
-            return []
         found = {t: self.games(t, window) for t in self.slugs - {team}}
-        return [TeamMapsEntry(team=t, maps=n) for t, n in ranked(found) if n > 0]
+        return [TeamMapsEntry(team=t, played=n) for t, n in ranked(found) if n > 0]
 
     @cached_property
     def _maps(self) -> list[str]:
@@ -164,23 +160,6 @@ class Catalog:
     def maps(self) -> list[str]:
         return self._maps
 
-    def outline(self, map_name: str) -> OutlineOut:
-        if map_name not in self.maps():
-            raise NotFound(ErrorCode.map_not_found, map=map_name)
-        cells = self.counters.outline(map_name)
-        # a map whose cells all fell under the sample rule still has an (empty) outline
-        first = cells[0] if cells else {"bins": 0} | dict.fromkeys(BOX, 0.0)
-        return OutlineOut(
-            map=map_name,
-            bins=first["bins"],
-            **{k: first[k] for k in BOX},
-            cells=[(r["i"], r["j"], r["n"]) for r in cells],
-            labels=[LabelEntry.model_validate(r) for r in self.counters.labels(map_name)],
-            callout_grid=GRID,
-            frame=Frame(image=frame_image(map_name), grid=GRID),
-            callouts=[CalloutEntry(name=n, cell=c) for n, c in callouts(map_name)],
-        )
-
     # the opponents with a stored slice in the window, with their maps (on the map, when given)
     def opponent_maps(
         self, team: str, window: str, map_name: str | None = None
@@ -191,14 +170,11 @@ class Catalog:
         if not map_name:
             return entries
         return [
-            e.model_copy(update={"maps": m.maps})
+            e.model_copy(update={"played": m.played})
             for e in entries
             for m in e.by_map
             if m.map == map_name
         ]
-
-    def opponents(self, team: str, window: str, map_name: str | None) -> list[str]:
-        return [e.team for e in self.opponent_maps(team, window, map_name)]
 
     # the team's maps behind an answer: in the window, on the map and against the opponent when set
     def maps_in(
@@ -206,14 +182,21 @@ class Catalog:
     ) -> int:
         if opponent:
             found = self.opponent_maps(team, window, map_name)
-            return next((e.maps or 0 for e in found if e.team == opponent), 0)
+            return next((e.played or 0 for e in found if e.team == opponent), 0)
         if not map_name:
             return self.games(team, window)
         on_map = self.filter_values(team, map_name).windows
-        return next((w.games for w in on_map if w.value == window), 0)
+        return next((w.played for w in on_map if w.value == window), 0)
 
     def filter_values(self, team: str, map_name: str | None) -> Filters:
         if team not in self.slugs:
             raise NotFound(ErrorCode.team_not_found, team=team)
         found = self.answers.get(Feature.filters, team=team, map=map_name)
-        return Filters.model_validate(found or {"values": [], "windows": []})
+        stored = dict(found) if isinstance(found, dict) else {"windows": []}
+        # the stored list of {kind, value, played} is two lists in the answer
+        values = stored.pop("values", [])
+        for kind in ("agent", "player"):
+            stored[f"{kind}s"] = [
+                {"value": v["value"], "played": v["played"]} for v in values if v["kind"] == kind
+            ]
+        return Filters.model_validate(stored)

@@ -7,7 +7,7 @@ from support.catalog import GAMES, catalog_of
 from val_scout.api.policy import RequestPolicy
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.core.settings import Settings
-from val_scout.schemas.enums import ErrorCode
+from val_scout.schemas.enums import ErrorCode, OpponentReason
 
 
 @pytest.fixture(scope="module")
@@ -68,13 +68,15 @@ def test_zero_games_in_a_listed_window(tmp_path: Path) -> None:
 def test_opponent_is_team(policy: RequestPolicy) -> None:
     with pytest.raises(InvalidInput) as e:
         policy.filters("alpha", None, "alpha")
-    assert e.value.code == ErrorCode.invalid_opponent
+    assert e.value.code == ErrorCode.same_team
+    assert e.value.params["team"] == "alpha"
 
 
 def test_opponent_outside_the_window(policy: RequestPolicy) -> None:
     with pytest.raises(InvalidInput) as e:
         policy.filters("alpha", "2025", "beta")
     assert e.value.code == ErrorCode.invalid_opponent
+    assert e.value.params["reason"] == OpponentReason.no_games_in_window
 
 
 def test_matchup_has_a_string_opponent(policy: RequestPolicy) -> None:

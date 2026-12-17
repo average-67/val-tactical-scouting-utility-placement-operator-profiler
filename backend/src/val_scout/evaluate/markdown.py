@@ -2,9 +2,10 @@
 
 from typing import TYPE_CHECKING
 
+from val_scout.core.rules import FOLLOW_LEAST, FOLLOW_SHRINK, SHRINK
 from val_scout.evaluate.bootstrap import DRAWS, SEED
-from val_scout.evaluate.evaluation import LEAST, PRIOR
-from val_scout.schemas.enums import VetoWindow
+from val_scout.evaluate.evaluation import LEAST, LIGHT_LEAST
+from val_scout.schemas.enums import HabitKey, VetoWindow
 from val_scout.schemas.reference import (
     Evaluation,
     RepeatNote,
@@ -12,9 +13,15 @@ from val_scout.schemas.reference import (
     VetoScoreNote,
     VetoWindowNote,
 )
+from val_scout.services.operator.timing import WINDOWS
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from val_scout.core.evidence import Rate
+
+LIGHT_PRIOR = SHRINK[HabitKey.light_buy, None]
+SERVED_K = ", ".join(f"{key}{f' {side}' if side else ''} {k}" for (key, side), k in SHRINK.items())
 
 
 def _number(value: float | None) -> str:
@@ -32,13 +39,31 @@ INTRO = " ".join(
         "map of the GRID data. Each team's maps are put in date order: the first half is",
         "earlier, the rest later (the first ban: series within one event). A value above 0 means",
         "the earlier half forecasts the later one. correlation: rank correlation of team rates",
-        f"across teams with {LEAST}+ units in each half. brier_skill: the team's earlier rate per",
-        f"map and side, shrunk towards the league's with {PRIOR} rounds, as a forecast of every",
-        "later round, against the league rate alone. share_gain: the share of later units where",
-        "the team's earlier favourite returns, minus the baseline's share (comp: the league's",
-        "most played comp on the map; spots: other teams' maps with the same agent, map and side;",
-        "first ban: the league's most frequent earlier first ban in the event). The interval is",
-        f"95%, from {DRAWS} bootstrap draws over teams (seed {SEED}). Side -: sides pooled.",
+        f"across teams with {LEAST}+ units in each half. The team's earlier rate is shrunk towards",
+        "the league's earlier rate with the habit's own k, the one it is served with (pseudo-units",
+        f"in `SHRINK`: {SERVED_K}). brier_skill: the team's shrunk earlier rate per map and side,",
+        "as a forecast of every later round, against the league rate alone. share_gain: the share",
+        "of later units where the team's earlier favourite returns, minus the baseline's share",
+        "(comp: the league's most played comp on the map; spots: other teams' maps with the same",
+        "agent, map and side; first ban: the league's most frequent earlier first ban in the",
+        "event). The interval is",
+        f"95%, from {DRAWS} bootstrap draws over teams (seed {SEED}), over whole series for the",
+        "last three rows. Side -: sides pooled. The last three rows are forecast event by event",
+        "from the games before the event's first game. Owned spots: the served rule (a setup habit",
+        "cast by one named player) on the earlier games; a hit is the owner casting it again in a",
+        "later map of the event where he plays the agent, against other teams' maps with the agent",
+        "(maps in the Maps column). Next agent: the first of his last 20 maps ranked on the map,",
+        "against his most played agent over all earlier maps (player-maps, 3+ earlier maps).",
+        "light_buy: the round after a lost pistol with a loadout of 4,000 credits or more,",
+        "forecast event by event from the games before the event's first game for teams with",
+        f"{LIGHT_LEAST}+ earlier such rounds (the team's rate shrunk with {LIGHT_PRIOR} rounds",
+        "against the league's earlier rate), Brier skill over those rounds; the interval",
+        "resamples whole series; Hits: the light buys in the rounds forecast, x/n. Utility",
+        "follow-up: a cast of an initiator's ability followed by a teammate's kill within 5",
+        "seconds and 20 m of the caster, per player and ability (Teams counts those units, with",
+        f"{FOLLOW_LEAST}+ earlier casts, shrunk with {FOLLOW_SHRINK} casts towards the league's",
+        "earlier rate for the ability), the same event-by-event Brier skill; Hits: followed-up",
+        "casts in the casts forecast.",
     ]
 )
 
@@ -53,7 +78,10 @@ VETO_INTRO = " ".join(
         "its own window; a team with no earlier series has no step at all, counted as",
         "`too_few` here. The league baseline",
         "names the most common map of every earlier series (first bans, picks, deciders; a map",
-        "already named earlier in the order is skipped) on the same steps.",
+        "already named earlier in the order is skipped) on the same steps, among the maps of the",
+        "latest earlier series (the active pool); the plan names its maps from that pool too.",
+        "A first ban is named after one earlier series; picks and the decider after two, and are",
+        "history, not tested.",
         f"The interval is 95%, from {DRAWS} bootstrap draws over whole series (seed {SEED}).",
         "Beats league: yes when the interval of the gain is above 0, worse when below, otherwise",
         "no difference shown; no interval under 10 series. The first table is the plan as a coach",
@@ -128,29 +156,88 @@ def _veto_markdown(held: VetoHoldoutNote) -> list[str]:
     ]
 
 
+CURVE_INTRO = (
+    "The league's Operator timing curve, served as `league` in the operator timing answer: of "
+    "the defense rounds with an Operator holder position in the window, the share where a holder "
+    "stood forward (past the nearest site toward the attackers). Every kept map, all window; a "
+    "count, no forecast test."
+)
+
+
+def _curve_markdown(curve: list[Rate]) -> list[str]:
+    out = ["| Window | Forward rounds | Share |", "| -- | -: | -: |"]
+    for (start, end), rate in zip(WINDOWS, curve, strict=True):
+        share = _share(rate.x / rate.n) if rate.n else "-"
+        out.append(f"| {start}-{end} s | {rate.x}/{rate.n} | {share} |")
+    return ["", "## Operator timing, the league curve", "", CURVE_INTRO, "", *out]
+
+
+BANDS_INTRO = (
+    "Map win chance, latest season: how often a team in each band of `chance` won its map, "
+    "both teams "
+    "of every map with 10+ earlier maps each counted (x/n maps)."
+)
+
+
+def _bands_markdown(evaluation: Evaluation) -> list[str]:
+    if not evaluation.win_bands:
+        return []
+    out = ["| Band | Won | Share |", "| -- | -: | -: |"]
+    out += [
+        f"| {b.band} | {b.rate.x}/{b.rate.n} | {_share(b.rate.x / b.rate.n)} |"
+        for b in evaluation.win_bands
+    ]
+    return ["", "## Map win chance by band", "", BANDS_INTRO, "", *out]
+
+
 def to_markdown(evaluation: Evaluation) -> str:
     entries: list[tuple[str, str, str, RepeatNote]] = [
-        (n.key.value, n.side or "-", "repeats" if n.repeats else "history only", n)
-        for n in evaluation.habit_notes
+        (n.key.value, n.side or "-", n.evidence.value, n) for n in evaluation.habit_notes
     ]
     entries += [
         ("utility spot in 4+ maps and 80%+ of them", "", "", evaluation.spots_own),
         ("utility spot in under 40% of maps", "", "", evaluation.spots_standard),
         ("first map ban within one event", "", "", evaluation.first_ban),
+        ("owned utility spot, by event (player tier)", "", "", evaluation.spots_player),
+        ("owned placeable on defense, by event", "", "", evaluation.spots_player_placeable),
+        ("next agent from the last 20 maps on the map", "", "", evaluation.agent_pool),
+        ("utility follow-up per player and ability, by event", "", "", evaluation.follow_up),
+        (
+            "site read: team's cell split against the league's, by event",
+            "",
+            "",
+            evaluation.site_read,
+        ),
+        (
+            "site read: team's cell split against its plain split",
+            "",
+            "",
+            evaluation.site_read_plain,
+        ),
+        (
+            "site read: league's cell split against its plain split",
+            "",
+            "",
+            evaluation.site_read_league,
+        ),
     ]
+    entries += [(n.label, "", "", n) for n in evaluation.features]
     out = [
         "# What repeats",
         "",
         INTRO,
         "",
-        "| Habit | Side | Label | Test | Teams | Maps | Value | 95% interval | Baseline |",
-        "| -- | -- | -- | -- | -: | -: | -: | -- | -: |",
+        "| Habit | Side | Label | Test | Teams | Maps | Hits | Value | 95% interval | Baseline |",
+        "| -- | -- | -- | -- | -: | -: | -: | -: | -- | -: |",
     ]
     for name, side, label, n in entries:
         interval = f"{_number(n.low)} to {_number(n.high)}" if n.low is not None else "-"
+        hits = f"{n.hit.x}/{n.hit.n}" if n.hit else "-"
         out.append(
-            f"| {name} | {side} | {label} | {n.test.value} | {n.teams} | {n.maps} | "
-            f"{_number(n.value)} | {interval} | {_share(n.baseline)} |"
+            f"| {name} | {side} | {label} | {n.statistic.value} | {n.teams} | {n.maps} | "
+            f"{hits} | {_number(n.value)} | {interval} | {_share(n.baseline)} |"
         )
+    out += _bands_markdown(evaluation)
+    out += _curve_markdown(evaluation.operator_curve)
     out += _veto_markdown(evaluation.veto_holdout)
     return "\n".join(out).rstrip("\n") + "\n"
