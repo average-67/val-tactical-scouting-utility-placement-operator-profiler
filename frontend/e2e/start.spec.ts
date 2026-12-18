@@ -99,11 +99,17 @@ test('Match report opens on the scouted team alone, and Choose opponent lists on
   await expect(list.getByRole('option').first()).toBeVisible()
   await expect(list.getByRole('option', { disabled: true })).toHaveCount(0)
   const filters = await (await page.request.get(`/api/teams/${APP.team}/filters`)).json()
+  const teams: { slug: string; name: string }[] = await (
+    await page.request.get('/api/teams')
+  ).json()
   const withMaps = new Set(filters.teams_with_maps.map((t: { team: string }) => t.team))
-  const met = filters.opponents.filter((o: { team: string }) => withMaps.has(o.team)).length
-  const teams = (await (await page.request.get('/api/teams')).json()).length
-  expect(met).toBeLessThan(teams - 1)
-  await expect(list.getByRole('option')).toHaveCount(met)
+  const met = new Set(
+    filters.opponents.map((o: { team: string }) => o.team).filter((t: string) => withMaps.has(t)),
+  )
+  const names = teams.filter((t) => met.has(t.slug)).map((t) => t.name)
+  expect(names.length).toBeLessThan(teams.length - 1)
+  await expect(list.getByRole('option')).toHaveCount(names.length)
+  for (const n of names) await expect(list.getByRole('option', { name: n })).toBeVisible()
   await page.getByRole('combobox', { name: 'Search opponent' }).fill('Sentinels')
   await list.getByRole('option', { name: /Sentinels/ }).click()
   await expect(page).toHaveURL(/vs=sentinels/)
