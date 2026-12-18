@@ -249,7 +249,7 @@ function Start() {
   return (
     <>
       <PageHead title={`Scouting ${name}`} scope={scopeOf(ovq.data)} />
-      <PageFilters keys={['map', 'side']} scope={scopeOf(ovq.data)} defaultWindow="all" quick />
+      <PageFilters keys={['map', 'side']} scope={scopeOf(ovq.data)} defaultWindow="all" />
       <GapList>
         <SureCards cards={cards} pending={pending} />
         <NoCards empty={!pending && cards.length === 0} />

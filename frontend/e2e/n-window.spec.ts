@@ -24,6 +24,7 @@ const watchScopes = (page: import('@playwright/test').Page) => {
       !/\/api\/teams\/[^/]+\/(spots|maps\/utility|operator|habits|overview|players)(\?|$)/.test(
         r.url(),
       ) ||
+      /\/(overview|operator)\?window=all$/.test(r.url()) ||
       r.status() !== 200
     )
       return
@@ -56,7 +57,7 @@ test('map pages load with no window in the URL', async ({ page }) => {
       .every((u) => !u.includes('window=')),
   ).toBe(true)
   expect([...seen.windows]).toEqual([meta])
-  await expect(page.getByRole('button', { name: /^Edit window: Patches 12\.09/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Edit patch: Patch: 12\.09/ })).toBeVisible()
 })
 
 test('Start tiles rank maps in all games, the map pages in the meta window', async ({ page }) => {

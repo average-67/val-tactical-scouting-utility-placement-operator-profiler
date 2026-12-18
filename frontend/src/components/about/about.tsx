@@ -35,7 +35,16 @@ export function AboutTeam({ app, sibling }: { app: string; sibling: string }) {
         <h2 className="mb-1.5 font-sans tracking-normal text-label text-faint">Team</h2>
         <Card className="shadow-1 p-6">
           <div className="flex items-center gap-4">
-            <img src="/favicon.png" alt="average-67 logo" className="size-16 rounded-lg" />
+            <img
+              src="/logo-val.png"
+              alt="average-67 logo"
+              className="logo-dark size-16 object-contain"
+            />
+            <img
+              src="/logo-val-light.png"
+              alt="average-67 logo"
+              className="logo-light size-16 object-contain"
+            />
             <div>
               <h3 className="text-page leading-tight font-semibold">average-67</h3>
               <p className="text-muted-foreground">
@@ -47,9 +56,6 @@ export function AboutTeam({ app, sibling }: { app: string; sibling: string }) {
             We built {app} and its sibling, {sibling}, for the Cloud9 × JetBrains “Sky’s the Limit”
             Hackathon 2026, with JetBrains IDEs, Junie and Air. Every number in the app comes with
             the games behind it, so a coach can tell a habit from a coincidence.
-          </p>
-          <p className="mt-3 max-w-[62ch] text-label text-faint">
-            Player countries from Liquipedia, CC BY-SA 3.0.
           </p>
         </Card>
       </div>

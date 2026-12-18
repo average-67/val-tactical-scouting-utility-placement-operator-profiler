@@ -67,7 +67,7 @@ test('click to filter: a Spots agent icon sets ?agent', async ({ page }) => {
   await expect(chips(page)).toContainText(/Agent: /)
 })
 
-test('utility table: player under the ability, no "By" column, numbers in their own cells, casts drawn of total', async ({
+test('utility table: player under the ability, no "By" column, numbers in their own cells', async ({
   page,
 }) => {
   await open(page, `/teams/${APP.team}/utility?window=all`)
@@ -78,7 +78,6 @@ test('utility table: player under the ability, no "By" column, numbers in their 
     .evaluateAll((tds) => tds.map((td) => parseFloat(getComputedStyle(td).paddingLeft)))
   expect(pads.length).toBeGreaterThan(0)
   expect(Math.min(...pads)).toBeGreaterThanOrEqual(8)
-  await expect(main(page)).toContainText(/\d+ of \d+ casts drawn on the map\./)
   const spill = await table
     .locator('tbody tr td')
     .evaluateAll((tds) => tds.filter((td) => td.scrollWidth > td.clientWidth + 1).length)

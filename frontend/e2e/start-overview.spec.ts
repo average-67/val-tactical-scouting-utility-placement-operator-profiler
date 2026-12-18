@@ -41,9 +41,7 @@ test('Start opens on all games and keeps the other pages on their own default', 
 }) => {
   await open(page, `/teams/${APP.team}`)
   await expect(page.locator('h1').first()).toHaveText(/^Scouting /)
-  await expect(
-    page.getByRole('group', { name: 'Recent games' }).getByRole('button', { name: 'All games' }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Edit patch: Patch: Any' })).toBeVisible()
   await page.locator('aside nav').getByRole('link', { name: 'Players', exact: true }).click()
   await expect(page).toHaveURL(
     (u) => u.pathname === `${APP.teamPath}/players` && !u.searchParams.has('window'),

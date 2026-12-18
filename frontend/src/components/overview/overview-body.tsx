@@ -5,7 +5,7 @@ import { BarList } from '@/components/shared/bars'
 import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
 import { useTop } from '@/hooks/use-top'
 import type { Line } from '@/components/shared/layout'
-import { publishedTotals, strongestMap } from '@/lib/stats/totals'
+import { strongestMap } from '@/lib/stats/totals'
 import { MapImage } from '@/components/shared/map-image'
 import { RateText } from '@/components/shared/rate'
 import { Kpi } from '@/components/shared/viz'
@@ -77,7 +77,6 @@ export function Body({ o, subject }: { o: OverviewOut; subject?: { slug: string;
       ),
     })
   const shown = useTop(maps, 10)
-  const totals = publishedTotals(maps, o.scope.played)
   const focus = worst ?? best ?? maps[0]
   return (
     <>
@@ -99,20 +98,11 @@ export function Body({ o, subject }: { o: OverviewOut; subject?: { slug: string;
           )
         }
       />
-      <KpiStrip>
-        {o.record && <Kpi label="Series won" rate={o.record} />}
-        <Kpi
-          label={`Maps won${totals.maps.suffix}`}
-          rate={totals.maps.rate}
-          note={totals.maps.note}
-        />
-        <Kpi
-          label={`Rounds won${totals.rounds.suffix}`}
-          rate={totals.rounds.rate}
-          note={totals.rounds.note}
-        />
-        {pistol && <Kpi label="Pistol rounds won" rate={pistol.won} />}
-      </KpiStrip>
+      {pistol && (
+        <KpiStrip>
+          <Kpi label="Pistol rounds won" rate={pistol.won} />
+        </KpiStrip>
+      )}
       <Grid2>
         <Block
           title="Which maps win rounds?"

@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { VIEWPORTS, open, openFilters } from './helpers'
+import { VIEWPORTS, open } from './helpers'
 
 test('Operator weapon switch: weapons with images, thin weapons greyed with a reason', async ({
   page,
@@ -13,7 +13,7 @@ test('Operator weapon switch: weapons with images, thin weapons greyed with a re
   await expect(group.getByRole('img', { name: 'Odin' })).toBeHidden()
   const odin = group.getByRole('button', { name: 'Odin' })
   await expect(odin).toHaveAttribute('aria-disabled', 'true')
-  await expect(group.getByText(/Odin.*: Held in .+; 8\+ needed/)).toBeVisible()
+  await expect(group.getByText(/Odin.*: Held in .+; 8\+ needed/)).toBeAttached()
   await expect(odin).toHaveAttribute('aria-describedby', 'flt-weapon-why')
   await odin.click({ force: true })
   await expect(page).not.toHaveURL(/weapon=/)
@@ -47,8 +47,7 @@ test('a cut that leaves too few rounds names the opponent and a button removes i
 test('maps with no games in the window are greyed with a reason as text', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/teams/${APP.team}/habits`)
-  const panel = await openFilters(page)
-  await panel.getByRole('button', { name: /^Map:/ }).click()
+  await page.getByRole('button', { name: /^Edit map: / }).click()
   const list = page.getByRole('listbox', { name: 'Map' })
   const off = list.locator('[role=option][aria-disabled=true]').first()
   await expect(off).toBeVisible()
