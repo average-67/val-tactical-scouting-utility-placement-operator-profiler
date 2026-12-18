@@ -1,4 +1,5 @@
-import { teamInfo } from '@/lib/teams/team-info'
+import { useTeams } from '@/api/generated'
+import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
 
 const SHAPES = {
@@ -23,9 +24,9 @@ export function TeamBadge({
   className?: string
 }) {
   const h = hash(slug)
-  const own = teamInfo(slug)
-  const colour = own.colour ?? `var(--badge-${(h % COLOURS) + 1})`
-  const ink = own.ink ?? 'var(--badge-ink)'
+  const own = ok(useTeams().data)?.find((t) => t.slug === slug)
+  const colour = own?.colour ?? `var(--badge-${(h % COLOURS) + 1})`
+  const ink = own?.ink ?? 'var(--badge-ink)'
   return (
     <svg aria-hidden viewBox="0 0 48 48" className={cn('size-16 shrink-0', className)}>
       <g fill={colour} stroke={ink} strokeOpacity={0.25} strokeWidth={2.5}>
