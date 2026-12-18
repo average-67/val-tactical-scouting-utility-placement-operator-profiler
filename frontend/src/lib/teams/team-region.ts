@@ -1,4 +1,4 @@
-import { teamInfo } from './team-info'
+import type { Place } from './team-info'
 
 export const REGIONS = ['Americas', 'EMEA', 'Pacific', 'China'] as const
 export type Region = (typeof REGIONS)[number]
@@ -36,6 +36,7 @@ const PACIFIC = new Set([
   'Southeast Asia',
   'Oceania',
   'Asia-Pacific',
+  'South Asia',
   'jp',
   'kr',
   'sg',
@@ -59,13 +60,12 @@ const PACIFIC = new Set([
   'np',
 ])
 
-export function regionOf(league: string, slug: string): Region | undefined {
+export function regionOf(league: string, { country, region }: Place): Region | undefined {
   if (/Americas|NA$|BR$|LATAM/.test(league)) return 'Americas'
   if (/EMEA/.test(league)) return 'EMEA'
   if (/Pacific|JPN|SEA|KR|Oceania/.test(league)) return 'Pacific'
   if (/China|CN$/.test(league)) return 'China'
-  const { country, region } = teamInfo(slug)
-  const place = country ?? region
+  const place = region ?? country
   if (!place) return undefined
   if (place === 'cn' || place === 'China') return 'China'
   if (AMERICAS.has(place)) return 'Americas'

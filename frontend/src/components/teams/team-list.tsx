@@ -15,9 +15,9 @@ import { Card } from '@/components/ui/card'
 
 const STEP = 16
 
-const teamRegion = (t: TeamOption) => regionOf(t.group, t.slug) ?? ''
+const teamRegion = (t: TeamOption) => regionOf(t.group, t) ?? ''
 
-const placeOf = (t: TeamOption) => teamPlace(t.slug)?.label ?? ''
+const placeOf = (t: TeamOption) => teamPlace(t)?.label ?? ''
 const teamCount = (n: number) => `${n} ${n === 1 ? 'team' : 'teams'}`
 
 function useLeagueFilter(teams: TeamOption[]) {
@@ -60,7 +60,7 @@ function useLeagueFilter(teams: TeamOption[]) {
   const inLeague = inRegion.filter((t) => leagues.length === 0 || leagues.includes(t.group))
   const perPlace = new Map<string, { n: number; flag?: string }>()
   for (const t of inLeague) {
-    const place = teamPlace(t.slug)
+    const place = teamPlace(t)
     if (place)
       perPlace.set(place.label, { n: (perPlace.get(place.label)?.n ?? 0) + 1, flag: place.flag })
   }
@@ -172,7 +172,7 @@ export function TeamList({
                 <TeamBadge slug={t.slug} tag={t.tag} />
                 <span className="min-w-0">
                   <span className="block font-semibold break-words">{t.name}</span>
-                  <TeamPlace slug={t.slug} />
+                  <TeamPlace team={t} />
                   {t.off && <span className="block text-caption text-faint">{t.off}</span>}
                 </span>
               </button>
@@ -198,8 +198,8 @@ export function TeamList({
   )
 }
 
-function TeamPlace({ slug }: { slug: string }) {
-  const place = teamPlace(slug)
+function TeamPlace({ team }: { team: TeamOption }) {
+  const place = teamPlace(team)
   if (!place) return null
   return (
     <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
