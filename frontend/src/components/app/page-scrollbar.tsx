@@ -62,7 +62,7 @@ export function PageScrollbar() {
       ref={ref}
       aria-hidden
       onPointerDown={drag}
-      className="fixed top-0 right-0 z-40 hidden w-3 rounded-full bg-scroll bg-clip-content p-[3px] transition-colors hover:bg-scroll-hover active:bg-scroll-hover pointer-fine:block print:hidden"
+      className="fixed top-0 right-0 z-40 hidden w-3.5 rounded-full bg-scroll bg-clip-content p-[3px] transition-colors hover:bg-scroll-hover active:bg-scroll-hover pointer-fine:block print:hidden"
     />
   )
 }
