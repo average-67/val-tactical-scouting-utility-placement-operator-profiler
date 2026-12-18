@@ -307,22 +307,26 @@ export function FilterPanel(p: PanelProps) {
         <ul
           ref={list}
           aria-label="Active filters"
-          className="flex min-w-0 flex-1 items-center gap-2 max-sm:overflow-x-auto max-sm:py-0.5 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap"
+          className={cn(
+            'flex min-w-0 flex-1 items-center gap-2 max-sm:overflow-x-auto max-sm:py-0.5 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap',
+            p.loading && 'min-h-6.5 max-sm:min-h-7.5',
+          )}
         >
           {!narrow && all && <li className="shrink-0">{all}</li>}
           {timed && <WindowChips p={p} />}
-          {pinned.map((f) => (
-            <FilterChip
-              key={f.key}
-              label={f.label.toLowerCase()}
-              text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}`}
-              idle={f.values.length === 0}
-              remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
-              removeLabel={`Reset ${f.label.toLowerCase()}`}
-            >
-              <FieldBody f={f} done={() => {}} />
-            </FilterChip>
-          ))}
+          {!p.loading &&
+            pinned.map((f) => (
+              <FilterChip
+                key={f.key}
+                label={f.label.toLowerCase()}
+                text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}`}
+                idle={f.values.length === 0}
+                remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
+                removeLabel={`Reset ${f.label.toLowerCase()}`}
+              >
+                <FieldBody f={f} done={() => {}} />
+              </FilterChip>
+            ))}
           {active.flatMap((f) =>
             f.values.map((v) => {
               const text = `${f.label}: ${f.choices.find((c) => c.value === v)?.label ?? v}`

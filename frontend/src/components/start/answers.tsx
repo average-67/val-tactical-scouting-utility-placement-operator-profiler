@@ -55,6 +55,7 @@ export function Answers({ window: shown }: { window?: string } = {}) {
     <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
       <div data-attn="utility-answer" className="min-w-0 [&>section]:h-full">
         <UtilityAnswer
+          key={mapParam}
           team={team}
           window={window}
           map={heldMap}
@@ -66,6 +67,7 @@ export function Answers({ window: shown }: { window?: string } = {}) {
       </div>
       <div data-attn="operator-answer" className="min-w-0 [&>section]:h-full">
         <OperatorAnswer
+          key={mapParam}
           team={team}
           window={window}
           map={heldMap}
