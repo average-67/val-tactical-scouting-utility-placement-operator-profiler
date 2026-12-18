@@ -138,7 +138,7 @@ function NavLinks() {
   const team = useNavTeam()
   const search = usePageSearch()
   return (
-    <SidebarContent>
+    <SidebarContent aria-label="Main">
       {team && (
         <SidebarGroup>
           <SidebarMenu>
