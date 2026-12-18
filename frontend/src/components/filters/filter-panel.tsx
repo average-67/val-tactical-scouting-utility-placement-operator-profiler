@@ -5,7 +5,7 @@ import { useStagger } from '@/hooks/use-stagger'
 import { FOLD, leave } from '@/lib/app/leave'
 import { cn } from '@/lib/utils'
 import { useMedia } from '@/hooks/use-media'
-import { QuickWindows, WindowFields } from './window-fields'
+import { WindowChips, windowFields } from './window-fields'
 import {
   Dropdown as SelectDropdown,
   Options,
@@ -49,7 +49,6 @@ export type Field = {
   any: string
   multi?: boolean
   segmented?: boolean
-  page?: boolean
   required?: boolean
 }
 export type PanelProps = {
@@ -61,7 +60,6 @@ export type PanelProps = {
   hidden?: Record<string, number>
   labelOf?: (value: string) => string
   lastOff?: string
-  quick?: boolean
   fields: Field[]
   answer?: { value: string; games: number } | null
   total?: number
@@ -94,9 +92,8 @@ export function Control({ f }: { f: Field }) {
   const container = useContext(Portal)
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span id={id} className="wipe-in min-w-12 text-label text-muted-foreground">
+      <span id={id} className="wipe-in text-label text-muted-foreground">
         {f.label}
-        {f.page && <span className="ml-1 text-caption text-faint">(this page)</span>}
       </span>
       {f.segmented ? (
         <SelectSegmented f={f} id={id} labelledBy={id} chipStyle={chip} />
@@ -107,26 +104,33 @@ export function Control({ f }: { f: Field }) {
   )
 }
 
-function FilterChip({
+export function FilterChip({
   label,
   text,
   remove,
+  removeLabel,
   children,
   wide,
   leaves,
+  idle,
 }: {
   label: string
   text: string
-  remove?: () => void
+  remove?: (li: HTMLElement | null) => void
+  removeLabel?: string
   children: ReactNode
   wide?: boolean
   leaves?: boolean
+  idle?: boolean
 }) {
   const container = useContext(Portal)
   return (
     <li
       data-leaves={leaves || undefined}
-      className="dot-in inline-flex shrink-0 items-stretch rounded-md border border-brand bg-accent-tint text-label"
+      className={cn(
+        'dot-in inline-flex shrink-0 items-stretch rounded-md border text-label',
+        idle ? 'border-input text-muted-foreground' : 'border-brand bg-accent-tint',
+      )}
     >
       <Popover.Root>
         <Popover.Trigger
@@ -147,7 +151,7 @@ function FilterChip({
             collisionPadding={12}
             className={cn(
               'pop-in z-50 rounded-lg border border-border bg-popover p-3 text-foreground shadow-3',
-              wide ? 'max-h-[75svh] w-[min(46rem,94vw)] overflow-y-auto' : 'w-[min(18rem,90vw)]',
+              wide ? 'max-h-[75svh] w-max max-w-[94vw] overflow-y-auto' : 'w-[min(18rem,90vw)]',
             )}
           >
             {children}
@@ -157,8 +161,13 @@ function FilterChip({
       {remove && (
         <button
           type="button"
-          onClick={(e) => (leaves ? leave([e.currentTarget.closest('li')], remove!) : remove!())}
-          aria-label={`Remove ${label}: ${text}`}
+          onClick={(e) => {
+            const li = e.currentTarget.closest('li')
+            if (leaves) return leave([li], () => remove!(li))
+            remove!(li)
+            li?.querySelector<HTMLElement>('[data-chip]')?.focus()
+          }}
+          aria-label={removeLabel ?? `Remove ${label}: ${text}`}
           className="grid min-w-6 place-items-center rounded-r-md border-l border-brand/40 px-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
         >
           <X aria-hidden className="size-3 text-faint" />
@@ -174,28 +183,38 @@ function FieldBody({ f, done }: { f: Field; done: () => void }) {
   return <SelectSegmented f={f} id={id} chipStyle={chip} />
 }
 
+function windowCount(p: PanelProps) {
+  const used = p.answer?.value ?? p.window
+  const name =
+    p.windows.find((w) => w.value === used || w.also?.includes(used))?.label ??
+    p.labelOf?.(used) ??
+    used
+  const winCount =
+    p.answer?.games ??
+    p.windows.find((w) => w.value === p.window || w.also?.includes(p.window))?.count
+  if (winCount === undefined) return { winCount, winText: name }
+  const cut = p.total !== undefined && p.total !== winCount
+  return { winCount, winText: `${name}, ${cut ? `${p.total} of ${winCount}` : winCount} ${p.unit}` }
+}
+
 export function FilterPanel(p: PanelProps) {
   const narrow = useMedia('(max-width: 639px)')
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
   const list = useRef<HTMLUListElement>(null)
   const stagger = useStagger<HTMLElement>()
   const focusAt = useRef<number | null>(null)
-  const used = p.answer?.value ?? p.window
-  const name = (v: string) =>
-    p.windows.find((w) => w.value === v || w.also?.includes(v))?.label ?? p.labelOf?.(v) ?? v
-  const winCount =
-    p.answer?.games ??
-    p.windows.find((w) => w.value === p.window || w.also?.includes(p.window))?.count
-  const cut = p.total !== undefined && winCount !== undefined && p.total !== winCount
-  const winText = `${name(used)}${winCount === undefined ? '' : cut ? `, ${p.total} of ${winCount} ${p.unit}` : `, ${winCount} ${p.unit}`}`
-  const required = p.fields.filter((f) => f.required)
-  const optional = p.fields.filter((f) => !f.required)
+  const { winCount, winText } = windowCount(p)
+  const baked = (f: Field) => !f.segmented && (f.required || f.key === 'map')
+  const pinned = p.fields.filter(baked)
+  const rows = p.fields.filter((f) => f.required && f.segmented)
+  const optional = [
+    ...(p.window ? windowFields(p) : []),
+    ...p.fields.filter((f) => !f.required && !baked(f)),
+  ]
   const active = optional.filter((f) => f.values.length > 0)
   const timed = !!p.window
-  const n =
-    active.reduce((a, f) => a + f.values.length, 0) +
-    (timed && p.window !== p.defaultWindow ? 1 : 0)
-  const onDefault = p.window === p.defaultWindow
+  const n = active.reduce((a, f) => a + f.values.length, 0)
+  const moved = timed && p.window !== p.defaultWindow
   useEffect(() => {
     if (focusAt.current === null) return
     const at = [...(list.current?.querySelectorAll<HTMLElement>('[data-chip]') ?? [])]
@@ -212,22 +231,25 @@ export function FilterPanel(p: PanelProps) {
       },
       FOLD,
     )
-  const drop = (i: number, run: () => void) => () => {
-    focusAt.current = i
+  const drop = (run: () => void) => (li: HTMLElement | null) => {
+    const at = [...(list.current?.querySelectorAll('[data-chip]') ?? [])]
+    focusAt.current = Math.max(0, at.indexOf(li?.querySelector('[data-chip]') as Element))
     run()
   }
   const body = (
-    <div className="space-y-3">
-      {timed && <WindowFields p={p} />}
-      <div className="flex flex-wrap gap-x-6 gap-y-3">
-        {optional.map((f) => (
-          <Control key={f.key} f={f} />
-        ))}
-      </div>
+    <div className="grid grid-cols-[auto_1fr] items-center justify-items-start gap-x-3 gap-y-3 [&>div]:contents">
+      {optional.map((f) => (
+        <Control key={f.key} f={f} />
+      ))}
     </div>
   )
-  const trigger = `Filters (${n})`
-  const clear = n > 0 && !p.loading && (
+  const trigger = (
+    <>
+      Filters <span className="inline-block min-w-[2ch] text-left">{n}</span>
+    </>
+  )
+  const picked = pinned.some((f) => !f.required && f.values.length > 0)
+  const clear = (n > 0 || moved || picked) && !p.loading && (
     <Button
       onClick={(e) =>
         leave(
@@ -244,37 +266,35 @@ export function FilterPanel(p: PanelProps) {
       Clear all
     </Button>
   )
-  const all = p.loading ? null : narrow ? (
-    <button
-      type="button"
-      onClick={() => dialog?.showModal()}
-      className={cn(chip(n > 0), 'shrink-0 whitespace-nowrap')}
-    >
-      <SlidersHorizontal aria-hidden className="size-3.5" />
-      {trigger}
-    </button>
-  ) : (
-    <Popover.Root>
-      <Popover.Trigger className={cn(chip(false), 'shrink-0 whitespace-nowrap')}>
+  const all =
+    p.loading || optional.length === 0 ? null : narrow ? (
+      <button
+        type="button"
+        onClick={() => dialog?.showModal()}
+        className={cn(chip(n > 0), 'shrink-0 whitespace-nowrap')}
+      >
         <SlidersHorizontal aria-hidden className="size-3.5" />
         {trigger}
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          align="start"
-          sideOffset={6}
-          collisionPadding={12}
-          aria-label="All filters"
-          className={cn(
-            'pop-in z-50 max-h-[75svh] overflow-y-auto rounded-lg border border-border bg-popover p-4 text-foreground shadow-3',
-            timed ? 'w-[min(46rem,94vw)]' : 'w-max max-w-[94vw]',
-          )}
-        >
-          {body}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  )
+      </button>
+    ) : (
+      <Popover.Root>
+        <Popover.Trigger className={cn(chip(false), 'shrink-0 whitespace-nowrap')}>
+          <SlidersHorizontal aria-hidden className="size-3.5" />
+          {trigger}
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content
+            align="start"
+            sideOffset={6}
+            collisionPadding={12}
+            aria-label="All filters"
+            className="pop-in z-50 max-h-[75svh] w-max max-w-[94vw] overflow-y-auto rounded-lg border border-border bg-popover p-4 text-foreground shadow-3"
+          >
+            {body}
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+    )
   return (
     <section ref={stagger} role="group" aria-label="Filters" className="no-print mt-[18px]">
       <div className="flex items-center gap-2">
@@ -289,21 +309,21 @@ export function FilterPanel(p: PanelProps) {
           aria-label="Active filters"
           className="flex min-w-0 flex-1 items-center gap-2 max-sm:overflow-x-auto max-sm:py-0.5 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap"
         >
-          {timed && (
+          {!narrow && all && <li className="shrink-0">{all}</li>}
+          {timed && <WindowChips p={p} />}
+          {pinned.map((f) => (
             <FilterChip
-              label="window"
-              text={winText}
-              wide
-              remove={
-                onDefault
-                  ? undefined
-                  : drop(0, () => p.defaultWindow && p.onWindow(p.defaultWindow))
-              }
+              key={f.key}
+              label={f.label.toLowerCase()}
+              text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}`}
+              idle={f.values.length === 0}
+              remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
+              removeLabel={`Reset ${f.label.toLowerCase()}`}
             >
-              <WindowFields p={p} />
+              <FieldBody f={f} done={() => {}} />
             </FilterChip>
-          )}
-          {active.flatMap((f, fi) =>
+          ))}
+          {active.flatMap((f) =>
             f.values.map((v) => {
               const text = `${f.label}: ${f.choices.find((c) => c.value === v)?.label ?? v}`
               return (
@@ -312,24 +332,20 @@ export function FilterPanel(p: PanelProps) {
                   leaves
                   label={f.label.toLowerCase()}
                   text={text}
-                  remove={drop(fi + Number(timed), () =>
-                    f.onChange(f.values.filter((x) => x !== v)),
-                  )}
+                  remove={drop(() => f.onChange(f.values.filter((x) => x !== v)))}
                 >
                   <FieldBody f={f} done={() => {}} />
                 </FilterChip>
               )
             }),
           )}
-          {p.quick && <QuickWindows p={p} />}
-          {!narrow && all && <li className="shrink-0">{all}</li>}
           {!narrow && clear && <li className="shrink-0">{clear}</li>}
         </ul>
         {narrow && clear}
       </div>
-      {required.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3">
-          {required.map((f) => (
+      {rows.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
+          {rows.map((f) => (
             <Control key={f.key} f={f} />
           ))}
         </div>

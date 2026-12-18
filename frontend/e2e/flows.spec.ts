@@ -143,9 +143,12 @@ test('intro is absent when the system asks for reduced motion', async ({ page })
   await expect(page.locator('.intro')).toHaveCount(0)
 })
 
-test('the footer carries Riot notice, the licence line and the data cut', async ({ page }) => {
+test('the footer links the terms page, which carries Riot notice, the licence and the data cut', async ({
+  page,
+}) => {
   await open(page, `/teams/${APP.team}?vs=${APP.opponent}`)
-  const footer = page.locator('footer')
+  await page.locator('footer').getByRole('link', { name: 'Terms' }).click()
+  const footer = page.locator('main')
   await expect(footer).toContainText(
     `${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`,
   )

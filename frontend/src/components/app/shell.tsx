@@ -1,13 +1,24 @@
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
-import { ChevronsUpDown } from 'lucide-react'
-import { useHealth } from '@/api/generated'
-import { ok } from '@/lib/query/api'
+import { Menu, Star, X } from 'lucide-react'
+import { useState, type MouseEvent } from 'react'
 import { chooseTarget, FEATURED, NAV, pageOf, UNSCOUTED } from '@/lib/nav/nav'
+import type { PageSearch } from '@/lib/nav/page-search'
 import { getSavedTeam } from '@/lib/teams/saved-team'
 import { ApiDownBanner } from '@/components/errors/api-down'
-import { Tip } from '@/components/shared/hint'
+import { Button } from '@/components/ui/button'
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from '@/components/ui/sidebar'
 import { Intro } from './intro'
-import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 import { TeamTag } from '@/components/teams/team-tag'
 import { ThemeToggle } from './theme-toggle'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
@@ -15,13 +26,16 @@ import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 const APP = {
   name: 'Roundbook',
   logo: 'val',
-  credit: 'VALORANT and its images (Public Content Catalog) belong to Riot Games.',
 }
 
+const FOOTER = [
+  { to: '/about', label: 'About' },
+  { to: '/privacy', label: 'Privacy' },
+  { to: '/terms', label: 'Terms' },
+] as const
+
 function useNavTeam() {
-  const slug = useRouteTeam()
-  const choosing = useLocation({ select: (l) => l.pathname === '/teams' })
-  return slug ?? (choosing ? undefined : (getSavedTeam() ?? undefined))
+  return useRouteTeam() ?? getSavedTeam() ?? undefined
 }
 
 function Brand() {
@@ -30,8 +44,8 @@ function Brand() {
   const className = 'flex items-center gap-2.5 pl-1 text-[18px] font-semibold'
   const mark = (
     <>
-      <img src={`/logo-${APP.logo}.png`} alt="" className="brand-mark logo-dark h-[36px]" />
-      <img src={`/logo-${APP.logo}-light.png`} alt="" className="brand-mark logo-light h-[36px]" />
+      <img src={`/logo-${APP.logo}.png`} alt="" className="logo-dark h-[36px]" />
+      <img src={`/logo-${APP.logo}-light.png`} alt="" className="logo-light h-[36px]" />
       <span>{APP.name}</span>
     </>
   )
@@ -63,9 +77,8 @@ function TeamCard({ team }: { team: string }) {
           slug={team}
           name={current?.name ?? team}
           current
-          className="text-section font-semibold lg:[&_img]:size-12"
+          className="text-section font-semibold lg:[&_svg]:size-12"
         />
-        <ChevronsUpDown className="size-4 shrink-0 text-faint" />
       </Link>
     </div>
   )
@@ -79,132 +92,144 @@ function Page() {
   )
 }
 
-function NavLinks({ row }: { row?: boolean }) {
+type NavTo =
+  | (typeof FEATURED)[number]['to']
+  | (typeof NAV)[number]['items'][number]['to']
+  | (typeof UNSCOUTED)[number]['items'][number]['to']
+
+function NavItem({
+  to,
+  label,
+  team,
+  search,
+  star,
+}: {
+  to: NavTo
+  label: string
+  team?: string
+  search: PageSearch
+  star?: boolean
+}) {
+  const children = (
+    <>
+      <span className="min-w-0">{label}</span>
+      {star && <Star aria-hidden className="ml-auto size-3.5 shrink-0 fill-current text-faint" />}
+    </>
+  )
+  const activeOptions = { exact: true, includeSearch: false }
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild>
+        {to.includes('$team') && team ? (
+          <Link to={to} params={{ team }} search={search} activeOptions={activeOptions}>
+            {children}
+          </Link>
+        ) : (
+          <Link to={to} activeOptions={activeOptions}>
+            {children}
+          </Link>
+        )}
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+}
+
+function NavLinks() {
   const team = useNavTeam()
   const search = usePageSearch()
-  const groups = team ? NAV : UNSCOUTED
-  const scoped = (to: string) => to.includes('$team')
   return (
-    <nav className={row ? 'flex gap-1 overflow-x-auto whitespace-nowrap' : 'space-y-[14px]'}>
+    <SidebarContent>
       {team && (
-        <div className={row ? 'contents' : 'space-y-2'}>
-          {FEATURED.map((t) => {
-            const link = (
-              <Link
-                to={t.to}
-                params={{ team }}
-                search={search}
-                className={
-                  row
-                    ? 'lift flex min-h-11 items-center gap-1.5 rounded-md border border-border px-2.5 font-medium text-foreground'
-                    : 'lift flex items-center gap-3 rounded-lg border border-border py-2.5 pr-3 pl-3'
-                }
-                activeProps={{ className: 'border-brand bg-accent-tint' }}
-                inactiveProps={{ className: 'bg-raised' }}
-              >
-                <t.icon className="size-4 shrink-0 text-brand" />
-                <span className="min-w-0 font-semibold text-foreground">{t.label}</span>
-              </Link>
-            )
-            return row ? (
-              <div key={t.to} className="contents">
-                {link}
-              </div>
-            ) : (
-              <div key={t.to} className="relative">
-                <Tip tip={t.sub}>{link}</Tip>
-              </div>
-            )
-          })}
-        </div>
+        <SidebarGroup>
+          <SidebarMenu>
+            {FEATURED.map((t) => (
+              <NavItem key={t.to} to={t.to} label={t.label} team={team} search={search} star />
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
       )}
-      {groups.map((g) => (
-        <div key={g.group} className={row ? 'contents' : ''}>
-          {!row && (
-            <div className="mb-1 px-2.5 font-label text-label font-medium text-faint">
-              {g.group}
-            </div>
-          )}
-          {g.items.map((t) => {
-            const className = `nav-item relative flex items-center rounded-md px-2.5 font-label font-medium text-muted-foreground hover:text-foreground ${row ? 'min-h-11' : 'py-[9px]'}`
-            const children = ({ isActive }: { isActive: boolean }) => (
-              <>
-                {isActive && <span className="nav-ind" />}
-                <span className="relative">{t.label}</span>
-              </>
-            )
-            const common = {
-              className,
-              activeProps: { className: 'text-foreground' },
-              activeOptions: { exact: true, includeSearch: false },
-            }
-            return scoped(t.to) && team ? (
-              <Link key={t.to} {...common} to={t.to} params={{ team }} search={search}>
-                {children}
-              </Link>
-            ) : (
-              <Link key={t.to} {...common} to={t.to}>
-                {children}
-              </Link>
-            )
-          })}
-        </div>
+      {(team ? NAV : UNSCOUTED).map((g) => (
+        <SidebarGroup key={g.group}>
+          <SidebarGroupLabel>{g.group}</SidebarGroupLabel>
+          <SidebarMenu>
+            {g.items.map((t) => (
+              <NavItem key={t.to} to={t.to} label={t.label} team={team} search={search} />
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
       ))}
-    </nav>
+    </SidebarContent>
+  )
+}
+
+function PhoneNav() {
+  const team = useNavTeam()
+  const [open, setOpen] = useState(false)
+  const closeOnLink = (e: MouseEvent) => (e.target as Element).closest('a') && setOpen(false)
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button aria-label="Open navigation" variant="ghost" size="icon" className="size-11">
+          <Menu className="size-5" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent onClick={closeOnLink}>
+        <SheetTitle className="sr-only">Navigation</SheetTitle>
+        <Sidebar className="h-full overflow-y-auto px-4 py-5">
+          <SidebarHeader className="justify-between">
+            <Brand />
+            <SheetClose asChild>
+              <Button aria-label="Close navigation" variant="ghost" size="icon" className="size-11">
+                <X className="size-5" />
+              </Button>
+            </SheetClose>
+          </SidebarHeader>
+          {team && <TeamCard team={team} />}
+          <NavLinks />
+        </Sidebar>
+      </SheetContent>
+    </Sheet>
   )
 }
 
 export function AppShell() {
-  const health = useHealth({ query: { staleTime: Infinity } })
-  const cut = ok(health.data)
   const team = useNavTeam()
   return (
     <>
       <div className="flex min-h-svh">
         <Intro name={APP.name} logo={APP.logo} />
-        <aside className="sticky top-0 hidden h-svh w-[252px] shrink-0 flex-col gap-[14px] overflow-y-auto border-r border-border bg-card px-4 py-5 lg:flex print:hidden">
-          <Brand />
+        <Sidebar className="sticky top-0 hidden h-svh w-[252px] shrink-0 overflow-y-auto border-r border-border px-4 py-5 lg:flex print:hidden">
+          <SidebarHeader>
+            <Brand />
+          </SidebarHeader>
           {team && <TeamCard team={team} />}
           <NavLinks />
-          <div className="mt-auto flex justify-end">
+          <SidebarFooter className="justify-end">
             <ThemeToggle />
-          </div>
-        </aside>
+          </SidebarFooter>
+        </Sidebar>
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
-            <div className="flex items-center justify-between gap-3 px-4 py-2">
-              <Brand />
-              <ThemeToggle />
-            </div>
-            {team && (
-              <div className="px-4 pb-2">
-                <TeamCard team={team} />
+            <div className="flex items-center justify-between gap-3 py-1.5 pr-4 pl-2">
+              <div className="flex items-center gap-1">
+                <PhoneNav />
+                <Brand />
               </div>
-            )}
-            <div className="px-2 pb-2">
-              <NavLinks row />
+              <ThemeToggle />
             </div>
           </header>
           <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 pt-7 pb-16 lg:px-[30px]">
             <ApiDownBanner />
             <Page />
           </main>
-          <footer className="border-t border-border px-6 py-5 text-label text-muted-foreground lg:px-10 print:hidden">
-            <div className="mx-auto max-w-[1300px] space-y-1.5">
-              <p>{riotNotice(APP.name)}</p>
-              <p>
-                {APP.credit} {LICENCE} {TEAM_MARKS}
-              </p>
-              <p className="text-faint">
-                By average-67, not affiliated with Cloud9, JetBrains or GRID. Player countries:
-                Liquipedia, CC BY-SA 3.0.{' '}
-                {cut && cut.status === 'ok'
-                  ? `Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.played.toLocaleString('en-US')} maps, ${cut.teams.toLocaleString('en-US')} teams.`
-                  : cut
-                    ? 'No data loaded.'
-                    : null}
-              </p>
-            </div>
+          <footer className="border-t border-border px-6 py-4 text-label lg:px-10 print:hidden">
+            <nav aria-label="Site" className="mx-auto flex max-w-[1300px] gap-5">
+              {FOOTER.map((l) => (
+                <Link key={l.to} to={l.to} className="text-faint hover:text-foreground">
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
           </footer>
         </div>
       </div>

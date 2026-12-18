@@ -193,7 +193,7 @@ button.ed-pin { cursor: grab; touch-action: none; }
   --chart-1: #0ac8b9; --chart-2: #c8aa6e; --chart-3: #5b6a80; --side-1: #0ac8b9; --side-2: #e84057;
 }
 [data-game="val"] .paper[data-sheet="dark"] {
-  --background: #000000; --card: #0b0b0d; --popover: #0b0b0d; --foreground: #eef0f3; --card-foreground: #eef0f3;
+  --background: #0b0b0d; --card: #0b0b0d; --popover: #0b0b0d; --foreground: #eef0f3; --card-foreground: #eef0f3;
   --muted-foreground: #b4bac2; --faint: #868e99; --border: #1f1f23; --line-strong: #445466; --track: #151518;
   --secondary: #151518; --raised: #151518; --accent: #2c1f29; --accent-tint: rgb(255 90 100 / .12); --input: #607186;
   --primary: #ff5a64; --primary-foreground: #05080c; --brand: #ff5a64; --brand-2: #eef0f3;

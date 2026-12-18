@@ -51,13 +51,7 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
   const team = useRouteTeam()
   if (!pending && cards.length === 0) return null
   return (
-    <section aria-labelledby="sure-h" className="mt-6">
-      <h2 id="sure-h" className="text-section font-semibold">
-        What we're sure of
-      </h2>
-      <p className="mt-0.5 text-label text-faint">
-        Only findings of a kind that held up in later games, across every team
-      </p>
+    <section aria-label="What we're sure of" className="mt-3">
       {pending && (
         <div role="status" aria-label="Loading" className={`mt-3 grid gap-4 ${COLS[3]}`}>
           {[0, 1, 2].map((i) => (

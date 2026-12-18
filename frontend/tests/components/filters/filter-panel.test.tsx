@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { FilterPanel, type PanelProps } from '@/components/filters/filter-panel'
 
-it('draws the Filters button after the recent-game chips that load late', () => {
+it('draws the Filters button first, before the window chips that load with it', () => {
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
     addEventListener: () => {},
@@ -11,22 +11,36 @@ it('draws the Filters button after the recent-game chips that load late', () => 
   let now = 1000
   vi.spyOn(performance, 'now').mockImplementation(() => now)
   const props = (loaded: boolean): PanelProps => ({
-    windows: loaded ? [{ value: 'all', label: 'All games', kind: 'all', count: 40 }] : [],
+    windows: loaded
+      ? [
+          { value: 'all', label: 'All games', kind: 'all', count: 40 },
+          { value: '2026', label: 'Season 2026', kind: 'season', count: 20 },
+          { value: 'last-10', label: 'Last 10 maps', kind: 'last', count: 10 },
+        ]
+      : [],
     window: 'all',
     defaultWindow: 'all',
     onWindow: vi.fn(),
-    fields: [],
+    fields: [
+      {
+        key: 'side',
+        label: 'Side',
+        any: 'Both',
+        choices: [{ value: 'attacker', label: 'Attack' }],
+        values: [],
+        onChange: vi.fn(),
+      },
+    ],
     unit: 'maps',
     onClear: vi.fn(),
-    quick: true,
     loading: !loaded,
   })
   const { rerender } = render(<FilterPanel {...props(false)} />)
-  expect(screen.queryByText('Filters (0)')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Filters 0' })).toBeNull()
   now += 400
   rerender(<FilterPanel {...props(true)} />)
   const d = (el: HTMLElement | null) => Number(el?.style.getPropertyValue('--d'))
-  const quick = screen.getByText('All games').closest<HTMLElement>('.dot-in')
-  const filters = screen.getByText('Filters (0)').closest('button')
-  expect(d(filters)).toBeGreaterThan(d(quick))
+  const season = screen.getByText('Season: Any').closest<HTMLElement>('.dot-in')
+  const filters = screen.getByRole('button', { name: 'Filters 0' })
+  expect(d(filters)).toBeLessThan(d(season))
 })

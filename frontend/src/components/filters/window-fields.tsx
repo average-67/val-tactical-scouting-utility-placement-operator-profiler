@@ -1,9 +1,10 @@
 import { rangeKey, splitWindow, windowLabel } from '@/lib/nav/window'
-import { type Choice, Control, type Field, type PanelProps, Pick, Reasons } from './filter-panel'
-import { Button } from '@/components/ui/button'
-import { ToggleGroup } from '@/components/ui/toggle-group'
+import { type Choice, Control, type Field, FilterChip, type PanelProps } from './filter-panel'
+import { Options } from './select'
 
 const lastN = (v: string) => Number(v.slice(5))
+const isLast = (v?: string) => !!v?.startsWith('last-')
+const partsOf = (v: string) => (isLast(v) ? { scope: 'all' } : splitWindow(v))
 
 function lastChoices(p: PanelProps): Choice[] {
   const one = p.unit.replace(/s$/, '')
@@ -28,49 +29,14 @@ function lastChoices(p: PanelProps): Choice[] {
   ].sort((a, b) => lastN(a.value) - lastN(b.value))
 }
 
-export function QuickWindows({ p }: { p: PanelProps }) {
-  const all = p.windows.find((w) => w.kind === 'all')
-  const last = lastChoices(p).filter((c) => lastN(c.value) >= 10 || c.off)
-  if (!all && last.length === 0) return null
-  return (
-    <li className="shrink-0">
-      <ToggleGroup
-        value={[p.window, ...(all?.also?.includes(p.window) ? [all.value] : [])]}
-        aria-label="Recent games"
-        className="relative flex items-center gap-2"
-      >
-        {all && (
-          <Pick
-            c={{ value: all.value, label: 'All games' }}
-            on={p.window === all.value || !!all.also?.includes(p.window)}
-            onPick={() => p.onWindow(all.value)}
-          />
-        )}
-        {last.map((w) => (
-          <Pick
-            key={w.value}
-            c={w}
-            on={p.window === w.value}
-            describedBy="flt-quick-why"
-            onPick={() => p.onWindow(w.value)}
-          />
-        ))}
-        <span id="flt-quick-why" className="sr-only">
-          {[...new Set(last.flatMap((c) => c.off ?? []))].join('. ')}
-        </span>
-      </ToggleGroup>
-    </li>
-  )
-}
-
-export function WindowFields({ p }: { p: PanelProps }) {
+function windowParts(p: PanelProps) {
   const served = new Map(
     p.windows.flatMap((w) => [
       [w.value, w] as const,
       ...(w.also ?? []).map((a) => [a, w] as const),
     ]),
   )
-  const cur = splitWindow(p.window)
+  const cur = partsOf(p.window)
   const all = p.windows.find((w) => w.kind === 'all')
   const patches = (p.patches ?? []).filter(
     (x) => cur.scope === 'all' || !x.scopes || x.scopes.includes(cur.scope),
@@ -96,15 +62,9 @@ export function WindowFields({ p }: { p: PanelProps }) {
       go(scope, keep ? cur.from : undefined, keep ? cur.to : undefined)
     },
   })
-  const pick = (from?: string, to?: string) =>
-    from && to && served.has(rangeKey(cur.scope, from, to))
-      ? undefined
-      : from && to
-        ? why(rangeKey(cur.scope, from, to))
-        : undefined
   const firstTo = (from: string) =>
     patches.slice(at(from)).find((x) => served.has(rangeKey(cur.scope, from, x.value)))?.value
-  const fromField: Field = {
+  const from: Field = {
     key: 'window-from',
     label: 'Patches from',
     any: 'Any',
@@ -115,16 +75,16 @@ export function WindowFields({ p }: { p: PanelProps }) {
     })),
     values: cur.from ? [cur.from] : [],
     onChange: (v) => {
-      const from = v[0]
-      if (!from) return go(cur.scope)
-      const to =
-        cur.to && at(cur.to) >= at(from) && served.has(rangeKey(cur.scope, from, cur.to))
+      const start = v[0]
+      if (!start) return go(cur.scope)
+      const end =
+        cur.to && at(cur.to) >= at(start) && served.has(rangeKey(cur.scope, start, cur.to))
           ? cur.to
-          : firstTo(from)
-      go(cur.scope, from, to)
+          : firstTo(start)
+      go(cur.scope, start, end)
     },
   }
-  const toField: Field = {
+  const to: Field = {
     key: 'window-to',
     label: 'to',
     any: 'Any',
@@ -135,72 +95,101 @@ export function WindowFields({ p }: { p: PanelProps }) {
           return {
             ...x,
             note: c === undefined ? undefined : `${c} ${p.unit}`,
-            off: pick(cur.from, x.value),
+            off: served.has(key) ? undefined : why(key),
           }
         })
       : [],
     values: cur.to ? [cur.to] : [],
     onChange: (v) => (v[0] ? go(cur.scope, cur.from, v[0]) : go(cur.scope)),
   }
-  const last = lastChoices(p)
-  const fields = [scopeField('season', 'Season'), scopeField('event', 'Event')].filter(
-    (f) => f.choices.length > 0,
-  )
-  const isDefault = p.window === p.defaultWindow
+  return {
+    served,
+    cur,
+    all,
+    go,
+    season: scopeField('season', 'Season'),
+    event: scopeField('event', 'Event'),
+    from,
+    to,
+    last: lastChoices(p),
+    patches,
+  }
+}
+
+function PatchControls({ w }: { w: ReturnType<typeof windowParts> }) {
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        {fields.map((f) => (
-          <Control key={f.key} f={f} />
-        ))}
-        {all && (
-          <Pick
-            c={{ value: all.value, label: 'All games', note: `${all.count} ${p.unit}` }}
-            on={p.window === all.value}
-            solo
-            onPick={() => p.onWindow(all.value)}
-          />
-        )}
-      </div>
-      {patches.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
-          <Control f={fromField} />
-          {cur.from && <Control f={toField} />}
-          {p.defaultWindow && !isDefault && (
-            <Button
-              onClick={() => p.onWindow(p.defaultWindow!)}
-              variant="link"
-              className="text-label text-muted-foreground underline-offset-2 hover:text-foreground"
-            >
-              Back to the default patch
-            </Button>
-          )}
-          {isDefault && (
-            <span className="text-caption text-faint">
-              Default: the latest patch with enough {p.unit}
-            </span>
-          )}
-        </div>
-      )}
-      {last.length > 0 && (
-        <ToggleGroup
-          value={[p.window]}
-          aria-label="Recent games"
-          className="flex flex-wrap items-center gap-2"
-        >
-          <span className="min-w-16 text-label text-muted-foreground">Recent</span>
-          {last.map((w) => (
-            <Pick
-              key={w.value}
-              c={w}
-              on={p.window === w.value}
-              describedBy="flt-recent-why"
-              onPick={() => p.onWindow(w.value)}
-            />
-          ))}
-          <Reasons id="flt-recent-why" choices={last} />
-        </ToggleGroup>
-      )}
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+      <Control f={w.from} />
+      {w.cur.from && <Control f={w.to} />}
     </div>
   )
+}
+
+const patchText = (from?: string, to?: string) =>
+  from && to ? (from === to ? from : `${from}–${to}`) : 'Any'
+
+export function windowFields(p: PanelProps): Field[] {
+  const w = windowParts(p)
+  const recent: Field = {
+    key: 'window-recent',
+    label: 'Recent',
+    any: 'Any',
+    choices: w.last,
+    values: isLast(p.window) ? [p.window] : [],
+    onChange: (v) => p.onWindow(v[0] ?? p.defaultWindow ?? w.all?.value ?? 'all'),
+  }
+  return [w.event, recent].filter((f) => f.choices.length > 0)
+}
+
+export function WindowChips({ p }: { p: PanelProps }) {
+  const w = windowParts(p)
+  const fallback = p.defaultWindow ?? w.all?.value ?? 'all'
+  const base = partsOf(fallback)
+  const lastNow = isLast(p.window)
+  const scopeOf = (f: Field) => f.choices.find((c) => c.value === f.values[0])
+  const season = scopeOf(w.season)
+  const baseSeason = w.season.choices.some((c) => c.value === base.scope) ? base.scope : undefined
+  const resetScope = (f: Field, to?: string) => () => f.onChange(to ? [to] : [])
+  const resetPatch = () =>
+    base.from && base.to && w.served.has(rangeKey(w.cur.scope, base.from, base.to))
+      ? w.go(w.cur.scope, base.from, base.to)
+      : base.from
+        ? p.onWindow(fallback)
+        : w.from.onChange([])
+  const chips = [
+    {
+      key: 'season',
+      label: 'Season',
+      text: season?.value ?? 'Any',
+      changed: season?.value !== baseSeason,
+      reset: resetScope(w.season, baseSeason),
+      body: <Options f={w.season} done={() => {}} />,
+      shown: w.season.choices.length > 0,
+    },
+    {
+      key: 'patch',
+      label: 'Patch',
+      text: patchText(w.cur.from, w.cur.to),
+      changed: !lastNow && patchText(w.cur.from, w.cur.to) !== patchText(base.from, base.to),
+      reset: resetPatch,
+      body: <PatchControls w={w} />,
+      shown: w.patches.length > 0,
+      wide: true,
+    },
+  ]
+  return chips
+    .filter((c) => c.shown)
+    .map((c) => (
+      <FilterChip
+        key={c.key}
+        label={c.label.toLowerCase()}
+        text={`${c.label}: ${c.text}`}
+        idle={c.text === 'Any'}
+        wide={c.wide}
+        remove={c.changed ? c.reset : undefined}
+        removeLabel={`Reset ${c.label.toLowerCase()}`}
+      >
+        {c.body}
+      </FilterChip>
+    ))
 }

@@ -92,7 +92,6 @@ function Utility() {
       </>
     ),
   }))
-  const scope = scopeOf(q.data)
   const setAbility = (a?: string) =>
     navigate({ to: '.', search: (x) => ({ ...x, ability: x.ability === a ? undefined : a }) })
   const clear = (k: 'side' | 'agent' | 'player' | 'ability') => {
@@ -174,16 +173,6 @@ function Utility() {
                 />
               ))}
           </KpiStrip>
-          <p className="mt-2 text-label text-faint">
-            {[
-              scope ? `${scope.played} maps on ${mapTitle(map)}` : mapTitle(map),
-              againstName && `against ${againstName}`,
-            ]
-              .filter(Boolean)
-              .join(', ')}
-            : the map and the list count the same casts.
-            {drawn && ` ${drawn}`}
-          </p>
           <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <div data-attn="utility-map" className="min-w-0 [&>section]:h-full">
               <Block

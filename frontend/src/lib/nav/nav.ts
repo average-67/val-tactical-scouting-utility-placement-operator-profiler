@@ -59,7 +59,7 @@ export const NAV = [
     ],
   },
   {
-    group: 'Help',
+    group: 'Other',
     items: [
       { to: '/accuracy', label: 'Accuracy' },
       { to: '/about', label: 'About' },
@@ -71,7 +71,7 @@ export const TABS: readonly { to: string; label: string }[] = [
   ...NAV.flatMap((g) => [...g.items]),
 ]
 export const UNSCOUTED = [
-  { group: 'Help', items: [{ to: '/teams', label: 'Choose team' }, ...NAV[2].items] },
+  { group: 'Other', items: [{ to: '/teams', label: 'Choose team' }, ...NAV[2].items] },
 ] as const
 
 export const teamFromPath = (path: string) => path.match(/^(?:\/api)?\/teams\/([^/]+)/)?.[1]

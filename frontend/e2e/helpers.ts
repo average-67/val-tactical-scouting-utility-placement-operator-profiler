@@ -28,7 +28,7 @@ export function watch(page: Page) {
 
 export async function openFilters(page: Page) {
   const panel = page.getByRole('dialog', { name: 'All filters' })
-  if (!(await panel.isVisible())) await page.getByRole('button', { name: /^Filters \(/ }).click()
+  if (!(await panel.isVisible())) await page.getByRole('button', { name: /^Filters \d/ }).click()
   await panel.waitFor()
   return panel
 }
