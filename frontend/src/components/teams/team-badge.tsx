@@ -1,4 +1,5 @@
 import { teamInfo } from '@/lib/teams/team-info'
+import { cn } from '@/lib/utils'
 
 const SHAPES = {
   circle: <circle cx="24" cy="24" r="21" />,
@@ -12,13 +13,21 @@ const COLOURS = 10
 
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
 
-export function TeamBadge({ slug, tag }: { slug: string; tag: string }) {
+export function TeamBadge({
+  slug,
+  tag,
+  className,
+}: {
+  slug: string
+  tag: string
+  className?: string
+}) {
   const h = hash(slug)
   const own = teamInfo(slug)
   const colour = own.colour ?? `var(--badge-${(h % COLOURS) + 1})`
   const ink = own.ink ?? 'var(--badge-ink)'
   return (
-    <svg aria-hidden viewBox="0 0 48 48" className="size-16 shrink-0">
+    <svg aria-hidden viewBox="0 0 48 48" className={cn('size-16 shrink-0', className)}>
       <g fill={colour} stroke={ink} strokeOpacity={0.25} strokeWidth={2.5}>
         {SHAPES[KINDS[Math.floor(h / COLOURS) % KINDS.length]]}
       </g>

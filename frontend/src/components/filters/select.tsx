@@ -46,7 +46,7 @@ export function Reasons({ id, choices }: { id: string; choices: Choice[] }) {
     .forEach((c) => why.set(c.off!, [...(why.get(c.off!) ?? []), c.label]))
   if (why.size === 0) return null
   return (
-    <p id={id} className="wipe-in basis-full text-caption text-faint">
+    <p id={id} className="sr-only">
       {[...why]
         .map(([text, labels]) =>
           why.size === 1 && labels.length === choices.length
@@ -122,13 +122,7 @@ export function Segmented({
           chipStyle={chipStyle}
         />
       ))}
-      {f.choices.some((c) => c.wait) ? (
-        <p aria-hidden className="invisible basis-full text-caption">
-          Held in too few rounds; 8+ needed
-        </p>
-      ) : (
-        <Reasons id={`${id}-why`} choices={f.choices} />
-      )}
+      {!f.choices.some((c) => c.wait) && <Reasons id={`${id}-why`} choices={f.choices} />}
     </ToggleGroup>
   )
 }
@@ -153,7 +147,7 @@ export function Options({ f, done }: { f: Field; done: () => void }) {
   return (
     <Command shouldFilter={false} label={search}>
       <CommandInput autoFocus value={q} onValueChange={setQ} placeholder={search} />
-      <CommandList label={f.label} aria-multiselectable={f.multi} className="mt-2">
+      <CommandList label={f.label} aria-multiselectable={f.multi} className="mt-2 pr-2">
         {!f.required && !q.trim() && (
           <CommandItem
             aria-checked={f.values.length === 0}

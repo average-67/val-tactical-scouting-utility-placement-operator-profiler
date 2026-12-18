@@ -3,15 +3,13 @@ import { useState } from 'react'
 import { useMapsOperator, useOperator, useOverview, useSpots } from '@/api/generated'
 import type { Spot } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
-import { Block, KpiStrip } from '@/components/shared/layout'
+import { Block } from '@/components/shared/layout'
 import { noMapWhy } from '@/components/start/no-map'
-import { publishedTotals } from '@/lib/stats/totals'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
 import { useMapOrDefault } from '@/hooks/use-weapon-rounds'
 import { RateText } from '@/components/shared/rate'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
-import { Kpi } from '@/components/shared/viz'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle, cells } from '@/lib/map/layer'
 import { percentText, solid } from '@/lib/stats/rate'
@@ -42,7 +40,6 @@ export function Answers({ window: shown }: { window?: string } = {}) {
   const window = asked ?? shown
   const { name } = useTeamList()
   const overview = useOverview(team, { window })
-  const ov = ok(overview.data)
   const op = useOperator(team, { window })
   const o = ok(op.data)
   const playedMap = useMapOrDefault(team, window, mapParam)
@@ -54,61 +51,31 @@ export function Answers({ window: shown }: { window?: string } = {}) {
     waiting: !heldMap && overview.isPending,
     why: noMapWhy(overview),
   }
-  const totals = publishedTotals(ov?.maps ?? [], ov?.scope.played ?? 0)
-  const same = !!totals.maps.note && totals.maps.note === totals.rounds.note
   return (
-    <>
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
-        <div data-attn="utility-answer" className="min-w-0 [&>section]:h-full">
-          <UtilityAnswer
-            team={team}
-            window={window}
-            map={heldMap}
-            why={why}
-            side={side}
-            who={sentinelTeam}
-            noMap={noMap}
-          />
-        </div>
-        <div data-attn="operator-answer" className="min-w-0 [&>section]:h-full">
-          <OperatorAnswer
-            team={team}
-            window={window}
-            map={heldMap}
-            why={why}
-            side={side}
-            who={sentinelTeam}
-            noMap={noMap}
-          />
-        </div>
+    <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
+      <div data-attn="utility-answer" className="min-w-0 [&>section]:h-full">
+        <UtilityAnswer
+          team={team}
+          window={window}
+          map={heldMap}
+          why={why}
+          side={side}
+          who={sentinelTeam}
+          noMap={noMap}
+        />
       </div>
-      {ov && (
-        <>
-          <KpiStrip>
-            {ov.record && <Kpi label="Series won" rate={ov.record} />}
-            <Kpi
-              label={`Maps won${totals.maps.suffix}`}
-              rate={totals.maps.rate}
-              note={same ? undefined : totals.maps.note}
-            />
-            <Kpi
-              label={`Rounds won${totals.rounds.suffix}`}
-              rate={totals.rounds.rate}
-              note={same ? undefined : totals.rounds.note}
-            />
-            {o && (
-              <Kpi
-                label="Rounds won with the Operator"
-                rate={o.won_with}
-                league={o.won_without}
-                baseline="rounds without"
-              />
-            )}
-          </KpiStrip>
-          {same && <p className="mt-2 text-label text-muted-foreground">{totals.maps.note}</p>}
-        </>
-      )}
-    </>
+      <div data-attn="operator-answer" className="min-w-0 [&>section]:h-full">
+        <OperatorAnswer
+          team={team}
+          window={window}
+          map={heldMap}
+          why={why}
+          side={side}
+          who={sentinelTeam}
+          noMap={noMap}
+        />
+      </div>
+    </div>
   )
 }
 

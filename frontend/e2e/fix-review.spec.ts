@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open, watch } from './helpers'
-import { windowLabel } from '../src/lib/nav/window'
+import { splitWindow } from '../src/lib/nav/window'
 
 const main = (p: import('@playwright/test').Page) => p.locator('main')
 
@@ -20,12 +20,15 @@ for (const [path, api] of [
     const scope = (await (await answered).json()).scope
     const sent = new URL(urls.at(-1)!)
     expect(sent.searchParams.get('window'), 'no window sent when the URL has none').toBeNull()
-    await expect(page.getByRole('button', { name: /^Edit window: / })).toContainText(
-      windowLabel(scope.window),
+    const { from, to } = splitWindow(scope.window)
+    await expect(page.getByRole('button', { name: /^Edit patch: / })).toContainText(
+      from && to ? (from === to ? from : `${from}–${to}`) : 'Any',
     )
     const map = sent.searchParams.get('map')!
     const title = map.replace(/^./, (c) => c.toUpperCase())
-    await expect(page.getByRole('button', { name: new RegExp(`^Map: ${title}`) })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: new RegExp(`^Edit map: Map: ${title}`) }),
+    ).toBeVisible()
   })
 }
 
@@ -33,7 +36,7 @@ test('B1 map picker: a map whose count the floor hides is not greyed as never pl
   page,
 }) => {
   await open(page, `/teams/${APP.team}/utility?map=lotus`)
-  await page.getByRole('button', { name: /^Map:/ }).click()
+  await page.getByRole('button', { name: /^Edit map: / }).click()
   await expect(
     page.getByRole('listbox', { name: 'Map' }).getByText(/No maps on Lotus/),
   ).toHaveCount(0)
@@ -174,7 +177,7 @@ test('head to head: teams with no maps in the window are greyed with the reason'
 for (const path of ['/overview', '/counters']) {
   test(`${path} has the filter bar`, async ({ page }) => {
     await open(page, `/teams/${APP.team}${path}`)
-    await expect(page.getByRole('button', { name: /^Filters \(/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Filters \d/ })).toBeVisible()
   })
 }
 
@@ -231,9 +234,12 @@ test('accuracy: each held-out test carries x/n with its percent and the league',
   )
 })
 
-test('start: the window chip keeps the name of the selected window', async ({ page }) => {
+test('start: the window chips open on all games', async ({ page }) => {
   await open(page, `/teams/${APP.team}`)
-  await expect(page.getByRole('button', { name: /^Edit window: All games/ })).toBeVisible()
+  for (const part of ['Season', 'Patch'])
+    await expect(
+      page.getByRole('button', { name: `Edit ${part.toLowerCase()}: ${part}: Any` }),
+    ).toBeVisible()
   await expect(main(page)).not.toContainText(/Season 2025, \d+ maps/)
 })
 

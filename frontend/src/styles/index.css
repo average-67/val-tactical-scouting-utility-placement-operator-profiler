@@ -270,7 +270,7 @@
 [data-theme="light"] .logo-light { display: inline; }
 
 @layer base {
-  * { @apply border-border outline-ring/50; }
+  * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
   :where(table.border-collapse) :where(th, td) + :where(th, td) { padding-inline-start: 1rem; }
   body { @apply bg-background text-foreground font-sans text-body antialiased; font-variant-numeric: tabular-nums; }
   body::before { content: ""; position: fixed; inset: 0; z-index: -20; pointer-events: none; background-image: var(--grain); opacity: var(--grain-strength); }

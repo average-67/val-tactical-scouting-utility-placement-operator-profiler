@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { VIEWPORTS, open, openFilters } from './helpers'
+import { VIEWPORTS, open } from './helpers'
 
 test('Spots map: one tab stop, arrows and Home/End move between marks, names carry the side', async ({
   page,
@@ -62,8 +62,7 @@ test('Operator: a pin does not survive a map change', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(page.getByText('Pinned: click to unpin')).toBeVisible()
   const pick = async (name: string) => {
-    await openFilters(page)
-    await page.getByRole('button', { name: /^Map:/ }).click()
+    await page.getByRole('button', { name: /^Edit map: / }).click()
     await page
       .getByRole('listbox', { name: 'Map' })
       .getByRole('option', { name: new RegExp(`^${name}`) })

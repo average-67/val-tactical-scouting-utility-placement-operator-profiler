@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccuracyRouteImport } from './routes/accuracy'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TeamsIndexRouteImport } from './routes/teams.index'
 import { Route as TeamsTeamRouteImport } from './routes/teams.$team'
 import { Route as TeamsTeamIndexRouteImport } from './routes/teams.$team.index'
@@ -45,6 +47,16 @@ const AboutRoute = AboutRouteImport.update({
 const AccuracyRoute = AccuracyRouteImport.update({
   id: '/accuracy',
   path: '/accuracy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TeamsIndexRoute = TeamsIndexRouteImport.update({
@@ -118,6 +130,8 @@ export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/accuracy': typeof AccuracyRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/teams/$team': typeof TeamsTeamRouteWithChildren
   '/teams/': typeof TeamsIndexRoute
   '/teams/$team/counters': typeof TeamsTeamCountersRoute
@@ -137,6 +151,8 @@ export interface FileRoutesByTo {
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/accuracy': typeof AccuracyRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/teams': typeof TeamsIndexRoute
   '/teams/$team/counters': typeof TeamsTeamCountersRoute
   '/teams/$team/habits': typeof TeamsTeamHabitsRoute
@@ -156,6 +172,8 @@ export interface FileRoutesById {
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/accuracy': typeof AccuracyRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/teams/$team': typeof TeamsTeamRouteWithChildren
   '/teams/': typeof TeamsIndexRoute
   '/teams/$team/counters': typeof TeamsTeamCountersRoute
@@ -177,6 +195,8 @@ export interface FileRouteTypes {
     | '/$'
     | '/about'
     | '/accuracy'
+    | '/privacy'
+    | '/terms'
     | '/teams/$team'
     | '/teams/'
     | '/teams/$team/counters'
@@ -196,6 +216,8 @@ export interface FileRouteTypes {
     | '/$'
     | '/about'
     | '/accuracy'
+    | '/privacy'
+    | '/terms'
     | '/teams'
     | '/teams/$team/counters'
     | '/teams/$team/habits'
@@ -214,6 +236,8 @@ export interface FileRouteTypes {
     | '/$'
     | '/about'
     | '/accuracy'
+    | '/privacy'
+    | '/terms'
     | '/teams/$team'
     | '/teams/'
     | '/teams/$team/counters'
@@ -234,6 +258,8 @@ export interface RootRouteChildren {
   SplatRoute: typeof SplatRoute
   AboutRoute: typeof AboutRoute
   AccuracyRoute: typeof AccuracyRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
   TeamsTeamRoute: typeof TeamsTeamRouteWithChildren
   TeamsIndexRoute: typeof TeamsIndexRoute
 }
@@ -266,6 +292,20 @@ declare module '@tanstack/react-router' {
       path: '/accuracy'
       fullPath: '/accuracy'
       preLoaderRoute: typeof AccuracyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teams/': {
@@ -399,6 +439,8 @@ const rootRouteChildren: RootRouteChildren = {
   SplatRoute: SplatRoute,
   AboutRoute: AboutRoute,
   AccuracyRoute: AccuracyRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
   TeamsTeamRoute: TeamsTeamRouteWithChildren,
   TeamsIndexRoute: TeamsIndexRoute,
 }

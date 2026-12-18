@@ -1,5 +1,5 @@
 import { useMatch } from '@tanstack/react-router'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import type { ScopeOut } from '@/api/generated'
 import { TABS } from '@/lib/nav/nav'
 import { errorOf } from '@/lib/query/api'
@@ -10,7 +10,7 @@ import { PageFilters } from '@/components/filters/page-filters'
 import type { FilterKey } from '@/components/filters/page-filters'
 import { Heading } from './heading'
 import { HeadArt } from './head-art'
-import { lastHeading } from './heading-state'
+import { lastHeading, lastTeam, rememberTeam } from './heading-state'
 import { TeamKpis } from './team-kpis'
 import { useScouting } from '@/hooks/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -47,6 +47,9 @@ export function PageHead({
   const path: string = useMatch({ strict: false }).fullPath
   const tab = TABS.find((t) => t.to === path.replace(/(.)\/$/, '$1'))
   const [shownBefore] = useState(() => lastHeading() !== undefined)
+  const [sameTeam] = useState(() => !!slug && lastTeam() === slug)
+  useEffect(() => rememberTeam(slug), [slug])
+  const teamIn = sameTeam ? '' : 'head-sub '
   const scouted = !!slug
   const name = team?.name ?? slug
   return (
@@ -57,21 +60,23 @@ export function PageHead({
       >
         {art && <HeadArt map={artMap} wait={artWait} />}
         <Horizon />
-        <div className="relative flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
-          <div className="min-w-0">
-            {scouted && (
-              <p className="head-sub mb-2.5 font-label text-[13px] font-medium text-muted-foreground [--hd:120ms]">
-                <span className="text-brand">{'{'}</span> {name}
-                {team?.competition && `, ${team.competition}`}{' '}
-                <span className="text-brand">{'}'}</span>
-              </p>
-            )}
-            <h1 className="text-[35px] leading-[0.95] font-bold break-words lg:text-[56px]">
+        <div className="relative">
+          {scouted && (
+            <p
+              className={`${teamIn}mb-2.5 font-label text-[13px] font-medium text-muted-foreground [--hd:120ms]`}
+            >
+              <span className="text-brand">{'{'}</span> {name}
+              {team?.competition && `, ${team.competition}`}{' '}
+              <span className="text-brand">{'}'}</span>
+            </p>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+            <h1 className="min-w-0 flex-[1_1_22rem] text-[35px] leading-[0.95] font-bold break-words lg:text-[56px]">
               <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
             </h1>
-            {sub && <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">{sub}</p>}
+            {scouted && team && <TeamKpis team={team.slug} series={team.series} still={sameTeam} />}
           </div>
-          {scouted && team && <TeamKpis team={team} />}
+          {sub && <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">{sub}</p>}
         </div>
         {children && (
           <div className="head-sub no-print relative mt-5 flex flex-wrap items-center gap-2 [--hd:760ms]">
