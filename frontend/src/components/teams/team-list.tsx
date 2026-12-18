@@ -64,12 +64,14 @@ function useLeagueFilter(teams: TeamOption[]) {
     if (place)
       perPlace.set(place.label, { n: (perPlace.get(place.label)?.n ?? 0) + 1, flag: place.flag })
   }
+  const listed = places.filter((p) => perPlace.has(p))
+  if (listed.length !== places.length) setPlaces(listed)
   const from: Field = {
     key: 'country',
     label: 'Country',
     any: 'All countries',
     multi: true,
-    values: places,
+    values: listed,
     choices: [...perPlace]
       .sort((a, b) => b[1].n - a[1].n)
       .map(([value, p]) => ({
@@ -82,7 +84,7 @@ function useLeagueFilter(teams: TeamOption[]) {
   }
   return {
     fields: [region, league, from],
-    kept: inLeague.filter((t) => places.length === 0 || places.includes(placeOf(t))),
+    kept: inLeague.filter((t) => listed.length === 0 || listed.includes(placeOf(t))),
   }
 }
 

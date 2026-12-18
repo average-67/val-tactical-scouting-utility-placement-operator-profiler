@@ -128,6 +128,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the Choose opponent test fix | One finding: a count alone passes with the wrong teams of the same size | The test also finds each expected team by name; it fails with 159 options when the picker lists every team | this PR |
 | 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the fixed filter chips, shadcn sidebar and Terms page | Two findings: the side nav landmark had no name next to the footer's Site nav, and Reset patch goes back to the page default when the season has no default range | Named the nav Main; the reset stays, since that season has no default patch | this PR |
 | 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the thin scrollbars and floating page scroll handle | No findings. Checked the thumb math, drag cleanup, z-index against popovers and sheets, print and touch | Nothing to change | this PR |
+| 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the filter chip order, answer card reveal, team search and VLR regions | One finding: a country stayed picked after a region or league hid it, leaving the team list empty | Countries no longer listed are dropped from the filter | this PR |
 
 ## Air review findings and their fixes
 
