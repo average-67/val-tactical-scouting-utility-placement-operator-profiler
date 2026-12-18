@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
 import { searchTeams } from '@/lib/teams/team-search'
+import { REGIONS, regionOf } from '@/lib/teams/team-region'
 import { Control, type Field } from '@/components/filters/filter-panel'
 import { useStagger } from '@/hooks/use-stagger'
 import { leave } from '@/lib/app/leave'
@@ -14,15 +15,7 @@ import { Card } from '@/components/ui/card'
 
 const STEP = 16
 
-const REGIONS = ['Americas', 'EMEA', 'Pacific', 'China', 'International'] as const
-
-const regionOf = (league: string) => {
-  if (/Americas|NA$|BR$|LATAM/.test(league)) return 'Americas'
-  if (/EMEA/.test(league)) return 'EMEA'
-  if (/Pacific|JPN|SEA|KR|Oceania/.test(league)) return 'Pacific'
-  if (/China|CN$/.test(league)) return 'China'
-  return 'International'
-}
+const teamRegion = (t: TeamOption) => regionOf(t.group, t.slug) ?? ''
 
 const placeOf = (t: TeamOption) => teamPlace(t.slug)?.label ?? ''
 const teamCount = (n: number) => `${n} ${n === 1 ? 'team' : 'teams'}`
@@ -34,20 +27,23 @@ function useLeagueFilter(teams: TeamOption[]) {
   const region: Field = {
     key: 'region',
     label: 'Region',
-    any: 'All regions',
-    multi: true,
+    any: 'All',
+    segmented: true,
     values: regions,
-    choices: REGIONS.filter((r) => teams.some((t) => regionOf(t.group) === r)).map((r) => ({
+    choices: REGIONS.filter((r) => teams.some((t) => teamRegion(t) === r)).map((r) => ({
       value: r,
       label: r,
-      note: teamCount(teams.filter((t) => regionOf(t.group) === r).length),
     })),
     onChange: (v) => {
       setRegions(v)
-      setLeagues((picked) => picked.filter((l) => v.length === 0 || v.includes(regionOf(l))))
+      setLeagues((picked) =>
+        picked.filter(
+          (l) => v.length === 0 || teams.some((t) => t.group === l && v.includes(teamRegion(t))),
+        ),
+      )
     },
   }
-  const inRegion = teams.filter((t) => regions.length === 0 || regions.includes(regionOf(t.group)))
+  const inRegion = teams.filter((t) => regions.length === 0 || regions.includes(teamRegion(t)))
   const perLeague = new Map<string, number>()
   inRegion.forEach((t) => perLeague.set(t.group, (perLeague.get(t.group) ?? 0) + 1))
   const league: Field = {
