@@ -13,7 +13,7 @@ from val_scout.schemas.scope import ScopeOut
 from val_scout.schemas.team import (
     Filters,
     HealthOut,
-    PlayersOut,
+    PlayerPlacesOut,
     SideEntry,
     SliceEntry,
     TeamEntry,
@@ -70,14 +70,14 @@ def router() -> APIRouter:
 
     @api.get(
         "/players",
-        response_model=PlayersOut,
+        response_model=PlayerPlacesOut,
         summary="List the players' countries and regions",
         description="Put a flag next to a player and filter players by where they are from: each "
         "handle's country and region. Show the source with the flags.",
     )
     def player_places(catalog: CatalogDep) -> Response:
         p = catalog.profiles
-        out = PlayersOut(source=p.players_source, fetched=p.players_fetched, players=p.players)
+        out = PlayerPlacesOut(source=p.players_source, fetched=p.players_fetched, players=p.players)
         return reply(out)
 
     @api.get(

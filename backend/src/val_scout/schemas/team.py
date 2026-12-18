@@ -85,7 +85,7 @@ class PlayerPlace(Out):
     )
 
 
-class PlayersOut(Out):
+class PlayerPlacesOut(Out):
     """Players' countries and regions: handle -> place."""
 
     source: str = Field(description="where the places come from, with its licence")

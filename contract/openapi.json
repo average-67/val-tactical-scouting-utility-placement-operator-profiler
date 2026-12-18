@@ -2410,7 +2410,7 @@
         "title": "PlayerPlace",
         "type": "object"
       },
-      "PlayersOut-Input": {
+      "PlayerPlacesOut": {
         "description": "Players' countries and regions: handle -> place.",
         "properties": {
           "fetched": {
@@ -2437,10 +2437,10 @@
           "fetched",
           "players"
         ],
-        "title": "PlayersOut",
+        "title": "PlayerPlacesOut",
         "type": "object"
       },
-      "PlayersOut-Output": {
+      "PlayersOut": {
         "description": "The team's players in the window.",
         "properties": {
           "players": {
@@ -5027,7 +5027,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlayersOut-Input"
+                  "$ref": "#/components/schemas/PlayerPlacesOut"
                 }
               }
             },
@@ -7703,7 +7703,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlayersOut-Output"
+                  "$ref": "#/components/schemas/PlayersOut"
                 }
               }
             },
