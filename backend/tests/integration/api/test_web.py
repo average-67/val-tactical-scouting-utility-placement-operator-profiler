@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 from support.client import client_of
-from val_scout.core.settings import Settings
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -13,13 +12,13 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def client(app_db2: Path, tmp_path: Path) -> TestClient:
-    page = tmp_path / "demo"
+    page = tmp_path / "web"
     page.mkdir()
-    (page / "index.html").write_text("<html><body>demo</body></html>")
-    return client_of(app_db2, demo_dir=page)
+    (page / "index.html").write_text("<html><body>app</body></html>")
+    return client_of(app_db2, web_dir=page)
 
 
-def test_demo_served_at_root(client: TestClient) -> None:
+def test_web_app_served_at_root(client: TestClient) -> None:
     r = client.get("/")
     assert r.status_code == 200
     assert "<html" in r.text.lower()
@@ -30,12 +29,5 @@ def test_api_wins_over_static(client: TestClient) -> None:
     assert isinstance(client.get("/api/teams").json(), list)
 
 
-def test_no_demo_without_a_folder(app_db2: Path) -> None:
-    assert client_of(app_db2, demo_dir=None).get("/").status_code == 404
-
-
-def test_demo_folder_does_not_depend_on_the_cwd(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.chdir(tmp_path)
-    assert Settings.from_env().demo_dir is not None
+def test_no_web_app_without_a_build(app_db2: Path) -> None:
+    assert client_of(app_db2, web_dir=None).get("/").status_code == 404

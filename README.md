@@ -28,7 +28,7 @@ Run from the repo root:
 uv sync
 uv run val-scout ingest        # about 5 minutes: builds the build database .cache/build.duckdb
 uv run val-scout export        # the results-only backend/data/app.duckdb, leak-scanned
-uv run val-scout serve         # needs export first; http://127.0.0.1:8200 over backend/data/app.duckdb, demo at /, API docs at /docs
+uv run val-scout serve         # needs export first; http://127.0.0.1:8200 over backend/data/app.duckdb, built frontend at /, API docs at /docs
 uv run val-scout openapi       # regenerate contract/openapi.json after API changes
 uv run pytest                  # unit and integration
 uv run pytest -m e2e           # the real server over HTTP
@@ -59,7 +59,7 @@ npm run dev -- --port 5174             # frontend/
 CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" npm run e2e   # default: /usr/bin/google-chrome-stable
 ```
 
-CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check, the demo page tests and the frontend checks (`npm run lint`, `npm run build`, `npm test` on Node 24); both e2e suites run locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed. `demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
+CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check and the frontend checks (`npm run lint`, `npm run build`, `npm test` on Node 24); both e2e suites run locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed.
 
 ## Environment
 

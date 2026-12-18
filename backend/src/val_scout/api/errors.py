@@ -23,7 +23,7 @@ def install_handlers(app: FastAPI) -> None:
     def api_error(_: Request, exc: ApiError) -> JSONResponse:
         return error_response(exc.code, exc.status, exc.params)
 
-    # unknown /api paths answer JSON too, not the demo's plain 404 (the demo mounts after this);
+    # unknown /api paths answer JSON too, not the web app's plain 404 (the app mounts after this);
     # a known path with another method is a 405
     @app.api_route(
         "/api/{path:path}",

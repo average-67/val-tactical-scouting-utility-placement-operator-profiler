@@ -24,6 +24,5 @@ exclude:
       - .venv
       - backend/data
       - contract
-      - demo
       - docs
       - frontend

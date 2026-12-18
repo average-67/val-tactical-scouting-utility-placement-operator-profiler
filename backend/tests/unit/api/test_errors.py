@@ -28,7 +28,7 @@ def client(tmp_path: Path) -> TestClient:
         raise InvalidInput(ErrorCode.map_required, size=size)
 
     install_handlers(app)
-    app.mount("/", StaticFiles(directory=tmp_path, html=True), name="demo")
+    app.mount("/", StaticFiles(directory=tmp_path, html=True), name="web")
     return TestClient(app)
 
 
@@ -52,7 +52,7 @@ def test_validation_error_is_code(client: TestClient) -> None:
     assert client.get("/api/map", params={"size": 3}).status_code == 422
 
 
-def test_unknown_api_path_is_json_even_with_the_demo(client: TestClient) -> None:
+def test_unknown_api_path_is_json_even_with_the_web_app(client: TestClient) -> None:
     r = client.get("/api/nowhere/at/all")
     assert r.status_code == 404
     assert r.json() == {"code": "not_found", "params": {"path": "/api/nowhere/at/all"}}

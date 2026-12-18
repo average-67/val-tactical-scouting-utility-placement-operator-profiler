@@ -57,12 +57,6 @@ def test_every_endpoint_answers_in_the_contract_shape(web: httpx.Client) -> None
         assert set(body) <= set(schema["properties"]), url
 
 
-def test_the_demo_page_loads_at_the_root(web: httpx.Client) -> None:
-    page = web.get("/")
-    assert page.status_code == 200
-    assert "Opponent scouting" in page.text
-
-
 def test_the_live_schema_is_the_committed_contract(web: httpx.Client) -> None:
     assert web.get("/openapi.json").json() == json.loads(CONTRACT.read_text())
 
