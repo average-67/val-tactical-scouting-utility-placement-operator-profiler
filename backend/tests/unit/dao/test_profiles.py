@@ -9,14 +9,19 @@ if TYPE_CHECKING:
 
 def _data(tmp_path: Path) -> Path:
     teams = {
-        "a": {"country": "us", "area": "North America", "tag": "A", "colour": "#000000"},
+        "a": {"country": "us", "region": "North America", "tag": "A", "colour": "#000000"},
         "b": {"country": "ru"},
     }
-    players = {"x": "br", "y": "by"}
+    players = {
+        "x": {"country": "br", "region": "Brazil"},
+        "y": {"country": "by", "region": "Europe"},
+    }
     (tmp_path / "teams.json").write_text(
         json.dumps({"source": "Liquipedia", "fetched": "2026-12-12", "teams": teams})
     )
-    (tmp_path / "players.json").write_text(json.dumps({"countries": players}))
+    (tmp_path / "players.json").write_text(
+        json.dumps({"source": "wiki", "fetched": "2026-12-18", "players": players})
+    )
     return tmp_path
 
 
@@ -28,8 +33,7 @@ def test_a_team_takes_its_country_colours_and_logos(tmp_path: Path) -> None:
     team = Profiles(logos, _data(tmp_path)).team("a")
     assert team == {
         "country": "us",
-        "region": None,
-        "area": "North America",
+        "region": "North America",
         "tag": "A",
         "colour": "#000000",
         "ink": None,
@@ -42,4 +46,7 @@ def test_hidden_countries_and_missing_logos_are_null(tmp_path: Path) -> None:
     found = Profiles(None, _data(tmp_path))
     assert found.team("b")["country"] is None
     assert found.team("b")["logo"] is None
-    assert found.players == {"x": "br"}
+    assert found.players == {
+        "x": {"country": "br", "region": "Brazil"},
+        "y": {"country": None, "region": "Europe"},
+    }

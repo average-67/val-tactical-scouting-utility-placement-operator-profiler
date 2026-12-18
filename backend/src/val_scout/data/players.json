@@ -1,304 +1,2438 @@
 {
-  "source": "Liquipedia (CC BY-SA 3.0)",
-  "fetched": "2026-12-12",
-  "countries": {
-    "332": "kr",
-    "7er": "cn",
-    "ache": "jp",
-    "addi": "gb",
-    "adora": "lt",
-    "akita": "fr",
-    "alannah": "au",
-    "alexis": "us",
-    "alexy": "ph",
-    "alfajer": "tr",
-    "alkyia": "tr",
-    "allie": "br",
-    "alluka": "ph",
-    "alyssa": "th",
-    "amy": "nl",
-    "andrehs": "ve",
-    "aniemal": "us",
-    "anita": "bg",
-    "annie": "us",
-    "anva": "tr",
-    "artzin": "br",
-    "aspas": "br",
-    "asuna": "us",
-    "australis": "us",
-    "avery": "se",
-    "ayanami": "jp",
-    "ayumiii": "my",
-    "azul": "ar",
-    "babytz": "th",
-    "ballooncat": "vn",
-    "bang": "us",
-    "battison": "us",
-    "benjyfishy": "gb",
-    "berryx": "tr",
-    "bes": "ph",
-    "bethany": "au",
-    "bia": "br",
-    "biazik": "br",
-    "bibi": "kr",
-    "bizerra": "br",
-    "blu": "br",
-    "boaster": "gb",
-    "bob": "au",
-    "boo": "lt",
-    "brawk": "us",
-    "bstrdd": "cl",
-    "c0m": "us",
-    "cabbit": "gb",
-    "calsushi": "us",
-    "capricious": "ph",
-    "cass": "id",
-    "cauanzin": "br",
-    "charod": "us",
-    "clem": "tw",
-    "conir": "cl",
-    "cortezia": "br",
-    "crashies": "us",
-    "crazyguy": "vn",
-    "crona": "br",
-    "d4v41": "my",
-    "daiki": "br",
-    "dana": "kr",
-    "dano": "mx",
-    "dantedeu5": "ar",
-    "derrek": "us",
-    "devilasxa": "es",
-    "dia": "jp",
-    "dodonut": "th",
-    "dods": "br",
-    "dohee": "kr",
-    "edith": "us",
-    "eeiu": "ca",
-    "elab0rate": "us",
-    "ellie": "us",
-    "eluwu": "pk",
-    "enerii": "id",
-    "erin": "br",
-    "ethan": "us",
-    "eva": "tr",
-    "ever": "kr",
-    "evv": "ca",
-    "f0rsaken": "id",
-    "f1yk": "kr",
-    "felce": "th",
-    "festival": "kr",
-    "fire": "co",
-    "fluxxy": "gb",
-    "fns": "ca",
-    "foxy9": "kr",
-    "freya": "br",
-    "fullmoon": "kr",
-    "gabite": "br",
-    "gia": "tr",
-    "glowstick": "us",
-    "gobera": "br",
-    "grahams": "ph",
-    "guterwoman": "co",
-    "h4ste": "kr",
-    "habibti": "lb",
-    "hakuna": "kr",
-    "havoc": "br",
-    "healing": "kr",
-    "heat": "br",
-    "hehehellen": "br",
-    "hidden": "kr",
-    "icy": "us",
-    "ikyoo": "dk",
-    "isa1": "br",
-    "isaa": "br",
-    "ivy": "co",
-    "jademwah": "gb",
-    "japips": "ph",
-    "jduh": "tr",
-    "jelly": "br",
-    "jenniffer": "br",
-    "jia": "ec",
-    "jiex": "tr",
-    "jinggg": "sg",
-    "jinny": "th",
-    "johnqt": "ma",
-    "joliinaa": "se",
-    "jonahp": "ca",
-    "joojina": "br",
-    "juicy": "sg",
-    "k0rupt": "us",
-    "kaajak": "pl",
-    "kalita": "ar",
-    "kamiyu": "ph",
-    "kamo": "pl",
-    "kaoru": "kr",
-    "karen": "co",
-    "karina": "de",
-    "karon": "kr",
-    "keiko": "gb",
-    "kess": "kr",
-    "kestrel": "sg",
-    "khalil": "br",
-    "kingg": "cl",
-    "kitkatwc": "th",
-    "kon": "ph",
-    "korosu": "us",
-    "koyori": "jp",
-    "krysme": "br",
-    "kushy": "id",
-    "kyujin": "us",
-    "lauguz": "co",
-    "leaf": "us",
-    "leelee": "us",
-    "lendary": "br",
-    "levius": "cn",
-    "levy": "ma",
-    "lidyuh": "us",
-    "lily": "pl",
-    "linlin": "cr",
-    "lissa": "br",
-    "luiza": "br",
-    "lule": "br",
-    "lunafox": "us",
-    "lupe": "ar",
-    "lyda": "tr",
-    "lysoar": "cn",
-    "lz": "br",
-    "mada": "ca",
-    "madv": "sa",
-    "mali": "no",
-    "maple": "au",
-    "maripo": "jp",
-    "marti": "pl",
-    "mary": "bh",
-    "maryna": "us",
-    "matriix": "be",
-    "mazino": "cl",
-    "mcfly": "cl",
-    "mel": "us",
-    "melser": "cl",
-    "melya": "pk",
-    "meow16k": "in",
-    "micaela": "ar",
-    "miku": "co",
-    "mimi": "dk",
-    "mindle": "br",
-    "miniboo": "lt",
-    "mint": "kr",
-    "misty": "br",
-    "misu": "us",
-    "mitch": "us",
-    "miyara": "us",
-    "miyori": "tr",
-    "mizzy": "br",
-    "mochirrrr": "jp",
-    "moco": "jp",
-    "monyet": "id",
-    "morita": "cl",
-    "muffyn": "th",
-    "munchkin": "kr",
-    "myoh4nn": "kr",
-    "n4rrate": "us",
-    "nami": "dz",
-    "natas": "us",
-    "nati": "cl",
-    "naxa": "cl",
-    "nekop4nchan": "jp",
-    "nephh": "sg",
-    "net": "us",
-    "newky": "th",
-    "nidxvilco": "es",
-    "nmutua": "us",
-    "noia": "dk",
-    "none": "br",
-    "oasis": "is",
-    "okeanos": "vn",
-    "oreopheliaa": "id",
-    "overthink": "br",
-    "oxy": "us",
-    "palla": "br",
-    "pancada": "br",
-    "panday": "us",
-    "patip": "br",
-    "patitek": "pl",
-    "patmen": "ph",
-    "penny": "ca",
-    "phobia": "br",
-    "pingsong": "jp",
-    "pinky d": "ar",
-    "poly": "th",
-    "ponix": "cl",
-    "powerpixele": "us",
-    "pryze": "br",
-    "purity": "us",
-    "quest": "kr",
-    "r4m": "jp",
-    "raafa": "br",
-    "rezet": "kr",
-    "rezq": "tr",
-    "riens": "tr",
-    "robbiebk": "nl",
-    "romi": "cl",
-    "rushia": "cn",
-    "rynoa": "cl",
-    "s0m": "us",
-    "safiaa": "dz",
-    "saikiwi": "ar",
-    "sarah": "ca",
-    "sato": "br",
-    "sayuri": "br",
-    "shirazi": "ph",
-    "shizue": "br",
-    "shotoo": "co",
-    "shyy": "cl",
-    "silentzz": "br",
-    "siufatbb": "hk",
-    "skuba": "us",
-    "spikezin": "br",
-    "spring": "tw",
-    "srn": "br",
-    "star": "de",
-    "starbound": "ca",
-    "starlight": "us",
-    "sucette": "ch",
-    "superkat": "ca",
-    "t3xture": "kr",
-    "tastyy": "mx",
-    "tconda": "cl",
-    "tex": "us",
-    "theia": "us",
-    "thuy": "vn",
-    "tiff": "au",
-    "tok1o": "ar",
-    "trent": "us",
-    "tura": "mx",
-    "twirly": "ph",
-    "ur": "jp",
-    "urango": "br",
-    "v1c": "us",
-    "vale": "pr",
-    "valone": "fr",
-    "valyn": "us",
-    "vania": "tr",
-    "vanitas": "it",
-    "verno": "us",
-    "vii": "br",
-    "virtyy": "do",
-    "waved": "br",
-    "wens": "tr",
-    "wo0t": "tr",
-    "xalleby": "gt",
-    "xenom": "br",
-    "xeppaa": "us",
-    "xffero": "id",
-    "yamzzi": "kr",
-    "yay": "us",
-    "yuicaw": "tw",
-    "yurinchi": "jp",
-    "yxqme": "th",
-    "zander": "ca",
-    "zekken": "us",
-    "zellsis": "us",
-    "zian": "kr"
+  "source": "vlr.gg; Liquipedia (CC BY-SA 3.0)",
+  "fetched": "2026-12-18",
+  "players": {
+    "332": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "5nzalez": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "7er": {
+      "country": "cn",
+      "region": "China"
+    },
+    "abbie2k": {
+      "country": "us",
+      "region": "North America"
+    },
+    "abrux": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "ache": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "add3r": {
+      "country": "us",
+      "region": "North America"
+    },
+    "addi": {
+      "country": "gb",
+      "region": "Europe"
+    },
+    "adora": {
+      "country": "lt",
+      "region": "Europe"
+    },
+    "adverso": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "aengxy": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "afino": {
+      "country": "nz",
+      "region": "Oceania"
+    },
+    "aileen": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "akemi": {
+      "country": "ve",
+      "region": "Latin America"
+    },
+    "akita": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "alannah": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "albaladejo": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "alexis": {
+      "country": "us",
+      "region": "North America"
+    },
+    "alexy": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "alfajer": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "alkyia": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "allie": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "alluka": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "aluvily": {
+      "country": "us",
+      "region": "North America"
+    },
+    "alyssa": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "amaebi": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "amaya": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "amy": {
+      "country": "nl",
+      "region": "Europe"
+    },
+    "anadangel": {
+      "country": "pr",
+      "region": "Latin America"
+    },
+    "andi": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "andrehs": {
+      "country": "ve",
+      "region": "Latin America"
+    },
+    "anesilia": {
+      "country": "ru",
+      "region": "Europe"
+    },
+    "angle": {
+      "country": "vn",
+      "region": "Southeast Asia"
+    },
+    "aniemal": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "anita": {
+      "country": "bg",
+      "region": "Europe"
+    },
+    "annie": {
+      "country": "es",
+      "region": "Europe"
+    },
+    "antg": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "anva": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "arin": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "arinji": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "arki": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "artzin": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "ary": {
+      "country": "sv",
+      "region": "Latin America"
+    },
+    "ash": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "askia": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "asomy": {
+      "country": "gt",
+      "region": "Latin America"
+    },
+    "aspas": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "asuna": {
+      "country": "us",
+      "region": "North America"
+    },
+    "ataraxia": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "atisca": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "aura": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "aurelia": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "aus": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "australis": {
+      "country": "us",
+      "region": "North America"
+    },
+    "avery": {
+      "country": "se",
+      "region": "Europe"
+    },
+    "awpi": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "awus": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "ayanami": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "ayumi": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "ayumiii": {
+      "country": "my",
+      "region": "Southeast Asia"
+    },
+    "azul": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "babybay": {
+      "country": "us",
+      "region": "North America"
+    },
+    "babytz": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "babzzz": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "bae": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "bahzar": {
+      "country": "us",
+      "region": "North America"
+    },
+    "ballooncat": {
+      "country": "vn",
+      "region": "Southeast Asia"
+    },
+    "bang": {
+      "country": "us",
+      "region": "North America"
+    },
+    "battison": {
+      "country": "us",
+      "region": "North America"
+    },
+    "bdog": {
+      "country": "us",
+      "region": "North America"
+    },
+    "bellatr1x": {
+      "country": "ru",
+      "region": "Europe"
+    },
+    "benjyfishy": {
+      "country": "gb",
+      "region": "Europe"
+    },
+    "berryx": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "bes": {
+      "country": "hk",
+      "region": "China"
+    },
+    "bethany": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "bia": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "biazik": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "bibi": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "bizerra": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "blair": {
+      "country": "se",
+      "region": "Europe"
+    },
+    "blossi": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "blu": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "boaster": {
+      "country": "gb",
+      "region": "Europe"
+    },
+    "bob": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "boo": {
+      "country": "lt",
+      "region": "Europe"
+    },
+    "boostio": {
+      "country": "us",
+      "region": "North America"
+    },
+    "brawk": {
+      "country": "us",
+      "region": "North America"
+    },
+    "bstrdd": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "buffala": {
+      "country": "do",
+      "region": "Latin America"
+    },
+    "bugsy": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "bunnybee": {
+      "country": "us",
+      "region": "North America"
+    },
+    "bvlenn": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "c0m": {
+      "country": "us",
+      "region": "North America"
+    },
+    "cabbit": {
+      "country": "gb",
+      "region": "Europe"
+    },
+    "caelia": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "calsushi": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "capricious": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "caroly": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "cass": {
+      "country": "id",
+      "region": "Southeast Asia"
+    },
+    "cauanzin": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "caya1": {
+      "country": "se",
+      "region": "Europe"
+    },
+    "cendary": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "ch0mpy": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "charod": {
+      "country": "us",
+      "region": "North America"
+    },
+    "chip": {
+      "country": "pl",
+      "region": "Europe"
+    },
+    "chiyeu": {
+      "country": "vn",
+      "region": "Southeast Asia"
+    },
+    "chloezera": {
+      "country": "cr",
+      "region": "Latin America"
+    },
+    "chronicle": {
+      "country": "ru",
+      "region": "Europe"
+    },
+    "churritos": {
+      "country": "cn",
+      "region": "China"
+    },
+    "cia": {
+      "country": "cn",
+      "region": "China"
+    },
+    "clapie": {
+      "country": "us",
+      "region": "North America"
+    },
+    "clem": {
+      "country": "tw",
+      "region": "Asia-Pacific"
+    },
+    "coconut": {
+      "country": "hk",
+      "region": "China"
+    },
+    "conir": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "cony": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "cortezia": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "crashies": {
+      "country": "us",
+      "region": "North America"
+    },
+    "crazyguy": {
+      "country": "vn",
+      "region": "Southeast Asia"
+    },
+    "crona": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "cyn": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "d4v41": {
+      "country": "my",
+      "region": "Southeast Asia"
+    },
+    "daf": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "daiki": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "dana": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "daniops": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "dannn": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "dano": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "dantedeu5": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "dariari": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "demon1": {
+      "country": "us",
+      "region": "North America"
+    },
+    "dephny": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "derrek": {
+      "country": "us",
+      "region": "North America"
+    },
+    "destiny": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "devilasxa": {
+      "country": "es",
+      "region": "Europe"
+    },
+    "dia": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "dodonut": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "dods": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "dohee": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "drealexj": {
+      "country": "ve",
+      "region": "Latin America"
+    },
+    "dundundunki": {
+      "country": "sg",
+      "region": "Southeast Asia"
+    },
+    "edith": {
+      "country": "us",
+      "region": "North America"
+    },
+    "eeiu": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "elab0rate": {
+      "country": "us",
+      "region": "North America"
+    },
+    "eli": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "eluwu": {
+      "country": "pk",
+      "region": "South Asia"
+    },
+    "emm": {
+      "country": "us",
+      "region": "North America"
+    },
+    "enerii": {
+      "country": "id",
+      "region": "Southeast Asia"
+    },
+    "ennui": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "erin": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "estella": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "ethan": {
+      "country": "us",
+      "region": "North America"
+    },
+    "eva": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "ever": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "evv": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "f0rsaken": {
+      "country": "id",
+      "region": "Southeast Asia"
+    },
+    "f1yk": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "fahniez": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "fate": {
+      "country": "gt",
+      "region": "Latin America"
+    },
+    "fav0r": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "felce": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "felipa": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "festival": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "fire": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "flop1na": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "florescent": {
+      "country": "vn",
+      "region": "Southeast Asia"
+    },
+    "flowih": {
+      "country": "bo",
+      "region": "Latin America"
+    },
+    "fluffie": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "fluxxy": {
+      "country": "sx",
+      "region": "Latin America"
+    },
+    "fns": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "foxy9": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "fracarissa": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "freya": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "fri": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "fullmoon": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "fweiticeira": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "gabe": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "gabite": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "gaia": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "gbc": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "gelatycat": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "genssj": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "gerald": {
+      "country": "us",
+      "region": "North America"
+    },
+    "ggonyak": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "gia": {
+      "country": "it",
+      "region": "Europe"
+    },
+    "gigika": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "gishy": {
+      "country": "py",
+      "region": "Latin America"
+    },
+    "glance": {
+      "country": "ru",
+      "region": "Europe"
+    },
+    "glowstick": {
+      "country": "us",
+      "region": "North America"
+    },
+    "gobera": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "gracious": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "grahams": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "guterwoman": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "h4ste": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "habibti": {
+      "country": "lb",
+      "region": "Middle East"
+    },
+    "haby": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "hakuna": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "happywei": {
+      "country": "tw",
+      "region": "Asia-Pacific"
+    },
+    "har1": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "havoc": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "hayyel": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "healing": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "heat": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "hehehellen": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "hestia": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "hibari": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "hidden": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "hori": {
+      "country": "pe",
+      "region": "Latin America"
+    },
+    "hotaru": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "hrts": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "huga": {
+      "country": "us",
+      "region": "North America"
+    },
+    "icebox": {
+      "country": "cn",
+      "region": "China"
+    },
+    "icy": {
+      "country": "us",
+      "region": "North America"
+    },
+    "id0": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "iffy": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "ikyoo": {
+      "country": "dk",
+      "region": "Europe"
+    },
+    "invert": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "irena": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "irene": {
+      "country": "us",
+      "region": "North America"
+    },
+    "isa1": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "isaa": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "isse": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "ivy": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "izi": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "jademwah": {
+      "country": "sx",
+      "region": "Latin America"
+    },
+    "jakee": {
+      "country": "us",
+      "region": "North America"
+    },
+    "japips": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "jawgemo": {
+      "country": "kh",
+      "region": "Southeast Asia"
+    },
+    "jazzyk1ns": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "jduh": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "jelly": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "jemkin": {
+      "country": "ru",
+      "region": "Europe"
+    },
+    "jenniffer": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "jia": {
+      "country": "ec",
+      "region": "Latin America"
+    },
+    "jid": {
+      "country": "us",
+      "region": "North America"
+    },
+    "jiex": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "jinggg": {
+      "country": "sg",
+      "region": "Southeast Asia"
+    },
+    "jinny": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "johnqt": {
+      "country": "ma",
+      "region": "Middle East"
+    },
+    "joliinaa": {
+      "country": "se",
+      "region": "Europe"
+    },
+    "jonahp": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "joojina": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "joona": {
+      "country": "us",
+      "region": "North America"
+    },
+    "jubs": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "juicy": {
+      "country": "sg",
+      "region": "Southeast Asia"
+    },
+    "juw": {
+      "country": "gt",
+      "region": "Latin America"
+    },
+    "k0rupt": {
+      "country": "us",
+      "region": "North America"
+    },
+    "kaah": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "kaajak": {
+      "country": "pl",
+      "region": "Europe"
+    },
+    "kaitty": {
+      "country": "cr",
+      "region": "Latin America"
+    },
+    "kalita": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "kamiconk": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "kamiyu": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "kamo": {
+      "country": "pl",
+      "region": "Europe"
+    },
+    "kaoru": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "karen": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "karidana": {
+      "country": "uy",
+      "region": "Latin America"
+    },
+    "karie": {
+      "country": "fj",
+      "region": "Oceania"
+    },
+    "karina": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "karon": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "katie": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "keiko": {
+      "country": "gb",
+      "region": "Europe"
+    },
+    "kess": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "kestrel": {
+      "country": "sg",
+      "region": "Southeast Asia"
+    },
+    "ketarys": {
+      "country": "vn",
+      "region": "Southeast Asia"
+    },
+    "kezyun": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "khalil": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "kikowo": {
+      "country": "sg",
+      "region": "Southeast Asia"
+    },
+    "killa": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "kingg": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "kinniy": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "kitkatwc": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "kon": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "kora": {
+      "country": "vn",
+      "region": "Southeast Asia"
+    },
+    "korosu": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "koyori": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "krysme": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "kushy": {
+      "country": "id",
+      "region": "Southeast Asia"
+    },
+    "kyedae": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "kyi": {
+      "country": "id",
+      "region": "Southeast Asia"
+    },
+    "kyujin": {
+      "country": "us",
+      "region": "North America"
+    },
+    "kyxhy": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "l4ce": {
+      "country": "us",
+      "region": "North America"
+    },
+    "lalambona": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "lateu": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "lauguz": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "lay": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "lea": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "leaf": {
+      "country": "us",
+      "region": "North America"
+    },
+    "leelee": {
+      "country": "us",
+      "region": "North America"
+    },
+    "lendary": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "levius": {
+      "country": "cn",
+      "region": "China"
+    },
+    "levy": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "lidyuh": {
+      "country": "us",
+      "region": "North America"
+    },
+    "lied": {
+      "country": "pe",
+      "region": "Latin America"
+    },
+    "lily": {
+      "country": "nz",
+      "region": "Oceania"
+    },
+    "linlin": {
+      "country": "cr",
+      "region": "Latin America"
+    },
+    "lissa": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "liz": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "lleana": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "logic": {
+      "country": "us",
+      "region": "North America"
+    },
+    "lolo": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "lua c": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "luiza": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "lule": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "lulita": {
+      "country": "pa",
+      "region": "Latin America"
+    },
+    "lumi": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "lunafox": {
+      "country": "us",
+      "region": "North America"
+    },
+    "lupe": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "luyta": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "lyda": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "lyesz": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "lylac": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "lynxz": {
+      "country": "pa",
+      "region": "Latin America"
+    },
+    "lysoar": {
+      "country": "cn",
+      "region": "China"
+    },
+    "lz": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "m0narcs": {
+      "country": "us",
+      "region": "North America"
+    },
+    "m1nyu": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "mada": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "madv": {
+      "country": "sa",
+      "region": "Middle East"
+    },
+    "mali": {
+      "country": "no",
+      "region": "Europe"
+    },
+    "mandyt": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "maple": {
+      "country": "cn",
+      "region": "China"
+    },
+    "mar": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "marceline": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "maria": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "maripo": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "marizinea": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "marti": {
+      "country": "pl",
+      "region": "Europe"
+    },
+    "mary": {
+      "country": "bh",
+      "region": "Middle East"
+    },
+    "maryna": {
+      "country": "us",
+      "region": "North America"
+    },
+    "matriix": {
+      "country": "be",
+      "region": "Europe"
+    },
+    "mawyk": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "mazino": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "mcfly": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "mel": {
+      "country": "us",
+      "region": "North America"
+    },
+    "melissa": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "melser": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "melya": {
+      "country": "pk",
+      "region": "South Asia"
+    },
+    "meow16k": {
+      "country": "in",
+      "region": "South Asia"
+    },
+    "merununtius": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "miaf": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "miauu": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "micaela": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "microo": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "midi": {
+      "country": "cn",
+      "region": "China"
+    },
+    "miffy": {
+      "country": "sv",
+      "region": "Latin America"
+    },
+    "miku": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "mili": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "mimi": {
+      "country": "dk",
+      "region": "Europe"
+    },
+    "mimier": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "mindle": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "ming": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "miniboo": {
+      "country": "lt",
+      "region": "Europe"
+    },
+    "mint": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "misty": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "misu": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "mitch": {
+      "country": "us",
+      "region": "North America"
+    },
+    "mity": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "mityu": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "miu": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "miwa": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "miyara": {
+      "country": "us",
+      "region": "North America"
+    },
+    "miyori": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "mizubabe": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "mizzy": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "mmonch": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "mochirrrr": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "moco": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "monyet": {
+      "country": "id",
+      "region": "Southeast Asia"
+    },
+    "moong": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "mor3na": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "morita": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "muffyn": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "munchkin": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "mwzera": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "myoh4nn": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "n111cky": {
+      "country": "pe",
+      "region": "Latin America"
+    },
+    "n4rrate": {
+      "country": "us",
+      "region": "North America"
+    },
+    "nabiki": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "naia": {
+      "country": "do",
+      "region": "Latin America"
+    },
+    "nakano": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "nami": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "natank": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "natas": {
+      "country": "us",
+      "region": "North America"
+    },
+    "nati": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "nats": {
+      "country": "ru",
+      "region": "Europe"
+    },
+    "nature": {
+      "country": "us",
+      "region": "North America"
+    },
+    "navi": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "naxa": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "nekop4nchan": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "nelo": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "nephh": {
+      "country": "sg",
+      "region": "Southeast Asia"
+    },
+    "net": {
+      "country": "us",
+      "region": "North America"
+    },
+    "neu": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "newky": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "nezha": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "nicky": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "nidxvilco": {
+      "country": "es",
+      "region": "Europe"
+    },
+    "nini": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "nmutua": {
+      "country": "us",
+      "region": "North America"
+    },
+    "noia": {
+      "country": "dk",
+      "region": "Europe"
+    },
+    "none": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "nova": {
+      "country": "us",
+      "region": "North America"
+    },
+    "nzr": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "oasis": {
+      "country": "is",
+      "region": "Europe"
+    },
+    "okeanos": {
+      "country": "vn",
+      "region": "Southeast Asia"
+    },
+    "olulu": {
+      "country": "sg",
+      "region": "Southeast Asia"
+    },
+    "onni": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "oreopheliaa": {
+      "country": "id",
+      "region": "Southeast Asia"
+    },
+    "overthink": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "oxy": {
+      "country": "us",
+      "region": "North America"
+    },
+    "palla": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "pancada": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "panday": {
+      "country": "us",
+      "region": "North America"
+    },
+    "patip": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "patitek": {
+      "country": "pl",
+      "region": "Europe"
+    },
+    "patitop": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "patmen": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "peep": {
+      "country": "us",
+      "region": "North America"
+    },
+    "penny": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "petra": {
+      "country": "nl",
+      "region": "Europe"
+    },
+    "phobia": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "pickles": {
+      "country": "us",
+      "region": "North America"
+    },
+    "piety": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "pingsong": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "pinky d": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "poly": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "ponix": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "powerpixele": {
+      "country": "us",
+      "region": "North America"
+    },
+    "prix": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "prometheus": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "proxima": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "pryze": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "purity": {
+      "country": "us",
+      "region": "North America"
+    },
+    "pxs": {
+      "country": "us",
+      "region": "North America"
+    },
+    "quek": {
+      "country": "my",
+      "region": "Southeast Asia"
+    },
+    "quest": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "r4m": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "raafa": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "rain2": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "raquinuki": {
+      "country": "cr",
+      "region": "Latin America"
+    },
+    "rarga": {
+      "country": "ru",
+      "region": "Europe"
+    },
+    "rari": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "rezet": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "rezq": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "riens": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "ripmel": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "riv": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "robbiebk": {
+      "country": "nl",
+      "region": "Europe"
+    },
+    "romi": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "rosetta": {
+      "country": "us",
+      "region": "North America"
+    },
+    "rossy": {
+      "country": "us",
+      "region": "North America"
+    },
+    "rotten1": {
+      "country": "ec",
+      "region": "Latin America"
+    },
+    "rover": {
+      "country": "us",
+      "region": "North America"
+    },
+    "ruincrest": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "rulitos": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "rushia": {
+      "country": "cn",
+      "region": "China"
+    },
+    "rynoa": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "s0m": {
+      "country": "us",
+      "region": "North America"
+    },
+    "s0nsuz": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "saab": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "safiaa": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "saikiwi": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "saintclaws": {
+      "country": "vn",
+      "region": "Southeast Asia"
+    },
+    "sandra": {
+      "country": "eg",
+      "region": "Middle East"
+    },
+    "sarah": {
+      "country": "gb",
+      "region": "Europe"
+    },
+    "sarah66": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "sarie": {
+      "country": "us",
+      "region": "North America"
+    },
+    "sarvo": {
+      "country": "gb",
+      "region": "Europe"
+    },
+    "sato": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "satto": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "savi": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "sayfposting": {
+      "country": "al",
+      "region": "Europe"
+    },
+    "sayuri": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "scaredy": {
+      "country": "pl",
+      "region": "Europe"
+    },
+    "sekkya": {
+      "country": "us",
+      "region": "North America"
+    },
+    "serial": {
+      "country": "lv",
+      "region": "Europe"
+    },
+    "setrexz": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "shin3y": {
+      "country": "us",
+      "region": "North America"
+    },
+    "shiny": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "shirazi": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "shizue": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "shotoo": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "shyrexx": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "shyy": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "shyz": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "silentzz": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "silly girl": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "singg": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "siufatbb": {
+      "country": "hk",
+      "region": "China"
+    },
+    "skuba": {
+      "country": "us",
+      "region": "North America"
+    },
+    "slandy": {
+      "country": "us",
+      "region": "North America"
+    },
+    "sleepground": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "sleepycakey": {
+      "country": "id",
+      "region": "Southeast Asia"
+    },
+    "smurfette": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "snackbox": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "sobersushi": {
+      "country": "us",
+      "region": "North America"
+    },
+    "soko": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "something": {
+      "country": "ru",
+      "region": "Europe"
+    },
+    "sonder": {
+      "country": "cn",
+      "region": "China"
+    },
+    "spikezin": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "spring": {
+      "country": "tw",
+      "region": "Asia-Pacific"
+    },
+    "srn": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "st": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "star": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "starbound": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "starlight": {
+      "country": "us",
+      "region": "North America"
+    },
+    "stellar": {
+      "country": "us",
+      "region": "North America"
+    },
+    "strahlen": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "sucette": {
+      "country": "ch",
+      "region": "Europe"
+    },
+    "sumii": {
+      "country": "sg",
+      "region": "Southeast Asia"
+    },
+    "sunset": {
+      "country": "pe",
+      "region": "Latin America"
+    },
+    "supamen": {
+      "country": "us",
+      "region": "North America"
+    },
+    "superkat": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "svv": {
+      "country": "us",
+      "region": "North America"
+    },
+    "syr": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "sythrine": {
+      "country": "cn",
+      "region": "China"
+    },
+    "t3xture": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "tastyy": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "tconda": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "teeq": {
+      "country": "pe",
+      "region": "Latin America"
+    },
+    "temai": {
+      "country": "ec",
+      "region": "Latin America"
+    },
+    "terror": {
+      "country": "us",
+      "region": "North America"
+    },
+    "tess": {
+      "country": "sg",
+      "region": "Southeast Asia"
+    },
+    "tex": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "theia": {
+      "country": "us",
+      "region": "North America"
+    },
+    "theozy": {
+      "country": "uy",
+      "region": "Latin America"
+    },
+    "thommy": {
+      "country": "it",
+      "region": "Europe"
+    },
+    "thump": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "thuy": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "tiff": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "tok1o": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "tokameite": {
+      "country": "ru",
+      "region": "Europe"
+    },
+    "toki": {
+      "country": "es",
+      "region": "Europe"
+    },
+    "trendy": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "trent": {
+      "country": "us",
+      "region": "North America"
+    },
+    "trwizy": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "tura": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "tuyz": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "twirly": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "ur": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "urango": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "username": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "v1c": {
+      "country": "us",
+      "region": "North America"
+    },
+    "v1nny": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "vale": {
+      "country": "pr",
+      "region": "Latin America"
+    },
+    "valone": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "valu": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "valusia": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "valy": {
+      "country": "cr",
+      "region": "Latin America"
+    },
+    "valyn": {
+      "country": "us",
+      "region": "North America"
+    },
+    "vania": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "vanitas": {
+      "country": "it",
+      "region": "Europe"
+    },
+    "vazaga": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "vefa": {
+      "country": "sv",
+      "region": "Latin America"
+    },
+    "vel": {
+      "country": "do",
+      "region": "Latin America"
+    },
+    "ven": {
+      "country": "in",
+      "region": "South Asia"
+    },
+    "verno": {
+      "country": "us",
+      "region": "North America"
+    },
+    "vevs": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "vii": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "virtyy": {
+      "country": "do",
+      "region": "Latin America"
+    },
+    "viva": {
+      "country": "cn",
+      "region": "China"
+    },
+    "vols": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "vyn": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "wanheda": {
+      "country": "pa",
+      "region": "Latin America"
+    },
+    "waved": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "wens": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "whzy": {
+      "country": "cn",
+      "region": "China"
+    },
+    "wire": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "wlloh": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "wo0t": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "xaan": {
+      "country": "pe",
+      "region": "Latin America"
+    },
+    "xalleby": {
+      "country": "gt",
+      "region": "Latin America"
+    },
+    "xena": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "xenom": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "xeppaa": {
+      "country": "us",
+      "region": "North America"
+    },
+    "xeunayy": {
+      "country": "id",
+      "region": "Southeast Asia"
+    },
+    "xffero": {
+      "country": "id",
+      "region": "Southeast Asia"
+    },
+    "xhipfy": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "xirxia": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "xoery": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "xsi": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "xvin": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "yamzzi": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "yanbry": {
+      "country": "pr",
+      "region": "Latin America"
+    },
+    "yay": {
+      "country": "us",
+      "region": "North America"
+    },
+    "ydrezim": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "yome": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "yuhan": {
+      "country": "cn",
+      "region": "China"
+    },
+    "yuicaw": {
+      "country": "tw",
+      "region": "Asia-Pacific"
+    },
+    "yuna": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "yunah": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "yunie": {
+      "country": "us",
+      "region": "North America"
+    },
+    "yurinchi": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "yuyo": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "yuzu": {
+      "country": "jp",
+      "region": "Japan"
+    },
+    "yxqme": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "yyuririi": {
+      "country": "sg",
+      "region": "Southeast Asia"
+    },
+    "zander": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "zannye": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "zap": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "zekken": {
+      "country": "us",
+      "region": "North America"
+    },
+    "zellsis": {
+      "country": "us",
+      "region": "North America"
+    },
+    "zeukos": {
+      "country": "us",
+      "region": "North America"
+    },
+    "zev": {
+      "country": "us",
+      "region": "North America"
+    },
+    "zian": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "zidian": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "zoriental": {
+      "country": "kr",
+      "region": "Korea"
+    }
   }
 }

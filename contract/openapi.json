@@ -619,36 +619,6 @@
         "title": "CounterRule",
         "type": "string"
       },
-      "CountriesOut": {
-        "description": "Players' countries: handle -> ISO 3166 code in lower case.",
-        "properties": {
-          "fetched": {
-            "description": "date of the snapshot, YYYY-MM-DD",
-            "title": "Fetched",
-            "type": "string"
-          },
-          "players": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "description": "player handle in lower case -> country code; a player without one is left out",
-            "title": "Players",
-            "type": "object"
-          },
-          "source": {
-            "description": "where the countries come from, with its licence",
-            "title": "Source",
-            "type": "string"
-          }
-        },
-        "required": [
-          "source",
-          "fetched",
-          "players"
-        ],
-        "title": "CountriesOut",
-        "type": "object"
-      },
       "ErrorCode": {
         "enum": [
           "team_not_found",
@@ -2409,7 +2379,68 @@
         "title": "PlayerHold",
         "type": "object"
       },
-      "PlayersOut": {
+      "PlayerPlace": {
+        "description": "Where one player is from.",
+        "properties": {
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ISO 3166 code in lower case, e.g. br",
+            "title": "Country"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "where the player is from, for filters, e.g. \"Brazil\", \"Europe\"",
+            "title": "Region"
+          }
+        },
+        "title": "PlayerPlace",
+        "type": "object"
+      },
+      "PlayersOut-Input": {
+        "description": "Players' countries and regions: handle -> place.",
+        "properties": {
+          "fetched": {
+            "description": "date of the snapshot, YYYY-MM-DD",
+            "title": "Fetched",
+            "type": "string"
+          },
+          "players": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PlayerPlace"
+            },
+            "description": "player handle in lower case -> country and region; a player without either is left out",
+            "title": "Players",
+            "type": "object"
+          },
+          "source": {
+            "description": "where the places come from, with its licence",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "fetched",
+          "players"
+        ],
+        "title": "PlayersOut",
+        "type": "object"
+      },
+      "PlayersOut-Output": {
         "description": "The team's players in the window.",
         "properties": {
           "players": {
@@ -3736,18 +3767,6 @@
           }
         ],
         "properties": {
-          "area": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "where the team is from, for filters, e.g. \"Brazil\", \"Europe\"",
-            "title": "Area"
-          },
           "colour": {
             "anyOf": [
               {
@@ -3832,7 +3851,7 @@
                 "type": "null"
               }
             ],
-            "description": "region when the team has no country, e.g. \"Latin America\"",
+            "description": "where the team is from, for filters, e.g. \"Brazil\", \"Europe\"",
             "title": "Region"
           },
           "series": {
@@ -4839,84 +4858,6 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/api/countries": {
-      "get": {
-        "description": "Put a flag next to a player: each handle's country, from Liquipedia (CC BY-SA 3.0). Show the source with the flags.",
-        "operationId": "countries",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CountriesOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "rate_limited": {
-                    "value": {
-                      "code": "rate_limited",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "more than the rate limit (1200 requests a minute by default) from one client"
-          }
-        },
-        "summary": "List the players' countries",
-        "tags": [
-          "data"
-        ]
-      }
-    },
     "/api/health": {
       "get": {
         "description": "Before anything else: whether the API has data, the data cut (the latest event in the data, a window label, never a date), how many maps and teams it publishes and the export version.",
@@ -5072,6 +5013,84 @@
           }
         },
         "summary": "List the maps",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/players": {
+      "get": {
+        "description": "Put a flag next to a player and filter players by where they are from: each handle's country and region. Show the source with the flags.",
+        "operationId": "player_places",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayersOut-Input"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "List the players' countries and regions",
         "tags": [
           "data"
         ]
@@ -7684,7 +7703,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlayersOut"
+                  "$ref": "#/components/schemas/PlayersOut-Output"
                 }
               }
             },
