@@ -18,7 +18,7 @@ test('B12 veto: the copy names the scouted team as first to ban, as the plan doe
 test('veto: a team whose vetoes the data never recorded is told so, not that it has no games', async ({
   page,
 }) => {
-  await open(page, '/teams/made-in-brazil/veto')
+  await open(page, '/teams/mibr-gc/veto')
   await expect(
     page.getByText("The data didn't record this team's map vetoes in this window."),
   ).toBeVisible()

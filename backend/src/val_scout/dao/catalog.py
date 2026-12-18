@@ -63,18 +63,21 @@ class Catalog:
         query = select(catalog_teams).order_by(c.maps.desc(), c.name, c.team)
         with self.engine.connect() as db:
             found = db.execute(query).mappings().all()
-        return [
-            TeamEntry(
-                slug=r["team"],
-                name=r["name"],
-                tag=r["tag"],
-                competition=r["league"],
-                played=r["maps"],
-                series=Rate(x=r["series_won"], n=r["series"], unit=Unit.series),
-                **self.profiles.team(r["team"]),
+        out = []
+        for r in found:
+            profile = self.profiles.team(r["team"])
+            out.append(
+                TeamEntry(
+                    slug=r["team"],
+                    name=r["name"],
+                    tag=profile.pop("tag") or r["tag"],
+                    competition=r["league"],
+                    played=r["maps"],
+                    series=Rate(x=r["series_won"], n=r["series"], unit=Unit.series),
+                    **profile,
+                )
             )
-            for r in found
-        ]
+        return out
 
     @cached_property
     def _windows(self) -> dict[str, list[WindowRow]]:

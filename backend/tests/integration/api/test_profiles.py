@@ -21,8 +21,8 @@ def test_without_a_logo_folder_nothing_is_served(app_db2: Path, tmp_path: Path) 
     assert client.get("/logos/alpha.png").status_code == 404
 
 
-def test_countries_carry_their_source(app_db2: Path, tmp_path: Path) -> None:
-    body = client_of(app_db2, logos_dir=tmp_path).get("/api/countries").json()
+def test_players_carry_their_source(app_db2: Path, tmp_path: Path) -> None:
+    body = client_of(app_db2, logos_dir=tmp_path).get("/api/players").json()
     assert "CC BY-SA" in body["source"]
     assert body["players"]
-    assert not {"ru", "by"} & set(body["players"].values())
+    assert not {"ru", "by"} & {p["country"] for p in body["players"].values()}

@@ -58,15 +58,13 @@ class TeamEntry(Out):
 
     slug: str = Field(description="team slug, e.g. cloud9: send it back as {team}")
     name: str = Field(description="team display name")
-    tag: str = Field(description="initials for the badge")
-    competition: str = Field(description='league of its latest event, e.g. "VCT Americas"')
+    tag: str = Field(description="team tag for the badge, e.g. EG.GC")
+    competition: str = Field(description='home league of its latest events, e.g. "VCT Americas"')
     played: int = Field(description="maps played")
     series: Rate = Field(description=rated("x of n series: series won, of series played"))
-    country: str | None = Field(
-        default=None, description="ISO 3166 code in lower case, e.g. us; from Liquipedia"
-    )
+    country: str | None = Field(default=None, description="ISO 3166 code in lower case, e.g. us")
     region: str | None = Field(
-        default=None, description='region when the team has no country, e.g. "Latin America"'
+        default=None, description='where the team is from, for filters, e.g. "Brazil", "Europe"'
     )
     colour: str | None = Field(default=None, description="badge colour, #rrggbb")
     ink: str | None = Field(default=None, description="text colour on the badge, #rrggbb")
@@ -78,13 +76,23 @@ class TeamEntry(Out):
     )
 
 
-class CountriesOut(Out):
-    """Players' countries: handle -> ISO 3166 code in lower case."""
+class PlayerPlace(Out):
+    """Where one player is from."""
 
-    source: str = Field(description="where the countries come from, with its licence")
+    country: str | None = Field(default=None, description="ISO 3166 code in lower case, e.g. br")
+    region: str | None = Field(
+        default=None, description='where the player is from, for filters, e.g. "Brazil", "Europe"'
+    )
+
+
+class PlayerPlacesOut(Out):
+    """Players' countries and regions: handle -> place."""
+
+    source: str = Field(description="where the places come from, with its licence")
     fetched: str = Field(description="date of the snapshot, YYYY-MM-DD")
-    players: dict[str, str] = Field(
-        description="player handle in lower case -> country code; a player without one is left out"
+    players: dict[str, PlayerPlace] = Field(
+        description="player handle in lower case -> country and region; a player without either "
+        "is left out"
     )
 
 

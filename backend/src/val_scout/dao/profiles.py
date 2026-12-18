@@ -13,16 +13,17 @@ class Profiles:
         self.source: str = teams["source"]
         self.fetched: str = teams["fetched"]
         self._teams: dict[str, dict[str, str]] = teams["teams"]
-        self.players = {h: c for h, c in players["countries"].items() if c not in HIDDEN_COUNTRIES}
+        self.players_source: str = players["source"]
+        self.players_fetched: str = players["fetched"]
+        self.players = {h: _place(p) for h, p in players["players"].items()}
         files = logos.iterdir() if logos and logos.is_dir() else []
         self._logos = {f.stem: f.name for f in files if f.is_file()}
 
     def team(self, slug: str) -> dict[str, str | None]:
         info = self._teams.get(slug, {})
-        country = info.get("country")
         return {
-            "country": None if country in HIDDEN_COUNTRIES else country,
-            "region": info.get("region"),
+            **_place(info),
+            "tag": info.get("tag"),
             "colour": info.get("colour"),
             "ink": info.get("ink"),
             "logo": self._url(slug),
@@ -32,3 +33,11 @@ class Profiles:
     def _url(self, stem: str) -> str | None:
         name = self._logos.get(stem)
         return f"{LOGOS_URL}/{name}" if name else None
+
+
+def _place(info: dict[str, str]) -> dict[str, str | None]:
+    country = info.get("country")
+    return {
+        "country": None if country in HIDDEN_COUNTRIES else country,
+        "region": info.get("region"),
+    }
