@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
+import { searchTeams } from '@/lib/teams/team-search'
 import { Control, type Field } from '@/components/filters/filter-panel'
 import { useStagger } from '@/hooks/use-stagger'
 import { leave } from '@/lib/app/leave'
@@ -23,9 +24,13 @@ const regionOf = (league: string) => {
   return 'International'
 }
 
+const placeOf = (t: TeamOption) => teamPlace(t.slug)?.label ?? ''
+const teamCount = (n: number) => `${n} ${n === 1 ? 'team' : 'teams'}`
+
 function useLeagueFilter(teams: TeamOption[]) {
   const [regions, setRegions] = useState<string[]>([])
   const [leagues, setLeagues] = useState<string[]>([])
+  const [places, setPlaces] = useState<string[]>([])
   const region: Field = {
     key: 'region',
     label: 'Region',
@@ -35,7 +40,7 @@ function useLeagueFilter(teams: TeamOption[]) {
     choices: REGIONS.filter((r) => teams.some((t) => regionOf(t.group) === r)).map((r) => ({
       value: r,
       label: r,
-      note: `${teams.filter((t) => regionOf(t.group) === r).length} teams`,
+      note: teamCount(teams.filter((t) => regionOf(t.group) === r).length),
     })),
     onChange: (v) => {
       setRegions(v)
@@ -53,12 +58,35 @@ function useLeagueFilter(teams: TeamOption[]) {
     values: leagues,
     choices: [...perLeague]
       .sort((a, b) => b[1] - a[1])
-      .map(([value, n]) => ({ value, label: value, note: `${n} teams` })),
+      .map(([value, n]) => ({ value, label: value, note: teamCount(n) })),
     onChange: setLeagues,
   }
+  const inLeague = inRegion.filter((t) => leagues.length === 0 || leagues.includes(t.group))
+  const perPlace = new Map<string, { n: number; flag?: string }>()
+  for (const t of inLeague) {
+    const place = teamPlace(t.slug)
+    if (place)
+      perPlace.set(place.label, { n: (perPlace.get(place.label)?.n ?? 0) + 1, flag: place.flag })
+  }
+  const from: Field = {
+    key: 'country',
+    label: 'Country',
+    any: 'All countries',
+    multi: true,
+    values: places,
+    choices: [...perPlace]
+      .sort((a, b) => b[1].n - a[1].n)
+      .map(([value, p]) => ({
+        value,
+        label: value,
+        note: teamCount(p.n),
+        icon: p.flag ? <Flag src={p.flag} /> : undefined,
+      })),
+    onChange: setPlaces,
+  }
   return {
-    fields: [region, league],
-    kept: inRegion.filter((t) => leagues.length === 0 || leagues.includes(t.group)),
+    fields: [region, league, from],
+    kept: inLeague.filter((t) => places.length === 0 || places.includes(placeOf(t))),
   }
 }
 
@@ -91,8 +119,7 @@ export function TeamList({
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [])
-  const needle = query.trim().toLowerCase()
-  const matches = kept.filter((t) => `${t.name} ${t.tag}`.toLowerCase().includes(needle))
+  const matches = searchTeams(kept, query, (t) => [t.name, t.tag, placeOf(t)])
   const left = matches.length - shown
   return (
     <>
@@ -123,7 +150,7 @@ export function TeamList({
             type="search"
             value={query}
             onChange={(e) => (setQuery(e.target.value), setShown(STEP))}
-            placeholder="Search teams or tags"
+            placeholder="Search teams, tags or countries"
             aria-label="Search teams"
             className="w-full min-w-0 bg-transparent outline-none"
           />
