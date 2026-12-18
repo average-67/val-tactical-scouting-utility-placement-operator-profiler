@@ -136,7 +136,7 @@ def _password_gate(app: FastAPI, password: str) -> None:
         # the host's healthcheck carries no password; health holds counts only
         if request.url.path == "/api/health" or secrets.compare_digest(given, expected):
             return await call_next(request)
-        challenge = {"WWW-Authenticate": 'Basic realm="val-scout demo"'}
+        challenge = {"WWW-Authenticate": 'Basic realm="val-scout"'}
         return error_response(
             ErrorCode.unauthorized, status.HTTP_401_UNAUTHORIZED, headers=challenge
         )
@@ -149,7 +149,7 @@ def _client(request: Request, header: str | None) -> str:
     return named or (request.client.host if request.client else "")
 
 
-# in-process, per instance (one replica serves the demo)
+# in-process, per instance (one replica serves the app)
 def _rate_limit(app: FastAPI, rate: int, header: str | None) -> None:
     hits: OrderedDict[str, deque[float]] = OrderedDict()
 
@@ -205,11 +205,11 @@ def create_app(settings: Settings) -> FastAPI:
     install_handlers(app)
     if settings.logos_dir.is_dir():
         app.mount(LOGOS_URL, StaticFiles(directory=settings.logos_dir), name="logos")
-    _demo(app, settings.demo_dir)
+    _web(app, settings.web_dir)
     return app
 
 
 # mounted last, so every /api route keeps priority
-def _demo(app: FastAPI, demo: Path | None) -> None:
-    if demo:
-        app.mount("/", StaticFiles(directory=demo, html=True), name="demo")
+def _web(app: FastAPI, web: Path | None) -> None:
+    if web:
+        app.mount("/", StaticFiles(directory=web, html=True), name="web")

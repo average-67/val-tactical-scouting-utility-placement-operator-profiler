@@ -21,8 +21,8 @@ COPY backend/pyproject.toml backend/
 RUN uv sync --package val-scout --no-install-workspace
 COPY backend/src backend/src
 RUN uv sync --package val-scout
-# the API serves the repo's demo/ folder at /: here it is the built React app
-COPY --from=web /web/dist demo
+# the API serves the built React app at /
+COPY --from=web /web/dist frontend/dist
 
 # Railway's edge overwrites X-Real-IP with the client's address: the rate limit counts by it
 ENV VAL_SCOUT_CLIENT_IP_HEADER=x-real-ip VAL_SCOUT_APP_DB=/data/app.duckdb
