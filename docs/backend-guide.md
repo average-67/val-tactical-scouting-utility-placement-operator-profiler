@@ -68,6 +68,8 @@ Serving (`api/app.py`): `create_app(settings)` over `settings.app_db` (`VAL_SCOU
 
 Team logos and countries (`dao/profiles.py` `Profiles`): `/api/teams` adds each team's `country` or `region`, `colour` and `ink` from `data/teams.json`, and `logo`, `logo_dark` when the logo folder (`VAL_SCOUT_LOGOS`, default `logos/` beside the app database) holds `<slug>.<ext>` or `<slug>.dark.<ext>`; the app mounts that folder at `/logos` when it exists. `GET /api/countries` serves `data/players.json` with its source. Both JSON files are Liquipedia snapshots under CC BY-SA 3.0; Russia and Belarus are left out.
 
+Team names: ingest (`ingest/teams.py`) gives each team its Liquipedia name from the `names` map in `data/teams.json` (GRID name to Liquipedia name; a GRID name not in the map stays). GRID IDs whose latest names end up the same are one team, kept under one ID, so a team GRID split over two IDs counts as one; slugs follow the new names.
+
 - `STL_DATA_DIR`: the GRID data repo (ingest only).
 - `VAL_SCOUT_APP_DB`: the app database (default `backend/data/app.duckdb`). Paths and settings live in `core/settings.py`.
 - `VAL_SCOUT_PASSWORD`: when set, HTTP Basic (any user name) in front of every page and answer but `/api/health` (the host's health check).

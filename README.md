@@ -98,7 +98,7 @@ GRID data is licensed for this hackathon only. Never commit it, or anything buil
 
 No team gave us permission to copy its logo, so no logo is in git. The host keeps them in a folder beside the app database (`VAL_SCOUT_LOGOS`, on Railway `/data/logos`), and the API serves them at `/logos`; `/api/teams` names each team's `logo` and `logo_dark`, null when it has none, and the app then shows the team's badge in its colour. A team that asks gets its logo removed.
 
-Countries and badge colours are facts from Liquipedia and Logopedia under CC BY-SA 3.0, committed in `backend/src/val_scout/data/` (`teams.json`, `players.json`; snapshots, refetched by hand). `/api/teams` serves each team's `country` or `region`, `colour` and `ink`; `/api/countries` each player's country with the source. Russia and Belarus are never shown.
+Team names, countries and badge colours are facts from Liquipedia and Logopedia under CC BY-SA 3.0, committed in `backend/src/val_scout/data/` (`teams.json`, `players.json`; snapshots, refetched by hand). `/api/teams` serves each team's `country` or `region`, `colour` and `ink`; `/api/countries` each player's country with the source. Russia and Belarus are never shown.
 
 ## Third-party content
 

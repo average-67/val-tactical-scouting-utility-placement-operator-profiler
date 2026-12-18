@@ -15,6 +15,7 @@ from val_scout.dao.build_schema import metadata
 from val_scout.ingest.game import read_series
 from val_scout.ingest.report import IngestReport
 from val_scout.ingest.rows import SeriesRows
+from val_scout.ingest.teams import liquipedia_names, rename
 
 if TYPE_CHECKING:
     from collections import Counter
@@ -318,7 +319,9 @@ def ingest(data: Path, db: Path, workers: int = 1) -> IngestReport:
             report.add_series(stats)
             for t in TABLES:
                 parts[t] += part[t]
-    tables = {name: ordered(rows, SORT[name]) for name, rows in {**meta, **parts}.items()}
+    found = {**meta, **parts}
+    rename(found, liquipedia_names())
+    tables = {name: ordered(rows, SORT[name]) for name, rows in found.items()}
     for name, build in DERIVED.items():
         tables[name] = build(tables)
     report.add_checks(tables["games"], tables["vetoes"])

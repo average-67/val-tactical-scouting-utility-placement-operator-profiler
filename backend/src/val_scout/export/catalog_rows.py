@@ -1,5 +1,5 @@
 import re
-from collections import Counter, defaultdict
+from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from val_scout.export import kept_rows
@@ -27,17 +27,6 @@ def _latest_first[T: tuple](found: list[T], at: int, key: int) -> list[T]:
     return [*timed, *(r for r in by_key if r[at] is None)]
 
 
-def shown_names(found: list[tuple[str, str, str]]) -> dict[str, str]:
-    bare = {team: NUMBERED.sub("", name) for team, name, _ in found}
-    twice = Counter(bare.values())
-    named = {
-        team: f"{bare[team]} · {where}" if twice[bare[team]] > 1 else bare[team]
-        for team, _, where in found
-    }
-    again = Counter(named.values())
-    return {team: named[team] if again[named[team]] == 1 else name for team, name, _ in found}
-
-
 # Use the team's latest game name and latest series league.
 def teams(conn: Connection) -> list[tuple]:
     played = defaultdict(list)
@@ -46,12 +35,10 @@ def teams(conn: Connection) -> list[tuple]:
     series = defaultdict(list)
     for team, *rest in _latest_first(kept_rows.team_series(conn), at=1, key=2):
         series[team].append(rest)
-    latest = {team: (found[0].name, league(series[team][0][3])) for team, found in played.items()}
-    shown = shown_names([(team, name, where) for team, (name, where) in latest.items()])
     out = []
     for team, found in sorted(played.items()):
         mine = series[team]
         n, won = len(mine), sum(1 for _, _, w, _ in mine if w)
-        tagged = tag(NUMBERED.sub("", found[0].name))
-        out.append((team, shown[team], tagged, latest[team][1], len(found), n, won))
+        shown = NUMBERED.sub("", found[0].name)
+        out.append((team, shown, tag(shown), league(mine[0][3]), len(found), n, won))
     return out
