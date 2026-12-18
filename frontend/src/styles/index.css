@@ -275,7 +275,7 @@
 
 .logo-light { display: none; }
 [data-theme="light"] .logo-dark { display: none; }
-html[data-pointer] :is(:focus-visible, :focus-within) { outline: none !important; }
+html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(:is(input, textarea):focus)) { outline: none !important; }
 [data-theme="light"] .logo-light { display: inline; }
 
 @layer base {
