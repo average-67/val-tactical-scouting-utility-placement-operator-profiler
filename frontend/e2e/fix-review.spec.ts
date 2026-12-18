@@ -154,7 +154,7 @@ test('habits: with no map the comp block lists the maps as buttons', async ({ pa
 test('head to head: a team with no maps in the window says so and widens on one click', async ({
   page,
 }) => {
-  await open(page, `/teams/made-in-brazil/matchup?vs=${APP.team}`)
+  await open(page, `/teams/mibr-gc/matchup?vs=${APP.team}`)
   const card = main(page)
     .getByRole('status')
     .filter({ hasText: /^Cloud9 has no maps in / })
@@ -167,7 +167,7 @@ test('head to head: a team with no maps in the window says so and widens on one 
 test('head to head: teams with no maps in the window are greyed with the reason', async ({
   page,
 }) => {
-  await open(page, `/teams/made-in-brazil/matchup`)
+  await open(page, `/teams/mibr-gc/matchup`)
   const grid = page.getByRole('region', { name: 'Pick your team' })
   await expect(grid.locator('button[aria-disabled=true]').first()).toContainText(
     /No maps in Patches? /,

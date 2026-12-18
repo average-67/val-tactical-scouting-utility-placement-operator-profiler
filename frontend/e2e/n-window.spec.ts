@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import { VIEWPORTS } from './helpers'
 
-const team = 'made-in-brazil'
+const team = 'mibr-gc'
 const meta = 'patches-12.09-12.11'
 
 test.beforeEach(async ({ page }) => {
