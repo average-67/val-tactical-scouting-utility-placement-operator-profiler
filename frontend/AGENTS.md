@@ -12,7 +12,7 @@ React and TypeScript web app for VALORANT coaches: Vite, TanStack Router and Que
 
 ## The API
 
-- Team routes live under `/api/teams/{team}/` (`filters`, `players`, `veto`, ...); the team list is `/api/teams` and the maps are `/api/maps`.
+- Team routes live under `/api/teams/{team}/` (`filters`, `players`, `veto`, ...); the team list is `/api/teams`, with each team's country, region, colours and logo URLs; player countries are `/api/countries` and the maps are `/api/maps`.
 - The backend returns values and codes only; the frontend builds every sentence and label. Read `/docs` on the running API (or the contract) for each field's meaning: it is written to be enough to build the page.
 - Every rate is a `Rate` `{x, n, unit, hidden, low, high, thin}`. Show it as `x/n rounds`; when `thin` is true (n < 8) show the count without a verdict. `hidden` true: the privacy floor removed the count (x and n are 0); show "hidden: too few games to publish". `n` is 0 and `hidden` false: show "none in this window". Never "0%" for either.
 - 404 `no_games_in_window` (params: team, window): show "no games for this filter". 404 `not_recorded`: the team has games there but the data never recorded the feature (map vetoes).
@@ -21,7 +21,7 @@ React and TypeScript web app for VALORANT coaches: Vite, TanStack Router and Que
 
 ## Design
 
-- Images only from the VALORANT Public Content Catalog (agents, abilities, roles, the Operator, map list images and minimaps), kept in `public/val` with a `SOURCE.md`; one splash or key-art per screen at most, the rest at data size. No Riot, game, league or team logos, Riot fonts, client chrome or Riot-style UI. Colours only from tokens, never hex or rgb in components. Show Riot's legal notice and the GRID notice in the app.
+- Images only from the VALORANT Public Content Catalog (agents, abilities, roles, the Operator, map list images and minimaps), kept in `public/val` with a `SOURCE.md`; one splash or key-art per screen at most, the rest at data size. Team logos come from the API's `logo` and `logo_dark` URLs (served from `/logos`), never from files in git. No Riot, game or league logos, Riot fonts, client chrome or Riot-style UI. Colours only from tokens, never hex or rgb in components. Show Riot's legal notice and the GRID notice in the app.
 - Plain words for coaches: verdicts in words, never p, q or r values on the page.
 - Sentence case, one box level, no glass or decorative strips.
 

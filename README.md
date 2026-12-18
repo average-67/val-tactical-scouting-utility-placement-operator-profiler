@@ -7,6 +7,8 @@ VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Ca
 - [docs/backend-guide.md](docs/backend-guide.md): how the backend works, endpoint by endpoint.
 - [docs/features.md](docs/features.md): every feature the API serves with its evidence code and held-out number, what was removed and why, what was not built.
 - [docs/decisions.md](docs/decisions.md): why DuckDB; the data rules and leak scan; the app database shape; the one-game rule and remainders (dropped); what repeats.
+- [docs/frontend-guide.md](docs/frontend-guide.md): how the React app finds a page, follows a request and shows evidence; how to run it.
+- [docs/evaluation.md](docs/evaluation.md): what repeats (generated).
 - [docs/jetbrains.md](docs/jetbrains.md): how JetBrains tools and AI agents were used.
 
 ## Prerequisites

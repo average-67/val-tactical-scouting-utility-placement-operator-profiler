@@ -6,39 +6,39 @@ The VALORANT scouting app lets a coach pick a team, narrow the games to study an
 
 ### Find a page
 
-The [navigation table](../frontend/src/lib/nav/nav.ts) is a quick map from a coaching task to its route. The featured links are Operator, Utility, Economy and Match report; the rest are grouped in the app menu.
+The [navigation table](../frontend/src/lib/nav/nav.ts) is a quick map from a coaching task to its route. Every scouting page sits under the team it scouts, `/teams/<team>/<page>`. The featured links are Operator, Utility, Economy and Match report; the rest are grouped in the app menu.
 
 | Group | Route | Page |
 | -- | -- | -- |
-| Scout | `/` | Start |
-| Scout | `/spots` | Spots |
-| Scout | `/players` | Players |
-| Scout | `/habits` | Habits |
-| Scout | `/veto` | Map veto |
-| Prepare | `/counters` | Counters |
-| Prepare | `/matchup` | Head to head |
-| Featured | `/operator` | Operator and other selected weapons |
-| Featured | `/maps/utility` | Utility placement and abilities |
-| Featured | `/overview` | Economy: which maps and buys win rounds |
-| Featured | `/report` | Match report |
-| Help | `/accuracy` | Accuracy |
-| Help | `/about` | About |
+| Scout | `/teams/<team>` | Start |
+| Scout | `/teams/<team>/spots` | Spots |
+| Scout | `/teams/<team>/players` | Players |
+| Scout | `/teams/<team>/habits` | Habits |
+| Scout | `/teams/<team>/veto` | Map veto |
+| Prepare | `/teams/<team>/counters` | Counters |
+| Prepare | `/teams/<team>/matchup` | Head to head |
+| Featured | `/teams/<team>/operator` | Operator and other selected weapons |
+| Featured | `/teams/<team>/utility` | Utility placement and abilities |
+| Featured | `/teams/<team>/overview` | Economy: which maps and buys win rounds |
+| Featured | `/teams/<team>/report` | Match report |
+| Other | `/accuracy` | Accuracy |
+| Other | `/about` | About |
 
-`/teams` is the team chooser. It is also the destination when a team-scoped page is opened without a `team` and no saved team is available; open pages such as Help do not require a team.
+`/teams` is the team chooser. `/` opens the saved team's Start page, or the chooser when no team is saved. Old links such as `/operator?team=x` or `/maps/utility` are redirected to the team route by [the catch-all route](../frontend/src/routes/$.tsx). An unknown team shows a "team not found" page.
 
 ### How a link is scoped
 
-[The root route](../frontend/src/routes/__root.tsx) validates the shared search parameters: `team`, `window`, `map`, `against`, `opponent`, `side`, `player`, `agent`, `ability` and `weapon`. These are not filters on every page: each route reads the subset it supports. `team` selects the scouting team; the remaining values scope the sample or narrow a page. An empty `window` is treated as absent, not as a named window. On pages that require a team, if `team` is absent the root route restores the saved team or redirects to `/teams`.
+The team is in the path; [page-search.ts](../frontend/src/lib/nav/page-search.ts) reads the search parameters: `window`, `vs`, `against`, `map`, `side`, `player`, `agent`, `ability` and `weapon`. Each route declares the subset it supports with `pageSearch(...)`. `vs` is the opponent on the two-team pages (Start, Head to head, Map veto, Report); `against` narrows a one-team page (Utility, Operator) to the games against one opponent. An old `opponent` parameter is renamed to `vs` on the two-team pages. An empty `window` is treated as absent, not as a named window.
 
-For example, the [Operator page](../frontend/src/routes/operator.tsx) sends `against` as the API's `opponent`; its `side` choice changes the display but is not part of that request. The [Utility page](../frontend/src/routes/maps.utility.tsx) reads `against` as its opponent and uses `side`, `agent`, `player` and `ability` to filter what it displays. Check the route before assuming a query parameter has the same effect everywhere. Report edits do **not** travel in the URL: the [report store](../frontend/src/lib/report/report-store.ts) saves drafts in local storage by game, team, opponent and window. Sharing a scouting link shares the selection, not the coach's notes or layout.
+For example, the [Operator page](../frontend/src/routes/teams.$team.operator.tsx) sends `against` as the API's `opponent`; its `side` choice changes the display but is not part of that request. The [Utility page](../frontend/src/routes/teams.$team.utility.tsx) reads `against` as its opponent and uses `side`, `agent`, `player` and `ability` to filter what it displays. Check the route before assuming a query parameter has the same effect everywhere. Report edits do **not** travel in the URL: the [report store](../frontend/src/lib/report/report-store.ts) saves drafts in local storage by game, team, opponent and window. Sharing a scouting link shares the selection, not the coach's notes or layout.
 
 ### Trace an Operator request
 
 [main.tsx](../frontend/src/main.tsx) connects TanStack Router to the shared React Query client. Pages live in [src/routes/](../frontend/src/routes/); the Vite router plugin builds `src/routeTree.gen.ts` from those files. Edit the route, not the generated tree.
 
-The [Operator route](../frontend/src/routes/operator.tsx) shows how to follow a selection through the app:
+The [Operator route](../frontend/src/routes/teams.$team.operator.tsx) shows how to follow a selection through the app:
 
-1. The route reads `team`, `window`, `map`, `against`, `weapon` and `side` from the URL. It calls `useOperator` with the team, window, map, weapon and `against` as the API's `opponent`. Side is a display choice, not a filter on this request.
+1. The route reads `team` from the path and `window`, `map`, `against`, `weapon` and `side` from the search. It calls `useOperator` with the team, window, map, weapon and `against` as the API's `opponent`. Side is a display choice, not a filter on this request.
 1. The hook comes from [the generated client](../frontend/src/api/generated.ts). [ScoutClient](../frontend/src/lib/query/query.ts) can keep the previous answer visible while a filter changes, but not when the team or opponent changes. This keeps the old team's numbers out of the new team's view.
 1. `PageHead` receives the scope returned by the API; `Status` handles loading and unsuccessful responses. `ok()` unwraps only a 200 response. If the selected weapon has too few held rounds, the page offers a different weapon or a broader filter instead of drawing a holder profile.
 
@@ -57,9 +57,9 @@ A 404 with `no_games_in_window` means the selected filters yielded no games. It 
 
 ## 3. Follow the Utility map and list data
 
-The [Utility route](../frontend/src/routes/maps.utility.tsx) makes two requests for the selected team, map, window and opponent: `useMapsUtility` supplies the map layer, while `useSpots` supplies the ability and spot rows. The route builds map cells from the first response and the ability list from the second, then joins them by ability. `PageHead` exposes the supported shared filters; side, agent, player and ability narrow the displayed data in the route. The class selector is local component state, not a URL filter, so it is not preserved in a shared link.
+The [Utility route](../frontend/src/routes/teams.$team.utility.tsx), through [useUtilityView](../frontend/src/hooks/utility-view.ts), makes two requests for the selected team, map, window and opponent: `useMapsUtility` supplies the map layer, while `useSpots` supplies the ability and spot rows. The route builds map cells from the first response and the ability list from the second, then joins them by ability. `PageHead` exposes the supported shared filters; side, agent, player and ability narrow the displayed data in the route. The class selector is local component state, not a URL filter, so it is not preserved in a shared link.
 
-The map is a picture of **where the caster stood**, not where an ability landed. A cell needs at least eight casts to be drawn. Its cast rate is `cell casts / total marked-cell casts` for the currently drawn cells, after side and ability filters; it is not a percentage of rounds. When no side is selected, the attacker and defender KPIs divide their marked-cell casts by that same total. This denominator matters when explaining the map's percentages.
+The map is a picture of **where the caster stood**, not where an ability landed. The API serves every cell with a cast; one with few casts carries the thin mark. Its cast rate is `cell casts / total marked-cell casts` for the currently drawn cells, after side and ability filters; it is not a percentage of rounds. When no side is selected, the attacker and defender KPIs divide their marked-cell casts by that same total. This denominator matters when explaining the map's percentages.
 
 There is an important player-filter caveat: the list can retain abilities associated with the selected player at listed spots, but the map data has no caster identity, so it still draws all casts of those abilities. Do not describe that map as the selected player's individual cast locations.
 
@@ -69,7 +69,7 @@ There is an important player-filter caveat: the list can retain abilities associ
 
 1. From the VALORANT repository root, run `uv sync --extra local`. The API needs `backend/data/app.duckdb`; if it is missing, follow the ingest and export commands in the [backend guide](backend-guide.md#41-commands).
 1. Run `uv run val-scout serve` and leave it running on port 8200.
-1. In another terminal, change to `frontend/`, run `npm ci`, then `npm run dev -- --port 5174`. Open the URL Vite prints and visit `/teams`. The [Vite config](../frontend/vite.config.ts) forwards `/api` to `http://localhost:8200`, so the browser calls the same origin as the page.
+1. In another terminal, change to `frontend/`, run `npm ci`, then `npm run dev -- --port 5174`. Open the URL Vite prints and pick a team at `/teams`. The [Vite config](../frontend/vite.config.ts) forwards `/api` to `http://localhost:8200`, so the browser calls the same origin as the page.
 
 ### 4.2 Commands
 
