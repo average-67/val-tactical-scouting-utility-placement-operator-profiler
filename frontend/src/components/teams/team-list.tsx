@@ -5,6 +5,7 @@ import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
 import { Control, type Field } from '@/components/filters/filter-panel'
 import { useStagger } from '@/hooks/use-stagger'
+import { leave } from '@/lib/app/leave'
 import { TeamBadge } from './team-badge'
 import type { TeamOption } from '@/lib/teams/team-option'
 import { Button } from '@/components/ui/button'
@@ -104,6 +105,15 @@ export function TeamList({
         {fields.map((f) => (
           <Control key={f.key} f={f} />
         ))}
+        {fields.some((f) => f.values.length > 0) && (
+          <Button
+            onClick={(e) => leave([e.currentTarget], () => fields.forEach((f) => f.onChange([])))}
+            variant="link"
+            className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2"
+          >
+            Clear all
+          </Button>
+        )}
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <label className="flex min-w-0 flex-1 basis-72 items-center gap-2 rounded-md border border-input bg-card px-3 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring sm:max-w-[480px]">
