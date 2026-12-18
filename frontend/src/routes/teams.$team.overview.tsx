@@ -3,6 +3,7 @@ import { pageSearch } from '@/lib/nav/page-search'
 import { useOverview } from '@/api/generated'
 import { HistoryList } from '@/components/history/history-list'
 import { Body, Strongest } from '@/components/overview/overview-body'
+import { SeriesReview } from '@/components/overview/series-review'
 import { strongestMap } from '@/lib/stats/totals'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { useTeamOption } from '@/hooks/use-teams'
@@ -39,6 +40,7 @@ function Overview() {
       <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} subject={tag ? { slug: team, tag } : undefined} />}
       <HistoryList team={team} window={window} title="Recent matches" />
+      <SeriesReview key={team} team={team} />
     </>
   )
 }

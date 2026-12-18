@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import type { HistoryMap, HistorySeries } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { MapImage } from '@/components/shared/map-image'
@@ -48,36 +48,41 @@ function MapLine({ m, team, opponent }: { m: HistoryMap; team: string; opponent:
   )
 }
 
-export function SeriesRow({ s, team }: { s: HistorySeries; team: string }) {
+export function MatchRow({
+  date,
+  team,
+  opponent,
+  middle,
+  children,
+}: {
+  date: string
+  team: string
+  opponent: string
+  middle: ReactNode
+  children: ReactNode
+}) {
   const [open, setOpen] = useState(false)
   const { name, options } = useTeamList()
-  const [us, them] = [name(team), name(s.opponent)]
   const tagOf = (slug: string) => options.find((o) => o.slug === slug)?.tag ?? slug.slice(0, 3)
-  const lead = s.won === null ? '' : 'text-foreground'
-  const [ours, theirs] = s.won === false ? ['', 'text-foreground'] : [lead, s.won ? '' : lead]
   return (
     <Collapsible asChild open={open} onOpenChange={setOpen}>
       <li className="border-t border-border bg-stripe first:border-t-0 even:bg-transparent">
         <CollapsibleTrigger className="row-live grid w-full grid-cols-[1rem_minmax(0,1fr)_auto_minmax(0,1fr)_1rem] items-center gap-x-2 gap-y-0.5 px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:grid-cols-[5.5rem_minmax(0,1fr)_auto_minmax(0,1fr)_5.5rem] sm:gap-x-3">
           <span className="col-span-full font-label text-caption text-faint sm:col-span-1">
-            {shortDate(s.date)}
+            {shortDate(date)}
           </span>
           <TeamTag
             tag={tagOf(team)}
             slug={team}
-            name={us}
+            name={name(team)}
             current
             className="col-start-2 min-w-0 flex-row-reverse justify-self-end sm:col-start-auto"
           />
-          <span className="font-label font-bold">
-            <span className={cn('text-muted-foreground', ours)}>{s.score.x}</span>
-            <span className="text-muted-foreground"> : </span>
-            <span className={cn('text-muted-foreground', theirs)}>{s.score.n - s.score.x}</span>
-          </span>
+          {middle}
           <TeamTag
-            tag={tagOf(s.opponent)}
-            slug={s.opponent}
-            name={them}
+            tag={tagOf(opponent)}
+            slug={opponent}
+            name={name(opponent)}
             className="min-w-0 text-muted-foreground"
           />
           <ChevronRight
@@ -88,25 +93,46 @@ export function SeriesRow({ s, team }: { s: HistorySeries; team: string }) {
             aria-hidden
           />
         </CollapsibleTrigger>
-        <CollapsibleContent className="px-3 pb-3">
-          <ul className="divide-y divide-border">
-            {s.maps.map((m) => (
-              <MapLine key={m.number + m.map} m={m} team={us} opponent={them} />
-            ))}
-          </ul>
-          {s.veto.length > 0 ? (
-            <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
-              {s.veto.map((v) => (
-                <li key={v.step}>
-                  {v.step}. {vetoSentence(v, us, them)}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="mt-2 text-label text-faint">No veto recorded for this series.</p>
-          )}
-        </CollapsibleContent>
+        <CollapsibleContent className="px-3 pb-3">{children}</CollapsibleContent>
       </li>
     </Collapsible>
+  )
+}
+
+export function SeriesRow({ s, team }: { s: HistorySeries; team: string }) {
+  const { name } = useTeamList()
+  const [us, them] = [name(team), name(s.opponent)]
+  const lead = s.won === null ? '' : 'text-foreground'
+  const [ours, theirs] = s.won === false ? ['', 'text-foreground'] : [lead, s.won ? '' : lead]
+  return (
+    <MatchRow
+      date={s.date}
+      team={team}
+      opponent={s.opponent}
+      middle={
+        <span className="font-label font-bold">
+          <span className={cn('text-muted-foreground', ours)}>{s.score.x}</span>
+          <span className="text-muted-foreground"> : </span>
+          <span className={cn('text-muted-foreground', theirs)}>{s.score.n - s.score.x}</span>
+        </span>
+      }
+    >
+      <ul className="divide-y divide-border">
+        {s.maps.map((m) => (
+          <MapLine key={m.number + m.map} m={m} team={us} opponent={them} />
+        ))}
+      </ul>
+      {s.veto.length > 0 ? (
+        <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
+          {s.veto.map((v) => (
+            <li key={v.step}>
+              {v.step}. {vetoSentence(v, us, them)}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-2 text-label text-faint">No veto recorded for this series.</p>
+      )}
+    </MatchRow>
   )
 }
