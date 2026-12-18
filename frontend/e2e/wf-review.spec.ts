@@ -14,18 +14,20 @@ for (const viewport of VIEWPORTS) {
       const review = page.locator('section', {
         has: page.getByRole('heading', { name: 'Did their known spots show up in a past series?' }),
       })
-      const picks = review.getByRole('button', { name: / vs / })
-      await expect(picks.first()).toHaveAttribute('aria-pressed', 'true')
-      await expect(review.getByText(/known spots showed up|No spot was known/)).toBeVisible()
+      const rows = review.locator('li[class*="border-t"]')
+      await expect(rows).toHaveCount(5)
+      await expect(rows.first()).toContainText(/\d+\/\d+ spots/)
+      await rows.first().getByRole('button').click()
+      await expect(rows.first().getByText(/known spots showed up|No spot was known/)).toBeVisible()
       await expect(
-        review
+        rows
+          .first()
           .getByTestId('review-lines')
           .getByText(/\d+\/\d+ rounds/)
           .first(),
       ).toBeVisible()
-      await picks.nth(1).click()
-      await expect(picks.nth(1)).toHaveAttribute('aria-pressed', 'true')
-      await expect(review.getByText(/known spots showed up|No spot was known/)).toBeVisible()
+      await review.getByRole('button', { name: /^Show all matches \(\d+\)$/ }).click()
+      expect(await rows.count()).toBeGreaterThan(5)
       expect(errors).toEqual([])
     })
 
