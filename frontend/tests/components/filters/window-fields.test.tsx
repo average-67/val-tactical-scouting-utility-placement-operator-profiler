@@ -10,6 +10,13 @@ globalThis.ResizeObserver ??= class {
 }
 Element.prototype.scrollIntoView ??= () => {}
 
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+Element.prototype.scrollIntoView ??= () => {}
+
 const props = (more: Partial<PanelProps>): PanelProps => ({
   windows: [
     { value: 'all', label: 'All games', kind: 'all', count: 40 },
