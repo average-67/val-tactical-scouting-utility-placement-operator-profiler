@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from val_scout.ingest.teams import liquipedia_names, rename
+from val_scout.ingest.teams import joined_aliases, liquipedia_names, rename
 
 NAMES = {"Alpha (2)": "Alpha GC", "Bravo Old": "Bravo"}
 
@@ -54,3 +54,13 @@ def test_every_name_maps_to_a_name() -> None:
     names = liquipedia_names()
     assert names
     assert all(k.strip() and v.strip() and v == v.strip() for k, v in names.items())
+
+
+def test_a_second_source_joins_the_starter_teams_and_never_moves_them() -> None:
+    starter = [game("g1", 1, ("5", "Bravo"), ("6", "Charlie"))]
+    other = [
+        game("o1", 2, ("1", "Bravo Old"), ("9", "Delta")),
+        game("o2", 3, ("7", "Bravo"), ("9", "Delta")),
+    ]
+    alias = joined_aliases(starter, other, NAMES)
+    assert alias == {"1": "5", "7": "5"}
