@@ -14,7 +14,7 @@
  *
  * **Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map's catalog minimap image (`frame` in the answer). A utility position is the caster's position at the cast, not where the utility landed. Times are seconds after the buy phase ended.
  *
- * **Access.** With `VAL_SCOUT_PASSWORD` set, every route but `/api/health` sits behind HTTP Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to `VAL_SCOUT_RATE_LIMIT` requests a minute (default 1200; over it: 429). `VAL_SCOUT_APP_DB` points the API at another app database.
+ * **Access.** With `VAL_SCOUT_PASSWORD` set, every route but `/api/health` sits behind HTTP Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to `VAL_SCOUT_RATE_LIMIT` requests a minute (default 300; over it: 429). `VAL_SCOUT_APP_DB` points the API at another app database.
  *
  * **Errors.** Every 404, 422, 401 and 429 answers `{"code", "params"}`: a stable code and the values for its message; the client words it.
  *
@@ -90,7 +90,7 @@ export interface AbilityRow {
   buy_phase: Rate;
   /** Utility class: placeable | recon | smoke | stall | flash | ultimate | other. */
   cls: string;
-  /** Of the casts of this ability on the map (all its agents), those in the cells of /maps/utility under the same key: every cell with a count is listed, so the rest of `uses.x` are casts off the minimap image, not drawn. Set by the export from that layer. */
+  /** Of the casts of this ability on the map (all its agents), those in the cells of /maps/utility under the same key: a cell needs 8+ casts to show, so the rest of `uses.x` are not drawn. Set by the export from that layer. */
   drawn?: number;
   /** Median seconds after the buy phase of its live-round casts; null without one. */
   median_t: number | null;
@@ -319,7 +319,6 @@ export const CheckKey = {
   veto_first_ban: 'veto_first_ban',
   veto_pick: 'veto_pick',
   win_estimate: 'win_estimate',
-  win_estimate_under_ready: 'win_estimate_under_ready',
 } as const;
 
 /**
@@ -379,23 +378,6 @@ export const CounterRule = {
   best_win_rate: 'best_win_rate',
   most_played: 'most_played',
 } as const;
-
-/**
- * player handle in lower case -> country code; a player without one is left out
- */
-export type CountriesOutPlayers = {[key: string]: string};
-
-/**
- * Players' countries: handle -> ISO 3166 code in lower case.
- */
-export interface CountriesOut {
-  /** date of the snapshot, YYYY-MM-DD */
-  fetched: string;
-  /** player handle in lower case -> country code; a player without one is left out */
-  players: CountriesOutPlayers;
-  /** where the countries come from, with its licence */
-  source: string;
-}
 
 export type ErrorCode = typeof ErrorCode[keyof typeof ErrorCode];
 
@@ -1205,7 +1187,7 @@ export interface TimingWindow {
 export interface OperatorTimingOut {
   /** repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run. */
   evidence: Evidence;
-  /** Holder positions (one a second per holder, first 100 s): columns "cell", "side" (index into names.side), "count"; every cell with a count is listed. */
+  /** Holder positions (one a second per holder, first 100 s): columns "cell", "side" (index into names.side), "count"; cells with 8+ positions only. */
   layer: MapLayer;
   /** The same four windows over every other team in the same window and map: the league curve to read the team's stance against: a count, no test. */
   league: TimingWindow[];
@@ -1735,31 +1717,17 @@ export interface SpotsOut {
  * One team: the slug every other route takes, and its record.
  */
 export interface TeamEntry {
-  /** where the team is from, for filters, e.g. "Brazil", "Europe" */
-  area?: string | null;
-  /** badge colour, #rrggbb */
-  colour?: string | null;
-  /** home league of its latest events, e.g. "VCT Americas" */
+  /** league of its latest event, e.g. "VCT Americas" */
   competition: string;
-  /** ISO 3166 code in lower case, e.g. us; from Liquipedia */
-  country?: string | null;
-  /** text colour on the badge, #rrggbb */
-  ink?: string | null;
-  /** path of the team's logo on this host; null: show the badge */
-  logo?: string | null;
-  /** path of the logo for a dark background, when it has one */
-  logo_dark?: string | null;
   /** team display name */
   name: string;
   /** maps played */
   played: number;
-  /** region when the team has no country, e.g. "Latin America" */
-  region?: string | null;
   /** x of n series: series won, of series played; low/high = 95% Wilson range; thin when n < 8 */
   series: Rate;
   /** team slug, e.g. cloud9: send it back as {team} */
   slug: string;
-  /** team tag for the badge, e.g. EG.GC; from vlr.gg or Liquipedia */
+  /** initials for the badge */
   tag: string;
 }
 
@@ -2075,161 +2043,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-export type countriesResponse200 = {
-  data: CountriesOut
-  status: 200
-}
-
-export type countriesResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
-export type countriesResponse404 = {
-  data: ErrorOut
-  status: 404
-}
-
-export type countriesResponse422 = {
-  data: ErrorOut
-  status: 422
-}
-
-export type countriesResponse429 = {
-  data: ErrorOut
-  status: 429
-}
-
-export type countriesResponseSuccess = (countriesResponse200) & {
-  headers: Headers;
-};
-export type countriesResponseError = (countriesResponse401 | countriesResponse404 | countriesResponse422 | countriesResponse429) & {
-  headers: Headers;
-};
-
-export type countriesResponse = (countriesResponseSuccess | countriesResponseError)
-
-export const getCountriesUrl = () => {
-
-
-
-
-  return `/api/countries`
-}
-
-/**
- * Put a flag next to a player: each handle's country, from Liquipedia (CC BY-SA 3.0). Show the source with the flags.
- * @summary List the players' countries
- */
-export const countries = async ( options?: RequestInit): Promise<countriesResponse> => {
-
-  const res = await fetch(getCountriesUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-)
-
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: countriesResponse['data'] = body ? JSON.parse(body) : {}
-  return { data, status: res.status, headers: res.headers } as countriesResponse
-}
-
-
-
-
-
-export const getCountriesQueryKey = () => {
-    return [
-    `/api/countries`
-    ] as const;
-    }
-
-
-export const getCountriesQueryOptions = <TData = Awaited<ReturnType<typeof countries>>, TError = ErrorOut>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countries>>, TError, TData>>, fetch?: RequestInit}
-) => {
-
-const {query: queryOptions, fetch: fetchOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getCountriesQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof countries>>> = ({ signal }) => countries({ signal, ...fetchOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof countries>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type CountriesQueryResult = NonNullable<Awaited<ReturnType<typeof countries>>>
-export type CountriesQueryError = ErrorOut
-
-
-/**
- * Put a flag next to a player: each handle's country, from Liquipedia (CC BY-SA 3.0). Show the source with the flags.
- * @summary List the players' countries
- */
-export function useCountries<TData = Awaited<ReturnType<typeof countries>>, TError = ErrorOut>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof countries>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof countries>>,
-          TError,
-          Awaited<ReturnType<typeof countries>>
-        > , 'initialData'
-      >, fetch?: RequestInit}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Put a flag next to a player: each handle's country, from Liquipedia (CC BY-SA 3.0). Show the source with the flags.
- * @summary List the players' countries
- */
-export function useCountries<TData = Awaited<ReturnType<typeof countries>>, TError = ErrorOut>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countries>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof countries>>,
-          TError,
-          Awaited<ReturnType<typeof countries>>
-        > , 'initialData'
-      >, fetch?: RequestInit}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Put a flag next to a player: each handle's country, from Liquipedia (CC BY-SA 3.0). Show the source with the flags.
- * @summary List the players' countries
- */
-export function useCountries<TData = Awaited<ReturnType<typeof countries>>, TError = ErrorOut>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countries>>, TError, TData>>, fetch?: RequestInit}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Put a flag next to a player: each handle's country, from Liquipedia (CC BY-SA 3.0). Show the source with the flags.
- * @summary List the players' countries
- */
-export function useCountries<TData = Awaited<ReturnType<typeof countries>>, TError = ErrorOut>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countries>>, TError, TData>>, fetch?: RequestInit}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getCountriesQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
 
 export type healthResponse200 = {
   data: HealthOut
@@ -3834,7 +3647,7 @@ export const getMapsOperatorUrl = (team: string,
 /**
  * Decision: when to expect their Operator forward on defense.
  *
- * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (every cell with a count). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.
+ * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.
  * @summary Show where a team's Operator stands on a map, by time
  */
 export const mapsOperator = async (team: string,
@@ -3894,7 +3707,7 @@ export type MapsOperatorQueryError = ErrorOut
 /**
  * Decision: when to expect their Operator forward on defense.
  *
- * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (every cell with a count). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.
+ * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.
  * @summary Show where a team's Operator stands on a map, by time
  */
 export function useMapsOperator<TData = Awaited<ReturnType<typeof mapsOperator>>, TError = ErrorOut>(
@@ -3911,7 +3724,7 @@ export function useMapsOperator<TData = Awaited<ReturnType<typeof mapsOperator>>
 /**
  * Decision: when to expect their Operator forward on defense.
  *
- * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (every cell with a count). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.
+ * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.
  * @summary Show where a team's Operator stands on a map, by time
  */
 export function useMapsOperator<TData = Awaited<ReturnType<typeof mapsOperator>>, TError = ErrorOut>(
@@ -3928,7 +3741,7 @@ export function useMapsOperator<TData = Awaited<ReturnType<typeof mapsOperator>>
 /**
  * Decision: when to expect their Operator forward on defense.
  *
- * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (every cell with a count). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.
+ * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.
  * @summary Show where a team's Operator stands on a map, by time
  */
 export function useMapsOperator<TData = Awaited<ReturnType<typeof mapsOperator>>, TError = ErrorOut>(
@@ -3939,7 +3752,7 @@ export function useMapsOperator<TData = Awaited<ReturnType<typeof mapsOperator>>
 /**
  * Decision: when to expect their Operator forward on defense.
  *
- * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (every cell with a count). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.
+ * Per time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as x/n rounds; and the cells holders stand in during the first 100 s (8+ positions per cell). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.
  * @summary Show where a team's Operator stands on a map, by time
  */
 export function useMapsOperator<TData = Awaited<ReturnType<typeof mapsOperator>>, TError = ErrorOut>(
@@ -4194,7 +4007,7 @@ export const getMapsUtilityUrl = (team: string,
 /**
  * Decision: which areas their utility covers.
  *
- * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; every cell with a count is listed; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).
+ * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).
  * @summary Show where a team casts its utility on a map
  */
 export const mapsUtility = async (team: string,
@@ -4254,7 +4067,7 @@ export type MapsUtilityQueryError = ErrorOut
 /**
  * Decision: which areas their utility covers.
  *
- * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; every cell with a count is listed; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).
+ * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).
  * @summary Show where a team casts its utility on a map
  */
 export function useMapsUtility<TData = Awaited<ReturnType<typeof mapsUtility>>, TError = ErrorOut>(
@@ -4271,7 +4084,7 @@ export function useMapsUtility<TData = Awaited<ReturnType<typeof mapsUtility>>, 
 /**
  * Decision: which areas their utility covers.
  *
- * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; every cell with a count is listed; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).
+ * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).
  * @summary Show where a team casts its utility on a map
  */
 export function useMapsUtility<TData = Awaited<ReturnType<typeof mapsUtility>>, TError = ErrorOut>(
@@ -4288,7 +4101,7 @@ export function useMapsUtility<TData = Awaited<ReturnType<typeof mapsUtility>>, 
 /**
  * Decision: which areas their utility covers.
  *
- * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; every cell with a count is listed; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).
+ * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).
  * @summary Show where a team casts its utility on a map
  */
 export function useMapsUtility<TData = Awaited<ReturnType<typeof mapsUtility>>, TError = ErrorOut>(
@@ -4299,7 +4112,7 @@ export function useMapsUtility<TData = Awaited<ReturnType<typeof mapsUtility>>, 
 /**
  * Decision: which areas their utility covers.
  *
- * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; every cell with a count is listed; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).
+ * Cast positions (the caster's, not where the utility landed) as cells: columns "cell", "side" and "ability" (indexes into names), "count"; cells with 8+ casts only; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).
  * @summary Show where a team casts its utility on a map
  */
 export function useMapsUtility<TData = Awaited<ReturnType<typeof mapsUtility>>, TError = ErrorOut>(

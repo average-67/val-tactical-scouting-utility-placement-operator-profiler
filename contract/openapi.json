@@ -3774,7 +3774,7 @@
                 "type": "null"
               }
             ],
-            "description": "ISO 3166 code in lower case, e.g. us; from Liquipedia",
+            "description": "ISO 3166 code in lower case, e.g. us",
             "title": "Country"
           },
           "ink": {
@@ -3845,7 +3845,7 @@
             "type": "string"
           },
           "tag": {
-            "description": "team tag for the badge, e.g. EG.GC; from vlr.gg or Liquipedia",
+            "description": "team tag for the badge, e.g. EG.GC",
             "title": "Tag",
             "type": "string"
           }

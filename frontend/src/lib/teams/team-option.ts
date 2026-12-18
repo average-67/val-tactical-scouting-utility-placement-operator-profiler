@@ -4,7 +4,6 @@ export type TeamOption = {
   tag: string
   sub: string
   group: string
-  area?: string
   tags?: string[]
   off?: string
 }
