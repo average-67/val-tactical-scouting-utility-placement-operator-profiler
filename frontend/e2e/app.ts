@@ -27,6 +27,8 @@ export const APP = {
     `${TEAM}/report`,
     '/accuracy',
     '/about',
+    '/terms',
+    '/privacy',
   ],
   redirects: [
     ['/summary', TEAM],
