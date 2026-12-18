@@ -125,6 +125,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the animation load PR | No findings. Checked the `Block` cards for absolute, fixed and sticky content that `content-visibility` could clip | Nothing to change | this PR |
 | 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the pixel star on the head horizon | Two findings: turning on reduced motion mid-hover kept the loop running, and the wave keeps its drifted phase after the pointer leaves | Stop the star and loop when reduced motion turns on; keep the drifted phase, since snapping back would jump | this PR |
 | 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the one-team match report and report sheet motion | One finding: the Choose opponent e2e test only checks that no option is disabled, so a list of every team would still pass | Left open in the PR until e2e runs on v79 data | this PR |
+| 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the thin scrollbars and floating page scroll handle | No findings. Checked the thumb math, drag cleanup, z-index against popovers and sheets, print and touch | Nothing to change | this PR |
 
 ## Air review findings and their fixes
 
