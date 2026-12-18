@@ -58,8 +58,8 @@ class TeamEntry(Out):
 
     slug: str = Field(description="team slug, e.g. cloud9: send it back as {team}")
     name: str = Field(description="team display name")
-    tag: str = Field(description="initials for the badge")
-    competition: str = Field(description='league of its latest event, e.g. "VCT Americas"')
+    tag: str = Field(description="team tag for the badge, e.g. EG.GC; from vlr.gg or Liquipedia")
+    competition: str = Field(description='home league of its latest events, e.g. "VCT Americas"')
     played: int = Field(description="maps played")
     series: Rate = Field(description=rated("x of n series: series won, of series played"))
     country: str | None = Field(
@@ -67,6 +67,9 @@ class TeamEntry(Out):
     )
     region: str | None = Field(
         default=None, description='region when the team has no country, e.g. "Latin America"'
+    )
+    area: str | None = Field(
+        default=None, description='where the team is from, for filters, e.g. "Brazil", "Europe"'
     )
     colour: str | None = Field(default=None, description="badge colour, #rrggbb")
     ink: str | None = Field(default=None, description="text colour on the badge, #rrggbb")

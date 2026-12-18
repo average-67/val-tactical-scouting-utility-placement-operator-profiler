@@ -2,7 +2,7 @@ import { Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Flag } from '@/components/shared/player-flag'
-import { teamPlace } from '@/lib/teams/team-info'
+import { teamPlace, useTeamInfo } from '@/lib/teams/team-info'
 import { Control, type Field } from '@/components/filters/filter-panel'
 import { useStagger } from '@/hooks/use-stagger'
 import { TeamBadge } from './team-badge'
@@ -12,38 +12,33 @@ import { Card } from '@/components/ui/card'
 
 const STEP = 16
 
-const REGIONS = ['Americas', 'EMEA', 'Pacific', 'China', 'International'] as const
-
-const regionOf = (league: string) => {
-  if (/Americas|NA$|BR$|LATAM/.test(league)) return 'Americas'
-  if (/EMEA/.test(league)) return 'EMEA'
-  if (/Pacific|JPN|SEA|KR|Oceania/.test(league)) return 'Pacific'
-  if (/China|CN$/.test(league)) return 'China'
-  return 'International'
-}
-
 function useLeagueFilter(teams: TeamOption[]) {
-  const [regions, setRegions] = useState<string[]>([])
+  const [areas, setAreas] = useState<string[]>([])
   const [leagues, setLeagues] = useState<string[]>([])
-  const region: Field = {
-    key: 'region',
-    label: 'Region',
-    any: 'All regions',
+  const areaOf = (t: TeamOption) => t.area ?? 'Other'
+  const perArea = new Map<string, number>()
+  teams.forEach((t) => perArea.set(areaOf(t), (perArea.get(areaOf(t)) ?? 0) + 1))
+  const area: Field = {
+    key: 'area',
+    label: 'From',
+    any: 'Anywhere',
     multi: true,
-    values: regions,
-    choices: REGIONS.filter((r) => teams.some((t) => regionOf(t.group) === r)).map((r) => ({
-      value: r,
-      label: r,
-      note: `${teams.filter((t) => regionOf(t.group) === r).length} teams`,
-    })),
+    values: areas,
+    choices: [...perArea]
+      .sort((a, b) => b[1] - a[1])
+      .map(([value, n]) => ({ value, label: value, note: `${n} teams` })),
     onChange: (v) => {
-      setRegions(v)
-      setLeagues((picked) => picked.filter((l) => v.length === 0 || v.includes(regionOf(l))))
+      setAreas(v)
+      setLeagues((picked) =>
+        picked.filter(
+          (l) => v.length === 0 || teams.some((t) => t.group === l && v.includes(areaOf(t))),
+        ),
+      )
     },
   }
-  const inRegion = teams.filter((t) => regions.length === 0 || regions.includes(regionOf(t.group)))
+  const inArea = teams.filter((t) => areas.length === 0 || areas.includes(areaOf(t)))
   const perLeague = new Map<string, number>()
-  inRegion.forEach((t) => perLeague.set(t.group, (perLeague.get(t.group) ?? 0) + 1))
+  inArea.forEach((t) => perLeague.set(t.group, (perLeague.get(t.group) ?? 0) + 1))
   const league: Field = {
     key: 'league',
     label: 'League',
@@ -56,8 +51,8 @@ function useLeagueFilter(teams: TeamOption[]) {
     onChange: setLeagues,
   }
   return {
-    fields: [region, league],
-    kept: inRegion.filter((t) => leagues.length === 0 || leagues.includes(t.group)),
+    fields: [area, league],
+    kept: inArea.filter((t) => leagues.length === 0 || leagues.includes(t.group)),
   }
 }
 
@@ -164,7 +159,7 @@ export function TeamList({
 }
 
 function TeamPlace({ slug }: { slug: string }) {
-  const place = teamPlace(slug)
+  const place = teamPlace(useTeamInfo(slug))
   if (!place) return null
   return (
     <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">

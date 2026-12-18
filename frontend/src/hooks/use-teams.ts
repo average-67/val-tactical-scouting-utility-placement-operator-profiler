@@ -13,6 +13,7 @@ export function useTeamList() {
     tag: t.tag || teamTag(t.name),
     sub: `${t.played} maps`,
     group: t.competition,
+    area: t.area ?? undefined,
     tags:
       t.series.hidden || t.series.n === 0
         ? [t.competition]

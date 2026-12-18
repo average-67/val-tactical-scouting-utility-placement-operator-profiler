@@ -23,6 +23,8 @@ class Profiles:
         return {
             "country": None if country in HIDDEN_COUNTRIES else country,
             "region": info.get("region"),
+            "area": info.get("area"),
+            "tag": info.get("tag"),
             "colour": info.get("colour"),
             "ink": info.get("ink"),
             "logo": self._url(slug),

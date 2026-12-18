@@ -1,4 +1,4 @@
-import { teamInfo } from '@/lib/teams/team-info'
+import { useTeamInfo } from '@/lib/teams/team-info'
 import { cn } from '@/lib/utils'
 
 const SHAPES = {
@@ -10,6 +10,8 @@ const SHAPES = {
 }
 const KINDS = Object.keys(SHAPES) as (keyof typeof SHAPES)[]
 const COLOURS = 10
+// badge text size by tag length, so a tag like MIBR.GC fits the 48-unit badge
+const FONT = [13, 13, 13, 13, 11, 9.5, 8, 7]
 
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
 
@@ -23,7 +25,7 @@ export function TeamBadge({
   className?: string
 }) {
   const h = hash(slug)
-  const own = teamInfo(slug)
+  const own = useTeamInfo(slug)
   const colour = own.colour ?? `var(--badge-${(h % COLOURS) + 1})`
   const ink = own.ink ?? 'var(--badge-ink)'
   return (
@@ -37,7 +39,7 @@ export function TeamBadge({
         textAnchor="middle"
         dominantBaseline="middle"
         fill={ink}
-        fontSize={tag.length > 3 ? 11 : 13}
+        fontSize={FONT[Math.min(tag.length, FONT.length - 1)]}
         fontWeight={700}
       >
         {tag}

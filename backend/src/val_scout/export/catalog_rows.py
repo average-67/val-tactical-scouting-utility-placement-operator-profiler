@@ -20,6 +20,15 @@ def league(event: str) -> str:
     return event.split(" - ", maxsplit=1)[0]
 
 
+INTERNATIONAL = frozenset({"VALORANT Masters", "VALORANT Champions", "Game Changers Championship"})
+
+
+# A team's league is its latest home league; international events count only when it has none.
+def home_league(events: list[str]) -> str:
+    leagues = [league(e) for e in events]
+    return next((x for x in leagues if x not in INTERNATIONAL), leagues[0])
+
+
 def _latest_first[T: tuple](found: list[T], at: int, key: int) -> list[T]:
     # newest first, a row without a time last; ties by `key`
     by_key = sorted(found, key=lambda r: r[key])
@@ -27,7 +36,7 @@ def _latest_first[T: tuple](found: list[T], at: int, key: int) -> list[T]:
     return [*timed, *(r for r in by_key if r[at] is None)]
 
 
-# Use the team's latest game name and latest series league.
+# Use the team's latest game name and its home league.
 def teams(conn: Connection) -> list[tuple]:
     played = defaultdict(list)
     for g in _latest_first(kept_rows.team_games(conn), at=4, key=1):
@@ -40,5 +49,6 @@ def teams(conn: Connection) -> list[tuple]:
         mine = series[team]
         n, won = len(mine), sum(1 for _, _, w, _ in mine if w)
         shown = NUMBERED.sub("", found[0].name)
-        out.append((team, shown, tag(shown), league(mine[0][3]), len(found), n, won))
+        where = home_league([e for *_, e in mine])
+        out.append((team, shown, tag(shown), where, len(found), n, won))
     return out

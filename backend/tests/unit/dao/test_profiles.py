@@ -8,7 +8,10 @@ if TYPE_CHECKING:
 
 
 def _data(tmp_path: Path) -> Path:
-    teams = {"a": {"country": "us", "colour": "#000000"}, "b": {"country": "ru"}}
+    teams = {
+        "a": {"country": "us", "area": "North America", "tag": "A", "colour": "#000000"},
+        "b": {"country": "ru"},
+    }
     players = {"x": "br", "y": "by"}
     (tmp_path / "teams.json").write_text(
         json.dumps({"source": "Liquipedia", "fetched": "2026-12-12", "teams": teams})
@@ -26,6 +29,8 @@ def test_a_team_takes_its_country_colours_and_logos(tmp_path: Path) -> None:
     assert team == {
         "country": "us",
         "region": None,
+        "area": "North America",
+        "tag": "A",
         "colour": "#000000",
         "ink": None,
         "logo": "/logos/a.png",

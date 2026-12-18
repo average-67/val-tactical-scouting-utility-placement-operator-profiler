@@ -3736,6 +3736,18 @@
           }
         ],
         "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "where the team is from, for filters, e.g. \"Brazil\", \"Europe\"",
+            "title": "Area"
+          },
           "colour": {
             "anyOf": [
               {
@@ -3749,7 +3761,7 @@
             "title": "Colour"
           },
           "competition": {
-            "description": "league of its latest event, e.g. \"VCT Americas\"",
+            "description": "home league of its latest events, e.g. \"VCT Americas\"",
             "title": "Competition",
             "type": "string"
           },
@@ -3833,7 +3845,7 @@
             "type": "string"
           },
           "tag": {
-            "description": "initials for the badge",
+            "description": "team tag for the badge, e.g. EG.GC; from vlr.gg or Liquipedia",
             "title": "Tag",
             "type": "string"
           }
