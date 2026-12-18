@@ -123,6 +123,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the shadcn ToggleGroup and Command swap | One finding: the ToggleGroup wrapper let callers override its fixed `role` and `rovingFocus`. Found group values matching the chips' on flags and the Command selection, disabled rows and multi-select wired right | Spread the props first so the fixed settings win | this PR |
 | 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the one-team match report with Choose opponent and the Edit report motion | No bugs. One note: the opponent test said it checked the list but only looked for disabled rows | The test now expects exactly the accepted teams that met them | this PR |
 | 2026-12-17 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the past series review on Overview and the shared series picker | One note: a spot's hidden rate reads "too few rounds to publish", not the headline's "hidden" wording. Found no state, accessibility or Replay issues | Kept: the wording comes from the shared `RateText` used on every page | this PR |
+| 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the review list moved onto the Recent matches row shell | Found the map headings skipped from `h2` to `h4`, and the same `RateText` wording note. Confirmed Recent matches renders as before | Map headings are `h3` now; wording kept | this PR |
 
 ## Air review findings and their fixes
 

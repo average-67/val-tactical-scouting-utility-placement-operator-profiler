@@ -53,10 +53,10 @@ function Lines({ review }: { review: ReviewOut }) {
       <ul data-testid="review-lines" className="mt-2 space-y-3">
         {byMap(review.lines).map(([map, lines]) => (
           <li key={map}>
-            <h4 className="flex items-center gap-2 font-medium">
+            <h3 className="flex items-center gap-2 font-medium">
               <MapImage map={map} width={44} height={20} />
               {mapTitle(map)}
-            </h4>
+            </h3>
             <ul className="divide-y divide-border">
               {lines.map((line, i) => (
                 <Line key={`${line.side}${line.ability}${line.cell}${i}`} line={line} />
