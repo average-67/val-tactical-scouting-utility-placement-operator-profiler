@@ -113,6 +113,8 @@ function Utility() {
     <>
       <PageHead
         scope={scopeOf(q.data)}
+        artMap={map}
+        artWait={!map && !noMap}
         filters={['against', 'map', 'side', 'agent', 'player', 'ability']}
         required={['map']}
         abilities={rowsAll
