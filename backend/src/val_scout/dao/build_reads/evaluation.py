@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Integer, and_, cast, exists, func, select
 
 from val_scout.core.rules import ROUND_SECONDS
-from val_scout.dao.build_schema import casts, comps, kills, loadouts, team_round
+from val_scout.dao.build_reads.sources import casts, comps, kills, loadouts, team_round
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

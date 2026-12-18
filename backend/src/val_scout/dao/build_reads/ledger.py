@@ -8,7 +8,7 @@ from sqlalchemy import Integer, and_, distinct, func, or_, select
 from val_scout.core.abilities import CLASS_OF
 from val_scout.core.aim import AIM_CELL, AIM_CLASSES
 from val_scout.core.review import CELL
-from val_scout.dao.build_schema import casts, team_round
+from val_scout.dao.build_reads.sources import casts, team_round
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

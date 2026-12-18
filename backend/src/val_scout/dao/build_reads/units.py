@@ -19,7 +19,7 @@ from sqlalchemy import (
 )
 
 from val_scout.core.windows import ALL, OPP, OPPONENT, OPPONENT_BASES
-from val_scout.dao.build_schema import game_team, games, loadouts, rosters
+from val_scout.dao.build_reads.sources import game_team, games, loadouts, rosters
 from val_scout.dao.run_cache import stored
 
 if TYPE_CHECKING:

@@ -30,6 +30,8 @@ class Round:
     winner: str | None = None
     win_type: str | None = None
     win_event: str | None = None
+    won_at: float | None = None
+    ended_at: float | None = None
     sides: dict[str, str] = field(default_factory=dict)
     sampled: int = 0  # the attacker positions taken, one per window end
 
@@ -43,6 +45,14 @@ class SeriesRows:
     abilities: list[dict] = field(default_factory=list)
     sniper_positions: list[dict] = field(default_factory=list)
     attacker_positions: list[dict] = field(default_factory=list)
+    defender_positions: list[dict] = field(default_factory=list)
+    damage_events: list[dict] = field(default_factory=list)
+    orb_captures: list[dict] = field(default_factory=list)
+    defuses: list[dict] = field(default_factory=list)
+    spike_events: list[dict] = field(default_factory=list)
+    round_clock: list[dict] = field(default_factory=list)
+    timeouts: list[dict] = field(default_factory=list)
+    round_times: list[dict] = field(default_factory=list)
     vetoes: list[dict] = field(default_factory=list)
     stats: Counter = field(default_factory=Counter)  # counts for the ingest report, not a table
 
@@ -92,6 +102,36 @@ def _kept(reader: FeedReader, rows: list[dict], valid_round: set) -> list[dict]:
     ]
 
 
+def _timed(reader: FeedReader, rows: list[dict], valid: dict[tuple, Round]) -> list[dict]:
+    return [
+        {
+            **{k: v for k, v in row.items() if k not in ("eid", "at")},
+            "t": clock(row["at"], valid[row["game_id"], row["round"]].freeze_end),
+        }
+        for row in rows
+        if (row["game_id"], row["round"]) in valid and row["eid"] not in reader.reverted
+    ]
+
+
+def _round_time(r: Round) -> dict:
+    return {
+        "game_id": r.game_id,
+        "round": r.number,
+        "freeze_seconds": None if r.freeze_end is None else round(r.freeze_end - r.started, 2),
+        "live_seconds": None if r.won_at is None else clock(r.won_at, r.freeze_end),
+        "end_seconds": None if r.ended_at is None else clock(r.ended_at, r.freeze_end),
+    }
+
+
+def _damage_check(out: SeriesRows, reader: FeedReader, valid: dict[tuple, Round]) -> None:
+    summed: Counter = Counter()
+    for d in out.damage_events:
+        summed[d["game_id"], d["round"], d["attacker_id"]] += d["amount"]
+    reported = {k: v for k, v in reader.damage.dealt.items() if k[:2] in valid}
+    out.stats["damage:attacker_rounds"] = len(reported)
+    out.stats["damage:sum_matches"] = sum(summed[k] == v for k, v in reported.items())
+
+
 def _voided(reader: FeedReader, cast: dict) -> bool:
     return any(g == cast["game_id"] and a <= cast["at"] <= b for g, a, b in reader.voids)
 
@@ -137,6 +177,16 @@ def series_rows(reader: FeedReader, casts: list[dict] | None = None) -> SeriesRo
     out.kills = _kept(reader, reader.kills, valid_round)
     out.plants = _kept(reader, reader.plants, valid_round)
     out.vetoes = reader.vetoes
+    rounds = {k: r for k, r in reader.rounds.items() if k in valid_round}
+    for name, found in reader.extra.items():
+        setattr(out, name, _timed(reader, found, rounds))
+    out.round_times = [
+        _round_time(r) for r in sorted(rounds.values(), key=lambda x: (x.game_id, x.number))
+    ]
+    _damage_check(out, reader, rounds)
+    out.defender_positions = [
+        v for k, v in reader.defender_positions.items() if k[:2] in valid_round
+    ]
     out.sniper_positions = [v for k, v in reader.sniper_positions.items() if k[:2] in valid_round]
     out.attacker_positions = [
         v for k, v in reader.attacker_positions.items() if k[:2] in valid_round
