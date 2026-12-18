@@ -18,7 +18,7 @@ from val_scout.ingest.open_access import OpenAccessSource, fill_patches
 from val_scout.ingest.overlap import OverlapCheck
 from val_scout.ingest.report import IngestReport
 from val_scout.ingest.rows import SeriesRows
-from val_scout.ingest.teams import liquipedia_names, rename
+from val_scout.ingest.teams import joined_aliases, liquipedia_names, rename
 
 if TYPE_CHECKING:
     from collections import Counter
@@ -363,9 +363,11 @@ def ingest(data: Path, db: Path, workers: int = 1, open_access: Path | None = No
     check = OverlapCheck()
     extra = open_access_rows(open_access, {g["series_id"] for g in listed}, check)
     names = liquipedia_names()
-    pooled = [*found["games"], *(extra["games"] if extra else []), *check.seen.get("games", [])]
-    for rows in (found, extra or {}, check.seen):
-        rename(rows, names, pooled)
+    rename(found, names)
+    others = [*(extra["games"] if extra else []), *check.seen.get("games", [])]
+    alias = joined_aliases(found["games"], others, names)
+    for rows in (extra or {}, check.seen):
+        rename(rows, names, alias)
     tables = {name: ordered(rows, SORT[name]) for name, rows in found.items()}
     for name, build in DERIVED.items():
         tables[name] = build(tables)
