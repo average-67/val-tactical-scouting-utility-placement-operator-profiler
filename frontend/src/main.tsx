@@ -14,6 +14,7 @@ import { NotFound, RouteError } from './components/errors/not-found'
 import { Backdrop } from './components/app/backdrop/backdrop'
 import { PageScrollbar } from './components/app/page-scrollbar'
 import { startReveal } from './lib/app/reveal'
+import { hideFocusAfterPointer } from './lib/app/pointer-focus'
 import { isApi, ScoutClient, staleUnlessOk } from './lib/query/query'
 import { routeTree } from './routeTree.gen'
 import { FEATURED } from './lib/nav/nav'
@@ -36,6 +37,8 @@ const queryClient = new ScoutClient({
     },
   },
 })
+
+hideFocusAfterPointer()
 
 startReveal({
   isFetching: () => queryClient.isFetching(),
