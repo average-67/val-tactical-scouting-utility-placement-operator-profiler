@@ -348,7 +348,13 @@ export function FilterPanel(p: PanelProps) {
         {narrow && clear}
       </div>
       {rows.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div
+          key={p.loading ? 'wait' : 'ready'}
+          className={cn(
+            'mt-3 flex flex-wrap items-center gap-x-6 gap-y-3',
+            p.loading && 'invisible',
+          )}
+        >
           {rows.map((f) => (
             <Control key={f.key} f={f} />
           ))}
