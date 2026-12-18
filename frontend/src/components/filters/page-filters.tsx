@@ -32,19 +32,11 @@ type FilterProps = {
   scope?: ScopeOut
   extra?: Field[]
   defaultWindow?: string
-  quick?: boolean
   yours?: boolean
 }
 
 export function PageFilters(props: FilterProps) {
-  return (
-    <FilterPanel
-      {...useFilterFields(props)}
-      quick={props.quick}
-      total={props.scope?.played}
-      unit="maps"
-    />
-  )
+  return <FilterPanel {...useFilterFields(props)} total={props.scope?.played} unit="maps" />
 }
 
 type Search = ReturnType<typeof usePageSearch>
@@ -79,7 +71,6 @@ const multiField = (c: Ctx, key: 'player' | 'agent', label: string, any: string)
   label,
   any,
   multi: true,
-  page: true,
   choices: c.choicesOf(key),
   values: splitCsv(c.search[key]),
   onChange: (v) => c.set({ [key]: v.join(',') || undefined }),
@@ -187,7 +178,6 @@ const sideField = (c: Ctx): Field => ({
   label: 'Side',
   any: 'Both',
   segmented: true,
-  page: true,
   values: c.search.side ? [c.search.side] : [],
   choices: [
     { value: 'attacker', label: 'Attack' },
@@ -200,7 +190,6 @@ const abilityField = (c: Ctx): Field => ({
   key: 'ability',
   label: 'Ability',
   any: 'All abilities',
-  page: true,
   values: c.search.ability ? [c.search.ability] : [],
   choices: (c.abilities ?? []).map((o) => ({
     ...o,
