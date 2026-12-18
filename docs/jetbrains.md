@@ -127,6 +127,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the one-team match report and report sheet motion | One finding: the Choose opponent e2e test only checks that no option is disabled, so a list of every team would still pass | The test now counts the options against the API's opponents with maps (6 of 160 teams); full e2e on v79: 323 passed | this PR |
 | 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the Choose opponent test fix | One finding: a count alone passes with the wrong teams of the same size | The test also finds each expected team by name; it fails with 159 options when the picker lists every team | this PR |
 | 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the fixed filter chips, shadcn sidebar and Terms page | Two findings: the side nav landmark had no name next to the footer's Site nav, and Reset patch goes back to the page default when the season has no default range | Named the nav Main; the reset stays, since that season has no default patch | this PR |
+| 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the thin scrollbars and floating page scroll handle | No findings. Checked the thumb math, drag cleanup, z-index against popovers and sheets, print and touch | Nothing to change | this PR |
 
 ## Air review findings and their fixes
 
