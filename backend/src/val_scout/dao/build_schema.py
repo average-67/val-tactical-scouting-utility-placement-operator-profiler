@@ -10,7 +10,7 @@ from sqlalchemy import (
     Table,
 )
 
-# Each row's source identifies its feed; it is always grid for now.
+# Each row's source identifies its feed: `grid` (the starter data) or `open_access`.
 metadata = MetaData()
 
 
@@ -151,6 +151,106 @@ attacker_positions = _table(
     Column("alive", Boolean),
     Column("x", Double),
     Column("y", Double),
+)
+
+defender_positions = _table(
+    "defender_positions",
+    Column("game_id", String),
+    Column("round", BigInteger),
+    Column("t", Double),
+    Column("window_end", BigInteger),
+    Column("player_id", String),
+    Column("team_id", String),
+    Column("alive", Boolean),
+    Column("x", Double),
+    Column("y", Double),
+)
+
+damage_events = _table(
+    "damage_events",
+    Column("game_id", String),
+    Column("round", BigInteger),
+    Column("t", Double),
+    Column("attacker_id", String),
+    Column("attacker_team", String),
+    Column("victim_id", String),
+    Column("victim_team", String),
+    Column("damage_source", String),
+    Column("amount", BigInteger),
+    Column("body_part", String),
+    Column("ax", Double),
+    Column("ay", Double),
+    Column("vx", Double),
+    Column("vy", Double),
+)
+
+orb_captures = _table(
+    "orb_captures",
+    Column("game_id", String),
+    Column("round", BigInteger),
+    Column("t", Double),
+    Column("player_id", String),
+    Column("team_id", String),
+    Column("x", Double),
+    Column("y", Double),
+)
+
+defuses = _table(
+    "defuses",
+    Column("game_id", String),
+    Column("round", BigInteger),
+    Column("t", Double),
+    Column("player_id", String),
+    Column("team_id", String),
+    Column("step", String),
+    Column("x", Double),
+    Column("y", Double),
+)
+
+spike_events = _table(
+    "spike_events",
+    Column("game_id", String),
+    Column("round", BigInteger),
+    Column("t", Double),
+    Column("player_id", String),
+    Column("team_id", String),
+    Column("action", String),
+    Column("x", Double),
+    Column("y", Double),
+)
+
+round_times = _table(
+    "round_times",
+    Column("game_id", String),
+    Column("round", BigInteger),
+    Column("freeze_seconds", Double),
+    Column("live_seconds", Double),
+    Column("end_seconds", Double),
+)
+
+round_clock = _table(
+    "round_clock",
+    Column("game_id", String),
+    Column("round", BigInteger),
+    Column("t", Double),
+    Column("seconds", Double),
+)
+
+timeouts = _table(
+    "timeouts",
+    Column("game_id", String),
+    Column("round", BigInteger),
+    Column("t", Double),
+    Column("seconds", Double),
+)
+
+side_choices = _table(
+    "side_choices",
+    Column("series_id", String),
+    Column("seq", BigInteger),
+    Column("team_id", String),
+    Column("side", String),
+    Column("map", String),
 )
 
 abilities = _table(

@@ -1,7 +1,10 @@
 import json
+from datetime import UTC, datetime
 from typing import Any
 
 from val_scout.dao.profiles import DATA
+
+EPOCH = datetime.min.replace(tzinfo=UTC)
 
 type Tables = dict[str, list[dict[str, Any]]]
 
@@ -24,7 +27,7 @@ def liquipedia_names() -> dict[str, str]:
 # GRID IDs whose latest names map to one name are one team, kept under the first ID.
 def same_teams(games: list[dict[str, Any]], names: dict[str, str]) -> dict[str, str]:
     latest: dict[str, str] = {}
-    for g in sorted(games, key=lambda g: g["started_at"]):
+    for g in sorted(games, key=lambda g: (g["started_at"] is not None, g["started_at"] or EPOCH)):
         for a in (1, 2):
             if (gid := g[f"team{a}_id"]) and (name := g[f"team{a}_name"]):
                 latest[gid] = names.get(name, name)
@@ -35,8 +38,11 @@ def same_teams(games: list[dict[str, Any]], names: dict[str, str]) -> dict[str, 
 
 
 # Teams take their Liquipedia names (data/teams.json), and a team GRID splits over IDs is joined.
-def rename(tables: Tables, names: dict[str, str]) -> None:
-    alias = same_teams(tables["games"], names)
+# `games` are the games the aliases come from, when other tables join them from another source.
+def rename(
+    tables: Tables, names: dict[str, str], games: list[dict[str, Any]] | None = None
+) -> None:
+    alias = same_teams(tables["games"] if games is None else games, names)
     for rows in tables.values():
         if not rows:
             continue
