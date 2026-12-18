@@ -65,6 +65,7 @@ CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract 
 | -- | -- | -- |
 | `STL_DATA_DIR` | `../stl-hackathon-2026-grid-starter` | GRID data repo (read only) |
 | `VAL_SCOUT_APP_DB` | `backend/data/app.duckdb` | The app database the API reads, written by `export` (relative to the working directory); `serve --data` overrides it |
+| `VAL_SCOUT_LOGOS` | `logos/` beside the app database | Folder of team logos (`<slug>.png`, `<slug>.dark.png`), served at `/logos`; never in git |
 | `VAL_SCOUT_PASSWORD` | unset | Password gate (HTTP Basic, any user name) on every route |
 | `VAL_SCOUT_CORS_ORIGINS` | unset | Comma list of browser origins allowed to call the API; unset: localhost, 127.0.0.1 and `file://` pages only |
 | `VAL_SCOUT_RATE_LIMIT` | `1200` | Requests a minute per client before 429, counted per replica |
@@ -83,7 +84,7 @@ CI has no GRID data and deploys nothing: hosting is Railway, set up and deployed
 1. `uv run val-scout ingest` and `uv run val-scout export`; the export fails if its leak scan finds anything and leaves the previous `backend/data/app.duckdb` as it was, so check its exit code before you upload.
 1. Check it locally: `uv run val-scout serve`.
 1. Railway, once per app, by hand: create the project, `railway login`, `railway link`, then `npm install` and `railway config apply` (`.railway/railway.ts`: the `roundbook` service from the `Dockerfile`, a volume at `/data`, Amsterdam, health check, restart policy, no sleep, 1 vCPU and 1 GB at most). In the dashboard generate a domain and set `VAL_SCOUT_PASSWORD`. Code goes up with `railway up`. No GitHub workflow deploys or calls Railway; deploys are manual.
-1. Data (manual script, never run by CI): `deploy/railway-data.sh roundbook` uploads `backend/data/app.duckdb` to the volume and restarts the service. GitHub never sees the file; until the first upload the container waits. The password gate lets `/api/health` through. The rate limit counts per replica and per client from Railway's `X-Real-IP` header (`VAL_SCOUT_CLIENT_IP_HEADER`, set in the image).
+1. Data (manual script, never run by CI): `deploy/railway-data.sh roundbook` uploads `backend/data/app.duckdb` and the logos in `backend/data/logos/` to the volume and restarts the service. GitHub never sees the file; until the first upload the container waits. The password gate lets `/api/health` through. The rate limit counts per replica and per client from Railway's `X-Real-IP` header (`VAL_SCOUT_CLIENT_IP_HEADER`, set in the image).
 
 `backend/data/` never goes into git.
 
@@ -91,15 +92,24 @@ CI has no GRID data and deploys nothing: hosting is Railway, set up and deployed
 
 GRID data is licensed for this hackathon only. Never commit it, or anything built from it: `.cache/`, `backend/data/`, CSV and `.zst` files are git-ignored. Results, statistics and charts may appear in the hosted demo, single-match counts included; GRID files, raw event data and GRID IDs never.
 
-## Team logos
+## Team logos and countries
 
-Team logos come from Liquipedia, which shows them as fair use, and for teams Liquipedia has no logo for, the newest logo on Logopedia (logos.fandom.com) when its page is an esports team's. A Game Changers team without its own logo takes its organisation's (Team Liquid Visa takes Team Liquid's). The logos belong to the teams.
+No team gave us permission to copy its logo, so no logo is in git. The host keeps them in a folder beside the app database (`VAL_SCOUT_LOGOS`, on Railway `/data/logos`), and the API serves them at `/logos`; `/api/teams` names each team's `logo` and `logo_dark`, null when it has none, and the app then shows the team's badge in its colour. A team that asks gets its logo removed.
 
-1. `frontend/src/assets/logos/` is committed: the logos the app shows, in dev and in production. `frontend/src/lib/teams/team-info.json` holds each team's country or region, flag and badge colours, from Liquipedia text under CC BY-SA 3.0.
-1. `frontend/src/assets/logos-dev/` stays git-ignored, on the developer's machine only. It holds the teams whose organisations' terms forbid using their logos without written permission: 100 Thieves, G2 Esports, MIBR, Fnatic, Paper Rex, GIANTX, Karmine Corp, Shopify Rebellion, FlyQuest, Barça eSports and SK Gaming. Only the dev server shows them; a production build leaves them out and shows those teams' badges in their own colour.
-1. The script that fetches the logos and writes `team-info.json` lives on the branch `feat/team-logo-fetch`, to merge when the logos need a refresh.
-1. After judging, delete both folders: every team falls back to its badge. The committed logos stay in the git history until it is rewritten.
+Countries and badge colours are facts from Liquipedia and Logopedia under CC BY-SA 3.0, committed in `backend/src/val_scout/data/` (`teams.json`, `players.json`; snapshots, refetched by hand). `/api/teams` serves each team's `country` or `region`, `colour` and `ink`; `/api/countries` each player's country with the source. Russia and Belarus are never shown.
+
+## Third-party content
+
+The MIT licence covers our code only; these files keep their owners' terms.
+
+- Match data: provided by GRID, licensed for this hackathon only. Never in this repository; the app shows only statistics built from it.
+- Riot Games: agent, ability, weapon and map images from the VALORANT Public Content Catalog, which Riot publishes as free to use.
+- Team names and logos: trademarks of their owners, shown only to identify teams in match statistics. No licence was granted to us.
+- `backend/src/val_scout/data/teams.json`, `players.json`: Liquipedia and Logopedia, CC BY-SA 3.0, not MIT.
+- Flags: flag-icons (MIT, `frontend/public/flags/LICENSE`); region flags from Liquipedia Commons, public domain (the Americas flag: Free Art License).
+
+A free, non-commercial hackathon project (Cloud9 x JetBrains Hackathon 2026), not affiliated with or endorsed by any team, league, Riot Games, GRID, Cloud9 or JetBrains.
 
 ## Riot legal notice
 
-val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. No Riot art, logos or icons are used. The `demo/index.html` footer shows this notice.
+val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. Agent, ability, weapon and map images come from Riot's VALORANT Public Content Catalog; no Riot logos are used. The app's footer shows this notice.
