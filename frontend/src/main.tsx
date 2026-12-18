@@ -12,6 +12,7 @@ import './styles/motion.css'
 import { setApiDown } from './components/errors/api-down'
 import { NotFound, RouteError } from './components/errors/not-found'
 import { Backdrop } from './components/app/backdrop/backdrop'
+import { PageScrollbar } from './components/app/page-scrollbar'
 import { startReveal } from './lib/app/reveal'
 import { isApi, ScoutClient, staleUnlessOk } from './lib/query/query'
 import { routeTree } from './routeTree.gen'
@@ -67,6 +68,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <Backdrop />
+      <PageScrollbar />
       <RouterProvider router={router} />
     </QueryClientProvider>
   </StrictMode>,
