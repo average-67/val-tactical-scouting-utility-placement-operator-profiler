@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { Menu, Star, X } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
+import { useActiveMark } from '@/hooks/use-active-mark'
 import { chooseTarget, FEATURED, NAV, pageOf, UNSCOUTED } from '@/lib/nav/nav'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { getSavedTeam } from '@/lib/teams/saved-team'
@@ -139,8 +140,16 @@ function NavItem({
 function NavLinks() {
   const team = useNavTeam()
   const search = usePageSearch()
+  const { pathname } = useLocation()
+  const { list, mark } = useActiveMark(`${pathname} ${team}`)
   return (
-    <SidebarContent aria-label="Main">
+    <SidebarContent ref={list} aria-label="Main" className="relative isolate">
+      <span
+        ref={mark}
+        aria-hidden
+        hidden
+        className="nav-mark pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-md bg-accent-tint"
+      />
       {team && (
         <SidebarGroup>
           <SidebarMenu>
