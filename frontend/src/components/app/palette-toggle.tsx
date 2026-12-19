@@ -3,7 +3,7 @@ import { Palette, usePalette } from '@/lib/app/theme'
 import { cn } from '@/lib/utils'
 
 const mark =
-  'pointer-events-none absolute top-px grid size-5 place-items-center font-label text-label font-medium'
+  'pointer-events-none absolute top-0.5 grid size-4.5 place-items-center font-label text-label font-medium'
 
 export function PaletteToggle() {
   const { palette, setPalette } = usePalette()
@@ -17,13 +17,13 @@ export function PaletteToggle() {
       />
       <span
         aria-hidden="true"
-        className={cn(mark, 'left-px peer-data-[state=checked]:text-muted-foreground/70')}
+        className={cn(mark, 'left-0.5 peer-data-[state=checked]:text-muted-foreground/70')}
       >
         A
       </span>
       <span
         aria-hidden="true"
-        className={cn(mark, 'right-px peer-data-[state=unchecked]:text-muted-foreground/70')}
+        className={cn(mark, 'right-0.5 peer-data-[state=unchecked]:text-muted-foreground/70')}
       >
         B
       </span>
