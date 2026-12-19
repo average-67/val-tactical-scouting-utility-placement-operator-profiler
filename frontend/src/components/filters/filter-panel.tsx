@@ -69,7 +69,7 @@ export function Control({ f }: ControlProps) {
   const id = `flt-${f.key}`
   const container = useContext(Portal)
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-2">
       <span id={id} className="wipe-in text-label text-muted-foreground">
         {f.label}
       </span>
@@ -93,6 +93,9 @@ function LiveSummary({ p, winText, count }: LiveSummaryProps) {
     </span>
   )
 }
+
+const ROW =
+  'flex flex-wrap items-center gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1'
 
 type ClearAllProps = { onClear: () => void }
 
@@ -122,10 +125,7 @@ export function FilterPanel(p: PanelProps) {
       className="pin no-print mt-[18px]"
     >
       <LiveSummary p={p} winText={p.window ? winText : undefined} count={count} />
-      <div
-        key={p.loading ? 'wait' : 'ready'}
-        className={cn('flex flex-wrap items-center gap-x-6 gap-y-3', p.loading && 'invisible')}
-      >
+      <div key={p.loading ? 'wait' : 'ready'} className={cn(ROW, p.loading && 'invisible')}>
         {p.window && <WindowControls p={p} />}
         {[...pinned, ...optional].map((f) => (
           <Control key={f.key} f={f} />
@@ -135,10 +135,7 @@ export function FilterPanel(p: PanelProps) {
       {rows.length > 0 && (
         <div
           key={p.loading ? 'wait-rows' : 'ready-rows'}
-          className={cn(
-            'mt-3 flex flex-wrap items-center gap-x-6 gap-y-3',
-            p.loading && 'invisible',
-          )}
+          className={cn('mt-3', ROW, p.loading && 'invisible')}
         >
           {rows.map((f) => (
             <Control key={f.key} f={f} />

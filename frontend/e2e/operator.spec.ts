@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { VIEWPORTS, open } from './helpers'
+import { VIEWPORTS, filterBar, open } from './helpers'
 
 test('Operator weapon switch: weapons with images, thin weapons greyed with a reason', async ({
   page,
@@ -47,7 +47,9 @@ test('a cut that leaves too few rounds names the opponent and a button removes i
 test('maps with no games in the window are greyed with a reason as text', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/teams/${APP.team}/habits`)
-  await page.getByRole('button', { name: /^Edit map: / }).click()
+  await filterBar(page)
+    .getByRole('button', { name: /^Map: / })
+    .click()
   const list = page.getByRole('listbox', { name: 'Map' })
   const off = list.locator('[role=option][aria-disabled=true]').first()
   await expect(off).toBeVisible()

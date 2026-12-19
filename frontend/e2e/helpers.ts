@@ -26,12 +26,7 @@ export function watch(page: Page) {
   return errors
 }
 
-export async function openFilters(page: Page) {
-  const panel = page.getByRole('dialog', { name: 'All filters' })
-  if (!(await panel.isVisible())) await page.getByRole('button', { name: /^Filters \d/ }).click()
-  await panel.waitFor()
-  return panel
-}
+export const filterBar = (page: Page) => page.getByRole('group', { name: 'Filters' })
 
 export async function setTheme(page: Page, theme: string) {
   await page.addInitScript((t) => localStorage.setItem('theme', t), theme)

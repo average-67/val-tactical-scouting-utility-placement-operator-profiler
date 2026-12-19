@@ -1,14 +1,13 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { VIEWPORTS, open, openFilters } from './helpers'
+import { VIEWPORTS, filterBar, open } from './helpers'
 
 const main = (p: Page) => p.locator('main')
 const has = (l: Locator, re: RegExp) => expect.poll(() => l.innerText()).toMatch(re)
 const XN_ROUNDS = /\d+\/\d+ rounds/g
 const pick = async (p: Page, field: RegExp, option: number | string) => {
-  if (!(await p.getByRole('button', { name: field }).first().isVisible())) await openFilters(p)
-  await p.getByRole('button', { name: field }).first().click()
+  await filterBar(p).getByRole('button', { name: field }).first().click()
   const list = p.getByRole('listbox').last()
   await (
     typeof option === 'number'
@@ -132,14 +131,14 @@ test('utility filter: ability narrows the map to one ability', async ({ page }) 
 test('utility filter: side switches the casts shown', async ({ page }) => {
   await open(page, `/teams/${APP.team}/utility?opponent=${APP.opponent}`)
   const before = await main(page).innerText()
-  await (await openFilters(page)).getByRole('button', { name: 'Attack', exact: true }).click()
+  await filterBar(page).getByRole('button', { name: 'Attack', exact: true }).click()
   await expect.poll(async () => (await main(page).innerText()) !== before).toBe(true)
 })
 
 test('utility filter: map changes the page to that map', async ({ page }) => {
   await open(page, `/teams/${APP.team}/utility?opponent=${APP.opponent}`)
   const before = await main(page).innerText()
-  await pick(page, /^Edit map: /, 2)
+  await pick(page, /^Map: /, 2)
   await expect.poll(async () => (await main(page).innerText()) !== before).toBe(true)
   await expect(page).toHaveURL(/map=/)
 })
@@ -200,11 +199,13 @@ test('operator: possession and win rate with and without it, with x/n', async ({
 
 test('operator filters: map and side change what the page shows', async ({ page }) => {
   await open(page, `/teams/${APP.team}/operator?opponent=${APP.opponent}`)
-  await pick(page, /^Edit map: /, 3)
+  await pick(page, /^Map: /, 3)
   await expect(page).toHaveURL(/map=/)
-  await expect(page.getByRole('button', { name: /^Edit map: / })).not.toContainText('All maps')
+  await expect(filterBar(page).getByRole('button', { name: /^Map: / })).not.toContainText(
+    'All maps',
+  )
   const text = await main(page).innerText()
-  await (await openFilters(page)).getByRole('button', { name: 'Defence', exact: true }).click()
+  await filterBar(page).getByRole('button', { name: 'Defence', exact: true }).click()
   await expect.poll(async () => (await main(page).innerText()) !== text).toBe(true)
 })
 
@@ -219,7 +220,7 @@ test('window filter: Patch select changes the window in the URL and the games co
 }) => {
   await open(page, `/teams/${APP.team}/operator?opponent=${APP.opponent}`)
   const before = await main(page).innerText()
-  await pick(page, /^Edit season: /, 1)
+  await pick(page, /^Season: /, 1)
   await expect(page).toHaveURL(/window=/)
   await expect.poll(async () => (await main(page).innerText()) !== before).toBe(true)
 })
@@ -237,7 +238,6 @@ test('evidence: every tendency on Start carries rounds analysed', async ({ page 
 
 test('window filter: a patch range from-to puts both patches in the URL', async ({ page }) => {
   await open(page, `/teams/${APP.team}/operator?window=all`)
-  await page.getByRole('button', { name: /^Edit patch: / }).click()
   await pick(page, /^Patches from/, 1)
   await expect(page).toHaveURL(/window=(?:[^&]+~)?patches-[\d.]+-[\d.]+/)
   await expect(page.getByRole('button', { name: /^to/ }).first()).toBeVisible()

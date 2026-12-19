@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { VIEWPORTS } from './helpers'
+import { VIEWPORTS, filterBar } from './helpers'
 
 const team = 'mibr-gc'
 const meta = 'patches-12.09-12.11'
@@ -57,7 +57,7 @@ test('map pages load with no window in the URL', async ({ page }) => {
       .every((u) => !u.includes('window=')),
   ).toBe(true)
   expect([...seen.windows]).toEqual([meta])
-  await expect(page.getByRole('button', { name: /^Edit patch: Patch: 12\.09/ })).toBeVisible()
+  await expect(filterBar(page).getByRole('button', { name: /^Patches from: 12\.09/ })).toBeVisible()
 })
 
 test('Start tiles rank maps in all games, the map pages in the meta window', async ({ page }) => {
