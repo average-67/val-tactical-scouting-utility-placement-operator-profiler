@@ -212,9 +212,11 @@ export function AppShell() {
           </SidebarHeader>
           {team && <TeamCard team={team} />}
           <NavLinks />
-          <SidebarFooter className="items-center justify-center gap-3">
+          <SidebarFooter className="relative items-center justify-center">
             <PaletteToggle />
-            <ThemeToggle />
+            <div className="absolute right-0">
+              <ThemeToggle />
+            </div>
           </SidebarFooter>
         </Sidebar>
         <div className="flex min-w-0 flex-1 flex-col">
