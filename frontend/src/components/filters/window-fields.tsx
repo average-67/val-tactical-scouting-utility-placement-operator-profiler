@@ -184,7 +184,7 @@ export function WindowChips({ p }: { p: PanelProps }) {
         key={c.key}
         label={c.label.toLowerCase()}
         text={`${c.label}: ${c.text}`}
-        idle={c.text === 'Any'}
+        idle={c.text === 'Any' && !c.changed}
         wide={c.wide}
         remove={c.changed ? c.reset : undefined}
         removeLabel={`Reset ${c.label.toLowerCase()}`}

@@ -150,6 +150,8 @@ function Spots() {
     <>
       <PageHead
         scope={scopeOf(q.data)}
+        artMap={map}
+        artWait={!map && !noMap}
         filters={['map', 'side', 'agent', 'player', 'ability']}
         required={['map']}
         abilities={(d?.abilities ?? [])

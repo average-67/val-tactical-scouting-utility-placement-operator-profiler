@@ -38,6 +38,8 @@
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-scroll: var(--scroll);
+  --color-scroll-hover: var(--scroll-hover);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -118,6 +120,9 @@
   --border: var(--ink-6);
   --line-strong: var(--ink-7);
   --input: var(--ink-8);
+  --scroll: #2e2e30;
+  --scroll-hover: #4b4b4c;
+  --scroll-firefox: #3d3d3f;
   --ring: #6aa8ff;
   --track: var(--ink-5);
 
@@ -198,6 +203,9 @@
 
 [data-theme="light"] {
   --grain-strength: 0.1;
+  --scroll: var(--input);
+  --scroll-hover: var(--faint);
+  --scroll-firefox: var(--input);
   --snow: #9fb4c8;
   --ring: #2f6fd6;
   --positive: #187a47;
@@ -267,10 +275,12 @@
 
 .logo-light { display: none; }
 [data-theme="light"] .logo-dark { display: none; }
+html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(:is(input, textarea):focus)) { outline: none !important; }
 [data-theme="light"] .logo-light { display: inline; }
 
 @layer base {
-  * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
+  * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
+  @supports (-moz-appearance: none) { * { scrollbar-color: var(--scroll-firefox) transparent; } }
   @media (pointer: fine) { html { scrollbar-width: none; } }
   :where(table.border-collapse) :where(th, td) + :where(th, td) { padding-inline-start: 1rem; }
   body { @apply bg-background text-foreground font-sans text-body antialiased; font-variant-numeric: tabular-nums; }

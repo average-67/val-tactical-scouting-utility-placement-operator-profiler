@@ -28,6 +28,9 @@ export function Flag({
       <img
         src={src}
         alt={name}
+        onError={(e) => {
+          e.currentTarget.hidden = true
+        }}
         width={16}
         height={12}
         className={`inline-block h-3 w-4 rounded-[2px] object-cover align-baseline ${className}`}

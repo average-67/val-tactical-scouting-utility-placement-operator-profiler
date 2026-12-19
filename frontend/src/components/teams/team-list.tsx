@@ -3,8 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
+import { searchTeams } from '@/lib/teams/team-search'
+import { REGIONS, regionOf } from '@/lib/teams/team-region'
 import { Control, type Field } from '@/components/filters/filter-panel'
 import { useStagger } from '@/hooks/use-stagger'
+import { leave } from '@/lib/app/leave'
 import { TeamBadge } from './team-badge'
 import type { TeamOption } from '@/lib/teams/team-option'
 import { Button } from '@/components/ui/button'
@@ -12,36 +15,35 @@ import { Card } from '@/components/ui/card'
 
 const STEP = 16
 
-const REGIONS = ['Americas', 'EMEA', 'Pacific', 'China', 'International'] as const
+const teamRegion = (t: TeamOption) => regionOf(t.group, t) ?? ''
 
-const regionOf = (league: string) => {
-  if (/Americas|NA$|BR$|LATAM/.test(league)) return 'Americas'
-  if (/EMEA/.test(league)) return 'EMEA'
-  if (/Pacific|JPN|SEA|KR|Oceania/.test(league)) return 'Pacific'
-  if (/China|CN$/.test(league)) return 'China'
-  return 'International'
-}
+const placeOf = (t: TeamOption) => teamPlace(t)?.label ?? ''
+const teamCount = (n: number) => `${n} ${n === 1 ? 'team' : 'teams'}`
 
 function useLeagueFilter(teams: TeamOption[]) {
   const [regions, setRegions] = useState<string[]>([])
   const [leagues, setLeagues] = useState<string[]>([])
+  const [places, setPlaces] = useState<string[]>([])
   const region: Field = {
     key: 'region',
     label: 'Region',
-    any: 'All regions',
-    multi: true,
+    any: 'All',
+    segmented: true,
     values: regions,
-    choices: REGIONS.filter((r) => teams.some((t) => regionOf(t.group) === r)).map((r) => ({
+    choices: REGIONS.filter((r) => teams.some((t) => teamRegion(t) === r)).map((r) => ({
       value: r,
       label: r,
-      note: `${teams.filter((t) => regionOf(t.group) === r).length} teams`,
     })),
     onChange: (v) => {
       setRegions(v)
-      setLeagues((picked) => picked.filter((l) => v.length === 0 || v.includes(regionOf(l))))
+      setLeagues((picked) =>
+        picked.filter(
+          (l) => v.length === 0 || teams.some((t) => t.group === l && v.includes(teamRegion(t))),
+        ),
+      )
     },
   }
-  const inRegion = teams.filter((t) => regions.length === 0 || regions.includes(regionOf(t.group)))
+  const inRegion = teams.filter((t) => regions.length === 0 || regions.includes(teamRegion(t)))
   const perLeague = new Map<string, number>()
   inRegion.forEach((t) => perLeague.set(t.group, (perLeague.get(t.group) ?? 0) + 1))
   const league: Field = {
@@ -52,12 +54,37 @@ function useLeagueFilter(teams: TeamOption[]) {
     values: leagues,
     choices: [...perLeague]
       .sort((a, b) => b[1] - a[1])
-      .map(([value, n]) => ({ value, label: value, note: `${n} teams` })),
+      .map(([value, n]) => ({ value, label: value, note: teamCount(n) })),
     onChange: setLeagues,
   }
+  const inLeague = inRegion.filter((t) => leagues.length === 0 || leagues.includes(t.group))
+  const perPlace = new Map<string, { n: number; flag?: string }>()
+  for (const t of inLeague) {
+    const place = teamPlace(t)
+    if (place)
+      perPlace.set(place.label, { n: (perPlace.get(place.label)?.n ?? 0) + 1, flag: place.flag })
+  }
+  const listed = places.filter((p) => perPlace.has(p))
+  if (listed.length !== places.length) setPlaces(listed)
+  const from: Field = {
+    key: 'country',
+    label: 'Country',
+    any: 'All countries',
+    multi: true,
+    values: listed,
+    choices: [...perPlace]
+      .sort((a, b) => b[1].n - a[1].n)
+      .map(([value, p]) => ({
+        value,
+        label: value,
+        note: teamCount(p.n),
+        icon: p.flag ? <Flag src={p.flag} /> : undefined,
+      })),
+    onChange: setPlaces,
+  }
   return {
-    fields: [region, league],
-    kept: inRegion.filter((t) => leagues.length === 0 || leagues.includes(t.group)),
+    fields: [region, league, from],
+    kept: inLeague.filter((t) => listed.length === 0 || listed.includes(placeOf(t))),
   }
 }
 
@@ -90,8 +117,7 @@ export function TeamList({
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [])
-  const needle = query.trim().toLowerCase()
-  const matches = kept.filter((t) => `${t.name} ${t.tag}`.toLowerCase().includes(needle))
+  const matches = searchTeams(kept, query, (t) => [t.name, t.tag, placeOf(t)])
   const left = matches.length - shown
   return (
     <>
@@ -104,6 +130,15 @@ export function TeamList({
         {fields.map((f) => (
           <Control key={f.key} f={f} />
         ))}
+        {fields.some((f) => f.values.length > 0) && (
+          <Button
+            onClick={(e) => leave([e.currentTarget], () => fields.forEach((f) => f.onChange([])))}
+            variant="link"
+            className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2"
+          >
+            Clear all
+          </Button>
+        )}
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <label className="flex min-w-0 flex-1 basis-72 items-center gap-2 rounded-md border border-input bg-card px-3 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring sm:max-w-[480px]">
@@ -113,7 +148,7 @@ export function TeamList({
             type="search"
             value={query}
             onChange={(e) => (setQuery(e.target.value), setShown(STEP))}
-            placeholder="Search teams or tags"
+            placeholder="Search teams, tags or countries"
             aria-label="Search teams"
             className="w-full min-w-0 bg-transparent outline-none"
           />
@@ -137,7 +172,7 @@ export function TeamList({
                 <TeamBadge slug={t.slug} tag={t.tag} />
                 <span className="min-w-0">
                   <span className="block font-semibold break-words">{t.name}</span>
-                  <TeamPlace slug={t.slug} />
+                  <TeamPlace team={t} />
                   {t.off && <span className="block text-caption text-faint">{t.off}</span>}
                 </span>
               </button>
@@ -163,8 +198,8 @@ export function TeamList({
   )
 }
 
-function TeamPlace({ slug }: { slug: string }) {
-  const place = teamPlace(slug)
+function TeamPlace({ team }: { team: TeamOption }) {
+  const place = teamPlace(team)
   if (!place) return null
   return (
     <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
