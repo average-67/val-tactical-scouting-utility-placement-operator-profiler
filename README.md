@@ -27,6 +27,7 @@ Run from the repo root:
 ```text
 uv sync
 uv run val-scout ingest        # about 5 minutes: builds the build database .cache/build.duckdb
+uv run val-scout open-access sync  # downloads VALORANT Open Access data to ../grid-open-access/val (needs VAL_SCOUT_KEY)
 uv run val-scout export        # the results-only backend/data/app.duckdb, leak-scanned
 uv run val-scout serve         # needs export first; http://127.0.0.1:8200 over backend/data/app.duckdb, built frontend at /, API docs at /docs
 uv run val-scout openapi       # regenerate contract/openapi.json after API changes
@@ -66,6 +67,9 @@ CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract 
 | Variable | Default | Meaning |
 | -- | -- | -- |
 | `STL_DATA_DIR` | `../stl-hackathon-2026-grid-starter` | GRID data repo (read only) |
+| `GRID_OA_DIR` | `../grid-open-access` | Where `open-access sync` downloads GRID Open Access data (this app uses its `val` folder); never in git |
+| `VAL_SCOUT_KEY` | unset | Your own GRID Open Access key, for `open-access sync` only; read from the environment, never from a file |
+| `VAL_SCOUT_SOURCES` | `grid` | The build-database sources `evaluate` and `export` read, comma-separated (`grid`, `open_access`); `ingest` adds the Open Access states when the folder exists |
 | `VAL_SCOUT_APP_DB` | `backend/data/app.duckdb` | The app database the API reads, written by `export` (relative to the working directory); `serve --data` overrides it |
 | `VAL_SCOUT_LOGOS` | `logos/` beside the app database | Folder of team logos (`<slug>.png`, `<slug>.dark.png`), served at `/logos`; never in git |
 | `VAL_SCOUT_PASSWORD` | unset | Password gate (HTTP Basic, any user name) on every route |
@@ -104,7 +108,7 @@ Team names, tags, countries, areas and badge colours are facts from Liquipedia a
 
 The MIT licence covers our code only; these files keep their owners' terms.
 
-- Match data: provided by GRID, licensed for this hackathon only. Never in this repository; the app shows only statistics built from it.
+- Match data: provided by GRID, licensed for this hackathon only: the starter data and the Riot Games Open Access data each developer downloads with their own key (`open-access sync`). Never in this repository; the app shows only statistics built from it.
 - Riot Games: agent, ability, weapon and map images from the VALORANT Public Content Catalog, which Riot publishes as free to use.
 - Team names and logos: trademarks of their owners, shown only to identify teams in match statistics. No licence was granted to us.
 - `backend/src/val_scout/data/teams.json`, `players.json`: Liquipedia and Logopedia, CC BY-SA 3.0, not MIT.

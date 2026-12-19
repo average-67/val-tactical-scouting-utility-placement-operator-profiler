@@ -1,5 +1,5 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 RATE = 1200  # requests per client a minute
@@ -10,6 +10,11 @@ REPO = BACKEND.parent
 APP_DB = BACKEND / "data/app.duckdb"
 CONTRACT = REPO / "contract/openapi.json"
 BUILD_DB = REPO / ".cache/build.duckdb"
+GRID = "grid"
+OPEN_ACCESS_ROOT = REPO.parent / "grid-open-access"
+TITLE = "val"  # GRID's short name of this app's game: the only title it downloads
+# your own GRID Open Access key; only ever read from the environment
+OPEN_ACCESS_KEY_VARS = {TITLE: "VAL_SCOUT_KEY"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +32,14 @@ class Settings:
     # socket peer. Only a proxy that overwrites it may be trusted, or a client picks its own key.
     client_ip_header: str | None
     mcp_api: str = "http://127.0.0.1:8200"
+    open_access_root: Path = OPEN_ACCESS_ROOT  # where `open-access sync` downloads
+    open_access_keys: dict[str, str | None] = field(default_factory=dict, repr=False)
+    # the sources `evaluate` and `export` read from the build database
+    sources: tuple[str, ...] = (GRID,)
+
+    @property
+    def open_access_dir(self) -> Path:  # this game's folder under the root
+        return self.open_access_root / TITLE
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -45,4 +58,9 @@ class Settings:
             rate_limit=int(env.get("VAL_SCOUT_RATE_LIMIT") or RATE),
             client_ip_header=(env.get("VAL_SCOUT_CLIENT_IP_HEADER") or "").lower() or None,
             mcp_api=env.get("VAL_SCOUT_API") or "http://127.0.0.1:8200",
+            open_access_root=Path(env.get("GRID_OA_DIR") or OPEN_ACCESS_ROOT),
+            open_access_keys={t: env.get(v) or None for t, v in OPEN_ACCESS_KEY_VARS.items()},
+            sources=tuple(
+                s.strip() for s in (env.get("VAL_SCOUT_SOURCES") or GRID).split(",") if s.strip()
+            ),
         )

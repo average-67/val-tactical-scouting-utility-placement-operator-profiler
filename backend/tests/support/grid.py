@@ -109,6 +109,11 @@ def write(path: Path, rows: list[dict]) -> None:
         f.writelines(json.dumps(r, separators=(",", ":")) + "\n" for r in rows)
 
 
+def write_json(path: Path, data: object) -> None:
+    with zstd.open(path, "wt", encoding="utf-8") as f:
+        f.write(json.dumps(data))
+
+
 def feed_for(game_id: str, day: str, winner: str = "A") -> list[dict]:
     feed = json.loads(json.dumps(FEED).replace(G, game_id).replace("2025-01-01", day))
     feed[3]["events"][0]["actor"]["id"] = winner

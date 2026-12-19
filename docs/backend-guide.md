@@ -51,7 +51,7 @@ All from the repo root with `uv run val-scout ...` ([cli.py](../backend/src/val_
 
 | Command | What it does |
 | -- | -- |
-| `ingest [--data DIR] [--out FILE] [--workers N]` | Read the GRID data (default 6 workers) into the build database `.cache/build.duckdb` (defaults: `STL_DATA_DIR` or `../stl-hackathon-2026-grid-starter`). A feed line is parsed only if it names an event the reader keeps (`FeedReader.feed`); the state of the other lines waits as text in `StateTracker` and is merged only if the state is read before a full state replaces it (their full and partial flags are still counted for the report). The biggest feeds run first. Each series' rows are kept in `.cache/series/` with what they depend on (the feed and supplement as last written, the series' counted games, a digest of `ingest/{game,stream,metrics}.py`); a rerun reads a series again only when one of these changed. |
+| `ingest [--data DIR] [--out FILE] [--workers N] [--open-access DIR]` | Read the GRID data (default 6 workers) into the build database `.cache/build.duckdb` (defaults: `STL_DATA_DIR` or `../stl-hackathon-2026-grid-starter`). A feed line is parsed only if it names an event the reader keeps (`FeedReader.feed`); the state of the other lines waits as text in `StateTracker` and is merged only if the state is read before a full state replaces it (their full and partial flags are still counted for the report). The biggest feeds run first. Each series' rows are kept in `.cache/series/` with what they depend on (the feed and supplement as last written, the series' counted games, a digest of `ingest/{game,stream,metrics}.py`); a rerun reads a series again only when one of these changed. The Open Access states (`--open-access`, default `GRID_OA_DIR/val`) are read as a second source after the feeds, one state at a time; a missing folder is skipped with a log line (section 4.8). |
 | `export [--build FILE] [--out FILE] [--workers N]` | Write the app database `backend/data/app.duckdb` and leak-scan it; exit 1 on findings. The per-map features and the leak scan run in `N` worker processes (default 6, measured within 6 GB; 1 runs in one process). |
 | `evaluate [--build FILE] [--markdown FILE] [--workers N]` | Run the repeat tests (the per-map spot test in `N` worker processes, default 6). |
 | `serve [--data FILE] [--host H] [--port P]` | Serve the API over the app database (defaults 127.0.0.1:8200); refuses to start without the file. The built frontend in `frontend/dist/`, if present, is served at `/`. |
@@ -75,11 +75,35 @@ Team names: ingest (`ingest/teams.py`) gives each team its Liquipedia name from 
 - `VAL_SCOUT_PASSWORD`: when set, HTTP Basic (any user name) in front of every page and answer but `/api/health` (the host's health check).
 - `VAL_SCOUT_CORS_ORIGINS`: comma-separated browser origins allowed to call the API. Unset: local pages only.
 - `VAL_SCOUT_RATE_LIMIT`: requests per minute per client (default 1200, so automated crawlers do not hit 429; kept in the process, so per instance).
+- `VAL_SCOUT_SOURCES`: the build-database sources `evaluate` and `export` read, comma-separated (default `grid`; 4.3.2). `ingest` adds the states in `GRID_OA_DIR/val` when that folder exists, else logs a line and skips.
+- `VAL_SCOUT_KEY`: your own GRID Open Access key, for `val-scout open-access sync` (4.3.1). `GRID_OA_DIR`: the folder Open Access data goes to (default `../grid-open-access`; this app uses its `val` folder).
 - `VAL_SCOUT_CLIENT_IP_HEADER`: the header that names the client behind a proxy (`x-real-ip` in the image, for Railway). Unset: the socket peer, forwarded headers ignored.
 
 ### 4.3 Railway ([Dockerfile](../Dockerfile), [.railway/railway.ts](../.railway/railway.ts))
 
 One image from the root `Dockerfile`: the React app and the API on one origin, health check `/api/health`. Deploys are manual: no workflow deploys or calls Railway. The app database, git-ignored and built only where the GRID data is, goes to the service's volume with the manual script `deploy/railway-data.sh <service>` after `val-scout export`. See the README and [decisions.md](decisions.md).
+
+### 4.3.1 GRID Open Access: download (`val-scout open-access`, `openaccess/`)
+
+A second, optional GRID source: Riot Games Open Access (Central Data and Series State, no event stream). Each app downloads its own game only: this one VALORANT, into `GRID_OA_DIR/val`.
+
+- **Key:** each developer registers at `riot.grid.gg/register` (one account per person) and sets `VAL_SCOUT_KEY` in their own shell. It is read in `core/settings.py` only, never from a file; the key never goes into git, a log, a prompt or Railway.
+- **Download:** `uv run val-scout open-access sync [--since 2025-01-01] [--limit N] [--dir DIR]` writes `GRID_OA_DIR/val` (default `../grid-open-access/val`), or `DIR`: `catalog.json.zst` (every series Central Data lists), `state/<series>.json.zst` (each series' full state: every field the schema offers for VALORANT, its own and GRID's default types, that the key may read; all titles' types exceed GRID's 15,000-token query limit), `schema/` (both schemas, and the fields the key may read, found once per schema version: Open Access refuses a whole query for one closed field) and `sync.json`. It keeps under GRID's limits (Central Data 15 and Series State 150 requests a minute); a rate-limit answer waits 65 s and retries, as do 429 and 5xx answers.
+- **Closed fields:** some fields are closed only on some tournaments' series, and GRID refuses a whole page for one of them. The tool halves the page until that series is alone, finds the fields closed on it, drops them for every series (saved beside the schema) and goes on; a series still refused keeps its id and time with `closed: true`. The catalog is saved every 20 pages; a first run that stopped resumes from its first closed series, else its latest one.
+- **Data model versions:** each series state has a data model version, and fields come and go between versions (`headshots` until 1.9, ability `charges` from 3.21). The state fields are found per version (`schema/state-v<version>.*.selection`); a series whose version rejects the current fields is fetched with its own version's fields. A version's field checks go round 30 series of that version: GRID allows 6 requests a minute on one series.
+- **Updates:** run `sync` again. It lists the series Central Data changed since the last run (`updatedAt`), and fetches a series that has no state yet, or one that was unfinished and scheduled in the last 30 days. `uv run val-scout open-access status` prints the counts and the last run.
+- **Railway:** the key and the downloads stay on the developer's machine. As with the starter data, the app database is built locally and copied to the volume (4.3).
+- **Terms:** no raw or bulk form leaves the machine (5.2): no commit, export, download route or file in the app. AI tools may process the data only under a business or enterprise plan with no training rights (8.2). No model is fitted or evaluated on it without GRID's written approval (8.3). When the app shows it: "Official Riot Esports Data powered by GRID" with GRID's logo and "Roundbook and any product on it are not endorsed or sponsored by Riot Games or GRID." Delete the folder when access ends.
+
+### 4.3.2 GRID Open Access: ingest and the source switch
+
+`val-scout ingest` adds the Open Access states of 4.3.1 as a second source of the build database; the app reads the starter data only unless told otherwise.
+
+- **Folder:** `Settings.open_access_dir` (`GRID_OA_DIR/val`, default `../grid-open-access/val`), or `ingest --open-access DIR`. A missing folder logs `open access folder not found (<dir>): second source skipped` and the ingest goes on with the starter data.
+- **Rows:** `ingest/open_access.py` reads each finished, valid series state, one at a time, into `games`, `game_team`, `rosters`, `comps`, `rounds`, `team_round`, `series_team`, `vetoes` and `side_choices` (the side pick that follows each map pick in the veto), every row tagged `source = 'open_access'` (the starter's are `grid`). A state holds per-map and per-round totals only (map, patch, sides, scores, winner, agents, per round the side, the winner and how it was won, the veto with side picks), so positions, casts, kills, plants and economy stay starter-only. A game without a patch takes the patch of the nearest earlier game that has one; team IDs of the second source join the starter's team of the same Liquipedia name, and the starter's own IDs never move.
+- **Series already in the starter data** are not added: the log says `open access: N series already in grid skipped`, and their states are compared with the starter rows instead (the report's `overlap:*` counts, listed in 4.8).
+- **Source switch:** `VAL_SCOUT_SOURCES` (comma-separated, default `grid`; `Settings.sources`, read in `core/settings.py`) names the sources `evaluate` and `export` read. `dao/build_reads/sources.py` gives each build table as the rows of these sources only. With the default, the export and the evaluation give the same output with or without Open Access rows in the file (tested: `tests/integration/dao/test_build_reads_sources.py` and `tests/integration/ingest/test_open_access.py`). The ID leak scan still knows every ID of every source.
+- **Report:** `ingest_report` and `ingest_report.json` carry `open_access:series_added`, `open_access:series_in_starter_data`, the rows added per table and the overlap counts.
 
 ### 4.4 The `.http` files ([backend/http/](../backend/http/))
 
@@ -117,6 +141,25 @@ Filters: `agents`, `players` (from the stored `values`), `sides`, `slices` (the 
 - `Spot.aim`: the ingest stores the unit view vector of every ability cast (`vx`, `vy`, `vz` in `abilities` and `casts`; null without one). `core/aim.py` has the rules and `services/spots/aim.py` the line (4+ casts from 3+ series, mean vector 0.9+, the area the aim points at 15 m on, and the league's share aimed the same way). Test `aim_direction` (`services/aim.py`, `evaluate/aim.py`) holds the next event of a thrower's 5 m cell against the league. A database ingested before export 74 has no view vectors and `val-scout ingest` must run again.
 - `/maps/site-read` `cells[]` with `by_s` 5, 10, 15: the area holding most of the attackers' early casts (`services/site_read.py`), marked per cell by `site_read_casts`. The late cells keep the position read.
 - `/maps/operator`: the export passes the verdict of `operator_timing_windows` to the map workers (`export/map_jobs.Marks`), so a passing test marks the windows `repeats` with `test`, a failing one leaves `history`.
+
+### 4.8 Overlap check and new build tables
+
+The second source is described in 4.3.2. Overlap check (ingest report, `overlap:` rows). For the series in both sources: `overlap:series`, `overlap:maps` (Open Access maps), `overlap:maps_found` (also in the starter), then one count per compared field (`overlap:map_<field>`: map, patch, winner, both teams, final sides, scores, event, stage) and `overlap:map_all_fields`; `overlap:rounds_found`, `overlap:round_side_and_winner`, `overlap:round_win_type`; `overlap:comps_found`, `overlap:comps_same`; `overlap:veto_series_found`, `overlap:veto_series_same`. `open_access:rows:<table>`, `open_access:series_added`, `open_access:series_in_starter_data` and the score integrity of its maps are counted beside the starter's `rows:<table>`.
+
+New tables from the GRID feeds (build database only, never in the app database):
+
+| Table | One row per | Columns |
+| -- | -- | -- |
+| `damage_events` | `player-damaged-player` event, per damage source | game, round, `t`, attacker and victim (id, team), `damage_source` (weapon or ability, e.g. `vandal`, `hot-hands`), `amount`, `body_part` (when one part changed), attacker and victim position |
+| `orb_captures` | `player-completed-captureUltimateOrb` | game, round, `t`, player, team, position |
+| `defuses` | defuse step | game, round, `t`, player, team, `step` (`start`, `stop`, `checkpoint`, `finish`), position |
+| `spike_events` | spike pickup or drop | game, round, `t`, player, team, `action`, position |
+| `defender_positions` | defender and window end | the columns of `attacker_positions` |
+| `round_times` | round | `freeze_seconds` (round start to the end of the buy phase), `live_seconds` and `end_seconds` (to the round win and to the round end) |
+| `round_clock` | `game-set-gameClock` | game, round, `t`, the clock's `seconds` |
+| `timeouts` | timeout in a freeze time | game, round, `t` (its start), `seconds` |
+
+`t` is the seconds since the end of the buy phase, as in `kills` (negative before it). Damage per event is the step of the actor's round-cumulative damage per source (and per body part), enemy damage only; an event lists only the sources it touched, so the others keep their last value, and a reversed event (`player-!damaged-player`) restores the value before it. The ingest report counts `damage:attacker_rounds` and `damage:sum_matches`: the attacker-rounds whose summed event amounts equal the round's `damageDealt` total. Team and self damage events are not read.
 
 ## Diagrams
 

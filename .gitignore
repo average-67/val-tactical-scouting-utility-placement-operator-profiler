@@ -226,6 +226,8 @@ __marimo__/
 
 # grid data
 stl-hackathon-2026-grid-starter/
+# GRID Open Access downloads (`val-scout open-access sync`): never committed (terms 5.2)
+grid-open-access/
 notebooks/
 *.zst
 *.jsonl

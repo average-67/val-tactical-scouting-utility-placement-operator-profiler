@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 import orjson
 
 from val_scout.core.rules import TIME_WINDOWS
+from val_scout.ingest.damage import DamageReader
+from val_scout.ingest.events import OBJECTIVE_EVENTS, objective_row
 from val_scout.ingest.metrics import clock, sniper, spacing
 from val_scout.ingest.rows import Round, SeriesRows, read_casts, series_rows
 from val_scout.ingest.stream import StateTracker, lines, ts
@@ -27,6 +29,11 @@ WANTED = (
     "team-picked-map",
     "series-picked-map",
     "series-started-game",
+    "player-damaged-player",
+    "game-set-gameClock",
+    "game-ended-round",
+    "freezetime-started-timeout",
+    "freezetime-ended-timeout",
 )
 # a `!` before the action reverses an earlier event, named by `revertedEventId`
 VETO_REVERSALS = ("team-!banned-map", "team-!picked-map", "series-!picked-map")
@@ -37,11 +44,14 @@ REVERSALS = (
     "team-!won-round",
     "game-!started-round",
     "series-!started-game",
+    "player-!damaged-player",
+    "game-!set-gameClock",
+    *(kind.replace("player-", "player-!", 1) for kind in OBJECTIVE_EVENTS),
     *VETO_REVERSALS,
 )
 # events read only for the positions of every player in their state
 TRACKED = ("player-damaged-player", "game-set-gameClock")
-NAMED = (*WANTED, *REVERSALS)
+NAMED = (*WANTED, *OBJECTIVE_EVENTS, *REVERSALS)
 ROW_EVENTS = frozenset((*NAMED, *TRACKED))
 NAMED_LINE = re.compile('"(?:' + "|".join(map(re.escape, NAMED)) + ')"')
 TRACKED_LINE = re.compile('"(?:' + "|".join(map(re.escape, TRACKED)) + ')"')
@@ -69,6 +79,20 @@ class FeedReader:
         self.attacker_positions: dict[
             tuple[str, int, str, int], dict
         ] = {}  # key ends in the window
+        self.defender_positions: dict[tuple[str, int, str, int], dict] = {}
+        self.damage = DamageReader()
+        self.extra: dict[str, list[dict]] = {
+            name: []
+            for name in (
+                "damage_events",
+                "orb_captures",
+                "defuses",
+                "spike_events",
+                "round_clock",
+                "timeouts",
+            )
+        }
+        self.timeout_started: float | None = None
         self.vetoes: list[dict] = []
         self.veto_events: dict[str, dict] = {}
         self.reverted: set[str] = set()  # event IDs undone by a later `!` event
@@ -95,17 +119,21 @@ class FeedReader:
             at = ts(envelope["occurredAt"])
             for event in envelope["events"]:
                 self.state.apply(event)
-                kind = event.get("type")
-                if kind not in ROW_EVENTS:
-                    continue
-                if kind in WANTED:
-                    getattr(self, "_" + kind.replace("-", "_"))(event, at)
-                elif kind in REVERSALS:
-                    self._revert(event, at)
-                if self.snipers and kind in TRACKED:
-                    self._track(event, at)
+                if event.get("type") in ROW_EVENTS:
+                    self._row_event(event, at)
             if due is not None:
                 self._sample(due)
+
+    def _row_event(self, event: dict, at: float) -> None:
+        kind = event["type"]
+        if kind in WANTED:
+            getattr(self, "_" + kind.replace("-", "_"))(event, at)
+        elif kind in OBJECTIVE_EVENTS:
+            self._objective(event, at)
+        elif kind in REVERSALS:
+            self._revert(event, at)
+        if self.snipers and kind in TRACKED:
+            self._track(event, at)
 
     # The time of a line, once the round's next window end has passed: the attackers are then read
     # from the state as of this line (the first of the second), so a position is never from later.
@@ -133,13 +161,15 @@ class FeedReader:
             return
         end = SAMPLE_AT[r.sampled]
         r.sampled += 1
+        held = {"attacker": self.attacker_positions, "defender": self.defender_positions}
         for team in game.get("teams") or []:
-            if r.sides.get(team.get("id")) != "attacker":
+            found = held.get(r.sides.get(team.get("id"), ""))
+            if found is None:
                 continue
             for p in team.get("players") or []:
                 pos = p.get("position")
                 if pos:
-                    self.attacker_positions[r.game_id, r.number, p["id"], end] = {
+                    found[r.game_id, r.number, p["id"], end] = {
                         "game_id": r.game_id,
                         "round": r.number,
                         "t": now,
@@ -181,6 +211,7 @@ class FeedReader:
             self.stats["unmatched:" + e["type"]] += 1
             return
         self.reverted.add(eid)
+        self.damage.revert(eid)
         if e["type"] == "player-!killed-player":
             if holder := self.killed_snipers.pop(eid, None):
                 self.snipers[holder[0]] = holder[1]
@@ -229,6 +260,13 @@ class FeedReader:
         }
         self.attacker_positions = {
             k: v for k, v in self.attacker_positions.items() if not match(*k[:2])
+        }
+        self.defender_positions = {
+            k: v for k, v in self.defender_positions.items() if not match(*k[:2])
+        }
+        self.extra = {
+            name: [r for r in rows if not match(r["game_id"], r["round"])]
+            for name, rows in self.extra.items()
         }
         self.kills = [r for r in self.kills if not match(r["game_id"], r["round"])]
         self.plants = [r for r in self.plants if not match(r["game_id"], r["round"])]
@@ -300,13 +338,59 @@ class FeedReader:
                 if held := self.loadouts[r.game_id, r.number, p["id"]]["sniper"]:
                     self.snipers[p["id"]] = held
 
-    def _team_won_round(self, e: dict, _: float) -> None:
+    def _team_won_round(self, e: dict, at: float) -> None:
         number = e["target"]["state"]["sequenceNumber"]
         r = self.rounds.get((self.game, number)) if self.game else None
         if r is not None:
             r.winner = e["actor"]["id"]
             r.win_type = e["actor"]["state"].get("round", {}).get("winType", "")
             r.win_event = e.get("id")
+            r.won_at = at
+
+    def _game_ended_round(self, _: dict, at: float) -> None:
+        if self.current is not None:
+            self.current.ended_at = at
+
+    def _game_set_gameClock(self, e: dict, at: float) -> None:  # noqa: N802 (GRID name)
+        seconds = (e["actor"].get("stateDelta") or {}).get("clock", {}).get("currentSeconds")
+        if self.current is not None and seconds is not None:
+            self.extra["round_clock"].append(
+                {
+                    "eid": e.get("id"),
+                    "game_id": self.current.game_id,
+                    "round": self.current.number,
+                    "at": at,
+                    "seconds": seconds,
+                }
+            )
+
+    def _freezetime_started_timeout(self, _: dict, at: float) -> None:
+        self.timeout_started = at
+
+    def _freezetime_ended_timeout(self, e: dict, at: float) -> None:
+        if self.current is not None and self.timeout_started is not None:
+            self.extra["timeouts"].append(
+                {
+                    "eid": e.get("id"),
+                    "game_id": self.current.game_id,
+                    "round": self.current.number,
+                    "at": self.timeout_started,
+                    "seconds": round(at - self.timeout_started, 2),
+                }
+            )
+        self.timeout_started = None
+
+    def _player_damaged_player(self, e: dict, at: float) -> None:
+        if self.current is not None and "actor" in e:
+            found = self.damage.read(e, at, self.current.game_id, self.current.number)
+            self.extra["damage_events"] += found
+
+    def _objective(self, e: dict, at: float) -> None:
+        if self.current is None:
+            return
+        found = objective_row(e, at, self.current.game_id, self.current.number)
+        if found is not None:
+            self.extra[found[0]].append(found[1])
 
     def _clock(self, at: float) -> float | None:
         return None if self.current is None else clock(at, self.current.freeze_end)
