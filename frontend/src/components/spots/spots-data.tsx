@@ -130,3 +130,12 @@ export function spotLines(kept: Spot[], habits: Spot[]): Line[] {
     ),
   }))
 }
+
+export const abilityChoices = (d?: SpotsOut) =>
+  (d?.abilities ?? [])
+    .map((a) => ({
+      value: a.ability,
+      label: abilityTitle(a.ability),
+      note: `${a.rounds.x}/${a.rounds.n} rounds`,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label))

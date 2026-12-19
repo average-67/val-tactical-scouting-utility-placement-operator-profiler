@@ -9,12 +9,12 @@ import { SiteReadBlock } from '@/components/spots/site-read-block'
 import { usePageMap } from '@/hooks/page-scope'
 import { EmptyState } from '@/components/shared/section'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
-import { abilityTitle } from '@/lib/map/layer'
 import { splitCsv, mapTitle } from '@/lib/text/format'
 import { useNoMap } from '@/hooks/use-no-map'
 import { usePin } from '@/hooks/use-pin'
 import { ok } from '@/lib/query/api'
 import {
+  abilityChoices,
   activeRemovals,
   habitSpots,
   kpiSpots,
@@ -59,6 +59,7 @@ function Spots() {
     theirs,
   ])
   const d = ok(q.data)
+  const spots = d?.spots ?? []
   const filters: SpotFilters = { side, agent, player, ability, theirs }
   const clear = (key: 'side' | 'agent' | 'player' | 'ability') =>
     navigate({ to: '.', search: (x) => ({ ...x, [key]: undefined }) })
@@ -66,10 +67,10 @@ function Spots() {
     navigate({ to: '.', search: (x) => ({ ...x, agent: agent.includes(a) ? undefined : a }) })
   const remove = activeRemovals({ filters, sideParam, pin, clear, setTheirs, setPin })
   const keep = spotKeep(filters)
-  const list = spotList(d?.spots ?? [], keep, pin)
+  const list = spotList(spots, keep, pin)
   const shown = useTop(list, 10)
   const rank = new Map(shown.rows.map((s, i) => [spotId(s), i + 1]))
-  const kept = (d?.spots ?? []).filter(keep)
+  const kept = spots.filter(keep)
   const habits = habitSpots(kept)
   return (
     <>
@@ -79,13 +80,7 @@ function Spots() {
         artWait={!map && !noMap}
         filters={['map', 'side', 'agent', 'player', 'ability']}
         required={['map']}
-        abilities={(d?.abilities ?? [])
-          .map((a) => ({
-            value: a.ability,
-            label: abilityTitle(a.ability),
-            note: `${a.rounds.x}/${a.rounds.n} rounds`,
-          }))
-          .sort((a, b) => a.label.localeCompare(b.label))}
+        abilities={abilityChoices(d)}
       />
       <Status pending={false} res={q.data} />
       {noMap && <EmptyState {...noMap} />}

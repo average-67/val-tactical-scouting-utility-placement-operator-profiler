@@ -14,7 +14,13 @@ import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { TeamPair } from '@/components/teams/team-tag'
 import { HeadToHead } from '@/components/matchup/head-to-head'
 import { CountersCard } from '@/components/matchup/counters-card'
-import { edgeMap, habitDiffs, habitKpis, mapPairs } from '@/components/matchup/matchup-data'
+import {
+  edgeMap,
+  habitDiffs,
+  habitKpis,
+  isNoMaps,
+  mapPairs,
+} from '@/components/matchup/matchup-data'
 import {
   HabitsBlock,
   MapsFavourBlock,
@@ -22,7 +28,7 @@ import {
   MatchupVerdict,
   SideSection,
 } from '@/components/matchup/matchup-sections'
-import { errorOf, ok } from '@/lib/query/api'
+import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/matchup')({
   validateSearch: pageSearch('window', 'vs'),
@@ -39,8 +45,7 @@ function Matchup() {
     { query: { enabled: !!team && !!opponent } },
   )
   const m = ok(q.data)
-  const err = q.data?.status === 422 ? errorOf(q.data) : undefined
-  const noMaps = err?.code === 'invalid_opponent' && err.params?.reason === 'no_games_in_window'
+  const noMaps = isNoMaps(q.data)
   const { missing, title } = useVersus()
   const navigate = useNavigate()
   return (

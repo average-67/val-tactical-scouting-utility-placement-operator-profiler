@@ -8,6 +8,7 @@ import { sideWord } from '@/lib/text/format'
 import { apart, LABEL, SHORT } from '@/lib/stats/habits'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { percent, solid } from '@/lib/stats/rate'
+import { errorOf } from '@/lib/query/api'
 
 export type MatchupHabit = MatchupOut['habits'][number]
 export type MatchupCounter = MatchupOut['counters'][number]
@@ -79,3 +80,8 @@ export const counterPoints = (counters: MatchupCounter[]): MapPoint[] =>
       </ul>
     ),
   }))
+
+export const isNoMaps = (res: { status: number; data: unknown } | undefined) => {
+  const err = res?.status === 422 ? errorOf(res) : undefined
+  return err?.code === 'invalid_opponent' && err.params?.reason === 'no_games_in_window'
+}
