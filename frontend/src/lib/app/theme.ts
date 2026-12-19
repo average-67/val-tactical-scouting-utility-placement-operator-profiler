@@ -34,6 +34,22 @@ export const usePalette = create<{ palette: Palette; setPalette: (palette: Palet
   }),
 )
 
+const savedSnow = () => {
+  try {
+    return localStorage.getItem('snow') !== 'off'
+  } catch {
+    return true
+  }
+}
+
+export const useSnow = create<{ snow: boolean; setSnow: (snow: boolean) => void }>((set) => ({
+  snow: savedSnow(),
+  setSnow: (snow) => {
+    set({ snow })
+    save('snow', snow ? 'on' : 'off')
+  },
+}))
+
 new MutationObserver(() => {
   useTheme.setState({ theme: current() })
   usePalette.setState({ palette: currentPalette() })

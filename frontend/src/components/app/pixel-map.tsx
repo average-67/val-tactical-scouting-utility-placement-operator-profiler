@@ -6,22 +6,8 @@ const DRIFT = 0.035
 const GLOW = 0.16
 const REACH = 140
 const FPS = 30
-const SNOW = true
 
 type Cell = { x: number; y: number; glow: number }
-type Flake = { x: number; y: number; size: number; a: number; speed: number; sway: number }
-
-const flakes = (W: number, H: number): Flake[] =>
-  SNOW
-    ? Array.from({ length: Math.round((W * H) / 26000) }, () => ({
-        x: Math.random() * W,
-        y: Math.random() * H,
-        size: 3 + ((Math.random() * 3) | 0),
-        a: 0.2 + Math.random() * 0.35,
-        speed: 6 + Math.random() * 14,
-        sway: Math.random() * 6.28,
-      }))
-    : []
 
 function cells(W: number, H: number, img: HTMLImageElement): Cell[] {
   const side = Math.round(Math.max(W, H) * 1.15)
@@ -53,9 +39,7 @@ export function PixelMap() {
     if (!cv || !ctx) return
     const still = matchMedia('(prefers-reduced-motion: reduce)')
     let list: Cell[] = []
-    let snow: Flake[] = []
     let colour = ''
-    let flake = ''
     let img: HTMLImageElement | undefined
     let frame = 0
     let last = 0
@@ -77,19 +61,6 @@ export function PixelMap() {
         ctx.globalAlpha = a
         ctx.fillRect(c.x, c.y, 12, 12)
       }
-      ctx.fillStyle = flake
-      for (const f of snow) {
-        if (moving) {
-          f.y += f.speed / FPS
-          f.x += Math.sin(t / 1800 + f.sway) * 0.15
-          if (f.y > cv.height) {
-            f.y = -f.size
-            f.x = Math.random() * cv.width
-          }
-        }
-        ctx.globalAlpha = f.a
-        ctx.fillRect(Math.round(f.x), Math.round(f.y), f.size, f.size)
-      }
     }
     const tick = (t: number) => {
       frame = requestAnimationFrame(tick)
@@ -101,11 +72,8 @@ export function PixelMap() {
       if (!img) return
       cv.width = innerWidth
       cv.height = innerHeight
-      const css = getComputedStyle(cv)
-      colour = css.getPropertyValue('--brand').trim()
-      flake = css.getPropertyValue('--snow').trim()
+      colour = getComputedStyle(cv).getPropertyValue('--brand').trim()
       list = cells(innerWidth, innerHeight, img)
-      snow = flakes(innerWidth, innerHeight)
       paint(performance.now())
     }
     const start = () => {

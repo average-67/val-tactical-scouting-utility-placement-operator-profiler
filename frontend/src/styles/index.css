@@ -282,6 +282,7 @@ html:not([data-palette="b"])[data-game="val"][data-theme="light"] .dark-panel {
 
 html[data-game="val"][data-theme="light"] {
   --shadow-ink: 15 25 35;
+  --snow: #ffffff;
   --ink-1: #c9d6e3;
   --ink-2: #f4f7fa;
   --ink-3: #e4ebf2;
