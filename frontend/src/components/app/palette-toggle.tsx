@@ -3,7 +3,7 @@ import { Palette, usePalette } from '@/lib/app/theme'
 import { cn } from '@/lib/utils'
 
 const side =
-  'inline-flex cursor-pointer items-center font-label text-label font-medium max-lg:min-h-11'
+  'inline-flex cursor-pointer items-center font-label text-body font-medium max-lg:min-h-11'
 
 export function PaletteToggle() {
   const { palette, setPalette } = usePalette()
