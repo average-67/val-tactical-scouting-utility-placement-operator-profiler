@@ -2,8 +2,8 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
+from val_scout.dao.build_reads.sources import games
 from val_scout.dao.build_reads.units import season_sql
-from val_scout.dao.build_schema import games
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, CursorResult

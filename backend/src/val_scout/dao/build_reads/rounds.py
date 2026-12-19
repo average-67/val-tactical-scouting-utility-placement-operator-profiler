@@ -18,7 +18,7 @@ from val_scout.core.rules import (
     TRADE_WINDOW,
 )
 from val_scout.core.windows import ALL
-from val_scout.dao.build_schema import (
+from val_scout.dao.build_reads.sources import (
     casts,
     comps,
     game_team,

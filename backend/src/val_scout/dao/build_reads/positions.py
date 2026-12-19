@@ -12,7 +12,7 @@ from sqlalchemy import (
 
 from val_scout.core.rules import ROUND_SECONDS, SIDES, SPAWN_T
 from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
-from val_scout.dao.build_schema import (
+from val_scout.dao.build_reads.sources import (
     abilities,
     attacker_positions,
     casts,

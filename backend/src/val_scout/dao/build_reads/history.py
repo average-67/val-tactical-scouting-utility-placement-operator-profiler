@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, select
 
-from val_scout.dao.build_schema import game_team, loadouts, series_team
+from val_scout.dao.build_reads.sources import game_team, loadouts, series_team
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

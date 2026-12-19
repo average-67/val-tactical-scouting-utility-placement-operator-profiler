@@ -73,6 +73,17 @@ class IngestReport:
             self.counts["games:kept"] - self.counts["games:with_rounds"]
         )
 
+    # the Open Access rows beside the starter counts, and the check of the series in both
+    def add_open_access(self, extra: dict[str, list[Row]], overlap: Counter) -> None:
+        for name, rows in extra.items():
+            self.counts[f"open_access:rows:{name}"] = len(rows)
+        self.counts["open_access:series_added"] = len({g["series_id"] for g in extra["games"]})
+        self.counts["open_access:series_in_starter_data"] = overlap["overlap:series"]
+        games, mismatched = integrity(extra["games"], extra["rounds"])
+        self.counts["open_access:games_checked"] = games
+        self.counts["open_access:score_mismatch"] = mismatched
+        self.counts.update(overlap)
+
     def rows(self) -> list[Row]:
         return [{"metric": k, "value": self.counts[k]} for k in sorted(self.counts)]
 

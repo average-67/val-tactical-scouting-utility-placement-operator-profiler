@@ -4,8 +4,8 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, select
 
+from val_scout.dao.build_reads.sources import game_team, series_team, vetoes
 from val_scout.dao.build_reads.units import season_sql
-from val_scout.dao.build_schema import game_team, series_team, vetoes
 from val_scout.schemas.enums import VetoAction
 
 if TYPE_CHECKING:
