@@ -13,7 +13,7 @@ export function PaletteToggle() {
         aria-label="bury7 colors"
         checked={palette === Palette.b}
         onCheckedChange={(on) => setPalette(on ? Palette.b : Palette.a)}
-        className="w-21 max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-[11px] [&>span]:w-10 [&>span]:data-[state=checked]:translate-x-10"
+        className="w-23 max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-[11px] [&>span]:w-10 [&>span]:data-[state=checked]:translate-x-12"
       />
       <span
         aria-hidden="true"
