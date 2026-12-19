@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { drawnLine } from '@/lib/map/layer'
+import { drawnLine, shots } from '@/lib/map/layer'
 
 const rows = [
   { ability: 'trapwire', casts_drawn: 73, casts_total: 110 },
@@ -18,4 +18,12 @@ test('no ability sums the published totals only', () => {
 test('a hidden total gives no number', () => {
   expect(drawnLine(rows, 'haunt')).toBeUndefined()
   expect(drawnLine([])).toBeUndefined()
+})
+
+test('a kill line runs from the holder cell centre to the victim cell centre', () => {
+  const [s] = shots([{ from_cell: 21, to_cell: 42, side: 'defender', kills: 3, rounds: 2 }], 20)
+  expect(s.from).toEqual([0.075, 0.075])
+  expect(s.to).toEqual([0.125, 0.125])
+  expect(s.id).toBe('21-42-defender')
+  expect(shots(undefined, 20)).toEqual([])
 })

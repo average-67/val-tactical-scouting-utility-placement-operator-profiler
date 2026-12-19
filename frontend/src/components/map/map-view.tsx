@@ -2,11 +2,13 @@ import type { ReactNode } from 'react'
 import { mapTitle, sideTone, sideWord } from '@/lib/text/format'
 import { percentText } from '@/lib/stats/rate'
 import { cn } from '@/lib/utils'
+import type { Shot } from '@/lib/map/layer'
 import { MAPS, mapImage } from '@/lib/game/val-assets'
 import { AbilityIcon } from '@/components/shared/icons'
 import { Seg } from '@/components/shared/layout'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { HeatLayer, HeatLegend } from './heat-layer'
+import { KillLines } from './kill-lines'
 import { KEEP_SIZE, MapTip, ZoomFrame } from './map-zoom'
 import { biggestText } from './map-legend'
 import { type MapMode, type MapPoint, type MapSide, useMapView } from './use-map-view'
@@ -41,6 +43,7 @@ export function MapView({
   selected,
   onSelect,
   grid = 20,
+  shots,
   hint,
   bare,
   className,
@@ -59,6 +62,7 @@ export function MapView({
   selected?: string
   onSelect?: (id?: string) => void
   grid?: number
+  shots?: Shot[]
   hint?: ReactNode
   bare?: boolean
   className?: string
@@ -93,6 +97,7 @@ export function MapView({
     grid,
     bare,
   })
+  const kept = (shots ?? []).filter((s) => !side || side === 'both' || s.side === side)
   const isLit = (p: MapPoint) => !!lit && (p.abilities ?? [p.ability]).includes(lit)
   const LEGEND = (
     <div
@@ -122,6 +127,15 @@ export function MapView({
             {biggestText(shown, top) && `, biggest ${biggestText(shown, top)}`}
           </span>
         </>
+      )}
+      {kept.length > 0 && (
+        <span className="flex items-center gap-1.5">
+          <svg aria-hidden viewBox="0 0 24 8" className="h-2 w-6">
+            <line x1="5" y1="4" x2="24" y2="4" stroke="currentColor" strokeWidth="1.5" />
+            <circle cx="4" cy="4" r="3" fill="currentColor" />
+          </svg>
+          lines: where the shot came from and where the victim fell
+        </span>
       )}
       <span>
         {shown.length} {shown.length === 1 ? 'mark' : 'marks'}, tap or focus for numbers, tap to
@@ -262,6 +276,7 @@ export function MapView({
         {mode === 'heat' && (
           <HeatLayer points={heatPoints} max={top} radius={1.35 / grid} detail={zoom.detail} />
         )}
+        {kept.length > 0 && <KillLines shots={kept} label={`${mapTitle(map)} kill lines`} />}
         <div
           role="group"
           aria-label={`${mapTitle(map)} marks`}

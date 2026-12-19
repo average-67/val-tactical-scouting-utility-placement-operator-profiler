@@ -1,4 +1,4 @@
-import type { MapLayer } from '@/api/generated'
+import type { KillLine, MapLayer } from '@/api/generated'
 
 export type Cell = { u: number; v: number; count: number; side: string; ability?: string }
 
@@ -30,4 +30,28 @@ export function drawnLine(
     rows.reduce((t, a) => t + (a.casts_total ?? 0), 0),
   ]
   return `${ability ? `${abilityTitle(ability)}: ` : ''}${drawn} of ${total} casts drawn on the map.`
+}
+
+export type Shot = {
+  id: string
+  from: [number, number]
+  to: [number, number]
+  side: string
+  kills: number
+  rounds: number
+}
+
+export function shots(lines: KillLine[] = [], grid: number): Shot[] {
+  const at = (c: number): [number, number] => [
+    ((c % grid) + 0.5) / grid,
+    (Math.floor(c / grid) + 0.5) / grid,
+  ]
+  return lines.map((l) => ({
+    id: `${l.from_cell}-${l.to_cell}-${l.side}`,
+    from: at(l.from_cell),
+    to: at(l.to_cell),
+    side: l.side,
+    kills: l.kills,
+    rounds: l.rounds,
+  }))
 }

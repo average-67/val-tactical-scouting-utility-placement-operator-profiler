@@ -22,7 +22,7 @@ import { BUY, mapTitle, capitalise } from '@/lib/text/format'
 import { usePin } from '@/hooks/use-pin'
 import { portrait } from '@/lib/game/val-assets'
 import { apart } from '@/lib/stats/habits'
-import { cells } from '@/lib/map/layer'
+import { cells, shots } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -511,6 +511,7 @@ function Timing({
           map={map}
           unit="positions"
           grid={t.layer.grid}
+          shots={shots(t.lines, t.layer.grid)}
           points={points}
           defaultMode="heat"
           side={side ?? 'both'}
