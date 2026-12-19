@@ -1,10 +1,10 @@
-import { type ReactNode, useContext } from 'react'
+import type { ReactNode } from 'react'
 import { useStagger } from '@/hooks/use-stagger'
 import { useStuck } from '@/hooks/use-stuck'
 import { leave } from '@/lib/app/leave'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Portal, chip } from './filter-portal'
+import { chip } from './filter-portal'
 import { splitFields, windowCount } from './filter-split'
 import { WindowControls } from './window-fields'
 import {
@@ -59,15 +59,13 @@ export type PanelProps = {
 }
 
 export function Select(p: SelectProps) {
-  const container = useContext(Portal)
-  return <SelectControl {...p} chipStyle={chip} container={container} />
+  return <SelectControl {...p} chipStyle={chip} />
 }
 
 type ControlProps = { f: Field }
 
 export function Control({ f }: ControlProps) {
   const id = `flt-${f.key}`
-  const container = useContext(Portal)
   return (
     <div className="flex flex-wrap items-center gap-2 max-sm:shrink-0">
       <span id={id} className="wipe-in text-label text-muted-foreground">
@@ -76,7 +74,7 @@ export function Control({ f }: ControlProps) {
       {f.segmented ? (
         <SelectSegmented f={f} id={id} labelledBy={id} chipStyle={chip} />
       ) : (
-        <SelectDropdown f={f} chipStyle={chip} container={container} />
+        <SelectDropdown f={f} chipStyle={chip} />
       )}
     </div>
   )

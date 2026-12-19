@@ -199,10 +199,9 @@ type DropdownProps = {
   f: Field
   className?: string
   chipStyle: ChipStyle
-  container?: HTMLElement
 }
 
-export function Dropdown({ f, className, chipStyle, container }: DropdownProps) {
+export function Dropdown({ f, className, chipStyle }: DropdownProps) {
   const [open, setOpen] = useState(false)
   const names = f.values.map((v) => f.choices.find((c) => c.value === v)?.label ?? v)
   return (
@@ -216,7 +215,7 @@ export function Dropdown({ f, className, chipStyle, container }: DropdownProps) 
         </span>
         <ChevronDown className="size-3.5 shrink-0 text-faint" />
       </Popover.Trigger>
-      <Popover.Portal container={container}>
+      <Popover.Portal>
         <Popover.Content align="start" sideOffset={6} className={menu}>
           <Options f={f} done={() => setOpen(false)} />
         </Popover.Content>
@@ -235,8 +234,7 @@ export function Select({
   disabled,
   className,
   chipStyle,
-  container,
-}: SelectProps & { chipStyle: ChipStyle; container?: HTMLElement }) {
+}: SelectProps & { chipStyle: ChipStyle }) {
   const f: Field = {
     key: label,
     label,
@@ -256,5 +254,5 @@ export function Select({
         <span className="truncate">{options.find((o) => o.value === value)?.label ?? f.any}</span>
       </span>
     )
-  return <Dropdown f={f} className={className} chipStyle={chipStyle} container={container} />
+  return <Dropdown f={f} className={className} chipStyle={chipStyle} />
 }

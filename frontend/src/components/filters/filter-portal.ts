@@ -1,7 +1,4 @@
-import { createContext } from 'react'
 import { cn } from '@/lib/utils'
-
-export const Portal = createContext<HTMLElement | undefined>(undefined)
 
 export const chip = (on: boolean, off?: boolean) =>
   cn(
