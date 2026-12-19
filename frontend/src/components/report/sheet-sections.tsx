@@ -1,0 +1,144 @@
+import { Side, Weapon, useMapsOperator, type SheetMap } from '@/api/generated'
+import { AgentIcon } from '@/components/shared/agent-icon'
+import { AbilityIcon, SideDot } from '@/components/shared/icons'
+import { MapImage } from '@/components/shared/map-image'
+import { RateText } from '@/components/shared/rate'
+import { MapImageKind, weaponImage } from '@/lib/game/val-assets'
+import { abilityTitle, cellToUv } from '@/lib/map/layer'
+import { ok } from '@/lib/query/api'
+import { SlotKind } from '@/lib/report/report-store'
+import { operatorSpot } from '@/lib/report/sheet-picks'
+import { live } from '@/lib/stats/rate'
+import { capitalise, mapTitle } from '@/lib/text/format'
+import { Tile, Tiles, Topic } from './report'
+import { DragChip, Ed, Kept } from './report-editor'
+import { BIG_MAP } from './sheet-size'
+
+type VetoSectionProps = { maps: SheetMap[] }
+
+export function VetoSection({ maps }: VetoSectionProps) {
+  return (
+    <div className="rp-block">
+      <Ed k="title" text="Their veto: share of series a map is banned" as="h2" className="rp-h2" />
+      <Tiles>
+        {maps
+          .filter((m) => m.veto && live(m.veto.bans))
+          .map((m) => (
+            <Tile
+              key={m.map}
+              k={`veto:${m.map}`}
+              icon={<MapImage map={m.map} {...BIG_MAP} />}
+              name={mapTitle(m.map)}
+              drag={{ name: mapTitle(m.map), kind: SlotKind.map }}
+              sub={
+                m.veto && live(m.veto.picks) ? (
+                  <>
+                    picked <RateText rate={m.veto.picks} compact />
+                  </>
+                ) : undefined
+              }
+              rate={m.veto?.bans}
+            />
+          ))}
+      </Tiles>
+    </div>
+  )
+}
+
+type MapsSectionProps = { maps: SheetMap[]; team: string; window?: string }
+
+export function MapsSection({ maps, team, window }: MapsSectionProps) {
+  return (
+    <Topic page title="Maps: their comp, our setups, the Operator">
+      <p className="rp-legend">
+        <span className="flex items-center gap-1.5">
+          <SideDot side={Side.attacker} />
+          attack setup
+        </span>
+        <span className="flex items-center gap-1.5">
+          <SideDot side={Side.defender} />
+          defence setup
+        </span>
+        <span>ring: where the Operator is held</span>
+      </p>
+      <ul>
+        {maps.map((m) => (
+          <MapRow key={m.map} m={m} team={team} window={window} />
+        ))}
+      </ul>
+    </Topic>
+  )
+}
+
+type MapRowProps = { m: SheetMap; team: string; window?: string }
+
+function MapRow({ m, team, window }: MapRowProps) {
+  const timing = useMapsOperator(team, { map: m.map, window }, { query: { enabled: !!team } })
+  const layer = ok(timing.data)?.layer
+  const spot = operatorSpot(layer)
+  const hold = m.operator.hold
+  return (
+    <Kept corner k={`map:${m.map}`} className="rp-maprow">
+      <div className="rp-mapname">
+        <MapImage map={m.map} width={100} height={60} />
+        <span>{mapTitle(m.map)}</span>
+      </div>
+      <div>
+        <ul className="rp-agents">
+          {!m.comp?.comp?.length ? (
+            <li className="text-faint">no comp yet</li>
+          ) : (
+            m.comp.comp.map((a) => (
+              <li key={a}>
+                <DragChip name={capitalise(a)}>
+                  <AgentIcon name={capitalise(a)} size={44} />
+                </DragChip>
+              </li>
+            ))
+          )}
+        </ul>
+        <ul className="rp-setups">
+          {m.defaults.slice(0, 2).map((d, i) => (
+            <li key={`${d.cell}${d.ability}${d.side}${i}`}>
+              <SideDot side={d.side} />
+              <AbilityIcon ability={d.ability} size={24} />
+              <span>{abilityTitle(d.ability)}</span>
+              <RateText rate={d.rounds} />
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="rp-op">
+        <div
+          className="rp-mini"
+          role="img"
+          aria-label={`${mapTitle(m.map)} minimap: ${m.defaults.length} setup spots${spot ? ', Operator spot ringed' : ''}`}
+        >
+          <MapImage map={m.map} kind={MapImageKind.map} width={98} height={98} />
+          {m.defaults.map((d, i) => (
+            <span
+              key={`${d.cell}${d.ability}${d.side}${i}`}
+              className="rp-dot"
+              style={{
+                left: `${cellToUv(d.cell).u * 100}%`,
+                top: `${cellToUv(d.cell).v * 100}%`,
+                background: d.side === Side.attacker ? 'var(--side-1)' : 'var(--side-2)',
+              }}
+            />
+          ))}
+          {spot && (
+            <span
+              className="rp-ring"
+              style={{ left: `${spot.u * 100}%`, top: `${spot.v * 100}%` }}
+            />
+          )}
+        </div>
+        <div>
+          <img src={weaponImage(Weapon.operator)} alt="Operator" className="rp-opimg h-4 w-auto" />
+          <strong>{m.operator.main_holder ?? 'Nobody'}</strong>
+          {hold && <RateText rate={hold} />}
+        </div>
+      </div>
+    </Kept>
+  )
+}
