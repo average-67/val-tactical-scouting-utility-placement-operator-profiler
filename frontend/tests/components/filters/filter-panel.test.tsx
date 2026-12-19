@@ -3,6 +3,13 @@ import { expect, it, vi } from 'vitest'
 import { FilterPanel, type PanelProps } from '@/components/filters/filter-panel'
 
 it('draws the Filters button first, before the window chips that load with it', () => {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  )
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
     addEventListener: () => {},
