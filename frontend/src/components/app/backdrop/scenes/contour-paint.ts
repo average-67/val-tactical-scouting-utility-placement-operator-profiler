@@ -57,22 +57,23 @@ type Raster = {
   surface: Surface
 }
 
-const bilinear = (a: number, b: number, c: number, d: number, fx: number, fy: number) =>
-  (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+type Quad = { a: number; b: number; c: number; d: number }
+
+const bilinear = (q: Quad, fx: number, fy: number) =>
+  (q.a * (1 - fx) + q.b * fx) * (1 - fy) + (q.c * (1 - fx) + q.d * fx) * fy
 
 function rasterCell(r: Raster, x: number, y: number) {
   const { grid, dpr, glyphs } = r.surface
   const { heat, field, w } = grid
   const i = y * w + x
-  const h00 = heat[i]
-  const h10 = heat[i + 1]
-  const h01 = heat[i + w]
-  const h11 = heat[i + w + 1]
-  if (h00 <= 0 && h10 <= 0 && h01 <= 0 && h11 <= 0) return
-  const f00 = field[i] * GAP
-  const f10 = field[i + 1] * GAP
-  const f01 = field[i + w] * GAP
-  const f11 = field[i + w + 1] * GAP
+  const near: Quad = { a: heat[i], b: heat[i + 1], c: heat[i + w], d: heat[i + w + 1] }
+  if (near.a <= 0 && near.b <= 0 && near.c <= 0 && near.d <= 0) return
+  const value: Quad = {
+    a: field[i] * GAP,
+    b: field[i + 1] * GAP,
+    c: field[i + w] * GAP,
+    d: field[i + w + 1] * GAP,
+  }
   const { step, box, W, data } = r
   const pyEnd = Math.min(box.Y1, Math.ceil((y + 1) * step))
   const pxEnd = Math.min(box.X1, Math.ceil((x + 1) * step))
@@ -80,8 +81,8 @@ function rasterCell(r: Raster, x: number, y: number) {
     const fy = py / step - y
     for (let px = Math.ceil(x * step); px < pxEnd; px++) {
       const fx = px / step - x
-      if (bilinear(h00, h10, h01, h11, fx, fy) <= 0) continue
-      const v = bilinear(f00, f10, f01, f11, fx, fy)
+      if (bilinear(near, fx, fy) <= 0) continue
+      const v = bilinear(value, fx, fy)
       const c = (glyphs ? glyphs.front(px / dpr, py / dpr) : Math.floor(v) % 2 === 0)
         ? r.front
         : r.back
@@ -119,12 +120,12 @@ export function fill(c: SceneContext, s: Surface, boost: number) {
   c.ctx.putImageData(s.img, 0, 0, box.X0, box.Y0, box.X1 - box.X0, box.Y1 - box.Y0)
 }
 
-type Corners = { tl: number; tr: number; bl: number; br: number }
+type Corners = { tl: number; tr: number; bl: number; br: number; X: number; Y: number }
 
 const pathIndex = (near: number) => (near > 0.05 ? 1 + Math.min(3, Math.floor(near * 4)) : 0)
 
-function crossings(pts: number[], q: Corners, k: number, X: number, Y: number) {
-  const { tl, tr, bl, br } = q
+function crossings(pts: number[], q: Corners, k: number) {
+  const { tl, tr, bl, br, X, Y } = q
   pts.length = 0
   if (tl < k !== tr < k) pts.push(X + ((k - tl) / (tr - tl)) * CELL, Y)
   if (tr < k !== br < k) pts.push(X + CELL, Y + ((k - tr) / (br - tr)) * CELL)
@@ -148,7 +149,7 @@ function drawCrossings(path: Path2D, pts: number[], q: Corners, k: number) {
 function tracePaths({ w, h, field, heat }: Grid) {
   const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()]
   const pts: number[] = []
-  const q: Corners = { tl: 0, tr: 0, bl: 0, br: 0 }
+  const q: Corners = { tl: 0, tr: 0, bl: 0, br: 0, X: 0, Y: 0 }
   for (let y = 0; y < h - 1; y++) {
     for (let x = 0; x < w - 1; x++) {
       const i = y * w + x
@@ -156,13 +157,15 @@ function tracePaths({ w, h, field, heat }: Grid) {
       q.tr = field[i + 1] * GAP
       q.bl = field[i + w] * GAP
       q.br = field[i + w + 1] * GAP
+      q.X = x * CELL
+      q.Y = y * CELL
       const lo = Math.min(q.tl, q.tr, q.bl, q.br)
       const hi = Math.max(q.tl, q.tr, q.bl, q.br)
       if (Math.floor(lo) === Math.floor(hi)) continue
       const near = Math.max(0, (heat[i] + heat[i + 1] + heat[i + w] + heat[i + w + 1]) / 4)
       const path = paths[pathIndex(near)]
       for (let k = Math.floor(lo) + 1; k <= hi; k++) {
-        crossings(pts, q, k, x * CELL, y * CELL)
+        crossings(pts, q, k)
         drawCrossings(path, pts, q, k)
       }
     }
