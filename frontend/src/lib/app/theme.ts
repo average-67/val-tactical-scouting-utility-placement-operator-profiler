@@ -2,13 +2,9 @@ import { create } from 'zustand'
 
 export type Theme = 'dark' | 'light'
 
-export const Palette = { a: 'a', b: 'b' } as const
-export type Palette = (typeof Palette)[keyof typeof Palette]
-
 const root = document.documentElement
 
 const current = (): Theme => (root.dataset.theme === 'light' ? 'light' : 'dark')
-const currentPalette = (): Palette => (root.dataset.palette === Palette.b ? Palette.b : Palette.a)
 
 const save = (key: string, value: string) => {
   try {
@@ -23,16 +19,6 @@ export const useTheme = create<{ theme: Theme; setTheme: (theme: Theme) => void 
     save('theme', theme)
   },
 }))
-
-export const usePalette = create<{ palette: Palette; setPalette: (palette: Palette) => void }>(
-  () => ({
-    palette: currentPalette(),
-    setPalette: (palette) => {
-      root.dataset.palette = palette
-      save('palette', palette)
-    },
-  }),
-)
 
 const savedSnow = () => {
   try {
@@ -50,7 +36,7 @@ export const useSnow = create<{ snow: boolean; setSnow: (snow: boolean) => void 
   },
 }))
 
-new MutationObserver(() => {
-  useTheme.setState({ theme: current() })
-  usePalette.setState({ palette: currentPalette() })
-}).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-palette'] })
+new MutationObserver(() => useTheme.setState({ theme: current() })).observe(root, {
+  attributes: true,
+  attributeFilter: ['data-theme'],
+})

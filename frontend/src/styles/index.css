@@ -62,7 +62,6 @@
   --color-positive: var(--positive);
   --color-negative: var(--negative);
   --color-track: var(--track);
-  --color-switch-thumb: var(--switch-thumb);
 
   --radius-chip: 999px;
   --radius-sm: 8px;
@@ -87,8 +86,7 @@
 }
 
 :root,
-html[data-theme="light"] .dark-panel,
-html[data-palette="b"] :is(aside, header).dark-panel {
+html[data-theme="light"] .dark-panel {
   --snow: var(--ink-12);
 
   --badge-1: #e0558f;
@@ -129,7 +127,6 @@ html[data-palette="b"] :is(aside, header).dark-panel {
   --scroll-firefox: #3d3d3f;
   --ring: #6aa8ff;
   --track: var(--ink-5);
-  --switch-thumb: #0b0b0d;
 
   --positive: #56c68c;
   --negative: #f59896;
@@ -175,7 +172,7 @@ html[data-palette="b"] :is(aside, header).dark-panel {
 }
 
 [data-game="val"],
-html:not([data-palette="b"])[data-game="val"][data-theme="light"] .dark-panel {
+html[data-game="val"][data-theme="light"] .dark-panel {
   --ink-1: #000000;
   --ink-2: #0b0b0d;
   --ink-3: #151518;
@@ -209,7 +206,6 @@ html:not([data-palette="b"])[data-game="val"][data-theme="light"] .dark-panel {
 
 [data-theme="light"] {
   --grain-strength: 0.1;
-  --switch-thumb: var(--background);
   --scroll: var(--input);
   --scroll-hover: var(--faint);
   --scroll-firefox: var(--input);
@@ -315,42 +311,8 @@ html[data-game="val"][data-theme="light"] {
   font-weight: 450;
 }
 
-html[data-palette="b"][data-game="val"][data-theme="light"] .dark-panel,
-html[data-palette="b"][data-game="val"] :is(aside, header).dark-panel {
-  --ink-1: #0f1923;
-  --ink-2: #1f2d3b;
-  --ink-3: #283849;
-  --ink-4: #2c1f29;
-  --ink-5: #2a3644;
-  --ink-6: #2e3d4d;
-  --ink-7: #445466;
-  --ink-8: #6b7d92;
-  --ink-9: #7a8a9e;
-  --ink-10: #97a3b0;
-  --ink-11: #c3cdd7;
-  --ink-12: #ece8e1;
-  --primary: #ff5a64;
-  --primary-foreground: #0f1923;
-  --accent-text: #ff5a64;
-  --accent-tint: rgb(255 90 100 / 0.18);
-  --brand: #ff5a64;
-  --brand-2: #ece8e1;
-  --brand-3: #ba3a46;
-  --side-1: #ff5a64;
-  --side-2: #2ee6c5;
-  --gold: var(--ink-12);
-  --chart-1: #ff5a64;
-  --chart-2: #2ee6c5;
-  --chart-3: #ba3a46;
-  --positive: #5bd68a;
-  --ring: #ff5a64;
-  --track: var(--ink-3);
-}
-
-html[data-theme="light"] .dark-panel, html[data-palette="b"] .dark-panel { color: var(--foreground); }
-html[data-theme="light"] .dark-panel, html[data-palette="b"] :is(aside, header).dark-panel { --lift-bg: var(--raised); }
+html[data-theme="light"] .dark-panel { color: var(--foreground); --lift-bg: var(--raised); }
 html[data-theme="light"] :is(.dark-panel, .paper) { --font-weight-medium: 500; --font-weight-semibold: 600; font-weight: 400; }
-html[data-palette="b"][data-game] :is(aside, header).dark-panel { --card: var(--ink-1); }
 html[data-theme="light"] .bg-card.rounded-lg { border-width: 1px; box-shadow: none; }
 html[data-theme="light"] .dark-panel .logo-dark { display: inline; }
 html[data-theme="light"] .dark-panel .logo-light { display: none; }

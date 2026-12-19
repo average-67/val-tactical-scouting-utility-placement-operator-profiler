@@ -68,7 +68,7 @@ export function Snow() {
     const theme = new MutationObserver(recolour)
     theme.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme', 'data-palette'],
+      attributeFilter: ['data-theme'],
     })
     addEventListener('resize', layout)
     still.addEventListener('change', start)
