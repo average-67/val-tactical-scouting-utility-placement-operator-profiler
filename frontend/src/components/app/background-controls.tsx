@@ -6,7 +6,7 @@ import { LEVEL, useBackgroundEffects } from '@/lib/app/theme'
 type EffectControlProps = {
   icon: LucideIcon
   name: string
-  amount: string
+  sliderLabel: string
   on: boolean
   level: number
   onToggle: () => void
@@ -17,7 +17,7 @@ type EffectControlProps = {
 function EffectControl({
   icon: Icon,
   name,
-  amount,
+  sliderLabel,
   on,
   level,
   onToggle,
@@ -26,7 +26,7 @@ function EffectControl({
 }: EffectControlProps) {
   const slider = (
     <Slider
-      label={amount}
+      label={sliderLabel}
       orientation="vertical"
       min={LEVEL.min}
       max={LEVEL.max}
@@ -67,7 +67,7 @@ export function BackgroundControls({ inline }: { inline?: boolean }) {
       <EffectControl
         icon={Waves}
         name="waves"
-        amount="Wave speed"
+        sliderLabel="Wave speed"
         on={waves}
         level={wavesLevel}
         onToggle={() => setEffects({ waves: !waves })}
@@ -77,7 +77,7 @@ export function BackgroundControls({ inline }: { inline?: boolean }) {
       <EffectControl
         icon={Snowflake}
         name="snow"
-        amount="Snow amount"
+        sliderLabel="Snow speed"
         on={snow}
         level={snowLevel}
         onToggle={() => setEffects({ snow: !snow })}
