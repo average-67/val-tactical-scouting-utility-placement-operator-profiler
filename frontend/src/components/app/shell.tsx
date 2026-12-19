@@ -22,6 +22,7 @@ import {
 import { Intro } from './intro'
 import { TeamTag } from '@/components/teams/team-tag'
 import { ThemeToggle } from './theme-toggle'
+import { PaletteToggle } from './palette-toggle'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
 const APP = {
@@ -211,7 +212,8 @@ export function AppShell() {
           </SidebarHeader>
           {team && <TeamCard team={team} />}
           <NavLinks />
-          <SidebarFooter className="justify-end">
+          <SidebarFooter className="items-center justify-end gap-1">
+            <PaletteToggle />
             <ThemeToggle />
           </SidebarFooter>
         </Sidebar>
@@ -222,7 +224,10 @@ export function AppShell() {
                 <PhoneNav />
                 <Brand />
               </div>
-              <ThemeToggle />
+              <div className="flex items-center gap-1">
+                <PaletteToggle />
+                <ThemeToggle />
+              </div>
             </div>
           </header>
           <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 pt-7 pb-16 lg:px-[30px]">
