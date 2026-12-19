@@ -98,7 +98,6 @@ def timing(out: OperatorTimingOut, cut: RowCut) -> OperatorTimingOut:
             "windows": [] if attack else out.windows,
             "league": [] if attack else out.league,
             "layer": layer(out.layer, RowCut(side=cut.side), None),
-            "lines": [x for x in out.lines if x.side == cut.side],
         }
     )
 

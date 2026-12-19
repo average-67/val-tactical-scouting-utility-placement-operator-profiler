@@ -40,18 +40,6 @@ def _position(game: str, t: float, x: float, weapon: str = "operator") -> dict:
     }
 
 
-def _kill(game: str, rnd: int, weapon: str, kx: float, vx: float) -> dict:
-    return {"game_id": game, "round": rnd, "t": 5.0, "killer_id": ACE[0], "killer_team": TANGO} | {
-        "victim_id": "v",
-        "victim_team": OSCAR,
-        "weapon": weapon,
-        "kx": kx,
-        "ky": 0.0,
-        "vx": vx,
-        "vy": 0.0,
-    }
-
-
 @pytest.fixture(scope="module")
 def timed(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
     rows = build_db.tables()
@@ -66,9 +54,6 @@ def timed(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
         rows["sniper_positions"].append(_position(g, 25.0, 2000.0))
         rows["sniper_positions"] += [_position(g, float(t), 2000.0, "outlaw") for t in range(8)]
         rows["sniper_positions"] += [_position(g, float(t), 6000.0, "odin") for t in range(8)]
-        rows["kills"].append(_kill(g, 4, "operator", 6000.0, 2000.0))
-    rows["kills"].append(_kill("g1", 4, "operator", 3000.0, 2000.0))
-    rows["kills"].append(_kill("g1", 4, "vandal", 6000.0, 2000.0))
     sites = ((4000.0, 0.0), (4000.0, 4000.0), (4000.0, -4000.0))
     rows["plants"] += [
         {"game_id": KEPT[i % 3], "round": 2, "t": 50.0, "team_id": TANGO, "x": x, "y": y}
@@ -117,14 +102,6 @@ def test_the_layer_keeps_every_cell(timed: Connection) -> None:
     layer = operator_timing.build(timed, TANGO, "cup-2025", "lotus").layer
     assert (layer.grid, layer.columns) == (GRID, ["cell", "side", "count"])
     assert [r[1:] for r in layer.rows] == [[1, 24], [1, 3]]  # (6000, 0) on defense; (2000, 0) has 3
-
-
-def test_the_kill_lines_keep_the_repeated_ones(timed: Connection) -> None:
-    out = operator_timing.build(timed, TANGO, "all", "lotus")
-    cells = {r[-1]: r[0] for r in out.layer.rows}
-    assert [(x.from_cell, x.to_cell, x.side, x.kills, x.rounds) for x in out.lines] == [
-        (cells[24], cells[3], "defender", 3, 3)
-    ]
 
 
 def test_a_team_without_positions_has_an_empty_timeline(timed: Connection) -> None:

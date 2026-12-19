@@ -100,8 +100,7 @@ from val_scout.schemas.enums import (
 # 77: `/overview` `buys`: pistol conversion and bonus, and each buy against the other team's buy
 # 78: the win chance under 10 maps has its own test, `win_estimate_under_ready`, and marker
 # 79: team names without GRID's "(1)", "(2)"; sister teams take their league
-# 80: /maps/operator lists the Operator kill lines (killer cell to victim cell)
-EXPORT_VERSION = 80
+EXPORT_VERSION = 79
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -125,8 +124,6 @@ ROUND_SECONDS = 100  # s: sniper positions later in the round are left out
 # the time windows of the round (s after the buy phase): the Operator's stances by time and the
 # site read; the site read samples the attackers once at the end of each
 TIME_WINDOWS = ((0, 20), (20, 40), (40, 60), (60, ROUND_SECONDS))
-LINE_KILLS = 2  # a kill line repeats: at least this many kills from this many rounds
-LINES_PER_SIDE = 12  # the most kill lines kept per side
 FORWARD = 0.05  # share of the spawn-to-spawn distance past the nearest site: a forward setup
 
 # habits the repeat tests showed as history only: earlier games do not forecast later ones

@@ -4,10 +4,8 @@
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    String,
     and_,
     case,
-    cast,
     func,
     select,
 )
@@ -18,7 +16,6 @@ from val_scout.dao.build_schema import (
     abilities,
     attacker_positions,
     casts,
-    kills,
     loadouts,
     plants,
     sniper_positions,
@@ -209,40 +206,6 @@ def holder_cells(
             k.c.window.in_(windows),
         )
         .group_by(k.c.team_id, k.c.window, k.c.map, at, tr.side)
-    )
-    return conn.execute(query)
-
-
-# a weapon's kills as lines from the killer's cell to the victim's (team, window, map, from, to,
-# side, kills, rounds): the killer's team and side
-def kill_lines(
-    conn: Connection, k: Table, weapon: Weapon, map_name: str, windows: Collection[str]
-) -> CursorResult:
-    kl, tr, f = kills.c, team_round.c, frame_table()
-    start, end = cell(kl.kx, kl.ky, f).label("start"), cell(kl.vx, kl.vy, f).label("end")
-    n = func.count().label("n")
-    rounds = func.count(func.distinct(kl.game_id + ":" + cast(kl.round, String))).label("rounds")
-    query = (
-        select(k.c.team_id, k.c.window, k.c.map, start, end, tr.side, n, rounds)
-        .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
-        .join(
-            team_round,
-            and_(tr.game_id == kl.game_id, tr.round == kl.round, tr.team_id == kl.killer_team),
-        )
-        .join(f, f.c.map == k.c.map)
-        .where(
-            kl.weapon == weapon,
-            kl.t >= 0,
-            kl.t <= ROUND_SECONDS,
-            kl.kx.is_not(None),
-            kl.vx.is_not(None),
-            tr.side.in_(SIDES),
-            inside(kl.kx, kl.ky, f),
-            inside(kl.vx, kl.vy, f),
-            k.c.map == map_name,
-            k.c.window.in_(windows),
-        )
-        .group_by(k.c.team_id, k.c.window, k.c.map, start, end, tr.side)
     )
     return conn.execute(query)
 

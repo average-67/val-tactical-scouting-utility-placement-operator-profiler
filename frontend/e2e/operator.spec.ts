@@ -53,14 +53,3 @@ test('maps with no games in the window are greyed with a reason as text', async 
   await expect(off).toBeVisible()
   await expect(off).toContainText(/No maps on .+ in /)
 })
-
-test('kill lines are drawn on the map for a team whose Operator repeats a line', async ({
-  page,
-}) => {
-  await page.setViewportSize(VIEWPORTS[0])
-  await open(page, '/teams/team-liquid-visa/operator?map=haven&window=all')
-  const lines = page.getByRole('group', { name: /kill lines: \d+ lines/ })
-  await expect(lines).toBeAttached()
-  await expect(lines.locator('line.kill-draw').first()).toBeAttached()
-  await expect(page.getByText(/where the shot came from and where the victim fell/)).toBeVisible()
-})

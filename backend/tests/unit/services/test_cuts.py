@@ -17,7 +17,7 @@ from val_scout.schemas.operator import (
     PlayerHold,
     WeaponHeld,
 )
-from val_scout.schemas.operator_timing import KillLine, OperatorTimingOut
+from val_scout.schemas.operator_timing import OperatorTimingOut
 from val_scout.schemas.spots import AbilityRow, SpotsOut
 from val_scout.services import cuts
 from val_scout.services.cuts import RowCut
@@ -87,11 +87,9 @@ def test_an_agent_cut_keeps_the_abilities_that_agent_casts() -> None:
 
 
 def test_the_timing_windows_are_defense_rows() -> None:
-    line = KillLine(from_cell=1, to_cell=2, side=Side.defender, kills=3, rounds=2)
-    timing = OperatorTimingOut.model_construct(windows=[1], league=[2], layer=layer(), lines=[line])
+    timing = OperatorTimingOut.model_construct(windows=[1], league=[2], layer=layer())
     got = cuts.timing(timing, RowCut(side=Side.attacker))
-    assert (got.windows, got.league, got.lines) == ([], [], [])
-    assert cuts.timing(timing, RowCut(side=Side.defender)).lines == [line]
+    assert (got.windows, got.league) == ([], [])
     assert [r[0] for r in got.layer.rows] == [1]
     assert cuts.timing(timing, RowCut(side=Side.defender)).windows == [1]
 

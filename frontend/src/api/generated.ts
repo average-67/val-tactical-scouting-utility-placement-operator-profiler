@@ -966,22 +966,6 @@ export interface HistoryOut {
   test?: string | null;
 }
 
-/**
- * A repeated kill line: where the holder stood and where the victim fell.
- */
-export interface KillLine {
-  /** Cell the holder shot from, as in `layer`. */
-  from_cell: number;
-  /** Kills along the line. */
-  kills: number;
-  /** Rounds those kills came from; never under 2. */
-  rounds: number;
-  /** The holder's side in those rounds. */
-  side: Side;
-  /** Cell the victim fell in, as in `layer`. */
-  to_cell: number;
-}
-
 export type LeagueWeapon = typeof LeagueWeapon[keyof typeof LeagueWeapon];
 
 
@@ -1208,8 +1192,6 @@ export interface OperatorTimingOut {
   layer: MapLayer;
   /** The same four windows over every other team in the same window and map: the league curve to read the team's stance against: a count, no test. */
   league: TimingWindow[];
-  /** The weapon's kills of the team as lines from the holder's cell to the victim's, same cells as `layer`: only lines with 2 or more kills from 2 or more rounds, the 12 with most kills per side. */
-  lines?: KillLine[];
   /** What this answer counted; the header and summary print it. */
   scope: ScopeOut;
   /** Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run. */

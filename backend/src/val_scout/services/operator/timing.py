@@ -3,20 +3,13 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.rules import (
-    FORWARD,
-    LINE_KILLS,
-    LINES_PER_SIDE,
-    ROUND_SECONDS,
-    SIDES,
-    TIME_WINDOWS,
-)
+from val_scout.core.rules import FORWARD, ROUND_SECONDS, SIDES, TIME_WINDOWS
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import ByWindow, per_run
-from val_scout.schemas.enums import Side, Stance, Unit, Weapon
-from val_scout.schemas.operator_timing import KillLine, OperatorTimingOut, TimingWindow
+from val_scout.schemas.enums import Stance, Unit, Weapon
+from val_scout.schemas.operator_timing import OperatorTimingOut, TimingWindow
 from val_scout.services import maps, rows
 
 if TYPE_CHECKING:
@@ -47,40 +40,6 @@ def _read_holders(
 
 
 holder_cells = per_run(ByWindow(_read_holders))
-
-
-type RawLine = tuple[int, int, str, int, int]  # (from cell, to cell, side, kills, rounds)
-
-
-# lines that repeat (kills and rounds both at LINE_KILLS or more); the LINES_PER_SIDE with most
-# kills on each side
-def pick_lines(found: list[RawLine]) -> list[KillLine]:
-    repeated = sorted(
-        (r for r in found if r[3] >= LINE_KILLS and r[4] >= LINE_KILLS),
-        key=lambda r: (-r[3], -r[4], r[0], r[1]),
-    )
-    kept = [r for side in SIDES for r in [x for x in repeated if x[2] == side][:LINES_PER_SIDE]]
-    return [
-        KillLine(from_cell=a, to_cell=b, side=Side(s), kills=n, rounds=r)
-        for a, b, s, n, r in sorted(
-            kept, key=lambda r: (SIDES.index(r[2]), -r[3], -r[4], r[0], r[1])
-        )
-    ]
-
-
-def _read_lines(
-    conn: Connection, scope: tuple[Weapon, str], windows: list[str]
-) -> dict[str, dict[Key, list[RawLine]]]:
-    weapon, map_name = scope
-    out: dict[str, dict[Key, list[RawLine]]] = {w: {} for w in windows}
-    for team, window, m, start, end, side, kills, rounds in position_reads.kill_lines(
-        conn, rows.kept(conn), weapon, map_name, windows
-    ):
-        out[window].setdefault((team, window, m), []).append((start, end, side, kills, rounds))
-    return out
-
-
-kill_lines = per_run(ByWindow(_read_lines))
 
 
 type Geometry = tuple[float, float, float, float, float, list[tuple[float, float, float]]]
@@ -205,11 +164,9 @@ def build(
         i: (x - found.get(i, (0, 0))[0], n - found.get(i, (0, 0))[1]) for i, (x, n) in total.items()
     }
     cells = holder_cells(conn, (weapon, map_name), window).get(key, []) if weapon in LAYERED else []
-    lines = kill_lines(conn, (weapon, map_name), window).get(key, []) if weapon in LAYERED else []
     return OperatorTimingOut(
         evidence=Evidence.history,
         windows=[_window(i, *found.get(i, (0, 0))) for i in range(len(WINDOWS))],
         league=[_window(i, *others.get(i, (0, 0))) for i in range(len(WINDOWS))],
         layer=maps.layer(map_name, cells),
-        lines=pick_lines(lines),
     )

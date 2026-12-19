@@ -110,7 +110,6 @@ def _prepare(conn: Connection, m: str, found_here: list[tuple[str, str]]) -> Non
     maps.cast_cells.prepare(conn, m, mine)
     for weapon in operator_timing.LAYERED:
         operator_timing.holder_cells.prepare(conn, (weapon, m), mine)
-        operator_timing.kill_lines.prepare(conn, (weapon, m), mine)
 
 
 def map_rows(  # noqa: PLR0913 - a job's inputs; `flush` is the export's hook

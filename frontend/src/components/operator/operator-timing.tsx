@@ -5,12 +5,12 @@ import { BarList } from '@/components/shared/bars'
 import { Block, Note } from '@/components/shared/layout'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
-import { MapMode, MapSide } from '@/components/map/use-map-view'
+import { MapSide } from '@/components/map/use-map-view'
 import { useSideSearch } from '@/components/map/use-side-search'
 import { LAYERED } from '@/lib/game/weapons'
 import { usePin } from '@/hooks/use-pin'
 import { mapTitle, capitalise, STANCE_LABEL } from '@/lib/text/format'
-import { cells, shots } from '@/lib/map/layer'
+import { cells } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
 
 const STANCE_HINT = {
@@ -154,9 +154,8 @@ function PositionsBlock({
           map={map}
           unit="positions"
           grid={t.layer.grid}
-          shots={shots(t.lines, t.layer.grid)}
           points={points}
-          defaultMode={MapMode.heat}
+          defaultMode="heat"
           side={side ?? MapSide.both}
           onSide={onSide}
           hover={hover}

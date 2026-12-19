@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react'
 import { mapTitle, SIDE_LABEL } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
-import type { Shot } from '@/lib/map/layer'
 import { MAPS, mapImage } from '@/lib/game/val-assets'
 import { Seg } from '@/components/shared/layout'
 import { HeatLayer } from './heat-layer'
-import { KillLines } from './kill-lines'
 import { LegendBar } from './legend-bar'
 import { MapMark } from './map-mark'
 import { MapOverlay } from './map-overlay'
@@ -40,7 +38,6 @@ export type MapViewProps = {
   selected?: string
   onSelect?: (id?: string) => void
   grid?: number
-  shots?: Shot[]
   hint?: ReactNode
   bare?: boolean
   className?: string
@@ -61,7 +58,6 @@ export function MapView({
   selected,
   onSelect,
   grid = 20,
-  shots,
   hint,
   bare,
   className,
@@ -81,7 +77,6 @@ export function MapView({
   })
   const { zoom, mode, hovered, shown, top, ordered } = view
   const heat = mode === MapMode.heat
-  const kept = (shots ?? []).filter((s) => !side || side === MapSide.both || s.side === side)
   const legend = (
     <LegendBar
       mode={mode}
@@ -89,7 +84,6 @@ export function MapView({
       top={top}
       unit={unit}
       hasSides={view.hasSides}
-      hasShots={kept.length > 0}
       bare={bare}
       hint={hint}
     />
@@ -149,7 +143,6 @@ export function MapView({
         {heat && (
           <HeatLayer points={view.heatPoints} max={top} radius={1.35 / grid} detail={zoom.detail} />
         )}
-        {kept.length > 0 && <KillLines shots={kept} label={`${mapTitle(map)} kill lines`} />}
         <div
           role="group"
           aria-label={`${mapTitle(map)} marks`}
