@@ -1,6 +1,6 @@
 import { ChevronDown, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
-import { type ReactNode, useContext, useEffect, useRef, useState } from 'react'
+import { type ReactNode, type RefObject, useContext, useEffect, useRef, useState } from 'react'
 import { useStagger } from '@/hooks/use-stagger'
 import { useStuck } from '@/hooks/use-stuck'
 import { FOLD, leave } from '@/lib/app/leave'
@@ -8,8 +8,9 @@ import { cn } from '@/lib/utils'
 import { useMedia } from '@/hooks/use-media'
 import { AllFilters, ClearAll, FilterDialog } from './filter-panel-parts'
 import { Portal, chip } from './filter-portal'
-import { splitFields, windowCount } from './filter-split'
-import { WindowChips } from './window-fields'
+import { compactCount, splitFields, windowCount } from './filter-split'
+import { WindowChips, WindowControls } from './window-fields'
+import { windowChanges } from './window-parts'
 import {
   Dropdown as SelectDropdown,
   Options,
@@ -237,6 +238,29 @@ function RowControls({ rows, loading }: RowControlsProps) {
   )
 }
 
+type ChipRowProps = {
+  list: RefObject<HTMLUListElement | null>
+  p: PanelProps
+  all: ReactNode
+  clear: ReactNode
+  children: ReactNode
+}
+
+function ChipRow({ list, p, all, clear, children }: ChipRowProps) {
+  return (
+    <ul
+      ref={list}
+      aria-label="Active filters"
+      className={cn('flex min-w-0 flex-1 flex-wrap items-center gap-2', p.loading && 'min-h-6.5')}
+    >
+      {all && <li className="shrink-0">{all}</li>}
+      {p.window && <WindowChips p={p} />}
+      {children}
+      {clear && <li className="shrink-0">{clear}</li>}
+    </ul>
+  )
+}
+
 function useChipFocus(count: number) {
   const list = useRef<HTMLUListElement>(null)
   const focusAt = useRef<number | null>(null)
@@ -264,6 +288,8 @@ export function FilterPanel(p: PanelProps) {
   const { pinned, rows, optional, active, count, clearable } = splitFields(p)
   const { list, drop } = useChipFocus(count)
   const timed = !!p.window
+  const shownCount = narrow ? compactCount(count, timed ? windowChanges(p) : 0, pinned) : count
+  const hasBody = optional.length > 0 || (narrow && (timed || pinned.length > 0))
   const shut = () =>
     dialog &&
     leave(
@@ -276,6 +302,8 @@ export function FilterPanel(p: PanelProps) {
     )
   const body = (
     <div className="grid grid-cols-[auto_1fr] items-center justify-items-start gap-x-3 gap-y-3 [&>div]:contents">
+      {narrow && timed && <WindowControls p={p} />}
+      {narrow && pinned.map((f) => <Control key={f.key} f={f} />)}
       {optional.map((f) => (
         <Control key={f.key} f={f} />
       ))}
@@ -283,8 +311,8 @@ export function FilterPanel(p: PanelProps) {
   )
   const clear = clearable && <ClearAll list={list} onClear={p.onClear} />
   const all =
-    p.loading || optional.length === 0 ? null : (
-      <AllFilters narrow={narrow} count={count} onOpenDialog={() => dialog?.showModal()}>
+    p.loading || !hasBody ? null : (
+      <AllFilters narrow={narrow} count={shownCount} onOpenDialog={() => dialog?.showModal()}>
         {body}
       </AllFilters>
     )
@@ -296,23 +324,18 @@ export function FilterPanel(p: PanelProps) {
       data-stuck={stuck || undefined}
       className="pin no-print mt-[18px]"
     >
-      <div className="flex items-center gap-2">
-        <LiveSummary p={p} winText={timed ? winText : undefined} count={count} />
-        {narrow && all}
-        <ul
-          ref={list}
-          aria-label="Active filters"
-          className={cn(
-            'flex min-w-0 flex-1 items-center gap-2 max-sm:overflow-x-auto max-sm:py-0.5 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap',
-            p.loading && 'min-h-6.5 max-sm:min-h-7.5',
-          )}
-        >
-          {!narrow && all && <li className="shrink-0">{all}</li>}
-          {timed && <WindowChips p={p} />}
-          <ActiveChips pinned={pinned} active={active} loading={p.loading} drop={drop} />
-          {!narrow && clear && <li className="shrink-0">{clear}</li>}
-        </ul>
-        {narrow && clear}
+      <div className="flex items-center gap-2 max-sm:min-h-7.5">
+        <LiveSummary p={p} winText={timed ? winText : undefined} count={shownCount} />
+        {narrow ? (
+          <>
+            {all}
+            {clear && <span className="ml-auto">{clear}</span>}
+          </>
+        ) : (
+          <ChipRow list={list} p={p} all={all} clear={clear}>
+            <ActiveChips pinned={pinned} active={active} loading={p.loading} drop={drop} />
+          </ChipRow>
+        )}
       </div>
       <RowControls rows={rows} loading={p.loading} />
       {narrow && (
