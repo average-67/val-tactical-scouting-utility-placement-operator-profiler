@@ -30,3 +30,15 @@ def test_mcp_reads_the_api_address_from_the_environment(monkeypatch: pytest.Monk
     assert cli.parser().parse_args(["mcp"]).api is None
     monkeypatch.setenv("VAL_SCOUT_API", "http://api:1")
     assert Settings.from_env().mcp_api == "http://api:1"
+
+
+def test_open_access_has_no_title_choice_and_names_the_missing_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("VAL_SCOUT_KEY", raising=False)
+    monkeypatch.setenv("GRID_OA_DIR", str(tmp_path))
+    assert not hasattr(cli.parser().parse_args(["open-access", "status"]), "title")
+    assert main(["open-access", "sync"]) == 1
+    assert "VAL_SCOUT_KEY" in capsys.readouterr().err
+    assert main(["open-access", "status", "--dir", str(tmp_path / "val")]) == 0
+    assert '"states": 0' in capsys.readouterr().out
