@@ -2,33 +2,28 @@ import { Switch } from '@/components/ui/switch'
 import { Palette, usePalette } from '@/lib/app/theme'
 import { cn } from '@/lib/utils'
 
-const side =
-  'inline-flex cursor-pointer items-center font-label text-body font-medium max-lg:min-h-11'
+const mark =
+  'pointer-events-none absolute top-px grid size-5 place-items-center font-label text-label font-medium'
 
 export function PaletteToggle() {
   const { palette, setPalette } = usePalette()
-  const isB = palette === Palette.b
   return (
-    <div
-      className="group inline-flex items-center gap-2"
-      data-state={isB ? 'checked' : 'unchecked'}
-    >
-      <span
-        aria-hidden="true"
-        className={cn(side, 'group-data-[state=checked]:text-muted-foreground/70')}
-        onClick={() => setPalette(Palette.a)}
-      >
-        A
-      </span>
+    <div className="relative inline-flex">
       <Switch
         aria-label="Colors B"
-        checked={isB}
+        checked={palette === Palette.b}
         onCheckedChange={(on) => setPalette(on ? Palette.b : Palette.a)}
+        className="max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-[11px]"
       />
       <span
         aria-hidden="true"
-        className={cn(side, 'group-data-[state=unchecked]:text-muted-foreground/70')}
-        onClick={() => setPalette(Palette.b)}
+        className={cn(mark, 'left-px peer-data-[state=checked]:text-muted-foreground/70')}
+      >
+        A
+      </span>
+      <span
+        aria-hidden="true"
+        className={cn(mark, 'right-px peer-data-[state=unchecked]:text-muted-foreground/70')}
       >
         B
       </span>
