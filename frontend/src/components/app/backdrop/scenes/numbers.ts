@@ -1,6 +1,7 @@
 import type { Rgb, Scene, SceneContext } from '../scene'
 import { between } from '@/lib/app/random'
-import { contour, INK, LIT } from './contour'
+import { INK, LIT } from './contour-const'
+import { contour } from './contour'
 
 const GLYPHS = ['111100111101111', '111001001010010']
 const AREA = 30000
