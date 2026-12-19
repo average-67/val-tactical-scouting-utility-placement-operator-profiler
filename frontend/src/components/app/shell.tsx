@@ -69,20 +69,18 @@ function TeamCard({ team }: { team: string }) {
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Scouting</SidebarGroupLabel>
-      <div className="rounded-lg bg-raised p-3 shadow-(--shadow-float)">
-        <Link
-          {...chooseTarget(page, { window })}
-          className="flex w-full items-center justify-between gap-2 text-left hover:text-brand-2"
-        >
-          <TeamTag
-            tag={current?.tag ?? team}
-            slug={team}
-            name={current?.name ?? team}
-            current
-            className="text-section font-semibold lg:[&_svg]:size-12"
-          />
-        </Link>
-      </div>
+      <Link
+        {...chooseTarget(page, { window })}
+        className="tap flex w-full items-center justify-between gap-2 rounded-lg bg-raised p-3 text-left shadow-(--shadow-float) hover:text-brand-2"
+      >
+        <TeamTag
+          tag={current?.tag ?? team}
+          slug={team}
+          name={current?.name ?? team}
+          current
+          className="text-section font-semibold lg:[&_svg]:size-12"
+        />
+      </Link>
     </SidebarGroup>
   )
 }
