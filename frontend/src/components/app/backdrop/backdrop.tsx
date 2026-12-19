@@ -22,12 +22,11 @@ export function Backdrop() {
     const created = createEngine(cv, ctx, {
       light: () => useTheme.getState().theme === 'light',
       motion: () => useBackgroundEffects.getState().waves,
-      strength: () => useBackgroundEffects.getState().wavesLevel / 100,
+      speed: () => useBackgroundEffects.getState().wavesLevel / 100,
       subscribe: (onChange) => {
         const offTheme = useTheme.subscribe(onChange)
         const offWaves = useBackgroundEffects.subscribe(
-          (now, before) =>
-            (now.waves !== before.waves || now.wavesLevel !== before.wavesLevel) && onChange(),
+          (now, before) => now.waves !== before.waves && onChange(),
         )
         return () => {
           offTheme()

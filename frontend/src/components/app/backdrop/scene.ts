@@ -8,7 +8,7 @@ export type SceneContext = {
   dpr: number
   colours: { ink: Rgb; brand: Rgb }
   light: boolean
-  strength?: number
+  speed?: number
   pointer: { x: number; y: number; on: boolean }
 }
 

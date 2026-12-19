@@ -16,7 +16,7 @@ type EngineTheme = {
   light: () => boolean
   subscribe: (onChange: () => void) => () => void
   motion?: () => boolean
-  strength?: () => number
+  speed?: () => number
 }
 
 export function createEngine(
@@ -59,11 +59,11 @@ export function createEngine(
       brand: rgb(ctx, css.getPropertyValue('--brand').trim()),
     }
     c.light = theme.light()
-    c.strength = theme.strength?.() ?? 1
     scene?.layout(c)
   }
   const draw = () => scene?.frame(c, performance.now(), 0)
   const tick = (now: number) => {
+    c.speed = theme.speed?.() ?? 1
     if (now - moved >= WAKE + COOL) {
       c.pointer.on = false
       scene?.frame(c, now, COOL * 2)

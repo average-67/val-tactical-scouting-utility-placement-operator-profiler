@@ -24,21 +24,10 @@ function EffectControl({
   onLevel,
   inline,
 }: EffectControlProps) {
-  const button = (
-    <Button
-      aria-label={`Turn ${on ? 'off' : 'on'} ${name.toLowerCase()}`}
-      aria-pressed={on}
-      variant="ghost"
-      size="icon"
-      className="shrink-0 text-muted-foreground hover:text-foreground aria-pressed:text-foreground"
-      onClick={onToggle}
-    >
-      <Icon className={on ? 'size-4' : 'size-4 opacity-50'} />
-    </Button>
-  )
   const slider = (
     <Slider
       label={amount}
+      orientation="vertical"
       min={LEVEL.min}
       max={LEVEL.max}
       step={LEVEL.step}
@@ -46,32 +35,27 @@ function EffectControl({
       onValueChange={([next]) => onLevel(next)}
     />
   )
-  const reading = (
-    <div className="flex items-baseline justify-between gap-2 text-label">
-      <span>{name}</span>
-      <span className="xn text-muted-foreground">{level}%</span>
-    </div>
-  )
-  if (inline) {
-    return (
-      <div className="flex items-center gap-3">
-        {button}
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          {reading}
-          {slider}
-        </div>
-      </div>
-    )
-  }
   return (
-    <div className="group">
-      <div className="invisible absolute inset-x-0 bottom-full z-20 pb-2 opacity-0 transition-[opacity,translate,visibility] duration-200 ease-out group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 motion-safe:translate-y-1 motion-reduce:transition-none">
-        <div className="flex flex-col gap-2 rounded-lg border border-border bg-popover p-3 shadow-(--shadow-float)">
-          {reading}
-          {slider}
+    <div className={inline ? 'flex flex-col items-center gap-2' : 'group relative'}>
+      {inline ? (
+        <div className="h-16">{slider}</div>
+      ) : (
+        <div className="invisible absolute bottom-full left-1/2 z-20 -translate-x-1/2 pb-1.5 opacity-0 transition-[opacity,translate,visibility] duration-200 ease-out group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 motion-safe:translate-y-1 motion-reduce:transition-none">
+          <div className="h-20 rounded-lg border border-border bg-popover px-1.5 py-2.5 shadow-(--shadow-float)">
+            {slider}
+          </div>
         </div>
-      </div>
-      {button}
+      )}
+      <Button
+        aria-label={`Turn ${on ? 'off' : 'on'} ${name}`}
+        aria-pressed={on}
+        variant="ghost"
+        size="icon"
+        className="text-muted-foreground hover:text-foreground aria-pressed:text-foreground"
+        onClick={onToggle}
+      >
+        <Icon className={on ? 'size-4' : 'size-4 opacity-50'} />
+      </Button>
     </div>
   )
 }
@@ -82,8 +66,8 @@ export function BackgroundControls({ inline }: { inline?: boolean }) {
     <>
       <EffectControl
         icon={Waves}
-        name="Waves"
-        amount="Wave strength"
+        name="waves"
+        amount="Wave speed"
         on={waves}
         level={wavesLevel}
         onToggle={() => setEffects({ waves: !waves })}
@@ -92,7 +76,7 @@ export function BackgroundControls({ inline }: { inline?: boolean }) {
       />
       <EffectControl
         icon={Snowflake}
-        name="Snow"
+        name="snow"
         amount="Snow amount"
         on={snow}
         level={snowLevel}

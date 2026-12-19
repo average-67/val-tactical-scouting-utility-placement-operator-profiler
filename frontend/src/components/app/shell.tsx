@@ -194,7 +194,7 @@ function PhoneNav() {
           </SidebarHeader>
           {team && <TeamCard team={team} />}
           <NavLinks />
-          <SidebarFooter className="flex-col gap-3 pt-4">
+          <SidebarFooter className="gap-3 pt-4">
             <BackgroundControls inline />
           </SidebarFooter>
         </Sidebar>
@@ -215,7 +215,7 @@ export function AppShell() {
           </SidebarHeader>
           {team && <TeamCard team={team} />}
           <NavLinks />
-          <SidebarFooter className="relative items-center justify-end gap-1">
+          <SidebarFooter className="items-center justify-end gap-1">
             <BackgroundControls />
             <ThemeToggle />
           </SidebarFooter>
