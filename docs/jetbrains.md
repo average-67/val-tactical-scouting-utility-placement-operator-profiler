@@ -133,6 +133,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review squircle corners on every element | No findings. Checked the cascade and the fallback where corner-shape is unsupported | Nothing to change | this PR |
 | 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the 20px large radius | No findings. Checked cards, popovers, the map, skeletons and the sidebar team card | Nothing to change | this PR |
 | 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the Scouting label move | No findings. Checked the sidebar group parts and the e2e selector that finds the team link through the label | Nothing to change | this PR |
+| 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the float shadow on the team card and header stats | One finding: the shadow stays on in the dark theme, where the other shadow tokens are off | Kept: the dark theme is where the shadow was asked for | this PR |
 
 ## Air review findings and their fixes
 

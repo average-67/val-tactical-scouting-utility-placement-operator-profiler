@@ -42,7 +42,7 @@ export function TeamKpis({ team, series, still }: { team: string; series: Rate; 
   if (shown.length === 0) return null
   return (
     <dl
-      className={`${still ? '' : 'head-sub '}grid gap-y-3 rounded-md bg-raised py-3.5 [--hd:640ms] sm:flex ${shown.length > 1 ? 'grid-cols-2' : ''}`}
+      className={`${still ? '' : 'head-sub '}grid gap-y-3 rounded-md bg-raised py-3.5 shadow-(--shadow-float) [--hd:640ms] sm:flex ${shown.length > 1 ? 'grid-cols-2' : ''}`}
     >
       {shown.map((k) => (
         <div
