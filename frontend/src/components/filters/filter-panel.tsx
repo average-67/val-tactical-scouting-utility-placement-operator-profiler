@@ -2,6 +2,7 @@ import { ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { useStagger } from '@/hooks/use-stagger'
+import { useStuck } from '@/hooks/use-stuck'
 import { FOLD, leave } from '@/lib/app/leave'
 import { cn } from '@/lib/utils'
 import { useMedia } from '@/hooks/use-media'
@@ -202,6 +203,7 @@ export function FilterPanel(p: PanelProps) {
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
   const list = useRef<HTMLUListElement>(null)
   const stagger = useStagger<HTMLElement>()
+  const stuck = useStuck(stagger)
   const focusAt = useRef<number | null>(null)
   const { winCount, winText } = windowCount(p)
   const baked = (f: Field) => !f.segmented && (f.required || f.key === 'map')
@@ -296,7 +298,13 @@ export function FilterPanel(p: PanelProps) {
       </Popover.Root>
     )
   return (
-    <section ref={stagger} role="group" aria-label="Filters" className="no-print mt-[18px]">
+    <section
+      ref={stagger}
+      role="group"
+      aria-label="Filters"
+      data-stuck={stuck || undefined}
+      className="pin no-print mt-[18px]"
+    >
       <div className="flex items-center gap-2">
         <span className="sr-only" aria-live="polite">
           {p.total !== undefined ? `${p.total} ${p.unit}, ` : ''}
