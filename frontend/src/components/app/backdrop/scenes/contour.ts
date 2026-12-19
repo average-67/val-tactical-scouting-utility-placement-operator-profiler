@@ -21,7 +21,7 @@ export function contour(glyphs?: Glyphs): Scene {
   const pointer = newPointer()
 
   const paint = (c: SceneContext, s: Surface, dt: number) => {
-    const boost = c.light ? 1.3 : 1
+    const boost = (c.light ? 1.3 : 1) * (c.strength ?? 1)
     c.ctx.clearRect(0, 0, c.canvas.width, c.canvas.height)
     fill(c, s, boost)
     if (!glyphs) lines(c, s, boost)

@@ -22,7 +22,7 @@ import {
 import { Intro } from './intro'
 import { TeamTag } from '@/components/teams/team-tag'
 import { ThemeToggle } from './theme-toggle'
-import { SnowToggle } from './snow-toggle'
+import { BackgroundControls } from './background-controls'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
 const APP = {
@@ -194,8 +194,8 @@ function PhoneNav() {
           </SidebarHeader>
           {team && <TeamCard team={team} />}
           <NavLinks />
-          <SidebarFooter className="justify-end">
-            <SnowToggle />
+          <SidebarFooter className="flex-col gap-3 pt-4">
+            <BackgroundControls inline />
           </SidebarFooter>
         </Sidebar>
       </SheetContent>
@@ -215,8 +215,8 @@ export function AppShell() {
           </SidebarHeader>
           {team && <TeamCard team={team} />}
           <NavLinks />
-          <SidebarFooter className="items-center justify-end gap-1">
-            <SnowToggle />
+          <SidebarFooter className="relative items-center justify-end gap-1">
+            <BackgroundControls />
             <ThemeToggle />
           </SidebarFooter>
         </Sidebar>
