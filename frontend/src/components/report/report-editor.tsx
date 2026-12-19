@@ -20,13 +20,10 @@ import {
   type Draft,
   type Group,
   type OwnBlock,
-  addToken,
   draftKey as makeDraftKey,
   loadDraft,
   ordered,
-  placePin,
   reconcile,
-  removeToken,
   reorderIn,
   saveDraft,
   useEditMode,
@@ -53,9 +50,9 @@ import {
   type Spot,
   announcements,
   screenReaderInstructions,
-  tokenMove,
   useDragSensors,
 } from './dnd'
+import { planDrop } from './drop-plan'
 import { OwnView, Editable } from './own-blocks'
 import { Panel } from './panel'
 import { usePageOverflow } from './page-overflow'
@@ -337,6 +334,16 @@ export function ReportEditor(props: Props) {
   return <Inner key={key} storeKey={key} {...props} />
 }
 
+type Corners = { left: number; top: number; width: number; height: number }
+
+const centerOf = (box: Corners | null) =>
+  box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : undefined
+
+const isOverBoard = (point: { x: number; y: number }, block: string) =>
+  document
+    .elementsFromPoint(point.x, point.y)
+    .some((el) => el.closest(`[data-board="${CSS.escape(block)}"]`))
+
 function Inner({
   storeKey,
   game,
@@ -374,87 +381,26 @@ function Inner({
   const icons = [...pool, ...(board?.entity ?? []), ...(board?.map ?? [])]
   const patchOwn = (id: string, p: Partial<OwnBlock>) =>
     update((d) => ({ ...d, own: { ...d.own, [id]: { ...d.own[id], ...p } } }))
-  const rowsOf = (id: string) => latest.current.own[id]?.rows ?? []
 
   const onDragEnd = ({ active, over, activatorEvent, delta }: DragEndEvent) => {
     setMoving(null)
-    const a = spot(active)!
-    const o = spot(over)
-    const byKeys = activatorEvent instanceof KeyboardEvent
-    if (a.type === 'token') {
-      const rows = rowsOf(a.block)
-      if (!o) {
-        const start = getEventCoordinates(activatorEvent)
-        const under = start ? document.elementsFromPoint(start.x + delta.x, start.y + delta.y) : []
-        if (!start || under.some((el) => el.closest(`[data-board="${CSS.escape(a.block)}"]`)))
-          return say('Cannot move there: the row is full, holds it already or takes another kind.')
-        patchOwn(a.block, { rows: removeToken(rows, a.row, a.index) })
-        return say(`${a.name} removed from ${a.label}.`)
-      }
-      if (o.type !== 'row' && o.type !== 'token') return
-      if (o.type === 'token' && o.row === a.row && o.index === a.index)
-        return say(`${a.name} stays in ${a.label}, place ${a.index + 1}.`)
-      const to = {
-        row: o.row,
-        index: o.type === 'token' ? o.index : rows.find((r) => r.id === o.row)!.items.length,
-      }
-      const [next, msg] = tokenMove(rows, { row: a.row, index: a.index }, to)
-      say(msg)
-      if (next !== rows) {
-        patchOwn(a.block, { rows: next })
-        if (byKeys) focusToken(a.block, to.row, a.name)
-      }
-      return
-    }
-    if (a.type === 'pin') {
-      const pins = latest.current.own[a.block]?.pins ?? []
-      if (!o) {
-        patchOwn(a.block, { pins: pins.filter((_, i) => i !== a.index) })
-        return say(`${a.name} removed from the map.`)
-      }
-    }
-    if (!o) return say(`${a.label} put back where it was.`)
-    if (o.type === 'mini' && (a.type === 'pin' || a.type === 'copy') && a.name) {
-      const start = getEventCoordinates(activatorEvent)
-      const r = active.rect.current.translated
-      const at = start
-        ? { x: start.x + delta.x, y: start.y + delta.y }
-        : r && { x: r.left + r.width / 2, y: r.top + r.height / 2 }
-      const m = over!.rect
-      const x = at ? (at.x - m.left) / m.width : 0.5
-      const y = at ? (at.y - m.top) / m.height : 0.5
-      const pins = latest.current.own[o.block]?.pins ?? []
-      patchOwn(o.block, {
-        pins: placePin(pins, a.name, x, y, a.type === 'pin' ? a.index : undefined),
-      })
-      return say(`${a.name} placed on the map.`)
-    }
-    if (a.type !== 'copy') return
-    if (
-      o.type === 'copy' &&
-      a.list &&
-      a.keys &&
-      a.section !== undefined &&
-      a.key !== undefined &&
-      o.key !== undefined
-    ) {
-      if (o.key === a.key) return say(`${a.label} stays in place.`)
-      const stored = reorderIn(latest.current.order?.[a.section], a.keys, a.key, o.key)
-      update((d) => ({ ...d, order: { ...d.order, [a.section!]: stored } }))
-      const now = ordered(a.keys, stored)
-      return say(`${a.label}: place ${now.indexOf(a.key) + 1} of ${now.length}.`)
-    }
-    if ((o.type === 'row' || o.type === 'token') && a.name) {
-      const rows = rowsOf(o.block)
-      const next = addToken(rows, o.row, a.name, o.type === 'token' ? o.index : undefined, a.badge)
-      if (next === rows)
-        return say('Cannot move there: the row is full, holds it already or takes another kind.')
-      patchOwn(o.block, { rows: next })
-      const target = next.find((r) => r.id === o.row)!
-      say(
-        `${a.name}: ${target.label}, ${target.items.indexOf(a.name) + 1} of ${target.items.length}.`,
-      )
-    }
+    const a = spot(active)
+    if (!a) return
+    const start = getEventCoordinates(activatorEvent)
+    const point = start && { x: start.x + delta.x, y: start.y + delta.y }
+    const result = planDrop(a, spot(over), {
+      state: latest.current,
+      byKeys: activatorEvent instanceof KeyboardEvent,
+      leftBoard: (block) => !!point && !isOverBoard(point, block),
+      miniAt: () => point ?? centerOf(active.rect.current.translated),
+      miniBox: over?.rect ?? { left: 0, top: 0, width: 1, height: 1 },
+    })
+    if (!result) return
+    if (result.say) say(result.say)
+    const { own, order, focus } = result
+    if (own) patchOwn(own.block, own.patch)
+    if (order) update((d) => ({ ...d, order: { ...d.order, [order.section]: order.stored } }))
+    if (focus) focusToken(focus.block, focus.row, focus.name)
   }
 
   const api: Api = {

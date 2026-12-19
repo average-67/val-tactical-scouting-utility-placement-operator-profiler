@@ -1,0 +1,27 @@
+export const CELL = 8
+export const GAP = 0.55
+export const INK = 0.05
+export const DRIFT = 0.0006
+export const RISE = { area: 350000, size: [120, 260], height: [3, 5], life: [7000, 9000] }
+export const LIT = {
+  reach: 180,
+  wobble: [0.04, 0.02],
+  line: 0.45,
+  fill: 0.16,
+  back: 0.002,
+  fade: 200,
+  step: 12,
+  round: 4,
+  min: 0.2,
+  grow: 1500,
+  oval: [0.6, 1],
+  coast: 0.25,
+  home: 0.15,
+  slip: 0.5,
+  settle: 30,
+  glide: 300,
+  lead: 0.06,
+  slow: 0.5,
+  fast: 700,
+  shrink: 800,
+}
