@@ -1,6 +1,8 @@
-import type { MapLayer } from '@/api/generated'
+import { type MapLayer, Side } from '@/api/generated'
 
-export type Cell = { u: number; v: number; count: number; side: string; ability?: string }
+export type Cell = { u: number; v: number; count: number; side?: Side; ability?: string }
+
+const sideOf = (name: string | undefined) => Object.values(Side).find((s) => s === name)
 
 export function cells(layer: MapLayer): Cell[] {
   const col = (c: string) => layer.columns.indexOf(c)
@@ -9,7 +11,7 @@ export function cells(layer: MapLayer): Cell[] {
     u: layer.u?.[i] ?? 0,
     v: layer.v?.[i] ?? 0,
     count: r[count],
-    side: layer.names.side[r[side]],
+    side: sideOf(layer.names.side[r[side]]),
     ability: ability >= 0 ? layer.names.ability[r[ability]] : undefined,
   }))
 }

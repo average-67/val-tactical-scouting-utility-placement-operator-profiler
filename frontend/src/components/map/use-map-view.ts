@@ -1,15 +1,19 @@
-import { type ReactNode, type RefObject, useEffect, useMemo, useState } from 'react'
-import type { Rate } from '@/api/generated'
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
+import type { MouseEvent } from 'react'
+import type { Rate, Side } from '@/api/generated'
 import { placeTags } from '@/lib/map/label-layout'
-import { nearestPoint } from './heat-layer'
-import { useMapZoom } from './map-zoom'
+import { type HeatPoint, nearestPoint } from './heat-layer'
+import { type MapZoom, useMapZoom } from './map-zoom'
+
+export type MapMode = 'dots' | 'icons' | 'heat'
+export type MapSide = Side | 'both'
 
 export type MapPoint = {
   id: string
   u: number
   v: number
   weight: number
-  side?: string
+  side?: Side
   agent?: string
   ability?: string
   abilities?: string[]
@@ -22,19 +26,57 @@ export type MapPoint = {
   tag?: string
 }
 
-export type MapMode = 'dots' | 'icons' | 'heat'
-export type MapSide = 'both' | 'attacker' | 'defender'
+export type PlacedTag = ReturnType<typeof placeTags>[number]
+type Screen = { fx: number; fy: number }
+
+const MAX_TAGS = 3
+const TAG_GAP = 0.12
+const FALLBACK_WIDTH = 520
 
 function useWidth(ref: RefObject<HTMLDivElement | null>) {
-  const [w, setW] = useState(520)
+  const [w, setW] = useState(FALLBACK_WIDTH)
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const ro = new ResizeObserver(() => setW(el.clientWidth || 520))
+    const ro = new ResizeObserver(() => setW(el.clientWidth || FALLBACK_WIDTH))
     ro.observe(el)
     return () => ro.disconnect()
   }, [ref])
   return w
+}
+
+export const isLit = (p: MapPoint, lit?: string) =>
+  !!lit && (p.abilities ?? [p.ability]).includes(lit)
+
+export const tagText = (p: MapPoint, unit: string) =>
+  p.tag ??
+  (p.rate
+    ? `${p.rate.x}/${p.rate.n} ${p.rate.unit}`
+    : `${p.weight}${p.of ? `/${p.of}` : ''} ${unit}`)
+
+export function pickTags(
+  shown: MapPoint[],
+  unit: string,
+  toScreen: (u: number, v: number) => Screen,
+  width: number,
+): PlacedTag[] {
+  const picked: MapPoint[] = []
+  for (const p of [...shown].sort((a, b) => b.weight - a.weight)) {
+    if (
+      picked.length < MAX_TAGS &&
+      p.weight > 0 &&
+      picked.every((q) => Math.hypot(q.u - p.u, q.v - p.v) > TAG_GAP)
+    )
+      picked.push(p)
+  }
+  const seen = picked
+    .map((p) => ({ ...toScreen(p.u, p.v), text: tagText(p, unit) }))
+    .filter((p) => p.fx >= 0 && p.fx <= 1 && p.fy >= 0 && p.fy <= 1)
+  return placeTags(
+    seen.map((p) => ({ u: p.fx, v: p.fy, text: p.text })),
+    [],
+    width,
+  )
 }
 
 type Options = {
@@ -51,6 +93,27 @@ type Options = {
   bare?: boolean
 }
 
+export type MapViewState = {
+  zoom: MapZoom
+  mode: MapMode
+  setMode: (mode: MapMode) => void
+  hovered?: string
+  hasSides: boolean
+  shown: MapPoint[]
+  top: number
+  active?: MapPoint
+  tags: PlacedTag[]
+  size: (p: MapPoint) => number
+  heatPoints: HeatPoint[]
+  nearest: (e: MouseEvent<HTMLElement>) => MapPoint | undefined
+  ordered: MapPoint[]
+  rovingId?: string
+  setRoving: (id: string) => void
+  set: (id?: string) => void
+  registerMark: (id: string, el: HTMLButtonElement | null) => void
+  focusMark: (id: string) => void
+}
+
 export function useMapView({
   points,
   max,
@@ -63,60 +126,33 @@ export function useMapView({
   selected,
   grid,
   bare,
-}: Options) {
+}: Options): MapViewState {
   const zoom = useMapZoom()
   const width = useWidth(zoom.frame)
   const [modeState, setMode] = useState<MapMode>(defaultMode)
   const mode = modeProp ?? modeState
   const [local, setLocal] = useState<string>()
   const [roving, setRoving] = useState<string>()
+  const marks = useRef(new Map<string, HTMLButtonElement>())
   const hovered = hover ?? local
   const hasSides = points.some((p) => p.side)
   const shown = points.filter((p) => !side || side === 'both' || !p.side || p.side === side)
   const top = max ?? Math.max(1, ...shown.map((p) => p.weight))
   const active = shown.find((p) => p.id === hovered) ?? shown.find((p) => p.id === selected)
-  const tags = bare
-    ? []
-    : (() => {
-        const picked: MapPoint[] = []
-        for (const p of [...shown].sort((a, b) => b.weight - a.weight)) {
-          if (
-            picked.length < 3 &&
-            p.weight > 0 &&
-            picked.every((q) => Math.hypot(q.u - p.u, q.v - p.v) > 0.12)
-          )
-            picked.push(p)
-        }
-        const text = (p: MapPoint) =>
-          p.tag ??
-          (p.rate
-            ? `${p.rate.x}/${p.rate.n} ${p.rate.unit}`
-            : `${p.weight}${p.of ? `/${p.of}` : ''} ${unit}`)
-        const seen = picked
-          .map((p) => ({ ...zoom.toScreen(p.u, p.v), text: text(p) }))
-          .filter((p) => p.fx >= 0 && p.fx <= 1 && p.fy >= 0 && p.fy <= 1)
-        return placeTags(
-          seen.map((p) => ({ u: p.fx, v: p.fy, text: p.text })),
-          [],
-          width,
-        )
-      })()
+  const tags = bare ? [] : pickTags(shown, unit, zoom.toScreen, width)
   const size = (p: MapPoint) =>
     Math.round(
       (mode === 'icons' ? 22 : 10) + (mode === 'icons' ? 8 : 18) * Math.sqrt(p.weight / top),
     )
   const heatKey = mode === 'heat' ? shown.map((p) => `${p.u},${p.v},${p.weight}`).join(';') : ''
-  const heatPoints = useMemo(
-    () =>
-      heatKey
-        ? heatKey.split(';').map((t) => {
-            const [u, v, w] = t.split(',').map(Number)
-            return { u, v, w }
-          })
-        : [],
-    [heatKey],
-  )
-  const nearest = (e: React.MouseEvent<HTMLElement>) => {
+  const [heat, setHeat] = useState<{ key: string; points: HeatPoint[] }>({ key: '', points: [] })
+  if (heat.key !== heatKey)
+    setHeat({
+      key: heatKey,
+      points: heatKey ? shown.map((p) => ({ u: p.u, v: p.v, w: p.weight })) : [],
+    })
+  const heatPoints = heat.points
+  const nearest = (e: MouseEvent<HTMLElement>) => {
     const { u, v } = zoom.at(e)
     return nearestPoint(shown, u, v, 1.1 / grid)
   }
@@ -126,6 +162,11 @@ export function useMapView({
     setLocal(id)
     onHover?.(id)
   }
+  const registerMark = (id: string, el: HTMLButtonElement | null) => {
+    if (el) marks.current.set(id, el)
+    else marks.current.delete(id)
+  }
+  const focusMark = (id: string) => marks.current.get(id)?.focus()
   return {
     zoom,
     mode,
@@ -143,5 +184,7 @@ export function useMapView({
     rovingId,
     setRoving,
     set,
+    registerMark,
+    focusMark,
   }
 }
