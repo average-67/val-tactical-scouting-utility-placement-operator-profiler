@@ -35,3 +35,12 @@ def test_the_open_access_key_comes_from_the_environment_and_stays_out_of_the_rep
     assert "secret" not in repr(found)
     monkeypatch.delenv("VAL_SCOUT_KEY")
     assert settings.Settings.from_env().open_access_keys == {"val": None}
+
+
+def test_the_sources_come_from_the_environment_and_default_to_grid(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("VAL_SCOUT_SOURCES", raising=False)
+    assert settings.Settings.from_env().sources == ("grid",)
+    monkeypatch.setenv("VAL_SCOUT_SOURCES", "grid, open_access")
+    assert settings.Settings.from_env().sources == ("grid", "open_access")

@@ -105,6 +105,12 @@ def parser() -> argparse.ArgumentParser:
     i.add_argument("--data", type=Path, default=settings.data_dir)
     i.add_argument("--out", type=Path, default=settings.build_db)
     i.add_argument("--workers", type=int, default=WORKERS["ingest"], help=workers_help("ingest"))
+    i.add_argument(
+        "--open-access",
+        type=Path,
+        default=settings.open_access_dir,
+        help="the Open Access series states, a second source (skipped when the folder is missing)",
+    )
     i.set_defaults(run=_job("run_ingest"))
     o = sub.add_parser("openapi", help="write contract/openapi.json from the API")
     o.add_argument("--out", type=Path, default=CONTRACT)

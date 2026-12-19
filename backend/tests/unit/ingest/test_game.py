@@ -271,3 +271,46 @@ def test_attackers_are_sampled_at_each_window_end_from_the_state_then(tmp_path: 
     assert {(p["player_id"], p["team_id"], p["round"]) for p in rows.attacker_positions} == {
         ("p2", "B", 1)
     }
+
+
+def objective_feed() -> list:
+    def player_event(kind: str, target: dict, actor: str = "p1") -> dict:
+        state = {"teamId": "A", "game": {"position": {"x": 7, "y": 8}}}
+        return {"id": kind, "type": kind, "actor": {"id": actor, "state": state}, "target": target}
+
+    def clock(seconds: int) -> dict:
+        delta = {"clock": {"currentSeconds": seconds}}
+        return {"type": "game-set-gameClock", "actor": {"id": G, "stateDelta": delta}}
+
+    return [
+        *FEED[:2],
+        env("2025-01-01T00:00:31.000Z", clock(70)),
+        env(
+            "2025-01-01T00:00:32.000Z",
+            player_event("player-completed-captureUltimateOrb", {"id": "o"}),
+        ),
+        env("2025-01-01T00:00:33.000Z", player_event("player-pickedUp-item", {"id": "spike"})),
+        env("2025-01-01T00:00:34.000Z", player_event("player-pickedUp-item", {"id": "vandal"})),
+        env(
+            "2025-01-01T00:00:35.000Z",
+            player_event("player-completed-beginDefuseBomb", {"id": "b"}),
+        ),
+        env("2025-01-01T00:00:36.000Z", {"type": "freezetime-started-timeout"}),
+        env("2025-01-01T00:00:38.000Z", {"type": "freezetime-ended-timeout"}),
+        *FEED[3:5],
+        env("2025-01-01T00:00:52.000Z", {"type": "game-ended-round", "actor": {"id": G}}),
+    ]
+
+
+def test_objective_events_clock_and_timeouts_become_rows(tmp_path: Path) -> None:
+    write(tmp_path / "f.zst", objective_feed())
+    rows = read_series("s", tmp_path / "f.zst", None, {G})
+    assert [(r["player_id"], r["t"], r["x"]) for r in rows.orb_captures] == [("p1", 2.0, 7)]
+    assert [(r["action"], r["t"]) for r in rows.spike_events] == [("pickup", 3.0)]
+    assert [(r["step"], r["t"]) for r in rows.defuses] == [("start", 5.0)]
+    assert [(r["round"], r["t"], r["seconds"]) for r in rows.round_clock] == [(1, 1.0, 70)]
+    assert [(r["round"], r["t"], r["seconds"]) for r in rows.timeouts] == [(1, 6.0, 2.0)]
+    assert [
+        (r["round"], r["freeze_seconds"], r["live_seconds"], r["end_seconds"])
+        for r in rows.round_times
+    ] == [(1, 30.0, 20.0, 22.0)]

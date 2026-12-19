@@ -2,6 +2,7 @@
 
 import csv
 import hashlib
+import logging
 import pickle
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
@@ -13,9 +14,11 @@ from val_scout.core.rules import ECO_LOADOUT, HALF_LOADOUT
 from val_scout.dao import build_store
 from val_scout.dao.build_schema import metadata
 from val_scout.ingest.game import read_series
+from val_scout.ingest.open_access import OpenAccessSource, fill_patches
+from val_scout.ingest.overlap import OverlapCheck
 from val_scout.ingest.report import IngestReport
 from val_scout.ingest.rows import SeriesRows
-from val_scout.ingest.teams import liquipedia_names, rename
+from val_scout.ingest.teams import joined_aliases, liquipedia_names, rename
 
 if TYPE_CHECKING:
     from collections import Counter
@@ -23,6 +26,8 @@ if TYPE_CHECKING:
 
 type Row = dict[str, Any]
 type Tables = dict[str, list[Row]]
+
+log = logging.getLogger("val_scout")
 
 TABLES = [name for name in SeriesRows.__dataclass_fields__ if name != "stats"]
 
@@ -39,6 +44,23 @@ SORT = {
     "attacker_positions": ["team_id", "game_id", "round", "window_end", "player_id"],
     "abilities": ["team_id", "game_id", "round", "t", "player_id", "ability"],
     "vetoes": ["series_id", "seq"],
+    "defender_positions": ["team_id", "game_id", "round", "window_end", "player_id"],
+    "damage_events": ["attacker_team", "game_id", "round", "t", "attacker_id", "victim_id"],
+    "orb_captures": ["team_id", "game_id", "round", "t", "player_id"],
+    "defuses": ["team_id", "game_id", "round", "t", "player_id", "step"],
+    "spike_events": ["team_id", "game_id", "round", "t", "player_id", "action"],
+    "round_times": ["game_id", "round"],
+    "round_clock": ["game_id", "round", "t"],
+    "timeouts": ["game_id", "round", "t"],
+}
+# the tables made from the base ones, and the side picks, in the order their rows are stored
+MERGED_SORT = {
+    **SORT,
+    "game_team": ["team_id", "started_at", "game_id"],
+    "team_round": ["team_id", "game_id", "round"],
+    "series_team": ["team_id", "started_at", "series_id"],
+    "comps": ["team_id", "game_id"],
+    "side_choices": ["series_id", "seq"],
 }
 
 
@@ -227,7 +249,7 @@ def catalog(data: Path) -> Tables:
 
 
 # the modules that turn one feed into rows: a change to any of them reads every feed again
-READERS = ("game.py", "stream.py", "metrics.py", "rows.py")
+READERS = ("game.py", "stream.py", "metrics.py", "rows.py", "damage.py", "events.py")
 
 
 def reader_digest() -> str:
@@ -284,7 +306,7 @@ def _in_order(pool: ProcessPoolExecutor, jobs: list[SeriesJob]) -> list[tuple[Ta
 def table_rows(name: str, rows: list[Row]) -> Iterator[tuple]:
     columns = [c for c in metadata.tables[name].columns if c.name != "source"]
     names = {c.name for c in columns}
-    if extra := {k for r in rows for k in r} - names:
+    if extra := {k for r in rows for k in r} - names - {"source"}:
         msg = f"{name}: columns missing from the schema: {extra}"
         raise ValueError(msg)
     kinds = [(c.name, CAST[type(c.type).__name__]) for c in columns]
@@ -292,15 +314,38 @@ def table_rows(name: str, rows: list[Row]) -> Iterator[tuple]:
         values = [r.get(name) for name, _ in kinds]
         yield (
             *(v if v is None else kind(v) for v, (_, kind) in zip(values, kinds, strict=True)),
-            "grid",
+            r.get("source", "grid"),
         )
 
 
-def ingest(data: Path, db: Path, workers: int = 1) -> IngestReport:
+def open_access_rows(folder: Path | None, listed: set[str], check: OverlapCheck) -> Tables | None:
+    if folder is None or not (folder / "catalog.json.zst").is_file():
+        log.info("open access folder not found (%s): second source skipped", folder)
+        return None
+    return OpenAccessSource(folder).read(listed, check.add)
+
+
+def add_open_access(
+    tables: Tables, extra: Tables, check: OverlapCheck, report: IngestReport
+) -> None:
+    report.add_open_access(extra, check.compare(tables))
+    log.info(
+        "open access: %d series already in grid skipped",
+        report.counts["open_access:series_in_starter_data"],
+    )
+    log.info("open access: %d games added", len(extra["games"]))
+    known = [(g["started_at"], g["patch"]) for g in (*tables["games"], *extra["games"])]
+    fill_patches(extra, [k for k in known if k[0] is not None and k[1] is not None])
+    for name, rows in extra.items():
+        tables[name] = ordered([*tables.get(name, []), *rows], MERGED_SORT[name])
+
+
+def ingest(data: Path, db: Path, workers: int = 1, open_access: Path | None = None) -> IngestReport:
     meta = catalog(data)
     games = meta["games"]
     report = IngestReport()
-    report.add_catalog(read_csv(data / "meta" / "games.csv"), games)
+    listed = read_csv(data / "meta" / "games.csv")
+    report.add_catalog(listed, games)
     valid = {g["game_id"] for g in games}
     counted: dict[str, set[str]] = defaultdict(set)
     for row in games:
@@ -320,12 +365,21 @@ def ingest(data: Path, db: Path, workers: int = 1) -> IngestReport:
             for t in TABLES:
                 parts[t] += part[t]
     found = {**meta, **parts}
-    rename(found, liquipedia_names())
+    check = OverlapCheck()
+    extra = open_access_rows(open_access, {g["series_id"] for g in listed}, check)
+    names = liquipedia_names()
+    rename(found, names)
+    others = [*(extra["games"] if extra else []), *check.seen.get("games", [])]
+    alias = joined_aliases(found["games"], others, names)
+    for rows in (extra or {}, check.seen):
+        rename(rows, names, alias)
     tables = {name: ordered(rows, SORT[name]) for name, rows in found.items()}
     for name, build in DERIVED.items():
         tables[name] = build(tables)
     report.add_checks(tables["games"], tables["vetoes"])
     report.add_tables(tables)
+    if extra is not None:
+        add_open_access(tables, extra, check, report)
     tables["ingest_report"] = report.rows()
     build_store.write({name: table_rows(name, tables.pop(name)) for name in list(tables)}, db)
     report.write(db.with_name("ingest_report.json"))

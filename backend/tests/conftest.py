@@ -24,6 +24,14 @@ def no_real_app_db(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
         yield
 
 
+# no test reads the real Open Access folder either
+@pytest.fixture(autouse=True, scope="session")
+def no_real_open_access(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("GRID_OA_DIR", str(tmp_path_factory.mktemp("none")))
+        yield
+
+
 # the build reads are kept per connection for one export run: no test sees another's
 @pytest.fixture(autouse=True)
 def fresh_reads() -> Iterator[None]:
