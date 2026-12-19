@@ -68,7 +68,7 @@ function TeamCard({ team }: { team: string }) {
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Scouting</SidebarGroupLabel>
-      <div className="rounded-lg border border-border bg-raised p-3">
+      <div className="rounded-lg bg-raised p-3 shadow-(--shadow-float)">
         <Link
           {...chooseTarget(page, { window })}
           className="flex w-full items-center justify-between gap-2 text-left hover:text-brand-2"
