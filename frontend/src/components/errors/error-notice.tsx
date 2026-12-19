@@ -21,7 +21,7 @@ export function ErrorNotice({ code, params }: ErrorNoticeProps) {
   }
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const search = usePageSearch() as Record<string, unknown>
+  const search: Record<string, unknown> = usePageSearch()
   const { name: teamName } = useTeamList()
   const go = (next: Record<string, unknown>) => navigate({ to: '.', search: next })
   const named =
@@ -29,10 +29,10 @@ export function ErrorNotice({ code, params }: ErrorNoticeProps) {
       ? params?.team !== undefined
         ? [{ ...CUTS[0], value: String(params.team) }]
         : []
-      : CUTS.filter((c) => params?.[c.param] !== undefined).map((c) => ({
-          ...c,
-          value: String(params![c.param]),
-        }))
+      : CUTS.flatMap((c) => {
+          const value = params?.[c.param]
+          return value === undefined ? [] : [{ ...c, value: String(value) }]
+        })
   const cuts = named.flatMap((c) => {
     const key =
       c.key.find((k) => String(search[k]) === c.value) ?? c.key.find((k) => search[k] !== undefined)

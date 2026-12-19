@@ -7,7 +7,7 @@ export function useMapOrDefault(team: string, window: string | undefined, map: s
   return map ?? [...(ok(overview.data)?.maps ?? [])].sort((a, b) => b.rounds.n - a.rounds.n)[0]?.map
 }
 
-type WeaponRounds = { held: number; of: number; hidden: boolean }
+type WeaponRounds = { held: number; of: number; hidden?: boolean }
 
 export function useWeaponRounds(
   team: string,
@@ -20,10 +20,10 @@ export function useWeaponRounds(
     { query: { enabled } },
   )
   const list = ok(q.data)?.weapons
-  return Object.fromEntries(
-    WEAPONS.map((w) => {
-      const h = list?.find((x) => x.weapon === w)?.held
-      return [w, h ? { held: h.hidden ? 0 : h.x, of: h.n, hidden: h.hidden } : undefined]
-    }),
-  ) as Record<Weapon, WeaponRounds | undefined>
+  const rounds: Partial<Record<Weapon, WeaponRounds>> = {}
+  for (const w of WEAPONS) {
+    const h = list?.find((x) => x.weapon === w)?.held
+    if (h) rounds[w] = { held: h.hidden ? 0 : h.x, of: h.n, hidden: h.hidden }
+  }
+  return rounds
 }

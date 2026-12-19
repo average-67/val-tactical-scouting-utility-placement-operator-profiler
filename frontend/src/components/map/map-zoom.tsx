@@ -47,7 +47,8 @@ export function useMapZoom(
     toMap: (fx: number, fy: number) => ({ u: (fx - view.tx) / view.s, v: (fy - view.ty) / view.s }),
     toScreen: (u: number, v: number) => ({ fx: u * view.s + view.tx, fy: v * view.s + view.ty }),
     at(e: { clientX: number; clientY: number }) {
-      const r = frame.current!.getBoundingClientRect()
+      const r = frame.current?.getBoundingClientRect()
+      if (!r) return undefined
       return this.toMap((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
     },
   }

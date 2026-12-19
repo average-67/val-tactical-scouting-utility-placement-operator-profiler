@@ -158,8 +158,8 @@ export function useMapView({
     })
   const heatPoints = heat.points
   const nearest = (e: MouseEvent<HTMLElement>) => {
-    const { u, v } = zoom.at(e)
-    return nearestPoint(shown, u, v, 1.1 / grid)
+    const at = zoom.at(e)
+    return at && nearestPoint(shown, at.u, at.v, 1.1 / grid)
   }
   const ordered = [...shown].sort((a, b) => a.v - b.v || a.u - b.u)
   const rovingId = ordered.some((p) => p.id === roving) ? roving : ordered[0]?.id

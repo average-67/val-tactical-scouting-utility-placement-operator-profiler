@@ -49,8 +49,10 @@ export function Sheet({
     0,
   ).rounds
   const likelyBan = [...maps]
-    .filter((m) => m.veto && solid(m.veto.bans) && m.veto.bans.x >= 2)
-    .sort((a, b) => b.veto!.bans.x - a.veto!.bans.x)[0]
+    .flatMap((m) =>
+      m.veto && solid(m.veto.bans) && m.veto.bans.x >= 2 ? [{ ...m, veto: m.veto }] : [],
+    )
+    .sort((a, b) => b.veto.bans.x - a.veto.bans.x)[0]
   const bestPlant = [...maps]
     .filter((m) => solid(m.post_plant.rate))
     .sort((a, b) => percent(b.post_plant.rate) - percent(a.post_plant.rate))[0]
@@ -63,10 +65,11 @@ export function Sheet({
     .sort((a, b) => repeatsFirst(a, b) || b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
   const top = setups[0]
   const operators = maps
-    .filter((m) => m.operator.hold && solid(m.operator.hold) && m.operator.hold.x >= MIN_HELD)
-    .sort(
-      (a, b) => b.operator.hold!.x / b.operator.hold!.n - a.operator.hold!.x / a.operator.hold!.n,
-    )
+    .flatMap((m) => {
+      const hold = m.operator.hold
+      return hold && solid(hold) && hold.x >= MIN_HELD ? [{ ...m, hold }] : []
+    })
+    .sort((a, b) => b.hold.x / b.hold.n - a.hold.x / a.hold.n)
   const hit = maps
     .flatMap((m) => m.counters.map((c) => ({ ...c, map: m.map })))
     .filter((c) => c.clear_with.length > 0 && solid(c.hit))[0]
@@ -78,7 +81,7 @@ export function Sheet({
       icon: <MapImage map={likelyBan.map} {...BIG_MAP} />,
       label: 'Likeliest ban',
       name: mapTitle(likelyBan.map),
-      rate: likelyBan.veto!.bans,
+      rate: likelyBan.veto.bans,
       drag: { name: mapTitle(likelyBan.map), kind: SlotKind.map },
     })
   if (top)
@@ -98,7 +101,7 @@ export function Sheet({
       label: 'Operator holder',
       name: m.operator.main_holder ?? 'A player',
       sub: mapTitle(m.map),
-      rate: m.operator.hold!,
+      rate: m.hold,
     })
   }
   if (bestPlant)

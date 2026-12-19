@@ -256,10 +256,10 @@ function Body({ m, team, opponent, window }: BodyProps) {
     o: m.opponent.maps.find((x) => x.map === t.map),
   }))
   const edge = maps
-    .filter((x) => x.o && solid(x.t.rounds) && solid(x.o.rounds))
+    .flatMap((x) => (x.o && solid(x.t.rounds) && solid(x.o.rounds) ? [{ ...x, o: x.o }] : []))
     .sort(
       (a, b) =>
-        percent(b.o!.rounds) - percent(b.t.rounds) - (percent(a.o!.rounds) - percent(a.t.rounds)),
+        percent(b.o.rounds) - percent(b.t.rounds) - (percent(a.o.rounds) - percent(a.t.rounds)),
     )[0]
   const kpis = [...diffs, ...m.habits.filter((h) => !diffs.includes(h))].slice(0, 4)
   const hits = m.counters.filter((c) => c.clear_with.length > 0)
