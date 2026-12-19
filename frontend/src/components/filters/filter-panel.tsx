@@ -69,7 +69,7 @@ export function Control({ f }: ControlProps) {
   const id = `flt-${f.key}`
   const container = useContext(Portal)
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 max-sm:shrink-0">
       <span id={id} className="wipe-in text-label text-muted-foreground">
         {f.label}
       </span>
@@ -95,7 +95,7 @@ function LiveSummary({ p, winText, count }: LiveSummaryProps) {
 }
 
 const ROW =
-  'flex flex-wrap items-center gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1'
+  'flex flex-wrap items-center gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:p-1'
 
 type ClearAllProps = { onClear: () => void }
 

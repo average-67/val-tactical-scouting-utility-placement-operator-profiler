@@ -2,10 +2,6 @@ export const SHRINK: Keyframe[] = [
   { clipPath: 'inset(0 0 0 0)' },
   { clipPath: 'inset(50% 100% 50% 0 round 3px)' },
 ]
-export const FOLD: Keyframe[] = [
-  { clipPath: 'inset(0 0 0 0)' },
-  { clipPath: 'inset(0 100% 100% 0 round 8px)' },
-]
 export const LEAVE_MS = 160
 export const LEAVE_STEP_MS = 140
 
