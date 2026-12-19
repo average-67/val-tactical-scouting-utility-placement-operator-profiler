@@ -3,7 +3,7 @@ import { Palette, usePalette } from '@/lib/app/theme'
 import { cn } from '@/lib/utils'
 
 const mark =
-  'pointer-events-none absolute top-1 grid h-4.5 w-10 place-items-center font-label text-label font-medium'
+  'pointer-events-none absolute top-1 grid h-5.5 w-12.5 place-items-center font-label text-label font-medium'
 
 export function PaletteToggle() {
   const { palette, setPalette } = usePalette()
@@ -13,7 +13,7 @@ export function PaletteToggle() {
         aria-label="bury7 colors"
         checked={palette === Palette.b}
         onCheckedChange={(on) => setPalette(on ? Palette.b : Palette.a)}
-        className="w-24 max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-[11px] [&>span]:w-10 [&>span]:data-[state=checked]:translate-x-12"
+        className="w-27 max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-[11px] [&>span]:w-12.5 [&>span]:data-[state=checked]:translate-x-12.5"
       />
       <span
         aria-hidden="true"
