@@ -15,6 +15,7 @@ ID_COLUMNS = (
     "winner_team_id",
     "killer_team",
     "victim_team",
+    "attacker_team",
     "latest_team_id",
 )
 NAME_COLUMNS = ("team_name", "team1_name", "team2_name", "latest_team_name")

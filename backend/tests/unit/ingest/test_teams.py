@@ -64,3 +64,12 @@ def test_a_second_source_joins_the_starter_teams_and_never_moves_them() -> None:
     ]
     alias = joined_aliases(starter, other, NAMES)
     assert alias == {"1": "5", "7": "5"}
+
+
+def test_every_team_column_of_the_event_tables_is_joined() -> None:
+    t = tables()
+    t["damage_events"] = [{"attacker_team": "4", "victim_team": "5"}]
+    t["orb_captures"] = [{"team_id": "4"}]
+    rename(t, NAMES)
+    assert t["damage_events"] == [{"attacker_team": "3", "victim_team": "5"}]
+    assert t["orb_captures"] == [{"team_id": "3"}]
