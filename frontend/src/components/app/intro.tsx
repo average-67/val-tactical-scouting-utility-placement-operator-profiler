@@ -34,7 +34,9 @@ function field(W: number, H: number, img: HTMLImageElement): Px[] {
   return out
 }
 
-export function Intro({ name, logo, onDone }: { name: string; logo: string; onDone?: () => void }) {
+type IntroProps = { name: string; logo: string; onDone?: () => void }
+
+export function Intro({ name, logo, onDone }: IntroProps) {
   const [phase, setPhase] = useState<'in' | 'out' | 'done'>(play ? 'in' : 'done')
   const [minDone, setMinDone] = useState(false)
   const fetching = useIsFetching()

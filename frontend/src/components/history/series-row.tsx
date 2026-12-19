@@ -14,7 +14,9 @@ const resultWord = (won: boolean | null) => (won === null ? 'Unknown' : won ? 'W
 const resultTone = (won: boolean | null) =>
   won === null ? 'text-faint' : won ? 'text-positive' : 'text-negative'
 
-function Agents({ names, label }: { names: string[]; label: string }) {
+type AgentsProps = { names: string[]; label: string }
+
+function Agents({ names, label }: AgentsProps) {
   return (
     <span className="flex items-center gap-0.5" role="img" aria-label={label}>
       {names.map((a) => (
@@ -24,7 +26,9 @@ function Agents({ names, label }: { names: string[]; label: string }) {
   )
 }
 
-function MapLine({ m, team, opponent }: { m: HistoryMap; team: string; opponent: string }) {
+type MapLineProps = { m: HistoryMap; team: string; opponent: string }
+
+function MapLine({ m, team, opponent }: MapLineProps) {
   const picked = pickedWord(m.picked_by, team, opponent)
   return (
     <li className="grid gap-x-3 gap-y-1.5 py-2 sm:grid-cols-[minmax(0,12rem)_1fr]">
@@ -48,7 +52,9 @@ function MapLine({ m, team, opponent }: { m: HistoryMap; team: string; opponent:
   )
 }
 
-export function SeriesRow({ s, team }: { s: HistorySeries; team: string }) {
+type SeriesRowProps = { s: HistorySeries; team: string }
+
+export function SeriesRow({ s, team }: SeriesRowProps) {
   const [open, setOpen] = useState(false)
   const { name, options } = useTeamList()
   const [us, them] = [name(team), name(s.opponent)]

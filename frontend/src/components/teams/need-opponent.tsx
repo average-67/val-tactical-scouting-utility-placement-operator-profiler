@@ -9,7 +9,9 @@ import { TeamList } from './team-list'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { Button } from '@/components/ui/button'
 
-export function NeedOpponent({ off, missing }: { off?: OffReason; missing?: string }) {
+type NeedOpponentProps = { off?: OffReason; missing?: string }
+
+export function NeedOpponent({ off, missing }: NeedOpponentProps) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()

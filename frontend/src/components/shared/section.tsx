@@ -2,15 +2,13 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
-export function Section({
-  title,
-  sub,
-  children,
-}: {
+type SectionProps = {
   title: string
   sub?: string
   children: ReactNode
-}) {
+}
+
+export function Section({ title, sub, children }: SectionProps) {
   return (
     <section className="mt-8">
       <h2 className="text-section font-semibold">{title}</h2>
@@ -20,15 +18,13 @@ export function Section({
   )
 }
 
-export function EmptyState({
-  what,
-  why,
-  remove,
-}: {
+type EmptyStateProps = {
   what: string
   why?: ReactNode
   remove?: { label: string; run: () => void }[]
-}) {
+}
+
+export function EmptyState({ what, why, remove }: EmptyStateProps) {
   return (
     <Card role="status" className="mt-6 max-w-xl shadow-1 p-5">
       <h2 className="text-section font-semibold">{what}</h2>

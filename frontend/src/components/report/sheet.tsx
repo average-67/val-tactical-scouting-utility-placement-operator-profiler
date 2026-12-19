@@ -26,6 +26,16 @@ import { ok } from '@/lib/query/api'
 const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
 const GRID = 20
 
+type SheetProps = {
+  maps: SheetMap[]
+  meta: Meta
+  team: string
+  opponent?: string
+  draftOpponent: string | null
+  window?: string
+  draftWindow: string
+}
+
 export function Sheet({
   maps,
   meta,
@@ -34,15 +44,7 @@ export function Sheet({
   draftOpponent,
   window,
   draftWindow,
-}: {
-  maps: SheetMap[]
-  meta: Meta
-  team: string
-  opponent?: string
-  draftOpponent: string | null
-  window?: string
-  draftWindow: string
-}) {
+}: SheetProps) {
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
   const rounds = publishedTotals(
@@ -283,7 +285,9 @@ export function Sheet({
   )
 }
 
-function MapRow({ m, team, window }: { m: SheetMap; team: string; window?: string }) {
+type MapRowProps = { m: SheetMap; team: string; window?: string }
+
+function MapRow({ m, team, window }: MapRowProps) {
   const timing = useMapsOperator(team, { map: m.map, window }, { query: { enabled: !!team } })
   const layer = ok(timing.data)?.layer
   const spot = (() => {

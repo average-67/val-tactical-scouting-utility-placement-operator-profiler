@@ -34,7 +34,9 @@ import {
   useDragSensors,
 } from './dnd'
 
-function SectionRow({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+type SectionRowProps = { id: string; title: string; children: ReactNode }
+
+function SectionRow({ id, title, children }: SectionRowProps) {
   const s = useSortable({ id })
   return (
     <li
@@ -57,7 +59,9 @@ function SectionRow({ id, title, children }: { id: string; title: string; childr
   )
 }
 
-function Tray({ label, hasMaps }: { label: string; hasMaps: boolean }) {
+type TrayProps = { label: string; hasMaps: boolean }
+
+function Tray({ label, hasMaps }: TrayProps) {
   const ed = useContext(EditorCtx)!
   const [q, setQ] = useState('')
   const t = q.trim().toLowerCase()
@@ -101,7 +105,9 @@ function Tray({ label, hasMaps }: { label: string; hasMaps: boolean }) {
   )
 }
 
-function TrayItem({ e }: { e: Entity }) {
+type TrayItemProps = { e: Entity }
+
+function TrayItem({ e }: TrayItemProps) {
   const ed = useContext(EditorCtx)!
   const d = useDraggable({
     id: `tray:${e.name}`,
@@ -139,21 +145,16 @@ const KIND: Record<OwnBlock['kind'], string> = {
   board: 'Board',
 }
 
-export function Panel({
-  game,
-  sections,
-  poolLabel,
-  hasMaps,
-  board,
-  pages,
-}: {
+type PanelProps = {
   game: string
   sections: SectionDef[]
   poolLabel: string
   hasMaps: boolean
   board?: BoardDef
   pages: { name: string; mm: number }[]
-}) {
+}
+
+export function Panel({ game, sections, poolLabel, hasMaps, board, pages }: PanelProps) {
   const ed = useContext(EditorCtx)!
   const { order } = useContext(OrderCtx)
   const { draft, update, say } = ed

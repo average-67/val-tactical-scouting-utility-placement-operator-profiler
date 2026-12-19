@@ -11,7 +11,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 const Pending = () => <Skeleton role="status" aria-label="Loading" className="mt-4 h-24" />
 
-export function FlagsBlock({ team, window }: { team: string; window?: string }) {
+type FlagsBlockProps = { team: string; window?: string }
+
+export function FlagsBlock({ team, window }: FlagsBlockProps) {
   const q = useFlags(team, { window })
   const d = ok(q.data)
   const err = errorOf(q.data)
@@ -34,7 +36,9 @@ export function FlagsBlock({ team, window }: { team: string; window?: string }) 
   )
 }
 
-function FlagList({ items }: { items: Flag[] }) {
+type FlagListProps = { items: Flag[] }
+
+function FlagList({ items }: FlagListProps) {
   const sorted = [...items].sort(
     (a, b) => Number(b.evidence === 'repeats') - Number(a.evidence === 'repeats'),
   )

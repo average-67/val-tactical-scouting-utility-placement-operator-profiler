@@ -92,17 +92,14 @@ function useKept() {
   return { editing: !!ed?.editing, off: (k: string) => !!ed?.draft.off[sec]?.includes(k) }
 }
 
-export function Ed({
-  k,
-  text,
-  as = 'span',
-  className,
-}: {
+type EdProps = {
   k: string
   text: string
   as?: ElementType
   className?: string
-}) {
+}
+
+export function Ed({ k, text, as = 'span', className }: EdProps) {
   const ed = useContext(EditorCtx)
   const sec = useContext(SectionCtx)
   const id = `${sec}/${k}`
@@ -130,7 +127,9 @@ export function Ed({
   )
 }
 
-function PickBox({ k }: { k: string }) {
+type PickBoxProps = { k: string }
+
+function PickBox({ k }: PickBoxProps) {
   const ed = useContext(EditorCtx)
   const sec = useContext(SectionCtx)
   if (!ed?.editing) return null
@@ -146,21 +145,16 @@ function PickBox({ k }: { k: string }) {
   )
 }
 
-export function Kept({
-  k,
-  as: Tag = 'li',
-  box = true,
-  corner,
-  className,
-  children,
-}: {
+type KeptProps = {
   k: string
   as?: 'li' | 'tr' | 'div'
   box?: boolean
   corner?: boolean
   className?: string
   children: ReactNode
-}) {
+}
+
+export function Kept({ k, as: Tag = 'li', box = true, corner, className, children }: KeptProps) {
   const { editing, off } = useKept()
   const isOff = off(k)
   if (isOff && !editing) return null
@@ -173,24 +167,21 @@ export function Kept({
   )
 }
 
-const rateBadge = (r?: { x: number; n: number; hidden?: boolean; unit?: string }) =>
+type RateBadgeProps = { x: number; n: number; hidden?: boolean; unit?: string }
+
+const rateBadge = (r?: RateBadgeProps) =>
   r && live({ hidden: false, ...r }) ? `${r.x}/${r.n}${r.unit ? ` ${r.unit}` : ''}` : undefined
 
-export function KeptTile({
-  k,
-  label,
-  drag,
-  rate,
-  className,
-  children,
-}: {
+type KeptTileProps = {
   k: string
   label: string
   drag?: { name: string; kind?: Kind }
   rate?: { x: number; n: number; hidden?: boolean; unit?: string }
   className?: string
   children: ReactNode
-}) {
+}
+
+export function KeptTile({ k, label, drag, rate, className, children }: KeptTileProps) {
   const { editing, off } = useKept()
   const ed = useContext(EditorCtx)
   const list = useContext(ListCtx)
@@ -256,7 +247,9 @@ function earlier(ed: Api, section: string, keys: string[], k: string, label: str
   ed.say(`${label}: place ${next.indexOf(k) + 1} of ${next.length}.`)
 }
 
-export function TileList({ children }: { children: ReactNode }) {
+type TileListProps = { children: ReactNode }
+
+export function TileList({ children }: TileListProps) {
   const ed = useContext(EditorCtx)
   const section = useContext(SectionCtx)
   const id = useId()
@@ -274,15 +267,13 @@ export function TileList({ children }: { children: ReactNode }) {
   )
 }
 
-export function DragChip({
-  name,
-  kind = 'entity',
-  children,
-}: {
+type DragChipProps = {
   name: string
   kind?: Kind
   children: ReactNode
-}) {
+}
+
+export function DragChip({ name, kind = 'entity', children }: DragChipProps) {
   const ed = useContext(EditorCtx)
   const d = useDraggable({
     id: `chip:${useId()}`,
@@ -306,7 +297,9 @@ export function DragChip({
   )
 }
 
-export function Sections({ group }: { group: Group }) {
+type SectionsProps = { group: Group }
+
+export function Sections({ group }: SectionsProps) {
   const ed = useContext(EditorCtx)
   const { order, defs } = useContext(OrderCtx)
   if (!ed) return null

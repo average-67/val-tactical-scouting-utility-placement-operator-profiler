@@ -88,7 +88,9 @@ export function Select(p: SelectProps) {
   return <SelectControl {...p} chipStyle={chip} container={container} />
 }
 
-export function Control({ f }: { f: Field }) {
+type ControlProps = { f: Field }
+
+export function Control({ f }: ControlProps) {
   const id = `flt-${f.key}`
   const container = useContext(Portal)
   return (
@@ -105,6 +107,17 @@ export function Control({ f }: { f: Field }) {
   )
 }
 
+type FilterChipProps = {
+  label: string
+  text: string
+  remove?: (li: HTMLElement | null) => void
+  removeLabel?: string
+  children: ReactNode
+  wide?: boolean
+  leaves?: boolean
+  idle?: boolean
+}
+
 export function FilterChip({
   label,
   text,
@@ -114,16 +127,7 @@ export function FilterChip({
   wide,
   leaves,
   idle,
-}: {
-  label: string
-  text: string
-  remove?: (li: HTMLElement | null) => void
-  removeLabel?: string
-  children: ReactNode
-  wide?: boolean
-  leaves?: boolean
-  idle?: boolean
-}) {
+}: FilterChipProps) {
   const container = useContext(Portal)
   return (
     <li
@@ -178,7 +182,9 @@ export function FilterChip({
   )
 }
 
-function FieldBody({ f, done }: { f: Field; done: () => void }) {
+type FieldBodyProps = { f: Field; done: () => void }
+
+function FieldBody({ f, done }: FieldBodyProps) {
   if (!f.segmented) return <Options f={f} done={done} />
   const id = `chip-${f.key}`
   return <SelectSegmented f={f} id={id} chipStyle={chip} />

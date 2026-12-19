@@ -6,17 +6,14 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 export type Line = { lead: string; rest: ReactNode }
 
-export function Verdict({
-  lines,
-  empty,
-  image,
-  compact,
-}: {
+type VerdictProps = {
   lines: Line[]
   empty: string
   image?: ReactNode
   compact?: boolean
-}) {
+}
+
+export function Verdict({ lines, empty, image, compact }: VerdictProps) {
   return (
     <Card
       asChild
@@ -62,29 +59,29 @@ export function Verdict({
   )
 }
 
-export const KpiStrip = ({ children }: { children: ReactNode }) => (
+type KpiStripProps = { children: ReactNode }
+
+export const KpiStrip = ({ children }: KpiStripProps) => (
   <div className="mt-[18px] grid grid-cols-2 gap-[18px] lg:grid-cols-4">{children}</div>
 )
 
-export const Grid2 = ({ children }: { children: ReactNode }) => (
+type Grid2Props = { children: ReactNode }
+
+export const Grid2 = ({ children }: Grid2Props) => (
   <div className="mt-[18px] grid grid-cols-[minmax(0,1fr)] items-start gap-[18px] xl:grid-cols-2">
     {children}
   </div>
 )
 
-export function Block({
-  title,
-  sub,
-  children,
-  className,
-  aside,
-}: {
+type BlockProps = {
   title: string
   sub?: ReactNode
   children: ReactNode
   className?: string
   aside?: ReactNode
-}) {
+}
+
+export function Block({ title, sub, children, className, aside }: BlockProps) {
   const heading = (
     <h2 className="text-base font-bold">
       {sub ? (
@@ -119,21 +116,18 @@ export function Block({
   )
 }
 
-export const Note = ({ children }: { children: ReactNode }) => (
-  <p className="text-muted-foreground">{children}</p>
-)
+type NoteProps = { children: ReactNode }
 
-export function Seg<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
+export const Note = ({ children }: NoteProps) => <p className="text-muted-foreground">{children}</p>
+
+type SegProps<T extends string> = {
   label: string
   value: T
   options: readonly (readonly [T, string])[]
   onChange: (v: T) => void
-}) {
+}
+
+export function Seg<T extends string>({ label, value, options, onChange }: SegProps<T>) {
   return (
     <ToggleGroup value={[value]} aria-label={label} className="flex flex-wrap gap-1">
       {options.map(([v, text]) => (

@@ -7,7 +7,9 @@ import { MapMode, type MapPoint, type MapViewState, isLit } from './use-map-view
 
 type Screen = { fx: number; fy: number }
 
-export function CellRing({ at, grid, scale }: { at: Screen; grid: number; scale: number }) {
+type CellRingProps = { at: Screen; grid: number; scale: number }
+
+export function CellRing({ at, grid, scale }: CellRingProps) {
   const cell = `${(100 / grid) * scale}%`
   return (
     <span
@@ -18,19 +20,15 @@ export function CellRing({ at, grid, scale }: { at: Screen; grid: number; scale:
   )
 }
 
-export function ActiveTip({
-  point: p,
-  at,
-  unit,
-  pinnable,
-  pinned,
-}: {
+type ActiveTipProps = {
   point: MapPoint
   at: Screen
   unit: string
   pinnable: boolean
   pinned: boolean
-}) {
+}
+
+export function ActiveTip({ point: p, at, unit, pinnable, pinned }: ActiveTipProps) {
   return (
     <MapTip fx={at.fx} fy={at.fy}>
       <div className="flex items-center gap-1.5 font-medium text-foreground">
@@ -65,21 +63,16 @@ export function ActiveTip({
   )
 }
 
-export function MapOverlay({
-  view,
-  lit,
-  grid,
-  unit,
-  selected,
-  pinnable,
-}: {
+type MapOverlayProps = {
   view: MapViewState
   lit?: string
   grid: number
   unit: string
   selected?: string
   pinnable: boolean
-}) {
+}
+
+export function MapOverlay({ view, lit, grid, unit, selected, pinnable }: MapOverlayProps) {
   const { zoom, mode, shown, active, tags } = view
   const scale = zoom.view.s
   const heat = mode === MapMode.heat

@@ -71,21 +71,16 @@ function Operator() {
   )
 }
 
-function NoWeapon({
-  o,
-  team,
-  window,
-  map,
-  weapon,
-  against,
-}: {
+type NoWeaponProps = {
   o: OperatorOut
   team: string
   window?: string
   map?: string
   weapon: Weapon
   against?: string
-}) {
+}
+
+function NoWeapon({ o, team, window, map, weapon, against }: NoWeaponProps) {
   const navigate = useNavigate()
   const rounds = useWeaponRounds(team, { window, map, against })
   const teamName = useTeamList().name
@@ -149,15 +144,7 @@ function NoWeapon({
   )
 }
 
-function Body({
-  o,
-  team,
-  window,
-  map,
-  side,
-  weapon,
-  against,
-}: {
+type BodyProps = {
   o: OperatorOut
   team: string
   window?: string
@@ -165,7 +152,9 @@ function Body({
   side?: 'attacker' | 'defender'
   weapon: Weapon
   against?: string
-}) {
+}
+
+function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
   const gun = capitalise(weapon)
   const navigate = useNavigate()
   const holderAgent = (o.by_agent ?? [])
@@ -416,16 +405,7 @@ function Body({
   )
 }
 
-function Timing({
-  team,
-  window,
-  map,
-  side,
-  weapon,
-  against,
-  mode,
-  chosen,
-}: {
+type TimingProps = {
   team: string
   window?: string
   map?: string
@@ -434,7 +414,9 @@ function Timing({
   against?: string
   mode: 'map' | 'timing'
   chosen?: boolean
-}) {
+}
+
+function Timing({ team, window, map, side, weapon, against, mode, chosen }: TimingProps) {
   const q = useMapsOperator(
     team,
     { map: map ?? '', window, weapon, opponent: against },

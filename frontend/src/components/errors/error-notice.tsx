@@ -7,13 +7,12 @@ import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
-export function ErrorNotice({
-  code,
-  params,
-}: {
+type ErrorNoticeProps = {
   code?: string
   params?: Record<string, string | number>
-}) {
+}
+
+export function ErrorNotice({ code, params }: ErrorNoticeProps) {
   const known = code ? CODES[code] : undefined
   const { text, fix } = known ?? {
     text: 'Could not load this page. Try again.',

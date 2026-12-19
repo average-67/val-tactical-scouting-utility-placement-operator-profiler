@@ -4,15 +4,7 @@ import { HeatLegend } from './heat-layer'
 import { biggestText } from './map-legend'
 import { MapMode, type MapPoint } from './use-map-view'
 
-export function LegendBar({
-  mode,
-  shown,
-  top,
-  unit,
-  hasSides,
-  bare,
-  hint,
-}: {
+type LegendBarProps = {
   mode: MapMode
   shown: MapPoint[]
   top: number
@@ -20,7 +12,9 @@ export function LegendBar({
   hasSides: boolean
   bare?: boolean
   hint?: ReactNode
-}) {
+}
+
+export function LegendBar({ mode, shown, top, unit, hasSides, bare, hint }: LegendBarProps) {
   const biggest = biggestText(shown, top)
   return (
     <div

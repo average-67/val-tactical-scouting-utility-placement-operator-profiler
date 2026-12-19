@@ -9,21 +9,16 @@ import { Card } from '@/components/ui/card'
 
 const HATCH = 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparent 3px 6px)'
 
-export function Kpi({
-  label,
-  rate,
-  league,
-  leaguePct,
-  note,
-  baseline,
-}: {
+type KpiProps = {
   label: ReactNode
   rate: Rate
   league?: Rate
   leaguePct?: number
   note?: ReactNode
   baseline?: string
-}) {
+}
+
+export function Kpi({ label, rate, league, leaguePct, note, baseline }: KpiProps) {
   const name = baseline ?? 'league'
   const lg = leaguePct ?? (league && solid(league) ? percent(league) : undefined)
   const delta = lg !== undefined && solid(rate) ? percent(rate) - Math.round(lg) : undefined
@@ -85,7 +80,9 @@ export function Kpi({
   )
 }
 
-export function HeatCell({ rate }: { rate: Rate }) {
+type HeatCellProps = { rate: Rate }
+
+export function HeatCell({ rate }: HeatCellProps) {
   if (!live(rate))
     return (
       <TableCell className="p-0.5">

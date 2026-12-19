@@ -55,7 +55,9 @@ function Accuracy() {
   )
 }
 
-function Body({ r }: { r: ReferenceOut }) {
+type BodyProps = { r: ReferenceOut }
+
+function Body({ r }: BodyProps) {
   const notes = habitNotes(r.tests)
   const held = notes.filter((n) => n.evidence === 'repeats').length
   const total = notes.length

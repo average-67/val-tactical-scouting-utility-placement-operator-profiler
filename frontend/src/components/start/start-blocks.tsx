@@ -46,7 +46,9 @@ const margin = (c: Sure) => c.margin ?? -Infinity
 const byMargin = (a: Sure, b: Sure) =>
   margin(a) === margin(b) ? 0 : margin(b) > margin(a) ? 1 : -1
 
-export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean }) {
+type SureCardsProps = { cards: Sure[]; pending?: boolean }
+
+export function SureCards({ cards, pending }: SureCardsProps) {
   const search = useStartSearch()
   const team = useRouteTeam()
   if (!pending && cards.length === 0) return null
@@ -95,7 +97,9 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
 
 type HeldItem = { key: string; label: string; ours: ReactNode; league?: ReactNode }
 
-export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) {
+type HeldStripProps = { items: HeldItem[]; note: string }
+
+export function HeldStrip({ items, note }: HeldStripProps) {
   if (items.length === 0) return null
   return (
     <section aria-labelledby="held-h" className="reveal mt-8 border-t border-border pt-5">
@@ -152,7 +156,9 @@ export function useGap(key: string, gap?: Gap) {
   }, [key, reason, report])
 }
 
-export function GapList({ children }: { children: ReactNode }) {
+type GapListProps = { children: ReactNode }
+
+export function GapList({ children }: GapListProps) {
   const [gaps, setGaps] = useState<Record<string, Gap>>({})
   const report = useCallback((key: string, gap?: Gap) => {
     setGaps((g) => {

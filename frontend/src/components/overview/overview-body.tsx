@@ -28,7 +28,9 @@ const credits = (b: BuyRecord) =>
       ? `${b.loadout_from.toLocaleString('en')}+ credits`
       : `${b.loadout_from.toLocaleString('en')}–${b.loadout_below.toLocaleString('en')} credits`
 
-export function Strongest({ o }: { o: OverviewOut }) {
+type StrongestProps = { o: OverviewOut }
+
+export function Strongest({ o }: StrongestProps) {
   const best = strongestMap(o.maps)
   if (!best) return null
   return (
@@ -39,7 +41,9 @@ export function Strongest({ o }: { o: OverviewOut }) {
   )
 }
 
-export function Body({ o, subject }: { o: OverviewOut; subject?: { slug: string; tag: string } }) {
+type BodyProps = { o: OverviewOut; subject?: { slug: string; tag: string } }
+
+export function Body({ o, subject }: BodyProps) {
   const [hl, setHl] = useState<string>()
   const maps = o.maps
   const best = strongestMap(maps)

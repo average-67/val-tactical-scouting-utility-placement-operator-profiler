@@ -70,13 +70,12 @@ function Players() {
   )
 }
 
-function Body({
-  p,
-  onFilter,
-}: {
+type BodyProps = {
   p: PlayersOut
   onFilter: (key: 'player' | 'agent', v: string) => void
-}) {
+}
+
+function Body({ p, onFilter }: BodyProps) {
   const leans = p.players
     .flatMap((pl) => {
       const top = pl.agents[0]

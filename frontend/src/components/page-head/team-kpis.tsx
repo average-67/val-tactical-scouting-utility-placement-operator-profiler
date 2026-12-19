@@ -37,7 +37,9 @@ const value = (rate: Rate) =>
     <RateText rate={rate} className="font-medium" />
   )
 
-export function TeamKpis({ team, series, still }: { team: string; series: Rate; still?: boolean }) {
+type TeamKpisProps = { team: string; series: Rate; still?: boolean }
+
+export function TeamKpis({ team, series, still }: TeamKpisProps) {
   const shown = useHeadKpis(team, series)
   if (shown.length === 0) return null
   return (

@@ -15,17 +15,14 @@ type Cut = { opponent: string; map: string; agent: string }
 const NO_CUT: Cut = { opponent: '', map: '', agent: '' }
 const LIMIT = 5
 
-export function HistoryList({
-  team,
-  window,
-  opponent,
-  title,
-}: {
+type HistoryListProps = {
   team: string
   window?: string
   opponent?: string
   title: string
-}) {
+}
+
+export function HistoryList({ team, window, opponent, title }: HistoryListProps) {
   const [cut, setCut] = useState<Cut>(NO_CUT)
   const base = { window, opponent }
   const all = useHistory(team, base)
@@ -75,15 +72,13 @@ export function HistoryList({
 
 type Options = ReturnType<typeof historyOptions>
 
-function HistoryFilters({
-  cut,
-  setCut,
-  options,
-}: {
+type HistoryFiltersProps = {
   cut: Cut
   setCut: (cut: Cut) => void
   options: Options
-}) {
+}
+
+function HistoryFilters({ cut, setCut, options }: HistoryFiltersProps) {
   const { name } = useTeamList()
   const cuts = [cut.opponent, cut.map, cut.agent].some(Boolean)
   return (
@@ -124,7 +119,9 @@ function HistoryFilters({
   )
 }
 
-function SeriesGroups({ matches, team }: { matches: HistorySeries[]; team: string }) {
+type SeriesGroupsProps = { matches: HistorySeries[]; team: string }
+
+function SeriesGroups({ matches, team }: SeriesGroupsProps) {
   const [more, setMore] = useState(false)
   const shown = more ? matches : matches.slice(0, LIMIT)
   return (

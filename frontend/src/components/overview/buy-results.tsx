@@ -28,7 +28,9 @@ const VERSUS: { buy: BuyKind; label: string }[] = [
   { buy: 'full', label: 'vs. full' },
 ]
 
-function ShareCell({ rate }: { rate: Rate | undefined }) {
+type ShareCellProps = { rate: Rate | undefined }
+
+function ShareCell({ rate }: ShareCellProps) {
   return (
     <TableCell className="rounded-md bg-raised py-2 text-center tabular-nums">
       {rate && rate.n > 0 ? (
@@ -43,21 +45,16 @@ function ShareCell({ rate }: { rate: Rate | undefined }) {
   )
 }
 
-function Group({
-  title,
-  bounds,
-  heads,
-  team,
-  opponents,
-  first,
-}: {
+type GroupProps = {
   title: string
   bounds?: string
   heads: string[]
   team: { subject: Subject; cells: Cell[] }
   opponents: Cell[]
   first: boolean
-}) {
+}
+
+function Group({ title, bounds, heads, team, opponents, first }: GroupProps) {
   const labelClass = cn(
     'w-14 py-0 pr-1 text-left font-normal',
     !first && 'xl:w-0 xl:overflow-hidden xl:p-0 xl:whitespace-nowrap xl:[clip-path:inset(50%)]',
@@ -109,15 +106,13 @@ function Group({
   )
 }
 
-export function BuyResults({
-  buys,
-  economy,
-  subject,
-}: {
+type BuyResultsProps = {
   buys: BuyResultsOut
   economy: BuyRecord[]
   subject: Subject
-}) {
+}
+
+export function BuyResults({ buys, economy, subject }: BuyResultsProps) {
   const chain = (view: BuyResultsOut['team']): Cell[] => [
     { key: 'pistol', rate: view.chain.pistol },
     { key: 'conversion', rate: view.chain.conversion },
@@ -159,7 +154,9 @@ export function BuyResults({
   )
 }
 
-export function BuyResultsBlock({ o, subject }: { o: OverviewOut; subject?: Subject }) {
+type BuyResultsBlockProps = { o: OverviewOut; subject?: Subject }
+
+export function BuyResultsBlock({ o, subject }: BuyResultsBlockProps) {
   if (!o.buys || !subject) return null
   return (
     <Block

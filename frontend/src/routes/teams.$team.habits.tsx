@@ -124,7 +124,9 @@ function Habits() {
   )
 }
 
-function MapChoice({ maps, onPick }: { maps: string[]; onPick: (map: string) => void }) {
+type MapChoiceProps = { maps: string[]; onPick: (map: string) => void }
+
+function MapChoice({ maps, onPick }: MapChoiceProps) {
   return (
     <div role="group" aria-label="Choose a map">
       <p className="text-muted-foreground">A comp is defined on one map. Choose one:</p>
@@ -145,17 +147,14 @@ function MapChoice({ maps, onPick }: { maps: string[]; onPick: (map: string) => 
   )
 }
 
-function Body({
-  h,
-  who,
-  maps,
-  onPickMap,
-}: {
+type BodyProps = {
   h: HabitsOut
   who: string
   maps: string[]
   onPickMap: (map: string) => void
-}) {
+}
+
+function Body({ h, who, maps, onPickMap }: BodyProps) {
   const comp = h.habits.find((x) => x.key === 'comp')
   const rows = h.habits.filter((x) => x.key !== 'comp')
   const plan = rows.filter((x) => gap(x) !== 0 && x.evidence === 'repeats')

@@ -61,7 +61,9 @@ function Brand() {
   )
 }
 
-function TeamCard({ team }: { team: string }) {
+type TeamCardProps = { team: string }
+
+function TeamCard({ team }: TeamCardProps) {
   const { options } = useTeamList()
   const { window } = usePageSearch()
   const page = useLocation({ select: (l) => pageOf(l.pathname) })
@@ -100,19 +102,15 @@ type NavTo =
   | (typeof NAV)[number]['items'][number]['to']
   | (typeof UNSCOUTED)[number]['items'][number]['to']
 
-function NavItem({
-  to,
-  label,
-  team,
-  search,
-  star,
-}: {
+type NavItemProps = {
   to: NavTo
   label: string
   team?: string
   search: PageSearch
   star?: boolean
-}) {
+}
+
+function NavItem({ to, label, team, search, star }: NavItemProps) {
   const children = (
     <>
       <span className="min-w-0">{label}</span>

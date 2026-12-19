@@ -8,7 +8,9 @@ import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card } from '@/components/ui/card'
 
-export function TileGrid({ children }: { children: ReactNode }) {
+type TileGridProps = { children: ReactNode }
+
+export function TileGrid({ children }: TileGridProps) {
   return (
     <div className="mt-3 grid gap-4 md:grid-cols-3 md:[&>:last-child:nth-child(3n+1)]:col-span-3 md:[&>:last-child:nth-child(3n+2)]:col-span-2">
       {children}
@@ -16,15 +18,7 @@ export function TileGrid({ children }: { children: ReactNode }) {
   )
 }
 
-export function FeatureTile({
-  to,
-  name,
-  line,
-  lead,
-  empty,
-  why,
-  children,
-}: {
+type FeatureTileProps = {
   to: Extract<FileRouteTypes['to'], `/teams/$team/${string}`>
   name: string
   line: string
@@ -32,7 +26,9 @@ export function FeatureTile({
   empty?: boolean
   why?: string
   children: ReactNode
-}) {
+}
+
+export function FeatureTile({ to, name, line, lead, empty, why, children }: FeatureTileProps) {
   const search = usePageSearch()
   const team = useRouteTeam()
   const start = useStartSearch()
@@ -81,15 +77,13 @@ export function FeatureTile({
   )
 }
 
-export function Peek<T>({
-  pending,
-  data,
-  children,
-}: {
+type PeekProps<T> = {
   pending: boolean
   data: T | undefined
   children: (d: T) => ReactNode
-}) {
+}
+
+export function Peek<T>({ pending, data, children }: PeekProps<T>) {
   if (pending) return <Skeleton role="status" aria-label="Loading" className="h-20 rounded-md" />
   if (data === undefined)
     return <p className="text-label text-muted-foreground">Too few games to show in this window.</p>

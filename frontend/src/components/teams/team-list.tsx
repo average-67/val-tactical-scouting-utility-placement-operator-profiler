@@ -88,13 +88,12 @@ function useLeagueFilter(teams: TeamOption[]) {
   }
 }
 
-export function TeamList({
-  teams,
-  onPick,
-}: {
+type TeamListProps = {
   teams: TeamOption[]
   onPick: (slug: string) => void
-}) {
+}
+
+export function TeamList({ teams, onPick }: TeamListProps) {
   const { fields, kept } = useLeagueFilter(teams)
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(STEP)
@@ -198,7 +197,9 @@ export function TeamList({
   )
 }
 
-function TeamPlace({ team }: { team: TeamOption }) {
+type TeamPlaceProps = { team: TeamOption }
+
+function TeamPlace({ team }: TeamPlaceProps) {
   const place = teamPlace(team)
   if (!place) return null
   return (

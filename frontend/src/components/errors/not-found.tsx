@@ -7,7 +7,9 @@ import { useRouteTeam } from '@/hooks/use-teams'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
+type PanelProps = { title: string; children: ReactNode }
+
+export function Panel({ title, children }: PanelProps) {
   return (
     <Card className="mx-auto mt-16 max-w-xl shadow-1 p-6">
       <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{title}</h1>
@@ -16,7 +18,9 @@ export function Panel({ title, children }: { title: string; children: ReactNode 
   )
 }
 
-export function StartLink({ className, children }: { className: string; children: ReactNode }) {
+type StartLinkProps = { className: string; children: ReactNode }
+
+export function StartLink({ className, children }: StartLinkProps) {
   const team = useRouteTeam()
   return team ? (
     <Link to="/teams/$team" params={{ team }} className={className}>
@@ -29,7 +33,11 @@ export function StartLink({ className, children }: { className: string; children
   )
 }
 
-export function NotFound({ tools }: { tools: readonly { to: string; label: string }[] }) {
+type NotFoundTool = { to: string; label: string }
+
+type NotFoundProps = { tools: readonly NotFoundTool[] }
+
+export function NotFound({ tools }: NotFoundProps) {
   const inPath = useLocation({ select: (l) => teamFromPath(l.pathname) })
   const team = useRouteTeam() ?? inPath ?? getSavedTeam()
   return (

@@ -61,19 +61,15 @@ export const Route = createFileRoute('/teams/$team/')({
   component: Start,
 })
 
-function Crop({
-  map,
-  u,
-  v,
-  size = 72,
-  zoom = 3,
-}: {
+type CropProps = {
   map: string
   u: number
   v: number
   size?: number
   zoom?: number
-}) {
+}
+
+function Crop({ map, u, v, size = 72, zoom = 3 }: CropProps) {
   if (!MAPS.has(map)) return null
   const full = size * zoom
   const at = (p: number) => Math.min(0, Math.max(size - full, size / 2 - p * full))
@@ -294,7 +290,9 @@ function Start() {
   )
 }
 
-function NoCards({ empty }: { empty: boolean }) {
+type NoCardsProps = { empty: boolean }
+
+function NoCards({ empty }: NoCardsProps) {
   const { window } = Route.useSearch()
   const navigate = Route.useNavigate()
   useGap(

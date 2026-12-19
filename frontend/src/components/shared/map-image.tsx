@@ -3,19 +3,21 @@ import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { MAPS, mapImage } from '@/lib/game/val-assets'
 
+type MapImageProps = {
+  map: string
+  kind?: 'list' | 'map'
+  width?: number
+  height?: number
+  className?: string
+}
+
 export function MapImage({
   map,
   kind = 'list',
   width = 56,
   height = 24,
   className,
-}: {
-  map: string
-  kind?: 'list' | 'map'
-  width?: number
-  height?: number
-  className?: string
-}) {
+}: MapImageProps) {
   return (
     <Tip tip={mapTitle(map)}>
       <span

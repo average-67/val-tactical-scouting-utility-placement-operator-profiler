@@ -11,15 +11,13 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 const Pending = () => <Skeleton role="status" aria-label="Loading" className="mt-4 h-24" />
 
-export function SiteReadBlock({
-  team,
-  map,
-  window,
-}: {
+type SiteReadBlockProps = {
   team: string
   map: string
   window?: string
-}) {
+}
+
+export function SiteReadBlock({ team, map, window }: SiteReadBlockProps) {
   const q = useMapsSiteRead(team, { map, window, side: 'attacker' })
   const d = ok(q.data)
   const err = errorOf(q.data)

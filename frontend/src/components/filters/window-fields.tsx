@@ -116,7 +116,9 @@ function windowParts(p: PanelProps) {
   }
 }
 
-function PatchControls({ w }: { w: ReturnType<typeof windowParts> }) {
+type PatchControlsProps = { w: ReturnType<typeof windowParts> }
+
+function PatchControls({ w }: PatchControlsProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
       <Control f={w.from} />
@@ -141,7 +143,9 @@ export function windowFields(p: PanelProps): Field[] {
   return [w.event, recent].filter((f) => f.choices.length > 0)
 }
 
-export function WindowChips({ p }: { p: PanelProps }) {
+type WindowChipsProps = { p: PanelProps }
+
+export function WindowChips({ p }: WindowChipsProps) {
   const w = windowParts(p)
   const fallback = p.defaultWindow ?? w.all?.value ?? 'all'
   const base = partsOf(fallback)

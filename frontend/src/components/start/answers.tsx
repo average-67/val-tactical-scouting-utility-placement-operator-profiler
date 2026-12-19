@@ -24,7 +24,9 @@ const REFUSAL: Record<string, string> = {
 }
 const refusal = (r: { status: number; data: unknown } | undefined) =>
   r?.status === 404 ? REFUSAL[errorOf(r)?.code ?? ''] : undefined
-const broke = (q: { isError: boolean; data?: { status: number } }) => q.isError || failed(q.data)
+type BrokeProps = { isError: boolean; data?: { status: number } }
+
+const broke = (q: BrokeProps) => q.isError || failed(q.data)
 
 type NoMap = { waiting: boolean; why: string }
 
@@ -34,7 +36,9 @@ const STANCE = {
   none: 'no position',
 } as const
 
-export function Answers({ window: shown }: { window?: string } = {}) {
+type AnswersProps = { window?: string }
+
+export function Answers({ window: shown }: AnswersProps = {}) {
   const team = useRouteTeam() ?? ''
   const { window: asked, map: mapParam, side } = usePageSearch()
   const window = asked ?? shown
@@ -81,15 +85,7 @@ export function Answers({ window: shown }: { window?: string } = {}) {
   )
 }
 
-function UtilityAnswer({
-  team,
-  window,
-  map,
-  why,
-  side,
-  who,
-  noMap,
-}: {
+type UtilityAnswerProps = {
   team: string
   window?: string
   map?: string
@@ -97,7 +93,9 @@ function UtilityAnswer({
   side?: Spot['side']
   who: string
   noMap: NoMap
-}) {
+}
+
+function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnswerProps) {
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const d = ok(q.data)
   const [hover, setHover] = useState<string>()
@@ -218,15 +216,7 @@ function UtilityAnswer({
   )
 }
 
-function OperatorAnswer({
-  team,
-  window,
-  map,
-  why,
-  side,
-  who,
-  noMap,
-}: {
+type OperatorAnswerProps = {
   team: string
   window?: string
   map?: string
@@ -234,7 +224,9 @@ function OperatorAnswer({
   side?: 'attacker' | 'defender'
   who: string
   noMap: NoMap
-}) {
+}
+
+function OperatorAnswer({ team, window, map, why, side, who, noMap }: OperatorAnswerProps) {
   const q = useMapsOperator(
     team,
     { map: map ?? '', window },

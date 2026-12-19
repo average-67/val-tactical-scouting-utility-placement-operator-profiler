@@ -32,7 +32,9 @@ const LINKS = [
   },
 ] as const
 
-export function AboutTeam({ app, sibling }: { app: string; sibling: string }) {
+type AboutTeamProps = { app: string; sibling: string }
+
+export function AboutTeam({ app, sibling }: AboutTeamProps) {
   return (
     <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
       <div>

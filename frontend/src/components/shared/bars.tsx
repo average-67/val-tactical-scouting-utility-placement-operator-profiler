@@ -15,19 +15,15 @@ export type BarItem = {
   hint?: string
 }
 
-export function BarList({
-  items,
-  hl,
-  onHover,
-  onPick,
-  refName = 'league',
-}: {
+type BarListProps = {
   items: BarItem[]
   hl?: string
   onHover?: (k?: string) => void
   onPick?: (k: string) => void
   refName?: string
-}) {
+}
+
+export function BarList({ items, hl, onHover, onPick, refName = 'league' }: BarListProps) {
   return (
     <ul className="space-y-1">
       {items.map((it) => {
@@ -114,7 +110,9 @@ export function BarList({
 
 export type PairItem = { key: string; label: ReactNode; icon?: ReactNode; a: Rate; b: Rate }
 
-export function PairBars({ items, names }: { items: PairItem[]; names: [string, string] }) {
+type PairBarsProps = { items: PairItem[]; names: [string, string] }
+
+export function PairBars({ items, names }: PairBarsProps) {
   const bar = (r: Rate, cls: string) => {
     const has = live(r)
     return (

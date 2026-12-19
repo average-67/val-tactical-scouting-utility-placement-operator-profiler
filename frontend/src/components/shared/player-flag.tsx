@@ -1,28 +1,25 @@
 import { Tip } from '@/components/shared/hint'
 import { countryName, playerCountry } from '@/lib/game/flags'
 
-export function PlayerFlag({
-  handle,
-  className = '',
-}: {
+type PlayerFlagProps = {
   handle?: string | null
   className?: string
-}) {
+}
+
+export function PlayerFlag({ handle, className = '' }: PlayerFlagProps) {
   const code = playerCountry(handle)
   return code ? (
     <Flag src={`/flags/${code}.svg`} name={countryName(code)} className={`mr-1.5 ${className}`} />
   ) : null
 }
 
-export function Flag({
-  src,
-  name = '',
-  className = '',
-}: {
+type FlagProps = {
   src: string
   name?: string
   className?: string
-}) {
+}
+
+export function Flag({ src, name = '', className = '' }: FlagProps) {
   return (
     <Tip tip={name}>
       <img

@@ -100,19 +100,15 @@ function Matchup() {
   )
 }
 
-function NoMaps({
-  team,
-  opponent,
-  window,
-  onWiden,
-  onClear,
-}: {
+type NoMapsProps = {
   team: string
   opponent: string
   window: string
   onWiden: () => void
   onClear: () => void
-}) {
+}
+
+function NoMaps({ team, opponent, window, onWiden, onClear }: NoMapsProps) {
   const { name } = useTeamList()
   return (
     <EmptyState
@@ -126,21 +122,16 @@ function NoMaps({
   )
 }
 
-function SideBySide({
-  team,
-  opponent,
-  map,
-  window,
-  names,
-  children,
-}: {
+type SideBySideProps = {
   team: string
   opponent: string
   map: string
   window?: string
   names: [string, string]
   children?: ReactNode
-}) {
+}
+
+function SideBySide({ team, opponent, map, window, names, children }: SideBySideProps) {
   const a = useSpots(team, { map, window })
   const b = useSpots(opponent, { map, window })
   const sa = ok(a.data)
@@ -207,7 +198,9 @@ function SideBySide({
   )
 }
 
-function Holders({ m, names }: { m: MatchupOut; names: [string, string] }) {
+type HoldersProps = { m: MatchupOut; names: [string, string] }
+
+function Holders({ m, names }: HoldersProps) {
   const sides = [m.team.operator, m.opponent.operator]
     .map((o, i) => ({ who: o?.main_holder, team: names[i], hold: o?.hold }))
     .filter((x) => x.who)
@@ -235,17 +228,14 @@ function Holders({ m, names }: { m: MatchupOut; names: [string, string] }) {
   )
 }
 
-function Body({
-  m,
-  team,
-  opponent,
-  window,
-}: {
+type BodyProps = {
   m: MatchupOut
   team: string
   opponent: string
   window?: string
-}) {
+}
+
+function Body({ m, team, opponent, window }: BodyProps) {
   const { name } = useTeamList()
   const [them, us] = [name(team), name(opponent)]
   const label = (h: MatchupOut['habits'][number]) =>

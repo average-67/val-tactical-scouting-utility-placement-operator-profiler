@@ -81,16 +81,7 @@ const top = (maps: VetoMap[], f: (m: VetoMap) => Rate, min = 2) =>
     .filter((m) => solid(f(m)) && f(m).x >= min)
     .sort((a, b) => f(b).x - f(a).x || percent(f(b)) - percent(f(a)))[0]
 
-function Body({
-  v,
-  p,
-  planPending,
-  planFailed,
-  opponent,
-  team,
-  off,
-  window,
-}: {
+type BodyProps = {
   v: VetoOut
   p?: VetoPlanOut
   planPending: boolean
@@ -99,7 +90,9 @@ function Body({
   team: string
   off?: OffReason
   window?: string
-}) {
+}
+
+function Body({ v, p, planPending, planFailed, opponent, team, off, window }: BodyProps) {
   const ban = top(v.maps, (m) => m.first_bans)
   const anyBan = top(v.maps, (m) => m.bans)
   const pick = top(v.maps, (m) => m.picks)
@@ -267,7 +260,9 @@ function Body({
   )
 }
 
-function Windows({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent: string }) {
+type WindowsProps = { p: VetoPlanOut; team: string; opponent: string }
+
+function Windows({ p, team, opponent }: WindowsProps) {
   const { name } = useTeamList()
   return (
     <span data-testid="veto-windows">
@@ -278,7 +273,9 @@ function Windows({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent
   )
 }
 
-function Plan({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent: string }) {
+type PlanProps = { p: VetoPlanOut; team: string; opponent: string }
+
+function Plan({ p, team, opponent }: PlanProps) {
   const { name } = useTeamList()
   if (p.order.length === 0)
     return <Note>Neither team has enough recorded vetoes to suggest an order.</Note>
@@ -299,7 +296,9 @@ function Plan({ p, team, opponent }: { p: VetoPlanOut; team: string; opponent: s
   )
 }
 
-function Step({ s, who }: { s: VetoStep; who: string }) {
+type StepProps = { s: VetoStep; who: string }
+
+function Step({ s, who }: StepProps) {
   const ban = s.action === 'ban'
   return (
     <li className="grid grid-cols-[1.5rem_minmax(0,5.5rem)_6rem_1fr] items-center gap-3 max-sm:grid-cols-[1.5rem_5rem_1fr]">

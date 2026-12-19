@@ -11,7 +11,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 const SUB =
   'How often opponents spent their first ban on your best map and your most played map, against the league. Few events recorded vetoes, so counts are small.'
 
-export function Protect({ team, window }: { team?: string; window?: string }) {
+type ProtectProps = { team?: string; window?: string }
+
+export function Protect({ team, window }: ProtectProps) {
   const res = useProtect(team ?? '', { window }, { query: { enabled: !!team } })
   const data = ok(res.data)
   const rows = (data?.suggestions ?? []).flatMap((s) =>

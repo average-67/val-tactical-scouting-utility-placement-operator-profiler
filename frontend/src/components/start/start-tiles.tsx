@@ -22,7 +22,9 @@ import { ok } from '@/lib/query/api'
 import { strongestSide } from '@/lib/stats/start-cards'
 import { useStart } from '@/hooks/use-start'
 
-const StartNote = ({ children }: { children: React.ReactNode }) => (
+type StartNoteProps = { children: React.ReactNode }
+
+const StartNote = ({ children }: StartNoteProps) => (
   <p className="text-label text-muted-foreground">{children}</p>
 )
 

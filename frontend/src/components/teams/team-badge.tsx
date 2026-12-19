@@ -14,15 +14,13 @@ const COLOURS = 10
 
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
 
-export function TeamBadge({
-  slug,
-  tag,
-  className,
-}: {
+type TeamBadgeProps = {
   slug: string
   tag: string
   className?: string
-}) {
+}
+
+export function TeamBadge({ slug, tag, className }: TeamBadgeProps) {
   const h = hash(slug)
   const own = ok(useTeams().data)?.find((t) => t.slug === slug)
   const colour = own?.colour ?? `var(--badge-${(h % COLOURS) + 1})`

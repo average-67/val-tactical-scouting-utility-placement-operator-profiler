@@ -54,13 +54,12 @@ export function useMapZoom(
 }
 export type MapZoom = ReturnType<typeof useMapZoom>
 
-function AreaButtons({
-  zoom,
-  className,
-}: {
+type AreaButtonsProps = {
   zoom: Pick<MapZoom, 'areas' | 'area' | 'setArea'>
   className?: string
-}) {
+}
+
+function AreaButtons({ zoom, className }: AreaButtonsProps) {
   if (zoom.areas.length === 0) return null
   const btn = (on: boolean) =>
     cn(
@@ -137,17 +136,14 @@ export function ZoomFrame({
   )
 }
 
-export function MapTip({
-  fx,
-  fy,
-  children,
-  className,
-}: {
+type MapTipProps = {
   fx: number
   fy: number
   children: ReactNode
   className?: string
-}) {
+}
+
+export function MapTip({ fx, fy, children, className }: MapTipProps) {
   const ref = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState<{ l: number; t: number }>()
   useLayoutEffect(() => {

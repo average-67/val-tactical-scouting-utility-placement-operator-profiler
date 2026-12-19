@@ -8,7 +8,9 @@ import { errorOf, ok } from '@/lib/query/api'
 import { bandKey, bandLabel, chancePercent } from '@/lib/text/history-text'
 import { Skeleton } from '@/components/ui/skeleton'
 
-function Records({ w, team, opponent }: { w: WinEstimate; team: string; opponent: string }) {
+type RecordsProps = { w: WinEstimate; team: string; opponent: string }
+
+function Records({ w, team, opponent }: RecordsProps) {
   const { name } = useTeamList()
   return (
     <ul className="mt-3 grid gap-1">
@@ -33,7 +35,9 @@ function Records({ w, team, opponent }: { w: WinEstimate; team: string; opponent
   )
 }
 
-function Answer({ w, team, opponent }: { w: WinEstimate; team: string; opponent: string }) {
+type AnswerProps = { w: WinEstimate; team: string; opponent: string }
+
+function Answer({ w, team, opponent }: AnswerProps) {
   const { name } = useTeamList()
   const band = ok(useReference().data)?.win_bands?.find((x) => x.band === bandKey(w.band))
   const [a, b] = [w.records[team], w.records[opponent]]
@@ -59,7 +63,9 @@ function Answer({ w, team, opponent }: { w: WinEstimate; team: string; opponent:
   )
 }
 
-export function WinChance({ team, opponent }: { team: string; opponent: string }) {
+type WinChanceProps = { team: string; opponent: string }
+
+export function WinChance({ team, opponent }: WinChanceProps) {
   const q = useWinChance(team, { opponent })
   const w = ok(q.data)
   const err = errorOf(q.data)

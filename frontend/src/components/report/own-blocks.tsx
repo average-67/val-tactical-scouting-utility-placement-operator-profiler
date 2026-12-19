@@ -29,6 +29,16 @@ type MapDropProps = {
   children: ReactNode
 }
 
+type EditableProps = {
+  as?: ElementType
+  value: string
+  onCommit: (v: string) => void
+  className?: string
+  multiline?: boolean
+  label: string
+  placeholder?: string
+}
+
 export function Editable({
   as: Tag = 'span',
   value,
@@ -37,15 +47,7 @@ export function Editable({
   multiline,
   label,
   placeholder,
-}: {
-  as?: ElementType
-  value: string
-  onCommit: (v: string) => void
-  className?: string
-  multiline?: boolean
-  label: string
-  placeholder?: string
-}) {
+}: EditableProps) {
   const ref = useRef<HTMLElement>(null)
   const timer = useRef<number>(undefined)
   const flush = () => {
@@ -103,17 +105,14 @@ export function Editable({
   )
 }
 
-export function OwnView({
-  id,
-  b,
-  BoardView,
-  MapDropView,
-}: {
+type OwnViewProps = {
   id: string
   b: OwnBlock
   BoardView: ComponentType<BoardProps>
   MapDropView: ComponentType<MapDropProps>
-}) {
+}
+
+export function OwnView({ id, b, BoardView, MapDropView }: OwnViewProps) {
   const ed = useContext(EditorCtx)!
   const patch = (p: Partial<OwnBlock>) =>
     ed.update((d) => ({ ...d, own: { ...d.own, [id]: { ...d.own[id], ...p } } }))
@@ -221,15 +220,13 @@ export function OwnView({
   )
 }
 
-function Checklist({
-  b,
-  patch,
-  editing,
-}: {
+type ChecklistProps = {
   b: OwnBlock
   patch: (p: Partial<OwnBlock>) => void
   editing: boolean
-}) {
+}
+
+function Checklist({ b, patch, editing }: ChecklistProps) {
   const [next, setNext] = useState('')
   const checked = b.checked ?? []
   const add = () => {

@@ -33,7 +33,9 @@ export function useReportMeta(
 
 export type Meta = ReturnType<typeof useReportMeta>
 
-export function ReportActions({ ready = true }: { ready?: boolean }) {
+type ReportActionsProps = { ready?: boolean }
+
+export function ReportActions({ ready = true }: ReportActionsProps) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
       <Button
@@ -98,17 +100,14 @@ ${dark ? `  background: ${DARK_PAGE[document.documentElement.dataset.game ?? '']
 ${['top-left', 'top-right', 'bottom-left', 'bottom-right'].map((box) => `  @${box} { ${boxStyle(box, dark)} }`).join('\n')}
 }${dark ? ' html, body { background: transparent !important; }' : ''} }`
 
-export function Paper({
-  meta,
-  credit,
-  app,
-  children,
-}: {
+type PaperProps = {
   meta: Meta
   credit: string
   app: string
   children: ReactNode
-}) {
+}
+
+export function Paper({ meta, credit, app, children }: PaperProps) {
   const theme = useSheetTheme((s) => s.theme)
   return (
     <article className="paper" data-sheet={theme} aria-label="Match report">
@@ -127,17 +126,7 @@ export function Paper({
 
 type Fact = { label: string; value: ReactNode }
 
-export function Cover({
-  team,
-  forTeam,
-  tag,
-  forTag,
-  slug,
-  forSlug,
-  facts,
-  hero,
-  children,
-}: {
+type CoverProps = {
   kicker?: string
   team: string
   forTeam?: string
@@ -148,7 +137,19 @@ export function Cover({
   facts: Fact[]
   hero?: ReactNode
   children: ReactNode
-}) {
+}
+
+export function Cover({
+  team,
+  forTeam,
+  tag,
+  forTag,
+  slug,
+  forSlug,
+  facts,
+  hero,
+  children,
+}: CoverProps) {
   return (
     <section className="rp-cover">
       <header className="rp-head">
@@ -187,15 +188,7 @@ export function Cover({
   )
 }
 
-export function Tile({
-  k,
-  icon,
-  label,
-  name,
-  sub,
-  rate,
-  drag,
-}: {
+type TileProps = {
   k: string
   icon: ReactNode
   label?: string
@@ -203,7 +196,9 @@ export function Tile({
   sub?: ReactNode
   rate?: Rate
   drag?: { name: string; kind?: 'entity' | 'map' }
-}) {
+}
+
+export function Tile({ k, icon, label, name, sub, rate, drag }: TileProps) {
   return (
     <KeptTile k={k} label={name} drag={drag} rate={rate} className="rp-tile">
       {label && <span className="rp-lab">{label}</span>}
@@ -219,7 +214,9 @@ export function Tile({
   )
 }
 
-export function Tiles({ cols = 5, children }: { cols?: number; children: ReactNode }) {
+type TilesProps = { cols?: number; children: ReactNode }
+
+export function Tiles({ cols = 5, children }: TilesProps) {
   return (
     <ul className="rp-grid" style={{ '--cols': cols } as CSSProperties}>
       <TileList>{children}</TileList>
@@ -236,7 +233,9 @@ export type Tendency = {
   drag?: { name: string; kind?: 'entity' | 'map' }
 }
 
-export function Tendencies({ items }: { items: Tendency[] }) {
+type TendenciesProps = { items: Tendency[] }
+
+export function Tendencies({ items }: TendenciesProps) {
   const shown = items.slice(0, 5)
   return (
     <div className="rp-block">
@@ -268,7 +267,11 @@ export function Tendencies({ items }: { items: Tendency[] }) {
   )
 }
 
-export function Plan({ rows }: { rows: { title: string; children: ReactNode }[] }) {
+type PlanRow = { title: string; children: ReactNode }
+
+type PlanProps = { rows: PlanRow[] }
+
+export function Plan({ rows }: PlanProps) {
   return (
     <div className="rp-rows">
       {rows.map((r) => (
@@ -281,15 +284,13 @@ export function Plan({ rows }: { rows: { title: string; children: ReactNode }[] 
   )
 }
 
-export function Topic({
-  title,
-  page,
-  children,
-}: {
+type TopicProps = {
   title: string
   page?: boolean
   children: ReactNode
-}) {
+}
+
+export function Topic({ title, page, children }: TopicProps) {
   return (
     <section className={page ? 'rp-topic rp-page' : 'rp-topic'}>
       <Ed k="title" text={title} as="h2" className="rp-h2" />
