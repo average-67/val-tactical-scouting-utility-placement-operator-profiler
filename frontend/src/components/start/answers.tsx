@@ -1,7 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useMapsOperator, useOperator, useOverview, useSpots } from '@/api/generated'
+import {
+  useMapsOperator,
+  useOperator,
+  useOverview,
+  useSpots,
+  Evidence,
+  Side,
+} from '@/api/generated'
 import type { Spot } from '@/api/generated'
+import { Unit } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { noMapWhy } from '@/components/start/no-map'
@@ -10,8 +18,8 @@ import type { MapPoint } from '@/components/map/map-view'
 import { useMapOrDefault } from '@/hooks/use-weapon-rounds'
 import { RateText } from '@/components/shared/rate'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
-import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
-import { abilityTitle, cells } from '@/lib/map/layer'
+import { mapTitle, sideWord, capitalise, STANCE_LABEL } from '@/lib/text/format'
+import { abilityTitle, cellToUv, cells } from '@/lib/map/layer'
 import { percentText, solid } from '@/lib/stats/rate'
 import { roleOf } from '@/lib/game/val-assets'
 import { errorOf, ok } from '@/lib/query/api'
@@ -24,17 +32,15 @@ const REFUSAL: Record<string, string> = {
 }
 const refusal = (r: { status: number; data: unknown } | undefined) =>
   r?.status === 404 ? REFUSAL[errorOf(r)?.code ?? ''] : undefined
-const broke = (q: { isError: boolean; data?: { status: number } }) => q.isError || failed(q.data)
+type BrokeProps = { isError: boolean; data?: { status: number } }
+
+const broke = (q: BrokeProps) => q.isError || failed(q.data)
 
 type NoMap = { waiting: boolean; why: string }
 
-const STANCE = {
-  forward: 'forward',
-  held_back: 'held back',
-  none: 'no position',
-} as const
+type AnswersProps = { window?: string }
 
-export function Answers({ window: shown }: { window?: string } = {}) {
+export function Answers({ window: shown }: AnswersProps = {}) {
   const team = useRouteTeam() ?? ''
   const { window: asked, map: mapParam, side } = usePageSearch()
   const window = asked ?? shown
@@ -81,15 +87,7 @@ export function Answers({ window: shown }: { window?: string } = {}) {
   )
 }
 
-function UtilityAnswer({
-  team,
-  window,
-  map,
-  why,
-  side,
-  who,
-  noMap,
-}: {
+type UtilityAnswerProps = {
   team: string
   window?: string
   map?: string
@@ -97,7 +95,9 @@ function UtilityAnswer({
   side?: Spot['side']
   who: string
   noMap: NoMap
-}) {
+}
+
+function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnswerProps) {
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const d = ok(q.data)
   const [hover, setHover] = useState<string>()
@@ -107,10 +107,9 @@ function UtilityAnswer({
   const pool = (f: (s: Spot) => boolean) =>
     solids.filter(f).sort((a, b) => b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
   const lead =
-    pool((s) => s.evidence === 'repeats' && roleOf(s.agent) === 'sentinel')[0] ??
-    pool((s) => s.evidence === 'repeats')[0] ??
+    pool((s) => s.evidence === Evidence.repeats && roleOf(s.agent) === 'sentinel')[0] ??
+    pool((s) => s.evidence === Evidence.repeats)[0] ??
     pool(() => true)[0]
-  const g = d?.grid ?? 20
   const top = [...rows]
     .sort((a, b) => b.rounds.x / (b.rounds.n || 1) - a.rounds.x / (a.rounds.n || 1))
     .slice(0, 10)
@@ -121,8 +120,7 @@ function UtilityAnswer({
   ]
   const points: MapPoint[] = marks.map((s) => ({
     id: id(s),
-    u: ((s.cell % g) + 0.5) / g,
-    v: (Math.floor(s.cell / g) + 0.5) / g,
+    ...cellToUv(s.cell, d?.grid),
     weight: s.rounds.x,
     side: s.side,
     agent: capitalise(s.agent),
@@ -174,7 +172,7 @@ function UtilityAnswer({
               className="max-w-[340px]"
               map={map}
               points={points}
-              unit="rounds"
+              unit={Unit.rounds}
               bare
               defaultMode="icons"
               hover={hover}
@@ -218,23 +216,17 @@ function UtilityAnswer({
   )
 }
 
-function OperatorAnswer({
-  team,
-  window,
-  map,
-  why,
-  side,
-  who,
-  noMap,
-}: {
+type OperatorAnswerProps = {
   team: string
   window?: string
   map?: string
   why: string
-  side?: 'attacker' | 'defender'
+  side?: Side
   who: string
   noMap: NoMap
-}) {
+}
+
+function OperatorAnswer({ team, window, map, why, side, who, noMap }: OperatorAnswerProps) {
   const q = useMapsOperator(
     team,
     { map: map ?? '', window },
@@ -308,7 +300,7 @@ function OperatorAnswer({
               refName="half"
               items={t.windows.map((w) => ({
                 key: String(w.start_s),
-                label: w.rate.thin ? 'few rounds' : STANCE[w.stance],
+                label: w.rate.thin ? 'few rounds' : STANCE_LABEL[w.stance],
                 icon: (
                   <span className="w-[4.5rem] shrink-0 text-muted-foreground">
                     {w.start_s} to {w.end_s} s

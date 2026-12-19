@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
 import { rememberHeading } from './heading-state'
 
-export function Heading({ text }: { text?: string }) {
+type HeadingProps = { text?: string }
+
+export function Heading({ text }: HeadingProps) {
   useEffect(() => {
     rememberHeading(text)
   }, [text])

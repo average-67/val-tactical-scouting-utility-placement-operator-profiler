@@ -119,6 +119,17 @@ function paint(
   ctx.putImageData(img, 0, 0)
 }
 
+type HeatLayerProps = {
+  points: HeatPoint[]
+  max: number
+  radius?: number
+  ramp?: string[]
+  contours?: boolean
+  opacity?: number
+  detail?: number
+  className?: string
+}
+
 export function HeatLayer({
   points,
   max,
@@ -128,16 +139,7 @@ export function HeatLayer({
   opacity = 0.85,
   detail = 1,
   className,
-}: {
-  points: HeatPoint[]
-  max: number
-  radius?: number
-  ramp?: string[]
-  contours?: boolean
-  opacity?: number
-  detail?: number
-  className?: string
-}) {
+}: HeatLayerProps) {
   const ref = useRef<HTMLCanvasElement>(null)
   const draw = useRef<() => void>(() => {})
   const shown = useRef<HeatPoint[] | null>(null)
@@ -187,15 +189,13 @@ export function HeatLayer({
   )
 }
 
-export function HeatLegend({
-  max,
-  unit,
-  ramp = HEAT_RAMP,
-}: {
+type HeatLegendProps = {
   max?: string
   unit: string
   ramp?: string[]
-}) {
+}
+
+export function HeatLegend({ max, unit, ramp = HEAT_RAMP }: HeatLegendProps) {
   const stops = ramp
     .map(
       (c, i) =>

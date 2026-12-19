@@ -1,16 +1,17 @@
 import { rangeKey, splitWindow, windowLabel } from '@/lib/nav/window'
 import { type Choice, Control, type Field, FilterChip, type PanelProps } from './filter-panel'
 import { Options } from './select'
+import { WindowKind } from '@/api/generated'
 
 const lastN = (v: string) => Number(v.slice(5))
 const isLast = (v?: string) => !!v?.startsWith('last-')
-const partsOf = (v: string) => (isLast(v) ? { scope: 'all' } : splitWindow(v))
+const partsOf = (v: string) => (isLast(v) ? { scope: WindowKind.all } : splitWindow(v))
 
 function lastChoices(p: PanelProps): Choice[] {
   const one = p.unit.replace(/s$/, '')
   return [
     ...p.windows
-      .filter((w) => w.kind === 'last')
+      .filter((w) => w.kind === WindowKind.last)
       .map((w) => ({
         ...w,
         count: undefined,
@@ -37,9 +38,9 @@ function windowParts(p: PanelProps) {
     ]),
   )
   const cur = partsOf(p.window)
-  const all = p.windows.find((w) => w.kind === 'all')
+  const all = p.windows.find((w) => w.kind === WindowKind.all)
   const patches = (p.patches ?? []).filter(
-    (x) => cur.scope === 'all' || !x.scopes || x.scopes.includes(cur.scope),
+    (x) => cur.scope === WindowKind.all || !x.scopes || x.scopes.includes(cur.scope),
   )
   const at = (v?: string) => patches.findIndex((x) => x.value === v)
   const why = (key: string) =>
@@ -48,16 +49,23 @@ function windowParts(p: PanelProps) {
       : `No range here: too few ${p.unit}, or too long`
   const go = (scope: string, from?: string, to?: string) =>
     p.onWindow(
-      from && to ? rangeKey(scope, from, to) : scope === 'all' ? (all?.value ?? 'all') : scope,
+      from && to
+        ? rangeKey(scope, from, to)
+        : scope === WindowKind.all
+          ? (all?.value ?? WindowKind.all)
+          : scope,
     )
-  const scopeField = (kind: 'season' | 'event', label: string): Field => ({
+  const scopeField = (
+    kind: typeof WindowKind.season | typeof WindowKind.event,
+    label: string,
+  ): Field => ({
     key: `window-${kind}`,
     label,
     any: 'Any',
     choices: p.windows.filter((w) => w.kind === kind),
     values: p.windows.some((w) => w.kind === kind && w.value === cur.scope) ? [cur.scope] : [],
     onChange: (v) => {
-      const scope = v[0] ?? 'all'
+      const scope = v[0] ?? WindowKind.all
       const keep = cur.from && cur.to && served.has(rangeKey(scope, cur.from, cur.to))
       go(scope, keep ? cur.from : undefined, keep ? cur.to : undefined)
     },
@@ -107,8 +115,8 @@ function windowParts(p: PanelProps) {
     cur,
     all,
     go,
-    season: scopeField('season', 'Season'),
-    event: scopeField('event', 'Event'),
+    season: scopeField(WindowKind.season, 'Season'),
+    event: scopeField(WindowKind.event, 'Event'),
     from,
     to,
     last: lastChoices(p),
@@ -116,7 +124,9 @@ function windowParts(p: PanelProps) {
   }
 }
 
-function PatchControls({ w }: { w: ReturnType<typeof windowParts> }) {
+type PatchControlsProps = { w: ReturnType<typeof windowParts> }
+
+function PatchControls({ w }: PatchControlsProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
       <Control f={w.from} />
@@ -136,14 +146,16 @@ export function windowFields(p: PanelProps): Field[] {
     any: 'Any',
     choices: w.last,
     values: isLast(p.window) ? [p.window] : [],
-    onChange: (v) => p.onWindow(v[0] ?? p.defaultWindow ?? w.all?.value ?? 'all'),
+    onChange: (v) => p.onWindow(v[0] ?? p.defaultWindow ?? w.all?.value ?? WindowKind.all),
   }
   return [w.event, recent].filter((f) => f.choices.length > 0)
 }
 
-export function WindowChips({ p }: { p: PanelProps }) {
+type WindowChipsProps = { p: PanelProps }
+
+export function WindowChips({ p }: WindowChipsProps) {
   const w = windowParts(p)
-  const fallback = p.defaultWindow ?? w.all?.value ?? 'all'
+  const fallback = p.defaultWindow ?? w.all?.value ?? WindowKind.all
   const base = partsOf(fallback)
   const lastNow = isLast(p.window)
   const scopeOf = (f: Field) => f.choices.find((c) => c.value === f.values[0])

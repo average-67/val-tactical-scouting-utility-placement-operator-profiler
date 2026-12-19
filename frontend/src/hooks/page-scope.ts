@@ -5,7 +5,7 @@ import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 
 export type OffReason = (slug: string) => string | undefined
 
-export function usePageWindow() {
+function usePageWindow() {
   const team = useRouteTeam()
   const search = usePageSearch()
   const base = useFilterValues(team ?? '', undefined, { query: { enabled: !!team } })
@@ -46,11 +46,10 @@ export function useYourTeamOff() {
   return { off, ready: last || !!f.data, verified: last || f.data?.status === 200, window, maps }
 }
 
-export const playedOf = (maps: MapRecord[]) =>
+const playedOf = (maps: MapRecord[]) =>
   new Map<string, number | null>(maps.map((m) => [m.map, m.maps.hidden ? null : m.maps.n] as const))
 
-export const roundsOf = (maps: MapRecord[]) =>
-  new Map(maps.map((m) => [m.map, m.rounds.n] as const))
+const roundsOf = (maps: MapRecord[]) => new Map(maps.map((m) => [m.map, m.rounds.n] as const))
 
 export const topMap = (played: Map<string, number | null>, rounds: Map<string, number>) =>
   [...played.entries()].sort(

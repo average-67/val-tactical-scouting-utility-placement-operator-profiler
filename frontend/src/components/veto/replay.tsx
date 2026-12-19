@@ -18,15 +18,13 @@ const SUB =
 
 const loading = <Skeleton role="status" className="h-24" aria-label="Loading" />
 
-function Picker({
-  matches,
-  value,
-  onPick,
-}: {
+type PickerProps = {
   matches: ReplayEntry[]
   value?: string
   onPick: (key: string) => void
-}) {
+}
+
+function Picker({ matches, value, onPick }: PickerProps) {
   const { name } = useTeamList()
   const top = useTop(matches, 5)
   return (
@@ -62,7 +60,9 @@ function Picker({
   )
 }
 
-function Step({ s }: { s: ReplayStep }) {
+type StepProps = { s: ReplayStep }
+
+function Step({ s }: StepProps) {
   const missed = s.hit === false
   return (
     <li className="grid grid-cols-[5rem_1fr_auto] items-start gap-3 py-2">
@@ -98,7 +98,9 @@ function Step({ s }: { s: ReplayStep }) {
   )
 }
 
-function Steps({ r }: { r: ReplayOut }) {
+type StepsProps = { r: ReplayOut }
+
+function Steps({ r }: StepsProps) {
   const { name } = useTeamList()
   return (
     <div className="mt-4">
@@ -118,7 +120,9 @@ function Steps({ r }: { r: ReplayOut }) {
   )
 }
 
-export function Replay({ team }: { team: string }) {
+type ReplayProps = { team: string }
+
+export function Replay({ team }: ReplayProps) {
   const [picked, setPicked] = useState<string>()
   const index = useReplay(team)
   const matches = ok(index.data)

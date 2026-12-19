@@ -10,26 +10,28 @@ import {
   roleOf,
   weaponImage,
 } from '@/lib/game/val-assets'
+import { Side, Weapon } from '@/api/generated'
 
-export const SideDot = ({ side }: { side: string }) => (
+type SideDotProps = { side: string }
+
+export const SideDot = ({ side }: SideDotProps) => (
   <span
-    className={cn('size-2 shrink-0 rounded-full', side === 'attacker' ? 'bg-side-1' : 'bg-side-2')}
+    className={cn(
+      'size-2 shrink-0 rounded-full',
+      side === Side.attacker ? 'bg-side-1' : 'bg-side-2',
+    )}
   />
 )
 
-function Glyph({
-  src,
-  w,
-  h,
-  label,
-  className,
-}: {
+type GlyphProps = {
   src: string
   w: number
   h: number
   label: string
   className?: string
-}) {
+}
+
+function Glyph({ src, w, h, label, className }: GlyphProps) {
   const m = `url("${src}")`
   return (
     <Tip tip={label}>
@@ -54,15 +56,13 @@ function Glyph({
   )
 }
 
-export function AbilityIcon({
-  ability,
-  size = 22,
-  className,
-}: {
+type AbilityIconProps = {
   ability: string
   size?: number
   className?: string
-}) {
+}
+
+export function AbilityIcon({ ability, size = 22, className }: AbilityIconProps) {
   const name = abilityTitle(ability)
   return ABILITIES.has(ability) ? (
     <Glyph
@@ -84,15 +84,13 @@ export function AbilityIcon({
   )
 }
 
-export function RoleIcon({
-  agent,
-  size = 18,
-  className,
-}: {
+type RoleIconProps = {
   agent: string
   size?: number
   className?: string
-}) {
+}
+
+export function RoleIcon({ agent, size = 18, className }: RoleIconProps) {
   const r = roleOf(agent)
   return r ? (
     <Glyph
@@ -105,7 +103,9 @@ export function RoleIcon({
   ) : null
 }
 
-export const RoleGlyph = ({ role, size = 18 }: { role: keyof typeof ROLE_NAME; size?: number }) => (
+type RoleGlyphProps = { role: keyof typeof ROLE_NAME; size?: number }
+
+export const RoleGlyph = ({ role, size = 18 }: RoleGlyphProps) => (
   <Glyph
     src={roleIcon(role)}
     w={size}
@@ -117,15 +117,17 @@ export const RoleGlyph = ({ role, size = 18 }: { role: keyof typeof ROLE_NAME; s
 
 const WEAPON_H = { operator: 104, outlaw: 109, marshal: 89, odin: 139, judge: 150 } as const
 
-export const WeaponImage = ({
-  weapon = 'operator',
-  width = 260,
-  className,
-}: {
+type WeaponImageProps = {
   weapon?: keyof typeof WEAPON_H
   width?: number
   className?: string
-}) => (
+}
+
+export const WeaponImage = ({
+  weapon = Weapon.operator,
+  width = 260,
+  className,
+}: WeaponImageProps) => (
   <Glyph
     src={weaponImage(weapon)}
     w={width}

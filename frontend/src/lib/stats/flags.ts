@@ -1,14 +1,22 @@
 import type { Flag } from '@/api/generated'
+import { Side, Evidence } from '@/api/generated'
 import { abilityTitle } from '@/lib/map/layer'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 
 export const evidenceWord = (e: string) =>
-  e === 'repeats' ? 'Repeats in later games' : 'History only'
+  e === Evidence.repeats ? 'Repeats in later games' : 'History only'
+
+export const repeatsFirst = (a: { evidence: string }, b: { evidence: string }) =>
+  Number(b.evidence === Evidence.repeats) - Number(a.evidence === Evidence.repeats)
+
+export const heldWord = (e: string) => (e === Evidence.repeats ? 'Held' : 'History only')
+
+export const testedWord = (e: string) => (e === Evidence.repeats ? 'Yes, tested' : 'History only')
 
 export function flagText(s: Flag): string {
   const on = s.map ? ` on ${mapTitle(s.map)}` : ''
   const side = s.side
-    ? `When they ${s.side === 'attacker' ? 'attack' : 'defend'}${on}, `
+    ? `When they ${s.side === Side.attacker ? 'attack' : 'defend'}${on}, `
     : on
       ? `On ${mapTitle(s.map ?? '')}, `
       : 'When they play, '

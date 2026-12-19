@@ -1,4 +1,5 @@
-import type { Evidence, Rate, Suggestion, VetoAction, VetoWho } from '@/api/generated'
+import type { Evidence, Rate, Suggestion } from '@/api/generated'
+import { VetoAction, VetoWho } from '@/api/generated'
 import { live } from '@/lib/stats/rate'
 
 export const EVIDENCE: Record<Evidence, string> = {
@@ -45,6 +46,6 @@ export const WHY_WORD: Record<string, string> = {
 }
 
 export function stepLabel(action: VetoAction, who: VetoWho): string {
-  if (action === 'decider') return 'Decider'
-  return `${who === 'team' ? 'Your' : 'Their'} ${action}`
+  if (action === VetoAction.decider) return 'Decider'
+  return `${who === VetoWho.team ? 'Your' : 'Their'} ${action}`
 }

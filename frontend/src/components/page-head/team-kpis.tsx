@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useOperator, useOverview } from '@/api/generated'
+import { useOperator, useOverview, WindowKind } from '@/api/generated'
 import type { Rate } from '@/api/generated'
 import { Hint } from '@/components/shared/hint'
 import { RateText } from '@/components/shared/rate'
@@ -10,8 +10,8 @@ import { publishedTotals } from '@/lib/stats/totals'
 type HeadKpi = { label: string; rate: Rate; note?: ReactNode; small?: boolean }
 
 function useHeadKpis(team: string, series: Rate): HeadKpi[] {
-  const ov = ok(useOverview(team, { window: 'all' }).data)
-  const o = ok(useOperator(team, { window: 'all' }).data)
+  const ov = ok(useOverview(team, { window: WindowKind.all }).data)
+  const o = ok(useOperator(team, { window: WindowKind.all }).data)
   if (!ov?.scope) return [{ label: 'Series won', rate: series }]
   const { maps, rounds } = publishedTotals(ov.maps, ov.scope.played)
   return [
@@ -37,7 +37,9 @@ const value = (rate: Rate) =>
     <RateText rate={rate} className="font-medium" />
   )
 
-export function TeamKpis({ team, series, still }: { team: string; series: Rate; still?: boolean }) {
+type TeamKpisProps = { team: string; series: Rate; still?: boolean }
+
+export function TeamKpis({ team, series, still }: TeamKpisProps) {
   const shown = useHeadKpis(team, series)
   if (shown.length === 0) return null
   return (

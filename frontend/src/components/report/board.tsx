@@ -10,6 +10,7 @@ import {
   addToken,
   moveBy,
   placePin,
+  SlotKind,
   removeToken,
 } from '@/lib/report/report-store'
 import { Tip } from '@/components/shared/hint'
@@ -17,19 +18,15 @@ import { cn } from '@/lib/utils'
 import { Editable } from './own-blocks'
 import { DIRS, EditorCtx, focusToken, type Entity, type Spot, tokenMove } from './dnd'
 
-export function MapDrop({
-  block,
-  pins,
-  setPins,
-  editing,
-  children,
-}: {
+type MapDropProps = {
   block: string
   pins: Pin[]
   setPins: (p: Pin[]) => void
   editing: boolean
   children: ReactNode
-}) {
+}
+
+export function MapDrop({ block, pins, setPins, editing, children }: MapDropProps) {
   const ed = useContext(EditorCtx)!
   const { setNodeRef, isOver } = useDroppable({
     id: `mini:${block}`,
@@ -67,21 +64,16 @@ export function MapDrop({
   )
 }
 
-function PinIcon({
-  block,
-  pin,
-  index,
-  pins,
-  setPins,
-  editing,
-}: {
+type PinIconProps = {
   block: string
   pin: Pin
   index: number
   pins: Pin[]
   setPins: (p: Pin[]) => void
   editing: boolean
-}) {
+}
+
+function PinIcon({ block, pin, index, pins, setPins, editing }: PinIconProps) {
   const ed = useContext(EditorCtx)!
   const d = useDraggable({
     id: `pin:${block}:${index}`,
@@ -139,20 +131,18 @@ const reorderRows = (rows: BoardRow[], id: string, by: number) =>
     by,
   ).map((x) => rows.find((r) => r.id === x)!)
 
-export function Board({
-  id,
-  rows,
-  setRows,
-  editing,
-}: {
+type BoardProps = {
   id: string
   rows: BoardRow[]
   setRows: (rows: BoardRow[]) => void
   editing: boolean
-}) {
+}
+
+export function Board({ id, rows, setRows, editing }: BoardProps) {
   const ed = useContext(EditorCtx)!
   const def = ed.board
-  const choices = (r: BoardRow) => (r.kind === 'map' ? (def?.map ?? []) : (def?.entity ?? ed.pool))
+  const choices = (r: BoardRow) =>
+    r.kind === SlotKind.map ? (def?.map ?? []) : (def?.entity ?? ed.pool)
   const move = (from: Place, to: Place) => {
     const [next, msg] = tokenMove(rows, from, to)
     ed.say(msg)
@@ -270,7 +260,7 @@ export function Board({
               {
                 id: `row-${crypto.randomUUID().slice(0, 6)}`,
                 label: 'New row',
-                kind: 'entity',
+                kind: SlotKind.entity,
                 max: 5,
                 items: [],
               },
@@ -284,21 +274,16 @@ export function Board({
   )
 }
 
-function TokenRow({
-  block,
-  r,
-  editing,
-  icon,
-  onKey,
-  onRemove,
-}: {
+type TokenRowProps = {
   block: string
   r: BoardRow
   editing: boolean
   icon: (name: string) => ReactNode
   onKey: (e: KeyboardEvent, i: number) => void
   onRemove: (i: number) => void
-}) {
+}
+
+function TokenRow({ block, r, editing, icon, onKey, onRemove }: TokenRowProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: `row:${block}:${r.id}`,
     data: { type: 'row', block, row: r.id, label: r.label, kind: r.kind } satisfies Spot,
@@ -331,7 +316,7 @@ function TokenRow({
         {Array.from({ length: Math.max(0, r.max - r.items.length) }, (_, i) => (
           <li
             key={`slot${i}`}
-            className={cn('ed-slot', r.kind === 'map' && 'ed-token-map')}
+            className={cn('ed-slot', r.kind === SlotKind.map && 'ed-token-map')}
             aria-hidden
           />
         ))}
@@ -340,16 +325,7 @@ function TokenRow({
   )
 }
 
-function Token({
-  block,
-  r,
-  index,
-  name,
-  editing,
-  icon,
-  onKey,
-  onRemove,
-}: {
+type TokenProps = {
   block: string
   r: BoardRow
   index: number
@@ -358,7 +334,9 @@ function Token({
   icon: ReactNode
   onKey: (e: KeyboardEvent) => void
   onRemove: () => void
-}) {
+}
+
+function Token({ block, r, index, name, editing, icon, onKey, onRemove }: TokenProps) {
   const s = useSortable({
     id: `tok:${block}:${r.id}:${name}`,
     data: {
@@ -382,7 +360,11 @@ function Token({
           ? { transform: Css.Translate.toString(s.transform), transition: s.transition }
           : undefined
       }
-      className={cn('ed-token', r.kind === 'map' && 'ed-token-map', s.isDragging && 'ed-dragging')}
+      className={cn(
+        'ed-token',
+        r.kind === SlotKind.map && 'ed-token-map',
+        s.isDragging && 'ed-dragging',
+      )}
       data-token={`${block}:${r.id}:${name}`}
       {...(editing && { ...attributes, ...s.listeners })}
       tabIndex={editing ? 0 : undefined}
@@ -418,17 +400,14 @@ function Token({
   )
 }
 
-function AddToken({
-  listId,
-  label,
-  options,
-  onAdd,
-}: {
+type AddTokenProps = {
   listId: string
   label: string
   options: Entity[]
   onAdd: (name: string) => void
-}) {
+}
+
+function AddToken({ listId, label, options, onAdd }: AddTokenProps) {
   const [q, setQ] = useState('')
   const pick = (v: string, first: boolean | null) => {
     const t = v.trim().toLowerCase()

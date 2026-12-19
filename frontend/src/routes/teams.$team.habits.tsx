@@ -1,8 +1,9 @@
+import { testedWord } from '@/lib/stats/flags'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Tip } from '@/components/shared/hint'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useHabits } from '@/api/generated'
-import type { Habit, HabitKey, HabitsOut } from '@/api/generated'
+import { useHabits, Side, Evidence, HabitKey } from '@/api/generated'
+import type { Habit, HabitsOut } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
 import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
@@ -94,7 +95,7 @@ function Habits() {
   const h = ok(q.data)
   const navigate = useNavigate()
   const empty = h && h.habits.every((x) => !live(x.rate))
-  const needsMap = !!h && !empty && !h.habits.find((x) => x.key === 'comp')?.comp
+  const needsMap = !!h && !empty && !h.habits.find((x) => x.key === HabitKey.comp)?.comp
   const { played } = usePageMap(undefined, needsMap)
   const who = useTeamList().name(team)
   const pickMap = (m: string) => navigate({ to: '.', search: (x) => ({ ...x, map: m }) })
@@ -124,7 +125,9 @@ function Habits() {
   )
 }
 
-function MapChoice({ maps, onPick }: { maps: string[]; onPick: (map: string) => void }) {
+type MapChoiceProps = { maps: string[]; onPick: (map: string) => void }
+
+function MapChoice({ maps, onPick }: MapChoiceProps) {
   return (
     <div role="group" aria-label="Choose a map">
       <p className="text-muted-foreground">A comp is defined on one map. Choose one:</p>
@@ -145,20 +148,17 @@ function MapChoice({ maps, onPick }: { maps: string[]; onPick: (map: string) => 
   )
 }
 
-function Body({
-  h,
-  who,
-  maps,
-  onPickMap,
-}: {
+type BodyProps = {
   h: HabitsOut
   who: string
   maps: string[]
   onPickMap: (map: string) => void
-}) {
-  const comp = h.habits.find((x) => x.key === 'comp')
-  const rows = h.habits.filter((x) => x.key !== 'comp')
-  const plan = rows.filter((x) => gap(x) !== 0 && x.evidence === 'repeats')
+}
+
+function Body({ h, who, maps, onPickMap }: BodyProps) {
+  const comp = h.habits.find((x) => x.key === HabitKey.comp)
+  const rows = h.habits.filter((x) => x.key !== HabitKey.comp)
+  const plan = rows.filter((x) => gap(x) !== 0 && x.evidence === Evidence.repeats)
   const lines: Line[] = plan.slice(0, 3).map((x) => ({
     lead: `${who} ${MORE[x.key][gap(x) === 1 ? 0 : 1].replace(/^./, (c) => c.toLowerCase())}${x.side ? ` on ${sideWord(x.side)}` : ''}.`,
     rest: (
@@ -167,8 +167,8 @@ function Body({
       </>
     ),
   }))
-  const kpi = (['pace', 'trade', 'post_plant', 'pistol'] as HabitKey[]).flatMap(
-    (k) => rows.find((x) => x.key === k && x.side !== 'defender') ?? [],
+  const kpi = [HabitKey.pace, HabitKey.trade, HabitKey.post_plant, HabitKey.pistol].flatMap(
+    (k) => rows.find((x) => x.key === k && x.side !== Side.defender) ?? [],
   )
   const all = useTop(rows, 10)
   const name = (x: Habit) => `${LABEL[x.key]}${x.side ? `, ${sideWord(x.side)}` : ''}`
@@ -235,8 +235,8 @@ function Body({
               {rows.map((x) => (
                 <li key={`${x.key}${x.side}`} className="flex items-center justify-between gap-3">
                   <span className="truncate text-muted-foreground">{name(x)}</span>
-                  <span className={x.evidence === 'repeats' ? 'font-medium' : 'text-faint'}>
-                    {x.evidence === 'repeats' ? 'Yes, tested' : 'History only'}
+                  <span className={x.evidence === Evidence.repeats ? 'font-medium' : 'text-faint'}>
+                    {testedWord(x.evidence)}
                   </span>
                 </li>
               ))}
@@ -284,7 +284,7 @@ function Body({
                     <RateText rate={x.seen} compact />
                   </TableCell>
                   <TableCell className="pl-6 text-muted-foreground">
-                    {x.evidence === 'repeats' ? 'Yes, tested' : 'History only'}
+                    {testedWord(x.evidence)}
                   </TableCell>
                 </TableRow>
               ))}

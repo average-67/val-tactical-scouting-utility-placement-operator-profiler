@@ -1,3 +1,4 @@
+import { Side, Stance } from '@/api/generated'
 export const mapTitle = (map: string) => map[0].toUpperCase() + map.slice(1)
 
 export const splitCsv = (s?: string) => (s ? s.split(',') : [])
@@ -5,7 +6,23 @@ export const splitCsv = (s?: string) => (s ? s.split(',') : [])
 export const agentKey = (a: string) => a.toLowerCase().replace(/[^a-z]/g, '')
 
 export const sideWord = (side?: string) =>
-  side === 'attacker' ? 'attack' : side === 'defender' ? 'defence' : ''
+  side === Side.attacker ? 'attack' : side === Side.defender ? 'defence' : ''
+
+export const SIDE_LABEL: Record<Side, string> = {
+  [Side.attacker]: 'Attack',
+  [Side.defender]: 'Defence',
+}
+
+export const SIDE_CHOICES = Object.values(Side).map((value) => ({
+  value,
+  label: SIDE_LABEL[value],
+}))
+
+export const STANCE_LABEL: Record<Stance, string> = {
+  [Stance.forward]: 'forward',
+  [Stance.held_back]: 'held back',
+  [Stance.none]: 'no position',
+}
 
 export const BUY: Record<string, string> = {
   pistol: 'Pistol rounds',
@@ -17,4 +34,4 @@ export const BUY: Record<string, string> = {
 export const capitalise = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
 export const sideTone = (side?: string) =>
-  side === 'attacker' ? 'side-1' : side === 'defender' ? 'side-2' : 'chart-1'
+  side === Side.attacker ? 'side-1' : side === Side.defender ? 'side-2' : 'chart-1'

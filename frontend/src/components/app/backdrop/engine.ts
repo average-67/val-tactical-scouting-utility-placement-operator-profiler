@@ -12,7 +12,7 @@ const rgb = (ctx: CanvasRenderingContext2D, colour: string) => {
   return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16))
 }
 
-export type EngineTheme = { light: () => boolean; subscribe: (onChange: () => void) => () => void }
+type EngineTheme = { light: () => boolean; subscribe: (onChange: () => void) => () => void }
 
 export function createEngine(
   canvas: HTMLCanvasElement,

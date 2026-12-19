@@ -3,17 +3,14 @@ import { Hint, Tip } from '@/components/shared/hint'
 import { live, percentText, rangeText } from '@/lib/stats/rate'
 import { cn } from '@/lib/utils'
 
-export function RateText({
-  rate,
-  className,
-  compact,
-  tip,
-}: {
+type RateTextProps = {
   rate: Rate
   className?: string
   compact?: boolean
   tip?: boolean
-}) {
+}
+
+export function RateText({ rate, className, compact, tip }: RateTextProps) {
   if (!live(rate)) {
     const text = rate.hidden ? `too few ${rate.unit} to publish` : 'none in this window'
     return (

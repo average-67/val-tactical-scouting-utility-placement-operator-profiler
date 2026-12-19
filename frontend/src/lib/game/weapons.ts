@@ -1,5 +1,11 @@
-import type { Weapon } from '@/api/generated'
+import { Weapon } from '@/api/generated'
 
-export const WEAPONS: Weapon[] = ['operator', 'outlaw', 'odin', 'judge', 'marshal']
-export const LAYERED: Weapon[] = ['operator', 'outlaw', 'judge']
+export const WEAPONS: Weapon[] = [
+  Weapon.operator,
+  Weapon.outlaw,
+  Weapon.odin,
+  Weapon.judge,
+  Weapon.marshal,
+]
+export const LAYERED: Weapon[] = [Weapon.operator, Weapon.outlaw, Weapon.judge]
 export const MIN_HELD = 8

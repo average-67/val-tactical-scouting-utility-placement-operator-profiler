@@ -10,8 +10,8 @@ import {
 import { cn } from '@/lib/utils'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
-export type ZoomView = { s: number; tx: number; ty: number }
-export type MapArea = { name: string; u: number; v: number }
+type ZoomView = { s: number; tx: number; ty: number }
+type MapArea = { name: string; u: number; v: number }
 const AREA_ZOOM = 2
 const HOME: ZoomView = { s: 1, tx: 0, ty: 0 }
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
@@ -47,20 +47,22 @@ export function useMapZoom(
     toMap: (fx: number, fy: number) => ({ u: (fx - view.tx) / view.s, v: (fy - view.ty) / view.s }),
     toScreen: (u: number, v: number) => ({ fx: u * view.s + view.tx, fy: v * view.s + view.ty }),
     at(e: { clientX: number; clientY: number }) {
-      const r = frame.current!.getBoundingClientRect()
+      const r = frame.current?.getBoundingClientRect()
+      if (!r) return undefined
       return this.toMap((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
     },
   }
 }
 export type MapZoom = ReturnType<typeof useMapZoom>
 
-function AreaButtons({
-  zoom,
-  className,
-}: {
-  zoom: Pick<MapZoom, 'areas' | 'area' | 'setArea'>
+type AreaZoom = Pick<MapZoom, 'areas' | 'area' | 'setArea'>
+
+type AreaButtonsProps = {
+  zoom: AreaZoom
   className?: string
-}) {
+}
+
+function AreaButtons({ zoom, className }: AreaButtonsProps) {
   if (zoom.areas.length === 0) return null
   const btn = (on: boolean) =>
     cn(
@@ -137,17 +139,14 @@ export function ZoomFrame({
   )
 }
 
-export function MapTip({
-  fx,
-  fy,
-  children,
-  className,
-}: {
+type MapTipProps = {
   fx: number
   fy: number
   children: ReactNode
   className?: string
-}) {
+}
+
+export function MapTip({ fx, fy, children, className }: MapTipProps) {
   const ref = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState<{ l: number; t: number }>()
   useLayoutEffect(() => {

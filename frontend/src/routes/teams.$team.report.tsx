@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useFilterValues, useSheet } from '@/api/generated'
+import { useFilterValues, useSheet, WindowKind } from '@/api/generated'
 import { LAST_N_OFF, useYourTeamOff } from '@/hooks/page-scope'
 import { useTeamList } from '@/hooks/use-teams'
 import { ReportActions, useReportMeta } from '@/components/report/report'
@@ -26,7 +26,7 @@ function Report() {
   const fd = ok(filters.data)
   const q = useSheet(team, { opponent, window: asked }, { query: { enabled: !!team } })
   const s = ok(q.data)
-  const draftWindow = asked ?? (filters.data ? (fd?.meta?.value ?? 'all') : undefined)
+  const draftWindow = asked ?? (filters.data ? (fd?.meta?.value ?? WindowKind.all) : undefined)
   const window = asked ?? s?.scope.window
   const meta = useReportMeta(team, opponent, asked, fd, s?.scope.window)
   return (

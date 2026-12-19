@@ -1,16 +1,19 @@
-import { Weapon } from '@/api/generated'
+import { Weapon, Side } from '@/api/generated'
 
 export type PageSearch = {
   window?: string
   vs?: string
   against?: string
   map?: string
-  side?: 'attacker' | 'defender'
+  side?: Side
   player?: string
   agent?: string
   ability?: string
   weapon?: Weapon
 }
+
+export const parseSide = (v: unknown) =>
+  typeof v === 'string' && Object.hasOwn(Side, v) ? (v as Side) : undefined
 
 const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
 
@@ -20,12 +23,12 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   vs: text,
   against: text,
   map: text,
-  side: (v) => (v === 'attacker' || v === 'defender' ? v : undefined),
+  side: parseSide,
   player: text,
   agent: text,
   ability: text,
   weapon: (v) =>
-    typeof v === 'string' && Object.hasOwn(Weapon, v) && v !== 'operator'
+    typeof v === 'string' && Object.hasOwn(Weapon, v) && v !== Weapon.operator
       ? (v as Weapon)
       : undefined,
 }

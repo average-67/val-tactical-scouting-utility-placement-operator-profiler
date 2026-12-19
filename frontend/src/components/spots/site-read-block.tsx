@@ -1,4 +1,4 @@
-import { useMapsSiteRead } from '@/api/generated'
+import { useMapsSiteRead, Side } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { Block } from '@/components/shared/layout'
@@ -11,16 +11,14 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 const Pending = () => <Skeleton role="status" aria-label="Loading" className="mt-4 h-24" />
 
-export function SiteReadBlock({
-  team,
-  map,
-  window,
-}: {
+type SiteReadBlockProps = {
   team: string
   map: string
   window?: string
-}) {
-  const q = useMapsSiteRead(team, { map, window, side: 'attacker' })
+}
+
+export function SiteReadBlock({ team, map, window }: SiteReadBlockProps) {
+  const q = useMapsSiteRead(team, { map, window, side: Side.attacker })
   const d = ok(q.data)
   const err = errorOf(q.data)
   if (q.isPending) return <Pending />

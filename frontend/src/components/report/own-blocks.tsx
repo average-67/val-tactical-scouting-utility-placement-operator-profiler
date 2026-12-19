@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react'
 import { X } from 'lucide-react'
-import type { OwnBlock } from '@/lib/report/report-store'
+import { type OwnBlock, ReportBlockKind } from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
 import { Select } from '@/components/filters/filter-panel'
 import { EditorCtx } from './dnd'
@@ -29,6 +29,16 @@ type MapDropProps = {
   children: ReactNode
 }
 
+type EditableProps = {
+  as?: ElementType
+  value: string
+  onCommit: (v: string) => void
+  className?: string
+  multiline?: boolean
+  label: string
+  placeholder?: string
+}
+
 export function Editable({
   as: Tag = 'span',
   value,
@@ -37,15 +47,7 @@ export function Editable({
   multiline,
   label,
   placeholder,
-}: {
-  as?: ElementType
-  value: string
-  onCommit: (v: string) => void
-  className?: string
-  multiline?: boolean
-  label: string
-  placeholder?: string
-}) {
+}: EditableProps) {
   const ref = useRef<HTMLElement>(null)
   const timer = useRef<number>(undefined)
   const flush = () => {
@@ -103,17 +105,14 @@ export function Editable({
   )
 }
 
-export function OwnView({
-  id,
-  b,
-  BoardView,
-  MapDropView,
-}: {
+type OwnViewProps = {
   id: string
   b: OwnBlock
   BoardView: ComponentType<BoardProps>
   MapDropView: ComponentType<MapDropProps>
-}) {
+}
+
+export function OwnView({ id, b, BoardView, MapDropView }: OwnViewProps) {
   const ed = useContext(EditorCtx)!
   const patch = (p: Partial<OwnBlock>) =>
     ed.update((d) => ({ ...d, own: { ...d.own, [id]: { ...d.own[id], ...p } } }))
@@ -132,7 +131,7 @@ export function OwnView({
       ) : (
         <h2 className="rp-h2">{b.title}</h2>
       )}
-      {b.kind === 'note' &&
+      {b.kind === ReportBlockKind.note &&
         (editing ? (
           <Editable
             as="p"
@@ -146,7 +145,7 @@ export function OwnView({
         ) : (
           b.text && <p className="ed-note">{b.text}</p>
         ))}
-      {b.kind === 'list' && (
+      {b.kind === ReportBlockKind.list && (
         <>
           <ul className="ed-ents">
             {b.items.map((name) => (
@@ -181,8 +180,8 @@ export function OwnView({
           )}
         </>
       )}
-      {b.kind === 'check' && <Checklist b={b} patch={patch} editing={editing} />}
-      {b.kind === 'board' && (
+      {b.kind === ReportBlockKind.check && <Checklist b={b} patch={patch} editing={editing} />}
+      {b.kind === ReportBlockKind.board && (
         <BoardView
           id={id}
           rows={b.rows ?? []}
@@ -190,7 +189,7 @@ export function OwnView({
           editing={editing}
         />
       )}
-      {b.kind === 'map' && (
+      {b.kind === ReportBlockKind.map && (
         <>
           {map ? (
             <MapDropView
@@ -221,15 +220,13 @@ export function OwnView({
   )
 }
 
-function Checklist({
-  b,
-  patch,
-  editing,
-}: {
+type ChecklistProps = {
   b: OwnBlock
   patch: (p: Partial<OwnBlock>) => void
   editing: boolean
-}) {
+}
+
+function Checklist({ b, patch, editing }: ChecklistProps) {
   const [next, setNext] = useState('')
   const checked = b.checked ?? []
   const add = () => {

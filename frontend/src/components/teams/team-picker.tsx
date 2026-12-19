@@ -22,7 +22,9 @@ export function useVersus() {
   }
 }
 
-export function NotInData({ what }: { what: string }) {
+type NotInDataProps = { what: string }
+
+export function NotInData({ what }: NotInDataProps) {
   return (
     <p role="status" className="no-print mt-4 text-muted-foreground">
       Your team is not in the data, so {what}{' '}
@@ -37,17 +39,19 @@ export function NotInData({ what }: { what: string }) {
   )
 }
 
+type OpponentFieldProps = {
+  off?: OffReason
+  allowed?: (slug: string) => boolean
+  label?: string
+  any?: string
+}
+
 export function OpponentField({
   off,
   allowed,
   label = 'Your team',
   any = 'Choose a team',
-}: {
-  off?: OffReason
-  allowed?: (slug: string) => boolean
-  label?: string
-  any?: string
-}) {
+}: OpponentFieldProps) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()

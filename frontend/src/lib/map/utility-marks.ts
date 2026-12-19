@@ -1,3 +1,4 @@
+import type { Side } from '@/api/generated'
 import type { Cell } from './layer'
 
 export type UtilityMark = {
@@ -5,7 +6,7 @@ export type UtilityMark = {
   u: number
   v: number
   weight: number
-  side: string
+  side?: Side
   abilities: [string, number][]
 }
 

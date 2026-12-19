@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { BuyRecord, OverviewOut } from '@/api/generated'
+import { BuyKind } from '@/api/generated'
 import { BuyResultsBlock } from '@/components/overview/buy-results'
 import { BarList } from '@/components/shared/bars'
 import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
@@ -28,7 +29,9 @@ const credits = (b: BuyRecord) =>
       ? `${b.loadout_from.toLocaleString('en')}+ credits`
       : `${b.loadout_from.toLocaleString('en')}–${b.loadout_below.toLocaleString('en')} credits`
 
-export function Strongest({ o }: { o: OverviewOut }) {
+type StrongestProps = { o: OverviewOut }
+
+export function Strongest({ o }: StrongestProps) {
   const best = strongestMap(o.maps)
   if (!best) return null
   return (
@@ -39,7 +42,9 @@ export function Strongest({ o }: { o: OverviewOut }) {
   )
 }
 
-export function Body({ o, subject }: { o: OverviewOut; subject?: { slug: string; tag: string } }) {
+type BodyProps = { o: OverviewOut; subject?: { slug: string; tag: string } }
+
+export function Body({ o, subject }: BodyProps) {
   const [hl, setHl] = useState<string>()
   const maps = o.maps
   const best = strongestMap(maps)
@@ -47,7 +52,7 @@ export function Body({ o, subject }: { o: OverviewOut; subject?: { slug: string;
     .filter((m) => solid(m.rounds) && percent(m.rounds) <= 45)
     .sort((a, b) => percent(a.rounds) - percent(b.rounds))[0]
   const buy = (k: string) => o.economy.find((b) => b.buy === k)
-  const [eco, pistol, full] = [buy('eco'), buy('pistol'), buy('full')]
+  const [eco, pistol, full] = [buy(BuyKind.eco), buy(BuyKind.pistol), buy(BuyKind.full)]
   const lines: Line[] = []
   if (worst)
     lines.push({

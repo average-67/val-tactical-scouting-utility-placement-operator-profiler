@@ -10,7 +10,9 @@ type Layer = { id: number; map?: string; fresh: boolean }
 
 let lastArt: string | undefined
 
-function ArtLayer({ map, fresh }: { map?: string; fresh: boolean }) {
+type ArtLayerProps = { map?: string; fresh: boolean }
+
+function ArtLayer({ map, fresh }: ArtLayerProps) {
   const [shown, setShown] = useState(!fresh)
   useEffect(() => {
     const frame = requestAnimationFrame(() => setShown(true))
@@ -42,7 +44,9 @@ function ArtLayer({ map, fresh }: { map?: string; fresh: boolean }) {
   )
 }
 
-export function HeadArt({ map: shown, wait }: { map?: string; wait?: boolean }) {
+type HeadArtProps = { map?: string; wait?: boolean }
+
+export function HeadArt({ map: shown, wait }: HeadArtProps) {
   const { map } = useSearch({ strict: false }) as { map?: unknown }
   const asked = shown ?? map
   const wanted = wait ? lastArt : isMapSlug(asked) ? asked : undefined

@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
+import { WindowKind } from '@/api/generated'
 
 type To =
   | '/teams/$team/habits'
@@ -25,7 +26,7 @@ type To =
 
 export function useStartSearch() {
   const search = usePageSearch()
-  return { ...search, window: search.window ?? 'all' }
+  return { ...search, window: search.window ?? WindowKind.all }
 }
 
 const COLS = ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3']
@@ -46,7 +47,9 @@ const margin = (c: Sure) => c.margin ?? -Infinity
 const byMargin = (a: Sure, b: Sure) =>
   margin(a) === margin(b) ? 0 : margin(b) > margin(a) ? 1 : -1
 
-export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean }) {
+type SureCardsProps = { cards: Sure[]; pending?: boolean }
+
+export function SureCards({ cards, pending }: SureCardsProps) {
   const search = useStartSearch()
   const team = useRouteTeam()
   if (!pending && cards.length === 0) return null
@@ -95,7 +98,9 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
 
 type HeldItem = { key: string; label: string; ours: ReactNode; league?: ReactNode }
 
-export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) {
+type HeldStripProps = { items: HeldItem[]; note: string }
+
+export function HeldStrip({ items, note }: HeldStripProps) {
   if (items.length === 0) return null
   return (
     <section aria-labelledby="held-h" className="reveal mt-8 border-t border-border pt-5">
@@ -152,7 +157,9 @@ export function useGap(key: string, gap?: Gap) {
   }, [key, reason, report])
 }
 
-export function GapList({ children }: { children: ReactNode }) {
+type GapListProps = { children: ReactNode }
+
+export function GapList({ children }: GapListProps) {
   const [gaps, setGaps] = useState<Record<string, Gap>>({})
   const report = useCallback((key: string, gap?: Gap) => {
     setGaps((g) => {

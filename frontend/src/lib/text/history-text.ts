@@ -1,4 +1,5 @@
-import type { HistorySeries, HistoryVeto, VetoWho } from '@/api/generated'
+import type { HistorySeries, HistoryVeto } from '@/api/generated'
+import { VetoAction, VetoWho } from '@/api/generated'
 import { mapTitle } from '@/lib/text/format'
 
 export const bandLabel = (band: string) => {
@@ -11,19 +12,19 @@ export const bandKey = (band: string) => `band_${band}`
 export const chancePercent = (chance: number) => `${Math.round(chance * 100)}%`
 
 export const pickedWord = (by: VetoWho | null | undefined, team: string, opponent: string) =>
-  by === 'team'
+  by === VetoWho.team
     ? `picked by ${team}`
-    : by === 'opponent'
+    : by === VetoWho.opponent
       ? `picked by ${opponent}`
       : by
-        ? 'decider'
+        ? VetoAction.decider
         : ''
 
 export const vetoSentence = (step: HistoryVeto, team: string, opponent: string) => {
   const map = mapTitle(step.map)
-  if (step.action === 'decider') return `${map} left over`
-  const who = step.who === 'team' ? team : opponent
-  return `${who} ${step.action === 'ban' ? 'banned' : 'picked'} ${map}`
+  if (step.action === VetoAction.decider) return `${map} left over`
+  const who = step.who === VetoWho.team ? team : opponent
+  return `${who} ${step.action === VetoAction.ban ? 'banned' : 'picked'} ${map}`
 }
 
 export type HistoryOptions = { opponents: string[]; maps: string[]; agents: string[] }

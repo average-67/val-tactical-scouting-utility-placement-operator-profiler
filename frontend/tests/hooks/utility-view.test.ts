@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { AbilityRow, Rate, Spot } from '@/api/generated'
-import { castersOf, onSideOf, shapeUtility } from '@/hooks/utility-view'
+import type { AbilityRow, Rate, Side, Spot } from '@/api/generated'
+import { castersOf, onSideOf, shapeUtility, UtilityClass } from '@/hooks/utility-view'
 
 const rate = (x: number, n: number) =>
   ({ x, n, unit: 'rounds', hidden: false, low: null, high: null, thin: false }) as Rate
@@ -13,7 +13,7 @@ const row = (
 ) => ({ ability, agent, cls, rounds: rate(x, 20), top_player }) as unknown as AbilityRow
 const spot = (ability: string, side: string, players: string[]) =>
   ({ ability, side, players }) as unknown as Spot
-const cell = (ability: string, side: string, count: number, u = 0.1, v = 0.2) => ({
+const cell = (ability: string, side: Side, count: number, u = 0.1, v = 0.2) => ({
   u,
   v,
   count,
@@ -32,7 +32,7 @@ const input = {
   all: [cell('smoke-a', 'attacker', 10), cell('trap-b', 'defender', 8)],
   agent: [],
   player: [],
-  cls: 'all',
+  cls: UtilityClass.all,
 }
 
 describe('utility view', () => {
@@ -55,7 +55,9 @@ describe('utility view', () => {
   })
 
   it('filters by class and side', () => {
-    expect(shapeUtility({ ...input, cls: 'smoke' }).rows.map((r) => r.ability)).toEqual(['smoke-a'])
+    expect(shapeUtility({ ...input, cls: UtilityClass.smoke }).rows.map((r) => r.ability)).toEqual([
+      'smoke-a',
+    ])
     expect(shapeUtility({ ...input, side: 'attacker' }).base.map((r) => r.ability)).toEqual([
       'smoke-a',
       'trap-c',

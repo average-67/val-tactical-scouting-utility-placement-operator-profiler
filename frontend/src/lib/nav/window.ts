@@ -1,3 +1,4 @@
+import { WindowKind } from '@/api/generated'
 const eventLabel = (value: string) =>
   value
     .split('-')
@@ -11,7 +12,7 @@ const eventLabel = (value: string) =>
     .join(' ')
 
 export function windowLabel(value: string) {
-  if (value === 'all') return 'All games'
+  if (value === WindowKind.all) return 'All games'
   if (/^\d{4}$/.test(value)) return `Season ${value}`
   const combined = value.match(/^(?:(\d{4})|(.+))~patches-(.+)-(.+)$/)
   if (combined) {
@@ -30,10 +31,10 @@ export function splitWindow(value: string): { scope: string; from?: string; to?:
   const [head, tail] = value.includes('~')
     ? value.split('~')
     : value.startsWith('patches-')
-      ? ['all', value]
+      ? [WindowKind.all, value]
       : [value, undefined]
   const m = tail?.match(/^patches-(.+)-(.+)$/)
   return { scope: head, from: m?.[1], to: m?.[2] }
 }
 export const rangeKey = (scope: string, from: string, to: string) =>
-  `${scope === 'all' ? '' : `${scope}~`}patches-${from}-${to}`
+  `${scope === WindowKind.all ? '' : `${scope}~`}patches-${from}-${to}`

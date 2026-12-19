@@ -1,4 +1,4 @@
-import { useFlags } from '@/api/generated'
+import { useFlags, Evidence } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { RateText } from '@/components/shared/rate'
 import { ErrorNotice } from '@/components/errors/error-notice'
@@ -6,12 +6,14 @@ import { Hint } from '@/components/shared/hint'
 import type { Flag } from '@/api/generated'
 import { useTop } from '@/hooks/use-top'
 import { errorOf, ok } from '@/lib/query/api'
-import { evidenceWord, flagText } from '@/lib/stats/flags'
+import { evidenceWord, flagText, repeatsFirst } from '@/lib/stats/flags'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const Pending = () => <Skeleton role="status" aria-label="Loading" className="mt-4 h-24" />
 
-export function FlagsBlock({ team, window }: { team: string; window?: string }) {
+type FlagsBlockProps = { team: string; window?: string }
+
+export function FlagsBlock({ team, window }: FlagsBlockProps) {
   const q = useFlags(team, { window })
   const d = ok(q.data)
   const err = errorOf(q.data)
@@ -34,10 +36,10 @@ export function FlagsBlock({ team, window }: { team: string; window?: string }) 
   )
 }
 
-function FlagList({ items }: { items: Flag[] }) {
-  const sorted = [...items].sort(
-    (a, b) => Number(b.evidence === 'repeats') - Number(a.evidence === 'repeats'),
-  )
+type FlagListProps = { items: Flag[] }
+
+function FlagList({ items }: FlagListProps) {
+  const sorted = [...items].sort(repeatsFirst)
   const all = useTop(sorted, 5)
   return (
     <>
@@ -57,12 +59,14 @@ function FlagList({ items }: { items: Flag[] }) {
               )}
               <Hint
                 tip={
-                  s.evidence === 'repeats'
+                  s.evidence === Evidence.repeats
                     ? 'It held in a test on later games.'
                     : 'It has not been tested on later games.'
                 }
               >
-                <span className={s.evidence === 'repeats' ? 'text-foreground' : 'text-faint'}>
+                <span
+                  className={s.evidence === Evidence.repeats ? 'text-foreground' : 'text-faint'}
+                >
                   {evidenceWord(s.evidence)}
                 </span>
               </Hint>

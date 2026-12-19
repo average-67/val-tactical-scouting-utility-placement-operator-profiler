@@ -1,6 +1,7 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { AbilityRow, Spot } from '@/api/generated'
+import { Unit } from '@/api/generated'
 import { useMapsUtility, useSpots } from '@/api/generated'
 import { useTeamList } from '@/hooks/use-teams'
 import { usePageMap } from '@/hooks/page-scope'
@@ -13,23 +14,35 @@ import { useNoMap } from '@/hooks/use-no-map'
 import { usePin } from '@/hooks/use-pin'
 import { markId, utilityMarks } from '@/lib/map/utility-marks'
 
-export const CLASSES = [
-  ['placeable', 'Placed', 'traps, cameras, walls and sensors'],
-  ['recon', 'Recon', 'darts, drones, bolts'],
-  ['smoke', 'Smokes', 'vision blockers'],
-  ['stall', 'Stalls', 'slows, stuns, nets'],
-  ['flash', 'Flashes', 'blinds'],
-  ['ultimate', 'Ultimates', ''],
-  ['other', 'Other', ''],
+export const UtilityClass = {
+  all: 'all',
+  placeable: 'placeable',
+  recon: 'recon',
+  smoke: 'smoke',
+  stall: 'stall',
+  flash: 'flash',
+  ultimate: 'ultimate',
+  other: 'other',
+} as const
+export type UtilityClass = (typeof UtilityClass)[keyof typeof UtilityClass]
+
+const CLASSES = [
+  [UtilityClass.placeable, 'Placed', 'traps, cameras, walls and sensors'],
+  [UtilityClass.recon, 'Recon', 'darts, drones, bolts'],
+  [UtilityClass.smoke, 'Smokes', 'vision blockers'],
+  [UtilityClass.stall, 'Stalls', 'slows, stuns, nets'],
+  [UtilityClass.flash, 'Flashes', 'blinds'],
+  [UtilityClass.ultimate, 'Ultimates', ''],
+  [UtilityClass.other, 'Other', ''],
 ] as const
-export const CLS_OPTIONS = [
-  ['all', 'All classes'],
+export const CLS_OPTIONS: readonly (readonly [UtilityClass, string])[] = [
+  [UtilityClass.all, 'All classes'],
   ...CLASSES.map(([k, l]) => [k, l] as const),
-] as const
+]
 export const classHeading = (c: string) => CLASSES.find(([k]) => k === c)
 const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
 
-export const casts = (x: number, n: number) => makeRate(x, n, 'casts')
+export const casts = (x: number, n: number) => makeRate(x, n, Unit.casts)
 
 export const castersOf = (rows: AbilityRow[], spots: Spot[] | undefined) => {
   const casters = new Map<string, Set<string>>()
@@ -63,7 +76,7 @@ type Shape = {
   agent: string[]
   player: string[]
   ability?: string
-  cls: string
+  cls: UtilityClass
   pin?: string
 }
 
@@ -88,7 +101,7 @@ export function shapeUtility({
       onSide(r.ability),
   )
   const rows = base
-    .filter((r) => cls === 'all' || r.cls === cls)
+    .filter((r) => cls === UtilityClass.all || r.cls === cls)
     .sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.x - a.rounds.x)
   const allowed = new Set(rows.map((r) => r.ability))
   const inCell = (c: Cell) => (side ? c.side === side : true) && allowed.has(c.ability ?? '')
@@ -113,7 +126,7 @@ export function shapeUtility({
   }))
   const sum = (f: (c: Cell) => boolean) => drawnCells.filter(f).reduce((t, c) => t + c.count, 0)
   const placed = base
-    .filter((r) => r.cls === 'placeable' && solid(r.rounds))
+    .filter((r) => r.cls === UtilityClass.placeable && solid(r.rounds))
     .sort((a, b) => b.rounds.x - a.rounds.x)
   const lines = placed.slice(0, 3).map((r) => ({
     row: r,
@@ -152,7 +165,7 @@ export function useUtilityView() {
   const layer = ok(q.data)
   const rowsAll = ok(sp.data)?.abilities ?? []
   const noMap = useNoMap('Utility', team, window, against, map)
-  const [cls, setCls] = useState<string>('all')
+  const [cls, setCls] = useState<UtilityClass>(UtilityClass.all)
   const [hover, setHover] = useState<string>()
   const [pin, setPin] = usePin([
     team,

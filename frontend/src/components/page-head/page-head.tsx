@@ -7,7 +7,7 @@ import { ErrorNotice } from '@/components/errors/error-notice'
 import type { Choice } from '@/components/filters/filter-panel'
 import { Horizon } from './horizon'
 import { PageFilters } from '@/components/filters/page-filters'
-import type { FilterKey } from '@/components/filters/page-filters'
+import type { FilterKey, FilterLabels } from '@/components/filters/page-filters'
 import { Heading } from './heading'
 import { HeadArt } from './head-art'
 import { lastHeading, lastTeam, rememberTeam } from './heading-state'
@@ -15,6 +15,21 @@ import { TeamKpis } from './team-kpis'
 import { useScouting } from '@/hooks/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card } from '@/components/ui/card'
+
+type PageHeadProps = {
+  scope?: ScopeOut
+  children?: ReactNode
+  filters?: FilterKey[]
+  abilities?: Choice[]
+  required?: FilterKey[]
+  labels?: FilterLabels
+  title?: string
+  sub?: ReactNode
+  art?: boolean
+  artMap?: string
+  artWait?: boolean
+  yours?: boolean
+}
 
 export function PageHead({
   scope,
@@ -29,20 +44,7 @@ export function PageHead({
   artMap,
   artWait,
   yours,
-}: {
-  scope?: ScopeOut
-  children?: ReactNode
-  filters?: FilterKey[]
-  abilities?: Choice[]
-  required?: FilterKey[]
-  labels?: Partial<Record<FilterKey, string>>
-  title?: string
-  sub?: ReactNode
-  art?: boolean
-  artMap?: string
-  artWait?: boolean
-  yours?: boolean
-}) {
+}: PageHeadProps) {
   const { slug, team } = useScouting()
   const path: string = useMatch({ strict: false }).fullPath
   const tab = TABS.find((t) => t.to === path.replace(/(.)\/$/, '$1'))
@@ -98,16 +100,17 @@ export function PageHead({
   )
 }
 
-export const scopeOf = (res?: { status: number; data: unknown }) =>
+type ScopeOfProps = { status: number; data: unknown }
+
+export const scopeOf = (res?: ScopeOfProps) =>
   res?.status === 200 ? (res.data as { scope?: ScopeOut }).scope : undefined
 
-export function Status({
-  pending,
-  res,
-}: {
+type StatusProps = {
   pending: boolean
   res?: { status: number; data: unknown }
-}) {
+}
+
+export function Status({ pending, res }: StatusProps) {
   if (pending)
     return <Skeleton role="status" className="late-in mt-4 h-[520px]" aria-label="Loading" />
   if (res && res.status !== 200) {

@@ -3,15 +3,13 @@ import { AGENTS, agentImage } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
 import { agentKey, capitalise } from '@/lib/text/format'
 
-export function AgentIcon({
-  name,
-  size = 24,
-  className,
-}: {
+type AgentIconProps = {
   name: string
   size?: number
   className?: string
-}) {
+}
+
+export function AgentIcon({ name, size = 24, className }: AgentIconProps) {
   const f = agentKey(name)
   return (
     <Tip tip={capitalise(name)}>

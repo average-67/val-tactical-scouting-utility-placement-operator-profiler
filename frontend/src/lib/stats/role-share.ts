@@ -1,4 +1,5 @@
 import type { Player, Rate } from '@/api/generated'
+import { Unit } from '@/api/generated'
 import { makeRate } from './rate'
 import { roleOf } from '@/lib/game/val-assets'
 import type { Role } from '@/lib/game/val-assets'
@@ -16,5 +17,5 @@ export function roleShare(players: Player[], role: Role): Rate {
       ],
       [0, 0],
     )
-  return makeRate(x, n, 'maps')
+  return makeRate(x, n, Unit.maps)
 }
