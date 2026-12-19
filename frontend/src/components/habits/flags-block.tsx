@@ -1,4 +1,4 @@
-import { useFlags } from '@/api/generated'
+import { useFlags, Evidence } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { RateText } from '@/components/shared/rate'
 import { ErrorNotice } from '@/components/errors/error-notice'
@@ -40,7 +40,7 @@ type FlagListProps = { items: Flag[] }
 
 function FlagList({ items }: FlagListProps) {
   const sorted = [...items].sort(
-    (a, b) => Number(b.evidence === 'repeats') - Number(a.evidence === 'repeats'),
+    (a, b) => Number(b.evidence === Evidence.repeats) - Number(a.evidence === Evidence.repeats),
   )
   const all = useTop(sorted, 5)
   return (
@@ -61,12 +61,14 @@ function FlagList({ items }: FlagListProps) {
               )}
               <Hint
                 tip={
-                  s.evidence === 'repeats'
+                  s.evidence === Evidence.repeats
                     ? 'It held in a test on later games.'
                     : 'It has not been tested on later games.'
                 }
               >
-                <span className={s.evidence === 'repeats' ? 'text-foreground' : 'text-faint'}>
+                <span
+                  className={s.evidence === Evidence.repeats ? 'text-foreground' : 'text-faint'}
+                >
                   {evidenceWord(s.evidence)}
                 </span>
               </Hint>

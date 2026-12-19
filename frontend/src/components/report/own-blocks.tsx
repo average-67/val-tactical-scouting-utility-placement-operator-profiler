@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react'
 import { X } from 'lucide-react'
-import type { OwnBlock } from '@/lib/report/report-store'
+import { type OwnBlock, ReportBlockKind } from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
 import { Select } from '@/components/filters/filter-panel'
 import { EditorCtx } from './dnd'
@@ -131,7 +131,7 @@ export function OwnView({ id, b, BoardView, MapDropView }: OwnViewProps) {
       ) : (
         <h2 className="rp-h2">{b.title}</h2>
       )}
-      {b.kind === 'note' &&
+      {b.kind === ReportBlockKind.note &&
         (editing ? (
           <Editable
             as="p"
@@ -145,7 +145,7 @@ export function OwnView({ id, b, BoardView, MapDropView }: OwnViewProps) {
         ) : (
           b.text && <p className="ed-note">{b.text}</p>
         ))}
-      {b.kind === 'list' && (
+      {b.kind === ReportBlockKind.list && (
         <>
           <ul className="ed-ents">
             {b.items.map((name) => (
@@ -180,8 +180,8 @@ export function OwnView({ id, b, BoardView, MapDropView }: OwnViewProps) {
           )}
         </>
       )}
-      {b.kind === 'check' && <Checklist b={b} patch={patch} editing={editing} />}
-      {b.kind === 'board' && (
+      {b.kind === ReportBlockKind.check && <Checklist b={b} patch={patch} editing={editing} />}
+      {b.kind === ReportBlockKind.board && (
         <BoardView
           id={id}
           rows={b.rows ?? []}
@@ -189,7 +189,7 @@ export function OwnView({ id, b, BoardView, MapDropView }: OwnViewProps) {
           editing={editing}
         />
       )}
-      {b.kind === 'map' && (
+      {b.kind === ReportBlockKind.map && (
         <>
           {map ? (
             <MapDropView

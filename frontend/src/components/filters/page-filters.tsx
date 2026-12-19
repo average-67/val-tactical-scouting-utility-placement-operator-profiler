@@ -1,8 +1,9 @@
 import { useNavigate } from '@tanstack/react-router'
 import type { ScopeOut } from '@/api/generated'
+import { Weapon } from '@/api/generated'
 import { useFilterValues, useMaps } from '@/api/generated'
 import { ok } from '@/lib/query/api'
-import { mapTitle, splitCsv, capitalise } from '@/lib/text/format'
+import { mapTitle, splitCsv, capitalise, SIDE_CHOICES } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { rememberMyTeam } from '@/lib/teams/my-team'
 import { LAST_N_OFF, sameCut, usePageMap, useYourTeamOff } from '@/hooks/page-scope'
@@ -148,7 +149,7 @@ const weaponField = (c: Ctx, wait = WEAPONS.every((w) => !c.rounds[w])): Field =
   any: 'Operator',
   segmented: true,
   required: true,
-  values: [c.search.weapon ?? 'operator'],
+  values: [c.search.weapon ?? Weapon.operator],
   choices: WEAPONS.map((w) => ({
     value: w,
     label: capitalise(w),
@@ -166,11 +167,11 @@ const weaponField = (c: Ctx, wait = WEAPONS.every((w) => !c.rounds[w])): Field =
         ? `${c.rounds[w].held}/${c.rounds[w].of} rounds`
         : undefined,
     off:
-      c.rounds[w] && w !== (c.search.weapon ?? 'operator') && c.rounds[w].held < MIN_HELD
+      c.rounds[w] && w !== (c.search.weapon ?? Weapon.operator) && c.rounds[w].held < MIN_HELD
         ? `Held in too few rounds${c.search.against ? ` against ${c.name(c.search.against)}` : ''}${c.search.map ? ` on ${mapTitle(c.search.map)}` : ''}; ${MIN_HELD}+ needed`
         : undefined,
   })),
-  onChange: (v) => c.set({ weapon: v[0] === 'operator' ? undefined : v[0] }),
+  onChange: (v) => c.set({ weapon: v[0] === Weapon.operator ? undefined : v[0] }),
 })
 
 const sideField = (c: Ctx): Field => ({
@@ -179,10 +180,7 @@ const sideField = (c: Ctx): Field => ({
   any: 'Both',
   segmented: true,
   values: c.search.side ? [c.search.side] : [],
-  choices: [
-    { value: 'attacker', label: 'Attack' },
-    { value: 'defender', label: 'Defence' },
-  ],
+  choices: SIDE_CHOICES,
   onChange: (v) => c.set({ side: v[0] }),
 })
 

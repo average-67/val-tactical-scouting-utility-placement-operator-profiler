@@ -1,7 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useMapsOperator, useOperator, useOverview, useSpots } from '@/api/generated'
+import {
+  useMapsOperator,
+  useOperator,
+  useOverview,
+  useSpots,
+  Evidence,
+  Side,
+} from '@/api/generated'
 import type { Spot } from '@/api/generated'
+import { Unit } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { noMapWhy } from '@/components/start/no-map'
@@ -10,7 +18,7 @@ import type { MapPoint } from '@/components/map/map-view'
 import { useMapOrDefault } from '@/hooks/use-weapon-rounds'
 import { RateText } from '@/components/shared/rate'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
-import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
+import { mapTitle, sideWord, capitalise, STANCE_LABEL } from '@/lib/text/format'
 import { abilityTitle, cells } from '@/lib/map/layer'
 import { percentText, solid } from '@/lib/stats/rate'
 import { roleOf } from '@/lib/game/val-assets'
@@ -29,12 +37,6 @@ type BrokeProps = { isError: boolean; data?: { status: number } }
 const broke = (q: BrokeProps) => q.isError || failed(q.data)
 
 type NoMap = { waiting: boolean; why: string }
-
-const STANCE = {
-  forward: 'forward',
-  held_back: 'held back',
-  none: 'no position',
-} as const
 
 type AnswersProps = { window?: string }
 
@@ -105,8 +107,8 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnsw
   const pool = (f: (s: Spot) => boolean) =>
     solids.filter(f).sort((a, b) => b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
   const lead =
-    pool((s) => s.evidence === 'repeats' && roleOf(s.agent) === 'sentinel')[0] ??
-    pool((s) => s.evidence === 'repeats')[0] ??
+    pool((s) => s.evidence === Evidence.repeats && roleOf(s.agent) === 'sentinel')[0] ??
+    pool((s) => s.evidence === Evidence.repeats)[0] ??
     pool(() => true)[0]
   const g = d?.grid ?? 20
   const top = [...rows]
@@ -172,7 +174,7 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnsw
               className="max-w-[340px]"
               map={map}
               points={points}
-              unit="rounds"
+              unit={Unit.rounds}
               bare
               defaultMode="icons"
               hover={hover}
@@ -221,7 +223,7 @@ type OperatorAnswerProps = {
   window?: string
   map?: string
   why: string
-  side?: 'attacker' | 'defender'
+  side?: Side
   who: string
   noMap: NoMap
 }
@@ -300,7 +302,7 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: OperatorAn
               refName="half"
               items={t.windows.map((w) => ({
                 key: String(w.start_s),
-                label: w.rate.thin ? 'few rounds' : STANCE[w.stance],
+                label: w.rate.thin ? 'few rounds' : STANCE_LABEL[w.stance],
                 icon: (
                   <span className="w-[4.5rem] shrink-0 text-muted-foreground">
                     {w.start_s} to {w.end_s} s

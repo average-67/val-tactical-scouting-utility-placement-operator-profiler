@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
+import { WindowKind } from '@/api/generated'
 
 type To =
   | '/teams/$team/habits'
@@ -25,7 +26,7 @@ type To =
 
 export function useStartSearch() {
   const search = usePageSearch()
-  return { ...search, window: search.window ?? 'all' }
+  return { ...search, window: search.window ?? WindowKind.all }
 }
 
 const COLS = ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3']

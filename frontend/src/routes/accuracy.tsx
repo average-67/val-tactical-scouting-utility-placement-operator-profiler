@@ -1,5 +1,6 @@
+import { heldWord } from '@/lib/stats/flags'
 import { createFileRoute } from '@tanstack/react-router'
-import { useReference } from '@/api/generated'
+import { useReference, Evidence } from '@/api/generated'
 import type { EvalKind, HabitTest, ReferenceOut } from '@/api/generated'
 import { Hint } from '@/components/shared/hint'
 import { RateText } from '@/components/shared/rate'
@@ -59,7 +60,7 @@ type BodyProps = { r: ReferenceOut }
 
 function Body({ r }: BodyProps) {
   const notes = habitNotes(r.tests)
-  const held = notes.filter((n) => n.evidence === 'repeats').length
+  const held = notes.filter((n) => n.evidence === Evidence.repeats).length
   const total = notes.length
   const lines: Line[] = [
     {
@@ -96,10 +97,10 @@ function Body({ r }: BodyProps) {
                 <span
                   className={cn(
                     'text-right',
-                    n.evidence === 'repeats' ? 'font-medium text-positive' : 'text-faint',
+                    n.evidence === Evidence.repeats ? 'font-medium text-positive' : 'text-faint',
                   )}
                 >
-                  {n.evidence === 'repeats' ? 'Held' : 'History only'}
+                  {heldWord(n.evidence)}
                 </span>
                 <span className="xn col-span-2">{sample(n)}</span>
               </li>
@@ -155,10 +156,12 @@ function Body({ r }: BodyProps) {
                     <TableCell
                       className={cn(
                         'pl-6',
-                        e.evidence === 'repeats' ? 'font-medium text-positive' : 'text-faint',
+                        e.evidence === Evidence.repeats
+                          ? 'font-medium text-positive'
+                          : 'text-faint',
                       )}
                     >
-                      {e.evidence === 'repeats' ? 'Beats the league' : 'No clear gain'}
+                      {e.evidence === Evidence.repeats ? 'Beats the league' : 'No clear gain'}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -199,9 +202,7 @@ function Body({ r }: BodyProps) {
                     <TableCell className="xn text-center">
                       {num(n.low)} to {num(n.high)}
                     </TableCell>
-                    <TableCell className="text-center">
-                      {n.evidence === 'repeats' ? 'Held' : 'History only'}
-                    </TableCell>
+                    <TableCell className="text-center">{heldWord(n.evidence)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -1,7 +1,8 @@
+import { MapSide } from '@/components/map/use-map-view'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useOperator, useMapsOperator } from '@/api/generated'
-import type { BuyKind, OperatorOut, Weapon } from '@/api/generated'
+import { useOperator, useMapsOperator, Side, Stance, Weapon } from '@/api/generated'
+import type { BuyKind, OperatorOut } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
 import { Block, KpiStrip, Note, Verdict } from '@/components/shared/layout'
@@ -18,7 +19,7 @@ import { live } from '@/lib/stats/rate'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { useTeamList } from '@/hooks/use-teams'
 import { Kpi } from '@/components/shared/viz'
-import { BUY, mapTitle, capitalise } from '@/lib/text/format'
+import { BUY, mapTitle, capitalise, STANCE_LABEL } from '@/lib/text/format'
 import { usePin } from '@/hooks/use-pin'
 import { portrait } from '@/lib/game/val-assets'
 import { apart } from '@/lib/stats/habits'
@@ -32,7 +33,7 @@ export const Route = createFileRoute('/teams/$team/operator')({
   component: Operator,
 })
 
-const STANCE = {
+const STANCE_HINT = {
   forward: 'Holder forward',
   held_back: 'Holder held back',
   none: 'No position',
@@ -40,7 +41,7 @@ const STANCE = {
 
 function Operator() {
   const { team } = Route.useParams()
-  const { window, map, side, against, weapon = 'operator' } = Route.useSearch()
+  const { window, map, side, against, weapon = Weapon.operator } = Route.useSearch()
   const q = useOperator(team, { window, map, weapon, opponent: against })
   const o = ok(q.data)
   const drawn = map ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map
@@ -114,7 +115,7 @@ function NoWeapon({ o, team, window, map, weapon, against }: NoWeaponProps) {
         <div className="mt-4 flex flex-wrap gap-2">
           {bestRounds && bestRounds.held >= MIN_HELD && (
             <Button
-              onClick={() => go({ weapon: best === 'operator' ? undefined : best })}
+              onClick={() => go({ weapon: best === Weapon.operator ? undefined : best })}
               className="px-4 py-2 font-medium"
             >
               Show the {capitalise(best)}: held in {bestRounds.held}/{bestRounds.of} rounds
@@ -149,7 +150,7 @@ type BodyProps = {
   team: string
   window?: string
   map?: string
-  side?: 'attacker' | 'defender'
+  side?: Side
   weapon: Weapon
   against?: string
 }
@@ -200,7 +201,7 @@ function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
   const buys = (Object.keys(BUY) as BuyKind[]).flatMap((b) =>
     o.by_buy[b] ? [{ key: b, label: BUY[b], rate: o.by_buy[b]! }] : [],
   )
-  const hl = side === 'attacker' ? 'a' : side === 'defender' ? 'd' : undefined
+  const hl = side === Side.attacker ? 'a' : side === Side.defender ? 'd' : undefined
   const kpis = [
     {
       label: `Rounds won with the ${gun}`,
@@ -298,13 +299,13 @@ function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
                   {
                     key: 'a',
                     label: 'Attack',
-                    icon: <SideDot side="attacker" />,
+                    icon: <SideDot side={Side.attacker} />,
                     rate: o.hold.attacker,
                   },
                   {
                     key: 'd',
                     label: 'Defence',
-                    icon: <SideDot side="defender" />,
+                    icon: <SideDot side={Side.defender} />,
                     rate: o.hold.defender,
                   },
                 ]}
@@ -409,7 +410,7 @@ type TimingProps = {
   team: string
   window?: string
   map?: string
-  side?: 'attacker' | 'defender'
+  side?: Side
   weapon: Weapon
   against?: string
   mode: 'map' | 'timing'
@@ -423,7 +424,7 @@ function Timing({ team, window, map, side, weapon, against, mode, chosen }: Timi
     { query: { enabled: !!team && !!map } },
   )
   const gun = capitalise(weapon)
-  const fwd = weapon === 'odin' ? 'set-up spot' : 'forward'
+  const fwd = weapon === Weapon.odin ? 'set-up spot' : 'forward'
   const t = ok(q.data)
   const navigate = useNavigate()
   const [hover, setHover] = usePin([team, window, map, weapon, against])
@@ -461,14 +462,12 @@ function Timing({ team, window, map, side, weapon, against, mode, chosen }: Timi
               key: String(w.start_s),
               label: w.rate.thin
                 ? 'few rounds'
-                : w.stance === 'forward'
+                : w.stance === Stance.forward
                   ? fwd
-                  : w.stance === 'held_back'
-                    ? 'held back'
-                    : 'no position',
+                  : STANCE_LABEL[w.stance],
               rate: w.rate,
               ref: 50,
-              hint: `${w.rate.thin ? 'Few rounds' : w.stance === 'forward' && weapon === 'odin' ? 'Holder on a set-up spot' : STANCE[w.stance]}. `,
+              hint: `${w.rate.thin ? 'Few rounds' : w.stance === Stance.forward && weapon === Weapon.odin ? 'Holder on a set-up spot' : STANCE_HINT[w.stance]}. `,
               icon: (
                 <span className="w-[4.5rem] shrink-0 text-muted-foreground">
                   {w.start_s}–{w.end_s} s
@@ -495,9 +494,12 @@ function Timing({ team, window, map, side, weapon, against, mode, chosen }: Timi
           grid={t.layer.grid}
           points={points}
           defaultMode="heat"
-          side={side ?? 'both'}
+          side={side ?? MapSide.both}
           onSide={(s) =>
-            navigate({ to: '.', search: (x) => ({ ...x, side: s === 'both' ? undefined : s }) })
+            navigate({
+              to: '.',
+              search: (x) => ({ ...x, side: s === MapSide.both ? undefined : s }),
+            })
           }
           hover={hover}
           onHover={setHover}

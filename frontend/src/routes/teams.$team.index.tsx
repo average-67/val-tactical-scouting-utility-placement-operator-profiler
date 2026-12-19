@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
 import type { OperatorOut, Rate } from '@/api/generated'
+import { HabitKey } from '@/api/generated'
 import { type HabitNote, habitNotes } from '@/lib/stats/habits'
 import {
   useHabits,
@@ -55,6 +56,7 @@ import {
 } from '@/lib/stats/start-cards'
 import { useStart } from '@/hooks/use-start'
 import { mapImage, MAPS } from '@/lib/game/val-assets'
+import { WindowKind } from '@/api/generated'
 
 export const Route = createFileRoute('/teams/$team/')({
   validateSearch: pageSearch('window', 'map', 'side', 'vs'),
@@ -155,7 +157,7 @@ function Start() {
     { query: { enabled: !!team && !!map } },
   )
   const comp = pickComp(ok(hq.data)?.habits)
-  const compNote = tested(r?.tests, 'comp')
+  const compNote = tested(r?.tests, HabitKey.comp)
   const cards: Sure[] = []
   if (comp && compNote && map)
     cards.push({
@@ -173,7 +175,7 @@ function Start() {
         </>
       ),
       rate: comp.rate,
-      margin: evalRow(r?.evaluation, 'comp')?.gain ?? 0,
+      margin: evalRow(r?.evaluation, HabitKey.comp)?.gain ?? 0,
       held: heldLine(
         compNote,
         "A team's favourite comp came back in later maps more often than chance.",
@@ -182,7 +184,12 @@ function Start() {
       map,
       more: 'Open Habits',
     })
-  const operatorCard = useOperatorCard(team, window, o, tested(r?.tests, 'operator_gun_buys'))
+  const operatorCard = useOperatorCard(
+    team,
+    window,
+    o,
+    tested(r?.tests, HabitKey.operator_gun_buys),
+  )
   if (operatorCard.card) cards.push(operatorCard.card)
   const vq = useVeto(team, { window })
   const ban = pickBan(ok(vq.data))
@@ -302,7 +309,7 @@ function NoCards({ empty }: NoCardsProps) {
           title: "What we're sure of",
           reason: 'None of their habits repeat often enough in this window to show.',
           fix:
-            window && window !== 'all'
+            window && window !== WindowKind.all
               ? {
                   label: 'Try all maps',
                   run: () => navigate({ search: (s) => ({ ...s, window: undefined }) }),

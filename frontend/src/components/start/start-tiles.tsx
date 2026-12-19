@@ -1,3 +1,4 @@
+import { UtilityClass } from '@/hooks/utility-view'
 import {
   useOperator,
   useOverview,
@@ -6,6 +7,8 @@ import {
   useCounters,
   useHabits,
   useVeto,
+  Evidence,
+  HabitKey,
 } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { noMapWhy } from '@/components/start/no-map'
@@ -68,7 +71,7 @@ export function UtilityTile() {
   const { team, window, map, waiting, why } = useTileMap()
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const lead = ok(q.data)
-    ?.abilities.filter((r) => r.cls === 'placeable' && solid(r.rounds))
+    ?.abilities.filter((r) => r.cls === UtilityClass.placeable && solid(r.rounds))
     .sort((a, b) => b.rounds.x - a.rounds.x)[0]
   const pending = waiting || (!!map && q.isPending)
   return (
@@ -211,7 +214,7 @@ export function HabitsTile() {
   const { team, window, map } = useStart()
   const q = useHabits(team, { window, map })
   const h = ok(q.data)
-  const rows = h?.habits.filter((x) => x.key !== 'comp') ?? []
+  const rows = h?.habits.filter((x) => x.key !== HabitKey.comp) ?? []
   return (
     <FeatureTile
       to="/teams/$team/habits"
@@ -223,7 +226,7 @@ export function HabitsTile() {
         {(rows) => (
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="text-kpi leading-none font-semibold">
-              {rows.filter((x) => x.evidence === 'repeats').length}/{rows.length}
+              {rows.filter((x) => x.evidence === Evidence.repeats).length}/{rows.length}
             </span>
             <span className="xn">habits repeat from game to game</span>
           </div>
@@ -276,7 +279,7 @@ export function SpotsTile() {
         {(s) => (
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="text-kpi leading-none font-semibold">
-              {s.spots.filter((x) => x.evidence === 'repeats').length}/{s.spots.length}
+              {s.spots.filter((x) => x.evidence === Evidence.repeats).length}/{s.spots.length}
             </span>
             <span className="xn">
               spots on {map ? mapTitle(map) : 'the map'} are their own habit

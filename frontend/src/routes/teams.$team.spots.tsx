@@ -1,7 +1,8 @@
+import { MapSide } from '@/components/map/use-map-view'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
 import { useState } from 'react'
-import { useSpots } from '@/api/generated'
+import { useSpots, Evidence, Unit } from '@/api/generated'
 import type { Spot } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon, SideDot } from '@/components/shared/icons'
@@ -50,7 +51,7 @@ function Spots() {
   const navigate = useNavigate()
   const { window, map } = usePageMap()
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
-  const side = sideParam ?? 'both'
+  const side = sideParam ?? MapSide.both
   const noMap = useNoMap('Spots', team, window, undefined, map)
   const [theirs, setTheirs] = useState(false)
   const [hover, setHover] = useState<string>()
@@ -88,16 +89,17 @@ function Spots() {
     pin && { label: 'Remove pin', run: () => setPin(undefined) },
   ].filter((x): x is { label: string; run: () => void } => !!x)
   const keep = (s: Spot) =>
-    (side === 'both' || s.side === side) &&
+    (side === MapSide.both || s.side === side) &&
     matchesAgent(s.agent, agent) &&
     (!player.length || player.some((p) => s.players.includes(p))) &&
     (!ability || s.ability === ability) &&
-    (!theirs || s.evidence === 'repeats')
+    (!theirs || s.evidence === Evidence.repeats)
   const list = (d?.spots ?? [])
     .filter((s) => keep(s) && (!pin || id(s) === pin))
     .sort(
       (a, b) =>
-        Number(b.evidence === 'repeats') - Number(a.evidence === 'repeats') || share(b) - share(a),
+        Number(b.evidence === Evidence.repeats) - Number(a.evidence === Evidence.repeats) ||
+        share(b) - share(a),
     )
   const shown = useTop(list, 10)
   const g = d?.grid ?? 20
@@ -111,17 +113,17 @@ function Spots() {
     side: s.side,
     agent: capitalise(s.agent),
     ability: s.ability,
-    label: `${abilityTitle(s.ability)}${s.evidence === 'repeats' ? ', their habit' : ''}`,
+    label: `${abilityTitle(s.ability)}${s.evidence === Evidence.repeats ? ', their habit' : ''}`,
     rate: s.rounds,
     badge: rank.get(id(s)),
-    ring: s.evidence === 'repeats',
+    ring: s.evidence === Evidence.repeats,
     tip: (
       <div className="text-muted-foreground">
         League <RateText rate={s.league} compact />, {s.players.join(', ')}
       </div>
     ),
   }))
-  const habits = kept.filter((s) => s.evidence === 'repeats')
+  const habits = kept.filter((s) => s.evidence === Evidence.repeats)
   const repeated = [...kept].filter((s) => solid(s.rounds)).sort((a, b) => share(b) - share(a))
   const lines: Line[] = habits.length
     ? habits.slice(0, 3).map((s) => ({
@@ -201,7 +203,7 @@ function Spots() {
                 label={`${capitalise(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideWord(s.side)}`}
                 rate={s.rounds}
                 league={s.league}
-                note={`Rounds with this cast, ${s.evidence === 'repeats' ? 'their habit' : 'repeated spot'}`}
+                note={`Rounds with this cast, ${s.evidence === Evidence.repeats ? 'their habit' : 'repeated spot'}`}
               />
             ))}
           </KpiStrip>
@@ -213,14 +215,14 @@ function Spots() {
               >
                 <MapView
                   map={map}
-                  unit="rounds"
+                  unit={Unit.rounds}
                   grid={g}
                   points={points}
                   side={side}
                   onSide={(v) =>
                     navigate({
                       to: '.',
-                      search: (x) => ({ ...x, side: v === 'both' ? undefined : v }),
+                      search: (x) => ({ ...x, side: v === MapSide.both ? undefined : v }),
                     })
                   }
                   hover={hover}
@@ -320,7 +322,7 @@ function Spots() {
                                     {abilityTitle(s.ability)}
                                   </span>
                                 </Tip>
-                                {s.evidence === 'repeats' && (
+                                {s.evidence === Evidence.repeats && (
                                   <span className="shrink-0 whitespace-nowrap rounded-chip bg-accent-tint px-[7px] py-0.5 text-[11px] font-semibold text-accent-text">
                                     Their habit
                                   </span>

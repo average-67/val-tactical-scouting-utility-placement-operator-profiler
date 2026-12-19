@@ -8,10 +8,11 @@ import type {
   TestNote,
   VetoOut,
 } from '@/api/generated'
-import type { HabitKey } from '@/api/generated'
+import { Evidence, HabitKey, Side, VetoAction } from '@/api/generated'
 import { LABEL, type HabitNote, habitNotes } from '@/lib/stats/habits'
 import { sideWord } from '@/lib/text/format'
 import { live, percent, solid } from '@/lib/stats/rate'
+import { Unit } from '@/api/generated'
 
 export const HELD_LABEL: Partial<Record<EvalKind, string>> = {
   veto_first_ban: 'First ban repeats in later series',
@@ -20,46 +21,46 @@ export const HELD_LABEL: Partial<Record<EvalKind, string>> = {
 }
 
 export const tested = (tests: TestNote[] | undefined, key: HabitKey) =>
-  habitNotes(tests).find((n) => n.habit === key && n.evidence === 'repeats')
+  habitNotes(tests).find((n) => n.habit === key && n.evidence === Evidence.repeats)
 
 export const heldLine = (n: TestNote, what: string) =>
   `${what} Tested on ${n.maps.toLocaleString('en')} maps of ${n.teams} teams.`
 
 export const strongestSide = (o: OperatorOut | undefined) =>
   o &&
-  (['defender', 'attacker'] as const)
+  ([Side.defender, Side.attacker] as const)
     .filter((s) => solid(o.hold[s]))
     .sort((a, b) => percent(o.hold[b]) - percent(o.hold[a]))[0]
 
 export const evalRow = (rows: EvalRow[] | undefined, kind: EvalKind) =>
-  rows?.find((e) => e.kind === kind && e.evidence === 'repeats' && solid(e.hit))
+  rows?.find((e) => e.kind === kind && e.evidence === Evidence.repeats && solid(e.hit))
 
 export const heldRate = (e: EvalRow, r: Rate): Rate =>
-  e.kind === 'veto_first_ban' ? { ...r, unit: 'series' } : r
+  e.kind === 'veto_first_ban' ? { ...r, unit: Unit.series } : r
 
 export const pickComp = (habits: Habit[] | undefined) =>
   habits?.find(
     (h) =>
-      h.key === 'comp' &&
-      h.evidence === 'repeats' &&
+      h.key === HabitKey.comp &&
+      h.evidence === Evidence.repeats &&
       h.comp &&
       solid(h.rate) &&
       percent(h.rate) >= 25,
   )
 
 export const pickBan = (veto: VetoOut | undefined) =>
-  veto?.usual.find((u) => u.action === 'ban' && solid(u.rate))
+  veto?.usual.find((u) => u.action === VetoAction.ban && solid(u.rate))
 
 export const pickSpot = (spots: SpotsOut | undefined) =>
   spots?.spots
-    .filter((x) => x.evidence === 'repeats' && solid(x.rounds) && solid(x.league))
+    .filter((x) => x.evidence === Evidence.repeats && solid(x.rounds) && solid(x.league))
     .sort((a, b) => (b.rounds.low ?? 0) - (a.rounds.low ?? 0))[0]
 
 export const pickOperatorMap = (o: OperatorOut | undefined) =>
   [...(o?.by_map ?? [])].filter((m) => solid(m.hold)).sort((a, b) => b.hold.x - a.hold.x)[0]?.map
 
 export const heldNotes = (tests: TestNote[] | undefined) =>
-  habitNotes(tests).filter((n) => n.evidence === 'repeats')
+  habitNotes(tests).filter((n) => n.evidence === Evidence.repeats)
 
 type HeldRow = EvalRow & { league: Rate }
 

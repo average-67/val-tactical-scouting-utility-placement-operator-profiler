@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { mapTitle } from '@/lib/text/format'
+import { mapTitle, SIDE_LABEL } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { MAPS, mapImage } from '@/lib/game/val-assets'
 import { Seg } from '@/components/shared/layout'
@@ -19,8 +19,8 @@ const MODES: readonly (readonly [MapMode, string])[] = [
 ]
 const SIDES: readonly (readonly [MapSide, string])[] = [
   [MapSide.both, 'Both sides'],
-  [MapSide.attacker, 'Attack'],
-  [MapSide.defender, 'Defence'],
+  [MapSide.attacker, SIDE_LABEL[MapSide.attacker]],
+  [MapSide.defender, SIDE_LABEL[MapSide.defender]],
 ]
 
 export type MapViewProps = {

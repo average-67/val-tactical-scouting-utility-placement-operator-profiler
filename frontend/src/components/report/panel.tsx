@@ -11,6 +11,7 @@ import { type ReactNode, useContext, useRef, useState } from 'react'
 import {
   type Group,
   type OwnBlock,
+  ReportBlockKind,
   dropSection,
   emptyDraft,
   insertAfter,
@@ -199,7 +200,7 @@ export function Panel({ game, sections, poolLabel, hasMaps, board, pages }: Pane
       ...d,
       hidden: d.hidden.includes(id) ? d.hidden.filter((x) => x !== id) : [...d.hidden, id],
     }))
-  const add = (kind: OwnBlock['kind']) => {
+  const add = (kind: ReportBlockKind) => {
     const id = `own-${crypto.randomUUID().slice(0, 8)}`
     const group: Group = after && order('cover').includes(after) ? 'cover' : 'later'
     const title = {
@@ -210,7 +211,9 @@ export function Panel({ game, sections, poolLabel, hasMaps, board, pages }: Pane
       board: board?.title ?? 'Plan',
     }[kind]
     const rows =
-      kind === 'board' ? board?.rows.map((r) => ({ ...r, items: [...r.items] })) : undefined
+      kind === ReportBlockKind.board
+        ? board?.rows.map((r) => ({ ...r, items: [...r.items] }))
+        : undefined
     update((d) => ({
       ...d,
       [group]: insertAfter(order(group), after || undefined, id),
@@ -358,22 +361,22 @@ export function Panel({ game, sections, poolLabel, hasMaps, board, pages }: Pane
           />
         </label>
         <div className="ed-btns">
-          <button type="button" className="ed-btn" onClick={() => add('note')}>
+          <button type="button" className="ed-btn" onClick={() => add(ReportBlockKind.note)}>
             <Plus className="size-3.5" aria-hidden /> Note
           </button>
-          <button type="button" className="ed-btn" onClick={() => add('list')}>
+          <button type="button" className="ed-btn" onClick={() => add(ReportBlockKind.list)}>
             <Plus className="size-3.5" aria-hidden /> List of {poolLabel}
           </button>
-          <button type="button" className="ed-btn" onClick={() => add('check')}>
+          <button type="button" className="ed-btn" onClick={() => add(ReportBlockKind.check)}>
             <Plus className="size-3.5" aria-hidden /> Checklist
           </button>
           {hasMaps && (
-            <button type="button" className="ed-btn" onClick={() => add('map')}>
+            <button type="button" className="ed-btn" onClick={() => add(ReportBlockKind.map)}>
               <Plus className="size-3.5" aria-hidden /> Map
             </button>
           )}
           {board && (
-            <button type="button" className="ed-btn" onClick={() => add('board')}>
+            <button type="button" className="ed-btn" onClick={() => add(ReportBlockKind.board)}>
               <Plus className="size-3.5" aria-hidden /> {board.title}
             </button>
           )}

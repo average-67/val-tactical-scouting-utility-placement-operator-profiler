@@ -1,8 +1,10 @@
+import { MapSide } from '@/components/map/use-map-view'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { pageSearch } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { Fragment } from 'react'
 import type { AbilityRow } from '@/api/generated'
+import { Side, Unit } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon } from '@/components/shared/icons'
 import { Block, KpiStrip, Note, Seg, Verdict } from '@/components/shared/layout'
@@ -164,7 +166,7 @@ function Utility() {
               />
             ))}
             {!side &&
-              (['attacker', 'defender'] as const).map((sd) => (
+              Object.values(Side).map((sd) => (
                 <Kpi
                   key={sd}
                   label={`${capitalise(sideWord(sd))} casts in marked cells`}
@@ -196,13 +198,13 @@ function Utility() {
                   <MapView
                     map={map}
                     points={points}
-                    unit="casts"
+                    unit={Unit.casts}
                     grid={layer.grid}
-                    side={side ?? 'both'}
+                    side={side ?? MapSide.both}
                     onSide={(s) =>
                       navigate({
                         to: '.',
-                        search: (x) => ({ ...x, side: s === 'both' ? undefined : s }),
+                        search: (x) => ({ ...x, side: s === MapSide.both ? undefined : s }),
                       })
                     }
                     hover={dot}
@@ -230,12 +232,7 @@ function Utility() {
                 sub="Placed utility first. Rounds with a cast, out of all their rounds on the map; click a row to filter the map. In buy phase: casts before the round goes live, out of the ability's casts. Median, live: seconds after the buy phase, with the casts behind it. The name under each ability: who cast it most."
               >
                 <div className="mb-4">
-                  <Seg
-                    label="Class"
-                    value={cls}
-                    options={CLS_OPTIONS as unknown as readonly (readonly [string, string])[]}
-                    onChange={setCls}
-                  />
+                  <Seg label="Class" value={cls} options={CLS_OPTIONS} onChange={setCls} />
                 </div>
                 {pin && (
                   <p className="mb-3 text-label text-muted-foreground">

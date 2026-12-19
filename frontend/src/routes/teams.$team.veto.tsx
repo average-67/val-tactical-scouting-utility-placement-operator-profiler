@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useVeto, useVetoPlan } from '@/api/generated'
+import { useVeto, useVetoPlan, VetoAction, VetoWho } from '@/api/generated'
 import type { Rate, VetoMap, VetoOut, VetoPlanOut, VetoStep } from '@/api/generated'
 import { Block, Grid2, KpiStrip, Note, Verdict } from '@/components/shared/layout'
 import { useTop } from '@/hooks/use-top'
@@ -287,7 +287,11 @@ function Plan({ p, team, opponent }: PlanProps) {
             key={s.step}
             s={s}
             who={
-              s.who === 'team' ? name(team) : s.who === 'opponent' ? name(opponent) : 'Left over'
+              s.who === VetoWho.team
+                ? name(team)
+                : s.who === VetoWho.opponent
+                  ? name(opponent)
+                  : 'Left over'
             }
           />
         ))}
@@ -299,14 +303,14 @@ function Plan({ p, team, opponent }: PlanProps) {
 type StepProps = { s: VetoStep; who: string }
 
 function Step({ s, who }: StepProps) {
-  const ban = s.action === 'ban'
+  const ban = s.action === VetoAction.ban
   return (
     <li className="grid grid-cols-[1.5rem_minmax(0,5.5rem)_6rem_1fr] items-center gap-3 max-sm:grid-cols-[1.5rem_5rem_1fr]">
       <span className="xn text-faint">{s.step}</span>
       <span className="min-w-0">
         <span className="block truncate text-label text-muted-foreground">{who}</span>
         <span className="text-caption text-faint">
-          {s.action === 'decider' ? 'Decider' : ban ? 'Ban' : 'Pick'}
+          {s.action === VetoAction.decider ? 'Decider' : ban ? 'Ban' : 'Pick'}
         </span>
       </span>
       {s.map ? (

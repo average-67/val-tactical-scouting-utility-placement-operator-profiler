@@ -1,4 +1,5 @@
 import type { SheetMap } from '@/api/generated'
+import { Side, Evidence, Weapon } from '@/api/generated'
 import { useMapsOperator } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon, SideDot } from '@/components/shared/icons'
@@ -20,7 +21,8 @@ import { useTeamOption } from '@/hooks/use-teams'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { live, percent, solid } from '@/lib/stats/rate'
-import { AGENTS, MAPS, portrait, weaponImage } from '@/lib/game/val-assets'
+import { AGENTS, MAPS, MapImageKind, portrait, weaponImage } from '@/lib/game/val-assets'
+import { SlotKind } from '@/lib/report/report-store'
 import { ok } from '@/lib/query/api'
 
 const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
@@ -67,7 +69,7 @@ export function Sheet({
     .filter((d) => solid(d.rounds))
     .sort(
       (a, b) =>
-        Number(b.evidence === 'repeats') - Number(a.evidence === 'repeats') ||
+        Number(b.evidence === Evidence.repeats) - Number(a.evidence === Evidence.repeats) ||
         b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n,
     )
   const top = setups[0]
@@ -88,7 +90,7 @@ export function Sheet({
       label: 'Likeliest ban',
       name: mapTitle(likelyBan.map),
       rate: likelyBan.veto!.bans,
-      drag: { name: mapTitle(likelyBan.map), kind: 'map' },
+      drag: { name: mapTitle(likelyBan.map), kind: SlotKind.map },
     })
   if (top)
     items.push({
@@ -101,7 +103,9 @@ export function Sheet({
   if (operators[0]) {
     const m = operators[0]
     items.push({
-      icon: <img src={weaponImage('operator')} alt="Operator" className="rp-opimg h-11 w-auto" />,
+      icon: (
+        <img src={weaponImage(Weapon.operator)} alt="Operator" className="rp-opimg h-11 w-auto" />
+      ),
       label: 'Operator holder',
       name: m.operator.main_holder ?? 'A player',
       sub: mapTitle(m.map),
@@ -114,7 +118,7 @@ export function Sheet({
       label: 'Best post-plant',
       name: mapTitle(bestPlant.map),
       rate: bestPlant.post_plant.rate,
-      drag: { name: mapTitle(bestPlant.map), kind: 'map' },
+      drag: { name: mapTitle(bestPlant.map), kind: SlotKind.map },
     })
   if (hit)
     items.push({
@@ -130,7 +134,7 @@ export function Sheet({
       label: 'Best pistol rounds',
       name: mapTitle(bestPistol.map),
       rate: bestPistol.pistol.rate,
-      drag: { name: mapTitle(bestPistol.map), kind: 'map' },
+      drag: { name: mapTitle(bestPistol.map), kind: SlotKind.map },
     })
 
   const sections: SectionDef[] = [
@@ -161,7 +165,7 @@ export function Sheet({
                   k={`veto:${m.map}`}
                   icon={<MapImage map={m.map} {...BIG_MAP} />}
                   name={mapTitle(m.map)}
-                  drag={{ name: mapTitle(m.map), kind: 'map' }}
+                  drag={{ name: mapTitle(m.map), kind: SlotKind.map }}
                   sub={
                     m.veto && live(m.veto.picks) ? (
                       <>
@@ -184,11 +188,11 @@ export function Sheet({
         <Topic page title="Maps: their comp, our setups, the Operator">
           <p className="rp-legend">
             <span className="flex items-center gap-1.5">
-              <SideDot side="attacker" />
+              <SideDot side={Side.attacker} />
               attack setup
             </span>
             <span className="flex items-center gap-1.5">
-              <SideDot side="defender" />
+              <SideDot side={Side.defender} />
               defence setup
             </span>
             <span>ring: where the Operator is held</span>
@@ -206,13 +210,13 @@ export function Sheet({
     title: 'Veto and comps',
     noun: 'agent',
     rows: [
-      { id: 'bans', label: 'Map bans', kind: 'map', max: 4, items: [] },
-      { id: 'picks', label: 'Map picks', kind: 'map', max: 2, items: [] },
-      { id: 'decider', label: 'Decider', kind: 'map', max: 1, items: [] },
+      { id: 'bans', label: 'Map bans', kind: SlotKind.map, max: 4, items: [] },
+      { id: 'picks', label: 'Map picks', kind: SlotKind.map, max: 2, items: [] },
+      { id: 'decider', label: 'Decider', kind: SlotKind.map, max: 1, items: [] },
       ...maps.map((m) => ({
         id: `comp-${m.map}`,
         label: `${mapTitle(m.map)} comp`,
-        kind: 'entity' as const,
+        kind: SlotKind.entity,
         max: 5,
         items: [],
       })),
@@ -251,7 +255,7 @@ export function Sheet({
       maps={maps.map((m) => ({
         id: m.map,
         label: mapTitle(m.map),
-        node: <MapImage map={m.map} kind="map" width={280} height={280} />,
+        node: <MapImage map={m.map} kind={MapImageKind.map} width={280} height={280} />,
       }))}
     >
       <Paper meta={meta} credit={CREDIT} app="Roundbook">
@@ -342,7 +346,7 @@ function MapRow({ m, team, window }: MapRowProps) {
           role="img"
           aria-label={`${mapTitle(m.map)} minimap: ${m.defaults.length} setup spots${spot ? ', Operator spot ringed' : ''}`}
         >
-          <MapImage map={m.map} kind="map" width={98} height={98} />
+          <MapImage map={m.map} kind={MapImageKind.map} width={98} height={98} />
           {m.defaults.map((d, i) => (
             <span
               key={`${d.cell}${d.ability}${d.side}${i}`}
@@ -350,7 +354,7 @@ function MapRow({ m, team, window }: MapRowProps) {
               style={{
                 left: `${(((d.cell % GRID) + 0.5) / GRID) * 100}%`,
                 top: `${((Math.floor(d.cell / GRID) + 0.5) / GRID) * 100}%`,
-                background: d.side === 'attacker' ? 'var(--side-1)' : 'var(--side-2)',
+                background: d.side === Side.attacker ? 'var(--side-1)' : 'var(--side-2)',
               }}
             />
           ))}
@@ -362,7 +366,7 @@ function MapRow({ m, team, window }: MapRowProps) {
           )}
         </div>
         <div>
-          <img src={weaponImage('operator')} alt="Operator" className="rp-opimg h-4 w-auto" />
+          <img src={weaponImage(Weapon.operator)} alt="Operator" className="rp-opimg h-4 w-auto" />
           <strong>{m.operator.main_holder ?? 'Nobody'}</strong>
           {hold && <RateText rate={hold} />}
         </div>

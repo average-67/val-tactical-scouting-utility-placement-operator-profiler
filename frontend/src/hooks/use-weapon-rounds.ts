@@ -1,5 +1,4 @@
-import { useOperator, useOverview } from '@/api/generated'
-import type { Weapon } from '@/api/generated'
+import { useOperator, useOverview, Weapon } from '@/api/generated'
 import { WEAPONS } from '@/lib/game/weapons'
 import { ok } from '@/lib/query/api'
 
@@ -17,7 +16,7 @@ export function useWeaponRounds(
 ) {
   const q = useOperator(
     team,
-    { window: p.window, map: p.map, opponent: p.against, weapon: 'operator' },
+    { window: p.window, map: p.map, opponent: p.against, weapon: Weapon.operator },
     { query: { enabled } },
   )
   const list = ok(q.data)?.weapons

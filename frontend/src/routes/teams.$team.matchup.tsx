@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
 import { type ReactNode, useState } from 'react'
-import { useMatchup, useSpots } from '@/api/generated'
+import { useMatchup, useSpots, Side, Evidence, Unit, WindowKind } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
 import { AbilityIcon } from '@/components/shared/icons'
 import { Block, Grid2, KpiStrip, Note, Seg, Verdict } from '@/components/shared/layout'
@@ -86,7 +86,7 @@ function Matchup() {
           team={team}
           opponent={opponent}
           window={window}
-          onWiden={() => navigate({ to: '.', search: (s) => ({ ...s, window: 'all' }) })}
+          onWiden={() => navigate({ to: '.', search: (s) => ({ ...s, window: WindowKind.all }) })}
           onClear={() => {
             rememberMyTeam('')
             navigate({ to: '.', search: (s) => ({ ...s, vs: undefined }) })
@@ -115,7 +115,7 @@ function NoMaps({ team, opponent, window, onWiden, onClear }: NoMapsProps) {
       what={`${name(opponent)} has no maps in ${windowLabel(window)}`}
       why={`Head to head sets both teams' habits side by side, so they do not need to have met. It still needs maps from both teams in the same window, and ${name(team)} is read in ${windowLabel(window)}.`}
       remove={[
-        ...(window !== 'all' ? [{ label: 'Widen to All games', run: onWiden }] : []),
+        ...(window !== WindowKind.all ? [{ label: 'Widen to All games', run: onWiden }] : []),
         { label: 'Pick another team', run: onClear },
       ]}
     />
@@ -178,7 +178,7 @@ function SideBySide({ team, opponent, map, window, names, children }: SideBySide
                 <MapView
                   map={map}
                   points={pts(d)}
-                  unit="rounds"
+                  unit={Unit.rounds}
                   max={max}
                   defaultMode="icons"
                   bare
@@ -240,7 +240,9 @@ function Body({ m, team, opponent, window }: BodyProps) {
   const [them, us] = [name(team), name(opponent)]
   const label = (h: MatchupOut['habits'][number]) =>
     `${SHORT[h.key]}${h.side ? `, ${sideWord(h.side)}` : ''}`
-  const diffs = m.habits.filter((h) => apart(h.team, h.opponent) !== 0 && h.evidence === 'repeats')
+  const diffs = m.habits.filter(
+    (h) => apart(h.team, h.opponent) !== 0 && h.evidence === Evidence.repeats,
+  )
   const lines: Line[] = diffs.slice(0, 3).map((h) => ({
     lead: `${LABEL[h.key]}${h.side ? ` on ${sideWord(h.side)}` : ''}: ${apart(h.team, h.opponent) > 0 ? them : us} more.`,
     rest: (
@@ -286,7 +288,7 @@ function Body({ m, team, opponent, window }: BodyProps) {
     u: ((c.spot_cell % G) + 0.5) / G,
     v: (Math.floor(c.spot_cell / G) + 0.5) / G,
     weight: c.hit.x,
-    side: 'defender',
+    side: Side.defender,
     ability: c.ability,
     label: `${abilityTitle(c.ability)}, their defence`,
     rate: c.hit,
@@ -354,7 +356,7 @@ function Body({ m, team, opponent, window }: BodyProps) {
               label: mapTitle(map),
               icon: <MapImage map={map} width={44} height={20} />,
               a: t.rounds,
-              b: o?.rounds ?? makeRate(0, 0, 'rounds'),
+              b: o?.rounds ?? makeRate(0, 0, Unit.rounds),
             }))}
           />
           {(m.team.operator?.main_holder || m.opponent.operator?.main_holder) && (
@@ -406,7 +408,7 @@ function Body({ m, team, opponent, window }: BodyProps) {
               <MapView
                 map={shownMap}
                 points={points}
-                unit="rounds"
+                unit={Unit.rounds}
                 defaultMode="icons"
                 hover={hover}
                 onHover={setHover}

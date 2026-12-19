@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { Rate } from '@/api/generated'
 import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
-import { useSheetTheme } from '@/lib/report/report-store'
+import { type SlotKind, useSheetTheme } from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
 import { windowLabel } from '@/lib/nav/window'
 import { RateText } from '@/components/shared/rate'
@@ -195,7 +195,7 @@ type TileProps = {
   name: string
   sub?: ReactNode
   rate?: Rate
-  drag?: { name: string; kind?: 'entity' | 'map' }
+  drag?: { name: string; kind?: SlotKind }
 }
 
 export function Tile({ k, icon, label, name, sub, rate, drag }: TileProps) {
@@ -230,7 +230,7 @@ export type Tendency = {
   name: string
   sub?: ReactNode
   rate: Rate
-  drag?: { name: string; kind?: 'entity' | 'map' }
+  drag?: { name: string; kind?: SlotKind }
 }
 
 type TendenciesProps = { items: Tendency[] }

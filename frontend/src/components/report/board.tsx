@@ -10,6 +10,7 @@ import {
   addToken,
   moveBy,
   placePin,
+  SlotKind,
   removeToken,
 } from '@/lib/report/report-store'
 import { Tip } from '@/components/shared/hint'
@@ -140,7 +141,8 @@ type BoardProps = {
 export function Board({ id, rows, setRows, editing }: BoardProps) {
   const ed = useContext(EditorCtx)!
   const def = ed.board
-  const choices = (r: BoardRow) => (r.kind === 'map' ? (def?.map ?? []) : (def?.entity ?? ed.pool))
+  const choices = (r: BoardRow) =>
+    r.kind === SlotKind.map ? (def?.map ?? []) : (def?.entity ?? ed.pool)
   const move = (from: Place, to: Place) => {
     const [next, msg] = tokenMove(rows, from, to)
     ed.say(msg)
@@ -258,7 +260,7 @@ export function Board({ id, rows, setRows, editing }: BoardProps) {
               {
                 id: `row-${crypto.randomUUID().slice(0, 6)}`,
                 label: 'New row',
-                kind: 'entity',
+                kind: SlotKind.entity,
                 max: 5,
                 items: [],
               },
@@ -314,7 +316,7 @@ function TokenRow({ block, r, editing, icon, onKey, onRemove }: TokenRowProps) {
         {Array.from({ length: Math.max(0, r.max - r.items.length) }, (_, i) => (
           <li
             key={`slot${i}`}
-            className={cn('ed-slot', r.kind === 'map' && 'ed-token-map')}
+            className={cn('ed-slot', r.kind === SlotKind.map && 'ed-token-map')}
             aria-hidden
           />
         ))}
@@ -358,7 +360,11 @@ function Token({ block, r, index, name, editing, icon, onKey, onRemove }: TokenP
           ? { transform: Css.Translate.toString(s.transform), transition: s.transition }
           : undefined
       }
-      className={cn('ed-token', r.kind === 'map' && 'ed-token-map', s.isDragging && 'ed-dragging')}
+      className={cn(
+        'ed-token',
+        r.kind === SlotKind.map && 'ed-token-map',
+        s.isDragging && 'ed-dragging',
+      )}
       data-token={`${block}:${r.id}:${name}`}
       {...(editing && { ...attributes, ...s.listeners })}
       tabIndex={editing ? 0 : undefined}

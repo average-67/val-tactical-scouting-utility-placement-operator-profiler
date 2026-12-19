@@ -1,17 +1,27 @@
 import { create } from 'zustand'
 
 export type Group = 'cover' | 'later'
+export const SlotKind = { entity: 'entity', map: 'map' } as const
+export type SlotKind = (typeof SlotKind)[keyof typeof SlotKind]
+export const ReportBlockKind = {
+  note: 'note',
+  list: 'list',
+  map: 'map',
+  check: 'check',
+  board: 'board',
+} as const
+export type ReportBlockKind = (typeof ReportBlockKind)[keyof typeof ReportBlockKind]
 export type BoardRow = {
   id: string
   label: string
-  kind: 'entity' | 'map'
+  kind: SlotKind
   max: number
   items: string[]
   badges?: Record<string, string>
 }
 export type Pin = { name: string; x: number; y: number }
 export type OwnBlock = {
-  kind: 'note' | 'list' | 'map' | 'check' | 'board'
+  kind: ReportBlockKind
   title: string
   text: string
   items: string[]
@@ -76,12 +86,12 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v)
 const strings = (v: unknown) =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
-const KINDS: OwnBlock['kind'][] = ['note', 'list', 'map', 'check', 'board']
+const KINDS: ReportBlockKind[] = Object.values(ReportBlockKind)
 const row = (r: unknown): BoardRow[] =>
   isObj(r) &&
   typeof r.id === 'string' &&
   typeof r.label === 'string' &&
-  (r.kind === 'entity' || r.kind === 'map') &&
+  (r.kind === SlotKind.entity || r.kind === SlotKind.map) &&
   typeof r.max === 'number'
     ? [
         {

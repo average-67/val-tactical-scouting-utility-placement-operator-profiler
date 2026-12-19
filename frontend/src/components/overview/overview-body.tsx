@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { BuyRecord, OverviewOut } from '@/api/generated'
+import { BuyKind } from '@/api/generated'
 import { BuyResultsBlock } from '@/components/overview/buy-results'
 import { BarList } from '@/components/shared/bars'
 import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
@@ -51,7 +52,7 @@ export function Body({ o, subject }: BodyProps) {
     .filter((m) => solid(m.rounds) && percent(m.rounds) <= 45)
     .sort((a, b) => percent(a.rounds) - percent(b.rounds))[0]
   const buy = (k: string) => o.economy.find((b) => b.buy === k)
-  const [eco, pistol, full] = [buy('eco'), buy('pistol'), buy('full')]
+  const [eco, pistol, full] = [buy(BuyKind.eco), buy(BuyKind.pistol), buy(BuyKind.full)]
   const lines: Line[] = []
   if (worst)
     lines.push({

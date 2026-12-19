@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useMatch, useNavigate } from '@tanstack/react-router'
 import { capitalise } from '@/lib/text/format'
-import { CODES, CUTS, type Fix, REASONS } from './error-copy'
+import { CODES, CUTS, ErrorFix, REASONS } from './error-copy'
 import { StartLink } from './not-found'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { WindowKind } from '@/api/generated'
 
 type ErrorNoticeProps = {
   code?: string
@@ -16,7 +17,7 @@ export function ErrorNotice({ code, params }: ErrorNoticeProps) {
   const known = code ? CODES[code] : undefined
   const { text, fix } = known ?? {
     text: 'Could not load this page. Try again.',
-    fix: 'retry' as Fix,
+    fix: ErrorFix.retry,
   }
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -46,11 +47,12 @@ export function ErrorNotice({ code, params }: ErrorNoticeProps) {
   const why =
     code === 'invalid_opponent' && reason
       ? `${cuts[0] ? teamName(cuts[0].value) : 'This team'}: ${reason}`
-      : cuts.length > 0 && fix === 'wider'
+      : cuts.length > 0 && fix === ErrorFix.wider
         ? `No games for ${cuts.map(shown).join(', ')}.`
         : undefined
   const generic =
-    !(code === 'invalid_opponent' && cuts.length > 0) && !(fix === 'wider' && cuts.length > 0)
+    !(code === 'invalid_opponent' && cuts.length > 0) &&
+    !(fix === ErrorFix.wider && cuts.length > 0)
   return (
     <Card role="alert" className="mt-10 max-w-xl shadow-1 p-5">
       <p className="text-foreground">{why ?? text}</p>
@@ -60,22 +62,22 @@ export function ErrorNotice({ code, params }: ErrorNoticeProps) {
             Remove {shown(c)}
           </Button>
         ))}
-        {fix === 'wider' && generic && (
-          <Button size="touch" onClick={() => go({ ...search, window: 'all' })}>
+        {fix === ErrorFix.wider && generic && (
+          <Button size="touch" onClick={() => go({ ...search, window: WindowKind.all })}>
             Show all games
           </Button>
         )}
-        {fix === 'reset' && (
+        {fix === ErrorFix.reset && (
           <Button size="touch" onClick={() => go({})}>
             Reset filters
           </Button>
         )}
-        {fix === 'retry' && (
+        {fix === ErrorFix.retry && (
           <Button size="touch" onClick={() => queryClient.refetchQueries({ type: 'active' })}>
             Try again
           </Button>
         )}
-        {fix !== 'retry' && (
+        {fix !== ErrorFix.retry && (
           <StartLink className={buttonVariants({ variant: 'outline', size: 'touch' })}>
             Go to Start
           </StartLink>

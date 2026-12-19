@@ -18,6 +18,7 @@ import {
   type SelectProps,
 } from './select'
 import { Button } from '@/components/ui/button'
+import type { WindowKind } from '@/api/generated'
 
 export { Reasons }
 
@@ -31,15 +32,6 @@ export type Choice = {
   off?: string
   hint?: string
 }
-export type WindowKind =
-  | 'meta'
-  | 'season'
-  | 'event'
-  | 'all'
-  | 'range'
-  | 'season_range'
-  | 'event_range'
-  | 'last'
 export type WindowChoice = Choice & { kind: WindowKind; also?: string[] }
 export type Field = {
   key: string

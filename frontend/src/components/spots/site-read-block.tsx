@@ -1,4 +1,4 @@
-import { useMapsSiteRead } from '@/api/generated'
+import { useMapsSiteRead, Side } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { Block } from '@/components/shared/layout'
@@ -18,7 +18,7 @@ type SiteReadBlockProps = {
 }
 
 export function SiteReadBlock({ team, map, window }: SiteReadBlockProps) {
-  const q = useMapsSiteRead(team, { map, window, side: 'attacker' })
+  const q = useMapsSiteRead(team, { map, window, side: Side.attacker })
   const d = ok(q.data)
   const err = errorOf(q.data)
   if (q.isPending) return <Pending />

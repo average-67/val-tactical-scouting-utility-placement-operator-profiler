@@ -7,6 +7,7 @@ import { useGap, useStartSearch } from './start-blocks'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card } from '@/components/ui/card'
+import { WindowKind } from '@/api/generated'
 
 type TileGridProps = { children: ReactNode }
 
@@ -33,7 +34,7 @@ export function FeatureTile({ to, name, line, lead, empty, why, children }: Feat
   const team = useRouteTeam()
   const start = useStartSearch()
   const navigate = useNavigate()
-  const wide = !search.window || search.window === 'all'
+  const wide = !search.window || search.window === WindowKind.all
   useGap(
     name,
     empty

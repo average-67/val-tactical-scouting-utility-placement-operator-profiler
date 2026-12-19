@@ -1,11 +1,11 @@
 import { Tip } from '@/components/shared/hint'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
-import { MAPS, mapImage } from '@/lib/game/val-assets'
+import { MAPS, MapImageKind, mapImage } from '@/lib/game/val-assets'
 
 type MapImageProps = {
   map: string
-  kind?: 'list' | 'map'
+  kind?: MapImageKind
   width?: number
   height?: number
   className?: string
@@ -13,7 +13,7 @@ type MapImageProps = {
 
 export function MapImage({
   map,
-  kind = 'list',
+  kind = MapImageKind.list,
   width = 56,
   height = 24,
   className,

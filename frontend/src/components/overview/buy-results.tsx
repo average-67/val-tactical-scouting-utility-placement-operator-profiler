@@ -1,10 +1,5 @@
-import type {
-  BuyKind,
-  BuyRecord,
-  BuyResults as BuyResultsOut,
-  OverviewOut,
-  Rate,
-} from '@/api/generated'
+import type { BuyRecord, BuyResults as BuyResultsOut, OverviewOut, Rate } from '@/api/generated'
+import { BuyKind } from '@/api/generated'
 import { Hint } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
 import { TeamTag } from '@/components/teams/team-tag'
@@ -23,9 +18,9 @@ type Subject = { slug: string; tag: string }
 type Cell = { key: string; rate: Rate | undefined }
 
 const VERSUS: { buy: BuyKind; label: string }[] = [
-  { buy: 'eco', label: 'vs. eco' },
-  { buy: 'half', label: 'vs. half' },
-  { buy: 'full', label: 'vs. full' },
+  { buy: BuyKind.eco, label: 'vs. eco' },
+  { buy: BuyKind.half, label: 'vs. half' },
+  { buy: BuyKind.full, label: 'vs. full' },
 ]
 
 type ShareCellProps = { rate: Rate | undefined }
@@ -114,7 +109,7 @@ type BuyResultsProps = {
 
 export function BuyResults({ buys, economy, subject }: BuyResultsProps) {
   const chain = (view: BuyResultsOut['team']): Cell[] => [
-    { key: 'pistol', rate: view.chain.pistol },
+    { key: BuyKind.pistol, rate: view.chain.pistol },
     { key: 'conversion', rate: view.chain.conversion },
     { key: 'bonus', rate: view.chain.bonus },
   ]
@@ -125,9 +120,9 @@ export function BuyResults({ buys, economy, subject }: BuyResultsProps) {
     return b && `Loadout ${b}`
   }
   const buyGroups: { buy: BuyKind; title: string }[] = [
-    { buy: 'eco', title: 'On eco' },
-    { buy: 'half', title: 'On half buy' },
-    { buy: 'full', title: 'On full buy' },
+    { buy: BuyKind.eco, title: 'On eco' },
+    { buy: BuyKind.half, title: 'On half buy' },
+    { buy: BuyKind.full, title: 'On full buy' },
   ]
   return (
     <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">

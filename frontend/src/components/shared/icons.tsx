@@ -10,12 +10,16 @@ import {
   roleOf,
   weaponImage,
 } from '@/lib/game/val-assets'
+import { Side, Weapon } from '@/api/generated'
 
 type SideDotProps = { side: string }
 
 export const SideDot = ({ side }: SideDotProps) => (
   <span
-    className={cn('size-2 shrink-0 rounded-full', side === 'attacker' ? 'bg-side-1' : 'bg-side-2')}
+    className={cn(
+      'size-2 shrink-0 rounded-full',
+      side === Side.attacker ? 'bg-side-1' : 'bg-side-2',
+    )}
   />
 )
 
@@ -119,7 +123,11 @@ type WeaponImageProps = {
   className?: string
 }
 
-export const WeaponImage = ({ weapon = 'operator', width = 260, className }: WeaponImageProps) => (
+export const WeaponImage = ({
+  weapon = Weapon.operator,
+  width = 260,
+  className,
+}: WeaponImageProps) => (
   <Glyph
     src={weaponImage(weapon)}
     w={width}

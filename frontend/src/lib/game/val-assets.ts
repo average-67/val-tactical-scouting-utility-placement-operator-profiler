@@ -43,8 +43,11 @@ export const abilityIcon = (ability: string) => `/val/ability/${ability}.webp`
 
 export const roleIcon = (role: Role) => `/val/agent/role-${role}.webp`
 
-export const mapImage = (map: string, kind: 'list' | 'map' = 'map') =>
-  `/val/map/${kind === 'list' ? 'list-' : ''}${map}.webp`
+export const MapImageKind = { list: 'list', map: 'map' } as const
+export type MapImageKind = (typeof MapImageKind)[keyof typeof MapImageKind]
+
+export const mapImage = (map: string, kind: MapImageKind = MapImageKind.map) =>
+  `/val/map/${kind === MapImageKind.list ? 'list-' : ''}${map}.webp`
 
 export const weaponImage = (weapon: string) => `/val/weapon/${weapon}.webp`
 
