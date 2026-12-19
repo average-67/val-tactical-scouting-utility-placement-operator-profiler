@@ -206,7 +206,7 @@ export function AppShell() {
     <>
       <div className="flex min-h-svh">
         <Intro name={APP.name} logo={APP.logo} />
-        <Sidebar className="sticky top-0 hidden h-svh w-[252px] shrink-0 overflow-y-auto border-r border-border px-4 py-5 lg:flex print:hidden">
+        <Sidebar className="dark-panel sticky top-0 hidden h-svh w-[252px] shrink-0 overflow-y-auto border-r border-border px-4 py-5 lg:flex print:hidden">
           <SidebarHeader>
             <Brand />
           </SidebarHeader>
@@ -218,7 +218,7 @@ export function AppShell() {
           </SidebarFooter>
         </Sidebar>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
+          <header className="dark-panel sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
             <div className="flex items-center justify-between gap-3 py-1.5 pr-4 pl-2">
               <div className="flex items-center gap-1">
                 <PhoneNav />

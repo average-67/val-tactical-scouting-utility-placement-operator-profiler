@@ -86,7 +86,9 @@
   --text-answer--line-height: 38px;
 }
 
-:root {
+:root,
+html:not([data-palette="b"])[data-theme="light"] .dark-panel,
+html:not([data-palette="b"]) :is(aside, header).dark-panel {
   --snow: var(--ink-12);
 
   --badge-1: #e0558f;
@@ -339,6 +341,80 @@
   --ring: #d93445;
   --positive: #177645;
 }
+
+html:not([data-palette="b"])[data-game="val"][data-theme="light"] {
+  --shadow-ink: 15 25 35;
+  --ink-1: #c9d6e3;
+  --ink-2: #f4f7fa;
+  --ink-3: #e4ebf2;
+  --ink-4: #fdecee;
+  --ink-5: #d3dde7;
+  --ink-6: #b4c4d4;
+  --ink-7: #a9bbcd;
+  --ink-8: #647282;
+  --ink-9: #5f7186;
+  --ink-10: #4d5b6a;
+  --ink-11: #3f4c59;
+  --ink-12: #0f1923;
+  --primary: #a82634;
+  --primary-foreground: #ffffff;
+  --accent-text: #a82634;
+  --accent-tint: rgb(168 38 52 / 0.08);
+  --brand: #a82634;
+  --brand-2: #0f1923;
+  --brand-3: #ba3a46;
+  --side-1: #a82634;
+  --side-2: #086456;
+  --chart-1: #c32f3e;
+  --chart-2: #086456;
+  --chart-3: #f07a85;
+  --ring: #a82634;
+  --positive: #11683b;
+  --negative: #a8301f;
+  --font-weight-medium: 550;
+  --font-weight-semibold: 650;
+  font-weight: 450;
+}
+
+html:not([data-palette="b"])[data-game="val"][data-theme="light"] .dark-panel,
+html:not([data-palette="b"])[data-game="val"] :is(aside, header).dark-panel {
+  --ink-1: #0f1923;
+  --ink-2: #1f2d3b;
+  --ink-3: #283849;
+  --ink-4: #2c1f29;
+  --ink-5: #2a3644;
+  --ink-6: #2e3d4d;
+  --ink-7: #445466;
+  --ink-8: #6b7d92;
+  --ink-9: #7a8a9e;
+  --ink-10: #97a3b0;
+  --ink-11: #c3cdd7;
+  --ink-12: #ece8e1;
+  --primary: #ff5a64;
+  --primary-foreground: #0f1923;
+  --accent-text: #ff5a64;
+  --accent-tint: rgb(255 90 100 / 0.18);
+  --brand: #ff5a64;
+  --brand-2: #ece8e1;
+  --brand-3: #ba3a46;
+  --side-1: #ff5a64;
+  --side-2: #2ee6c5;
+  --gold: var(--ink-12);
+  --chart-1: #ff5a64;
+  --chart-2: #2ee6c5;
+  --chart-3: #ba3a46;
+  --positive: #5bd68a;
+  --ring: #ff5a64;
+  --track: var(--ink-3);
+}
+
+html:not([data-palette="b"]) .dark-panel { color: var(--foreground); }
+html:not([data-palette="b"])[data-theme="light"] .dark-panel, html:not([data-palette="b"]) :is(aside, header).dark-panel { --lift-bg: var(--raised); }
+html:not([data-palette="b"])[data-theme="light"] :is(.dark-panel, .paper) { --font-weight-medium: 500; --font-weight-semibold: 600; font-weight: 400; }
+html:not([data-palette="b"])[data-game] :is(aside, header).dark-panel { --card: var(--ink-1); }
+html:not([data-palette="b"])[data-theme="light"] .bg-card.rounded-lg { border-width: 1px; box-shadow: none; }
+html:not([data-palette="b"])[data-theme="light"] .dark-panel .logo-dark { display: inline; }
+html:not([data-palette="b"])[data-theme="light"] .dark-panel .logo-light { display: none; }
 
 .logo-light { display: none; }
 [data-theme="light"] .logo-dark { display: none; }
