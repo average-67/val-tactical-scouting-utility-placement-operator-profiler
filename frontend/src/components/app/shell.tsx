@@ -66,21 +66,23 @@ function TeamCard({ team }: { team: string }) {
   const page = useLocation({ select: (l) => pageOf(l.pathname) })
   const current = options.find((t) => t.slug === team)
   return (
-    <div className="rounded-lg border border-border bg-raised p-3">
-      <div className="font-label text-label font-medium text-faint">Scouting</div>
-      <Link
-        {...chooseTarget(page, { window })}
-        className="mt-1 flex w-full items-center justify-between gap-2 text-left hover:text-brand-2"
-      >
-        <TeamTag
-          tag={current?.tag ?? team}
-          slug={team}
-          name={current?.name ?? team}
-          current
-          className="text-section font-semibold lg:[&_svg]:size-12"
-        />
-      </Link>
-    </div>
+    <SidebarGroup>
+      <SidebarGroupLabel>Scouting</SidebarGroupLabel>
+      <div className="rounded-lg border border-border bg-raised p-3">
+        <Link
+          {...chooseTarget(page, { window })}
+          className="flex w-full items-center justify-between gap-2 text-left hover:text-brand-2"
+        >
+          <TeamTag
+            tag={current?.tag ?? team}
+            slug={team}
+            name={current?.name ?? team}
+            current
+            className="text-section font-semibold lg:[&_svg]:size-12"
+          />
+        </Link>
+      </div>
+    </SidebarGroup>
   )
 }
 
