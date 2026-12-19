@@ -58,7 +58,7 @@ function SidebarMenuButton({
     <Comp
       data-slot="sidebar-menu-button"
       className={cn(
-        'nav-item flex w-full items-center gap-2 rounded-md px-2.5 py-[9px] font-label font-medium text-muted-foreground hover:text-foreground aria-[current=page]:bg-accent-tint aria-[current=page]:text-foreground',
+        'nav-item flex w-full items-center gap-2 rounded-md px-2.5 py-[9px] font-label font-medium text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground',
         className,
       )}
       {...props}
