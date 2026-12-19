@@ -132,6 +132,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the head art default map, Patch chip style, scrollbar tokens and team places from the API | One finding: with a last-N window Patch reads Any but stays idle with no reset | Kept: a last-N window has no patch range, so there is nothing to reset; same as before this PR | this PR |
 | 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review squircle corners on every element | No findings. Checked the cascade and the fallback where corner-shape is unsupported | Nothing to change | this PR |
 | 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the 20px large radius | No findings. Checked cards, popovers, the map, skeletons and the sidebar team card | Nothing to change | this PR |
+| 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the Scouting label move | No findings. Checked the sidebar group parts and the e2e selector that finds the team link through the label | Nothing to change | this PR |
 
 ## Air review findings and their fixes
 
