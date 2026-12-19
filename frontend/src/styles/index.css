@@ -280,6 +280,8 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 
 @layer base {
   * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
+  *, ::before, ::after { corner-shape: squircle; }
+  :is(.rounded-full, .rounded-chip) { corner-shape: round; }
   @supports (-moz-appearance: none) { * { scrollbar-color: var(--scroll-firefox) transparent; } }
   @media (pointer: fine) { html { scrollbar-width: none; } }
   :where(table.border-collapse) :where(th, td) + :where(th, td) { padding-inline-start: 1rem; }
