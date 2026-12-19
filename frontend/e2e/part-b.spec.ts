@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { VIEWPORTS, filterBar, open } from './helpers'
+import { VIEWPORTS, open } from './helpers'
 
 const main = (p: Page) => p.locator('main')
+const chips = (p: Page) => p.getByRole('list', { name: 'Active filters' })
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
@@ -22,7 +23,7 @@ test('click to filter: a Utility ability row sets ?ability and shows the chip', 
   await row.focus()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/[?&]ability=/)
-  await expect(filterBar(page).getByRole('button', { name: `Ability: ${name}` })).toBeVisible()
+  await expect(chips(page)).toContainText(`Ability: ${name}`)
 })
 
 test('click to filter: the Operator attack bar sets ?side=attacker and shows the chip', async ({
@@ -33,11 +34,7 @@ test('click to filter: the Operator attack bar sets ?side=attacker and shows the
     .getByRole('button', { name: /^Filter by Attack/ })
     .click()
   await expect(page).toHaveURL(/[?&]side=attacker/)
-  await expect(
-    filterBar(page)
-      .getByRole('group', { name: 'Side' })
-      .getByRole('button', { name: /^Attack/, pressed: true }),
-  ).toBeVisible()
+  await expect(chips(page)).toContainText('Side: Attack')
 })
 
 test('click to filter: a Players agent and a player name set ?agent and ?player with chips', async ({
@@ -50,16 +47,14 @@ test('click to filter: a Players agent and a player name set ?agent and ?player 
   const label = (await agent.getAttribute('aria-label'))!.replace('Filter by ', '')
   await agent.click()
   await expect(page).toHaveURL(/[?&]agent=/)
-  await expect(
-    filterBar(page).getByRole('button', { name: new RegExp(`^Agent: ${label}`, 'i') }),
-  ).toBeVisible()
+  await expect(chips(page)).toContainText(new RegExp(`Agent: ${label}`, 'i'))
   const player = main(page)
     .getByRole('button', { name: /^Filter by / })
     .first()
   const who = (await player.getAttribute('aria-label'))!.replace('Filter by ', '')
   await player.click()
   await expect(page).toHaveURL(/[?&]player=/)
-  await expect(filterBar(page).getByRole('button', { name: `Player: ${who}` })).toBeVisible()
+  await expect(chips(page)).toContainText(`Player: ${who}`)
 })
 
 test('click to filter: a Spots agent icon sets ?agent', async ({ page }) => {
@@ -69,9 +64,7 @@ test('click to filter: a Spots agent icon sets ?agent', async ({ page }) => {
     .first()
     .click()
   await expect(page).toHaveURL(/[?&]agent=/)
-  await expect(
-    filterBar(page).getByRole('button', { name: /^Agent: (?!All agents)/ }),
-  ).toBeVisible()
+  await expect(chips(page)).toContainText(/Agent: /)
 })
 
 test('utility table: player under the ability, no "By" column, numbers in their own cells', async ({

@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { VIEWPORTS, filterBar, open } from './helpers'
+import { VIEWPORTS, open } from './helpers'
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
@@ -41,7 +41,7 @@ test('Start opens on all games and keeps the other pages on their own default', 
 }) => {
   await open(page, `/teams/${APP.team}`)
   await expect(page.locator('h1').first()).toHaveText(/^Scouting /)
-  await expect(filterBar(page).getByRole('button', { name: 'Patches from: Any' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit patch: Patch: Any' })).toBeVisible()
   await page.locator('aside nav').getByRole('link', { name: 'Players', exact: true }).click()
   await expect(page).toHaveURL(
     (u) => u.pathname === `${APP.teamPath}/players` && !u.searchParams.has('window'),

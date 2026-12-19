@@ -1,10 +1,8 @@
 import type { Page } from '@playwright/test'
-import { filterBar } from './helpers'
+import { openFilters } from './helpers'
 
 const pickMap = async (p: Page) => {
-  await filterBar(p)
-    .getByRole('button', { name: /^Map: / })
-    .click()
+  await p.getByRole('button', { name: /^Edit map: / }).click()
   await p.getByRole('listbox', { name: 'Map' }).getByRole('option').nth(1).click()
 }
 
@@ -58,9 +56,7 @@ export const APP = {
       path: `${TEAM}/spots`,
       param: 'window',
       act: async (p: Page) => {
-        await filterBar(p)
-          .getByRole('button', { name: /^Recent: / })
-          .click()
+        await (await openFilters(p)).getByRole('button', { name: /^Recent: / }).click()
         await p.getByRole('option', { name: /^Last 10 maps/ }).click()
       },
     },

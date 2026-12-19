@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { filterBar, open, setTheme } from './helpers'
+import { open, setTheme } from './helpers'
 
 const ring = (input: Locator) =>
   input.evaluate((el) => {
@@ -38,9 +38,15 @@ for (const theme of ['dark', 'light']) {
       await setTheme(page, theme)
       await page.setViewportSize(size)
       await open(page, `/teams/${APP.team}/spots`)
-      await filterBar(page)
-        .getByRole('button', { name: /^Map: / })
-        .click()
+      if (size.width < 640) {
+        await page.getByRole('button', { name: /^Filters \d+$/ }).click()
+        await page
+          .getByRole('dialog', { name: 'Filters' })
+          .getByRole('button', { name: /^Map: / })
+          .click()
+      } else {
+        await page.getByRole('button', { name: /^Edit map: / }).click()
+      }
       const input = page.getByRole('combobox', { name: 'Search map' })
       await expect(input).toBeFocused()
       await expect.poll(() => ring(input)).not.toBeNull()

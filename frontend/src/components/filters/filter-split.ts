@@ -37,3 +37,6 @@ export function splitFields(p: PanelProps) {
     clearable: (count > 0 || moved || picked) && !p.loading,
   }
 }
+
+export const compactCount = (count: number, windowChanged: number, pinned: Field[]) =>
+  count + windowChanged + pinned.filter((f) => !f.required && f.values.length > 0).length

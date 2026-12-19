@@ -125,6 +125,9 @@ export function windowParts(p: PanelProps) {
 
 export type WindowParts = ReturnType<typeof windowParts>
 
+export const patchText = (from?: string, to?: string) =>
+  from && to ? (from === to ? from : `${from}–${to}`) : 'Any'
+
 export function windowFields(p: PanelProps): Field[] {
   const w = windowParts(p)
   const recent: Field = {
@@ -137,3 +140,43 @@ export function windowFields(p: PanelProps): Field[] {
   }
   return [w.event, recent].filter((f) => f.choices.length > 0)
 }
+
+export function windowChipSpecs(p: PanelProps) {
+  const w = windowParts(p)
+  const fallback = p.defaultWindow ?? w.all?.value ?? WindowKind.all
+  const base = partsOf(fallback)
+  const lastNow = isLast(p.window)
+  const scopeOf = (f: Field) => f.choices.find((c) => c.value === f.values[0])
+  const season = scopeOf(w.season)
+  const baseSeason = w.season.choices.some((c) => c.value === base.scope) ? base.scope : undefined
+  const resetScope = (f: Field, to?: string) => () => f.onChange(to ? [to] : [])
+  const resetPatch = () =>
+    base.from && base.to && w.served.has(rangeKey(w.cur.scope, base.from, base.to))
+      ? w.go(w.cur.scope, base.from, base.to)
+      : base.from
+        ? p.onWindow(fallback)
+        : w.from.onChange([])
+  const chips = [
+    {
+      key: 'season',
+      label: 'Season',
+      text: season?.value ?? 'Any',
+      changed: season?.value !== baseSeason,
+      reset: resetScope(w.season, baseSeason),
+      shown: w.season.choices.length > 0,
+    },
+    {
+      key: 'patch',
+      label: 'Patch',
+      text: patchText(w.cur.from, w.cur.to),
+      changed: !lastNow && patchText(w.cur.from, w.cur.to) !== patchText(base.from, base.to),
+      reset: resetPatch,
+      shown: w.patches.length > 0,
+      wide: true,
+    },
+  ]
+  return { w, chips: chips.filter((c) => c.shown) }
+}
+
+export const windowChanges = (p: PanelProps) =>
+  windowChipSpecs(p).chips.filter((c) => c.changed).length

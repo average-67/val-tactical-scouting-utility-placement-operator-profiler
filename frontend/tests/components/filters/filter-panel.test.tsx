@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { FilterPanel, type PanelProps } from '@/components/filters/filter-panel'
 
-it('shows every field inline, with no Filters button', () => {
+it('draws the Filters button first, before the window chips that load with it', () => {
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -15,6 +15,8 @@ it('shows every field inline, with no Filters button', () => {
     addEventListener: () => {},
     removeEventListener: () => {},
   }))
+  let now = 1000
+  vi.spyOn(performance, 'now').mockImplementation(() => now)
   const props = (loaded: boolean): PanelProps => ({
     windows: loaded
       ? [
@@ -40,8 +42,12 @@ it('shows every field inline, with no Filters button', () => {
     onClear: vi.fn(),
     loading: !loaded,
   })
-  render(<FilterPanel {...props(true)} />)
-  expect(screen.queryByRole('button', { name: /^Filters/ })).toBeNull()
-  expect(screen.getByRole('button', { name: 'Season: Any' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Side: Both' })).toBeTruthy()
+  const { rerender } = render(<FilterPanel {...props(false)} />)
+  expect(screen.queryByRole('button', { name: 'Filters 0' })).toBeNull()
+  now += 400
+  rerender(<FilterPanel {...props(true)} />)
+  const d = (el: HTMLElement | null) => Number(el?.style.getPropertyValue('--d'))
+  const season = screen.getByText('Season: Any').closest<HTMLElement>('.dot-in')
+  const filters = screen.getByRole('button', { name: 'Filters 0' })
+  expect(d(filters)).toBeLessThan(d(season))
 })

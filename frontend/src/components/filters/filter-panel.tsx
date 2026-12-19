@@ -1,14 +1,19 @@
-import type { ReactNode } from 'react'
+import { ChevronDown, X } from 'lucide-react'
+import { Popover } from 'radix-ui'
+import { type ReactNode, type RefObject, useContext, useEffect, useRef, useState } from 'react'
 import { useStagger } from '@/hooks/use-stagger'
 import { useStuck } from '@/hooks/use-stuck'
-import { leave } from '@/lib/app/leave'
+import { FOLD, leave } from '@/lib/app/leave'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
-import { chip } from './filter-portal'
-import { splitFields, windowCount } from './filter-split'
-import { WindowControls } from './window-fields'
+import { useMedia } from '@/hooks/use-media'
+import { AllFilters, ClearAll, FilterDialog } from './filter-panel-parts'
+import { Portal, chip } from './filter-portal'
+import { compactCount, splitFields, windowCount } from './filter-split'
+import { WindowChips, WindowControls } from './window-fields'
+import { windowChanges } from './window-parts'
 import {
   Dropdown as SelectDropdown,
+  Options,
   Segmented as SelectSegmented,
   Select as SelectControl,
   type SelectProps,
@@ -59,24 +64,149 @@ export type PanelProps = {
 }
 
 export function Select(p: SelectProps) {
-  return <SelectControl {...p} chipStyle={chip} />
+  const container = useContext(Portal)
+  return <SelectControl {...p} chipStyle={chip} container={container} />
 }
 
 type ControlProps = { f: Field }
 
 export function Control({ f }: ControlProps) {
   const id = `flt-${f.key}`
+  const container = useContext(Portal)
   return (
-    <div className="flex flex-wrap items-center gap-2 max-sm:shrink-0">
+    <div className="flex flex-wrap items-center gap-2">
       <span id={id} className="wipe-in text-label text-muted-foreground">
         {f.label}
       </span>
       {f.segmented ? (
         <SelectSegmented f={f} id={id} labelledBy={id} chipStyle={chip} />
       ) : (
-        <SelectDropdown f={f} chipStyle={chip} />
+        <SelectDropdown f={f} chipStyle={chip} container={container} />
       )}
     </div>
+  )
+}
+
+type FilterChipProps = {
+  label: string
+  text: string
+  remove?: (li: HTMLElement | null) => void
+  removeLabel?: string
+  children: ReactNode
+  wide?: boolean
+  leaves?: boolean
+  idle?: boolean
+}
+
+export function FilterChip({
+  label,
+  text,
+  remove,
+  removeLabel,
+  children,
+  wide,
+  leaves,
+  idle,
+}: FilterChipProps) {
+  const container = useContext(Portal)
+  return (
+    <li
+      data-leaves={leaves || undefined}
+      className={cn(
+        'dot-in inline-flex shrink-0 items-stretch rounded-md border text-label',
+        idle ? 'border-input text-muted-foreground' : 'border-brand bg-accent-tint',
+      )}
+    >
+      <Popover.Root>
+        <Popover.Trigger
+          data-chip
+          aria-label={`Edit ${label}: ${text}`}
+          className={cn(
+            'flex min-h-6 items-center gap-1.5 rounded-l-md px-2.5 py-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
+            !remove && 'rounded-r-md',
+          )}
+        >
+          <span>{text}</span>
+          <ChevronDown aria-hidden className="size-3 text-faint" />
+        </Popover.Trigger>
+        <Popover.Portal container={container}>
+          <Popover.Content
+            align="start"
+            sideOffset={6}
+            collisionPadding={12}
+            className={cn(
+              'pop-in z-50 rounded-lg border border-border bg-popover p-3 text-foreground shadow-3',
+              wide ? 'max-h-[75svh] w-max max-w-[94vw] overflow-y-auto' : 'w-[min(18rem,90vw)]',
+            )}
+          >
+            {children}
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+      {remove && (
+        <button
+          type="button"
+          onClick={(e) => {
+            const li = e.currentTarget.closest('li')
+            if (leaves) return leave([li], () => remove!(li))
+            remove!(li)
+            li?.querySelector<HTMLElement>('[data-chip]')?.focus()
+          }}
+          aria-label={removeLabel ?? `Remove ${label}: ${text}`}
+          className="grid min-w-6 place-items-center rounded-r-md border-l border-brand/40 px-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <X aria-hidden className="size-3 text-faint" />
+        </button>
+      )}
+    </li>
+  )
+}
+
+type FieldBodyProps = { f: Field; done: () => void }
+
+function FieldBody({ f, done }: FieldBodyProps) {
+  if (!f.segmented) return <Options f={f} done={done} />
+  const id = `chip-${f.key}`
+  return <SelectSegmented f={f} id={id} chipStyle={chip} />
+}
+
+type ActiveChipsProps = {
+  pinned: Field[]
+  active: Field[]
+  loading?: boolean
+  drop: (run: () => void) => (li: HTMLElement | null) => void
+}
+
+function ActiveChips({ pinned, active, loading, drop }: ActiveChipsProps) {
+  return (
+    <>
+      {!loading &&
+        pinned.map((f) => (
+          <FilterChip
+            key={f.key}
+            label={f.label.toLowerCase()}
+            text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}`}
+            idle={f.values.length === 0}
+            remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
+            removeLabel={`Reset ${f.label.toLowerCase()}`}
+          >
+            <FieldBody f={f} done={() => {}} />
+          </FilterChip>
+        ))}
+      {active.flatMap((f) =>
+        f.values.map((v) => (
+          <FilterChip
+            key={`${f.key}:${v}`}
+            leaves
+            label={f.label.toLowerCase()}
+            text={`${f.label}: ${f.choices.find((c) => c.value === v)?.label ?? v}`}
+            remove={drop(() => f.onChange(f.values.filter((x) => x !== v)))}
+          >
+            <FieldBody f={f} done={() => {}} />
+          </FilterChip>
+        )),
+      )}
+    </>
   )
 }
 
@@ -92,28 +222,100 @@ function LiveSummary({ p, winText, count }: LiveSummaryProps) {
   )
 }
 
-const ROW =
-  'flex flex-wrap items-center gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:p-1'
+type RowControlsProps = { rows: Field[]; loading?: boolean }
 
-type ClearAllProps = { onClear: () => void }
-
-function ClearAll({ onClear }: ClearAllProps) {
+function RowControls({ rows, loading }: RowControlsProps) {
+  if (rows.length === 0) return null
   return (
-    <Button
-      onClick={(e) => leave([e.currentTarget], onClear)}
-      variant="link"
-      className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2"
+    <div
+      key={loading ? 'wait' : 'ready'}
+      className={cn('mt-3 flex flex-wrap items-center gap-x-6 gap-y-3', loading && 'invisible')}
     >
-      Clear all
-    </Button>
+      {rows.map((f) => (
+        <Control key={f.key} f={f} />
+      ))}
+    </div>
   )
 }
 
+type ChipRowProps = {
+  list: RefObject<HTMLUListElement | null>
+  p: PanelProps
+  all: ReactNode
+  clear: ReactNode
+  children: ReactNode
+}
+
+function ChipRow({ list, p, all, clear, children }: ChipRowProps) {
+  return (
+    <ul
+      ref={list}
+      aria-label="Active filters"
+      className={cn('flex min-w-0 flex-1 flex-wrap items-center gap-2', p.loading && 'min-h-6.5')}
+    >
+      {all && <li className="shrink-0">{all}</li>}
+      {p.window && <WindowChips p={p} />}
+      {children}
+      {clear && <li className="shrink-0">{clear}</li>}
+    </ul>
+  )
+}
+
+function useChipFocus(count: number) {
+  const list = useRef<HTMLUListElement>(null)
+  const focusAt = useRef<number | null>(null)
+  useEffect(() => {
+    if (focusAt.current === null) return
+    const at = [...(list.current?.querySelectorAll<HTMLElement>('[data-chip]') ?? [])]
+    at[Math.min(focusAt.current, at.length - 1)]?.focus()
+    focusAt.current = null
+  }, [count])
+  const drop = (run: () => void) => (li: HTMLElement | null) => {
+    const at = [...(list.current?.querySelectorAll('[data-chip]') ?? [])]
+    const chipEl = li?.querySelector('[data-chip]')
+    focusAt.current = Math.max(0, chipEl ? at.indexOf(chipEl) : -1)
+    run()
+  }
+  return { list, drop }
+}
+
 export function FilterPanel(p: PanelProps) {
+  const narrow = useMedia('(max-width: 639px)')
+  const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
   const stagger = useStagger<HTMLElement>()
   const stuck = useStuck(stagger)
-  const { winText } = windowCount(p)
-  const { pinned, rows, optional, count, clearable } = splitFields(p)
+  const { winCount, winText } = windowCount(p)
+  const { pinned, rows, optional, active, count, clearable } = splitFields(p)
+  const { list, drop } = useChipFocus(count)
+  const timed = !!p.window
+  const shownCount = narrow ? compactCount(count, timed ? windowChanges(p) : 0, pinned) : count
+  const hasBody = optional.length > 0 || (narrow && (timed || pinned.length > 0))
+  const shut = () =>
+    dialog &&
+    leave(
+      [dialog],
+      () => {
+        dialog.close()
+        dialog.getAnimations().forEach((a) => a.cancel())
+      },
+      FOLD,
+    )
+  const body = (
+    <div className="grid grid-cols-[auto_1fr] items-center justify-items-start gap-x-3 gap-y-3 [&>div]:contents">
+      {narrow && timed && <WindowControls p={p} />}
+      {narrow && pinned.map((f) => <Control key={f.key} f={f} />)}
+      {optional.map((f) => (
+        <Control key={f.key} f={f} />
+      ))}
+    </div>
+  )
+  const clear = clearable && <ClearAll list={list} onClear={p.onClear} />
+  const all =
+    p.loading || !hasBody ? null : (
+      <AllFilters narrow={narrow} count={shownCount} onOpenDialog={() => dialog?.showModal()}>
+        {body}
+      </AllFilters>
+    )
   return (
     <section
       ref={stagger}
@@ -122,23 +324,29 @@ export function FilterPanel(p: PanelProps) {
       data-stuck={stuck || undefined}
       className="pin no-print mt-[18px]"
     >
-      <LiveSummary p={p} winText={p.window ? winText : undefined} count={count} />
-      <div key={p.loading ? 'wait' : 'ready'} className={cn(ROW, p.loading && 'invisible')}>
-        {p.window && <WindowControls p={p} />}
-        {[...pinned, ...optional].map((f) => (
-          <Control key={f.key} f={f} />
-        ))}
-        {clearable && <ClearAll onClear={p.onClear} />}
+      <div className="flex items-center gap-2 max-sm:min-h-7.5">
+        <LiveSummary p={p} winText={timed ? winText : undefined} count={shownCount} />
+        {narrow ? (
+          <>
+            {all}
+            {clear && <span className="ml-auto">{clear}</span>}
+          </>
+        ) : (
+          <ChipRow list={list} p={p} all={all} clear={clear}>
+            <ActiveChips pinned={pinned} active={active} loading={p.loading} drop={drop} />
+          </ChipRow>
+        )}
       </div>
-      {rows.length > 0 && (
-        <div
-          key={p.loading ? 'wait-rows' : 'ready-rows'}
-          className={cn('mt-3', ROW, p.loading && 'invisible')}
+      <RowControls rows={rows} loading={p.loading} />
+      {narrow && (
+        <FilterDialog
+          dialog={dialog}
+          setDialog={setDialog}
+          shut={shut}
+          doneText={timed ? `Show ${p.total ?? winCount ?? ''} ${p.unit}` : 'Done'}
         >
-          {rows.map((f) => (
-            <Control key={f.key} f={f} />
-          ))}
-        </div>
+          {body}
+        </FilterDialog>
       )}
     </section>
   )
