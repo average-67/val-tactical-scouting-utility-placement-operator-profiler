@@ -38,6 +38,7 @@ Places, the same in both apps: a team and a player each have `country` (ISO 3166
 - Loadouts (`inventory.items`) are reliable in the full state at `round-ended-freezetime`.
 - `val-ability-supplements/` has each ability cast's exact 3D position and aim; join it on `grid_event_id` = the GRID event `id`.
 - VCT Americas 2025 positions are sampled once per second, not five times.
+- A second GRID source, Riot Games Open Access, is downloaded by `val-scout open-access sync` into `GRID_OA_DIR/val` (outside the repo, `../grid-open-access/val` by default, with your own key) and read by `val-scout ingest` as `source = 'open_access'`; the rules above hold for it too (no commit, no upload, no raw or bulk form out of the machine). Details: `docs/backend-guide.md` 4.3.1 and 4.3.2.
 - Full rules: `AGENTS.md` and `README.md` in the data repo.
 
 ## Commands
