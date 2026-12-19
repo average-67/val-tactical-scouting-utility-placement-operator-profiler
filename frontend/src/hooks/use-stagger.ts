@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 
-export const STAGGERED = ':is(.dot-in, .wipe-in):not(.pop-in *)'
-export const STEP_MS = 240
+const STAGGERED = ':is(.dot-in, .wipe-in):not(.pop-in *)'
+const STEP_MS = 240
 const STAGGER_NAMES = new Set(['dot-in', 'dot-fill', 'wipe-in'])
 
 type Turn = { mount: number; slot: number }

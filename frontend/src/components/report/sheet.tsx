@@ -8,15 +8,8 @@ import { MIN_HELD } from '@/lib/game/weapons'
 import { RateText } from '@/components/shared/rate'
 import { publishedTotals, roundsFact } from '@/lib/stats/totals'
 import { type Meta, Cover, Paper, Tendencies, type Tendency, Tile, Tiles, Topic } from './report'
-import {
-  type BoardDef,
-  DragChip,
-  Ed,
-  Kept,
-  ReportEditor,
-  type SectionDef,
-  Sections,
-} from './report-editor'
+import { DragChip, Ed, Kept, ReportEditor, Sections } from './report-editor'
+import type { BoardDef, SectionDef } from './dnd'
 import { useTeamOption } from '@/hooks/use-teams'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'

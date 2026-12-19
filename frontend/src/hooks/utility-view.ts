@@ -26,7 +26,7 @@ export const UtilityClass = {
 } as const
 export type UtilityClass = (typeof UtilityClass)[keyof typeof UtilityClass]
 
-export const CLASSES = [
+const CLASSES = [
   [UtilityClass.placeable, 'Placed', 'traps, cameras, walls and sensors'],
   [UtilityClass.recon, 'Recon', 'darts, drones, bolts'],
   [UtilityClass.smoke, 'Smokes', 'vision blockers'],

@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card'
 
 type PanelProps = { title: string; children: ReactNode }
 
-export function Panel({ title, children }: PanelProps) {
+function Panel({ title, children }: PanelProps) {
   return (
     <Card className="mx-auto mt-16 max-w-xl shadow-1 p-6">
       <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{title}</h1>

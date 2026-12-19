@@ -107,7 +107,7 @@ type BuyResultsProps = {
   subject: Subject
 }
 
-export function BuyResults({ buys, economy, subject }: BuyResultsProps) {
+function BuyResults({ buys, economy, subject }: BuyResultsProps) {
   const chain = (view: BuyResultsOut['team']): Cell[] => [
     { key: BuyKind.pistol, rate: view.chain.pistol },
     { key: 'conversion', rate: view.chain.conversion },

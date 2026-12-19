@@ -10,8 +10,8 @@ import {
 import { cn } from '@/lib/utils'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
-export type ZoomView = { s: number; tx: number; ty: number }
-export type MapArea = { name: string; u: number; v: number }
+type ZoomView = { s: number; tx: number; ty: number }
+type MapArea = { name: string; u: number; v: number }
 const AREA_ZOOM = 2
 const HOME: ZoomView = { s: 1, tx: 0, ty: 0 }
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))

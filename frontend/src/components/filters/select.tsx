@@ -20,8 +20,8 @@ const count = (c: Choice) =>
   ) : c.count === undefined ? null : (
     <span className="xn">{c.count}</span>
   )
-export type ChipStyle = (on: boolean, off?: boolean) => string
-export type PickProps = {
+type ChipStyle = (on: boolean, off?: boolean) => string
+type PickProps = {
   c: Choice
   on: boolean
   onPick: () => void
@@ -41,7 +41,7 @@ export type SelectProps = {
 
 type ReasonsProps = { id: string; choices: Choice[] }
 
-export function Reasons({ id, choices }: ReasonsProps) {
+function Reasons({ id, choices }: ReasonsProps) {
   const why = new Map<string, string[]>()
   choices
     .filter((c) => c.off)
@@ -60,7 +60,7 @@ export function Reasons({ id, choices }: ReasonsProps) {
   )
 }
 
-export function Pick({
+function Pick({
   c,
   on,
   onPick,

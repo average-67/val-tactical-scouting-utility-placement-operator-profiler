@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Tip } from './hint'
 import { RateText } from './rate'
 
-export type BarItem = {
+type BarItem = {
   key: string
   label: ReactNode
   icon?: ReactNode
@@ -108,7 +108,7 @@ export function BarList({ items, hl, onHover, onPick, refName = 'league' }: BarL
   )
 }
 
-export type PairItem = { key: string; label: ReactNode; icon?: ReactNode; a: Rate; b: Rate }
+type PairItem = { key: string; label: ReactNode; icon?: ReactNode; a: Rate; b: Rate }
 
 type PairBarsProps = { items: PairItem[]; names: [string, string] }
 

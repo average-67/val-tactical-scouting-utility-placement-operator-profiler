@@ -10,17 +10,12 @@ import { WindowChips, windowFields } from './window-fields'
 import {
   Dropdown as SelectDropdown,
   Options,
-  Pick as SelectPick,
-  Reasons,
   Segmented as SelectSegmented,
   Select as SelectControl,
-  type PickProps,
   type SelectProps,
 } from './select'
 import { Button } from '@/components/ui/button'
 import type { WindowKind } from '@/api/generated'
-
-export { Reasons }
 
 export type Choice = {
   value: string
@@ -70,10 +65,6 @@ const chip = (on: boolean, off?: boolean) =>
       : 'border-input text-muted-foreground [--dot-fill:transparent] hover:border-line-strong hover:text-foreground',
     off && 'cursor-not-allowed opacity-45 hover:border-input hover:text-muted-foreground',
   )
-
-export function Pick(p: PickProps) {
-  return <SelectPick {...p} chipStyle={chip} />
-}
 
 export function Select(p: SelectProps) {
   const container = useContext(Portal)

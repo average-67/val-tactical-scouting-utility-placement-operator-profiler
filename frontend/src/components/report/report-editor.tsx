@@ -60,8 +60,6 @@ import { OwnView, Editable } from './own-blocks'
 import { Panel } from './panel'
 import { usePageOverflow } from './page-overflow'
 
-export { draftKey } from '@/lib/report/report-store'
-
 export function EditToggle() {
   const editing = useEditMode((s) => s.editing)
   const set = useEditMode((s) => s.set)
@@ -531,5 +529,3 @@ function Inner({
     </EditorCtx.Provider>
   )
 }
-
-export type { SectionDef, Entity, MapChoice, BoardDef } from './dnd'
