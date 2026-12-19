@@ -87,7 +87,7 @@
 }
 
 :root,
-html[data-palette="b"][data-theme="light"] .dark-panel,
+html[data-theme="light"] .dark-panel,
 html[data-palette="b"] :is(aside, header).dark-panel {
   --snow: var(--ink-12);
 
@@ -174,7 +174,8 @@ html[data-palette="b"] :is(aside, header).dark-panel {
   --chart-3: #0397ab;
 }
 
-[data-game="val"] {
+[data-game="val"],
+html:not([data-palette="b"])[data-game="val"][data-theme="light"] .dark-panel {
   --ink-1: #000000;
   --ink-2: #0b0b0d;
   --ink-3: #151518;
@@ -279,7 +280,7 @@ html[data-palette="b"] :is(aside, header).dark-panel {
   --positive: #177645;
 }
 
-html[data-palette="b"][data-game="val"][data-theme="light"] {
+html[data-game="val"][data-theme="light"] {
   --shadow-ink: 15 25 35;
   --ink-1: #c9d6e3;
   --ink-2: #f4f7fa;
@@ -345,13 +346,13 @@ html[data-palette="b"][data-game="val"] :is(aside, header).dark-panel {
   --track: var(--ink-3);
 }
 
-html[data-palette="b"] .dark-panel { color: var(--foreground); }
-html[data-palette="b"][data-theme="light"] .dark-panel, html[data-palette="b"] :is(aside, header).dark-panel { --lift-bg: var(--raised); }
-html[data-palette="b"][data-theme="light"] :is(.dark-panel, .paper) { --font-weight-medium: 500; --font-weight-semibold: 600; font-weight: 400; }
+html[data-theme="light"] .dark-panel, html[data-palette="b"] .dark-panel { color: var(--foreground); }
+html[data-theme="light"] .dark-panel, html[data-palette="b"] :is(aside, header).dark-panel { --lift-bg: var(--raised); }
+html[data-theme="light"] :is(.dark-panel, .paper) { --font-weight-medium: 500; --font-weight-semibold: 600; font-weight: 400; }
 html[data-palette="b"][data-game] :is(aside, header).dark-panel { --card: var(--ink-1); }
-html[data-palette="b"][data-theme="light"] .bg-card.rounded-lg { border-width: 1px; box-shadow: none; }
-html[data-palette="b"][data-theme="light"] .dark-panel .logo-dark { display: inline; }
-html[data-palette="b"][data-theme="light"] .dark-panel .logo-light { display: none; }
+html[data-theme="light"] .bg-card.rounded-lg { border-width: 1px; box-shadow: none; }
+html[data-theme="light"] .dark-panel .logo-dark { display: inline; }
+html[data-theme="light"] .dark-panel .logo-light { display: none; }
 
 .logo-light { display: none; }
 [data-theme="light"] .logo-dark { display: none; }
