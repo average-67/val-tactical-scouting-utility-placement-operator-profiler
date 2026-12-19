@@ -130,6 +130,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the thin scrollbars and floating page scroll handle | No findings. Checked the thumb math, drag cleanup, z-index against popovers and sheets, print and touch | Nothing to change | this PR |
 | 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the filter chip order, answer card reveal, team search and VLR regions | One finding: a country stayed picked after a region or league hid it, leaving the team list empty | Countries no longer listed are dropped from the filter | this PR |
 | 2026-12-18 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the head art default map, Patch chip style, scrollbar tokens and team places from the API | One finding: with a last-N window Patch reads Any but stays idle with no reset | Kept: a last-N window has no patch range, so there is nothing to reset; same as before this PR | this PR |
+| 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review squircle corners on every element | No findings. Checked the cascade and the fallback where corner-shape is unsupported | Nothing to change | this PR |
 
 ## Air review findings and their fixes
 
