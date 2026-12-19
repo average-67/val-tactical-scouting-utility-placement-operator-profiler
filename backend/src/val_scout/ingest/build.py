@@ -329,6 +329,11 @@ def add_open_access(
     tables: Tables, extra: Tables, check: OverlapCheck, report: IngestReport
 ) -> None:
     report.add_open_access(extra, check.compare(tables))
+    log.info(
+        "open access: %d series already in grid skipped",
+        report.counts["open_access:series_in_starter_data"],
+    )
+    log.info("open access: %d games added", len(extra["games"]))
     known = [(g["started_at"], g["patch"]) for g in (*tables["games"], *extra["games"])]
     fill_patches(extra, [k for k in known if k[0] is not None and k[1] is not None])
     for name, rows in extra.items():

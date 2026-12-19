@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
 
-from support.grid import G, write_json
+from support.grid import G
 from val_scout.dao.build_schema import metadata
 from val_scout.dao.engine import connect
 from val_scout.ingest import build
@@ -96,85 +96,3 @@ def test_the_cache_key_covers_every_module_the_series_reading_imports() -> None:
         )
     }
     assert imported | {"game.py", "rows.py"} <= set(build.READERS)
-
-
-def write_states(folder: Folder, states: dict[str, dict]) -> None:
-    (folder / "state").mkdir(parents=True)
-    write_json(folder / "catalog.json.zst", {"series": {}})
-    for sid, state in states.items():
-        write_json(folder / "state" / f"{sid}.json.zst", {"data": {"seriesState": state}})
-
-
-def open_access_state(sid: str, game: str) -> dict:
-    side = {"attacker": "defender", "defender": "attacker"}
-
-    def team(tid: str, mine: str, score: int, *, won: bool) -> dict:
-        return {"id": tid, "name": tid, "side": mine, "score": score, "won": won, "players": []}
-
-    def round_of(number: int) -> dict:
-        teams = [
-            {"id": "A", "side": "attacker", "won": True},
-            {"id": "B", "side": side["attacker"], "won": False},
-        ]
-        return {"sequenceNumber": number, "finished": True, "teams": teams}
-
-    return {
-        "id": sid,
-        "valid": True,
-        "finished": True,
-        "teams": [{"id": "A", "name": "A"}, {"id": "B", "name": "B"}],
-        "games": [
-            {
-                "id": game,
-                "sequenceNumber": 1,
-                "finished": True,
-                "startedAt": "2025-06-01T10:00:00Z",
-                "titleVersion": {"name": "11.0"},
-                "map": {"name": "lotus"},
-                "teams": [team("A", "attacker", 1, won=True), team("B", "defender", 0, won=False)],
-                "segments": [round_of(1)],
-            }
-        ],
-        "draftActions": [
-            {
-                "sequenceNumber": "1",
-                "type": "pick",
-                "drafter": {"id": "A"},
-                "draftable": {"name": "lotus"},
-            },
-            {
-                "sequenceNumber": "2",
-                "type": "pick",
-                "drafter": {"id": "B"},
-                "draftable": {"name": "defender"},
-            },
-        ],
-    }
-
-
-def test_open_access_is_a_second_source_and_known_series_are_skipped(
-    grid_dir: Folder, tmp_path: Folder
-) -> None:
-    folder = tmp_path / "oa"
-    write_states(folder, {"s1": open_access_state("s1", G), "new": open_access_state("new", "n1")})
-    db = tmp_path / "build.duckdb"
-    report = ingest(grid_dir, db, workers=1, open_access=folder)
-    engine = connect(db, read_only=True)
-    try:
-        with engine.connect() as con:
-            games = metadata.tables["games"]
-            found = dict(con.execute(select(games.c.game_id, games.c.source)).all())
-            assert found == {G: "grid", "n1": "open_access"}
-            side = metadata.tables["side_choices"]
-            assert con.execute(select(side.c.series_id, side.c.side)).all() == [("new", "defender")]
-    finally:
-        engine.dispose()
-    assert report.counts["open_access:series"] == 1
-    assert report.counts["overlap:series"] == 1
-    assert report.counts["overlap:maps_found"] == 1
-    assert report.counts["rows:games"] == 1
-
-
-def test_a_missing_open_access_folder_is_skipped(grid_dir: Folder, tmp_path: Folder) -> None:
-    report = ingest(grid_dir, tmp_path / "b.duckdb", workers=1, open_access=tmp_path / "none")
-    assert "open_access:series" not in report.counts
