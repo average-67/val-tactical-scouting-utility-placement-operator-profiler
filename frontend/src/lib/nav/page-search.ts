@@ -12,6 +12,9 @@ export type PageSearch = {
   weapon?: Weapon
 }
 
+export const parseSide = (v: unknown) =>
+  typeof v === 'string' && Object.hasOwn(Side, v) ? (v as Side) : undefined
+
 const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
 
 const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
@@ -20,7 +23,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   vs: text,
   against: text,
   map: text,
-  side: (v) => (typeof v === 'string' && Object.hasOwn(Side, v) ? (v as Side) : undefined),
+  side: parseSide,
   player: text,
   agent: text,
   ability: text,

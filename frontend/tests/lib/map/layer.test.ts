@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { drawnLine } from '@/lib/map/layer'
+import { cellToUv, DEFAULT_GRID, drawnLine } from '@/lib/map/layer'
 
 const rows = [
   { ability: 'trapwire', casts_drawn: 73, casts_total: 110 },
@@ -18,4 +18,14 @@ test('no ability sums the published totals only', () => {
 test('a hidden total gives no number', () => {
   expect(drawnLine(rows, 'haunt')).toBeUndefined()
   expect(drawnLine([])).toBeUndefined()
+})
+
+test('a cell maps to the centre of its square on the 0..1 frame', () => {
+  expect(cellToUv(0, 4)).toEqual({ u: 0.125, v: 0.125 })
+  expect(cellToUv(6, 4)).toEqual({ u: 0.625, v: 0.375 })
+})
+
+test('the grid defaults to the catalog grid', () => {
+  expect(cellToUv(0)).toEqual(cellToUv(0, DEFAULT_GRID))
+  expect(DEFAULT_GRID).toBe(20)
 })

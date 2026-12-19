@@ -1,3 +1,4 @@
+import { useSideSearch } from '@/components/map/use-side-search'
 import { MapSide } from '@/components/map/use-map-view'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
@@ -19,7 +20,7 @@ import { live } from '@/lib/stats/rate'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { useTeamList } from '@/hooks/use-teams'
 import { Kpi } from '@/components/shared/viz'
-import { BUY, mapTitle, capitalise, STANCE_LABEL } from '@/lib/text/format'
+import { BUY, mapTitle, capitalise, SIDE_LABEL, STANCE_LABEL } from '@/lib/text/format'
 import { usePin } from '@/hooks/use-pin'
 import { portrait } from '@/lib/game/val-assets'
 import { apart } from '@/lib/stats/habits'
@@ -158,6 +159,7 @@ type BodyProps = {
 function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
   const gun = capitalise(weapon)
   const navigate = useNavigate()
+  const onSide = useSideSearch()
   const holderAgent = (o.by_agent ?? [])
     .filter((a) => live(a.held))
     .sort((a, b) => b.held.x - a.held.x)[0]
@@ -201,7 +203,6 @@ function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
   const buys = (Object.keys(BUY) as BuyKind[]).flatMap((b) =>
     o.by_buy[b] ? [{ key: b, label: BUY[b], rate: o.by_buy[b]! }] : [],
   )
-  const hl = side === Side.attacker ? 'a' : side === Side.defender ? 'd' : undefined
   const kpis = [
     {
       label: `Rounds won with the ${gun}`,
@@ -279,32 +280,19 @@ function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
             </div>
             <div className="mt-5 border-t border-border pt-4">
               <BarList
-                hl={hl}
+                hl={side}
                 refName="none"
-                onPick={(k) =>
-                  navigate({
-                    to: '.',
-                    search: (x) => ({
-                      ...x,
-                      side:
-                        x.side === (k === 'a' ? 'attacker' : 'defender')
-                          ? undefined
-                          : k === 'a'
-                            ? 'attacker'
-                            : 'defender',
-                    }),
-                  })
-                }
+                onPick={(k) => onSide(side === k ? MapSide.both : k)}
                 items={[
                   {
-                    key: 'a',
-                    label: 'Attack',
+                    key: Side.attacker,
+                    label: SIDE_LABEL[Side.attacker],
                     icon: <SideDot side={Side.attacker} />,
                     rate: o.hold.attacker,
                   },
                   {
-                    key: 'd',
-                    label: 'Defence',
+                    key: Side.defender,
+                    label: SIDE_LABEL[Side.defender],
                     icon: <SideDot side={Side.defender} />,
                     rate: o.hold.defender,
                   },
@@ -426,7 +414,7 @@ function Timing({ team, window, map, side, weapon, against, mode, chosen }: Timi
   const gun = capitalise(weapon)
   const fwd = weapon === Weapon.odin ? 'set-up spot' : 'forward'
   const t = ok(q.data)
-  const navigate = useNavigate()
+  const onSide = useSideSearch()
   const [hover, setHover] = usePin([team, window, map, weapon, against])
   const [pin, setPin] = usePin([team, window, map, weapon, against])
   const all = t ? cells(t.layer) : []
@@ -495,12 +483,7 @@ function Timing({ team, window, map, side, weapon, against, mode, chosen }: Timi
           points={points}
           defaultMode="heat"
           side={side ?? MapSide.both}
-          onSide={(s) =>
-            navigate({
-              to: '.',
-              search: (x) => ({ ...x, side: s === MapSide.both ? undefined : s }),
-            })
-          }
+          onSide={onSide}
           hover={hover}
           onHover={setHover}
           selected={pin}

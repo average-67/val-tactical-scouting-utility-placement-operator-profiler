@@ -6,7 +6,7 @@ import { Hint } from '@/components/shared/hint'
 import type { Flag } from '@/api/generated'
 import { useTop } from '@/hooks/use-top'
 import { errorOf, ok } from '@/lib/query/api'
-import { evidenceWord, flagText } from '@/lib/stats/flags'
+import { evidenceWord, flagText, repeatsFirst } from '@/lib/stats/flags'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const Pending = () => <Skeleton role="status" aria-label="Loading" className="mt-4 h-24" />
@@ -39,9 +39,7 @@ export function FlagsBlock({ team, window }: FlagsBlockProps) {
 type FlagListProps = { items: Flag[] }
 
 function FlagList({ items }: FlagListProps) {
-  const sorted = [...items].sort(
-    (a, b) => Number(b.evidence === Evidence.repeats) - Number(a.evidence === Evidence.repeats),
-  )
+  const sorted = [...items].sort(repeatsFirst)
   const all = useTop(sorted, 5)
   return (
     <>

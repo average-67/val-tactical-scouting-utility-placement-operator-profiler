@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { pageOf } from '@/lib/nav/nav'
-import { dropTeam, pageSearch, renameOpponent } from '@/lib/nav/page-search'
+import { dropTeam, pageSearch, parseSide, renameOpponent } from '@/lib/nav/page-search'
 
 it('keeps only the keys a page names and reads an empty window as none', () => {
   const read = pageSearch('window', 'side')
@@ -29,4 +29,12 @@ it('turns opponent into vs on Start, Matchup, Veto and Report and drops it elsew
   expect(renameOpponent(undefined, { opponent: 'b' })).toEqual({ vs: 'b' })
   expect(renameOpponent('operator', { opponent: 'b', window: 'all' })).toEqual({ window: 'all' })
   expect(renameOpponent('veto', { opponent: 'b', vs: 'c' })).toEqual({ vs: 'c' })
+})
+
+it('reads a side and drops the both-sides value and anything else', () => {
+  expect(parseSide('attacker')).toBe('attacker')
+  expect(parseSide('defender')).toBe('defender')
+  expect(parseSide('both')).toBeUndefined()
+  expect(parseSide(undefined)).toBeUndefined()
+  expect(parseSide(3)).toBeUndefined()
 })

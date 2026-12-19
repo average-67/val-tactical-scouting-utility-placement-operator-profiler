@@ -1,3 +1,4 @@
+import { useSideSearch } from '@/components/map/use-side-search'
 import { MapSide } from '@/components/map/use-map-view'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
@@ -17,7 +18,8 @@ import { RateText } from '@/components/shared/rate'
 import { EmptyState } from '@/components/shared/section'
 import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
 import { Kpi } from '@/components/shared/viz'
-import { abilityTitle } from '@/lib/map/layer'
+import { abilityTitle, cellToUv, DEFAULT_GRID } from '@/lib/map/layer'
+import { repeatsFirst } from '@/lib/stats/flags'
 import { splitCsv, mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { useNoMap } from '@/hooks/use-no-map'
 import { usePin } from '@/hooks/use-pin'
@@ -49,6 +51,7 @@ function Spots() {
   const { side: sideParam, agent: agentParam, player: playerParam, ability } = Route.useSearch()
   const [agent, player] = [splitCsv(agentParam), splitCsv(playerParam)]
   const navigate = useNavigate()
+  const onSide = useSideSearch()
   const { window, map } = usePageMap()
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const side = sideParam ?? MapSide.both
@@ -96,19 +99,13 @@ function Spots() {
     (!theirs || s.evidence === Evidence.repeats)
   const list = (d?.spots ?? [])
     .filter((s) => keep(s) && (!pin || id(s) === pin))
-    .sort(
-      (a, b) =>
-        Number(b.evidence === Evidence.repeats) - Number(a.evidence === Evidence.repeats) ||
-        share(b) - share(a),
-    )
+    .sort((a, b) => repeatsFirst(a, b) || share(b) - share(a))
   const shown = useTop(list, 10)
-  const g = d?.grid ?? 20
   const rank = new Map(shown.rows.map((s, i) => [id(s), i + 1]))
   const kept = (d?.spots ?? []).filter(keep)
   const points: MapPoint[] = kept.map((s) => ({
     id: id(s),
-    u: ((s.cell % g) + 0.5) / g,
-    v: (Math.floor(s.cell / g) + 0.5) / g,
+    ...cellToUv(s.cell, d?.grid),
     weight: s.rounds.x,
     side: s.side,
     agent: capitalise(s.agent),
@@ -216,15 +213,10 @@ function Spots() {
                 <MapView
                   map={map}
                   unit={Unit.rounds}
-                  grid={g}
+                  grid={d?.grid ?? DEFAULT_GRID}
                   points={points}
                   side={side}
-                  onSide={(v) =>
-                    navigate({
-                      to: '.',
-                      search: (x) => ({ ...x, side: v === MapSide.both ? undefined : v }),
-                    })
-                  }
+                  onSide={onSide}
                   hover={hover}
                   onHover={setHover}
                   selected={pin}

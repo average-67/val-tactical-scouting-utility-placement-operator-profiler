@@ -19,7 +19,7 @@ import { useMapOrDefault } from '@/hooks/use-weapon-rounds'
 import { RateText } from '@/components/shared/rate'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { mapTitle, sideWord, capitalise, STANCE_LABEL } from '@/lib/text/format'
-import { abilityTitle, cells } from '@/lib/map/layer'
+import { abilityTitle, cellToUv, cells } from '@/lib/map/layer'
 import { percentText, solid } from '@/lib/stats/rate'
 import { roleOf } from '@/lib/game/val-assets'
 import { errorOf, ok } from '@/lib/query/api'
@@ -110,7 +110,6 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnsw
     pool((s) => s.evidence === Evidence.repeats && roleOf(s.agent) === 'sentinel')[0] ??
     pool((s) => s.evidence === Evidence.repeats)[0] ??
     pool(() => true)[0]
-  const g = d?.grid ?? 20
   const top = [...rows]
     .sort((a, b) => b.rounds.x / (b.rounds.n || 1) - a.rounds.x / (a.rounds.n || 1))
     .slice(0, 10)
@@ -121,8 +120,7 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnsw
   ]
   const points: MapPoint[] = marks.map((s) => ({
     id: id(s),
-    u: ((s.cell % g) + 0.5) / g,
-    v: (Math.floor(s.cell / g) + 0.5) / g,
+    ...cellToUv(s.cell, d?.grid),
     weight: s.rounds.x,
     side: s.side,
     agent: capitalise(s.agent),

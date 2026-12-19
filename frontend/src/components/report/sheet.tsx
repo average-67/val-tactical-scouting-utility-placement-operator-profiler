@@ -1,5 +1,5 @@
 import type { SheetMap } from '@/api/generated'
-import { Side, Evidence, Weapon } from '@/api/generated'
+import { Side, Weapon } from '@/api/generated'
 import { useMapsOperator } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon, SideDot } from '@/components/shared/icons'
@@ -19,14 +19,14 @@ import {
 } from './report-editor'
 import { useTeamOption } from '@/hooks/use-teams'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
-import { abilityTitle } from '@/lib/map/layer'
+import { abilityTitle, cellToUv } from '@/lib/map/layer'
+import { repeatsFirst } from '@/lib/stats/flags'
 import { live, percent, solid } from '@/lib/stats/rate'
 import { AGENTS, MAPS, MapImageKind, portrait, weaponImage } from '@/lib/game/val-assets'
 import { SlotKind } from '@/lib/report/report-store'
 import { ok } from '@/lib/query/api'
 
 const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
-const GRID = 20
 
 type SheetProps = {
   maps: SheetMap[]
@@ -67,11 +67,7 @@ export function Sheet({
   const setups = maps
     .flatMap((m) => m.defaults.map((d) => ({ map: m.map, ...d })))
     .filter((d) => solid(d.rounds))
-    .sort(
-      (a, b) =>
-        Number(b.evidence === Evidence.repeats) - Number(a.evidence === Evidence.repeats) ||
-        b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n,
-    )
+    .sort((a, b) => repeatsFirst(a, b) || b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
   const top = setups[0]
   const operators = maps
     .filter((m) => m.operator.hold && solid(m.operator.hold) && m.operator.hold.x >= MIN_HELD)
@@ -303,8 +299,7 @@ function MapRow({ m, team, window }: MapRowProps) {
     const best = [...sum].sort((a, b) => b[1] - a[1])[0]
     return (
       best && {
-        u: ((best[0] % layer.grid) + 0.5) / layer.grid,
-        v: (Math.floor(best[0] / layer.grid) + 0.5) / layer.grid,
+        ...cellToUv(best[0], layer.grid),
       }
     )
   })()
@@ -352,8 +347,8 @@ function MapRow({ m, team, window }: MapRowProps) {
               key={`${d.cell}${d.ability}${d.side}${i}`}
               className="rp-dot"
               style={{
-                left: `${(((d.cell % GRID) + 0.5) / GRID) * 100}%`,
-                top: `${((Math.floor(d.cell / GRID) + 0.5) / GRID) * 100}%`,
+                left: `${cellToUv(d.cell).u * 100}%`,
+                top: `${cellToUv(d.cell).v * 100}%`,
                 background: d.side === Side.attacker ? 'var(--side-1)' : 'var(--side-2)',
               }}
             />

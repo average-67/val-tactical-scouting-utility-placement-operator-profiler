@@ -27,7 +27,7 @@ import { HeadToHead } from '@/components/matchup/head-to-head'
 import { Kpi } from '@/components/shared/viz'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { apart, LABEL, SHORT } from '@/lib/stats/habits'
-import { abilityTitle } from '@/lib/map/layer'
+import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { live, makeRate, percent, solid } from '@/lib/stats/rate'
 import { errorOf, ok } from '@/lib/query/api'
 import {
@@ -146,8 +146,7 @@ function SideBySide({ team, opponent, map, window, names, children }: SideBySide
       .slice(0, 25)
       .map((s, i) => ({
         id: `${s.cell}${s.ability}${s.side}${i}`,
-        u: ((s.cell % d!.grid) + 0.5) / d!.grid,
-        v: (Math.floor(s.cell / d!.grid) + 0.5) / d!.grid,
+        ...cellToUv(s.cell, d?.grid),
         weight: s.rounds.x,
         side: s.side,
         agent: capitalise(s.agent),
@@ -282,11 +281,9 @@ function Body({ m, team, opponent, window }: BodyProps) {
     hits.filter((c) => (!shownMap || c.map === shownMap) && (!pin || cid(c) === pin)),
     10,
   )
-  const G = 20
   const points: MapPoint[] = onMap.map((c) => ({
     id: cid(c),
-    u: ((c.spot_cell % G) + 0.5) / G,
-    v: (Math.floor(c.spot_cell / G) + 0.5) / G,
+    ...cellToUv(c.spot_cell),
     weight: c.hit.x,
     side: Side.defender,
     ability: c.ability,

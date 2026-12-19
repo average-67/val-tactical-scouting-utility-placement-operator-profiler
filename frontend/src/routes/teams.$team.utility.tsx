@@ -1,3 +1,4 @@
+import { useSideSearch } from '@/components/map/use-side-search'
 import { MapSide } from '@/components/map/use-map-view'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { pageSearch } from '@/lib/nav/page-search'
@@ -38,6 +39,7 @@ export const Route = createFileRoute('/teams/$team/utility')({
 
 function Utility() {
   const v = useUtilityView()
+  const onSide = useSideSearch()
   const {
     side,
     againstName,
@@ -201,12 +203,7 @@ function Utility() {
                     unit={Unit.casts}
                     grid={layer.grid}
                     side={side ?? MapSide.both}
-                    onSide={(s) =>
-                      navigate({
-                        to: '.',
-                        search: (x) => ({ ...x, side: s === MapSide.both ? undefined : s }),
-                      })
-                    }
+                    onSide={onSide}
                     hover={dot}
                     lit={on}
                     onHover={setDot}

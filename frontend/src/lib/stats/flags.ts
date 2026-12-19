@@ -6,6 +6,9 @@ import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 export const evidenceWord = (e: string) =>
   e === Evidence.repeats ? 'Repeats in later games' : 'History only'
 
+export const repeatsFirst = (a: { evidence: string }, b: { evidence: string }) =>
+  Number(b.evidence === Evidence.repeats) - Number(a.evidence === Evidence.repeats)
+
 export const heldWord = (e: string) => (e === Evidence.repeats ? 'Held' : 'History only')
 
 export const testedWord = (e: string) => (e === Evidence.repeats ? 'Yes, tested' : 'History only')
