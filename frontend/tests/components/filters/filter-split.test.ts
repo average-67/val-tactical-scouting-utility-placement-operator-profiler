@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import type { Field, PanelProps } from '@/components/filters/filter-panel'
-import { compactCount, splitFields, windowCount } from '@/components/filters/filter-split'
+import { splitFields, windowCount } from '@/components/filters/filter-split'
 
 const field = (key: string, more: Partial<Field> = {}): Field => ({
   key,
@@ -59,14 +59,4 @@ it('splitFields pins required and map fields, rows hold required segmented ones'
   expect(splitFields(props({ loading: true, fields })).clearable).toBe(false)
   expect(splitFields(props({ defaultWindow: 'all' })).clearable).toBe(false)
   expect(splitFields(props({ defaultWindow: 'last-10' })).clearable).toBe(true)
-})
-
-it('the phone count adds window changes and picked optional pinned fields, not required ones', () => {
-  const pinned = [
-    field('map', { values: ['ascent'] }),
-    field('team', { values: ['c9'], required: true }),
-    field('agent'),
-  ]
-  expect(compactCount(2, 1, pinned)).toBe(4)
-  expect(compactCount(0, 0, [])).toBe(0)
 })

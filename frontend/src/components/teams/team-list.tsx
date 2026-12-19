@@ -5,9 +5,7 @@ import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
 import { searchTeams } from '@/lib/teams/team-search'
 import { REGIONS, regionOf } from '@/lib/teams/team-region'
-import { Control, type Field } from '@/components/filters/filter-panel'
-import { useStagger } from '@/hooks/use-stagger'
-import { leave } from '@/lib/app/leave'
+import { type Field, FilterPanel } from '@/components/filters/filter-panel'
 import { TeamBadge } from './team-badge'
 import type { TeamOption } from '@/lib/teams/team-option'
 import { Button } from '@/components/ui/button'
@@ -98,7 +96,6 @@ export function TeamList({ teams, onPick }: TeamListProps) {
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(STEP)
   const input = useRef<HTMLInputElement>(null)
-  const stagger = useStagger<HTMLDivElement>()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
@@ -120,31 +117,22 @@ export function TeamList({ teams, onPick }: TeamListProps) {
   const left = matches.length - shown
   return (
     <>
-      <div
-        ref={stagger}
-        role="group"
-        aria-label="Filters"
-        className="flex flex-wrap gap-x-6 gap-y-3"
-      >
-        {fields.map((f) => (
-          <Control key={f.key} f={f} />
-        ))}
-        {fields.some((f) => f.values.length > 0) && (
-          <Button
-            onClick={(e) => leave([e.currentTarget], () => fields.forEach((f) => f.onChange([])))}
-            variant="link"
-            className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2"
-          >
-            Clear all
-          </Button>
-        )}
-      </div>
+      <FilterPanel
+        windows={[]}
+        window=""
+        onWindow={() => {}}
+        fields={fields}
+        total={kept.length}
+        unit="teams"
+        onClear={() => fields.forEach((f) => f.onChange([]))}
+      />
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <label className="flex min-w-0 flex-1 basis-72 items-center gap-2 rounded-md border border-input bg-card px-3 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring sm:max-w-[480px]">
           <Search aria-hidden className="size-4 shrink-0 text-faint" />
           <input
             ref={input}
             type="search"
+            spellCheck={false}
             value={query}
             onChange={(e) => (setQuery(e.target.value), setShown(STEP))}
             placeholder="Search teams, tags or countries"

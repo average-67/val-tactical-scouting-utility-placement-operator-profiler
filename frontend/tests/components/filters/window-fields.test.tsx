@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { PanelProps } from '@/components/filters/filter-panel'
-import { WindowChips } from '@/components/filters/window-fields'
+import { WindowControls } from '@/components/filters/window-fields'
 import { windowFields } from '@/components/filters/window-parts'
 import { Options } from '@/components/filters/select'
 
@@ -31,13 +31,6 @@ const props = (more: Partial<PanelProps>): PanelProps => ({
   ...more,
 })
 
-const chips = (p: PanelProps) =>
-  render(
-    <ul>
-      <WindowChips p={p} />
-    </ul>,
-  )
-
 it('keeps the reason a recent window already carries when the panel has none of its own', () => {
   const recent = windowFields(props({})).find((f) => f.key === 'window-recent')!
   render(<Options f={recent} done={() => {}} />)
@@ -47,18 +40,19 @@ it('keeps the reason a recent window already carries when the panel has none of 
 })
 
 it('names one map in the privacy reason, not the plural', () => {
-  chips(
-    props({
-      window: 'patches-10.00-10.00',
-      patches: [
-        { value: '10.00', label: '10.00' },
-        { value: '11.00', label: '11.00' },
-      ],
-      hidden: { 'patches-10.00-11.00': 3 },
-    }),
+  render(
+    <WindowControls
+      p={props({
+        window: 'patches-10.00-10.00',
+        patches: [
+          { value: '10.00', label: '10.00' },
+          { value: '11.00', label: '11.00' },
+        ],
+        hidden: { 'patches-10.00-11.00': 3 },
+      })}
+    />,
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Edit patch: Patch: 10.00' }))
-  fireEvent.click(screen.getByRole('button', { name: /^to/i }))
+  fireEvent.click(screen.getByRole('button', { name: /^to:/ }))
   expect(
     screen.getByText('Not shown: 3 maps, too close to another count to keep a single map private'),
   ).toBeTruthy()
@@ -92,24 +86,10 @@ const seasonPage = (window: string) =>
     defaultWindow: 'patches-12.08-13.00',
   })
 
-it('offers no reset while every window chip is at the page default', () => {
-  chips(seasonPage('patches-12.08-13.00'))
-  expect(screen.getByRole('button', { name: /^Edit patch: Patch: 12\.08–13\.00/ })).toBeTruthy()
-  expect(screen.queryAllByRole('button', { name: /^Reset/ })).toHaveLength(0)
-})
-
-it('keeps event and recent out of the chips and in the filters panel', () => {
+it('offers season and patch inline, and event and recent as window fields', () => {
   const p = seasonPage('patches-12.08-13.00')
-  chips(p)
-  expect(screen.queryByRole('button', { name: /^Edit (event|recent):/ })).toBeNull()
+  render(<WindowControls p={p} />)
+  expect(screen.getByRole('button', { name: 'Season: Any' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Patches from: 12.08' })).toBeTruthy()
   expect(windowFields(p).map((f) => f.label)).toEqual(['Recent'])
-})
-
-it('resets one chip to its default and keeps the others when the result is served', () => {
-  const p = seasonPage('2026')
-  chips(p)
-  fireEvent.click(screen.getByRole('button', { name: 'Reset season' }))
-  expect(p.onWindow).toHaveBeenLastCalledWith('all')
-  fireEvent.click(screen.getByRole('button', { name: 'Reset patch' }))
-  expect(p.onWindow).toHaveBeenLastCalledWith('2026~patches-12.08-13.00')
 })

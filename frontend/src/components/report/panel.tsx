@@ -48,6 +48,7 @@ function Tray({ label, hasMaps }: TrayProps) {
       </p>
       <input
         type="search"
+        spellCheck={false}
         className="ed-field mb-1.5 w-full"
         value={q}
         onChange={(e) => setQ(e.target.value)}
