@@ -28,10 +28,12 @@ type PickProps = {
   describedBy?: string
   solo?: boolean
 }
+export type SelectOption = { value: string; label: string }
+
 export type SelectProps = {
   label: string
   value: string
-  options: { value: string; label: string }[]
+  options: SelectOption[]
   onChange: (v: string) => void
   any?: string
   required?: boolean

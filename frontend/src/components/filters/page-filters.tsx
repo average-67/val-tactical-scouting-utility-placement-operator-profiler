@@ -25,11 +25,15 @@ export type FilterKey =
   | 'ability'
   | 'weapon'
 
+export type FilterLabels = Partial<Record<FilterKey, string>>
+
+type TeamOption = { slug: string; name: string }
+
 type FilterProps = {
   keys: FilterKey[]
   abilities?: Choice[]
   required?: FilterKey[]
-  labels?: Partial<Record<FilterKey, string>>
+  labels?: FilterLabels
   scope?: ScopeOut
   extra?: Field[]
   defaultWindow?: string
@@ -45,12 +49,12 @@ type Ctx = {
   search: Search
   team: string
   required: FilterKey[]
-  labels: Partial<Record<FilterKey, string>>
+  labels: FilterLabels
   abilities?: Choice[]
   yours?: boolean
   set: (patch: Record<string, string | undefined>) => void
   name: (slug: string) => string
-  teams: { slug: string; name: string }[]
+  teams: TeamOption[]
   mapList: string[]
   map?: string
   played: Map<string, number | null>

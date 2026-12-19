@@ -27,6 +27,10 @@ export type Choice = {
   off?: string
   hint?: string
 }
+
+type PatchChoice = Choice & { scopes?: string[] }
+
+type FilterAnswer = { value: string; games: number }
 export type WindowChoice = Choice & { kind: WindowKind; also?: string[] }
 export type Field = {
   key: string
@@ -44,12 +48,12 @@ export type PanelProps = {
   window: string
   defaultWindow?: string
   onWindow: (value: string) => void
-  patches?: (Choice & { scopes?: string[] })[]
+  patches?: PatchChoice[]
   hidden?: Record<string, number>
   labelOf?: (value: string) => string
   lastOff?: string
   fields: Field[]
-  answer?: { value: string; games: number } | null
+  answer?: FilterAnswer | null
   total?: number
   unit: string
   onClear: () => void

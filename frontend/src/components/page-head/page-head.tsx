@@ -7,7 +7,7 @@ import { ErrorNotice } from '@/components/errors/error-notice'
 import type { Choice } from '@/components/filters/filter-panel'
 import { Horizon } from './horizon'
 import { PageFilters } from '@/components/filters/page-filters'
-import type { FilterKey } from '@/components/filters/page-filters'
+import type { FilterKey, FilterLabels } from '@/components/filters/page-filters'
 import { Heading } from './heading'
 import { HeadArt } from './head-art'
 import { lastHeading, lastTeam, rememberTeam } from './heading-state'
@@ -22,7 +22,7 @@ type PageHeadProps = {
   filters?: FilterKey[]
   abilities?: Choice[]
   required?: FilterKey[]
-  labels?: Partial<Record<FilterKey, string>>
+  labels?: FilterLabels
   title?: string
   sub?: ReactNode
   art?: boolean

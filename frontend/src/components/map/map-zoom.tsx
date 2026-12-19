@@ -55,8 +55,10 @@ export function useMapZoom(
 }
 export type MapZoom = ReturnType<typeof useMapZoom>
 
+type AreaZoom = Pick<MapZoom, 'areas' | 'area' | 'setArea'>
+
 type AreaButtonsProps = {
-  zoom: Pick<MapZoom, 'areas' | 'area' | 'setArea'>
+  zoom: AreaZoom
   className?: string
 }
 
