@@ -1626,6 +1626,44 @@
         "title": "HistoryVeto",
         "type": "object"
       },
+      "KillLine": {
+        "description": "A repeated kill line: where the holder stood and where the victim fell.",
+        "properties": {
+          "from_cell": {
+            "description": "Cell the holder shot from, as in `layer`.",
+            "title": "From Cell",
+            "type": "integer"
+          },
+          "kills": {
+            "description": "Kills along the line.",
+            "title": "Kills",
+            "type": "integer"
+          },
+          "rounds": {
+            "description": "Rounds those kills came from; never under 2.",
+            "title": "Rounds",
+            "type": "integer"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The holder's side in those rounds."
+          },
+          "to_cell": {
+            "description": "Cell the victim fell in, as in `layer`.",
+            "title": "To Cell",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from_cell",
+          "to_cell",
+          "side",
+          "kills",
+          "rounds"
+        ],
+        "title": "KillLine",
+        "type": "object"
+      },
       "LeagueWeapon": {
         "enum": [
           "operator",
@@ -2044,6 +2082,14 @@
               "$ref": "#/components/schemas/TimingWindow"
             },
             "title": "League",
+            "type": "array"
+          },
+          "lines": {
+            "description": "The weapon's kills of the team as lines from the holder's cell to the victim's, same cells as `layer`: only lines with 2 or more kills from 2 or more rounds, the 12 with most kills per side.",
+            "items": {
+              "$ref": "#/components/schemas/KillLine"
+            },
+            "title": "Lines",
             "type": "array"
           },
           "scope": {

@@ -10,11 +10,21 @@ type LegendBarProps = {
   top: number
   unit: string
   hasSides: boolean
+  hasShots?: boolean
   bare?: boolean
   hint?: ReactNode
 }
 
-export function LegendBar({ mode, shown, top, unit, hasSides, bare, hint }: LegendBarProps) {
+export function LegendBar({
+  mode,
+  shown,
+  top,
+  unit,
+  hasSides,
+  hasShots,
+  bare,
+  hint,
+}: LegendBarProps) {
   const biggest = biggestText(shown, top)
   return (
     <div
@@ -44,6 +54,15 @@ export function LegendBar({ mode, shown, top, unit, hasSides, bare, hint }: Lege
             {biggest && `, biggest ${biggest}`}
           </span>
         </>
+      )}
+      {hasShots && (
+        <span className="flex items-center gap-1.5">
+          <svg aria-hidden viewBox="0 0 24 8" className="h-2 w-6">
+            <line x1="5" y1="4" x2="24" y2="4" stroke="currentColor" strokeWidth="1.5" />
+            <circle cx="4" cy="4" r="3" fill="currentColor" />
+          </svg>
+          lines: where the shot came from and where the victim fell
+        </span>
       )}
       <span>
         {shown.length} {shown.length === 1 ? 'mark' : 'marks'}, tap or focus for numbers, tap to

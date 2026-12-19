@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { cellToUv, DEFAULT_GRID, drawnLine } from '@/lib/map/layer'
+import { Side } from '@/api/generated'
+import { cellToUv, DEFAULT_GRID, drawnLine, shots } from '@/lib/map/layer'
 
 const rows = [
   { ability: 'trapwire', casts_drawn: 73, casts_total: 110 },
@@ -28,4 +29,12 @@ test('a cell maps to the centre of its square on the 0..1 frame', () => {
 test('the grid defaults to the catalog grid', () => {
   expect(cellToUv(0)).toEqual(cellToUv(0, DEFAULT_GRID))
   expect(DEFAULT_GRID).toBe(20)
+})
+
+test('a kill line runs from the holder cell centre to the victim cell centre', () => {
+  const [s] = shots([{ from_cell: 21, to_cell: 42, side: Side.defender, kills: 3, rounds: 2 }], 20)
+  expect(s.from).toEqual({ u: 0.075, v: 0.075 })
+  expect(s.to).toEqual({ u: 0.125, v: 0.125 })
+  expect(s.id).toBe('21-42-defender')
+  expect(shots(undefined, 20)).toEqual([])
 })
