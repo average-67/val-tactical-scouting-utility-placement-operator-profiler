@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { HeatLegend } from './heat-layer'
 import { biggestText } from './map-legend'
-import type { MapMode, MapPoint } from './use-map-view'
+import { MapMode, type MapPoint } from './use-map-view'
 
 export function LegendBar({
   mode,
@@ -29,7 +29,7 @@ export function LegendBar({
         bare ? 'mt-3' : 'mb-3',
       )}
     >
-      {mode === 'heat' ? (
+      {mode === MapMode.heat ? (
         <HeatLegend max={biggest} unit={`${unit} in one cell`} />
       ) : (
         <>

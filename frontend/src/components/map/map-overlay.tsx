@@ -3,7 +3,7 @@ import { sideWord } from '@/lib/text/format'
 import { AbilityIcon } from '@/components/shared/icons'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { MapTip } from './map-zoom'
-import { type MapPoint, type MapViewState, isLit } from './use-map-view'
+import { MapMode, type MapPoint, type MapViewState, isLit } from './use-map-view'
 
 type Screen = { fx: number; fy: number }
 
@@ -82,7 +82,7 @@ export function MapOverlay({
 }) {
   const { zoom, mode, shown, active, tags } = view
   const scale = zoom.view.s
-  const heat = mode === 'heat'
+  const heat = mode === MapMode.heat
   return (
     <>
       {tags.map((t) => (

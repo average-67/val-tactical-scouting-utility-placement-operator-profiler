@@ -1,12 +1,15 @@
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
-import type { Rate, Side } from '@/api/generated'
+import { type Rate, Side } from '@/api/generated'
 import { placeTags } from '@/lib/map/label-layout'
 import { type HeatPoint, nearestPoint } from './heat-layer'
 import { type MapZoom, useMapZoom } from './map-zoom'
 
-export type MapMode = 'dots' | 'icons' | 'heat'
-export type MapSide = Side | 'both'
+export const MapMode = { dots: 'dots', icons: 'icons', heat: 'heat' } as const
+export type MapMode = (typeof MapMode)[keyof typeof MapMode]
+
+export const MapSide = { both: 'both', ...Side } as const
+export type MapSide = (typeof MapSide)[keyof typeof MapSide]
 
 export type MapPoint = {
   id: string
@@ -136,15 +139,17 @@ export function useMapView({
   const marks = useRef(new Map<string, HTMLButtonElement>())
   const hovered = hover ?? local
   const hasSides = points.some((p) => p.side)
-  const shown = points.filter((p) => !side || side === 'both' || !p.side || p.side === side)
+  const shown = points.filter((p) => !side || side === MapSide.both || !p.side || p.side === side)
   const top = max ?? Math.max(1, ...shown.map((p) => p.weight))
   const active = shown.find((p) => p.id === hovered) ?? shown.find((p) => p.id === selected)
   const tags = bare ? [] : pickTags(shown, unit, zoom.toScreen, width)
   const size = (p: MapPoint) =>
     Math.round(
-      (mode === 'icons' ? 22 : 10) + (mode === 'icons' ? 8 : 18) * Math.sqrt(p.weight / top),
+      (mode === MapMode.icons ? 22 : 10) +
+        (mode === MapMode.icons ? 8 : 18) * Math.sqrt(p.weight / top),
     )
-  const heatKey = mode === 'heat' ? shown.map((p) => `${p.u},${p.v},${p.weight}`).join(';') : ''
+  const heatKey =
+    mode === MapMode.heat ? shown.map((p) => `${p.u},${p.v},${p.weight}`).join(';') : ''
   const [heat, setHeat] = useState<{ key: string; points: HeatPoint[] }>({ key: '', points: [] })
   if (heat.key !== heatKey)
     setHeat({

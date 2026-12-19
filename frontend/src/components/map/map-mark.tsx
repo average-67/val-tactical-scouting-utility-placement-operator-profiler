@@ -4,7 +4,7 @@ import { AbilityIcon } from '@/components/shared/icons'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { KEEP_SIZE } from './map-zoom'
 import { markLabel, markTabIndex, nextIndex, showBadge, sideColour } from './mark-logic'
-import type { MapMode, MapPoint } from './use-map-view'
+import { MapMode, type MapPoint } from './use-map-view'
 
 const GROW = 6
 
@@ -60,8 +60,8 @@ export function MapMark({
       ref={(el) => register(p.id, el)}
       className={cn(
         'absolute grid -translate-x-1/2 -translate-y-1/2 pointer-events-auto cursor-pointer place-items-center rounded-full border-2 border-background text-[12px] font-semibold text-primary-foreground transition-[width,height] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-        mode === 'icons' && 'bg-card',
-        mode === 'heat' &&
+        mode === MapMode.icons && 'bg-card',
+        mode === MapMode.heat &&
           '!pointer-events-none border-transparent opacity-0 focus-visible:opacity-100',
         on && 'z-10 ring-2 ring-foreground',
         p.ring && !on && 'ring-2 ring-foreground/60',
@@ -90,18 +90,18 @@ export function MapMark({
         width: on ? d + GROW : d,
         height: on ? d + GROW : d,
         ...KEEP_SIZE,
-        background: mode === 'dots' ? sideColour(p.side) : undefined,
-        opacity: mode === 'dots' ? 0.85 : undefined,
+        background: mode === MapMode.dots ? sideColour(p.side) : undefined,
+        opacity: mode === MapMode.dots ? 0.85 : undefined,
       }}
     >
       {showBadge(p, mode, d) && <span>{p.badge}</span>}
-      {mode === 'icons' &&
+      {mode === MapMode.icons &&
         (p.ability ? (
           <AbilityIcon ability={p.ability} size={d - 8} className="!bg-foreground" />
         ) : p.agent ? (
           <AgentIcon name={p.agent} size={d - 4} />
         ) : null)}
-      {mode === 'icons' && p.side && (
+      {mode === MapMode.icons && p.side && (
         <span
           aria-hidden
           className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full border border-background"

@@ -8,19 +8,19 @@ import { LegendBar } from './legend-bar'
 import { MapMark } from './map-mark'
 import { MapOverlay } from './map-overlay'
 import { ZoomFrame } from './map-zoom'
-import { type MapMode, type MapPoint, type MapSide, isLit, useMapView } from './use-map-view'
+import { MapMode, type MapPoint, MapSide, isLit, useMapView } from './use-map-view'
 
-export type { MapMode, MapPoint, MapSide }
+export type { MapPoint }
 
 const MODES: readonly (readonly [MapMode, string])[] = [
-  ['dots', 'Dots'],
-  ['icons', 'Icons'],
-  ['heat', 'Heat'],
+  [MapMode.dots, 'Dots'],
+  [MapMode.icons, 'Icons'],
+  [MapMode.heat, 'Heat'],
 ]
 const SIDES: readonly (readonly [MapSide, string])[] = [
-  ['both', 'Both sides'],
-  ['attacker', 'Attack'],
-  ['defender', 'Defence'],
+  [MapSide.both, 'Both sides'],
+  [MapSide.attacker, 'Attack'],
+  [MapSide.defender, 'Defence'],
 ]
 
 export type MapViewProps = {
@@ -49,7 +49,7 @@ export function MapView({
   max,
   unit,
   mode: modeProp,
-  defaultMode = 'dots',
+  defaultMode = MapMode.dots,
   side,
   onSide,
   hover,
@@ -76,7 +76,7 @@ export function MapView({
     bare,
   })
   const { zoom, mode, hovered, shown, top, ordered } = view
-  const heat = mode === 'heat'
+  const heat = mode === MapMode.heat
   const legend = (
     <LegendBar
       mode={mode}
@@ -93,7 +93,7 @@ export function MapView({
       {!bare && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           {onSide && view.hasSides ? (
-            <Seg label="Side" value={side ?? 'both'} options={SIDES} onChange={onSide} />
+            <Seg label="Side" value={side ?? MapSide.both} options={SIDES} onChange={onSide} />
           ) : (
             <span />
           )}
