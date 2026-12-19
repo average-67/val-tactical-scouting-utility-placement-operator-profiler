@@ -29,7 +29,12 @@ test('Start has no inline team grid; the team card opens the team page and a pic
 test('the team page has the same filter bar as Head to head', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, '/teams')
-  await expect(page.getByRole('main').getByRole('group', { name: 'Filters' })).toBeVisible()
+  const bar = page.getByRole('main').getByRole('group', { name: 'Filters' })
+  await bar.getByRole('button', { name: /^Filters/ }).click()
+  await page.getByRole('button', { name: 'EMEA' }).click()
+  await page.keyboard.press('Escape')
+  await expect(bar.getByRole('button', { name: /^Edit region: .*EMEA/ })).toBeVisible()
+  await expect(bar.getByRole('button', { name: 'Clear all' })).toBeVisible()
 })
 
 test('the team page has no serious accessibility issue', async ({ page }) => {

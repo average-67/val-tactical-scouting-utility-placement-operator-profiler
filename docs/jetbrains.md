@@ -139,7 +139,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the About LinkedIn name | No findings. Checked the name, link and accessible text | Nothing to change | this PR |
 | 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the frontend cleanup: MapView split, typed props, const objects, big functions split, button motion | No findings. Checked the MapView callers, report drop plan, filter hooks and the remaining non-null assertions | Nothing to change | this PR |
 | 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the phone filter row: one Filters button, season, patch and map in the sheet | No findings. Checked the desktop row, the phone count, the moved window logic and its imports | Nothing to change | this PR |
-| 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review inline filters on every page: no Filters button, chips or sheet, Teams on FilterPanel | 2 findings: the Portal context lost its only provider; no unit test for the phone side-scroll | Removed the Portal context and container prop; side-scroll is CSS, left to e2e | this PR |
+| 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review Teams moving onto the shared filter panel, and spell check off in search boxes | No defects; one gap: no test covers Teams on the panel with no time window | The team page e2e now opens Filters, picks a region and checks its chip and Clear all | this PR |
 
 ## Air review findings and their fixes
 
