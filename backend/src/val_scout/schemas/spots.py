@@ -17,8 +17,7 @@ class Concentration(Out):
     )
     warn: bool = Field(
         description="True when the spot fails the drop-one-series gate: one series over half of "
-        "its rounds, or fewer than 4 rounds from 2 series left without the largest. Such spots "
-        "come back less often in the next event."
+        "its rounds, or fewer than 4 rounds from 2 series left without the largest."
     )
 
 
@@ -35,7 +34,7 @@ class Check(Out):
     )
     holds: bool = Field(
         description="True when the newer rate is at least half of the older rate; false: "
-        "invalidated. A card that still holds shows again in the next event more often."
+        "invalidated."
     )
 
 
@@ -62,7 +61,7 @@ class Aim(Out):
 
 
 class Spot(Out):
-    """A place where the team casts one ability again and again, set against the league."""
+    """A place where the team cast one ability in many rounds, set against the league."""
 
     cell: int = Field(
         description="Cell of the spot's centre (a real cast position): row * grid + col on the "
@@ -91,7 +90,7 @@ class Spot(Out):
     early: Share = Field(
         description="count = casts here before 20 s of the round (buy phase included); total = "
         "casts "
-        "here. More than half: a setup, the only kind that was tested."
+        "here. More than half: a setup."
     )
     players: list[str] = Field(description="Up to 3 handles who cast it here, most casts first.")
     owner: str | None = Field(
@@ -160,7 +159,7 @@ class AbilityRow(Out):
 
 
 class SpotsOut(Windowed):
-    """The team's repeated utility spots and its ability table on one map in the window."""
+    """The team's most used utility spots and its ability table on one map in the window."""
 
     grid: int = Field(description="Cells per side of the frame `Spot.cell` points into.")
     frame: Frame = Field(description="The minimap image `Spot.cell` is counted on.")

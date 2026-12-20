@@ -20,9 +20,6 @@ from val_scout.core.points import Point
 from val_scout.core.rules import (
     PLAYER_SETUP_T,
     SETUP_T,
-    SPOT_CLAIMS,
-    SPOT_PLACEABLE_TEST,
-    SPOT_PLAYER_TEST,
     habit,
 )
 from val_scout.core.windows import split_opponent
@@ -212,12 +209,14 @@ def side_spots(
         kind = habit(
             games["count"], games["total"], gap, setup=is_setup(early["count"], early["total"])
         )
-        claim = SPOT_CLAIMS[kind if lg["total"] else SpotHabit.seen]
         owner = None
-        if claim[1] == "spots_own" and seen[i]["owner"] and 2 * seen[i]["fast"] > early["total"]:
+        if (
+            kind == SpotHabit.theirs
+            and lg["total"]
+            and seen[i]["owner"]
+            and 2 * seen[i]["fast"] > early["total"]
+        ):
             owner = seen[i]["owner"]
-            placeable = cls[at[j].ability] == "placeable" and side == Side.defender
-            claim = (claim[0], SPOT_PLACEABLE_TEST if placeable else SPOT_PLAYER_TEST)
         cell = minimaps.cell_of(map_name, at[j].x, at[j].y)
         hit = team_rounds[j].hits(team_hits.get(j, ())) if own.info else []
         concentration, check = annotate(hit, team_rounds[j], own.info) if own.info else (None, None)
