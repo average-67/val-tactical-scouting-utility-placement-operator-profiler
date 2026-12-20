@@ -12,8 +12,7 @@ vi.mock('@/lib/teams/my-team', () => ({
   useMyTeam: () => 'g2',
 }))
 vi.mock('@/hooks/page-scope', () => ({
-  useYourTeamOff: () => ({
-    off: () => undefined,
+  useOpponentMaps: () => ({
     ready: true,
     verified: state.status === 200,
     window: undefined,

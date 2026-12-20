@@ -5,7 +5,6 @@ import type { VetoOut, VetoPlanOut } from '@/api/generated'
 import { Grid2 } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
-import { type OffReason, useYourTeamOff } from '@/hooks/page-scope'
 import { live } from '@/lib/stats/shapes'
 import { ok } from '@/lib/query/api'
 import { Replay } from '@/components/veto/replay'
@@ -26,7 +25,6 @@ export const Route = createFileRoute('/teams/$team/veto')({
 function Veto() {
   const { team } = Route.useParams()
   const { vs: opponent, window: asked } = Route.useSearch()
-  const { off } = useYourTeamOff()
   const veto = useVeto(team, { window: asked })
   const plan = useVetoPlan(
     team,
@@ -52,7 +50,6 @@ function Veto() {
           planFailed={!!opponent && !!plan.data && plan.data.status !== 200}
           opponent={opponent}
           team={team}
-          off={asked ? off : undefined}
         />
       )}
     </>
@@ -66,10 +63,9 @@ type BodyProps = {
   planFailed: boolean
   opponent?: string
   team: string
-  off?: OffReason
 }
 
-function Body({ v, p, planPending, planFailed, opponent, team, off }: BodyProps) {
+function Body({ v, p, planPending, planFailed, opponent, team }: BodyProps) {
   const ban = top(v.maps, (m) => m.first_bans)
   const anyBan = top(v.maps, (m) => m.bans)
   const pick = top(v.maps, (m) => m.picks)
@@ -86,7 +82,6 @@ function Body({ v, p, planPending, planFailed, opponent, team, off }: BodyProps)
           planFailed={planFailed}
           opponent={opponent}
           team={team}
-          off={off}
         />
       </Grid2>
       <Grid2>

@@ -6,7 +6,7 @@ import { StartLink } from './not-found'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { WindowKind } from '@/api/generated'
+import { WindowKind } from '@/lib/nav/window'
 
 type ErrorNoticeProps = {
   code?: string

@@ -1,5 +1,6 @@
 import { useMatch, useParams, useSearch } from '@tanstack/react-router'
-import { useFilterValues, useTeams, WindowKind } from '@/api/generated'
+import { useFilterValues, useTeams } from '@/api/generated'
+import { WindowKind } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { teamTag } from '@/lib/teams/team-tag'
@@ -39,7 +40,7 @@ export function useScouting() {
   const f = ok(filters.data)
   const team = list.find((t) => t.slug === slug)
   const start = !!useMatch({ from: '/teams/$team/', shouldThrow: false })
-  const window = search.window ?? (start ? WindowKind.all : f?.meta?.value)
+  const window = search.window ?? (start ? WindowKind.all : f?.window)
   return { slug, search, list, f, team, window }
 }
 

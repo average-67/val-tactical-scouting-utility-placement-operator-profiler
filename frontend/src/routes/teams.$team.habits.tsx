@@ -21,7 +21,7 @@ import { useTeamList } from '@/hooks/use-teams'
 import { MapImage } from '@/components/shared/map-image'
 import { Kpi } from '@/components/shared/viz'
 import { FlagsBlock } from '@/components/habits/flags-block'
-import { apart, LABEL, SHORT } from '@/lib/stats/habits'
+import { LABEL, SHORT } from '@/lib/stats/habits'
 import { live } from '@/lib/stats/shapes'
 import { ok } from '@/lib/query/api'
 import {
@@ -50,33 +50,6 @@ const HELP: Record<HabitKey, string> = {
   utility_5: 'Share of their casts in the first 5 s after the buy phase',
   light_buy: 'Rounds after a lost pistol bought light, with 4,000 credits or more',
   comp: 'The five agents they field most on this map',
-}
-const MORE: Record<HabitKey, [string, string]> = {
-  pace: ['Plays faster than the league', 'Plays slower than the league'],
-  trade: ['Trades deaths more often than the league', 'Trades deaths less often than the league'],
-  operator_gun_buys: [
-    'Holds the Operator more than the league',
-    'Holds the Operator less than the league',
-  ],
-  post_plant: [
-    'Wins more post-plant rounds than the league',
-    'Wins fewer post-plant rounds than the league',
-  ],
-  spacing: [
-    'Spreads out more than the league at the plant',
-    'Stays tighter than the league at the plant',
-  ],
-  pistol: ['Wins more pistol rounds than the league', 'Wins fewer pistol rounds than the league'],
-  utility_5: ['Casts utility earlier than the league', 'Casts utility later than the league'],
-  light_buy: [
-    'Buys light after a lost pistol more than the league',
-    'Buys light after a lost pistol less than the league',
-  ],
-  comp: ['', ''],
-}
-
-function gap(h: Habit): 1 | 0 | -1 {
-  return h.seen.total < 3 ? 0 : apart(h.rate, h.league)
 }
 
 function Habits() {
@@ -150,13 +123,18 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
   const { habit } = useAccuracyRows()
   const comp = h.habits.find((x) => x.key === HabitKey.comp)
   const rows = h.habits.filter((x) => x.key !== HabitKey.comp)
-  const plan = rows.filter((x) => gap(x) !== 0 && habit(x.key, x.side) === AccuracyResult.holds_up)
+  const plan = rows.filter((x) => habit(x.key, x.side) === AccuracyResult.holds_up)
   const lines: Line[] = plan.slice(0, 3).map((x) => ({
-    lead: `${who} ${MORE[x.key][gap(x) === 1 ? 0 : 1].replace(/^./, (c) => c.toLowerCase())}${x.side ? ` on ${sideWord(x.side)}` : ''}.`,
+    lead: `${LABEL[x.key]}${x.side ? ` on ${sideWord(x.side)}` : ''}.`,
     rest: (
       <>
-        <Share share={x.rate} unit="rounds" percent /> against{' '}
-        <Share share={x.league} unit="rounds" percent /> for the league.
+        {who} <Share share={x.rate} unit="rounds" percent />
+        {x.league && (
+          <>
+            , the league <Share share={x.league} unit="rounds" percent />
+          </>
+        )}
+        .
       </>
     ),
   }))
@@ -170,7 +148,7 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
     <>
       <Verdict
         lines={lines}
-        empty="No habit stands out from the league in this window: none is seen in 3 or more maps and held up in the test."
+        empty="No habit here has held up in the test in this window."
         image={lead && <AgentIcon name={lead} size={150} className="rounded-none bg-transparent" />}
       />
       <KpiStrip>
@@ -180,7 +158,7 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
             label={name(x)}
             share={x.rate}
             unit="rounds"
-            league={x.league}
+            league={x.league ?? undefined}
           />
         ))}
       </KpiStrip>
@@ -195,7 +173,7 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
               label: SHORT[x.key],
               icon: x.side ? <SideDot side={x.side} /> : undefined,
               share: x.rate,
-              ref: x.league,
+              ref: x.league ?? undefined,
               hint: `${HELP[x.key]}. `,
             }))}
           />
@@ -259,7 +237,6 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
                 <TableHead>Side</TableHead>
                 <TableHead className="text-right">Team</TableHead>
                 <TableHead className="text-right">League</TableHead>
-                <TableHead className="text-right">Seen in maps</TableHead>
                 <TableHead className="pl-6">Carries to later games</TableHead>
               </TableRow>
             </TableHeader>
@@ -283,10 +260,11 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
                     <Share share={x.rate} unit="rounds" percent />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Share share={x.league} unit="rounds" percent />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Share share={x.seen} unit="maps" percent compact />
+                    {x.league ? (
+                      <Share share={x.league} unit="rounds" percent />
+                    ) : (
+                      <span className="text-faint">–</span>
+                    )}
                   </TableCell>
                   <TableCell className="pl-6 text-muted-foreground">
                     {STATUS_WORDS[habit(x.key, x.side) ?? 'too_few_games']}

@@ -2,13 +2,6 @@ import type { HistorySeries, HistoryVeto } from '@/api/generated'
 import { VetoAction, VetoWho } from '@/api/generated'
 import { mapTitle } from '@/lib/text/format'
 
-export const bandLabel = (band: string) => {
-  const [low, high] = band.split('_')
-  return `${low}% to ${high}%`
-}
-
-export const bandKey = (band: string) => `band_${band}`
-
 export const chancePercent = (chance: number) => `${Math.round(chance * 100)}%`
 
 export const pickedWord = (by: VetoWho | null | undefined, team: string, opponent: string) =>

@@ -1,13 +1,14 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useMatchup, WindowKind } from '@/api/generated'
+import { useMatchup } from '@/api/generated'
+import { WindowKind } from '@/lib/nav/window'
 import type { MatchupOut } from '@/api/generated'
 import { Grid2 } from '@/components/shared/layout'
 import { useTeamList, useTeamOption } from '@/hooks/use-teams'
 import { NeedOpponent } from '@/components/teams/need-opponent'
 import { NotInData, useVersus } from '@/components/teams/team-picker'
 import { rememberMyTeam } from '@/lib/teams/my-team'
-import { useYourTeamOff } from '@/hooks/page-scope'
+import { useOpponentMaps } from '@/hooks/page-scope'
 import { EmptyState } from '@/components/shared/section'
 import { windowLabel } from '@/lib/nav/window'
 import { PageHead, Status } from '@/components/page-head/page-head'
@@ -15,13 +16,7 @@ import { scopeOf } from '@/lib/nav/scope'
 import { TeamPair } from '@/components/teams/team-tag'
 import { HeadToHead } from '@/components/matchup/head-to-head'
 import { CountersCard } from '@/components/matchup/counters-card'
-import {
-  edgeMap,
-  habitDiffs,
-  habitKpis,
-  isNoMaps,
-  mapPairs,
-} from '@/components/matchup/matchup-data'
+import { edgeMap, habitKpis, isNoMaps, mapPairs } from '@/components/matchup/matchup-data'
 import {
   HabitsBlock,
   MapsFavourBlock,
@@ -39,7 +34,7 @@ export const Route = createFileRoute('/teams/$team/matchup')({
 function Matchup() {
   const { team } = Route.useParams()
   const { vs: opponent, window: asked } = Route.useSearch()
-  const { off, ready, window } = useYourTeamOff()
+  const { ready, window } = useOpponentMaps()
   const q = useMatchup(
     team,
     { opponent: opponent ?? '', window: asked },
@@ -65,10 +60,7 @@ function Matchup() {
         <NotInData what="there is nothing to set side by side here. The match report still works without it." />
       )}
       {!opponent && !missing && ready && (
-        <NeedOpponent
-          off={off}
-          missing="If your team is not in the list, head to head has nothing to compare, but the match report still works."
-        />
+        <NeedOpponent missing="If your team is not in the list, head to head has nothing to compare, but the match report still works." />
       )}
       {opponent && noMaps && window && (
         <NoMaps
@@ -83,7 +75,12 @@ function Matchup() {
         />
       )}
       {opponent && !noMaps && <Status pending={q.isPending} res={q.data} />}
-      <HeadToHead team={team} opponent={q.data && !m ? undefined : opponent} window={asked} />
+      <HeadToHead
+        team={team}
+        opponent={q.data && !m ? undefined : opponent}
+        window={asked}
+        win={m?.win}
+      />
       {m && opponent && <Body m={m} team={team} opponent={opponent} window={window} />}
     </>
   )
@@ -121,15 +118,14 @@ type BodyProps = {
 function Body({ m, team, opponent, window }: BodyProps) {
   const { name } = useTeamList()
   const [them, us] = [name(team), name(opponent)]
-  const diffs = habitDiffs(m)
   const pairs = mapPairs(m)
   const hits = m.counters.filter((c) => c.clear_with.length > 0)
   const hitMaps = [...new Set(hits.map((c) => c.map))]
   const sideMaps = pairs.filter((x) => x.o).map((x) => x.map)
   return (
     <>
-      <MatchupVerdict diffs={diffs} edge={edgeMap(pairs)} them={them} us={us} />
-      <MatchupKpis kpis={habitKpis(m, diffs)} them={them} us={us} />
+      <MatchupVerdict habits={m.habits} edge={edgeMap(pairs)} them={them} us={us} />
+      <MatchupKpis kpis={habitKpis(m)} them={them} us={us} />
       <Grid2>
         <HabitsBlock habits={m.habits} them={them} us={us} />
         <MapsFavourBlock m={m} pairs={pairs} them={them} us={us} />

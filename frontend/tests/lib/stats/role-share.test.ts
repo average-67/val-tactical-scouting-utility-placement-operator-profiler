@@ -6,6 +6,8 @@ const player = (name: string, own: number, team: number, agents: [string, number
   name,
   played: { count: own, total: team },
   agents: agents.map(([agent, n]) => ({ agent, maps: { count: n, total: own } })) as Player['agents'],
+  operator_survival: null,
+  league_operator_survival: null,
 })
 
 describe('roleShare', () => {

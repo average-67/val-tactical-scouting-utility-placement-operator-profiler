@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { BuyRecord, OverviewOut } from '@/api/generated'
+import type { OverviewOut } from '@/api/generated'
 import { BuyKind } from '@/api/generated'
 import { BuyResultsBlock } from '@/components/overview/buy-results'
 import { BarList } from '@/components/shared/bars'
@@ -21,13 +21,6 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Card } from '@/components/ui/card'
-
-const credits = (b: BuyRecord) =>
-  b.loadout_from === null
-    ? 'first round of each half'
-    : b.loadout_below === null
-      ? `${b.loadout_from.toLocaleString('en')}+ credits`
-      : `${b.loadout_from.toLocaleString('en')}–${b.loadout_below.toLocaleString('en')} credits`
 
 type StrongestProps = { o: OverviewOut }
 
@@ -52,7 +45,7 @@ export function Body({ o, subject }: BodyProps) {
     .filter((m) => solid(m.rounds) && percentOf(m.rounds) <= 45)
     .sort((a, b) => percentOf(a.rounds) - percentOf(b.rounds))[0]
   const buy = (k: string) => o.economy.find((b) => b.buy === k)
-  const [eco, pistol, full] = [buy(BuyKind.eco), buy(BuyKind.pistol), buy(BuyKind.full)]
+  const [eco, pistol] = [buy(BuyKind.eco), buy(BuyKind.pistol)]
   const lines: Line[] = []
   if (worst)
     lines.push({
@@ -128,7 +121,7 @@ export function Body({ o, subject }: BodyProps) {
         </Block>
         <Block
           title="Which buys win rounds?"
-          sub={`Buy decided by loadout value at the end of the buy phase; the tick marks an even split (50%).${full ? ` Loadouts: ${o.economy.map((b) => `${BUY[b.buy]} ${credits(b)}`).join(', ')}.` : ''}`}
+          sub="Buy decided by loadout value at the end of the buy phase; the tick marks an even split (50%)."
         >
           <BarList
             refName="even split"
@@ -137,7 +130,6 @@ export function Body({ o, subject }: BodyProps) {
               label: BUY[b.buy] ?? b.buy,
               share: b.won,
               ref: 50,
-              hint: `${credits(b)}. `,
             }))}
           />
         </Block>

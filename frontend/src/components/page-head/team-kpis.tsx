@@ -1,4 +1,5 @@
-import { useOperator, useOverview, WindowKind } from '@/api/generated'
+import { useOperator, useOverview } from '@/api/generated'
+import { WindowKind } from '@/lib/nav/window'
 import type { Share } from '@/api/generated'
 import { Share as ShareText } from '@/components/shared/share'
 import { ok } from '@/lib/query/api'

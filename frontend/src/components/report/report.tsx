@@ -11,7 +11,7 @@ import { TeamTag } from '@/components/teams/team-tag'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
-type WindowList = { meta?: { value: string } | null }
+type WindowList = { window?: string }
 
 export function useReportMeta(
   team: string,
@@ -21,7 +21,7 @@ export function useReportMeta(
   used?: string,
 ) {
   const { name } = useTeamList()
-  const win = used ?? window ?? f?.meta?.value
+  const win = used ?? window ?? f?.window
   const date = new Date().toLocaleDateString('en-CA')
   return {
     team: name(team),
