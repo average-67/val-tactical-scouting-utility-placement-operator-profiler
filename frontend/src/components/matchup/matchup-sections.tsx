@@ -6,6 +6,7 @@ import { MapImage } from '@/components/shared/map-image'
 import { Kpi } from '@/components/shared/viz'
 import { mapTitle } from '@/lib/text/format'
 import { Holders } from './holders'
+import { DifferenceMap } from './difference-map'
 import { SideBySide } from './side-by-side'
 import { habitLabel, habitLines, sideMapOf } from './matchup-data'
 import type { MapPair, MatchupHabit } from './matchup-data'
@@ -116,15 +117,24 @@ export function SideSection({
   const sideMap = sideMapOf(picked, sideMaps, hitMaps)
   if (!sideMap) return null
   return (
-    <SideBySide team={team} opponent={opponent} map={sideMap} window={window} names={[them, us]}>
-      {sideMaps.length > 1 && (
-        <Seg
-          label="Map for both teams"
-          value={sideMap}
-          options={sideMaps.map((x) => [x, mapTitle(x)] as const)}
-          onChange={setPicked}
-        />
-      )}
-    </SideBySide>
+    <>
+      <SideBySide team={team} opponent={opponent} map={sideMap} window={window} names={[them, us]}>
+        {sideMaps.length > 1 && (
+          <Seg
+            label="Map for both teams"
+            value={sideMap}
+            options={sideMaps.map((x) => [x, mapTitle(x)] as const)}
+            onChange={setPicked}
+          />
+        )}
+      </SideBySide>
+      <DifferenceMap
+        team={team}
+        opponent={opponent}
+        map={sideMap}
+        window={window}
+        names={[them, us]}
+      />
+    </>
   )
 }
