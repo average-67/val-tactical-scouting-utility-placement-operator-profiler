@@ -5,16 +5,19 @@ import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
 import { Block, KpiStrip, Verdict } from '@/components/shared/layout'
 import { SideDot, WeaponImage } from '@/components/shared/icons'
+import { PickIcon } from '@/components/shared/pick-icon'
 import { MapImage } from '@/components/shared/map-image'
 import { Share } from '@/components/shared/share'
 import { Kpi } from '@/components/shared/viz'
 import { MapSide } from '@/components/map/use-map-view'
 import { useSideSearch } from '@/components/map/use-side-search'
+import { usePick } from '@/hooks/use-pick'
 import { useTop } from '@/hooks/use-top'
 import { portrait } from '@/lib/game/val-assets'
 import { mapTitle, capitalise, SIDE_LABEL } from '@/lib/text/format'
 import { buyRows, holderAgentOf, mapsByHold, operatorLines } from './operator-data'
 import type { OperatorKpi } from './operator-data'
+import { AgentMaps, AgentMapsCount } from './operator-visuals'
 
 type HolderAgent = ReturnType<typeof holderAgentOf>
 
@@ -57,6 +60,7 @@ type HolderBlockProps = {
 export function HolderBlock({ o, gun, weapon, side, holderAgent }: HolderBlockProps) {
   const onSide = useSideSearch()
   const buys = buyRows(o)
+  const { pick } = usePick('agent')
   return (
     <Block
       title="Who holds it?"
@@ -71,8 +75,10 @@ export function HolderBlock({ o, gun, weapon, side, holderAgent }: HolderBlockPr
           {holderAgent && (
             <div className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
               <AgentIcon name={capitalise(holderAgent.agent)} size={20} /> {gun} rounds on{' '}
-              {capitalise(holderAgent.agent)}:{' '}
-              <Share share={holderAgent.held} unit="rounds" percent />
+              <AgentMapsCount agent={holderAgent.agent}>
+                {capitalise(holderAgent.agent)}
+              </AgentMapsCount>
+              : <Share share={holderAgent.held} unit="rounds" percent />
             </div>
           )}
         </div>
@@ -108,11 +114,12 @@ export function HolderBlock({ o, gun, weapon, side, holderAgent }: HolderBlockPr
             On which agent: share of the rounds they held it
           </div>
           <BarList
+            hl={pick}
             refName="none"
             items={o.by_agent.map((a) => ({
               key: a.agent,
-              label: capitalise(a.agent),
-              icon: <AgentIcon name={capitalise(a.agent)} size={20} />,
+              label: <AgentMaps agent={a.agent} />,
+              icon: <PickIcon kind="agent" name={a.agent} size={22} />,
               share: a.held,
             }))}
           />

@@ -3,6 +3,8 @@ import { Stance, useMapsOperator, Weapon } from '@/api/generated'
 import type { OperatorTimingOut, Side } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block, Note } from '@/components/shared/layout'
+import { TimelineStrip } from '@/components/shared/timeline-strip'
+import { forwardMarks } from './operator-data'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
 import { MapSide } from '@/components/map/use-map-view'
@@ -76,25 +78,35 @@ function TimingBlock({ t, map, weapon, empty }: TimingBlockProps) {
     >
       {empty}
       {t && (
-        <BarList
-          refName="half"
-          items={t.windows.map((w) => ({
-            key: String(w.start_s),
-            label: isSmall(w.rate)
-              ? 'few rounds'
-              : w.stance === Stance.forward
-                ? fwd
-                : STANCE_LABEL[w.stance],
-            share: w.rate,
-            ref: 50,
-            hint: `${isSmall(w.rate) ? 'Few rounds' : w.stance === Stance.forward && weapon === Weapon.odin ? 'Holder on a set-up spot' : STANCE_HINT[w.stance]}. `,
-            icon: (
-              <span className="w-[4.5rem] shrink-0 text-muted-foreground">
-                {w.start_s}–{w.end_s} s
-              </span>
-            ),
-          }))}
+        <TimelineStrip
+          axis="round"
+          unit="rounds"
+          title="Windows after the buy phase, marked at their middle"
+          marks={forwardMarks(t, fwd)}
         />
+      )}
+      {t && (
+        <div className="mt-3 border-t border-border pt-3">
+          <BarList
+            refName="half"
+            items={t.windows.map((w) => ({
+              key: String(w.start_s),
+              label: isSmall(w.rate)
+                ? 'few rounds'
+                : w.stance === Stance.forward
+                  ? fwd
+                  : STANCE_LABEL[w.stance],
+              share: w.rate,
+              ref: 50,
+              hint: `${isSmall(w.rate) ? 'Few rounds' : w.stance === Stance.forward && weapon === Weapon.odin ? 'Holder on a set-up spot' : STANCE_HINT[w.stance]}. `,
+              icon: (
+                <span className="w-[4.5rem] shrink-0 text-muted-foreground">
+                  {w.start_s}–{w.end_s} s
+                </span>
+              ),
+            }))}
+          />
+        </div>
       )}
     </Block>
   )

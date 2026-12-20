@@ -26,14 +26,14 @@ import {
 } from '@/components/operator/operator-sections'
 
 export const Route = createFileRoute('/teams/$team/operator')({
-  validateSearch: pageSearch('window', 'map', 'side', 'against', 'weapon'),
+  validateSearch: pageSearch('window', 'map', 'side', 'against', 'weapon', 'agent'),
   component: Operator,
 })
 
 function Operator() {
   const { team } = Route.useParams()
-  const { window, map, side, against, weapon = Weapon.operator } = Route.useSearch()
-  const q = useOperator(team, { window, map, weapon, opponent: against })
+  const { window, map, side, against, agent, weapon = Weapon.operator } = Route.useSearch()
+  const q = useOperator(team, { window, map, weapon, opponent: against, agent })
   const o = ok(q.data)
   const drawn = map ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.count - a.hold.count)[0]?.map
   return (
@@ -42,11 +42,19 @@ function Operator() {
         artMap={drawn}
         artWait={!drawn && q.isPending}
         scope={scopeOf(q.data)}
-        filters={['weapon', 'against', 'map', 'side']}
+        filters={['weapon', 'against', 'map', 'side', 'agent']}
       />
       <Status pending={q.isPending} res={q.data} />
       {o && o.hold.attacker.count + o.hold.defender.count < MIN_HELD && (
-        <NoWeapon o={o} team={team} window={window} map={map} weapon={weapon} against={against} />
+        <NoWeapon
+          o={o}
+          team={team}
+          window={window}
+          map={map}
+          weapon={weapon}
+          against={against}
+          agent={agent}
+        />
       )}
       {o && o.hold.attacker.count + o.hold.defender.count >= MIN_HELD && (
         <Body
