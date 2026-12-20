@@ -58,6 +58,7 @@ def of_map(conn: Connection, m: str, played: Sequence[Played]) -> tuple[Counts, 
         if p.map == m and p.game not in games[p.event, p.team]:
             games[p.event, p.team].append(p.game)
     place = spots.place(conn, ALL, m)
+    placed_by_team = casts_by_team(place.casts)
     out: Counts = defaultdict(lambda: defaultdict(lambda: [0, 0, 0, 0]))
     seen: Maps = defaultdict(set)
     for event, cut in sorted(starts(played).items(), key=lambda e: (e[1], e[0])):
@@ -87,9 +88,8 @@ def of_map(conn: Connection, m: str, played: Sequence[Played]) -> tuple[Counts, 
                     continue
                 again = {
                     c.game_id
-                    for c in place.casts
-                    if c.team_id == team
-                    and c.game_id in observed
+                    for c in placed_by_team.get(team, [])
+                    if c.game_id in observed
                     and c.player == s.owner
                     and c.side == s.side
                     and c.ability == s.ability
