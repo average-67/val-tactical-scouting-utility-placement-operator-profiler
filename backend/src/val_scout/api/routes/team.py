@@ -38,6 +38,7 @@ MAP_NOT_FOUND = problem(
     ErrorCode.team_not_found,
     ErrorCode.window_not_found,
     ErrorCode.no_games_in_window,
+    ErrorCode.no_round_detail,
     ErrorCode.map_not_found,
 )
 MAP_ERRORS = MAP_NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)

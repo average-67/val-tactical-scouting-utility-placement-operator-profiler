@@ -42,6 +42,7 @@ function Utility() {
   return (
     <>
       <PageHead
+        defaultWindow="all"
         scope={scopeOf(q.data)}
         artMap={map}
         map={map}

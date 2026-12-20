@@ -99,6 +99,19 @@ def map_filters(
     return policy.filters(team, window, None, map_name or None, meta=True)
 
 
+# the detail pages (Operator, its timing, utility, spots) open on all games in scope, not the meta
+# window: a patch window is often result-only data, with no round detail
+def detail_map_filters(
+    request: Request,
+    team: Team,
+    policy: Policy,
+    window: WindowKey = None,
+    map_name: MapQuery = None,
+) -> Scope:
+    check_map(request, map_name)
+    return policy.filters(team, window, None, map_name or None)
+
+
 # the history is read over all games and cut by the window; with no window that is every game
 def history_filters(team: Team, policy: Policy, window: WindowKey = None) -> Scope:
     return policy.filters(team, window or ALL, None)
@@ -167,16 +180,14 @@ def veto_pair_filters(
 
 
 def opponent_map_filters(
-    scope: Annotated[Scope, Depends(map_filters)],
+    scope: Annotated[Scope, Depends(detail_map_filters)],
     policy: Policy,
     window: WindowKey = None,
     opponent: SliceOpponent = None,
 ) -> Scope:
     if not opponent:
         return scope
-    # the default window is resolved again with the opponent: it falls back to the season when the
-    # opponent lacks the meta window
-    return policy.filters(scope.team, window, opponent, scope.map, meta=True)
+    return policy.filters(scope.team, window, opponent, scope.map)
 
 
 def opponent_place_filters(scope: Annotated[Scope, Depends(opponent_map_filters)]) -> Scope:

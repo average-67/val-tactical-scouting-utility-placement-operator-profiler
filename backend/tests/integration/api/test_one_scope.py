@@ -1,4 +1,5 @@
-# One window per answer: every team route defaults to the meta window and says what it counted, the
+# One window per answer: every team route defaults to the meta window (the detail routes to all
+# games, which carry round detail) and says what it counted, the
 # filters list only opponents and maps that answer, and a 404 names the cut that emptied it.
 
 import json
@@ -65,11 +66,15 @@ def meta_client(app_db: Path, tmp_path_factory: pytest.TempPathFactory) -> TestC
     return client_of(copy)
 
 
+# built from round detail, which a patch window is often without: they open on all games in scope
+DETAIL = {"operator", "maps/operator", "maps/utility", "spots"}
+
+
 @pytest.mark.parametrize(("path", "params"), ROUTES.items())
-def test_every_team_route_defaults_to_the_meta_window(
+def test_every_team_route_defaults_to_the_meta_window_the_detail_routes_to_all(
     meta_client: TestClient, path: str, params: dict[str, str]
 ) -> None:
-    meta = "cup"
+    meta = "all" if path in DETAIL else "cup"
     got = meta_client.get(f"{T}/{path}", params=params)
     if got.status_code == 200:
         assert got.json()["window"]["key"] == meta

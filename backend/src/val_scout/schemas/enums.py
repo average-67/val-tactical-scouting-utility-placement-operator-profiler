@@ -5,6 +5,7 @@ class ErrorCode(StrEnum):
     team_not_found = "team_not_found"
     window_not_found = "window_not_found"
     no_games_in_window = "no_games_in_window"
+    no_round_detail = "no_round_detail"
     not_recorded = "not_recorded"
     map_not_found = "map_not_found"
     invalid_opponent = "invalid_opponent"

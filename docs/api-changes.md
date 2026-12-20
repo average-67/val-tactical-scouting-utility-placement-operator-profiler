@@ -158,3 +158,9 @@ Same shapes and names as the LoL app.
 | `GET /teams/{team}/filters` `windows[]` | `last-5`, `last-10` and `last-20` (kind `last`) are no longer listed. `WindowKind` loses `last`. |
 | every team route with `window` | `window=last-N` is an unknown window: 404 `window_not_found`, like any other key not listed. Needs a re-export (`EXPORT_VERSION` 91). |
 | every route with `opponent` | No `<last-N>>opponent` slice. |
+
+## Round detail and the default window (export version 92)
+
+- Features built from round detail count only games that carry it (GRID starter data), in their shares and in `games`; result-only Open Access games no longer sit in their denominators. Results, veto and the round and side records keep every game. Before this, a window of mostly Open Access games answered "0/417 rounds".
+- New 404 code `no_round_detail` (`params`: `team`, `window`, `feature`, and the cut that was asked): the team has games in the window, none with round detail. Raised by `/operator`, `/maps/operator`, `/maps/utility` and `/spots`. The client says: "No round detail in this window: these games come from result-only data. Pick an earlier window."
+- Unset `window` is `all` (all games in scope) on `/operator`, `/maps/operator`, `/maps/utility` and `/spots`, not the meta window. The other routes keep the meta window (decisions section 6: the tested default for comps, the veto, players and habits); `/filters` without `window` still lists the meta window, so pages for the four routes above pass `window=all` as their default.

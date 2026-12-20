@@ -152,6 +152,16 @@ def test_read_tells_not_recorded_from_no_games(app: Engine) -> None:
     assert outcome("veto") == (ErrorCode.not_recorded, base)
     # no overview is stored for an opponent slice: nothing to say the team has games there
     assert outcome("veto", opponent="beta")[0] == ErrorCode.no_games_in_window
+    # games but no Operator answer at all: the window is result-only, it has no round detail
+    assert outcome("operator_outlaw") == (
+        ErrorCode.no_round_detail,
+        [("team", "alpha"), ("window", "all"), ("feature", "operator_outlaw")],
+    )
+    assert outcome("spots", map="lotus")[0] == ErrorCode.no_round_detail
+    with app.begin() as db:
+        db.execute(
+            insert(answers).values(feature="operator", team="alpha", window="all", payload=[3])
+        )
     # an answer that can be legitimately absent (a weapon never held) is not "never recorded"
     assert outcome("operator_outlaw")[0] == ErrorCode.no_games_in_window
     assert outcome("veto", team="gamma") == (
