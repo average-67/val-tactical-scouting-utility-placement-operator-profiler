@@ -2,6 +2,7 @@ from collections import defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
+from val_scout.core.callouts import near
 from val_scout.core.evidence import Share
 from val_scout.core.rules import FORWARD, ROUND_SECONDS, SIDES, TIME_WINDOWS
 from val_scout.core.windows import ALL
@@ -9,7 +10,7 @@ from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import ByWindow, per_run
 from val_scout.schemas.enums import Stance, Weapon
-from val_scout.schemas.operator_timing import OperatorTimingOut, TimingWindow
+from val_scout.schemas.operator_timing import OperatorTimingOut, TimingWindow, WindowCell
 from val_scout.services import maps, rows
 
 if TYPE_CHECKING:
@@ -40,6 +41,38 @@ def _read_holders(
 
 
 holder_cells = per_run(ByWindow(_read_holders))
+
+
+# a map's defense rounds by team and window: the total every share of the page counts against
+def _read_defense_rounds(
+    conn: Connection, map_name: str, windows: list[str]
+) -> dict[str, dict[Key, int]]:
+    out: dict[str, dict[Key, int]] = {w: {} for w in windows}
+    for team, window, m, n in position_reads.defense_rounds(
+        conn, rows.kept(conn), map_name, windows
+    ):
+        out[window][team, window, m] = n
+    return out
+
+
+defense_rounds = per_run(ByWindow(_read_defense_rounds))
+
+
+# a weapon's defense holder cells by time window (index into WINDOWS), rounds per cell
+def _read_window_cells(
+    conn: Connection, scope: tuple[Weapon, str], windows: list[str]
+) -> dict[str, dict[Key, dict[int, dict[int, int]]]]:
+    weapon, map_name = scope
+    _holders_inside(conn, weapon)
+    out: dict[str, dict[Key, dict[int, dict[int, int]]]] = {w: {} for w in windows}
+    for team, window, m, i, cell, n in position_reads.holder_window_cells(
+        conn, rows.kept(conn), weapon, map_name, windows
+    ):
+        out[window].setdefault((team, window, m), {}).setdefault(i, {})[cell] = n
+    return out
+
+
+window_cells = per_run(ByWindow(_read_window_cells))
 
 
 type Geometry = tuple[float, float, float, float, float, list[tuple[float, float, float]]]
@@ -138,10 +171,30 @@ def league_curve(conn: Connection, weapon: Weapon = Weapon.operator) -> list[tup
     return [(x, n) for x, n in total]
 
 
-def _window(i: int, x: int, n: int) -> TimingWindow:
+TOP_CELLS = 5
+
+
+def _top_cells(map_name: str, counts: dict[int, int], rounds: int) -> list[WindowCell]:
+    top = sorted(counts.items(), key=lambda c: (-c[1], c[0]))[:TOP_CELLS]
+    return [
+        WindowCell(cell=c, callout=near(map_name, c) or "", rounds=Share(count=k, total=rounds))
+        for c, k in top
+    ]
+
+
+def _window(
+    i: int, x: int, n: int, cells: list[WindowCell] | None = None, rounds: int = 0
+) -> TimingWindow:
     stance = Stance.none if not n else Stance.forward if 2 * x > n else Stance.held_back
     start, end = WINDOWS[i]
-    return TimingWindow(start_s=start, end_s=end, stance=stance, rate=Share(count=x, total=n))
+    return TimingWindow(
+        start_s=start,
+        end_s=end,
+        stance=stance,
+        rate=Share(count=x, total=n),
+        cells=cells or [],
+        no_operator_alive=Share(count=rounds - n if rounds else 0, total=rounds),
+    )
 
 
 # Only the Operator, the Outlaw and the Judge have enough positions for a layer (marshal: 34 cells
@@ -162,8 +215,20 @@ def build(
         i: (x - found.get(i, (0, 0))[0], n - found.get(i, (0, 0))[1]) for i, (x, n) in total.items()
     }
     cells = holder_cells(conn, (weapon, map_name), window).get(key, []) if weapon in LAYERED else []
+    rounds = defense_rounds(conn, map_name, window).get(key, 0)
+    by_window = (
+        window_cells(conn, (weapon, map_name), window).get(key, {}) if weapon in LAYERED else {}
+    )
     return OperatorTimingOut(
-        windows=[_window(i, *found.get(i, (0, 0))) for i in range(len(WINDOWS))],
+        windows=[
+            _window(
+                i,
+                *found.get(i, (0, 0)),
+                _top_cells(map_name, by_window.get(i, {}), rounds),
+                rounds,
+            )
+            for i in range(len(WINDOWS))
+        ],
         league=[_window(i, *others.get(i, (0, 0))) for i in range(len(WINDOWS))],
         layer=maps.layer(map_name, cells),
     )

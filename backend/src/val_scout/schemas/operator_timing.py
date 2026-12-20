@@ -7,6 +7,19 @@ from val_scout.schemas.maps import MapLayer
 from val_scout.schemas.window import Windowed
 
 
+class WindowCell(Out):
+    """One minimap cell where a defense holder stood in a time window."""
+
+    cell: int = Field(description="Minimap cell: row * grid + col, as in `layer`.")
+    callout: str = Field(
+        description="The nearest named place of the map, or its area when none is near."
+    )
+    rounds: Share = Field(
+        description="count = defense rounds with a holder in the cell in the window; total = the "
+        "team's defense rounds on the map."
+    )
+
+
 class TimingWindow(Out):
     """Where the team's defense Operator stands in one time window of the round."""
 
@@ -21,6 +34,14 @@ class TimingWindow(Out):
         description="count = defense rounds with a holder forward in the window; total = defense "
         "rounds "
         "with a holder position in it."
+    )
+    cells: list[WindowCell] = Field(
+        description="The cells holders stood in most often in the window, most rounds first (at "
+        "most 5); empty for a weapon without a layer and in `league`."
+    )
+    no_operator_alive: Share = Field(
+        description="count = defense rounds with no holder position in the window; total = the "
+        "team's defense rounds on the map; 0 of 0 in `league`."
     )
 
 

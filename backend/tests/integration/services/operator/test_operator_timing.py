@@ -98,6 +98,22 @@ def test_each_window_has_its_stance_and_an_empty_one_is_none(timed: Connection) 
     ]
 
 
+def test_each_window_names_its_top_cells_and_the_rounds_without_a_holder(timed: Connection) -> None:
+    out = operator_timing.build(timed, TANGO, "all", "lotus")
+    first, second, third, _ = out.windows
+    # round 4 of each of 3 kept games: (6000, 0) for 0-7 s, (2000, 0) at 25 s, then nobody
+    assert [c.rounds.count for c in first.cells] == [3]
+    assert first.cells[0].callout
+    assert second.cells[0].callout
+    assert third.cells == []
+    assert first.no_operator_alive.total == first.cells[0].rounds.total
+    assert (first.no_operator_alive.count, third.no_operator_alive.count) == (
+        first.no_operator_alive.total - 3,
+        third.no_operator_alive.total,
+    )
+    assert operator_timing.build(timed, TANGO, "all", "lotus", Weapon.odin).windows[0].cells == []
+
+
 def test_the_layer_keeps_every_cell(timed: Connection) -> None:
     layer = operator_timing.build(timed, TANGO, "cup-2025", "lotus").layer
     assert (layer.grid, layer.columns) == (GRID, ["cell", "side", "count"])
