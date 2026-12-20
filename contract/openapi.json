@@ -171,7 +171,7 @@
         "type": "string"
       },
       "AccuracyOut": {
-        "description": "How sure the app is of each call, and what it shows only as a record.",
+        "description": "How each call did on games its rule never saw, and what it shows only as a record.",
         "properties": {
           "habits": {
             "description": "One per habit and tested side.",
@@ -251,7 +251,7 @@
           },
           "result": {
             "$ref": "#/components/schemas/AccuracyResult",
-            "description": "holds_up: the call is a flag; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test."
+            "description": "holds_up: a flag in /flags; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test."
           }
         },
         "required": [
@@ -889,7 +889,7 @@
           },
           "kind": {
             "$ref": "#/components/schemas/AccuracyKind",
-            "description": "The call; the `kind` of its row in /api/accuracy, which says how sure we are."
+            "description": "The call; the `kind` of its row in /api/accuracy."
           },
           "league": {
             "anyOf": [
@@ -2702,7 +2702,7 @@
           },
           "verdict": {
             "$ref": "#/components/schemas/VetoVerdict",
-            "description": "habit: a first ban in the meta window (tested to repeat); history: what they did before; too_few: the plan named no map."
+            "description": "habit: a first ban in the meta window (a tested call); history: what they did before; too_few: the plan named no map."
           },
           "who": {
             "$ref": "#/components/schemas/VetoWho",
@@ -2929,7 +2929,7 @@
         "type": "object"
       },
       "SheetMap": {
-        "description": "One map of the predicted pool, on one page.",
+        "description": "One map of the planned pool, on one page.",
         "properties": {
           "comp": {
             "anyOf": [
@@ -3919,7 +3919,7 @@
             "type": "string"
           },
           "order": {
-            "description": "Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the likely decider. Sides and the forced second bans are not scored. Empty when neither team has enough vetoes.",
+            "description": "Best-of-three order with `team` banning first: its ban, the opponent's ban, its pick, the opponent's pick, then the map left for the decider. Sides and the forced second bans are not scored. Empty when neither team has enough vetoes.",
             "items": {
               "$ref": "#/components/schemas/VetoStep"
             },
@@ -4209,7 +4209,7 @@
     }
   },
   "info": {
-    "description": "Scouting answers for a VALORANT coach preparing for one opponent: where the team casts its utility again and again, how often it holds an Operator and who holds it, how it bans and picks maps, which of its habits come back in later games, how it compares with the next opponent, and a one-page sheet per series. Every number answers a prep question and carries its sample.\n\n**One data path.** Every route reads the aggregate-only app database written by `val-scout export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout serve` refuses to start without it. Answers carry no GRID ID or round and no event stream; positions are map cells (a count per cell). What the hosted app may hold: `docs/decisions.md`.\n\n**Counts.** Every share is a `Share`: `count` of `total`, in the unit its field name gives (`maps`, `rounds`). Show `count/total` (\"12/20 rounds\") next to every number and grey the small ones. What was tested to repeat in later games, and what only records the past: `/api/accuracy`; the calls that held up: `/api/teams/{team}/flags`.\n\n**Windows.** `window` = `all`, a season year (`2025`) or an event slug; `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is 404. Windows, never day counts.\n\n**Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is the team's latest season, and nothing stored for the request is 404 `no_games_in_window`, or `not_recorded` when the team has games there but the data never recorded the feature (map vetoes).\n\n**Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map's catalog minimap image (`frame` in the answer). A utility position is the caster's position at the cast, not where the utility landed. Times are seconds after the buy phase ended.\n\n**Access.** With `VAL_SCOUT_PASSWORD` set, every route but `/api/health` sits behind HTTP Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to `VAL_SCOUT_RATE_LIMIT` requests a minute (default 1200; over it: 429). `VAL_SCOUT_APP_DB` points the API at another app database.\n\n**Errors.** Every 404, 422, 401 and 429 answers `{\"code\", \"params\"}`: a stable code and the values for its message; the client words it.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The data is never published; the API serves aggregates only.\n\n**Riot notice.** val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. No Riot art, logos or icons are used: map images are from the public content catalog.\n",
+    "description": "Scouting answers for a VALORANT coach preparing for one opponent: where the team casts its utility most often, how often it holds an Operator and who holds it, how it bans and picks maps, the habits the record shows, how it compares with the next opponent, and a one-page sheet per series. Every number answers a prep question and carries its sample.\n\n**One data path.** Every route reads the aggregate-only app database written by `val-scout export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout serve` refuses to start without it. Answers carry no GRID ID or round and no event stream; positions are map cells (a count per cell). What the hosted app may hold: `docs/decisions.md`.\n\n**Counts.** Every share is a `Share`: `count` of `total`, in the unit its field name gives (`maps`, `rounds`). Show `count/total` (\"12/20 rounds\") next to every number and grey the small ones. Which calls were tested on later games, and which only record the past: `/api/accuracy`; the calls that held up: `/api/teams/{team}/flags`.\n\n**Windows.** `window` = `all`, a season year (`2025`) or an event slug; `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is 404. Windows, never day counts.\n\n**Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is the team's latest season, and nothing stored for the request is 404 `no_games_in_window`, or `not_recorded` when the team has games there but the data never recorded the feature (map vetoes).\n\n**Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map's catalog minimap image (`frame` in the answer). A utility position is the caster's position at the cast, not where the utility landed. Times are seconds after the buy phase ended.\n\n**Access.** With `VAL_SCOUT_PASSWORD` set, every route but `/api/health` sits behind HTTP Basic (any user name, the shared password; without it: 401). `VAL_SCOUT_CORS_ORIGINS` lists the allowed browser origins (unset: localhost, 127.0.0.1 and file:// pages). Each client is limited to `VAL_SCOUT_RATE_LIMIT` requests a minute (default 1200; over it: 429). `VAL_SCOUT_APP_DB` points the API at another app database.\n\n**Errors.** Every 404, 422, 401 and 429 answers `{\"code\", \"params\"}`: a stable code and the values for its message; the client words it.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The data is never published; the API serves aggregates only.\n\n**Riot notice.** val-scout is not endorsed by Riot Games; VALORANT is a trademark of Riot Games, Inc. No Riot art, logos or icons are used: map images are from the public content catalog.\n",
     "title": "val-scout",
     "version": "0.1.0"
   },
@@ -7909,7 +7909,7 @@
             "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
-        "summary": "Show the places a team casts the same ability again and again",
+        "summary": "Show the places a team casts the same ability most often",
         "tags": [
           "team"
         ]

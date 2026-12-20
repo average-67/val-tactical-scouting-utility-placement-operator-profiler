@@ -250,7 +250,7 @@ def router() -> APIRouter:
     @api.get(
         "/spots",
         response_model=SpotsOut,
-        summary="Show the places a team casts the same ability again and again",
+        summary="Show the places a team casts the same ability most often",
         description="Decision: what to clear and when.\n\n"
         "A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one "
         "side; its share is rounds with that cast of the team's rounds on the agent, beside "

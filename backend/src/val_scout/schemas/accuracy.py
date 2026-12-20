@@ -23,7 +23,7 @@ class AccuracyRow(Out):
         description="True when the held-out test passed (`result` holds_up): ours beat the guess."
     )
     result: AccuracyResult = Field(
-        description="holds_up: the call is a flag; record_only: tested, does not predict the next "
+        description="holds_up: a flag in /flags; record_only: tested, does not predict the next "
         "games, shown as what happened; too_few_games: too few games to test."
     )
 
@@ -37,7 +37,7 @@ class AccuracyHabit(Out):
 
 
 class AccuracyOut(Out):
-    """How sure the app is of each call, and what it shows only as a record."""
+    """How each call did on games its rule never saw, and what it shows only as a record."""
 
     rows: list[AccuracyRow] = Field(
         description="One per served call, fixed order: the tests `val-scout evaluate` runs, then "

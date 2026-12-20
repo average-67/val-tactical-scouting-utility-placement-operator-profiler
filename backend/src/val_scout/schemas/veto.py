@@ -125,7 +125,8 @@ class VetoPlanOut(Out):
     )
     order: list[VetoStep] = Field(
         description="Best-of-three order with `team` banning first: its ban, the opponent's ban, "
-        "its pick, the opponent's pick, then the likely decider. Sides and the forced second "
+        "its pick, the opponent's pick, then the map left for the decider. Sides and the forced "
+        "second "
         "bans are not scored. Empty when neither team has enough vetoes."
     )
     readiness: list[MapReadiness] = Field(

@@ -20,7 +20,7 @@ class ReplayStep(Out):
     )
     played: list[str] = Field(description="The map or maps that were played in this slot.")
     verdict: VetoVerdict = Field(
-        description="habit: a first ban in the meta window (tested to repeat); history: what "
+        description="habit: a first ban in the meta window (a tested call); history: what "
         "they did before; too_few: the plan named no map."
     )
     hit: bool | None = Field(

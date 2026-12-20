@@ -18,7 +18,7 @@ class SheetFinding(Out):
 
 
 class SheetMap(Out):
-    """One map of the predicted pool, on one page."""
+    """One map of the planned pool, on one page."""
 
     map: str = Field(description="Map name.")
     veto: VetoMap | None = Field(
