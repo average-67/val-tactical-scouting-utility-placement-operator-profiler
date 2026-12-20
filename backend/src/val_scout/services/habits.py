@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, CursorResult
 
-    from val_scout.schemas.reference import Evaluation
+    from val_scout.schemas.evaluation import Evaluation
 
 type Strengths = Mapping[tuple[HabitKey, Side | None], HabitStrength]
 

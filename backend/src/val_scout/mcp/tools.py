@@ -185,9 +185,9 @@ TOOLS = (
         },
     ),
     Tool(
-        "get_reference",
-        "What the held-out tests showed, and every test behind the markers.",
-        "/api/reference",
+        "get_accuracy",
+        "How often each call the app makes came true, and which numbers are only a record.",
+        "/api/accuracy",
     ),
 )
 BY_NAME = {t.name: t for t in TOOLS}

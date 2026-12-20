@@ -6,7 +6,7 @@ from val_scout.core.rules import CARD_HOLDS_TEST, CONCENTRATION_TEST, REVIEW_LIN
 from val_scout.evaluate.bootstrap import resampled
 from val_scout.evaluate.family import settle
 from val_scout.schemas.enums import HabitTest, Unit
-from val_scout.schemas.reference import FeatureNote
+from val_scout.schemas.evaluation import FeatureNote
 
 if TYPE_CHECKING:
     from val_scout.evaluate.bootstrap import Found

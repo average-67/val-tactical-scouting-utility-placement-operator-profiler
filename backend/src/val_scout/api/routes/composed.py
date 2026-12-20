@@ -154,7 +154,7 @@ def router() -> APIRouter:
         found = counters_service.from_answers(
             page.get,
             catalog.maps(),
-            counters_service.claims_of(answers.get(Feature.reference)),
+            counters_service.claims_of(answers.get(Feature.accuracy)),
             event=catalog.is_event(f.team, f.window),
         )
         if found is None:
@@ -170,7 +170,7 @@ def router() -> APIRouter:
         "veto.\n\nFrom both teams' map results up to their latest map, over every window "
         "(`window` is not a cut). `chance` is `team`'s chance on a map; `records` the maps "
         "behind each rating; `ready` is false under 10 maps each; `band` points to "
-        "/api/reference `win_bands`. Never a ranking of teams.",
+        "the win-chance bands. Never a ranking of teams.",
         responses=PAIR_ERRORS,
     )
     def win_chance(pair: TeamPair, answers: Answers) -> Response:

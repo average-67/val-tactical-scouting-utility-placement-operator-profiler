@@ -39,7 +39,7 @@ if TYPE_CHECKING:
         Table,
     )
 
-    from val_scout.schemas.enums import LeagueWeapon, Weapon
+    from val_scout.schemas.enums import Weapon
 
 
 def _count(cond: ColumnElement[bool]) -> ColumnElement[int]:
@@ -443,25 +443,3 @@ def pickup_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
         .group_by(*keys)
     )
     return conn.execute(query)
-
-
-# one weapon's league totals in the all window: rounds, held, won, held and won
-def weapon_league(conn: Connection, k: Table, weapon: LeagueWeapon) -> tuple:
-    tr, lo = team_round.c, loadouts.c
-    held = exists().where(
-        lo.game_id == tr.game_id,
-        lo.round == tr.round,
-        lo.team_id == tr.team_id,
-        ("," + lo["items"] + ",").like(f"%,{weapon},%"),
-    )
-    query = (
-        select(
-            func.count(),
-            func.sum(cast(held, Integer)),
-            func.sum(cast(tr.won, Integer)),
-            func.sum(cast(and_(held, tr.won), Integer)),
-        )
-        .join_from(team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
-        .where(k.c.window == ALL)
-    )
-    return conn.execute(query).one()

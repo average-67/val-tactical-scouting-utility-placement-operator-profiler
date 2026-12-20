@@ -37,13 +37,13 @@ from val_scout.export.leak.scan import scan
 from val_scout.export.marks import Marks
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.services import (
+    accuracy,
     habits,
     history,
     overview,
     players,
     protect,
     rating,
-    reference,
     replay,
     review,
     rows,
@@ -78,7 +78,7 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, Engine
 
     from val_scout.dao.build_pool import Jobs
-    from val_scout.schemas.reference import Evaluation
+    from val_scout.schemas.evaluation import Evaluation
 
 
 @dataclass(frozen=True, slots=True)
@@ -251,10 +251,10 @@ def _checks(
 
 def _marks(evaluation: Evaluation) -> Marks:
     return Marks(
-        reference.evidence_for(evaluation, OPERATOR_WINDOWS_TEST),
-        reference.evidence_for(evaluation, CONCENTRATION_TEST),
-        reference.evidence_for(evaluation, CARD_HOLDS_TEST),
-        reference.evidence_for(evaluation, AIM_TEST),
+        accuracy.evidence_for(evaluation, OPERATOR_WINDOWS_TEST),
+        accuracy.evidence_for(evaluation, CONCENTRATION_TEST),
+        accuracy.evidence_for(evaluation, CARD_HOLDS_TEST),
+        accuracy.evidence_for(evaluation, AIM_TEST),
     )
 
 
@@ -301,7 +301,7 @@ def _features(
     jobs: Jobs[map_jobs.Job, map_jobs.MapRows],
 ) -> list[dict[str, object]]:
     with phase("windows of teams (this process, while the maps run)"):
-        out = _windows_of_teams(conn, groups[0], groups[1], reference.served(evaluation))
+        out = _windows_of_teams(conn, groups[0], groups[1], accuracy.served(evaluation))
     if jobs.pool is not None:  # the reads of the teams' windows are not held while the maps finish
         run_cache.clear()
     with phase("map jobs: wait for results and assemble"):
@@ -312,18 +312,16 @@ def _features(
         out += _history_rows(conn, evaluation)
     with phase("review"):
         out += _review_rows(conn, evaluation)
-    with phase("reference"):
-        out.append(
-            answer_rows.row(Feature.reference, passes.dump(reference.build(conn, evaluation)))
-        )
+    with phase("accuracy"):
+        out.append(answer_rows.row(Feature.accuracy, passes.dump(accuracy.build(evaluation))))
     return out
 
 
 def _rating_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, object]]:
     fit, by_team = rating.build(
         conn,
-        (reference.evidence_for(evaluation, WIN_CHANCE_TEST), WIN_CHANCE_TEST),
-        (reference.evidence_for(evaluation, WIN_UNDER_READY_TEST), WIN_UNDER_READY_TEST),
+        (accuracy.evidence_for(evaluation, WIN_CHANCE_TEST), WIN_CHANCE_TEST),
+        (accuracy.evidence_for(evaluation, WIN_UNDER_READY_TEST), WIN_UNDER_READY_TEST),
     )
     return [
         answer_rows.row(Feature.rating, passes.dump(fit)),
@@ -350,7 +348,7 @@ def _history_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, ob
 
 
 def _review_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, object]]:
-    marker = reference.evidence_for(evaluation, REVIEW_LINES_TEST)
+    marker = accuracy.evidence_for(evaluation, REVIEW_LINES_TEST)
     return [
         answer_rows.row(Feature.review, passes.dump(r), team=team, window=ALL)
         for team, r in review.build(conn, marker).items()
@@ -370,9 +368,9 @@ def _windows_of_teams(
     conn: Connection,
     groups: dict,
     opponents: dict | None = None,
-    served: reference.Served | None = None,
+    served: accuracy.Served | None = None,
 ) -> list[dict[str, object]]:
-    served = served or reference.Served()
+    served = served or accuracy.Served()
     ids = rows.team_ids(conn)
     out = []
     for team, by_window in groups.items():

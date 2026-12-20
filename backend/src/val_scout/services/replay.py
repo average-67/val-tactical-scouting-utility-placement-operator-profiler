@@ -12,7 +12,7 @@ from val_scout.schemas.replay import (
 )
 
 if TYPE_CHECKING:
-    from val_scout.schemas.reference import ReplayRecord
+    from val_scout.schemas.evaluation import ReplayRecord
 
 DATE_LENGTH = 10  # YYYY-MM-DD, the start of a series key
 

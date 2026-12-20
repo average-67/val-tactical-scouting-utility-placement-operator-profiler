@@ -3,7 +3,7 @@ import pytest
 from val_scout.core.evidence import Evidence
 from val_scout.core.rules import SHRINK, shrink_of, strength_of
 from val_scout.schemas.enums import HabitKey, HabitStrength, HabitTest, Side
-from val_scout.schemas.reference import Evaluation, HabitNote
+from val_scout.schemas.evaluation import Evaluation, HabitNote
 from val_scout.services import habits
 
 

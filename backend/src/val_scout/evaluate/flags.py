@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.evaluate.bootstrap import resampled
 from val_scout.schemas.enums import HabitTest, Unit
-from val_scout.schemas.reference import FeatureNote
+from val_scout.schemas.evaluation import FeatureNote
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

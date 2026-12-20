@@ -1,0 +1,122 @@
+[
+  {
+    "kind": "operator_holder_at_agent_select",
+    "ours": {
+      "count": 620,
+      "total": 707
+    },
+    "guess": {
+      "count": 434,
+      "total": 707
+    },
+    "result": "holds_up"
+  },
+  {
+    "kind": "operator_hold_by_buy",
+    "ours": {
+      "count": 3504,
+      "total": 21744
+    },
+    "guess": {
+      "count": 2934,
+      "total": 21744
+    },
+    "result": "record_only"
+  },
+  {
+    "kind": "operator_setup_cell",
+    "ours": {
+      "count": 90,
+      "total": 430
+    },
+    "guess": {
+      "count": 167,
+      "total": 430
+    },
+    "result": "record_only"
+  },
+  {
+    "kind": "operator_forward_share",
+    "ours": {
+      "count": 795,
+      "total": 1352
+    },
+    "guess": {
+      "count": 790,
+      "total": 1352
+    },
+    "result": "record_only"
+  },
+  {
+    "kind": "operator_holder_forward_share",
+    "ours": {
+      "count": 718,
+      "total": 1352
+    },
+    "guess": {
+      "count": 716,
+      "total": 1352
+    },
+    "result": "record_only"
+  },
+  {
+    "kind": "operator_possession_shift",
+    "ours": {
+      "count": 93,
+      "total": 467
+    },
+    "guess": {
+      "count": 91,
+      "total": 467
+    },
+    "result": "record_only"
+  },
+  {
+    "kind": "utility_next_spot",
+    "ours": {
+      "count": 452,
+      "total": 1248
+    },
+    "guess": {
+      "count": 436,
+      "total": 1248
+    },
+    "result": "record_only"
+  },
+  {
+    "kind": "sentinel_utility_next_spot",
+    "ours": {
+      "count": 441,
+      "total": 1212
+    },
+    "guess": {
+      "count": 429,
+      "total": 1212
+    },
+    "result": "record_only"
+  },
+  {
+    "kind": "map_record_vs_overall",
+    "ours": {
+      "count": 4974,
+      "total": 9887
+    },
+    "guess": {
+      "count": 5032,
+      "total": 9887
+    },
+    "result": "record_only"
+  },
+  {
+    "kind": "self_scout_utility",
+    "ours": {
+      "count": 10,
+      "total": 22
+    },
+    "guess": {
+      "count": 10,
+      "total": 22
+    },
+    "result": "too_few_games"
+  }
+]

@@ -6,7 +6,7 @@ from val_scout.core.rules import AIM_TEST
 from val_scout.evaluate.bootstrap import resampled
 from val_scout.evaluate.family import settle
 from val_scout.schemas.enums import HabitTest, Unit
-from val_scout.schemas.reference import FeatureNote
+from val_scout.schemas.evaluation import FeatureNote
 from val_scout.services import aim
 
 if TYPE_CHECKING:

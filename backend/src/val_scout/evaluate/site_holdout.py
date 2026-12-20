@@ -12,7 +12,7 @@ from val_scout.core import callouts
 from val_scout.core.evidence import Rate
 from val_scout.evaluate.bootstrap import Found, resampled
 from val_scout.schemas.enums import HabitTest, Unit
-from val_scout.schemas.reference import RepeatNote
+from val_scout.schemas.evaluation import RepeatNote
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

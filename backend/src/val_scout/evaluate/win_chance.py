@@ -6,8 +6,8 @@ from val_scout.core.rating import BAND_KEYS, Called, band_of, walk
 from val_scout.core.rules import WIN_CHANCE_TEST, WIN_UNDER_READY_TEST
 from val_scout.evaluate.bootstrap import resampled
 from val_scout.schemas.enums import HabitTest, Unit
+from val_scout.schemas.evaluation import FeatureNote
 from val_scout.schemas.rating import WinBand
-from val_scout.schemas.reference import FeatureNote
 from val_scout.services.rating import map_results
 
 if TYPE_CHECKING:

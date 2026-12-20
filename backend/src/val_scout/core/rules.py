@@ -206,8 +206,8 @@ REVIEW_LINES_TEST = "review_lines"
 CONCENTRATION_TEST = "spots_concentration"
 CARD_HOLDS_TEST = "counter_still_holds"
 FIRST_BAN_EVENT_TEST = "first_ban_in_event"
-FLAG_HOLD_TEST = "flag_operator_hold"
-FLAG_AGENT_TEST = "flag_operator_agent"
+FLAG_HOLD_TEST = "operator_hold"
+FLAG_AGENT_TEST = "operator_agent"
 TRAIT_SURVIVED_TEST = "trait_survived_per_round"
 TRAIT_LEAST_ROUNDS = 150  # rounds: a trait is ranked from this many
 PROTECT_BEST_TEST = "protect_best_win_rate"
@@ -217,7 +217,7 @@ PROTECT_PLAYED_LEAST = 5  # maps in the pool before the most played map is named
 VETO_TEST = "veto_first_ban"  # the test behind a first ban in the meta window
 
 
-# the key in /api/reference `tests` of a habit's test
+# the key of a habit's test
 def habit_test(key: HabitKey, side: Side | None) -> str:
     side = tested_side(key, side)
     return f"habit.{key}.{side}" if side else f"habit.{key}"

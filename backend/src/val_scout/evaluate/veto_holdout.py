@@ -15,7 +15,7 @@ from val_scout.core.windows import META_MAPS, PATCHES, patch_version
 from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho, VetoWindow
-from val_scout.schemas.reference import (
+from val_scout.schemas.evaluation import (
     ReplayRecord,
     VetoHoldoutNote,
     VetoVerdictNote,

@@ -4,7 +4,7 @@ from val_scout.core.evidence import Evidence
 from val_scout.evaluate.bootstrap import benjamini_hochberg
 
 if TYPE_CHECKING:
-    from val_scout.schemas.reference import FeatureNote
+    from val_scout.schemas.evaluation import FeatureNote
 
 
 def settle(notes: list[FeatureNote]) -> list[FeatureNote]:

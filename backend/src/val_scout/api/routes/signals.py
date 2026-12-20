@@ -56,7 +56,7 @@ def router() -> APIRouter:
         "4+ series, a spot: 60%+ and above the league). Composed from the stored answers of the "
         "window. Each row carries its x/n, the league's, and the evidence of its own held-out "
         "test: the Operator hold on a side and the Operator agent repeat across events "
-        "(`repeats`) when `test` says so in /api/reference; a spot is history, a first ban "
+        "(`repeats`) when `test` says so in /api/accuracy; a spot is history, a first ban "
         "repeats only in an event window.",
         responses=ERRORS,
     )
@@ -65,7 +65,7 @@ def router() -> APIRouter:
         found = counters_service.from_answers(
             page.get,
             catalog.maps(),
-            counters_service.claims_of(answers.get(Feature.reference)),
+            counters_service.claims_of(answers.get(Feature.accuracy)),
             event=catalog.is_event(f.team, f.window),
         )
         if found is None:
@@ -150,7 +150,7 @@ def _record_routes(api: APIRouter) -> None:
         "(ability, 6 m square, side, map) with 6+ rounds from 3+ series and 25%+ of the side's "
         "rounds, each marked held when it was cast there in at least one round of the played "
         "map, with its history x/n and the league's guess beside it. Without `series`, the "
-        "series that have lines. The marker and `test` come from `/api/reference`.",
+        "series that have lines. The marker and `test` come from `/api/accuracy`.",
         responses=ERRORS,
     )
     def review(team: Team, policy: Policy, answers: Answers, series: SeriesKey = None) -> Response:

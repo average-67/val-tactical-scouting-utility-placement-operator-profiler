@@ -10,7 +10,7 @@ from val_scout.core.rules import (
 )
 from val_scout.evaluate.bootstrap import Found, resampled
 from val_scout.schemas.enums import HabitTest, Unit
-from val_scout.schemas.reference import FeatureNote
+from val_scout.schemas.evaluation import FeatureNote
 from val_scout.services.protect import best_win_rate, most_played
 
 if TYPE_CHECKING:

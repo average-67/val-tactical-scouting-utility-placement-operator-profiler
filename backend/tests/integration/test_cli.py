@@ -17,7 +17,7 @@ from val_scout.dao.build_schema import games
 from val_scout.dao.engine import connect
 from val_scout.export.build import run
 from val_scout.schemas.enums import HabitKey, Side
-from val_scout.schemas.reference import Evaluation
+from val_scout.schemas.evaluation import Evaluation
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -81,7 +81,7 @@ Games, Inc. No Riot art, logos or icons are used: map images are from the public
 TAGS = [
     {
         "name": "data",
-        "description": "What there is: health, teams, maps, filter values, reference.",
+        "description": "What there is: health, teams, maps, filter values, accuracy.",
     },
     {
         "name": "team",

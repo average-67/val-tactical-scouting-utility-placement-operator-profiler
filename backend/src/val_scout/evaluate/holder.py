@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from val_scout.core.evidence import Rate
 from val_scout.evaluate.bootstrap import resampled
 from val_scout.schemas.enums import HabitTest, Unit
-from val_scout.schemas.reference import RepeatNote
+from val_scout.schemas.evaluation import RepeatNote
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

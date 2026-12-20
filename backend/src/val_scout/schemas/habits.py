@@ -12,7 +12,7 @@ class Recent(Claimed):
     series: int = Field(description="Series in `rate`, at most 3.")
     blend: float = Field(
         description="`rate` and 10 pseudo-rounds of `shrunk`, 0..1: what to expect next when the "
-        "last series count more; /api/reference `test` says whether that beat `shrunk`."
+        "last series count more; /api/accuracy `test` says whether that beat `shrunk`."
     )
 
 
@@ -21,7 +21,7 @@ class Habit(Claimed):
 
     key: HabitKey = Field(
         description="The habit; pace, trade and operator_gun_buys come once per side. What each "
-        "counts and the test behind `test`: /api/reference. operator_gun_buys counts rounds in "
+        "counts and the test behind `test`: /api/accuracy. operator_gun_buys counts rounds in "
         "half and full buys only, not the rounds of /operator `hold`."
     )
     side: Side | None = Field(description="The side it is counted on; null for both.")
@@ -36,7 +36,7 @@ class Habit(Claimed):
     )
     strength: HabitStrength = Field(
         description="How strongly the habit repeated in its held-out test, read from the same "
-        "evaluation as /api/reference (the cutoffs are there): strong, moderate, weak or none."
+        "evaluation as /api/accuracy (the cutoffs are there): strong, moderate, weak or none."
     )
     seen: Rate = Field(
         description="x = the team's maps where the habit happened at least once (its count above "

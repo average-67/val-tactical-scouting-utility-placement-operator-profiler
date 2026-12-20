@@ -4,11 +4,8 @@ from val_scout.core.evidence import Evidence, Rate
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import (
     CheckKey,
-    EvalKind,
     HabitKey,
-    HabitStrength,
     HabitTest,
-    LeagueWeapon,
     Side,
     VetoAction,
     VetoVerdict,
@@ -69,24 +66,6 @@ class HabitNote(RepeatNote):
     )
 
 
-class TestNote(RepeatNote):
-    """A repeat test by key: what `test` in the answers names."""
-
-    key: CheckKey = Field(
-        description="What `test` fields in the answers name: habit.<habit>[.<side>], spots_own, "
-        "spots_standard, first_ban_in_event."
-    )
-    evidence: Evidence = Field(
-        description="repeats: the interval is above 0; history: it is not; untested: too few "
-        "teams to test."
-    )
-    strength: HabitStrength = Field(
-        description="From the value and the cutoffs: rank correlation strong 0.50+, moderate "
-        "0.30+, weak 0.10+; share gain 0.20+, 0.10+, 0.03+; Brier skill weak 0.01+, moderate "
-        "0.05+. none when the interval reaches 0 or the value is under the weak cutoff."
-    )
-
-
 class VetoScoreNote(Out):
     """Hits of the veto plan on the series after the history it was built from."""
 
@@ -142,7 +121,7 @@ class FeatureNote(RepeatNote):
 
 
 class ReplayRecord(Out):
-    """One scored step of the veto plan, kept for the replay. Never part of /api/reference."""
+    """One scored step of the veto plan, kept for the replay. Never part of the API."""
 
     key: str = Field(description="The series, `date-team-team`.")
     team: str = Field(description="The slug of the plan's team, the one with the lower ID.")
@@ -188,78 +167,4 @@ class Evaluation(Out):
     agent_pool: RepeatNote = Field(
         description="A player's next agent from his last 20 maps ranked on the map, against his "
         "most played agent over all earlier maps (unit maps), rolling by event."
-    )
-
-
-class EvalBase(Out):
-    """The fields every held-out test row has, the same names in both apps."""
-
-    kind: EvalKind = Field(description="What the test counts; the row's `key` names the test.")
-    hit: Rate = Field(
-        description="x = later units the team's earlier habit named right; n = units."
-    )
-    league: Rate | None = Field(
-        description="x = units the league's plain pick named right, in the same unit; null where "
-        "there is no plain comparison."
-    )
-    gain: float | None = Field(description="hit x/n minus league x/n; null: nothing to test.")
-    gain_low: float | None = Field(description="95% interval of the gain, low end (bootstrap).")
-    gain_high: float | None = Field(description="95% interval of the gain, high end.")
-    evidence: Evidence = Field(
-        description="repeats when the gain's 95% interval is above 0: only then the habit beat "
-        "the league; history when the interval touches 0; untested: there is no interval."
-    )
-
-
-class EvalRow(EvalBase):
-    """One held-out test with counts: how often the team's earlier habit named what came next.
-
-    Kinds: veto_first_ban, veto_pick, veto_decider: the veto plan's step from the meta window, on
-    the later series (unit steps); first_ban_in_event: the team's earlier first ban within one
-    event (unit series); comp: the earlier top comp on the map (unit maps); spots_own: utility
-    spots in 4+ maps and 80%+ of them; spots_standard: spots in under 40% of maps (unit maps, with
-    the agent on the map and side). `league` is the plain pick on the team's own later units, so
-    its n equals hit's n; for the spots, other teams' maps with the agent on the map and side."""
-
-    key: CheckKey = Field(
-        description="The test key a `test` value names: the kind, `habit.comp` for comp."
-    )
-
-
-class BuyLeague(Out):
-    """A weapon (the Operator in `buy_league`) across every team, all kept maps."""
-
-    held: Rate = Field(description="x = rounds with it held; n = rounds.")
-    won_with: Rate = Field(description="x = rounds won; n = rounds with it held.")
-    won_without: Rate = Field(description="x = rounds won; n = rounds without it.")
-
-
-class WeaponLeague(BuyLeague):
-    """One weapon across every team, all kept maps: rounds won with it held, descriptive only."""
-
-    weapon: LeagueWeapon = Field(description="The weapon, held by a player at the end of the buy.")
-
-
-class ReferenceOut(Out):
-    """League-wide reference: the habit tests, the Operator league figure."""
-
-    tests: list[TestNote] = Field(
-        description="One per habit key and tested side, then the spot tests and the first ban "
-        "within one event, computed by `val-scout evaluate`; `key` is the value of a `test` field."
-    )
-    evaluation: list[EvalRow] = Field(
-        default=[],
-        description="The held-out tests with counts (docs/evaluation.md), team x/n beside the "
-        "league's (on the same units except the spot tests); a kind without counts is left out.",
-    )
-    win_bands: list[WinBand] = Field(
-        default=[],
-        description="The map win chance by band: how often a team in the band won (x/n maps), "
-        "latest season; `bin` of a win chance is the band.",
-    )
-    buy_league: BuyLeague = Field(description="The league figure behind the Operator answers.")
-    weapon_league: list[WeaponLeague] = Field(
-        description="Per weapon: team-rounds with it held at the end of the buy phase, and the "
-        "rounds won with it held and without it (x/n team-rounds). Descriptive: a weapon is held "
-        "on richer buys, so the difference is not the weapon's effect."
     )

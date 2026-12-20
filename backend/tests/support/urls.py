@@ -5,7 +5,7 @@ T = "/api/teams/alpha"
 URLS = [
     "/api/teams",
     "/api/maps",
-    "/api/reference",
+    "/api/accuracy",
     f"{T}/filters",
 ]
 # the team features (the fixture has no veto: 404)

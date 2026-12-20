@@ -21,7 +21,7 @@ def scan_answers(found: list[Row], known: Known) -> Iterator[Finding]:
         leaks = any(text_verdict(r[k], known) for k in ANSWER_KEY if r[k])
         at = "answers" if leaks else "/".join(r[k] for k in ANSWER_KEY)
         yield from payload("answers", at, r["payload"], known)
-        if r["feature"] not in (Feature.filters, Feature.reference):
+        if r["feature"] not in (Feature.filters, Feature.accuracy):
             yield from (Finding("answers", at, rule) for rule in _answer(r))
 
 

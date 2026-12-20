@@ -6,7 +6,7 @@ from val_scout.core.rules import SHRINK
 from val_scout.evaluate.bootstrap import DRAWS, SEED
 from val_scout.evaluate.evaluation import LEAST, LIGHT_LEAST
 from val_scout.schemas.enums import HabitKey, VetoWindow
-from val_scout.schemas.reference import (
+from val_scout.schemas.evaluation import (
     Evaluation,
     RepeatNote,
     VetoHoldoutNote,

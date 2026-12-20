@@ -7,13 +7,13 @@ from val_scout.schemas.base import Out
 class WinEstimate(Claimed):
     """The first team's chance of winning one map against the second, from both teams' map results.
 
-    `test` is win_estimate: in /api/reference `win_bands` give, per band, how often a team in
+    `test` is win_estimate: in /api/accuracy `win_bands` give, per band, how often a team in
     that band won (`band_<low>_<high>`). There is no side term: a map has no home side.
     """
 
     chance: float = Field(description="`team`'s chance of winning the map, 0..1, 3 decimals.")
     band: str = Field(
-        description="The band of `chance`: the key of /api/reference `win_bands` is `band_` plus "
+        description="The band of `chance`: the key of /api/accuracy `win_bands` is `band_` plus "
         "this."
     )
     ready: bool = Field(

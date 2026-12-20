@@ -6,7 +6,6 @@ import duckdb
 import pytest
 
 from support.client import client_of
-from support.urls import FEATURE_URLS, URLS
 from val_scout.core.evidence import Rate
 from val_scout.core.settings import BACKEND
 from val_scout.dao.app_schema import pack
@@ -205,55 +204,18 @@ def test_matchup_needs_another_team(local: TestClient, params: dict, code: str) 
         assert (r.status_code, r.json()["code"]) == (422, code)
 
 
-def test_reference_has_habit_codes(local: TestClient) -> None:
-    out = local.get("/api/reference").json()
-    notes = [n["key"] for n in out["tests"]]
-    assert notes[:2] == ["habit.pace.attacker", "habit.pace.defender"]
-    assert notes[2:8] == [f"habit.{k}" for k in ("trade", "operator_gun_buys")] + [
-        "habit.post_plant.attacker",
-        "habit.spacing.attacker",
-        "habit.pistol",
-        "habit.comp",
-    ]
-    evidence = {n["key"]: n["evidence"] for n in out["tests"]}
-    habits = local.get(f"{T}/habits", params={"map": "lotus"}).json()["habits"]
-    # a test that could not run (too few teams in the fixture) is `untested` in the reference
-    assert all(evidence[h["test"]] in (h["evidence"], "untested") for h in habits)
-    held = out["buy_league"]["held"]
-    assert (held["x"], held["n"]) == (out["buy_league"]["won_with"]["n"], 6)
-    # each held-out test: team and league x/n (same units but for the spots), the evidence
-    rows = {r["kind"]: r for r in out["evaluation"]}
-    assert "comp" in rows
-    for r in rows.values():
-        assert r["hit"]["unit"] == r["league"]["unit"]
-        if not r["kind"].startswith("spots_"):
-            assert r["hit"]["n"] == r["league"]["n"]
-        gain = r["gain_low"] is not None and r["gain_low"] > 0
-        assert r["evidence"] == ("repeats" if gain else "history")
-    comp = next(n for n in out["tests"] if n["key"] == "habit.comp")
-    assert (comp["hit"], comp["league"]) == (rows["comp"]["hit"], rows["comp"]["league"])
-
-
-def _tests_named(value: object) -> set[str]:
-    if isinstance(value, dict):
-        found = (
-            {value["test"]} if isinstance(value.get("test"), str) and "evidence" in value else set()
-        )
-        return found.union(*(_tests_named(v) for v in value.values()))
-    if isinstance(value, list):
-        return set().union(*(_tests_named(v) for v in value))
-    return set()
-
-
-# every `test` an answer names is a key of /api/reference `tests` or `evaluation`
-def test_every_test_key_resolves_in_the_reference(local: TestClient) -> None:
-    ref = local.get("/api/reference").json()
-    known = {n["key"] for n in ref["tests"]} | {r["key"] for r in ref["evaluation"]}
-    used: set[str] = set()
-    for url in URLS + FEATURE_URLS:
-        used |= _tests_named(local.get(url).json())
-    assert used
-    assert used <= known, used - known
+def test_accuracy_has_rows_habits_and_the_history_list(local: TestClient) -> None:
+    out = local.get("/api/accuracy").json()
+    assert set(out) == {"rows", "habits", "history_only"}
+    assert out["history_only"]
+    habits = [(h["habit"], h["side"]) for h in out["habits"]]
+    assert habits[:2] == [("pace", "attacker"), ("pace", "defender")]
+    for r in out["rows"]:
+        assert set(r) == {"kind", "ours", "guess", "better", "result"}
+        assert r["better"] == (r["result"] == "holds_up")
+        if r["ours"] and r["guess"]:
+            assert r["ours"]["total"] == r["guess"]["total"]
+    assert len({r["kind"] for r in out["rows"]}) == len(out["rows"])
 
 
 # the plan is composed from the two stored veto answers; none stored has no steps, never a 404

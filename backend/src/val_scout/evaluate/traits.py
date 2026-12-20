@@ -8,7 +8,7 @@ from val_scout.core.evidence import Evidence
 from val_scout.core.rules import TRAIT_LEAST_ROUNDS, TRAIT_SURVIVED_TEST
 from val_scout.evaluate.bootstrap import resampled
 from val_scout.schemas.enums import HabitTest
-from val_scout.schemas.reference import FeatureNote
+from val_scout.schemas.evaluation import FeatureNote
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

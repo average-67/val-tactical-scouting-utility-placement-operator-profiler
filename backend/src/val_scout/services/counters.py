@@ -12,10 +12,10 @@ from val_scout.core.counters import (
     qualifies,
 )
 from val_scout.core.evidence import Evidence
+from val_scout.schemas.accuracy import AccuracyOut
 from val_scout.schemas.counters import Flag, FlagsOut
-from val_scout.schemas.enums import CounterRule, Feature, FlagRule, Side
+from val_scout.schemas.enums import AccuracyResult, CounterRule, Feature, FlagRule, Side
 from val_scout.schemas.operator import OperatorOut
-from val_scout.schemas.reference import ReferenceOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
 from val_scout.services.spots.picks import is_strong
@@ -93,6 +93,13 @@ def _event_claim(claims: Claims) -> dict[str, object]:
     return {"evidence": evidence, "test": test}
 
 
+EVIDENCE = {
+    AccuracyResult.holds_up: Evidence.repeats,
+    AccuracyResult.record_only: Evidence.history,
+    AccuracyResult.too_few_games: Evidence.untested,
+}
+
+
 def veto_rules(out: VetoOut, claims: Claims = UNTESTED, *, event: bool = False) -> list[Flag]:
     return [
         suggest(
@@ -107,10 +114,11 @@ def veto_rules(out: VetoOut, claims: Claims = UNTESTED, *, event: bool = False) 
     ]
 
 
-def claims_of(reference: object) -> Claims:
-    if reference is None:
+# the evidence of each rule's test, read from the stored accuracy rows
+def claims_of(accuracy: object) -> Claims:
+    if accuracy is None:
         return UNTESTED
-    tests = {t.key: t.evidence for t in ReferenceOut.model_validate(reference).tests}
+    tests = {r.kind.value: EVIDENCE[r.result] for r in AccuracyOut.model_validate(accuracy).rows}
     return Claims.of(lambda key: tests.get(key, Evidence.untested))
 
 

@@ -48,7 +48,7 @@ LAYOUT: Mapping[Feature, Stored] = {
     Feature.counters: _window(),
     Feature.matchup: Stored(frozenset({("team", "window", "opponent")})),
     Feature.filters: Stored(frozenset({("team",), ("team", "map"), ("team", "window")})),
-    Feature.reference: Stored(frozenset({()})),
+    Feature.accuracy: Stored(frozenset({()})),
     Feature.rating: Stored(frozenset({(), ("team",)})),
 }
 

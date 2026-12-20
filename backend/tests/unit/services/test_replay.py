@@ -1,5 +1,5 @@
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho
-from val_scout.schemas.reference import ReplayRecord
+from val_scout.schemas.evaluation import ReplayRecord
 from val_scout.services import replay
 
 

@@ -7,8 +7,8 @@ from val_scout.api.responses import problem, reply
 from val_scout.core.errors import NotFound
 from val_scout.core.order import ranked
 from val_scout.dao.catalog import Catalog
+from val_scout.schemas.accuracy import AccuracyOut
 from val_scout.schemas.enums import ErrorCode, Feature, Side
-from val_scout.schemas.reference import ReferenceOut
 from val_scout.schemas.scope import ScopeOut
 from val_scout.schemas.team import (
     Filters,
@@ -22,7 +22,7 @@ from val_scout.schemas.team import (
 from val_scout.services.operator import holds as operator_service
 from val_scout.services.operator.holds import BLOCK_WEAPONS
 
-NO_DATA = problem(404, "the export stored no reference", ErrorCode.not_found)
+NO_DATA = problem(404, "the export stored no accuracy answer", ErrorCode.not_found)
 
 
 # the sides, maps and weapons the window (and the map) answers for, from the stored answers
@@ -91,21 +91,23 @@ def router() -> APIRouter:
         return reply(catalog.maps())
 
     @api.get(
-        "/reference",
-        response_model=ReferenceOut,
-        summary="Show what the repeat tests showed, the league Operator figure",
-        description="Decision: how far to trust each habit and the Operator answers.\n\n"
-        "Per test (`tests`, keyed by `key`, the value of every `test` field) whether a team's "
-        "earlier games predict its later ones (repeats) or not (history), with the range the "
-        "tests measured; the held-out counts (`evaluation`); the Operator "
-        "across every team (rounds held, won with and without it). Measured once.",
+        "/accuracy",
+        response_model=AccuracyOut,
+        summary="Show how often each call the app makes came true",
+        description="Decision: how far to trust each call, and which numbers are only a record.\n\n"
+        "One row per call the app makes (`kind`): how often it came true on games its rule "
+        "never saw (`ours`, count of total), how often a plain guess did on the same tries "
+        "(`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: "
+        "shown as what happened, `too_few_games`). `habits` give the result per habit and side. "
+        "`history_only` lists the served numbers that are a record and never a forecast. A flag "
+        "has the `kind` of its row. The method is in docs/evaluation.md.",
         responses=NO_DATA,
     )
-    def reference(answers: Answers) -> Response:
-        found = answers.get(Feature.reference)
+    def accuracy(answers: Answers) -> Response:
+        found = answers.get(Feature.accuracy)
         if found is None:  # an export always writes it: this app database is broken
-            raise NotFound(ErrorCode.not_found, path="/api/reference")
-        return reply(ReferenceOut.model_validate(found))
+            raise NotFound(ErrorCode.not_found, path="/api/accuracy")
+        return reply(AccuracyOut.model_validate(found))
 
     return api
 

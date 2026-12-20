@@ -115,7 +115,7 @@ def router() -> APIRouter:
         "Per side: pace, trades and Operator rounds; on attack: rounds won after planting and "
         "spacing at the plant; pistol rounds won; with a map, the top comp. Each "
         "with the team's x/n, every other team's x/n in the same window and map, and whether it "
-        "repeats in later games (`evidence`, `test`). What each counts: /api/reference. `side` "
+        "repeats in later games (`evidence`, `test`). What each counts: /api/accuracy. `side` "
         "keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
         responses=MAP_ERRORS,
     )

@@ -22,7 +22,7 @@ ROUTE_OF = {
     Feature.spots: "spots",
     Feature.matchup: "matchup",
     Feature.counters: "counters",
-    Feature.reference: "reference",
+    Feature.accuracy: "accuracy",
     Feature.rating: "win_chance",
     Feature.protect: "protect",
     Feature.history: "history",

@@ -51,7 +51,7 @@ from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.evaluate.family import settle
 from val_scout.evaluate.veto_holdout import holdout
 from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit, Weapon
-from val_scout.schemas.reference import (
+from val_scout.schemas.evaluation import (
     Evaluation,
     FeatureNote,
     HabitNote,

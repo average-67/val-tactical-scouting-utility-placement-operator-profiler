@@ -32,7 +32,7 @@ class MatchupSide(Out):
 class HabitDiff(Claimed):
     """One habit counted for both teams on all maps, side by side."""
 
-    key: HabitKey = Field(description="The habit; what it counts: /api/reference.")
+    key: HabitKey = Field(description="The habit; what it counts: /api/accuracy.")
     side: Side | None = Field(description="The side it is counted on; null for both.")
     team: Rate = Field(description="`team`'s count, in the unit given.")
     opponent: Rate = Field(description="`opponent`'s count, in the same unit.")

@@ -80,6 +80,176 @@
         "title": "AbilityRow",
         "type": "object"
       },
+      "AccuracyHabit": {
+        "description": "Whether a team's earlier habit of one kind came back in its later games.",
+        "properties": {
+          "habit": {
+            "$ref": "#/components/schemas/HabitKey",
+            "description": "The habit, as in /habits."
+          },
+          "result": {
+            "$ref": "#/components/schemas/AccuracyResult",
+            "description": "As in `rows`."
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side the test ran on; null when sides were pooled."
+          }
+        },
+        "required": [
+          "habit",
+          "side",
+          "result"
+        ],
+        "title": "AccuracyHabit",
+        "type": "object"
+      },
+      "AccuracyKind": {
+        "enum": [
+          "veto_first_ban",
+          "veto_pick",
+          "veto_decider",
+          "first_ban_in_event",
+          "comp",
+          "spots_own",
+          "spots_standard",
+          "spots_player",
+          "spots_player_placeable",
+          "spots_concentration",
+          "spots_own_across_events",
+          "spots_standard_across_events",
+          "counter_still_holds",
+          "aim_direction",
+          "review_lines",
+          "agent_pool_last20_on_map",
+          "trait_survived_per_round",
+          "operator_hold",
+          "operator_agent",
+          "operator_holder_agent",
+          "outlaw_holder_agent",
+          "operator_timing_windows",
+          "protect_best_win_rate",
+          "protect_most_played",
+          "win_estimate",
+          "win_estimate_under_ready",
+          "habit_light_buy_recent",
+          "habit_pace_attacker_across_events",
+          "overview_economy_across_events",
+          "operator_holder_at_agent_select",
+          "operator_hold_by_buy",
+          "operator_setup_cell",
+          "operator_forward_share",
+          "operator_holder_forward_share",
+          "operator_possession_shift",
+          "utility_next_spot",
+          "sentinel_utility_next_spot",
+          "map_record_vs_overall",
+          "self_scout_utility"
+        ],
+        "title": "AccuracyKind",
+        "type": "string"
+      },
+      "AccuracyOut": {
+        "description": "How sure the app is of each call, and what it shows only as a record.",
+        "properties": {
+          "habits": {
+            "description": "One per habit and tested side.",
+            "items": {
+              "$ref": "#/components/schemas/AccuracyHabit"
+            },
+            "title": "Habits",
+            "type": "array"
+          },
+          "history_only": {
+            "description": "Served numbers shown as a record, never as a forecast, with no test.",
+            "items": {
+              "$ref": "#/components/schemas/HistoryKind"
+            },
+            "title": "History Only",
+            "type": "array"
+          },
+          "rows": {
+            "description": "One per served call, fixed order: the tests `val-scout evaluate` runs, then the research-only rows.",
+            "items": {
+              "$ref": "#/components/schemas/AccuracyRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "habits",
+          "history_only"
+        ],
+        "title": "AccuracyOut",
+        "type": "object"
+      },
+      "AccuracyResult": {
+        "enum": [
+          "holds_up",
+          "record_only",
+          "too_few_games"
+        ],
+        "title": "AccuracyResult",
+        "type": "string"
+      },
+      "AccuracyRow": {
+        "description": "How often one call the app makes came true on games its rule never saw.",
+        "properties": {
+          "better": {
+            "description": "True when the held-out test passed (`result` holds_up): ours beat the guess.",
+            "title": "Better",
+            "type": "boolean"
+          },
+          "guess": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Share"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same tries answered by a plain guess (the league's favourites, a coin, the team's last games): equal total to `ours`; null when `ours` is null."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "description": "The call. A flag with the same `kind` in /api/teams/{team}/flags is this call."
+          },
+          "ours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Share"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "count = times the call came true; total = times it was tried; null when no count was made (too_few_games, or a test that is not a hit count)."
+          },
+          "result": {
+            "$ref": "#/components/schemas/AccuracyResult",
+            "description": "holds_up: the call is a flag; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test."
+          }
+        },
+        "required": [
+          "kind",
+          "ours",
+          "guess",
+          "better",
+          "result"
+        ],
+        "title": "AccuracyRow",
+        "type": "object"
+      },
       "AgentHold": {
         "description": "One agent's players holding the weapon.",
         "properties": {
@@ -189,7 +359,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           },
           "toward": {
@@ -252,30 +422,6 @@
         ],
         "title": "BuyKind",
         "type": "string"
-      },
-      "BuyLeague": {
-        "description": "A weapon (the Operator in `buy_league`) across every team, all kept maps.",
-        "properties": {
-          "held": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds with it held; n = rounds."
-          },
-          "won_with": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds won; n = rounds with it held."
-          },
-          "won_without": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds won; n = rounds without it."
-          }
-        },
-        "required": [
-          "held",
-          "won_with",
-          "won_without"
-        ],
-        "title": "BuyLeague",
-        "type": "object"
       },
       "BuyMatchup": {
         "description": "One team's rounds on one buy against the other team's buy.",
@@ -436,7 +582,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           }
         },
@@ -448,55 +594,6 @@
         ],
         "title": "Check",
         "type": "object"
-      },
-      "CheckKey": {
-        "enum": [
-          "agent_pool_last20_on_map",
-          "aim_direction",
-          "counter_still_holds",
-          "first_ban_in_event",
-          "flag_operator_agent",
-          "flag_operator_hold",
-          "habit.comp",
-          "habit.light_buy",
-          "habit.operator_gun_buys",
-          "habit.pace",
-          "habit.pace.attacker",
-          "habit.pace.defender",
-          "habit.pistol",
-          "habit.post_plant",
-          "habit.post_plant.attacker",
-          "habit.post_plant.defender",
-          "habit.spacing",
-          "habit.spacing.attacker",
-          "habit.spacing.defender",
-          "habit.trade",
-          "habit.utility_5",
-          "habit_light_buy_recent",
-          "habit_pace_attacker_across_events",
-          "operator_holder_agent",
-          "operator_timing_windows",
-          "outlaw_holder_agent",
-          "overview_economy_across_events",
-          "protect_best_win_rate",
-          "protect_most_played",
-          "review_lines",
-          "spots_concentration",
-          "spots_own",
-          "spots_own_across_events",
-          "spots_player",
-          "spots_player_placeable",
-          "spots_standard",
-          "spots_standard_across_events",
-          "trait_survived_per_round",
-          "veto_decider",
-          "veto_first_ban",
-          "veto_pick",
-          "win_estimate",
-          "win_estimate_under_ready"
-        ],
-        "title": "CheckKey",
-        "type": "string"
       },
       "Concentration": {
         "description": "How much of a spot's rounds one series carries.",
@@ -514,7 +611,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           },
           "top": {
@@ -589,7 +686,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           }
         },
@@ -663,99 +760,6 @@
           "params"
         ],
         "title": "ErrorOut",
-        "type": "object"
-      },
-      "EvalKind": {
-        "enum": [
-          "veto_first_ban",
-          "veto_pick",
-          "veto_decider",
-          "first_ban_in_event",
-          "comp",
-          "spots_own",
-          "spots_standard"
-        ],
-        "title": "EvalKind",
-        "type": "string"
-      },
-      "EvalRow": {
-        "description": "One held-out test with counts: how often the team's earlier habit named what came next.\n\nKinds: veto_first_ban, veto_pick, veto_decider: the veto plan's step from the meta window, on\nthe later series (unit steps); first_ban_in_event: the team's earlier first ban within one\nevent (unit series); comp: the earlier top comp on the map (unit maps); spots_own: utility\nspots in 4+ maps and 80%+ of them; spots_standard: spots in under 40% of maps (unit maps, with\nthe agent on the map and side). `league` is the plain pick on the team's own later units, so\nits n equals hit's n; for the spots, other teams' maps with the agent on the map and side.",
-        "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats when the gain's 95% interval is above 0: only then the habit beat the league; history when the interval touches 0; untested: there is no interval."
-          },
-          "gain": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "hit x/n minus league x/n; null: nothing to test.",
-            "title": "Gain"
-          },
-          "gain_high": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "95% interval of the gain, high end.",
-            "title": "Gain High"
-          },
-          "gain_low": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "95% interval of the gain, low end (bootstrap).",
-            "title": "Gain Low"
-          },
-          "hit": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = later units the team's earlier habit named right; n = units."
-          },
-          "key": {
-            "$ref": "#/components/schemas/CheckKey",
-            "description": "The test key a `test` value names: the kind, `habit.comp` for comp."
-          },
-          "kind": {
-            "$ref": "#/components/schemas/EvalKind",
-            "description": "What the test counts; the row's `key` names the test."
-          },
-          "league": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Rate"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "x = units the league's plain pick named right, in the same unit; null where there is no plain comparison."
-          }
-        },
-        "required": [
-          "kind",
-          "hit",
-          "league",
-          "gain",
-          "gain_low",
-          "gain_high",
-          "evidence",
-          "key"
-        ],
-        "title": "EvalRow",
         "type": "object"
       },
       "Evidence": {
@@ -960,7 +964,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           },
           "threshold": {
@@ -1100,7 +1104,7 @@
           },
           "key": {
             "$ref": "#/components/schemas/HabitKey",
-            "description": "The habit; pace, trade and operator_gun_buys come once per side. What each counts and the test behind `test`: /api/reference. operator_gun_buys counts rounds in half and full buys only, not the rounds of /operator `hold`."
+            "description": "The habit; pace, trade and operator_gun_buys come once per side. What each counts and the test behind `test`: /api/accuracy. operator_gun_buys counts rounds in half and full buys only, not the rounds of /operator `hold`."
           },
           "league": {
             "$ref": "#/components/schemas/Rate",
@@ -1150,7 +1154,7 @@
           },
           "strength": {
             "$ref": "#/components/schemas/HabitStrength",
-            "description": "How strongly the habit repeated in its held-out test, read from the same evaluation as /api/reference (the cutoffs are there): strong, moderate, weak or none."
+            "description": "How strongly the habit repeated in its held-out test, read from the same evaluation as /api/accuracy (the cutoffs are there): strong, moderate, weak or none."
           },
           "test": {
             "anyOf": [
@@ -1161,7 +1165,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           }
         },
@@ -1188,7 +1192,7 @@
           },
           "key": {
             "$ref": "#/components/schemas/HabitKey",
-            "description": "The habit; what it counts: /api/reference."
+            "description": "The habit; what it counts: /api/accuracy."
           },
           "opponent": {
             "$ref": "#/components/schemas/Rate",
@@ -1218,7 +1222,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           }
         },
@@ -1255,15 +1259,6 @@
           "none"
         ],
         "title": "HabitStrength",
-        "type": "string"
-      },
-      "HabitTest": {
-        "enum": [
-          "correlation",
-          "brier_skill",
-          "share_gain"
-        ],
-        "title": "HabitTest",
         "type": "string"
       },
       "HabitsOut": {
@@ -1342,6 +1337,20 @@
           "no_data"
         ],
         "title": "HealthStatus",
+        "type": "string"
+      },
+      "HistoryKind": {
+        "enum": [
+          "overview_record",
+          "overview_economy",
+          "match_history",
+          "replay",
+          "maps_utility",
+          "players_agents",
+          "operator_counts",
+          "spots_seen"
+        ],
+        "title": "HistoryKind",
         "type": "string"
       },
       "HistoryMap": {
@@ -1455,7 +1464,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           }
         },
@@ -1567,20 +1576,6 @@
         ],
         "title": "HistoryVeto",
         "type": "object"
-      },
-      "LeagueWeapon": {
-        "enum": [
-          "operator",
-          "outlaw",
-          "marshal",
-          "odin",
-          "judge",
-          "vandal",
-          "phantom",
-          "sheriff"
-        ],
-        "title": "LeagueWeapon",
-        "type": "string"
       },
       "MapHold": {
         "description": "How often the team holds the Operator on one map.",
@@ -2001,7 +1996,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           },
           "windows": {
@@ -2143,7 +2138,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           }
         },
@@ -2233,7 +2228,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           },
           "traits": {
@@ -2512,7 +2507,7 @@
         "description": "The team's last series of a habit blended into its rate.",
         "properties": {
           "blend": {
-            "description": "`rate` and 10 pseudo-rounds of `shrunk`, 0..1: what to expect next when the last series count more; /api/reference `test` says whether that beat `shrunk`.",
+            "description": "`rate` and 10 pseudo-rounds of `shrunk`, 0..1: what to expect next when the last series count more; /api/accuracy `test` says whether that beat `shrunk`.",
             "title": "Blend",
             "type": "number"
           },
@@ -2538,7 +2533,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           }
         },
@@ -2549,56 +2544,6 @@
           "blend"
         ],
         "title": "Recent",
-        "type": "object"
-      },
-      "ReferenceOut": {
-        "description": "League-wide reference: the habit tests, the Operator league figure.",
-        "properties": {
-          "buy_league": {
-            "$ref": "#/components/schemas/BuyLeague",
-            "description": "The league figure behind the Operator answers."
-          },
-          "evaluation": {
-            "default": [],
-            "description": "The held-out tests with counts (docs/evaluation.md), team x/n beside the league's (on the same units except the spot tests); a kind without counts is left out.",
-            "items": {
-              "$ref": "#/components/schemas/EvalRow"
-            },
-            "title": "Evaluation",
-            "type": "array"
-          },
-          "tests": {
-            "description": "One per habit key and tested side, then the spot tests and the first ban within one event, computed by `val-scout evaluate`; `key` is the value of a `test` field.",
-            "items": {
-              "$ref": "#/components/schemas/TestNote"
-            },
-            "title": "Tests",
-            "type": "array"
-          },
-          "weapon_league": {
-            "description": "Per weapon: team-rounds with it held at the end of the buy phase, and the rounds won with it held and without it (x/n team-rounds). Descriptive: a weapon is held on richer buys, so the difference is not the weapon's effect.",
-            "items": {
-              "$ref": "#/components/schemas/WeaponLeague"
-            },
-            "title": "Weapon League",
-            "type": "array"
-          },
-          "win_bands": {
-            "default": [],
-            "description": "The map win chance by band: how often a team in the band won (x/n maps), latest season; `bin` of a win chance is the band.",
-            "items": {
-              "$ref": "#/components/schemas/WinBand"
-            },
-            "title": "Win Bands",
-            "type": "array"
-          }
-        },
-        "required": [
-          "tests",
-          "buy_league",
-          "weapon_league"
-        ],
-        "title": "ReferenceOut",
         "type": "object"
       },
       "ReplayEntry": {
@@ -2657,7 +2602,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           }
         },
@@ -2711,7 +2656,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           }
         },
@@ -2853,7 +2798,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           }
         },
@@ -2972,7 +2917,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           }
         },
@@ -3078,6 +3023,27 @@
           "played"
         ],
         "title": "ScopeOut",
+        "type": "object"
+      },
+      "Share": {
+        "description": "How often: `count` of `total` (12 of 20 games); the client divides and greys small ones.",
+        "properties": {
+          "count": {
+            "description": "Events counted: the numerator, 0 <= count <= total.",
+            "title": "Count",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Chances: the denominator and sample size; 0 when none.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "total"
+        ],
+        "title": "Share",
         "type": "object"
       },
       "SheetMap": {
@@ -3371,7 +3337,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           },
           "timed": {
@@ -3518,7 +3484,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           },
           "why": {
@@ -3707,133 +3673,6 @@
         "title": "TeamMapsEntry",
         "type": "object"
       },
-      "TestNote": {
-        "description": "A repeat test by key: what `test` in the answers names.",
-        "properties": {
-          "baseline": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "share_gain only: the baseline's share of later units (the value is the gain over it); null for the other tests.",
-            "title": "Baseline"
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: the interval is above 0; history: it is not; untested: too few teams to test."
-          },
-          "high": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "95% interval of the value, high end.",
-            "title": "High"
-          },
-          "hit": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Rate"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "share_gain only: x = later units where the team's earlier favourite returned; n = later units, every team in the test; null for the other tests (the site reads: rounds whose likeliest site was planted)."
-          },
-          "key": {
-            "$ref": "#/components/schemas/CheckKey",
-            "description": "What `test` fields in the answers name: habit.<habit>[.<side>], spots_own, spots_standard, first_ban_in_event."
-          },
-          "league": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Rate"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "share_gain only: x = baseline units where the baseline's favourite returned; n = baseline units (the team's later units, except spots: other teams' maps with the agent on the map and side); null for the other tests."
-          },
-          "low": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "95% interval of the value, low end, from a bootstrap over teams.",
-            "title": "Low"
-          },
-          "maps": {
-            "description": "Maps of the teams in the test, the whole kept data.",
-            "title": "Maps",
-            "type": "integer"
-          },
-          "p": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Two-sided bootstrap p-value of the value against 0, where set.",
-            "title": "P"
-          },
-          "statistic": {
-            "$ref": "#/components/schemas/HabitTest",
-            "description": "correlation: rank correlation of team values across teams; brier_skill: the team's earlier rate against the league's as a forecast; share_gain: the share of later units the team's earlier favourite returns in, minus the baseline's share."
-          },
-          "strength": {
-            "$ref": "#/components/schemas/HabitStrength",
-            "description": "From the value and the cutoffs: rank correlation strong 0.50+, moderate 0.30+, weak 0.10+; share gain 0.20+, 0.10+, 0.03+; Brier skill weak 0.01+, moderate 0.05+. none when the interval reaches 0 or the value is under the weak cutoff."
-          },
-          "teams": {
-            "description": "Teams in the test.",
-            "title": "Teams",
-            "type": "integer"
-          },
-          "value": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The statistic; above 0: earlier games forecast later ones. Null: too few teams to test.",
-            "title": "Value"
-          }
-        },
-        "required": [
-          "statistic",
-          "maps",
-          "teams",
-          "value",
-          "low",
-          "high",
-          "baseline",
-          "key",
-          "evidence",
-          "strength"
-        ],
-        "title": "TestNote",
-        "type": "object"
-      },
       "TimingWindow": {
         "description": "Where the team's defense Operator stands in one time window of the round.",
         "properties": {
@@ -3914,7 +3753,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           },
           "trait": {
@@ -4093,7 +3932,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           },
           "then": {
@@ -4288,7 +4127,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           },
           "who": {
@@ -4375,7 +4214,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           },
           "why": {
@@ -4472,60 +4311,11 @@
         "title": "WeaponHeld",
         "type": "object"
       },
-      "WeaponLeague": {
-        "description": "One weapon across every team, all kept maps: rounds won with it held, descriptive only.",
-        "properties": {
-          "held": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds with it held; n = rounds."
-          },
-          "weapon": {
-            "$ref": "#/components/schemas/LeagueWeapon",
-            "description": "The weapon, held by a player at the end of the buy."
-          },
-          "won_with": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds won; n = rounds with it held."
-          },
-          "won_without": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = rounds won; n = rounds without it."
-          }
-        },
-        "required": [
-          "held",
-          "won_with",
-          "won_without",
-          "weapon"
-        ],
-        "title": "WeaponLeague",
-        "type": "object"
-      },
-      "WinBand": {
-        "description": "How often a team in one band of `chance` won its map, over the latest season.",
-        "properties": {
-          "band": {
-            "description": "The band, `band_<low>_<high>` in percent.",
-            "title": "Band",
-            "type": "string"
-          },
-          "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = maps won by teams in the band; n = maps they played."
-          }
-        },
-        "required": [
-          "band",
-          "rate"
-        ],
-        "title": "WinBand",
-        "type": "object"
-      },
       "WinEstimate": {
-        "description": "The first team's chance of winning one map against the second, from both teams' map results.\n\n`test` is win_estimate: in /api/reference `win_bands` give, per band, how often a team in\nthat band won (`band_<low>_<high>`). There is no side term: a map has no home side.",
+        "description": "The first team's chance of winning one map against the second, from both teams' map results.\n\n`test` is win_estimate: in /api/accuracy `win_bands` give, per band, how often a team in\nthat band won (`band_<low>_<high>`). There is no side term: a map has no home side.",
         "properties": {
           "band": {
-            "description": "The band of `chance`: the key of /api/reference `win_bands` is `band_` plus this.",
+            "description": "The band of `chance`: the key of /api/accuracy `win_bands` is `band_` plus this.",
             "title": "Band",
             "type": "string"
           },
@@ -4560,7 +4350,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence`; null when none was run.",
             "title": "Test"
           }
         },
@@ -4664,6 +4454,92 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/accuracy": {
+      "get": {
+        "description": "Decision: how far to trust each call, and which numbers are only a record.\n\nOne row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`). `habits` give the result per habit and side. `history_only` lists the served numbers that are a record and never a forecast. A flag has the `kind` of its row. The method is in docs/evaluation.md.",
+        "operationId": "accuracy",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccuracyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "code": "not_found",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "the export stored no accuracy answer"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show how often each call the app makes came true",
+        "tags": [
+          "data"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "description": "Before anything else: whether the API has data, the data cut (the latest event in the data, a window label, never a date), how many maps and teams it publishes and the export version.",
@@ -4897,92 +4773,6 @@
           }
         },
         "summary": "List the players' countries and regions",
-        "tags": [
-          "data"
-        ]
-      }
-    },
-    "/api/reference": {
-      "get": {
-        "description": "Decision: how far to trust each habit and the Operator answers.\n\nPer test (`tests`, keyed by `key`, the value of every `test` field) whether a team's earlier games predict its later ones (repeats) or not (history), with the range the tests measured; the held-out counts (`evaluation`); the Operator across every team (rounds held, won with and without it). Measured once.",
-        "operationId": "reference",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReferenceOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "not_found": {
-                    "value": {
-                      "code": "not_found",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "the export stored no reference"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "rate_limited": {
-                    "value": {
-                      "code": "rate_limited",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "more than the rate limit (1200 requests a minute by default) from one client"
-          }
-        },
-        "summary": "Show what the repeat tests showed, the league Operator figure",
         "tags": [
           "data"
         ]
@@ -5443,7 +5233,7 @@
     },
     "/api/teams/{team}/flags": {
       "get": {
-        "description": "Decision: which habits to plan against first.\n\nOne rule for every line: a share of 30%+ over 8+ rounds (a map banned first: 50%+ over 4+ series, a spot: 60%+ and above the league). Composed from the stored answers of the window. Each row carries its x/n, the league's, and the evidence of its own held-out test: the Operator hold on a side and the Operator agent repeat across events (`repeats`) when `test` says so in /api/reference; a spot is history, a first ban repeats only in an event window.",
+        "description": "Decision: which habits to plan against first.\n\nOne rule for every line: a share of 30%+ over 8+ rounds (a map banned first: 50%+ over 4+ series, a spot: 60%+ and above the league). Composed from the stored answers of the window. Each row carries its x/n, the league's, and the evidence of its own held-out test: the Operator hold on a side and the Operator agent repeat across events (`repeats`) when `test` says so in /api/accuracy; a spot is history, a first ban repeats only in an event window.",
         "operationId": "flags",
         "parameters": [
           {
@@ -5609,7 +5399,7 @@
     },
     "/api/teams/{team}/habits": {
       "get": {
-        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace, trades and Operator rounds; on attack: rounds won after planting and spacing at the plant; pistol rounds won; with a map, the top comp. Each with the team's x/n, every other team's x/n in the same window and map, and whether it repeats in later games (`evidence`, `test`). What each counts: /api/reference. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
+        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace, trades and Operator rounds; on attack: rounds won after planting and spacing at the plant; pistol rounds won; with a map, the top comp. Each with the team's x/n, every other team's x/n in the same window and map, and whether it repeats in later games (`evidence`, `test`). What each counts: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
         "operationId": "habits",
         "parameters": [
           {
@@ -7757,7 +7547,7 @@
     },
     "/api/teams/{team}/review": {
       "get": {
-        "description": "Decision: did the lines of the sheet hold in the series that was played?\n\nWith `series` (a `key` of /history) the team's lines as they stood before it: a spot (ability, 6 m square, side, map) with 6+ rounds from 3+ series and 25%+ of the side's rounds, each marked held when it was cast there in at least one round of the played map, with its history x/n and the league's guess beside it. Without `series`, the series that have lines. The marker and `test` come from `/api/reference`.",
+        "description": "Decision: did the lines of the sheet hold in the series that was played?\n\nWith `series` (a `key` of /history) the team's lines as they stood before it: a spot (ability, 6 m square, side, map) with 6+ rounds from 3+ series and 25%+ of the side's rounds, each marked held when it was cast there in at least one round of the played map, with its history x/n and the league's guess beside it. Without `series`, the series that have lines. The marker and `test` come from `/api/accuracy`.",
         "operationId": "review",
         "parameters": [
           {
@@ -8836,7 +8626,7 @@
     },
     "/api/teams/{team}/win-chance": {
       "get": {
-        "description": "Decision: how strong the two teams are against each other before the veto.\n\nFrom both teams' map results up to their latest map, over every window (`window` is not a cut). `chance` is `team`'s chance on a map; `records` the maps behind each rating; `ready` is false under 10 maps each; `band` points to /api/reference `win_bands`. Never a ranking of teams.",
+        "description": "Decision: how strong the two teams are against each other before the veto.\n\nFrom both teams' map results up to their latest map, over every window (`window` is not a cut). `chance` is `team`'s chance on a map; `records` the maps behind each rating; `ready` is false under 10 maps each; `band` points to the win-chance bands. Never a ranking of teams.",
         "operationId": "win_chance",
         "parameters": [
           {
@@ -9014,7 +8804,7 @@
   },
   "tags": [
     {
-      "description": "What there is: health, teams, maps, filter values, reference.",
+      "description": "What there is: health, teams, maps, filter values, accuracy.",
       "name": "data"
     },
     {

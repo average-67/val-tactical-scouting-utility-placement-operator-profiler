@@ -297,9 +297,11 @@ def test_a_spot_must_stand_above_the_league(league: Rate, expected: int) -> None
 
 
 def test_the_claims_come_from_the_tests_and_the_rest_is_history() -> None:
-    claims = Claims.of(lambda key: Evidence.repeats if key.startswith("flag") else Evidence.history)
-    assert claims.rules[CounterRule.operator_hold] == (Evidence.repeats, "flag_operator_hold")
-    assert claims.rules[CounterRule.operator_agent] == (Evidence.repeats, "flag_operator_agent")
+    claims = Claims.of(
+        lambda key: Evidence.repeats if key.startswith("operator") else Evidence.history
+    )
+    assert claims.rules[CounterRule.operator_hold] == (Evidence.repeats, "operator_hold")
+    assert claims.rules[CounterRule.operator_agent] == (Evidence.repeats, "operator_agent")
     assert claims.rules[CounterRule.first_ban] == (Evidence.history, None)
     assert claims.rules[CounterRule.spot] == (Evidence.history, None)
     assert claims.first_ban_in_event == (Evidence.history, "first_ban_in_event")
@@ -321,18 +323,16 @@ def test_a_first_ban_repeats_only_in_an_event_window(
     assert [(s.evidence, s.test) for s in found] == [(evidence, test)]
 
 
-def test_a_flag_carries_the_evidence_of_its_test_from_the_reference() -> None:
+def test_a_flag_carries_the_evidence_of_its_test_from_the_accuracy_rows() -> None:
     stored: dict[tuple[Feature, str | None], object] = {
         (Feature.overview, None): overview_out(rate(3, 8)).model_dump(),
         (Feature.operator, None): operator_out(rate(3, 10), rate(3, 10)).model_dump(),
     }
     read, _ = _read(stored)
-    claims = Claims.of(
-        lambda key: Evidence.repeats if key == "flag_operator_hold" else Evidence.history
-    )
+    claims = Claims.of(lambda key: Evidence.repeats if key == "operator_hold" else Evidence.history)
     out = counters.from_answers(read, [], claims)
     assert out is not None
     assert {(s.why, s.evidence, s.test) for s in out.flags} == {
-        (FlagRule.operator_hold, Evidence.repeats, "flag_operator_hold"),
-        (FlagRule.operator_agent, Evidence.history, "flag_operator_agent"),
+        (FlagRule.operator_hold, Evidence.repeats, "operator_hold"),
+        (FlagRule.operator_agent, Evidence.history, "operator_agent"),
     }

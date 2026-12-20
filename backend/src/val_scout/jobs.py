@@ -15,7 +15,7 @@ from val_scout.evaluate.evaluation import EVALUATION_VERSION, evaluate
 from val_scout.evaluate.markdown import to_markdown
 from val_scout.export.build import run, same_output
 from val_scout.ingest.build import ingest
-from val_scout.schemas.reference import Evaluation
+from val_scout.schemas.evaluation import Evaluation
 
 if TYPE_CHECKING:
     import argparse
