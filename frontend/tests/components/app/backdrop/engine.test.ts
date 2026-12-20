@@ -81,13 +81,28 @@ function run(reduced = false, host: Partial<Parameters<typeof createEngine>[2]> 
   return { engine, s, advance, queue, canvas }
 }
 
-it('keeps the waves moving while the pointer rests', () => {
+it('keeps the waves moving at 15 fps while the pointer rests', () => {
   const { engine, s, advance, queue } = run()
   advance(4000)
   s.frame.mockClear()
   advance(1000)
-  expect(s.frame.mock.calls.length).toBeGreaterThanOrEqual(25)
+  expect(s.frame.mock.calls.length).toBeGreaterThanOrEqual(12)
+  expect(s.frame.mock.calls.length).toBeLessThanOrEqual(16)
   expect(queue.size).toBe(1)
+  engine.destroy()
+})
+
+it('draws at 30 fps while the pointer moves', () => {
+  const { engine, s, advance } = run()
+  advance(4000)
+  s.frame.mockClear()
+  for (let n = 0; n < 10; n++) {
+    window.dispatchEvent(
+      Object.assign(new Event('pointermove'), { pointerType: 'mouse', clientX: n, clientY: 5 }),
+    )
+    advance(100)
+  }
+  expect(s.frame.mock.calls.length).toBeGreaterThanOrEqual(24)
   engine.destroy()
 })
 
@@ -119,7 +134,7 @@ it('stops with the waves off and starts again when they come back', () => {
   waves = true
   notify()
   advance(1000)
-  expect(s.frame.mock.calls.length).toBeGreaterThanOrEqual(25)
+  expect(s.frame.mock.calls.length).toBeGreaterThanOrEqual(12)
   engine.destroy()
 })
 
