@@ -59,7 +59,10 @@ def _matchup(answers: Answers, f: Matchup) -> MatchupOut:
     def get(feature: Feature, team: str, opponent: str | None) -> object:
         return answers.get(feature, team=team, window=f.window, opponent=opponent)
 
-    found = matchup_service.from_answers(get, f.team, f.opponent)
+    def layer(team: str) -> object:
+        return answers.get(Feature.maps_utility, team=team, window=f.window, map=f.map)
+
+    found = matchup_service.from_answers(get, f.team, f.opponent, layer if f.map else None, f.map)
     if found is None:
         raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
     return found.model_copy(update={"win": _win(answers, f.team, f.opponent)})
@@ -176,8 +179,9 @@ def router() -> APIRouter:
         "maps), `win` (the chance of `team` winning one map against `opponent`, over every "
         "window, with its accuracy row; the only percent), and per map the team's 3 most used "
         "defense spots with 8+ rounds behind them, "
-        "each with the abilities `opponent` cast within 8 m of it on attack. Opponent "
-        "required; it must have the window too.",
+        "each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also "
+        "`difference`: per cell where either team casts utility, both teams' rounds with a cast "
+        "there, side by side. Opponent required; it must have the window too.",
         responses=PAIR_ERRORS,
     )
     def matchup(f: MatchupFilters, answers: Answers, catalog: CatalogDep) -> Response:

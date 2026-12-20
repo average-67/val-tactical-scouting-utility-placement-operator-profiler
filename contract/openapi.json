@@ -396,6 +396,31 @@
         "title": "Aim",
         "type": "object"
       },
+      "AnyCell": {
+        "description": "Rounds with a cast of any ability in one cell, on one side.",
+        "properties": {
+          "cell": {
+            "description": "Cell, as in `rows`.",
+            "title": "Cell",
+            "type": "integer"
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Share",
+            "description": "Rounds with a cast of any ability in the cell of the team's rounds on the map on that side."
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The team's side in those rounds."
+          }
+        },
+        "required": [
+          "cell",
+          "side",
+          "rounds"
+        ],
+        "title": "AnyCell",
+        "type": "object"
+      },
       "BetweenMaps": {
         "description": "What the team does between two maps of a series: counted history, no forecast.",
         "properties": {
@@ -489,6 +514,42 @@
           "defender"
         ],
         "title": "BySide",
+        "type": "object"
+      },
+      "CellDiff": {
+        "description": "One minimap cell and side where either team casts utility on the map, both shares.",
+        "properties": {
+          "callout": {
+            "description": "The nearest named place of the cell.",
+            "title": "Callout",
+            "type": "string"
+          },
+          "cell": {
+            "description": "Cell: row * grid + col on the map's `/maps/utility` grid.",
+            "title": "Cell",
+            "type": "integer"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The side both teams played in these rounds."
+          },
+          "them": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`team`: count = rounds with a cast of any ability in the cell on the side; total = its rounds on that side of the map."
+          },
+          "us": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`opponent`, counted the same way."
+          }
+        },
+        "required": [
+          "cell",
+          "callout",
+          "side",
+          "them",
+          "us"
+        ],
+        "title": "CellDiff",
         "type": "object"
       },
       "Check": {
@@ -1553,6 +1614,14 @@
             "title": "Counters",
             "type": "array"
           },
+          "difference": {
+            "description": "With `map`: the cells where either team casts, most rounds first (ties by cell); empty without `map` or when either team has no utility layer there. Shares of both teams, no verdict.",
+            "items": {
+              "$ref": "#/components/schemas/CellDiff"
+            },
+            "title": "Difference",
+            "type": "array"
+          },
           "games": {
             "description": "The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count.",
             "title": "Games",
@@ -1596,6 +1665,7 @@
           "opponent",
           "habits",
           "counters",
+          "difference",
           "window",
           "games"
         ],
@@ -3099,6 +3169,14 @@
       "UtilityLayer": {
         "description": "The team's utility casts on one map as cells; the casts per ability are in /spots.",
         "properties": {
+          "cells_any": {
+            "description": "Per cell and side, the rounds with any cast; side narrows it, an agent, role, kind or ability cut empties it.",
+            "items": {
+              "$ref": "#/components/schemas/AnyCell"
+            },
+            "title": "Cells Any",
+            "type": "array"
+          },
           "columns": {
             "description": "Column names; the first is \"cell\", the last is \"count\".",
             "items": {
@@ -5677,7 +5755,7 @@
     },
     "/api/teams/{team}/matchup": {
       "get": {
-        "description": "Decision: where the two teams differ and which of their defense spots our attack already plays into.\n\nBoth teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. Opponent required; it must have the window too.",
+        "description": "Decision: where the two teams differ and which of their defense spots our attack already plays into.\n\nBoth teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. With `map`, also `difference`: per cell where either team casts utility, both teams' rounds with a cast there, side by side. Opponent required; it must have the window too.",
         "operationId": "matchup",
         "parameters": [
           {
@@ -5730,6 +5808,28 @@
                 "2025"
               ],
               "title": "Window"
+            }
+          },
+          {
+            "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+            "in": "query",
+            "name": "map",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+              "examples": [
+                "lotus"
+              ],
+              "title": "Map"
             }
           }
         ],

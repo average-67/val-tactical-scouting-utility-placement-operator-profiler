@@ -27,6 +27,7 @@ For the frontend owner. Export version 81 (80 for the rows above the per-answer 
 | `GET /teams/{team}/veto`, `/veto/plan` | `VetoOut` loses `thin`; `VetoFollow`, `VetoUsual`, `VetoStep` lose `evidence`, `test`. |
 | `GET /teams/{team}/overview`, `/history`, `/maps/operator`, `/review`, `/replay`, `/win-chance` | `evidence` and `test` gone; `Rate` is `Share` in every field. |
 | `GET /teams/{team}/filters` | `scope` becomes `window` and `games`; `windows[]` loses `thin`. |
+| `GET /teams/{team}/matchup` | New optional `map`; with it `difference[]` `{cell, callout, them, us}`: per cell and `side` where either team casts utility, each team's `Share` of rounds with a cast of any ability there over its rounds on that side (the layer's new `cells_any[] {cell, side, rounds}`), composed from both teams' stored `/maps/utility` layers; `them` is `team`, `us` is `opponent`; no verdict. Empty without `map`. |
 | `GET /teams/{team}/matchup`, `/sheet` | As above (`window`, `games`; nested shares are `Share`). |
 
 ## Kept

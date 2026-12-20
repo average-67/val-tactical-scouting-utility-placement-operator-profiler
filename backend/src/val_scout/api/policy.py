@@ -27,6 +27,7 @@ class Matchup:
     team: str
     window: str
     opponent: str
+    map: str | None = None
 
     # a pair's opponent is no cut of the team's answers
     def key(self, feature: str) -> AnswerKey:
@@ -110,7 +111,13 @@ class RequestPolicy:
         return VetoPair(team, opponent, mine.window, theirs.window)
 
     def matchup(
-        self, team: str, opponent: str, window: str | None = None, *, meta: bool = False
+        self,
+        team: str,
+        opponent: str,
+        window: str | None = None,
+        map_name: str | None = None,
+        *,
+        meta: bool = False,
     ) -> Matchup:
         f = self.filters(team, window, opponent, meta=meta)
-        return Matchup(f.team, f.window, opponent)
+        return Matchup(f.team, f.window, opponent, map_name)

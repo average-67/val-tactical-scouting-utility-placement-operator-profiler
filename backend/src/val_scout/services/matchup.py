@@ -2,9 +2,13 @@
 
 from typing import TYPE_CHECKING
 
+from val_scout.core.callouts import near
+from val_scout.core.evidence import Share
 from val_scout.schemas.enums import Feature
 from val_scout.schemas.habits import HabitsOut
+from val_scout.schemas.maps import UtilityLayer
 from val_scout.schemas.matchup import (
+    CellDiff,
     Counter,
     CountersOut,
     HabitDiff,
@@ -24,6 +28,8 @@ if TYPE_CHECKING:
     from val_scout.schemas.spots import Spot
 
 type Get = Callable[[Feature, str, str | None], object]
+# a team's stored utility layer on the requested map
+type Layer = Callable[[str], object]
 
 
 def counters(
@@ -68,6 +74,30 @@ def habit_diffs(team: HabitsOut, opponent: HabitsOut) -> list[HabitDiff]:
     ]
 
 
+# both teams' any-cast rounds per cell and side; a side one team never cast in is 0 of its rounds
+def difference(map_name: str, them: UtilityLayer | None, us: UtilityLayer | None) -> list[CellDiff]:
+    if them is None or us is None:
+        return []
+    theirs = {(a.cell, a.side): a.rounds for a in them.cells_any}
+    ours = {(a.cell, a.side): a.rounds for a in us.cells_any}
+    totals = {
+        (who, a.side): a.rounds.total
+        for who, layer in ((0, them), (1, us))
+        for a in layer.cells_any
+    }
+    out = [
+        CellDiff(
+            cell=cell,
+            callout=near(map_name, cell) or "",
+            side=side,
+            them=theirs.get((cell, side)) or Share(count=0, total=totals.get((0, side), 0)),
+            us=ours.get((cell, side)) or Share(count=0, total=totals.get((1, side), 0)),
+        )
+        for cell, side in theirs.keys() | ours.keys()
+    ]
+    return sorted(out, key=lambda d: (-(d.them.count + d.us.count), d.cell, d.side))
+
+
 def with_near(base: CountersOut | None, pair: CountersOut | None) -> list[Counter]:
     found = {(c.map, c.spot_cell, c.ability): c for c in pair.counters} if pair else {}
     return [found.get((c.map, c.spot_cell, c.ability), c) for c in base.counters] if base else []
@@ -84,7 +114,9 @@ def _side(get: Get, team: str) -> tuple[MatchupSide, HabitsOut] | None:
     return found, HabitsOut.model_validate(habits)
 
 
-def from_answers(get: Get, team: str, opponent: str) -> MatchupOut | None:
+def from_answers(
+    get: Get, team: str, opponent: str, layer: Layer | None = None, map_name: str | None = None
+) -> MatchupOut | None:
     mine, theirs = _side(get, team), _side(get, opponent)
     if mine is None or theirs is None:
         return None
@@ -97,4 +129,14 @@ def from_answers(get: Get, team: str, opponent: str) -> MatchupOut | None:
             CountersOut.model_validate(base) if base else None,
             CountersOut.model_validate(pair) if pair else None,
         ),
+        difference=_difference(layer, team, opponent, map_name),
     )
+
+
+def _difference(
+    layer: Layer | None, team: str, opponent: str, map_name: str | None
+) -> list[CellDiff]:
+    if layer is None or map_name is None:
+        return []
+    found = [layer(t) for t in (team, opponent)]
+    return difference(map_name, *(UtilityLayer.model_validate(x) if x else None for x in found))

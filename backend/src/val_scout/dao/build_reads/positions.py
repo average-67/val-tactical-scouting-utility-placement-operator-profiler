@@ -112,6 +112,29 @@ def cast_cells(conn: Connection, k: Table, map_name: str, windows: Collection[st
     return conn.execute(query)
 
 
+# per cell and side, the rounds with a cast of any ability (the same casts as `cast_cells`)
+def cast_cells_any(
+    conn: Connection, k: Table, map_name: str, windows: Collection[str]
+) -> CursorResult:
+    c, f = casts.c, frame_table()
+    at = cell(c.x, c.y, f).label("cell")
+    rounds = func.count(distinct(c.game_id + "/" + cast(c.round, String))).label("rounds")
+    query = (
+        _cast_joined(k, f)
+        .with_only_columns(k.c.team_id, k.c.window, k.c.map, at, c.side, rounds)
+        .where(
+            c.x.is_not(None),
+            c.side.in_(SIDES),
+            c.ability.is_not(None),
+            inside(c.x, c.y, f),
+            k.c.map == map_name,
+            k.c.window.in_(windows),
+        )
+        .group_by(k.c.team_id, k.c.window, k.c.map, at, c.side)
+    )
+    return conn.execute(query)
+
+
 # per round, side, cell and ability, the casts of a team (setups only: no passive, not before the
 # round clock): the rounds with several casts of a kind in one area are counted from these
 def cast_rounds(

@@ -111,6 +111,11 @@ def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) 
         # stacked rounds are counted per side, area and kind only: a cut by agent, role or
         # ability cannot narrow them
         by_cast = (cut.agent, cut.role, cut.ability) != (None, None, None)
+        update["cells_any"] = [
+            a
+            for a in found.cells_any
+            if not by_cast and cut.kind is None and cut.side in (None, a.side)
+        ]
         update["stacked"] = [
             s
             for s in found.stacked
