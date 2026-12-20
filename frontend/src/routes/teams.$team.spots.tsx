@@ -13,6 +13,7 @@ import { splitCsv, mapTitle } from '@/lib/text/format'
 import { useNoMap } from '@/hooks/use-no-map'
 import { usePin } from '@/hooks/use-pin'
 import { ok } from '@/lib/query/api'
+import { SpotDetail } from '@/components/spots/spot-detail'
 import {
   abilityChoices,
   activeRemovals,
@@ -60,6 +61,7 @@ function Spots() {
   const shown = useTop(list, 10)
   const rank = new Map(shown.rows.map((s, i) => [spotId(s), i + 1]))
   const kept = spots.filter(keep)
+  const pinned = pin ? spots.find((s) => spotId(s) === pin) : undefined
   return (
     <>
       <PageHead
@@ -74,8 +76,8 @@ function Spots() {
       {noMap && <EmptyState {...noMap} />}
       {d && map && d.spots.length === 0 && (
         <EmptyState
-          what={`No repeated spot on ${mapTitle(map)}`}
-          why="A spot needs the same cast within 3.5 m in 3 or more rounds, and none has that here. A wider window or another map may have enough."
+          what={`No spot on ${mapTitle(map)}`}
+          why="A spot is the same cast within 3.5 m in 3 or more rounds, and none has that here. A wider window or another map may have enough."
         />
       )}
       {d && map && d.spots.length > 0 && kept.length === 0 && (
@@ -116,6 +118,16 @@ function Spots() {
               remove={remove}
             />
           </div>
+          {pinned && (
+            <div className="mt-4">
+              <SpotDetail
+                s={pinned}
+                ability={d.abilities.find(
+                  (a) => a.ability === pinned.ability && a.agent === pinned.agent,
+                )}
+              />
+            </div>
+          )}
         </>
       )}
     </>

@@ -96,7 +96,7 @@ export function spotLines(kept: Spot[]): Line[] {
     .sort((a, b) => spotShare(b) - spotShare(a))
     .slice(0, 3)
     .map((s) => ({
-      lead: `${capitalise(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideWord(s.side)} goes to the same spot.`,
+      lead: `${capitalise(s.agent)}'s ${abilityTitle(s.ability).toLowerCase()} on ${sideWord(s.side)} is cast from the same spot.`,
       rest: (
         <>
           In <Share share={s.rounds} unit="rounds" percent />, league{' '}
