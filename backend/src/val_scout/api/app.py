@@ -33,8 +33,8 @@ WINDOW_S = 60.0  # the rate limit counts requests per client in this many second
 MAX_CLIENTS = 10_000
 DESCRIPTION = """\
 Scouting answers for a VALORANT coach preparing for one opponent: where the team casts its \
-utility again and again, how often it holds an Operator and who holds it, how it bans and picks \
-maps, which of its habits come back in later games, how it compares with the next opponent, and \
+utility most often, how often it holds an Operator and who holds it, how it bans and picks \
+maps, the habits the record shows, how it compares with the next opponent, and \
 a one-page sheet per series. Every number answers a prep question and carries its sample.
 
 **One data path.** Every route reads the aggregate-only app database written by `val-scout \
@@ -44,7 +44,8 @@ start without it. Answers carry no GRID ID or round and no event stream; positio
 
 **Counts.** Every share is a `Share`: `count` of `total`, in the unit its field name gives \
 (`maps`, `rounds`). Show `count/total` ("12/20 rounds") next to every number and grey the small \
-ones. What was tested to repeat in later games, and what only records the past: `/api/accuracy`; \
+ones. Which calls were tested on later games, and which only record the past: \
+`/api/accuracy`; \
 the calls that held up: `/api/teams/{team}/flags`.
 
 **Windows.** `window` = `all`, a season year (`2025`) or an event slug; \

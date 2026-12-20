@@ -10,9 +10,7 @@ from val_scout.schemas.window import Windowed
 class Flag(Out):
     """One tested call about the team that held up: how often it happened in the window."""
 
-    kind: AccuracyKind = Field(
-        description="The call; the `kind` of its row in /api/accuracy, which says how sure we are."
-    )
+    kind: AccuracyKind = Field(description="The call; the `kind` of its row in /api/accuracy.")
     subject: str | None = Field(
         description="What the flag is about: a map (first_ban_in_event, protect_*), an agent "
         "(operator_agent) or the Operator itself (operator_hold)."

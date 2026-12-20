@@ -161,6 +161,23 @@ New tables from the GRID feeds (build database only, never in the app database):
 
 `t` is the seconds since the end of the buy phase, as in `kills` (negative before it). Damage per event is the step of the actor's round-cumulative damage per source (and per body part), enemy damage only; an event lists only the sources it touched, so the others keep their last value, and a reversed event (`player-!damaged-player`) restores the value before it. The ingest report counts `damage:attacker_rounds` and `damage:sum_matches`: the attacker-rounds whose summed event amounts equal the round's `damageDealt` total. Team and self damage events are not read.
 
+### 4.9 Records and tested calls by route
+
+A field is a record (plain counts, no marker) or a tested call (its `/accuracy` row `holds_up`, listed by `/flags` where it is a standout). The route-by-route field list is [api-changes.md](api-changes.md); each tested call and its kind is in [features.md](features.md).
+
+| Route | Tested calls (`/accuracy` kind) | Everything else is a record |
+| -- | -- | -- |
+| `/habits` | `habit.<habit>[.<side>]` per habit | `bonus`, `macro`, `seen_most[]`, `light_buy` |
+| `/spots` | `spots_own`, `spots_player`, `spots_player_placeable`, `review_lines`, `aim_direction`, `spots_concentration` | `callout`, `standard`, `seen` |
+| `/operator`, `/maps/operator` | `operator_hold`, `operator_agent`, `operator_holder_at_agent_select`, `operator_timing_windows` | `tiers[]`, `last_holder[]`, `by_map_number`, `changes_hands`, window `cells[]` |
+| `/maps/utility` | `stacked_placeables`, `smoke_by_window`, `wall_flash_combo`, `flash_combos` | `stacked[]`, `by_time[]`, other `combos[]` |
+| `/veto`, `/veto/plan`, `/replay` | `veto_first_ban` (ban steps), `first_ban_in_event` | picks, decider, `board[]`, `readiness[]` |
+| `/matchup` | `win_estimate`, `win_estimate_under_ready` (`win`) | `difference[]`, `habits[]`, `counters[]` |
+| `/flags`, `/counters` `flags` | every row is a tested call that held up | none |
+| `/overview`, `/history`, `/players`, `/sheet` | `agent_pool_last20_on_map` (`/players` with `map`) | counts, `findings[]`, `lurks`, `duels`, `operator_survival` |
+
+The MCP server (`val-scout mcp`, `mcp/tools.py`) has one tool per read route with the same names as the API: `get_accuracy`, `get_flags`, `get_counters`, `get_sheet` and the rest. It has no tools for the removed `site-read`, `follow_ups` and `protect` reads.
+
 ## Diagrams
 
 - [Architecture](img/2026-12-12-architecture.svg): GRID files to the React app, with the leak scan.

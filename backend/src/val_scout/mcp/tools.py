@@ -171,7 +171,7 @@ TOOLS = (
     ),
     _team(
         "get_spots",
-        "The places a team casts the same ability again and again.",
+        "The places a team casts the same ability most often.",
         "spots",
         {
             "opponent": OPPONENT,
