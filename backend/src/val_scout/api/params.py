@@ -100,6 +100,15 @@ RoleQuery = Annotated[
     Role | None,
     Query(description="Keep the rows of agents in this role. Unset: all."),
 ]
+CompQuery = Annotated[
+    str | None,
+    Query(
+        max_length=80,
+        description="Keep the rows of this composition: the five agents in alphabetical order, "
+        "separated by spaces, as listed in `comps` of /filters. Unset: all.",
+        examples=["breach cypher kayo raze sage"],
+    ),
+]
 PlayerQuery = Annotated[
     str | None,
     Query(max_length=40, description="Keep the rows this player handle cast. Unset: all."),

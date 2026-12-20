@@ -61,6 +61,11 @@ class TeamEntry(Out):
     competition: str = Field(description='home league of its latest events, e.g. "VCT Americas"')
     played: int = Field(description="maps played")
     series: Share = Field(description="count = series won; total = series played")
+    us: bool = Field(
+        default=False,
+        description="true on the team the app preselects as ours (Cloud9); every route works the "
+        "same for any team",
+    )
     country: str | None = Field(default=None, description="ISO 3166 code in lower case, e.g. us")
     region: str | None = Field(
         default=None, description='where the team is from, for filters, e.g. "Brazil", "Europe"'
@@ -166,6 +171,11 @@ class Filters(Windowed):
     players: list[ValueEntry] = Field(
         default=[], description="the players (on the map, when given), most maps first"
     )
+    comps: list[ValueEntry] = Field(
+        default=[],
+        description="the compositions the team played (on the map, when given): the five agents "
+        "in alphabetical order, most maps first",
+    )
     windows: list[WindowEntry] = Field(
         description="every valid `window` value: all, seasons, events and the served patch "
         "ranges (`patches-<a>-<b>`, `<season>~patches-<a>-<b>`, `<event>~patches-<a>-<b>`) and the "
@@ -233,6 +243,10 @@ class FiltersOut(Windowed):
     )
     players: list[ValueMaps] = Field(
         description="The players (`player`: a row filter), most maps first."
+    )
+    comps: list[ValueMaps] = Field(
+        description="The compositions the team played (`comp`: a row filter of /habits and "
+        "/players), most maps first."
     )
     opponents: list[OpponentMaps] = Field(
         description="Teams `opponent` answers 200 for in `window`, with the team's maps against "

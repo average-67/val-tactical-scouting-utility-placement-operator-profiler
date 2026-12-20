@@ -3,10 +3,12 @@ from fastapi import APIRouter, Response
 from val_scout.api.deps import (
     Answers,
     CatalogDep,
+    HabitsCut,
     HolderCut,
     MapFilters,
     OpponentMapFilters,
     OpponentPlaceFilters,
+    PlayersCut,
     SideCut,
     SpotsCut,
     UtilityCut,
@@ -86,12 +88,15 @@ def router() -> APIRouter:
         "Up to 7 players, most maps first, each with their maps for the team and the agents they "
         "played (count/total of their maps). With a map: the players and their agent pool on "
         "that map "
-        "alone. `operator_survival`: the rounds he was not killed in while holding the Operator, "
+        "alone. `comp` keeps the pool rows of that composition's agents (and the players who "
+        "have one); their counts stay the player's maps in the window. "
+        "`operator_survival`: the rounds he was not killed in while holding the Operator, "
         "beside every other team's players (null with a map or without Operator rounds).",
         responses=MAP_ERRORS,
     )
-    def players(f: MapFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(PlayersOut, answers.read(f.key(Feature.players)), catalog, f)
+    def players(f: MapFilters, answers: Answers, catalog: CatalogDep, cut: PlayersCut) -> Response:
+        found = PlayersOut.model_validate(answers.read(f.key(Feature.players)))
+        return scoped(PlayersOut, cuts.players(found, cut), catalog, f)
 
     @api.get(
         "/veto",
@@ -120,10 +125,11 @@ def router() -> APIRouter:
         "with a map, the top comp. Each with the team's count/total and every other team's "
         "count/total in the same window and map; whether it came back in later games: "
         "/api/accuracy. `side` "
-        "keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
+        "keeps the habits counted on that side; the habits of both sides (pistol, comp) go. "
+        "`comp` keeps the comp habit when it is the team's top comp on the map.",
         responses=MAP_ERRORS,
     )
-    def habits(f: MapFilters, answers: Answers, catalog: CatalogDep, cut: SideCut) -> Response:
+    def habits(f: MapFilters, answers: Answers, catalog: CatalogDep, cut: HabitsCut) -> Response:
         found = HabitsOut.model_validate(answers.read(f.key(Feature.habits)))
         return scoped(HabitsOut, cuts.habits(found, cut), catalog, f)
 

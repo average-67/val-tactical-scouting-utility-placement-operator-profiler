@@ -161,6 +161,7 @@ def scoped() -> APIRouter:
             maps=_maps(catalog, Scope(team, chosen, None, map_name or None)) if chosen else [],
             agents=[ValueMaps(value=v.value, maps=v.played) for v in found.agents],
             players=[ValueMaps(value=v.value, maps=v.played) for v in found.players],
+            comps=[ValueMaps(value=v.value, maps=v.played) for v in found.comps],
             opponents=[
                 OpponentMaps(
                     value=o.team,

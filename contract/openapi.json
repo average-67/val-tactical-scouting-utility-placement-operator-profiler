@@ -626,6 +626,14 @@
             "title": "Agents",
             "type": "array"
           },
+          "comps": {
+            "description": "The compositions the team played (`comp`: a row filter of /habits and /players), most maps first.",
+            "items": {
+              "$ref": "#/components/schemas/ValueMaps"
+            },
+            "title": "Comps",
+            "type": "array"
+          },
           "events": {
             "description": "Events (`window`, the event slug), most maps first.",
             "items": {
@@ -692,6 +700,7 @@
           "maps",
           "agents",
           "players",
+          "comps",
           "opponents",
           "window",
           "games"
@@ -2823,6 +2832,12 @@
             "description": "team tag for the badge, e.g. EG.GC",
             "title": "Tag",
             "type": "string"
+          },
+          "us": {
+            "default": false,
+            "description": "true on the team the app preselects as ours (Cloud9); every route works the same for any team",
+            "title": "Us",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4393,7 +4408,7 @@
     },
     "/api/teams/{team}/habits": {
       "get": {
-        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
+        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go. `comp` keeps the comp habit when it is the team's top comp on the map.",
         "operationId": "habits",
         "parameters": [
           {
@@ -4471,6 +4486,28 @@
               ],
               "description": "Keep the rows on this side (attacker or defender). Unset: both.",
               "title": "Side"
+            }
+          },
+          {
+            "description": "Keep the rows of this composition: the five agents in alphabetical order, separated by spaces, as listed in `comps` of /filters. Unset: all.",
+            "in": "query",
+            "name": "comp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep the rows of this composition: the five agents in alphabetical order, separated by spaces, as listed in `comps` of /filters. Unset: all.",
+              "examples": [
+                "breach cypher kayo raze sage"
+              ],
+              "title": "Comp"
             }
           }
         ],
@@ -6051,7 +6088,7 @@
     },
     "/api/teams/{team}/players": {
       "get": {
-        "description": "Decision: which players' comfort agents to expect on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside every other team's players (null with a map or without Operator rounds).",
+        "description": "Decision: which players' comfort agents to expect on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `comp` keeps the pool rows of that composition's agents (and the players who have one); their counts stay the player's maps in the window. `operator_survival`: the rounds he was not killed in while holding the Operator, beside every other team's players (null with a map or without Operator rounds).",
         "operationId": "players",
         "parameters": [
           {
@@ -6111,6 +6148,28 @@
                 "lotus"
               ],
               "title": "Map"
+            }
+          },
+          {
+            "description": "Keep the rows of this composition: the five agents in alphabetical order, separated by spaces, as listed in `comps` of /filters. Unset: all.",
+            "in": "query",
+            "name": "comp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep the rows of this composition: the five agents in alphabetical order, separated by spaces, as listed in `comps` of /filters. Unset: all.",
+              "examples": [
+                "breach cypher kayo raze sage"
+              ],
+              "title": "Comp"
             }
           }
         ],

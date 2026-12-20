@@ -12,6 +12,7 @@ CONTRACT = REPO / "contract/openapi.json"
 BUILD_DB = REPO / ".cache/build.duckdb"
 GRID = "grid"
 OPEN_ACCESS_ROOT = REPO.parent / "grid-open-access"
+US = "cloud9"  # the team slug every app marks as "us": Cloud9 is a lens, not a page
 TITLE = "val"  # GRID's short name of this app's game: the only title it downloads
 # your own GRID Open Access key; only ever read from the environment
 OPEN_ACCESS_KEY_VARS = {TITLE: "VAL_SCOUT_KEY"}

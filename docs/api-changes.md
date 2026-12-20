@@ -74,3 +74,11 @@ Filters: game filters (`window`, `map`, `opponent`) narrow the maps behind an an
 | `GET /teams/{team}/operator` | `tiers[] {tier, held, won, by_side, league_held}`: `tier` is `sidearm`, `smg`, `shotgun`, `rifle`, `sniper` or `heavy` (a player's primary weapon at the end of the buy phase, else the sidearm). `held` is rounds with at least one player on the tier over the team's rounds; `won` rounds won over those rounds. Operator answers only (empty for other weapons and with `agent` or `player`). `last_holder[] {agent, player, maps, last_map_holder}`: per agent, the player with most rounds on it on the team's latest map where that agent's player held the weapon. A record, not a forecast. |
 
 `/operator` also has `holder_agents[] {agent, rounds, maps}`: the league's Operator rounds per team map with a holder where the agent was in the lineup (every team in the window, all maps), highest rate first. At agent select the player on the highest listed agent in the map's lineup holds it most (the tested rule, `operator_holder_at_agent_select` in `/accuracy`). Operator answers only.
+
+## Cloud9 as "us" and compositions (M14)
+
+| Route | Change |
+| -- | -- |
+| `GET /teams` | `us: true` on the team the app preselects (`US` in `core/settings.py`, Cloud9). Self-scouting is choosing it; no separate route. |
+| `GET /teams/{team}/filters` | `comps[] {value, maps}`: the compositions the team played (five agents, alphabetical), on `map` when given. Needs a re-export. |
+| `GET /teams/{team}/habits`, `/players` | New row filter `comp` (a value of `comps`); no other route takes it. Narrows stored rows only: `/habits` keeps the comp habit when it is the top comp; `/players` keeps the pool rows of the comp's agents (counts stay the player's maps in the window). |
