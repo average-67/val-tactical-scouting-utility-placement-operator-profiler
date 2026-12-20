@@ -77,6 +77,11 @@ class StackedRow(Out):
 class UtilityLayer(MapLayer, Windowed):
     """The team's utility casts on one map as cells; the casts per ability are in /spots."""
 
+    stacked_rounds: Share = Field(
+        default=Share(count=0, total=0),
+        description="Defense rounds with 3+ placeable casts anywhere on the map, of the team's "
+        "defense rounds on it: the tested call (`/accuracy` stacked_placeables).",
+    )
     stacked: list[StackedRow] = Field(
         default_factory=list, description="Areas where the team stacks one kind, most rounds first."
     )

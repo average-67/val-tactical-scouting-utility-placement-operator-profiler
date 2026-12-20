@@ -216,7 +216,10 @@ def test_a_side_or_kind_cut_narrows_the_stacked_rows_and_a_cast_cut_empties_them
         rows=[],
         names={"side": ["attacker", "defender"], "ability": []},
         stacked=stack,
+        stacked_rounds=Share(count=4, total=9),
     )
+    assert cuts.layer(found, RowCut(side=Side.defender), None).stacked_rounds.count == 4
+    assert cuts.layer(found, RowCut(side=Side.attacker), None).stacked_rounds.total == 0
     assert cuts.layer(found, RowCut(side=Side.defender), None).stacked == stack[:1]
     assert cuts.layer(found, RowCut(kind="smoke"), None).stacked == stack[1:]
     assert cuts.layer(found, RowCut(ability="x"), None).stacked == []

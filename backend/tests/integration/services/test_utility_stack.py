@@ -37,6 +37,8 @@ def test_stacked_rounds_and_rounds_per_cell(tmp_path: Path) -> None:
                 ("placeable", "defender", 1, 50)
             ]
             assert layer.stacked[0].area
+            # the tested rule counts a round's placeables anywhere: with the turret, rounds 1 and 2
+            assert (layer.stacked_rounds.count, layer.stacked_rounds.total) == (2, 50)
             spot = cell_of(synthetic.MAP, 1000.0, 1000.0)
             names = layer.names["ability"]
             cols = layer.columns

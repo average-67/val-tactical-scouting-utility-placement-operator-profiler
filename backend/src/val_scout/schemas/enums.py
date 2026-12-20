@@ -289,6 +289,7 @@ class AccuracyKind(StrEnum):
     sentinel_utility_next_spot = "sentinel_utility_next_spot"
     map_record_vs_overall = "map_record_vs_overall"
     self_scout_utility = "self_scout_utility"
+    stacked_placeables = "stacked_placeables"
 
 
 # what a test found, in the words a coach reads

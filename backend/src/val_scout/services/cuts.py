@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from val_scout.core.abilities import kind_of
 from val_scout.core.agents import ROLE_OF
 from val_scout.core.errors import InvalidInput, NotFound
+from val_scout.core.evidence import Share
 from val_scout.schemas.enums import ErrorCode, Side, Weapon
 from val_scout.schemas.maps import UtilityLayer
 from val_scout.services.operator.holds import BLOCK_WEAPONS
@@ -106,6 +107,9 @@ def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) 
             for s in found.stacked
             if not by_cast and cut.side in (None, s.side) and cut.kind in (None, s.kind)
         ]
+        # the tested count is defense placeables: no other cut keeps it
+        if by_cast or cut.side == Side.attacker or cut.kind not in (None, "placeable"):
+            update["stacked_rounds"] = Share(count=0, total=0)
     return found.model_copy(update=update)
 
 

@@ -13,6 +13,7 @@ from sqlalchemy import (
     select,
 )
 
+from val_scout.core.abilities import names_of
 from val_scout.core.rules import ROUND_SECONDS, SIDES, SPAWN_T
 from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
 from val_scout.dao.build_reads.sources import (
@@ -136,6 +137,39 @@ def cast_rounds(
         )
         .group_by(k.c.team_id, k.c.window, c.game_id, c.round, c.side, at, c.ability, c.slot)
         .order_by(k.c.team_id, k.c.window, c.game_id, c.round, c.side, at, c.ability, c.slot)
+    )
+    return conn.execute(query)
+
+
+# defense rounds with `least` or more placeable setup casts (no passive or ultimate slot, not before
+# the round clock), per team and window; casts count wherever they are cast
+def placeable_rounds(
+    conn: Connection, k: Table, map_name: str, windows: Collection[str], least: int
+) -> CursorResult:
+    c, tr = casts.c, team_round.c
+    per_round = (
+        select(k.c.team_id, k.c.window, c.game_id, c.round)
+        .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
+        .join(
+            team_round,
+            and_(tr.game_id == c.game_id, tr.round == c.round, tr.team_id == c.team_id),
+        )
+        .where(
+            c.ability.in_(names_of("placeable")),
+            c.slot.not_in(["PASSIVE", "ULTIMATE"]),
+            c.t >= 0,
+            tr.side == "defender",
+            k.c.map == map_name,
+            k.c.window.in_(windows),
+        )
+        .group_by(k.c.team_id, k.c.window, c.game_id, c.round)
+        .having(func.count() >= least)
+        .subquery()
+    )
+    query = (
+        select(per_round.c.team_id, per_round.c.window, func.count())
+        .group_by(per_round.c.team_id, per_round.c.window)
+        .order_by(per_round.c.team_id, per_round.c.window)
     )
     return conn.execute(query)
 

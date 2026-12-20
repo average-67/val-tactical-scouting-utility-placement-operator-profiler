@@ -185,7 +185,9 @@ def build(conn: Connection, team: str, window: str, map_name: str) -> UtilityLay
         with_ability=True,
     )
     return UtilityLayer(
-        **found.model_dump(), stacked=utility_stack.build(conn, team, window, map_name)
+        **found.model_dump(),
+        stacked=utility_stack.build(conn, team, window, map_name),
+        stacked_rounds=utility_stack.stacked_rounds(conn, team, window, map_name),
     )
 
 

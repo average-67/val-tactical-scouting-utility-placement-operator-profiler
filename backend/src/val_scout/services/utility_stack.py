@@ -47,6 +47,19 @@ def _read_stacks(conn: Connection, map_name: str, windows: list[str]) -> dict[st
     return out
 
 
+# the tested rule (MV-5): defense rounds with 3+ placeables, anywhere on the map
+def _read_placeable(
+    conn: Connection, map_name: str, windows: list[str]
+) -> dict[str, dict[str, int]]:
+    out: dict[str, dict[str, int]] = {w: {} for w in windows}
+    for team, window, n in position_reads.placeable_rounds(
+        conn, rows.kept(conn), map_name, windows, STACK_CASTS
+    ):
+        out[window][team] = n
+    return out
+
+
+placeable_rounds = per_run(ByWindow(_read_placeable))
 side_totals = per_run(ByWindow(_read_totals))
 stacks = per_run(ByWindow(_read_stacks))
 
@@ -54,6 +67,7 @@ stacks = per_run(ByWindow(_read_stacks))
 def prepare(conn: Connection, map_name: str, windows: set[str]) -> None:
     side_totals.prepare(conn, map_name, windows)
     stacks.prepare(conn, map_name, windows)
+    placeable_rounds.prepare(conn, map_name, windows)
 
 
 def build(conn: Connection, team: str, window: str, map_name: str) -> list[StackedRow]:
@@ -68,3 +82,8 @@ def build(conn: Connection, team: str, window: str, map_name: str) -> list[Stack
         )
         for (side, area, kind), n in sorted(found.items(), key=lambda kv: (-kv[1], kv[0]))
     ]
+
+
+def stacked_rounds(conn: Connection, team: str, window: str, map_name: str) -> Share:
+    total = side_totals(conn, map_name, window).get((team, Side.defender), 0)
+    return Share(count=placeable_rounds(conn, map_name, window).get(team, 0), total=total)
