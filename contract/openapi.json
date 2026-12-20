@@ -295,6 +295,33 @@
         "title": "AgentHold",
         "type": "object"
       },
+      "AgentOperatorRank": {
+        "description": "The league's Operator rounds on one agent, per map the agent was in a lineup.",
+        "properties": {
+          "agent": {
+            "description": "Agent name, lower case.",
+            "title": "Agent",
+            "type": "string"
+          },
+          "maps": {
+            "description": "Team maps with a holder where this agent was in the lineup, every team.",
+            "title": "Maps",
+            "type": "integer"
+          },
+          "rounds": {
+            "description": "Rounds a player on this agent held the weapon, every team.",
+            "title": "Rounds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agent",
+          "rounds",
+          "maps"
+        ],
+        "title": "AgentOperatorRank",
+        "type": "object"
+      },
       "AgentRate": {
         "description": "One agent of a player's pool in the window.",
         "properties": {
@@ -1607,6 +1634,15 @@
           "hold": {
             "$ref": "#/components/schemas/BySide",
             "description": "count = rounds where a player held an Operator at the end of the buy phase; total = the team's rounds on that side."
+          },
+          "holder_agents": {
+            "default": [],
+            "description": "At agent select: the player on the highest listed agent in this map's lineup holds the Operator most. Agents by `rounds` per `maps` over every team in the window and all maps, highest first (ties by agent). Operator answers only. The tested rule (`operator_holder_at_agent_select` in /accuracy).",
+            "items": {
+              "$ref": "#/components/schemas/AgentOperatorRank"
+            },
+            "title": "Holder Agents",
+            "type": "array"
           },
           "last_holder": {
             "default": [],

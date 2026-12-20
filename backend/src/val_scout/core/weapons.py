@@ -1,5 +1,5 @@
 # Weapon tiers, after the Riot catalog's weapon categories (the display name in lower case is the
-# loadout item id). A player's tier is his primary weapon's, else the sidearm's.
+# loadout item id). A player's tier is their primary weapon's, else the sidearm's.
 
 from enum import StrEnum
 

@@ -113,6 +113,16 @@ class LastHolder(Out):
     )
 
 
+class AgentOperatorRank(Out):
+    """The league's Operator rounds on one agent, per map the agent was in a lineup."""
+
+    agent: str = Field(description="Agent name, lower case.")
+    rounds: int = Field(description="Rounds a player on this agent held the weapon, every team.")
+    maps: int = Field(
+        description="Team maps with a holder where this agent was in the lineup, every team."
+    )
+
+
 class OperatorOut(Windowed):
     """The team's Operator in the window: how often, on which buys, who holds it, and duels."""
 
@@ -190,4 +200,11 @@ class OperatorOut(Windowed):
         description="Per agent, the player who held the weapon on it most recently: a record, "
         "not a forecast. Most maps first (ties by agent). Operator, Outlaw and Judge only; with "
         "`agent`: that agent alone; empty with `player`.",
+    )
+    holder_agents: list[AgentOperatorRank] = Field(
+        default=[],
+        description="At agent select: the player on the highest listed agent in this map's lineup "
+        "holds the Operator most. Agents by `rounds` per `maps` over every team in the window "
+        "and all maps, highest first (ties by agent). Operator answers only. The tested rule "
+        "(`operator_holder_at_agent_select` in /accuracy).",
     )

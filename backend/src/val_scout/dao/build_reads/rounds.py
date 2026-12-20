@@ -344,7 +344,7 @@ def holder_agents(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     return conn.execute(query)
 
 
-# The weapon tier a player bought: his primary weapon's, else the sidearm's.
+# The weapon tier a player bought: their primary weapon's, else the sidearm's.
 def _tier_of_items() -> ColumnElement[str]:
     listed = func.string_split(loadouts.c["items"], ",")
 
@@ -379,6 +379,28 @@ def tier_rounds(conn: Connection, k: Table) -> CursorResult:
         select(r.team_id, r.window, r.map, r.side, r.tier, func.count(), _count(r.won))
         .where(r.tier.is_not(None))
         .group_by(r.team_id, r.window, r.map, r.side, r.tier)
+    )
+    return conn.execute(query)
+
+
+# Maps with a holder of the weapon, by the agents in the team's lineup: (team, window, agent,
+# maps). The lineup's agents count whether or not they held it.
+def lineup_agents(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
+    lo, tr = loadouts.c, team_round.c
+    held = (
+        select(lo.game_id, lo.team_id)
+        .join_from(loadouts, team_round, and_(tr.game_id == lo.game_id, tr.round == lo.round))
+        .where(lo.sniper == weapon, tr.team_id == lo.team_id)
+        .distinct()
+        .subquery("held_maps")
+    )
+    keys = (k.c.team_id, k.c.window, lo.agent)
+    query = (
+        select(*keys, func.count(lo.game_id.distinct()))
+        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join(held, and_(held.c.game_id == lo.game_id, held.c.team_id == lo.team_id))
+        .where(lo.agent.is_not(None))
+        .group_by(*keys)
     )
     return conn.execute(query)
 

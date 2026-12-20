@@ -13,6 +13,7 @@ from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import BuyKind, Feature, Weapon, weapon_feature
 from val_scout.schemas.operator import (
     AgentHold,
+    AgentOperatorRank,
     BySide,
     LastHolder,
     MapHold,
@@ -105,6 +106,28 @@ def agent_maps(
 # the latest map of the group: by start, then game ID (a map without a start is the oldest)
 def _latest(maps: Iterable[tuple[Any, str]]) -> tuple[Any, str]:
     return max(maps, key=lambda k: (k[0] is not None, k[0] or 0, k[1]))
+
+
+# The league's holder rounds and lineup maps per agent, by window (every team, every map).
+@per_run
+@cache
+def league_agents(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[str, Counter[str]]:
+    out: dict[str, Counter[str]] = defaultdict(Counter)
+    for _, window, _, agent, rounds, _ in round_reads.holder_agents(conn, rows.kept(conn), weapon):
+        out[window][f"rounds:{agent}"] += rounds
+    for _, window, agent, maps in round_reads.lineup_agents(conn, rows.kept(conn), weapon):
+        out[window][f"maps:{agent}"] += maps
+    return out
+
+
+# the rule as tested: agents by the league's holder rounds per map of the agent (an agent with no
+# map counts 0), ties by agent
+def _rank_agents(c: Counter[str]) -> list[AgentOperatorRank]:
+    agents = {k.split(":", 1)[1] for k in c}
+    found = [
+        AgentOperatorRank(agent=a, rounds=c[f"rounds:{a}"], maps=c[f"maps:{a}"]) for a in agents
+    ]
+    return sorted(found, key=lambda r: (-(r.rounds / r.maps if r.maps else 0), r.agent))
 
 
 # Rounds with at least one player on a weapon tier, by slice: n_ rounds are in `league_sums`.
@@ -355,6 +378,9 @@ def build(
     return OperatorOut(
         tiers=tiers,
         last_holder=last,
+        holder_agents=_rank_agents(league_agents(conn, weapon).get(league_at, Counter()))
+        if weapon == Weapon.operator
+        else [],
         hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),
         by_buy={b: _rate(buy[b]["held"], buy[b]["n"]) for b in BuyKind},
         main_holder=names.get(leader),
