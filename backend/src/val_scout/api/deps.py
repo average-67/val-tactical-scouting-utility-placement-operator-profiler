@@ -15,6 +15,7 @@ from val_scout.api.params import (  # noqa: TC001 - FastAPI reads these annotati
     SheetOpponent,
     SideQuery,
     SliceOpponent,
+    SpotQuery,
     Team,
     WindowKey,
 )
@@ -77,7 +78,8 @@ class HistoryCut(NamedTuple):
     agent: str | None
 
 
-# the cuts of the history: an opponent that exists and is not the team, a known map, an agent
+# the cuts of the history: an opponent that exists and is not the team, a known map, an agent; a
+# spot or an ability needs the map its row is on
 def history_cut(
     request: Request,
     scope: Annotated[Scope, Depends(history_filters)],
@@ -89,6 +91,20 @@ def history_cut(
     if opponent:
         get_policy(request).pair(scope.team, opponent)
     return HistoryCut(opponent, map_name or None, agent)
+
+
+class HistoryRow(NamedTuple):
+    spot: int | None
+    ability: str | None
+
+
+# a spot or an ability is a row of one map's /spots
+def history_row(
+    map_name: MapQuery = None, spot: SpotQuery = None, ability: AbilityQuery = None
+) -> HistoryRow:
+    if (spot is not None or ability) and not map_name:
+        raise InvalidInput(ErrorCode.map_required)
+    return HistoryRow(spot, ability)
 
 
 def matchup_filters(
@@ -182,6 +198,7 @@ VetoPairFilters = Annotated[VetoPair, Depends(veto_pair_filters)]
 WindowFilters = Annotated[Scope, Depends(window_filters)]
 HistoryFilters = Annotated[Scope, Depends(history_filters)]
 HistoryCutFilter = Annotated[HistoryCut, Depends(history_cut)]
+HistoryRowFilter = Annotated[HistoryRow, Depends(history_row)]
 MapFilters = Annotated[Scope, Depends(map_filters)]
 OpponentMapFilters = Annotated[Scope, Depends(opponent_map_filters)]
 OpponentPlaceFilters = Annotated[Scope, Depends(opponent_place_filters)]

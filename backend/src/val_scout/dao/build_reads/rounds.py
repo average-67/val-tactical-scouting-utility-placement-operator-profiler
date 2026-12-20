@@ -345,6 +345,33 @@ def player_survival(conn: Connection, k: Table, weapon: Weapon | None = None) ->
     return conn.execute(query)
 
 
+# Per team, window, map and player: the rounds he played and those in which he made the round's
+# first kill (the earliest kill after the buy phase, ties as in `openings`).
+def player_openings(conn: Connection, k: Table) -> CursorResult:
+    lo, kl = loadouts.c, kills.c
+    order = func.row_number().over(
+        partition_by=(kl.game_id, kl.round), order_by=(kl.t, kl.killer_id, kl.victim_id)
+    )
+    ranked_kills = select(kl.game_id, kl.round, kl.killer_id, order.label("at"))
+    ranked_kills = ranked_kills.where(kl.t >= 0).subquery()
+    f = ranked_kills.c
+    on = and_(
+        f.game_id == lo.game_id,
+        f.round == lo.round,
+        f.at == 1,
+        f.killer_id == lo.player_id,
+    )
+    keys = (lo.team_id, k.c.window, k.c.map, lo.player_id)
+    query = (
+        select(*keys, func.count(), _count(f.game_id.is_not(None)))
+        .select_from(loadouts)
+        .join(k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .outerjoin(ranked_kills, on)
+        .group_by(*keys)
+    )
+    return conn.execute(query)
+
+
 def held_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     tr, lo = team_round.c, loadouts.c
     held = exists().where(

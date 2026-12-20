@@ -32,3 +32,13 @@ class Suggestion(Out):
     why: CounterRule | None = Field(
         default=None, description="The rule that fired; null for a plain veto row."
     )
+
+
+class GameRef(Out):
+    """One game of a team, named by what a coach can read, never by an ID."""
+
+    date: str = Field(description="Date of the map, YYYY-MM-DD; empty when unknown.")
+    opponent: str = Field(description="The opponent's team slug.")
+    map_no: int = Field(
+        description="Place of the map in its series, 1-5; 0 when the data has none."
+    )

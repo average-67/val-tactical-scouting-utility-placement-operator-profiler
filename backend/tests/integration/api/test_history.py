@@ -112,3 +112,19 @@ def test_one_series_is_replayed_by_its_key(tmp_path: Path) -> None:
     missing = client.get(f"{T}/replay/2025-01-03-alpha-beta")
     assert (missing.status_code, missing.json()["code"]) == (404, "not_found")
     assert client.get("/api/teams/nobody/replay/2025-01-02-alpha-beta").status_code == 404
+
+
+def test_a_spot_or_ability_cut_needs_a_map_and_keeps_the_games_of_the_row(
+    local: TestClient,
+) -> None:
+    for cut in ({"spot": 5}, {"ability": "x"}):
+        got = local.get(f"{T}/history", params=cut)
+        assert (got.status_code, got.json()["code"]) == (422, "map_required")
+    spots = local.get(f"{T}/spots", params={"map": "lotus"}).json()
+    row = next((a for a in spots["abilities"] if a["games"]), None)
+    assert row is not None
+    got = local.get(f"{T}/history", params={"map": "lotus", "ability": row["ability"]}).json()
+    refs = {(g["date"], g["opponent"], g["map_no"]) for g in row["games"]}
+    shown = {(x["date"], m["opponent"], x["number"]) for m in got["matches"] for x in m["maps"]}
+    assert shown == refs
+    assert local.get(f"{T}/history", params={"map": "lotus", "spot": -1}).status_code == 422

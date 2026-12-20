@@ -1,7 +1,9 @@
 from typing import TYPE_CHECKING
 
 from support.build_db import OSCAR, TANGO
+from val_scout.schemas.common import GameRef
 from val_scout.schemas.enums import VetoAction, VetoWho
+from val_scout.schemas.spots import Spot, SpotsOut
 from val_scout.services import history, rows
 
 if TYPE_CHECKING:
@@ -100,3 +102,18 @@ def test_the_window_sets_the_score_and_the_other_cuts_only_choose_the_maps(
 def test_the_teams_are_the_slugs_of_the_build(league: Connection) -> None:
     assert set(_stored(league)) == set(rows.team_ids(league)) == {"tango", "oscar"}
     assert OSCAR not in set(history.series_keys(league))
+
+
+def test_the_game_refs_keep_the_maps_of_a_row(league: Connection) -> None:
+    stored = _stored(league)["tango"]
+    ref = GameRef(date="2025-01-10", opponent="oscar", map_no=0)
+    only = history.cut(stored, "all", games=frozenset({ref}))
+    assert [(s.key, [m.date for m in s.maps]) for s in only.matches] == [
+        ("2025-01-10-oscar-tango", ["2025-01-10"])
+    ]
+    assert history.cut(stored, "all", games=frozenset()).matches == []
+    spot = Spot.model_construct(cell=7, ability="smoke", games=[ref])
+    other = Spot.model_construct(cell=8, ability="smoke", games=[])
+    found = SpotsOut.model_construct(spots=[spot, other], abilities=[])
+    assert history.spot_games(found, 7, None) == {ref}
+    assert history.spot_games(found, 7, "flash") == frozenset()

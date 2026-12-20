@@ -125,6 +125,14 @@ GoneQuery = Annotated[
 ]
 
 
+SpotQuery = Annotated[
+    int | None,
+    Query(
+        ge=0,
+        description="Keep the maps with a cast at this spot (its `cell` in /spots, with "
+        "`ability` when given): the spot's `games`, up to 20 newest. Needs `map`. Unset: all.",
+    ),
+]
 HistoryOpponent = Annotated[
     str | None,
     Query(
