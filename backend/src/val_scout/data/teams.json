@@ -1,53 +1,114 @@
 {
   "source": "Liquipedia and Logopedia (CC BY-SA 3.0); team tags and countries also from vlr.gg",
-  "fetched": "2026-12-18",
+  "fetched": "2026-12-20",
   "names": {
     "2Game": "2GAME GC",
+    "2GAME ACADEMY": "2GAME Academy",
     "2GAME eSports": "2GAME Esports",
+    "9z Globant": "9z Team",
+    "A TEAM": "A Team",
+    "AGROPESCA JACARÉ": "Agropesca Jacare",
     "Akave Esports": "Akave Esports Black",
+    "Al-Qadsiah Esports": "AlQadsiah Esports",
+    "ALL GAMERS": "All Gamers",
     "Antares Esports": "Antares Esports GC",
     "Arashi": "Arashi GC",
     "ascend": "ascend GC",
+    "AXE": "Axe",
     "Ballerina Cappucina": "Ballerina Cappuccina",
     "Barça eSports": "Barça eSports GC",
     "Barões da Academia": "Team Liquid Brazil",
+    "Bitfix": "Bitfix Gaming",
+    "BNK FearX": "FearX",
+    "BOARS": "Boars Gaming",
     "Bon Bon Bum": "Contra GC",
+    "BONK": "Bonk",
     "CNE GC": "CNE Changers",
     "Corinthians Esports (2)": "Corinthians Esports GC",
     "Curralzinho": "Curralzinho Sync",
     "Divine ": "Divine",
+    "Dplus KIA": "Dplus",
+    "DRAGON RANGER GAMING": "Dragon Ranger Gaming",
+    "E-Xolos LAZER": "LAZER",
+    "EMPIRE GC": "Empire GC",
+    "ENTERPRISE ESPORTS": "Enterprise Esports",
+    "Equinox": "Equinox Esports",
     "Eternal Valor Esports": "Eternal Valor GC",
     "Evictix GC": "Team Evictix GC",
     "Evil Geniuses (2)": "Evil Geniuses GC",
+    "FALKE": "FALKE ESPORTS",
     "FENNEL HOTELAVA": "FENNEL Female",
+    "Fire Flux Vatangame": "Fire Flux Esports",
     "FlyQuest Red": "FlyQuest RED",
     "Forged To Shine": "Forged to Shine GC",
+    "FURIA ACADEMY": "FURIA Academy",
     "Fusion": "FUSION X",
+    "Galatasaray Espor": "Galatasaray",
+    "GE Academy": "Global Esports Academy",
     "Gen.G": "Gen.G Esports",
     "Gentle Mates (2)": "Gentle Mates GC",
     "Ghost Gaming": "Ghost Gaming GC",
     "GIANTX (2)": "GIANTX GC",
+    "GLOBAL ESPORTS": "Global Esports",
     "HellGuardians Esports": "HellGuardians Violett",
+    "JD GAMING": "JD Gaming",
+    "JDG ESPORTS": "JD Gaming",
+    "Keep Best Gaming": "KeepBest Gaming",
+    "KISS": "Kiss",
+    "Kiwoom DRX": "DRX",
+    "KIWOOM DRX Academy": "DRX Academy",
+    "KRÜ SPARK": "KRÜ Spark",
+    "KTANA ESPORTS": "KTANA Esports",
     "Leviatan": "Leviatán GC",
     "Leviatán Esports": "Leviatán",
     "Looking For Laburo GC": "Looking For Laburo",
+    "LOS GRANDES": "Los Grandes",
     "LOUD (1)": "LOUD",
     "Made In Brazil": "MIBR GC",
     "malvadinhas 3.0": "malvadinhas",
     "Meteor": "Meteor GC",
     "MIBR (1)": "MIBR",
+    "MIBR ACADEMY": "MIBR Academy",
+    "Movistar KOI": "KOI",
+    "Movistar KOI Fénix": "KOI Fénix",
     "MYVRA": "MYVRA GC",
+    "NAVI Junior": "Natus Vincere Junior",
+    "Nobles Esports": "NOBLES",
+    "NONGSHIM REDFORCE": "Nongshim RedForce",
     "Nos Sweat Blossom": "No Sweat Blossom",
+    "NOVA ESPORTS": "Nova Esports",
+    "OASIS GAMING": "Oasis Gaming",
+    "PAYSANDU E-SPORTS": "Paysandu Esports",
     "Polar Squad Esports": "Polar Squad Esports GC",
+    "QoR": "QoR Gaming",
+    "QT DIG ∞": "QT DIG∞",
+    "Ra'ad": "Team RA'AD",
+    "RECKONING ESPORTS": "Reckoning Esports",
+    "RED Canids Kalunga": "RED Canids",
+    "Rex Regum Qeon Academy": "RRQ Academy",
+    "ROY ESPORTS": "ROY Esports",
+    "S8UL": "S8UL Esports",
+    "Sengoku Gaming": "QT DIG∞",
+    "Sentinels Cubert Academy": "Cubert Academy",
+    "SHARPER ESPORT": "Sharper Esports",
+    "SOLEIL GAMING GC": "Soleil Gaming GC",
     "Stellae Gaming (2)": "Stellae Gaming GC",
     "Stray Cats (2)": "Stray Cats",
+    "Talon Esports": "TALON",
+    "Talon Esports Academy": "TALON Academy",
     "Team Brave Soldiers (2)": "Team Brave Soldiers GC",
     "Team Falcons Vega": "Falcons Vega",
     "Team Liquid Visa": "Team Liquid Brazil",
+    "TITAN ESPORTS CLUB": "Titan Esports Club",
+    "TRINITY": "Trinity",
+    "UCAM Esports": "UCAM Esports Club",
     "University War": "University War GC",
     "Uwinks": "Uwinks GC",
     "Vila das Flores V2": "Vila das Flores",
+    "VILLIANARC": "VillianArc",
     "VISA KRÜ Blaze": "KRÜ Blaze",
+    "Void Walkers": "VoidWalkers",
+    "Winthrop": "Winthrop University",
     "WOLVES ESPORTS": "Wolves Esports",
     "Xi Lai Gaming": "XLG Esports",
     "Zen Esports (2)": "Zen eSports GC",
@@ -72,6 +133,13 @@
       "tag": "1UP",
       "region": "Latin America"
     },
+    "2game-academy": {
+      "country": "br",
+      "colour": "#7050f0",
+      "ink": "#ffffff",
+      "tag": "2G.AC",
+      "region": "Brazil"
+    },
     "2game-esports": {
       "country": "br",
       "colour": "#794afc",
@@ -91,6 +159,70 @@
       "country": "us",
       "region": "North America"
     },
+    "30-attack": {
+      "country": "kr",
+      "tag": "30AT",
+      "region": "Korea"
+    },
+    "3bl-esports": {
+      "country": "eg",
+      "colour": "#503030",
+      "ink": "#ffffff",
+      "tag": "3BL",
+      "region": "Middle East"
+    },
+    "4-shurima": {
+      "country": "vn",
+      "tag": "4S",
+      "region": "Southeast Asia"
+    },
+    "555": {
+      "country": "th",
+      "colour": "#f05050",
+      "ink": "#ffffff",
+      "region": "Southeast Asia"
+    },
+    "6gpa": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "9z-team": {
+      "country": "ar",
+      "colour": "#7030f0",
+      "ink": "#ffffff",
+      "tag": "9ZG",
+      "region": "Latin America"
+    },
+    "a-team": {
+      "country": "cn",
+      "tag": "AT",
+      "region": "China"
+    },
+    "ab3-esports": {
+      "country": "cr",
+      "colour": "#901010",
+      "ink": "#ffffff",
+      "tag": "AB3",
+      "region": "Latin America"
+    },
+    "agelite": {
+      "country": "jp",
+      "tag": "AGL",
+      "region": "Japan"
+    },
+    "agropesca-jacare": {
+      "country": "br",
+      "tag": "JARE",
+      "region": "Brazil"
+    },
+    "ainda-estamos-aqui": {
+      "country": "br",
+      "tag": "AIN",
+      "region": "Brazil"
+    },
+    "aka-hero": {
+      "country": "eu"
+    },
     "akave-esports-black": {
       "country": "mx",
       "colour": "#00bcd4",
@@ -98,13 +230,54 @@
       "tag": "AKV.GC",
       "region": "Latin America"
     },
+    "all-gamers": {
+      "country": "cn",
+      "colour": "#f01010",
+      "ink": "#ffffff",
+      "tag": "AG",
+      "region": "China"
+    },
     "alliance-angels": {
       "tag": "AxA",
+      "region": "North America",
+      "country": "us"
+    },
+    "alliance-guardians": {
+      "country": "us",
+      "tag": "AXG",
       "region": "North America"
     },
     "alqadsiah-corals": {
       "tag": "QAD.GC",
       "country": "tr",
+      "region": "Europe",
+      "colour": "#f01010",
+      "ink": "#ffffff"
+    },
+    "alqadsiah-esports": {
+      "country": "sa",
+      "colour": "#f01010",
+      "ink": "#ffffff",
+      "tag": "QAD",
+      "region": "Middle East"
+    },
+    "alt-f4": {
+      "country": "cl",
+      "tag": "F4",
+      "region": "Latin America"
+    },
+    "alter-ego": {
+      "country": "id",
+      "colour": "#901010",
+      "ink": "#ffffff",
+      "tag": "AE",
+      "region": "Southeast Asia"
+    },
+    "alternate-attax": {
+      "country": "de",
+      "colour": "#f01030",
+      "ink": "#ffffff",
+      "tag": "ATN",
       "region": "Europe"
     },
     "alternate-attax-ruby": {
@@ -113,6 +286,11 @@
       "ink": "#ffffff",
       "tag": "ATNR",
       "region": "Europe"
+    },
+    "ambrosia": {
+      "country": "ca",
+      "tag": "AMB",
+      "region": "North America"
     },
     "angels-of-delusion": {
       "tag": "AOD",
@@ -123,10 +301,25 @@
       "country": "mx",
       "region": "Latin America"
     },
+    "apeks": {
+      "country": "no",
+      "colour": "#f07010",
+      "ink": "#ffffff",
+      "region": "Europe"
+    },
     "arashi-gc": {
       "tag": "ARS",
       "country": "br",
       "region": "Brazil"
+    },
+    "arete": {
+      "country": "kr",
+      "tag": "ART",
+      "region": "Korea"
+    },
+    "arg-mix": {
+      "country": "ar",
+      "region": "Latin America"
     },
     "artificial-intelligence": {
       "tag": "AI",
@@ -137,10 +330,21 @@
       "country": "ph",
       "region": "Southeast Asia"
     },
+    "asterisk": {
+      "country": "in",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "AST",
+      "region": "South Asia"
+    },
     "asterisk-women": {
       "tag": "AST.WO",
       "country": "in",
       "region": "South Asia"
+    },
+    "aura": {
+      "country": "it",
+      "region": "Europe"
     },
     "aura-farming": {
       "tag": "AURF",
@@ -149,7 +353,32 @@
     },
     "auraboros": {
       "tag": "AURA",
+      "region": "North America",
+      "country": "us"
+    },
+    "aurora-gaming": {
+      "country": "rs",
+      "colour": "#10d0b0",
+      "ink": "#111111",
+      "tag": "AURA",
+      "region": "Europe"
+    },
+    "axe": {
+      "country": "ae",
+      "tag": "AXE",
+      "region": "Middle East"
+    },
+    "azure-dragon-gaming": {
+      "country": "us",
+      "tag": "ADG",
       "region": "North America"
+    },
+    "baam-esports": {
+      "country": "sa",
+      "colour": "#701010",
+      "ink": "#ffffff",
+      "tag": "BAM",
+      "region": "Middle East"
     },
     "ballerina-cappuccina": {
       "tag": "CAPU",
@@ -163,9 +392,57 @@
       "tag": "BAR.GC",
       "region": "Europe"
     },
+    "barca-esports": {
+      "country": "es",
+      "colour": "#f0b010",
+      "ink": "#111111",
+      "tag": "BAR",
+      "region": "Europe"
+    },
+    "barca-esports-gc": {
+      "country": "es",
+      "colour": "#f0b010",
+      "ink": "#111111",
+      "tag": "BAR.GC",
+      "region": "Europe"
+    },
+    "bbl-esports": {
+      "country": "tr",
+      "colour": "#301050",
+      "ink": "#ffffff",
+      "tag": "BBL",
+      "region": "Europe"
+    },
+    "bbl-pcific": {
+      "country": "tr",
+      "colour": "#f0b030",
+      "ink": "#111111",
+      "tag": "BCF",
+      "region": "Europe"
+    },
+    "bc-swell": {
+      "country": "jp",
+      "tag": "BCS",
+      "region": "Japan"
+    },
     "berzerkers-dawn": {
       "tag": "BRZK",
-      "region": "North America"
+      "region": "North America",
+      "country": "us"
+    },
+    "besiktas-esports": {
+      "country": "tr",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "BJK",
+      "region": "Europe"
+    },
+    "bestia": {
+      "country": "ar",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "BST",
+      "region": "Latin America"
     },
     "beta-division-gc": {
       "tag": "BETA",
@@ -179,9 +456,78 @@
       "tag": "BLG",
       "region": "China"
     },
+    "bitfix-gaming": {
+      "country": "no",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "BFG",
+      "region": "Europe"
+    },
+    "blue-otter": {
+      "country": "us",
+      "colour": "#1070b0",
+      "ink": "#ffffff",
+      "tag": "BLUE",
+      "region": "North America"
+    },
+    "blue-otter-gc": {
+      "country": "us",
+      "tag": "BLUE",
+      "region": "North America"
+    },
     "blvkhvnd": {
       "tag": "HVND",
       "country": "tr",
+      "region": "Europe",
+      "colour": "#101010",
+      "ink": "#ffffff"
+    },
+    "blx-corp": {
+      "country": "nl",
+      "colour": "#701010",
+      "ink": "#ffffff",
+      "tag": "BLX",
+      "region": "Europe"
+    },
+    "boars-gaming": {
+      "country": "ua",
+      "colour": "#d03030",
+      "ink": "#ffffff",
+      "tag": "BOA",
+      "region": "Europe"
+    },
+    "bodax-gaming": {
+      "country": "de",
+      "tag": "BDX",
+      "region": "Europe"
+    },
+    "bonk": {
+      "country": "se",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "BNK",
+      "region": "Europe"
+    },
+    "boom-esports": {
+      "country": "id",
+      "colour": "#901010",
+      "ink": "#ffffff",
+      "tag": "BME",
+      "region": "Southeast Asia"
+    },
+    "box-of-rocketz": {
+      "country": "us",
+      "tag": "BOXR",
+      "region": "North America"
+    },
+    "burger-boyz": {
+      "country": "us",
+      "tag": "BURG",
+      "region": "North America"
+    },
+    "caldya-esport": {
+      "country": "fr",
+      "tag": "CLA",
       "region": "Europe"
     },
     "caramelin": {
@@ -193,6 +539,37 @@
       "tag": "CAT",
       "country": "us",
       "region": "North America"
+    },
+    "cgn-esports": {
+      "country": "de",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "CGN",
+      "region": "Europe"
+    },
+    "chets-pets": {
+      "country": "us",
+      "tag": "CPS",
+      "region": "North America"
+    },
+    "chivas-esports": {
+      "country": "mx",
+      "colour": "#b01030",
+      "ink": "#ffffff",
+      "tag": "CHV",
+      "region": "Latin America"
+    },
+    "cicadas-gaming": {
+      "country": "fr",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "CG",
+      "region": "Europe"
+    },
+    "cilekler": {
+      "country": "tr",
+      "tag": "CLK",
+      "region": "Europe"
     },
     "cloud9": {
       "country": "us",
@@ -211,12 +588,16 @@
     "cne-changers": {
       "tag": "CNE.GC",
       "country": "kr",
-      "region": "Korea"
+      "region": "Korea",
+      "colour": "#3090f0",
+      "ink": "#ffffff"
     },
     "contra-gc": {
       "tag": "BBB.GC",
       "country": "mx",
-      "region": "Latin America"
+      "region": "Latin America",
+      "colour": "#f0f0f0",
+      "ink": "#111111"
     },
     "corinthians-esports-gc": {
       "country": "br",
@@ -225,24 +606,119 @@
       "tag": "SCCP",
       "region": "Brazil"
     },
+    "crest-gaming-zst": {
+      "country": "jp",
+      "colour": "#1070d0",
+      "ink": "#ffffff",
+      "tag": "CGZ",
+      "region": "Japan"
+    },
+    "cubert-academy": {
+      "country": "us",
+      "colour": "#d01030",
+      "ink": "#ffffff",
+      "tag": "CUBE",
+      "region": "North America"
+    },
     "curralzinho-sync": {
       "tag": "CS",
       "country": "br",
       "region": "Brazil"
     },
+    "dark-passage": {
+      "country": "tr",
+      "colour": "#103050",
+      "ink": "#ffffff",
+      "tag": "DP",
+      "region": "Europe"
+    },
     "daruma-synergy": {
       "tag": "DRS",
       "region": "Latin America"
+    },
+    "delight": {
+      "country": "jp",
+      "tag": "DLT",
+      "region": "Japan"
     },
     "delight-gc": {
       "tag": "DLTT.GC",
       "country": "jp",
       "region": "Japan"
     },
+    "deti-ulice": {
+      "country": "eu",
+      "tag": "DET"
+    },
+    "detonation-focusme": {
+      "country": "jp",
+      "colour": "#3070f0",
+      "ink": "#ffffff",
+      "tag": "DFM",
+      "region": "Japan"
+    },
+    "detonation-focusme-academy": {
+      "country": "jp",
+      "colour": "#3070f0",
+      "ink": "#ffffff",
+      "region": "Japan"
+    },
+    "digital-athletics": {
+      "country": "tr",
+      "colour": "#10b0d0",
+      "ink": "#ffffff",
+      "region": "Europe"
+    },
     "divine": {
       "tag": "DVN",
       "country": "au",
       "region": "Oceania"
+    },
+    "division-one": {
+      "country": "us",
+      "tag": "D1",
+      "region": "North America"
+    },
+    "dnsty": {
+      "country": "it",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "DSY",
+      "region": "Europe"
+    },
+    "dortmund-esports": {
+      "country": "de",
+      "colour": "#d01010",
+      "ink": "#ffffff",
+      "tag": "DOES",
+      "region": "Europe"
+    },
+    "dplus": {
+      "country": "kr",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "region": "Korea"
+    },
+    "dragon-ranger-gaming": {
+      "country": "cn",
+      "colour": "#3070f0",
+      "ink": "#ffffff",
+      "tag": "DRG",
+      "region": "China"
+    },
+    "drx": {
+      "country": "kr",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "KRX",
+      "region": "Korea"
+    },
+    "drx-academy": {
+      "country": "kr",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "DRXA",
+      "region": "Korea"
     },
     "drx-academy-gc": {
       "country": "kr",
@@ -258,19 +734,107 @@
       "country": "jp",
       "region": "Japan"
     },
+    "dvm": {
+      "country": "fr",
+      "colour": "#f0b050",
+      "ink": "#111111",
+      "region": "Europe"
+    },
+    "dynamo": {
+      "country": "us",
+      "tag": "DYNA",
+      "region": "North America"
+    },
+    "e-king": {
+      "country": "au",
+      "tag": "KING",
+      "region": "Oceania"
+    },
+    "easties": {
+      "country": "cz",
+      "tag": "EST",
+      "region": "Europe"
+    },
     "echo-aura": {
       "tag": "ECA",
       "country": "sg",
       "region": "Southeast Asia"
     },
+    "edward-gaming": {
+      "country": "cn",
+      "colour": "#301010",
+      "ink": "#ffffff",
+      "tag": "EDG",
+      "region": "China"
+    },
+    "eintracht-frankfurt": {
+      "country": "de",
+      "colour": "#d01010",
+      "ink": "#ffffff",
+      "tag": "SGE",
+      "region": "Europe"
+    },
+    "el-legado": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "elevate": {
+      "country": "br",
+      "tag": "ELV",
+      "region": "Brazil"
+    },
     "empire-gc": {
       "tag": "EGC",
+      "region": "North America",
+      "country": "un"
+    },
+    "enterprise-esports": {
+      "country": "cz",
+      "tag": "EP",
+      "region": "Europe"
+    },
+    "envy": {
+      "country": "us",
+      "colour": "#101010",
+      "ink": "#ffffff",
       "region": "North America"
     },
     "eoto": {
       "tag": "EOTO",
       "country": "jp",
       "region": "Japan"
+    },
+    "equinox-esports": {
+      "country": "us",
+      "colour": "#d0b070",
+      "ink": "#111111",
+      "region": "North America"
+    },
+    "esc-gaming": {
+      "country": "de",
+      "colour": "#1090d0",
+      "ink": "#ffffff",
+      "tag": "ESC",
+      "region": "Europe"
+    },
+    "esports-cologne": {
+      "country": "de",
+      "tag": "ECO",
+      "region": "Europe"
+    },
+    "eternal-fire": {
+      "country": "hu",
+      "colour": "#909070",
+      "ink": "#111111",
+      "tag": "EF",
+      "region": "Europe"
+    },
+    "eternal-fire-passion": {
+      "country": "tr",
+      "colour": "#909070",
+      "ink": "#111111",
+      "tag": "EFP",
+      "region": "Europe"
     },
     "eternal-valor-gc": {
       "tag": "EVE.GC",
@@ -284,14 +848,49 @@
       "tag": "EG",
       "region": "North America"
     },
+    "evil-geniuses-academy": {
+      "country": "us",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "EGA",
+      "region": "North America"
+    },
     "evil-geniuses-gc": {
       "tag": "EG.GC",
       "country": "br",
-      "region": "Brazil"
+      "region": "Brazil",
+      "colour": "#101010",
+      "ink": "#ffffff"
     },
     "evolution": {
       "tag": "EVOL",
       "region": "North America"
+    },
+    "evoplay": {
+      "country": "de",
+      "colour": "#501010",
+      "ink": "#ffffff",
+      "tag": "EVO",
+      "region": "Europe"
+    },
+    "exo-clan": {
+      "country": "gb",
+      "colour": "#703010",
+      "ink": "#ffffff",
+      "tag": "EXO",
+      "region": "Europe"
+    },
+    "f4tality": {
+      "country": "br",
+      "tag": "F4T",
+      "region": "Brazil"
+    },
+    "f9-eicar": {
+      "country": "fr",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "F9",
+      "region": "Europe"
     },
     "falcons-vega": {
       "country": "sa",
@@ -300,13 +899,64 @@
       "tag": "FLCV",
       "region": "Middle East"
     },
+    "falke-esports": {
+      "country": "es",
+      "colour": "#f01010",
+      "ink": "#ffffff",
+      "tag": "FLK",
+      "region": "Europe"
+    },
+    "fancy-united-esports": {
+      "country": "vn",
+      "colour": "#f0d030",
+      "ink": "#111111",
+      "tag": "FCY",
+      "region": "Southeast Asia"
+    },
+    "fearx": {
+      "country": "kr",
+      "colour": "#907010",
+      "ink": "#ffffff",
+      "tag": "BFX",
+      "region": "Korea"
+    },
+    "fenerbahce-esports": {
+      "country": "tr",
+      "colour": "#f0d010",
+      "ink": "#111111",
+      "tag": "FB",
+      "region": "Europe"
+    },
+    "fennel": {
+      "country": "jp",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "FL",
+      "region": "Japan"
+    },
     "fennel-female": {
       "tag": "FL Fe",
       "country": "jp",
-      "region": "Japan"
+      "region": "Japan",
+      "colour": "#101010",
+      "ink": "#ffffff"
+    },
+    "fire-flux-esports": {
+      "country": "tr",
+      "colour": "#10d0f0",
+      "ink": "#111111",
+      "tag": "FF",
+      "region": "Europe"
     },
     "fisher-fumblers": {
       "tag": "FCF",
+      "region": "North America"
+    },
+    "flyquest": {
+      "country": "us",
+      "colour": "#109050",
+      "ink": "#ffffff",
+      "tag": "FLY",
       "region": "North America"
     },
     "flyquest-red": {
@@ -330,13 +980,77 @@
       "tag": "FKS.S",
       "region": "Europe"
     },
+    "for-you": {
+      "country": "kr",
+      "tag": "FY",
+      "region": "Korea"
+    },
     "forged-to-shine-gc": {
       "tag": "FTS.GC",
       "region": "Brazil"
     },
+    "formulation-gaming": {
+      "country": "no",
+      "colour": "#30d090",
+      "ink": "#111111",
+      "tag": "FMG",
+      "region": "Europe"
+    },
+    "fracasados-ny": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "fraggerz": {
+      "country": "ae",
+      "colour": "#103050",
+      "ink": "#ffffff",
+      "tag": "FRG",
+      "region": "Middle East"
+    },
     "frost-white": {
       "tag": "FRST",
       "region": "North America"
+    },
+    "fuego": {
+      "country": "co",
+      "colour": "#f07010",
+      "ink": "#ffffff",
+      "tag": "FUE",
+      "region": "Latin America"
+    },
+    "full-box-200": {
+      "country": "pl",
+      "tag": "200",
+      "region": "Europe"
+    },
+    "full-house": {
+      "country": "au",
+      "tag": "FH",
+      "region": "Oceania"
+    },
+    "full-sense": {
+      "country": "th",
+      "colour": "#f05010",
+      "ink": "#ffffff",
+      "tag": "FS",
+      "region": "Southeast Asia"
+    },
+    "full-sense-catz": {
+      "country": "th",
+      "tag": "FSC",
+      "region": "Southeast Asia"
+    },
+    "funhavers": {
+      "country": "us",
+      "tag": "FUN",
+      "region": "North America"
+    },
+    "funplus-phoenix": {
+      "country": "cn",
+      "colour": "#f01010",
+      "ink": "#ffffff",
+      "tag": "FPX",
+      "region": "China"
     },
     "furia": {
       "country": "br",
@@ -345,12 +1059,32 @@
       "tag": "FUR",
       "region": "Brazil"
     },
+    "furia-academy": {
+      "country": "br",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "FUR.AC",
+      "region": "Brazil"
+    },
     "fusion-x": {
       "country": "co",
       "colour": "#ebba6f",
       "ink": "#111111",
       "tag": "FSX",
       "region": "Latin America"
+    },
+    "fut-academy": {
+      "country": "tr",
+      "colour": "#101030",
+      "ink": "#ffffff",
+      "region": "Europe"
+    },
+    "fut-esports": {
+      "country": "tr",
+      "colour": "#101030",
+      "ink": "#ffffff",
+      "tag": "FUT",
+      "region": "Europe"
     },
     "g2-esports": {
       "country": "us",
@@ -366,6 +1100,26 @@
       "tag": "G2G",
       "region": "Europe"
     },
+    "galatasaray": {
+      "country": "tr",
+      "colour": "#901030",
+      "ink": "#ffffff",
+      "region": "Europe"
+    },
+    "galions": {
+      "country": "fr",
+      "colour": "#101030",
+      "ink": "#ffffff",
+      "tag": "GL",
+      "region": "Europe"
+    },
+    "gamax-esports": {
+      "country": "eg",
+      "colour": "#d0f030",
+      "ink": "#111111",
+      "tag": "GMX",
+      "region": "Middle East"
+    },
     "gen-g-esports": {
       "colour": "#d2b984",
       "ink": "#111111",
@@ -380,6 +1134,25 @@
       "tag": "GEN.GC",
       "region": "Korea"
     },
+    "gen-g-global-academy": {
+      "country": "kr",
+      "colour": "#d0b090",
+      "ink": "#111111",
+      "tag": "GGA",
+      "region": "Korea"
+    },
+    "genias-do-bem": {
+      "country": "br",
+      "tag": "GEN",
+      "region": "Brazil"
+    },
+    "gentle-mates": {
+      "country": "fr",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "M8",
+      "region": "Europe"
+    },
     "gentle-mates-gc": {
       "country": "fr",
       "colour": "#efaee9",
@@ -392,12 +1165,23 @@
       "country": "br",
       "region": "Brazil"
     },
+    "ghools-esports": {
+      "country": "tn",
+      "colour": "#f03030",
+      "ink": "#ffffff",
+      "tag": "GLS",
+      "region": "Middle East"
+    },
     "ghost-gaming-gc": {
       "country": "us",
       "colour": "#000000",
       "ink": "#ffffff",
       "tag": "GHST",
       "region": "North America"
+    },
+    "ghosts": {
+      "country": "tr",
+      "region": "Europe"
     },
     "giantx-gc": {
       "colour": "#000000",
@@ -406,13 +1190,71 @@
       "country": "gb",
       "region": "Europe"
     },
+    "global-esports": {
+      "country": "in",
+      "colour": "#103090",
+      "ink": "#ffffff",
+      "tag": "GE",
+      "region": "South Asia"
+    },
+    "global-esports-academy": {
+      "country": "in",
+      "colour": "#103090",
+      "ink": "#ffffff",
+      "tag": "GEA",
+      "region": "South Asia"
+    },
+    "gng-amazigh": {
+      "country": "tn",
+      "colour": "#1090f0",
+      "ink": "#ffffff",
+      "region": "Middle East"
+    },
+    "gods-reign": {
+      "country": "in",
+      "colour": "#d0b050",
+      "ink": "#111111",
+      "tag": "GDR",
+      "region": "South Asia"
+    },
+    "godx": {
+      "country": "th",
+      "region": "Southeast Asia"
+    },
+    "gremio-esports": {
+      "country": "br",
+      "tag": "GRE",
+      "region": "Brazil"
+    },
+    "hakikimori": {
+      "country": "us",
+      "tag": "MORI",
+      "region": "North America"
+    },
     "hellguardians-violett": {
       "tag": "HG",
       "region": "Latin America"
     },
+    "hge-esports": {
+      "country": "it",
+      "colour": "#f07010",
+      "ink": "#ffffff",
+      "region": "Europe"
+    },
+    "hide-on-bush": {
+      "country": "fr",
+      "tag": "HOB",
+      "region": "Europe"
+    },
     "himmers": {
       "tag": "HER",
-      "region": "North America"
+      "region": "North America",
+      "country": "un"
+    },
+    "howlers": {
+      "country": "pk",
+      "tag": "HWL",
+      "region": "South Asia"
     },
     "hypa-hypa-esports": {
       "tag": "HYPA",
@@ -421,7 +1263,63 @@
     },
     "hyperspeed-golden": {
       "tag": "HYP",
-      "region": "North America"
+      "region": "North America",
+      "country": "un"
+    },
+    "input-lag-enjoyers": {
+      "country": "eu",
+      "tag": "LAG"
+    },
+    "insomnia": {
+      "country": "jp",
+      "colour": "#d010f0",
+      "ink": "#ffffff",
+      "tag": "INS",
+      "region": "Japan"
+    },
+    "intz": {
+      "country": "br",
+      "colour": "#701050",
+      "ink": "#ffffff",
+      "region": "Brazil"
+    },
+    "jade-lions": {
+      "country": "ph",
+      "colour": "#105030",
+      "ink": "#ffffff",
+      "tag": "JADE",
+      "region": "Southeast Asia"
+    },
+    "jd-gaming": {
+      "country": "cn",
+      "colour": "#d01030",
+      "ink": "#ffffff",
+      "region": "China"
+    },
+    "jd-mall-jdg-esports": {
+      "country": "cn",
+      "tag": "JDG",
+      "region": "China"
+    },
+    "joblife": {
+      "country": "fr",
+      "colour": "#303030",
+      "ink": "#ffffff",
+      "tag": "JL",
+      "region": "Europe"
+    },
+    "kadiliman-esports": {
+      "country": "ph",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "region": "Southeast Asia"
+    },
+    "karmine-corp": {
+      "country": "fr",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "KC",
+      "region": "Europe"
     },
     "karmine-corp-gc": {
       "country": "fr",
@@ -430,9 +1328,19 @@
       "tag": "KCGC",
       "region": "Europe"
     },
+    "keepbest-gaming": {
+      "country": "cn",
+      "tag": "KBG",
+      "region": "China"
+    },
     "kessoku-band": {
       "tag": "KB",
       "region": "North America"
+    },
+    "kimmy-kittens": {
+      "country": "sg",
+      "tag": "KK",
+      "region": "Southeast Asia"
     },
     "kimmy-s-kitchen": {
       "tag": "KIT",
@@ -459,6 +1367,26 @@
       "country": "br",
       "region": "Brazil"
     },
+    "koi": {
+      "country": "es",
+      "colour": "#d0b070",
+      "ink": "#111111",
+      "region": "Europe"
+    },
+    "koi-fenix": {
+      "country": "es",
+      "colour": "#d0b070",
+      "ink": "#111111",
+      "tag": "MKF",
+      "region": "Europe"
+    },
+    "kpi-gaming": {
+      "country": "es",
+      "colour": "#f01010",
+      "ink": "#ffffff",
+      "tag": "KPI",
+      "region": "Europe"
+    },
     "kr-blaze": {
       "colour": "#fe198f",
       "ink": "#111111",
@@ -473,14 +1401,77 @@
       "country": "ar",
       "region": "Latin America"
     },
+    "kru-blaze": {
+      "country": "ar",
+      "colour": "#f01090",
+      "ink": "#ffffff",
+      "tag": "KRUB",
+      "region": "Latin America"
+    },
+    "kru-esports": {
+      "country": "ar",
+      "colour": "#f01090",
+      "ink": "#ffffff",
+      "region": "Latin America"
+    },
+    "kru-spark": {
+      "country": "ar",
+      "colour": "#f01090",
+      "ink": "#ffffff",
+      "tag": "KRUS",
+      "region": "Latin America"
+    },
+    "kryon-esports": {
+      "country": "in",
+      "tag": "KRN",
+      "region": "South Asia"
+    },
+    "ktana-esports": {
+      "country": "mx",
+      "tag": "KTN",
+      "region": "Latin America"
+    },
     "ktana-gc": {
       "tag": "KTN.GC",
       "country": "mx",
       "region": "Latin America"
     },
+    "la-masia": {
+      "country": "fr",
+      "tag": "MSA",
+      "region": "Europe"
+    },
+    "landor": {
+      "country": "us",
+      "colour": "#1030d0",
+      "ink": "#ffffff",
+      "tag": "L11",
+      "region": "North America"
+    },
     "las-cabras-gc": {
       "tag": "GOAT",
       "region": "Latin America"
+    },
+    "lazer": {
+      "country": "mx",
+      "colour": "#10f0f0",
+      "ink": "#111111",
+      "tag": "EXL",
+      "region": "Latin America"
+    },
+    "legacy-kingdom": {
+      "country": "us",
+      "tag": "LGCY",
+      "region": "North America"
+    },
+    "legiowon": {
+      "country": "mx",
+      "tag": "OWO",
+      "region": "Latin America"
+    },
+    "leones": {
+      "country": "un",
+      "tag": "LEON"
     },
     "leviat-n": {
       "country": "ar",
@@ -496,18 +1487,55 @@
       "tag": "LEV.GC",
       "region": "Latin America"
     },
+    "leviatan": {
+      "country": "ar",
+      "colour": "#70b0d0",
+      "ink": "#111111",
+      "tag": "LEV",
+      "region": "Latin America"
+    },
+    "leviatan-academy": {
+      "country": "ar",
+      "colour": "#70b0d0",
+      "ink": "#111111",
+      "tag": "LEVA",
+      "region": "Latin America"
+    },
+    "leviatan-gc": {
+      "country": "ar",
+      "colour": "#70b0d0",
+      "ink": "#111111",
+      "tag": "LEV.GC",
+      "region": "Latin America"
+    },
+    "lft": {
+      "country": "jp",
+      "region": "Japan"
+    },
     "lilax": {
       "tag": "LLX",
       "country": "th",
       "region": "Southeast Asia"
     },
+    "looking-for-home": {
+      "country": "ph",
+      "tag": "HOME",
+      "region": "Southeast Asia"
+    },
     "looking-for-laburo": {
       "tag": "LFL",
-      "region": "Latin America"
+      "region": "Latin America",
+      "country": "un"
     },
     "los-chudeles": {
       "tag": "LCD",
-      "region": "North America"
+      "region": "North America",
+      "country": "un"
+    },
+    "los-grandes": {
+      "country": "br",
+      "tag": "LOS",
+      "region": "Brazil"
     },
     "loud": {
       "country": "br",
@@ -526,6 +1554,19 @@
       "country": "ph",
       "region": "Southeast Asia"
     },
+    "lyon": {
+      "country": "mx",
+      "colour": "#d0b070",
+      "ink": "#111111",
+      "tag": "LYON",
+      "region": "Latin America"
+    },
+    "m80": {
+      "country": "us",
+      "colour": "#d0f010",
+      "ink": "#111111",
+      "region": "North America"
+    },
     "mad-army": {
       "tag": "MY",
       "country": "th",
@@ -535,30 +1576,76 @@
       "tag": "MAK",
       "region": "North America"
     },
+    "malajunta": {
+      "country": "un"
+    },
     "malvadinhas": {
       "tag": "MVD",
       "region": "Brazil"
+    },
+    "mandatory": {
+      "country": "fr",
+      "colour": "#d01010",
+      "ink": "#ffffff",
+      "tag": "MDR",
+      "region": "Europe"
     },
     "maui-wowie": {
       "tag": "WOW",
       "country": "us",
       "region": "North America"
     },
+    "mayhem": {
+      "country": "sa",
+      "tag": "MYM",
+      "region": "Middle East"
+    },
+    "meatzn": {
+      "country": "nz",
+      "tag": "MZN",
+      "region": "Oceania"
+    },
     "meikai-dolls": {
       "tag": "5D",
       "country": "kr",
       "region": "Korea"
+    },
+    "melilla-titans": {
+      "country": "es",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "MT",
+      "region": "Europe"
+    },
+    "melser-kindergarten": {
+      "country": "cl",
+      "tag": "MKG",
+      "region": "Latin America"
     },
     "meteor-gc": {
       "tag": "MTR",
       "country": "jp",
       "region": "Japan"
     },
+    "metizport": {
+      "country": "no",
+      "colour": "#f0f0f0",
+      "ink": "#111111",
+      "tag": "MZP",
+      "region": "Europe"
+    },
     "mibr": {
       "country": "br",
       "colour": "#0f1820",
       "ink": "#ffffff",
       "tag": "MIBR",
+      "region": "Brazil"
+    },
+    "mibr-academy": {
+      "country": "br",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "MIBR.AC",
       "region": "Brazil"
     },
     "mibr-gc": {
@@ -568,17 +1655,63 @@
       "country": "br",
       "region": "Brazil"
     },
+    "mir": {
+      "country": "ru",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "region": "Europe"
+    },
+    "mir-gaming": {
+      "country": "kr",
+      "colour": "#10b090",
+      "ink": "#ffffff",
+      "region": "Korea"
+    },
+    "misa-esports": {
+      "country": "tr",
+      "colour": "#d0b050",
+      "ink": "#111111",
+      "tag": "MISA",
+      "region": "Europe"
+    },
     "mix": {
       "tag": "Mix",
       "region": "Latin America"
     },
+    "mix-my-miks": {
+      "country": "eu",
+      "tag": "MMM"
+    },
     "monarch-x-gc": {
       "tag": "MOX.GC",
-      "region": "North America"
+      "region": "North America",
+      "country": "us"
+    },
+    "motiv-esports": {
+      "country": "sg",
+      "colour": "#f05010",
+      "ink": "#ffffff",
+      "tag": "MTV",
+      "region": "Southeast Asia"
+    },
+    "mouz": {
+      "country": "de",
+      "colour": "#f01010",
+      "ink": "#ffffff",
+      "tag": "MOUZ",
+      "region": "Europe"
+    },
+    "murash-gaming": {
+      "country": "jp",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "MRG",
+      "region": "Japan"
     },
     "mvsk-treasure": {
       "tag": "MVSK",
-      "region": "North America"
+      "region": "North America",
+      "country": "us"
     },
     "myvra-gc": {
       "country": "co",
@@ -592,9 +1725,40 @@
       "country": "br",
       "region": "Brazil"
     },
+    "nao-estamos-aqui": {
+      "country": "br",
+      "tag": "NEAH",
+      "region": "Brazil"
+    },
+    "naos-esports": {
+      "country": "ph",
+      "colour": "#70d0d0",
+      "ink": "#111111",
+      "region": "Southeast Asia"
+    },
+    "nasr-esports": {
+      "country": "ae",
+      "colour": "#f05030",
+      "ink": "#ffffff",
+      "region": "Middle East"
+    },
+    "natus-vincere-junior": {
+      "country": "ua",
+      "colour": "#f0f010",
+      "ink": "#111111",
+      "tag": "NVJ",
+      "region": "Europe"
+    },
     "nekoma-club": {
       "tag": "NKO",
       "region": "Latin America"
+    },
+    "nightblood-gaming": {
+      "country": "us",
+      "colour": "#501010",
+      "ink": "#ffffff",
+      "tag": "NBG",
+      "region": "North America"
     },
     "ninetails": {
       "country": "kr",
@@ -603,10 +1767,65 @@
       "tag": "NTZ",
       "region": "Korea"
     },
+    "no-org-no-problem": {
+      "country": "un",
+      "tag": "NONP"
+    },
+    "no-salary-peek": {
+      "country": "in",
+      "tag": "NSP",
+      "region": "South Asia"
+    },
     "no-sweat-blossom": {
       "country": "pr",
       "tag": "NOS",
+      "region": "Latin America",
+      "colour": "#101010",
+      "ink": "#ffffff"
+    },
+    "nobles": {
+      "country": "sa",
+      "colour": "#1010b0",
+      "ink": "#ffffff",
+      "tag": "NBL",
+      "region": "Middle East"
+    },
+    "noez-foxx": {
+      "country": "jp",
+      "colour": "#30f0f0",
+      "ink": "#111111",
+      "tag": "NFX",
+      "region": "Japan"
+    },
+    "nom-esports": {
+      "country": "il",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "region": "Europe"
+    },
+    "nongshim-redforce": {
+      "country": "kr",
+      "colour": "#f01030",
+      "ink": "#ffffff",
+      "tag": "NS",
+      "region": "Korea"
+    },
+    "not-outdone-anywhere": {
+      "country": "kr",
+      "tag": "NOA",
+      "region": "Korea"
+    },
+    "nottingham-miedo": {
+      "country": "ar",
+      "tag": "NOTT",
       "region": "Latin America"
+    },
+    "nova-esports": {
+      "country": "hk",
+      "colour": "#905090",
+      "ink": "#ffffff",
+      "tag": "NOVA",
+      "region": "China"
     },
     "nova-esports-gc": {
       "colour": "#814192",
@@ -615,12 +1834,45 @@
       "country": "cn",
       "region": "China"
     },
+    "novo-esports": {
+      "country": "it",
+      "colour": "#1070f0",
+      "ink": "#ffffff",
+      "tag": "NOVO",
+      "region": "Europe"
+    },
     "nrg": {
       "country": "us",
       "colour": "#f73d09",
       "ink": "#111111",
       "tag": "NRG",
       "region": "North America"
+    },
+    "nrg-academy": {
+      "country": "us",
+      "colour": "#f03010",
+      "ink": "#ffffff",
+      "tag": "NRGA",
+      "region": "North America"
+    },
+    "nxt": {
+      "country": "be",
+      "colour": "#f09030",
+      "ink": "#111111",
+      "region": "Europe"
+    },
+    "oasis-gaming": {
+      "country": "ph",
+      "colour": "#10d0f0",
+      "ink": "#111111",
+      "tag": "OAS",
+      "region": "Southeast Asia"
+    },
+    "oblivion-force": {
+      "country": "hk",
+      "colour": "#50d0f0",
+      "ink": "#111111",
+      "region": "Asia-Pacific"
     },
     "oi-posso-fala": {
       "tag": "OI",
@@ -633,6 +1885,25 @@
       "tag": "OLG",
       "region": "Latin America"
     },
+    "one-more-esports": {
+      "country": "ma",
+      "colour": "#501030",
+      "ink": "#ffffff",
+      "tag": "1M",
+      "region": "Middle East"
+    },
+    "onside-gaming": {
+      "country": "kr",
+      "tag": "ONG",
+      "region": "Korea"
+    },
+    "otakar-esports": {
+      "country": "es",
+      "colour": "#f01050",
+      "ink": "#ffffff",
+      "tag": "OTK",
+      "region": "Europe"
+    },
     "ouroboros": {
       "tag": "OURO",
       "country": "br",
@@ -641,6 +1912,13 @@
     "overkill": {
       "tag": "OVK",
       "region": "North America"
+    },
+    "oxen": {
+      "country": "ar",
+      "colour": "#f09010",
+      "ink": "#111111",
+      "tag": "OXEN",
+      "region": "Latin America"
     },
     "p-o-com-rato": {
       "tag": "RATO",
@@ -652,12 +1930,53 @@
       "country": "br",
       "region": "Brazil"
     },
+    "pao-com-rato": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "papara-supermassive": {
+      "country": "tr",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "SUP",
+      "region": "Europe"
+    },
     "paper-rex": {
       "colour": "#000000",
       "ink": "#ffffff",
       "tag": "PRX",
       "country": "sg",
       "region": "Southeast Asia"
+    },
+    "paysandu-esports": {
+      "country": "br",
+      "tag": "PSC",
+      "region": "Brazil"
+    },
+    "pcific-esports": {
+      "country": "tr",
+      "colour": "#50d0d0",
+      "ink": "#111111",
+      "tag": "PCF",
+      "region": "Europe"
+    },
+    "permitta-unicorns": {
+      "country": "de",
+      "colour": "#f05070",
+      "ink": "#ffffff",
+      "region": "Europe"
+    },
+    "pigeons": {
+      "country": "ca",
+      "tag": "COO",
+      "region": "North America"
+    },
+    "pixel-lumina": {
+      "country": "hu",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "PXL",
+      "region": "Europe"
     },
     "polar-squad-esports-gc": {
       "tag": "PSE.GC",
@@ -673,6 +1992,11 @@
       "country": "id",
       "region": "Southeast Asia"
     },
+    "prosperity-esports": {
+      "country": "us",
+      "tag": "PRS",
+      "region": "North America"
+    },
     "prosperity-x": {
       "tag": "PRS",
       "region": "North America"
@@ -682,10 +2006,74 @@
       "country": "us",
       "region": "North America"
     },
+    "qor-gaming": {
+      "country": "us",
+      "colour": "#30d0f0",
+      "ink": "#111111",
+      "tag": "QOR",
+      "region": "North America"
+    },
+    "qt-dig": {
+      "country": "jp",
+      "colour": "#f01010",
+      "ink": "#ffffff",
+      "tag": "QTD",
+      "region": "Japan"
+    },
     "quero-injusti-a": {
       "tag": "QRO",
       "country": "br",
       "region": "Brazil"
+    },
+    "quero-injustica": {
+      "country": "br",
+      "tag": "QRO",
+      "region": "Brazil"
+    },
+    "rafha-esports": {
+      "country": "sa",
+      "colour": "#301050",
+      "ink": "#ffffff",
+      "tag": "RAF",
+      "region": "Middle East"
+    },
+    "ramboot-club": {
+      "country": "es",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "RBT",
+      "region": "Europe"
+    },
+    "rankers": {
+      "country": "in",
+      "tag": "RANK",
+      "region": "South Asia"
+    },
+    "reborn": {
+      "country": "tr",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "region": "Europe"
+    },
+    "reckoning-esports": {
+      "country": "in",
+      "colour": "#103050",
+      "ink": "#ffffff",
+      "tag": "RGE",
+      "region": "South Asia"
+    },
+    "red-canids": {
+      "country": "br",
+      "colour": "#501010",
+      "ink": "#ffffff",
+      "tag": "RED",
+      "region": "Brazil"
+    },
+    "reignite-foxx": {
+      "country": "jp",
+      "colour": "#f01030",
+      "ink": "#ffffff",
+      "region": "Japan"
     },
     "reignite-lily": {
       "country": "jp",
@@ -694,9 +2082,29 @@
       "tag": "RIG.LI",
       "region": "Japan"
     },
+    "reject": {
+      "country": "jp",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "RC",
+      "region": "Japan"
+    },
+    "remo-e-sports": {
+      "country": "br",
+      "tag": "REM",
+      "region": "Brazil"
+    },
     "ret": {
       "tag": "RET",
-      "region": "Brazil"
+      "region": "Brazil",
+      "country": "br"
+    },
+    "revenant-xspark": {
+      "country": "in",
+      "colour": "#301050",
+      "ink": "#ffffff",
+      "tag": "RNTX",
+      "region": "South Asia"
     },
     "revitalize-gc": {
       "tag": "REV",
@@ -709,13 +2117,77 @@
       "tag": "RRQ",
       "region": "Southeast Asia"
     },
+    "riddle-order": {
+      "country": "jp",
+      "colour": "#f0f010",
+      "ink": "#111111",
+      "tag": "RID",
+      "region": "Japan"
+    },
+    "rise-of-scarlet-empire": {
+      "country": "un"
+    },
     "rising-esports-gc": {
       "tag": "RIE",
       "country": "in",
-      "region": "South Asia"
+      "region": "South Asia",
+      "colour": "#f01010",
+      "ink": "#ffffff"
+    },
+    "rival-esports": {
+      "country": "sg",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "RVL",
+      "region": "Asia-Pacific"
+    },
+    "rizon": {
+      "country": "de",
+      "colour": "#d0f010",
+      "ink": "#111111",
+      "tag": "RZN",
+      "region": "Europe"
     },
     "roso-gc": {
       "tag": "ROSO",
+      "region": "North America"
+    },
+    "roy-esports": {
+      "country": "vn",
+      "tag": "ROY",
+      "region": "Southeast Asia"
+    },
+    "rrq-academy": {
+      "country": "id",
+      "colour": "#f0b030",
+      "ink": "#111111",
+      "tag": "RRQA",
+      "region": "Southeast Asia"
+    },
+    "rvn": {
+      "country": "kw",
+      "tag": "RVNN",
+      "region": "Middle East"
+    },
+    "s2g-esports": {
+      "country": "tr",
+      "colour": "#301050",
+      "ink": "#ffffff",
+      "tag": "S2G",
+      "region": "Europe"
+    },
+    "s8ul-esports": {
+      "country": "in",
+      "colour": "#1050b0",
+      "ink": "#ffffff",
+      "tag": "S8UL",
+      "region": "South Asia"
+    },
+    "sad-esports": {
+      "country": "us",
+      "colour": "#1070b0",
+      "ink": "#ffffff",
+      "tag": "SAD",
       "region": "North America"
     },
     "sad-gc": {
@@ -727,11 +2199,19 @@
     },
     "salapao": {
       "tag": "SLP",
-      "region": "Southeast Asia"
+      "region": "Southeast Asia",
+      "country": "un"
     },
     "sasanqua": {
       "tag": "SSQ",
       "country": "jp",
+      "region": "Japan"
+    },
+    "scarz": {
+      "country": "jp",
+      "colour": "#d03030",
+      "ink": "#ffffff",
+      "tag": "SZ",
       "region": "Japan"
     },
     "sen-otters": {
@@ -748,12 +2228,52 @@
       "tag": "SEN",
       "region": "North America"
     },
+    "sharper-esports": {
+      "country": "th",
+      "colour": "#103070",
+      "ink": "#ffffff",
+      "tag": "SP",
+      "region": "Southeast Asia"
+    },
+    "sherpa": {
+      "country": "kr",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "SRP",
+      "region": "Korea"
+    },
+    "shinden": {
+      "country": "ar",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "SHI",
+      "region": "Latin America"
+    },
+    "shopify-rebellion-black": {
+      "country": "ca",
+      "colour": "#f0f0f0",
+      "ink": "#111111",
+      "tag": "SRB",
+      "region": "North America"
+    },
     "shopify-rebellion-gold": {
       "country": "ca",
       "colour": "#edcf8f",
       "ink": "#111111",
       "tag": "SRG",
       "region": "North America"
+    },
+    "sign-esports": {
+      "country": "in",
+      "tag": "SGN",
+      "region": "South Asia"
+    },
+    "siko-esports": {
+      "country": "nl",
+      "colour": "#f0f030",
+      "ink": "#111111",
+      "tag": "SIKO",
+      "region": "Europe"
     },
     "sk-nebula": {
       "country": "de",
@@ -762,10 +2282,32 @@
       "tag": "SKN",
       "region": "Europe"
     },
+    "sleepers": {
+      "country": "un"
+    },
+    "slt-seongnam": {
+      "country": "kr",
+      "tag": "SLT",
+      "region": "Korea"
+    },
     "soleil-gaming-gc": {
       "tag": "SOL.GC",
       "country": "jp",
       "region": "Japan"
+    },
+    "stallions-esports": {
+      "country": "sa",
+      "colour": "#f09050",
+      "ink": "#111111",
+      "tag": "STS",
+      "region": "Middle East"
+    },
+    "stellae-gaming": {
+      "country": "br",
+      "colour": "#70d0d0",
+      "ink": "#111111",
+      "tag": "STE",
+      "region": "Brazil"
     },
     "stellae-gaming-gc": {
       "country": "br",
@@ -779,18 +2321,67 @@
       "country": "cr",
       "region": "Latin America"
     },
+    "streamer-arena": {
+      "country": "ve",
+      "tag": "STA",
+      "region": "Latin America"
+    },
     "suz": {
       "tag": "SUZ",
       "country": "kr",
       "region": "Korea"
     },
+    "sweetnsour": {
+      "country": "eu",
+      "colour": "#f0d010",
+      "ink": "#111111",
+      "tag": "SNS"
+    },
     "swimtrek-blue": {
       "tag": "SWIM",
-      "region": "North America"
+      "region": "North America",
+      "country": "un"
+    },
+    "szach-mat": {
+      "country": "pl",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "SM",
+      "region": "Europe"
+    },
+    "t1": {
+      "country": "kr",
+      "colour": "#f01030",
+      "ink": "#ffffff",
+      "region": "Korea"
+    },
+    "t1-esports-academy": {
+      "country": "kr",
+      "colour": "#f01030",
+      "ink": "#ffffff",
+      "region": "Korea"
+    },
+    "talon": {
+      "country": "th",
+      "colour": "#f01050",
+      "ink": "#ffffff",
+      "tag": "TLN",
+      "region": "Southeast Asia"
+    },
+    "talon-academy": {
+      "country": "th",
+      "colour": "#f01050",
+      "ink": "#ffffff",
+      "tag": "TLNA",
+      "region": "Southeast Asia"
     },
     "team": {
       "tag": "DASH",
       "region": "North America"
+    },
+    "team-apanthe": {
+      "country": "tr",
+      "region": "Europe"
     },
     "team-brave-soldiers-gc": {
       "country": "br",
@@ -798,6 +2389,12 @@
       "ink": "#ffffff",
       "tag": "TBS",
       "region": "Brazil"
+    },
+    "team-evictix": {
+      "country": "us",
+      "colour": "#701090",
+      "ink": "#ffffff",
+      "region": "North America"
     },
     "team-evictix-gc": {
       "country": "us",
@@ -825,12 +2422,79 @@
       "tag": "TL",
       "region": "Europe"
     },
+    "team-liquid-academy": {
+      "country": "nl",
+      "colour": "#101030",
+      "ink": "#ffffff",
+      "tag": "TLA",
+      "region": "Europe"
+    },
     "team-liquid-brazil": {
       "colour": "#031737",
       "ink": "#ffffff",
       "tag": "TLV",
       "country": "br",
       "region": "Brazil"
+    },
+    "team-nkt": {
+      "country": "th",
+      "colour": "#d01030",
+      "ink": "#ffffff",
+      "tag": "NKT",
+      "region": "Southeast Asia"
+    },
+    "team-ra-ad": {
+      "country": "eg",
+      "colour": "#907030",
+      "ink": "#ffffff",
+      "tag": "RAAD",
+      "region": "Middle East"
+    },
+    "team-secret": {
+      "country": "id",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "TS",
+      "region": "Southeast Asia"
+    },
+    "team-secret-academy": {
+      "country": "ph",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "TSA",
+      "region": "Southeast Asia"
+    },
+    "team-secret-x-boom-esports": {
+      "colour": "#101010",
+      "ink": "#ffffff"
+    },
+    "team-solid": {
+      "country": "br",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "TSS",
+      "region": "Brazil"
+    },
+    "team-spire": {
+      "country": "sa",
+      "region": "Middle East"
+    },
+    "team-valiant": {
+      "country": "fr",
+      "tag": "VLNT",
+      "region": "Europe"
+    },
+    "team-vitality": {
+      "country": "fr",
+      "tag": "VIT",
+      "region": "Europe"
+    },
+    "teamorangegaming": {
+      "country": "de",
+      "colour": "#f07010",
+      "ink": "#ffffff",
+      "tag": "TOG",
+      "region": "Europe"
     },
     "teddy-tactics": {
       "tag": "TDY",
@@ -844,15 +2508,78 @@
     },
     "tenax-gc": {
       "tag": "TNX",
-      "region": "North America"
+      "region": "North America",
+      "country": "us"
     },
     "the-luizas": {
       "tag": "LUIZA",
       "region": "Brazil"
     },
+    "the-mongolz": {
+      "country": "mn",
+      "colour": "#f0d070",
+      "ink": "#111111",
+      "tag": "MGLZ",
+      "region": "Southeast Asia"
+    },
+    "the-rad-syndicate": {
+      "country": "in",
+      "tag": "RAD",
+      "region": "South Asia"
+    },
     "the-spiders": {
       "tag": "SPID",
+      "region": "North America",
+      "country": "un"
+    },
+    "the-ultimates": {
+      "country": "sa",
+      "colour": "#b01010",
+      "ink": "#ffffff",
+      "tag": "TU",
+      "region": "Middle East"
+    },
+    "titan-esports-club": {
+      "country": "cn",
+      "colour": "#d01010",
+      "ink": "#ffffff",
+      "tag": "TEC",
+      "region": "China"
+    },
+    "trace-esports": {
+      "country": "cn",
+      "colour": "#5090d0",
+      "ink": "#ffffff",
+      "tag": "TE",
+      "region": "China"
+    },
+    "trigon-titans": {
+      "country": "tr",
+      "tag": "TRT",
+      "region": "Europe"
+    },
+    "trinity": {
+      "country": "mn",
+      "tag": "TRN",
+      "region": "Asia-Pacific"
+    },
+    "trust-in-plug": {
+      "country": "us",
+      "tag": "PLUG",
       "region": "North America"
+    },
+    "tsm": {
+      "country": "us",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "region": "North America"
+    },
+    "twisted-minds": {
+      "country": "sa",
+      "colour": "#f05070",
+      "ink": "#ffffff",
+      "tag": "TWS",
+      "region": "Middle East"
     },
     "twisted-minds-orchid": {
       "country": "sa",
@@ -860,6 +2587,31 @@
       "ink": "#111111",
       "tag": "TWO",
       "region": "Middle East"
+    },
+    "twisted-saints-esports": {
+      "country": "gb",
+      "colour": "#b01010",
+      "ink": "#ffffff",
+      "tag": "TSE",
+      "region": "Europe"
+    },
+    "ucam-esports-club": {
+      "country": "es",
+      "colour": "#105070",
+      "ink": "#ffffff",
+      "tag": "UCAM",
+      "region": "Europe"
+    },
+    "uchihas": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "ulf-esports": {
+      "country": "tr",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "ULF",
+      "region": "Europe"
     },
     "university-war-gc": {
       "country": "cl",
@@ -873,10 +2625,56 @@
       "country": "jp",
       "region": "Japan"
     },
+    "varrel": {
+      "country": "jp",
+      "colour": "#b09070",
+      "ink": "#111111",
+      "tag": "VL",
+      "region": "Korea"
+    },
+    "velocity-gaming": {
+      "country": "in",
+      "colour": "#705010",
+      "ink": "#ffffff",
+      "tag": "VLT",
+      "region": "South Asia"
+    },
+    "vibranium-esports": {
+      "country": "jo",
+      "tag": "VIB",
+      "region": "Middle East"
+    },
     "vila-das-flores": {
       "tag": "V2",
       "country": "br",
       "region": "Brazil"
+    },
+    "villianarc": {
+      "country": "sa",
+      "tag": "VIA",
+      "region": "Middle East"
+    },
+    "vina-side-hustle": {
+      "country": "au",
+      "tag": "VSH",
+      "region": "Oceania"
+    },
+    "vit-revolution": {
+      "country": "fr",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "VIT.RE",
+      "region": "Europe"
+    },
+    "voidwalkers": {
+      "country": "ma",
+      "colour": "#9070f0",
+      "ink": "#ffffff",
+      "tag": "VW",
+      "region": "Middle East"
+    },
+    "vr2": {
+      "country": "eu"
     },
     "wadadaa": {
       "colour": "#edb38f",
@@ -885,12 +2683,46 @@
       "country": "us",
       "region": "North America"
     },
+    "wec-c": {
+      "country": "jp",
+      "tag": "WECC",
+      "region": "Japan"
+    },
+    "winthrop-university": {
+      "country": "us",
+      "colour": "#f0b010",
+      "ink": "#111111",
+      "tag": "WU",
+      "region": "North America"
+    },
+    "wip-esports": {
+      "country": "fr",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "WIP",
+      "region": "Europe"
+    },
     "wolves-esports": {
       "colour": "#faa619",
       "ink": "#111111",
       "tag": "WOL",
       "country": "cn",
       "region": "China"
+    },
+    "wylde": {
+      "country": "ie",
+      "colour": "#b09030",
+      "ink": "#111111",
+      "region": "Europe"
+    },
+    "x-cast": {
+      "country": "kr",
+      "tag": "XC",
+      "region": "Korea"
+    },
+    "xgod": {
+      "country": "th",
+      "region": "Southeast Asia"
     },
     "xipto-esports": {
       "country": "ph",
@@ -899,13 +2731,37 @@
       "tag": "XIP.GC",
       "region": "Southeast Asia"
     },
+    "xlb": {
+      "country": "un"
+    },
     "xlg-esports": {
       "tag": "XLG",
       "country": "cn",
-      "region": "China"
+      "region": "China",
+      "colour": "#307090",
+      "ink": "#ffffff"
+    },
+    "xperion-nxt": {
+      "country": "de",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "NXT",
+      "region": "Europe"
+    },
+    "xxxmasterpromegateamxxx": {
+      "country": "eu",
+      "tag": "MPMT"
     },
     "ydz-black": {
       "tag": "YDZ",
+      "region": "North America",
+      "country": "us"
+    },
+    "yfp": {
+      "country": "us",
+      "colour": "#1030d0",
+      "ink": "#ffffff",
+      "tag": "YFP",
       "region": "North America"
     },
     "yfp-x": {
@@ -914,6 +2770,18 @@
       "ink": "#111111",
       "tag": "YFP.X",
       "region": "North America"
+    },
+    "yft": {
+      "country": "us",
+      "tag": "YFT",
+      "region": "North America"
+    },
+    "z11": {
+      "country": "th",
+      "colour": "#b09070",
+      "ink": "#111111",
+      "tag": "Z11",
+      "region": "Southeast Asia"
     },
     "zen-esports-gc": {
       "country": "cl",
@@ -928,6 +2796,40 @@
       "ink": "#111111",
       "tag": "ZNT.GC",
       "region": "Europe"
+    },
+    "zerance": {
+      "country": "fr",
+      "colour": "#f07010",
+      "ink": "#ffffff",
+      "region": "Europe"
+    },
+    "zero-tenacity": {
+      "country": "rs",
+      "colour": "#d01030",
+      "ink": "#ffffff",
+      "tag": "Z10",
+      "region": "Europe"
+    },
+    "zeta-division": {
+      "country": "jp",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "ZETA",
+      "region": "Japan"
+    },
+    "zeta-division-academy": {
+      "country": "jp",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "ZETA.AC",
+      "region": "Japan"
+    },
+    "zol-esports": {
+      "country": "ph",
+      "colour": "#101010",
+      "ink": "#ffffff",
+      "tag": "ZOL",
+      "region": "Southeast Asia"
     }
   }
 }
