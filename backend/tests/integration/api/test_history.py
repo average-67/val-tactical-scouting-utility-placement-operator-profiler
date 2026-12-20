@@ -71,7 +71,7 @@ def test_no_internal_id_is_served(local: TestClient) -> None:
 
 
 def test_a_team_without_a_recorded_veto_has_no_replay(local: TestClient) -> None:
-    got = local.get(f"{T}/replay")
+    got = local.get(f"{T}/replay/2025-01-02-alpha-beta")
     assert (got.status_code, got.json()["code"]) == (404, "not_recorded")
 
 
@@ -105,14 +105,10 @@ def _replay_app(tmp_path: Path) -> TestClient:
     return client_of(path)
 
 
-def test_the_replay_index_and_one_series(tmp_path: Path) -> None:
+def test_one_series_is_replayed_by_its_key(tmp_path: Path) -> None:
     client = _replay_app(tmp_path)
-    index = client.get(f"{T}/replay").json()
-    assert [(m["key"], m["opponent"]) for m in index["matches"]] == [
-        ("2025-01-02-alpha-beta", "beta")
-    ]
-    one = client.get(f"{T}/replay", params={"series": "2025-01-02-alpha-beta"}).json()
-    assert one["key"] == "2025-01-02-alpha-beta"
-    missing = client.get(f"{T}/replay", params={"series": "2025-01-03-alpha-beta"})
+    one = client.get(f"{T}/replay/2025-01-02-alpha-beta").json()
+    assert (one["key"], one["opponent"]) == ("2025-01-02-alpha-beta", "beta")
+    missing = client.get(f"{T}/replay/2025-01-03-alpha-beta")
     assert (missing.status_code, missing.json()["code"]) == (404, "not_found")
-    assert client.get("/api/teams/nobody/replay").status_code == 404
+    assert client.get("/api/teams/nobody/replay/2025-01-02-alpha-beta").status_code == 404

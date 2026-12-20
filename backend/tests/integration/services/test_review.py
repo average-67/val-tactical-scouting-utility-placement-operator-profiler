@@ -49,8 +49,3 @@ def test_the_review_lists_each_series_with_its_lines_and_the_marker(conn: Connec
     assert held.opponent == "o"
     assert (held.held.count, held.held.total, held.league.count) == (1, 1, 0)
     assert series["2025-02-08-o-t"].held.count == 0
-
-
-def test_the_index_is_newest_first(conn: Connection) -> None:
-    index = review_service.index(review_service.build(conn)["t"])
-    assert [m.date for m in index.matches] == sorted((m.date for m in index.matches), reverse=True)

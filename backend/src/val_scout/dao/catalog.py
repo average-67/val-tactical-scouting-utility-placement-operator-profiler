@@ -7,14 +7,13 @@ from sqlalchemy import select
 
 from val_scout.core.errors import NotFound
 from val_scout.core.evidence import Share
-from val_scout.core.order import ranked
 from val_scout.core.rules import EXPORT_VERSION
 from val_scout.core.windows import PATCHES
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.app_schema import answers, catalog_teams, catalog_windows
 from val_scout.dao.profiles import Profiles
 from val_scout.schemas.enums import ErrorCode, Feature, HealthStatus
-from val_scout.schemas.team import Filters, HealthOut, OpponentEntry, TeamEntry, TeamMapsEntry
+from val_scout.schemas.team import Filters, HealthOut, OpponentEntry, TeamEntry
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
@@ -150,11 +149,6 @@ class Catalog:
 
     def shares_window(self, team: str, opponent: str, window: str) -> bool:
         return self.games(team, window) > 0 and self.games(opponent, window) > 0
-
-    # the other teams the opponent check accepts in the window, most maps first
-    def teams_with_maps(self, team: str, window: str) -> list[TeamMapsEntry]:
-        found = {t: self.games(t, window) for t in self.slugs - {team}}
-        return [TeamMapsEntry(team=t, played=n) for t, n in ranked(found) if n > 0]
 
     @cached_property
     def _maps(self) -> list[str]:

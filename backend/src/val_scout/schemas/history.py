@@ -38,8 +38,8 @@ class HistorySeries(Out):
 
     key: str = Field(
         description="The series, `date-team-team`: the date of its first map and both team slugs "
-        "in alphabetical order, `-2` and so on when the same pair met again that day. The `series` "
-        "of /replay."
+        "in alphabetical order, `-2` and so on when the same pair met again that day. The "
+        "`{series}` of /replay and /review."
     )
     date: str = Field(description="Date of the series' first map in the window, YYYY-MM-DD.")
     event: str = Field(description="The event the series belongs to.")
@@ -51,7 +51,10 @@ class HistorySeries(Out):
     )
     won: bool = Field(description="True when the team won more maps than it lost.")
     replay: bool = Field(
-        description="True when /replay has this series: the veto plan was scored on it."
+        description="True when /replay/{series} has this series: the veto plan was scored on it."
+    )
+    review: bool = Field(
+        description="True when /review/{series} has this series: the sheet had lines before it."
     )
     veto: list[HistoryVeto] = Field(
         description="The recorded veto steps in order; empty when the series has none (the data "

@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Share
-from val_scout.core.rating import Fit, Ratings, band_of, rated
+from val_scout.core.rating import Fit, Ratings, rated
 from val_scout.dao.build_reads import results as result_reads
 from val_scout.schemas.rating import RatingFitOut, RatingOut, WinEstimate
 from val_scout.services import rows
@@ -55,7 +55,6 @@ def chance(
     ready = ratings.ready(*slugs)
     return WinEstimate(
         chance=p,
-        band=band_of(p),
         ready=ready,
         records={
             slug: Share(count=found.won, total=found.played)
