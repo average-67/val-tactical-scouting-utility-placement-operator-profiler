@@ -1,10 +1,10 @@
 import { useNavigate } from '@tanstack/react-router'
 import { usePageSearch } from '@/hooks/use-teams'
 
-type PickKey = 'pick' | 'agent' | 'ability'
+type PickKey = 'agent' | 'ability'
 
-// One picked thing in the URL. Pages whose filter row lists `agent` pass 'agent' so there is one control.
-export function usePick(key: PickKey = 'pick') {
+// One picked agent or ability, written to the search key the filter row already owns.
+export function usePick(key: PickKey = 'agent') {
   const navigate = useNavigate()
   const search = usePageSearch()
   const pick = search[key]
