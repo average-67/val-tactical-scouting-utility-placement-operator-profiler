@@ -221,11 +221,21 @@ def public_keys(
 
 @per_run
 @cache
+# a name of digits only ("100") would make a key that reads like a GRID id: the leak scan stops it
+def _worded(make: Callable[[str], str], word: str) -> Callable[[str], str]:
+    def key(name: str) -> str:
+        made = make(name)
+        return f"{word}-{made}" if made.isdigit() else made
+
+    return key
+
+
 def team_ids(conn: Connection) -> dict[str, str]:
-    return {key: gid for gid, key in public_keys(units_read.team_names(conn), slug).items()}
+    teams = public_keys(units_read.team_names(conn), _worded(slug, "team"))
+    return {key: gid for gid, key in teams.items()}
 
 
 @per_run
 @cache
 def handles(conn: Connection) -> dict[str, str]:
-    return public_keys(units_read.player_names(conn), handle)
+    return public_keys(units_read.player_names(conn), _worded(handle, "player"))
