@@ -99,6 +99,34 @@ def test_every_answer_says_what_it_counted(
     )
 
 
+# a map whose games are all result-only has no detail to show: the detail answers 404 there, and
+# `games` counts the maps with detail
+@pytest.mark.parametrize("path", ["maps/operator", "maps/utility", "spots"])
+def test_a_map_without_round_detail_answers_404_and_games_count_detail_maps(
+    app_db: Path, tmp_path: Path, path: str
+) -> None:
+    where = "feature = 'filters' AND team = 'alpha' AND \"window\" = '' AND map = 'lotus'"
+
+    def asked(detail: int) -> tuple[int, dict]:
+        copy = tmp_path / f"{detail}.duckdb"
+        shutil.copy(app_db, copy)
+        con = duckdb.connect(str(copy))
+        found = con.execute(f"SELECT payload FROM answers WHERE {where}").fetchone()  # noqa: S608 (fixed text)
+        assert found is not None
+        body = json.loads(unpack(found[0]))
+        for w in body["windows"]:
+            w["detail"] = detail
+        con.execute(f"UPDATE answers SET payload = ? WHERE {where}", [pack(json.dumps(body))])  # noqa: S608
+        con.close()
+        got = client_of(copy).get(f"{T}/{path}", params={"window": "all", "map": "lotus"})
+        return got.status_code, got.json()
+
+    status, body = asked(1)
+    assert (status, body["games"]) == (200, 1)
+    status, body = asked(0)
+    assert (status, body["code"]) == (404, "no_round_detail")
+
+
 def test_a_sliced_answer_counts_the_maps_against_the_opponent(client: TestClient) -> None:
     listed = client.get(f"{T}/filters", params={"window": "all"}).json()["opponents"]
     beta = next(o for o in listed if o["value"] == "beta")

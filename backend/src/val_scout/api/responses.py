@@ -5,7 +5,8 @@ from pydantic_core import to_json
 
 from val_scout.api.policy import Filters as Scope
 from val_scout.api.policy import Matchup
-from val_scout.schemas.enums import ErrorCode
+from val_scout.core.errors import NotFound
+from val_scout.schemas.enums import ErrorCode, Feature
 from val_scout.schemas.errors import ErrorOut
 from val_scout.schemas.window import Windowed
 
@@ -79,11 +80,20 @@ def scoped(
     body: object,
     catalog: CatalogDep,
     f: Scope | Matchup,
+    *,
+    detail: Feature | None = None,
 ) -> Response:
     found = body if isinstance(body, Windowed) else model.model_validate(body)
     m = f.map if isinstance(f, Scope) else None
     opponent = f.opponent if isinstance(f, Scope) else None
     games = catalog.maps_in(f.team, f.window, m, opponent)
+    # a detail feature on a map counts the maps with round detail; result-only maps have none
+    if detail and m and not opponent:
+        games = catalog.maps_in(f.team, f.window, m, detail=True)
+        if not games:
+            raise NotFound(
+                ErrorCode.no_round_detail, team=f.team, window=f.window, feature=detail, map=m
+            )
     return reply(
         found.model_copy(update={"window": catalog.window(f.team, f.window), "games": games})
     )

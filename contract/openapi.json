@@ -1931,6 +1931,11 @@
       "MapRecord": {
         "description": "The team's record on one map in the window.",
         "properties": {
+          "detail": {
+            "description": "Of the maps played, those with round detail (GRID); result-only maps have none, and the Operator, utility and spots pages count only these.",
+            "title": "Detail",
+            "type": "integer"
+          },
           "map": {
             "description": "Map name.",
             "title": "Map",
@@ -1948,7 +1953,8 @@
         "required": [
           "map",
           "maps",
-          "rounds"
+          "rounds",
+          "detail"
         ],
         "title": "MapRecord",
         "type": "object"

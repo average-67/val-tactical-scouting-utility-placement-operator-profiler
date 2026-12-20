@@ -20,6 +20,7 @@ it('names the strongest map only when it wins 55% of enough rounds', () => {
   const row = (map: string, count: number, total: number) => ({
     map,
     maps: share(1, 2),
+    detail: 2,
     rounds: share(count, total),
   })
   expect(strongestMap([row('bind', 60, 100), row('lotus', 62, 106)])?.map).toBe('bind')

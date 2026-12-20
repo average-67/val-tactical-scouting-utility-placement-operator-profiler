@@ -195,7 +195,7 @@ def router() -> APIRouter:
         weapon: WeaponQuery = Weapon.operator,
     ) -> Response:
         out = cuts.operator(_operator(answers, f, weapon), cut, weapon)
-        return scoped(OperatorOut, out, catalog, f)
+        return scoped(OperatorOut, out, catalog, f, detail=Feature.operator)
 
     @api.get(
         "/maps/operator",
@@ -225,7 +225,9 @@ def router() -> APIRouter:
     ) -> Response:
         feature = weapon_feature(Feature.operator_timing, weapon)
         found = OperatorTimingOut.model_validate(answers.read(f.key(feature), weapon=weapon))
-        return scoped(OperatorTimingOut, cuts.timing(found, cut), catalog, f)
+        return scoped(
+            OperatorTimingOut, cuts.timing(found, cut), catalog, f, detail=Feature.operator_timing
+        )
 
     @api.get(
         "/maps/utility",
@@ -244,7 +246,13 @@ def router() -> APIRouter:
         f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep, cut: UtilityCut
     ) -> Response:
         found = UtilityLayer.model_validate(answers.read(f.key(Feature.maps_utility)))
-        return scoped(UtilityLayer, cuts.layer(found, cut, _agents(answers, f, cut)), catalog, f)
+        return scoped(
+            UtilityLayer,
+            cuts.layer(found, cut, _agents(answers, f, cut)),
+            catalog,
+            f,
+            detail=Feature.maps_utility,
+        )
 
     @api.get(
         "/spots",
@@ -267,6 +275,6 @@ def router() -> APIRouter:
         f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep, cut: SpotsCut
     ) -> Response:
         found = SpotsOut.model_validate(answers.read(f.key(Feature.spots)))
-        return scoped(SpotsOut, cuts.spots(found, cut), catalog, f)
+        return scoped(SpotsOut, cuts.spots(found, cut), catalog, f, detail=Feature.spots)
 
     return api

@@ -209,7 +209,13 @@ class Catalog:
 
     # the team's maps behind an answer: in the window, on the map and against the opponent when set
     def maps_in(
-        self, team: str, window: str, map_name: str | None = None, opponent: str | None = None
+        self,
+        team: str,
+        window: str,
+        map_name: str | None = None,
+        opponent: str | None = None,
+        *,
+        detail: bool = False,
     ) -> int:
         if opponent:
             found = self.opponent_maps(team, window, map_name)
@@ -217,7 +223,7 @@ class Catalog:
         if not map_name:
             return self.games(team, window)
         on_map = self.filter_values(team, map_name).windows
-        return next((w.played for w in on_map if w.value == window), 0)
+        return next((w.detail if detail else w.played for w in on_map if w.value == window), 0)
 
     def filter_values(self, team: str, map_name: str | None) -> Filters:
         if team not in self.slugs:

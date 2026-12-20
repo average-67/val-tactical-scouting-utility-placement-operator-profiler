@@ -108,6 +108,10 @@ class WindowEntry(Out):
 
     value: str = Field(description="send it back as `window`")
     played: int = Field(description="the team's maps in the window (on the map, when given)")
+    detail: int = Field(
+        description="of `played`, the maps with round detail (GRID); the rest are result-only "
+        "(Open Access) and count in no Operator, utility or spots figure"
+    )
     kind: WindowKind = Field(description="what the window is; `meta` is the default patch range")
     also: list[str] = Field(
         default=[],

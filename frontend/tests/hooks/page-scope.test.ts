@@ -19,21 +19,39 @@ describe('useOpponentMaps', () => {
     answer.value = { status: 429, data: {} }
     const failed = renderHook(() => useOpponentMaps()).result.current
     expect([failed.ready, failed.verified]).toEqual([true, false])
-    answer.value = { status: 200, data: { opponents: [{ value: 'b', maps: 3, by_map: [] }] } }
+    answer.value = {
+      status: 200,
+      data: { opponents: [{ value: 'b', maps: 3, by_map: [] }] },
+    }
     const good = renderHook(() => useOpponentMaps()).result.current
     expect([good.ready, good.verified]).toEqual([true, true])
     expect(good.maps.get('b')).toBe(3)
   })
 })
 
-const record = (map: string, rounds: number, maps: number) =>
-  ({ map, rounds: { total: rounds }, maps: { total: maps } }) as unknown as MapRecord
+const record = (map: string, rounds: number, maps: number, detail = maps) =>
+  ({
+    map,
+    rounds: { total: rounds },
+    maps: { total: maps },
+    detail,
+  }) as unknown as MapRecord
 
 describe('topMap', () => {
   it('takes the map with the most maps played', () => {
     expect(topOverviewMap([record('a', 100, 3), record('b', 300, 9), record('c', 200, 5)])).toBe(
       'b',
     )
+  })
+
+  it('prefers the map with the most maps that have round detail', () => {
+    expect(
+      topOverviewMap([record('a', 0, 10, 0), record('b', 0, 3, 2), record('c', 0, 5, 1)]),
+    ).toBe('b')
+  })
+
+  it('falls back to maps played when no map has round detail', () => {
+    expect(topOverviewMap([record('a', 0, 3, 0), record('b', 0, 9, 0)])).toBe('b')
   })
 
   it('breaks a tie by map name', () => {
