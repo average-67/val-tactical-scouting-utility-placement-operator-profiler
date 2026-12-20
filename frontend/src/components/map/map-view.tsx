@@ -40,6 +40,8 @@ export type MapViewProps = {
   grid?: number
   hint?: ReactNode
   bare?: boolean
+  // drawn inside the zoom frame, over the heat and under the marks: arrows, walls
+  layer?: ReactNode
   className?: string
 }
 
@@ -60,6 +62,7 @@ export function MapView({
   grid = 20,
   hint,
   bare,
+  layer,
   className,
 }: MapViewProps) {
   const view = useMapView({
@@ -143,6 +146,7 @@ export function MapView({
         {heat && (
           <HeatLayer points={view.heatPoints} max={top} radius={1.35 / grid} detail={zoom.detail} />
         )}
+        {layer}
         <div
           role="group"
           aria-label={`${mapTitle(map)} marks`}

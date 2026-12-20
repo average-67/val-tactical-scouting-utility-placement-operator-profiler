@@ -113,6 +113,15 @@ def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) 
             for a in found.cells_any
             if not by_cast and cut.kind is None and cut.side in (None, a.side)
         ]
+        update["hits"] = [
+            h
+            for h in found.hits
+            if cut.side in (None, h.side)
+            and cut.ability in (None, h.ability)
+            and cut.kind in (None, kind_of(h.ability))
+            and (cut.agent is None or (abilities or {}).get(h.ability) == cut.agent)
+            and (cut.role is None or ROLE_OF.get((abilities or {}).get(h.ability, "")) == cut.role)
+        ]
         update["stacked"] = [
             s
             for s in found.stacked

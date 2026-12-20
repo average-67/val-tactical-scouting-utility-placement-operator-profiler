@@ -135,6 +135,8 @@
           "spots_standard_across_events",
           "counter_still_holds",
           "aim_direction",
+          "operator_kill_angle",
+          "utility_hit_cells",
           "review_lines",
           "agent_pool_last20_on_map",
           "trait_survived_per_round",
@@ -375,6 +377,18 @@
             "title": "Steady",
             "type": "number"
           },
+          "to_cell": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cell of the place 15 m along the mean aim (the one `toward` names), counted like `Spot.cell`; null when the aim is mostly up or down.",
+            "title": "To Cell"
+          },
           "toward": {
             "anyOf": [
               {
@@ -387,6 +401,17 @@
             "description": "Plain place name of the map 15 m along the mean aim, on the same rule as `Spot.callout`; null when the aim is mostly up or down or the map has no names.",
             "title": "Toward"
           },
+          "wall": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Wall"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set for Phoenix's Blaze only (the one straight wall with a measured length); null for every other ability."
+          },
           "within": {
             "$ref": "#/components/schemas/Share",
             "description": "count = casts aimed within 25 degrees of the mean aim; total = casts with an aim here, 4+ from 3+ series."
@@ -394,6 +419,7 @@
         },
         "required": [
           "toward",
+          "to_cell",
           "steady",
           "within",
           "league"
@@ -785,6 +811,16 @@
         ],
         "title": "ErrorOut",
         "type": "object"
+      },
+      "Evidence": {
+        "enum": [
+          "repeats",
+          "history",
+          "estimated",
+          "untested"
+        ],
+        "title": "Evidence",
+        "type": "string"
       },
       "FiltersOut": {
         "description": "The values the filters of one team take.",
@@ -1579,6 +1615,74 @@
         "title": "HistoryVeto",
         "type": "object"
       },
+      "HitCell": {
+        "description": "Rounds in which one ability of the team hit an enemy standing in one cell.",
+        "properties": {
+          "ability": {
+            "description": "The damaging ability.",
+            "title": "Ability",
+            "type": "string"
+          },
+          "cell": {
+            "description": "Cell the victim stood in, as in `rows`.",
+            "title": "Cell",
+            "type": "integer"
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds with a hit in the cell; total = the team's rounds with a cast of the ability on the map and side."
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The team's side in those rounds."
+          }
+        },
+        "required": [
+          "cell",
+          "side",
+          "ability",
+          "rounds"
+        ],
+        "title": "HitCell",
+        "type": "object"
+      },
+      "KillAngle": {
+        "description": "One way the team's Operator killed on the map: from a killer cell to a victim cell.",
+        "properties": {
+          "from_cell": {
+            "description": "Minimap cell the killer stood in: row * grid + col, as in `layer`.",
+            "title": "From Cell",
+            "type": "integer"
+          },
+          "kills": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = the team's Operator kills from `from_cell` to `to_cell`; total = all its Operator kills on the map and side (both ends on the minimap)."
+          },
+          "series": {
+            "description": "Series the kills on this angle come from.",
+            "title": "Series",
+            "type": "integer"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The side the team was on."
+          },
+          "to_cell": {
+            "description": "Minimap cell the victim stood in, counted the same way.",
+            "title": "To Cell",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "side",
+          "from_cell",
+          "to_cell",
+          "kills",
+          "series"
+        ],
+        "title": "KillAngle",
+        "type": "object"
+      },
       "Kind": {
         "enum": [
           "placeable",
@@ -2230,6 +2334,14 @@
       "OperatorTimingOut": {
         "description": "The team's Operator holders on one map in the window: stance by time and where they stand.",
         "properties": {
+          "angles": {
+            "description": "Per side, the team's 8 most frequent Operator kill angles (3+ kills from 2+ series), most kills first; cells only. Empty for any other weapon. A history of the kills; `/accuracy` operator_kill_angle tests whether the top angle is used again in the next event.",
+            "items": {
+              "$ref": "#/components/schemas/KillAngle"
+            },
+            "title": "Angles",
+            "type": "array"
+          },
           "games": {
             "description": "The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count.",
             "title": "Games",
@@ -2264,6 +2376,7 @@
           "windows",
           "league",
           "layer",
+          "angles",
           "window",
           "games"
         ],
@@ -3620,6 +3733,14 @@
             "title": "Grid",
             "type": "integer"
           },
+          "hits": {
+            "description": "Per damaging ability, cell and side, the rounds in which it hurt an enemy standing there (victim cells, never a round's position); a side, ability, agent, role or kind cut narrows it. `/accuracy` utility_hit_cells tests whether a team's top cells for an ability are hit again in its next event.",
+            "items": {
+              "$ref": "#/components/schemas/HitCell"
+            },
+            "title": "Hits",
+            "type": "array"
+          },
           "names": {
             "additionalProperties": {
               "items": {
@@ -4068,6 +4189,38 @@
         ],
         "title": "VetoWho",
         "type": "string"
+      },
+      "Wall": {
+        "description": "A straight wall drawn from the spot along the mean aim: an estimate, not where it landed.",
+        "properties": {
+          "end_cell": {
+            "description": "Cell `length_m` along the mean aim from the spot, counted the same way.",
+            "title": "End Cell",
+            "type": "integer"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "default": "estimated",
+            "description": "Always estimated: the data never shows where the wall landed."
+          },
+          "from_cell": {
+            "description": "Cell of the spot, counted like `Spot.cell`.",
+            "title": "From Cell",
+            "type": "integer"
+          },
+          "length_m": {
+            "description": "The assumed length of the wall in metres: the 90th percentile of how far along the aim damaged victims stood.",
+            "title": "Length M",
+            "type": "number"
+          }
+        },
+        "required": [
+          "from_cell",
+          "end_cell",
+          "length_m"
+        ],
+        "title": "Wall",
+        "type": "object"
       },
       "Weapon": {
         "enum": [

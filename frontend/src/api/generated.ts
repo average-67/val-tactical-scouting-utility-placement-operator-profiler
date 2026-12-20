@@ -151,6 +151,8 @@ export const AccuracyKind = {
   spots_standard_across_events: 'spots_standard_across_events',
   counter_still_holds: 'counter_still_holds',
   aim_direction: 'aim_direction',
+  operator_kill_angle: 'operator_kill_angle',
+  utility_hit_cells: 'utility_hit_cells',
   review_lines: 'review_lines',
   agent_pool_last20_on_map: 'agent_pool_last20_on_map',
   trait_survived_per_round: 'trait_survived_per_round',
@@ -279,6 +281,30 @@ export interface AgentRate {
   maps: Share;
 }
 
+export type Evidence = typeof Evidence[keyof typeof Evidence];
+
+
+export const Evidence = {
+  repeats: 'repeats',
+  history: 'history',
+  estimated: 'estimated',
+  untested: 'untested',
+} as const;
+
+/**
+ * A straight wall drawn from the spot along the mean aim: an estimate, not where it landed.
+ */
+export interface Wall {
+  /** Cell `length_m` along the mean aim from the spot, counted the same way. */
+  end_cell: number;
+  /** Always estimated: the data never shows where the wall landed. */
+  evidence?: Evidence;
+  /** Cell of the spot, counted like `Spot.cell`. */
+  from_cell: number;
+  /** The assumed length of the wall in metres: the 90th percentile of how far along the aim damaged victims stood. */
+  length_m: number;
+}
+
 /**
  * Where the team's casts from the spot are aimed, set against other teams' casts there.
  */
@@ -287,8 +313,12 @@ export interface Aim {
   league: Share | null;
   /** Length of the mean unit aim vector of the casts, 0.9 to 1: 1 is every cast aimed alike. */
   steady: number;
+  /** Cell of the place 15 m along the mean aim (the one `toward` names), counted like `Spot.cell`; null when the aim is mostly up or down. */
+  to_cell: number | null;
   /** Plain place name of the map 15 m along the mean aim, on the same rule as `Spot.callout`; null when the aim is mostly up or down or the map has no names. */
   toward: string | null;
+  /** Set for Phoenix's Blaze only (the one straight wall with a measured length); null for every other ability. */
+  wall?: Wall | null;
   /** count = casts aimed within 25 degrees of the mean aim; total = casts with an aim here, 4+ from 3+ series. */
   within: Share;
 }
@@ -860,6 +890,36 @@ export interface HistoryOut {
   window: Window;
 }
 
+/**
+ * Rounds in which one ability of the team hit an enemy standing in one cell.
+ */
+export interface HitCell {
+  /** The damaging ability. */
+  ability: string;
+  /** Cell the victim stood in, as in `rows`. */
+  cell: number;
+  /** count = rounds with a hit in the cell; total = the team's rounds with a cast of the ability on the map and side. */
+  rounds: Share;
+  /** The team's side in those rounds. */
+  side: Side;
+}
+
+/**
+ * One way the team's Operator killed on the map: from a killer cell to a victim cell.
+ */
+export interface KillAngle {
+  /** Minimap cell the killer stood in: row * grid + col, as in `layer`. */
+  from_cell: number;
+  /** count = the team's Operator kills from `from_cell` to `to_cell`; total = all its Operator kills on the map and side (both ends on the minimap). */
+  kills: Share;
+  /** Series the kills on this angle come from. */
+  series: number;
+  /** The side the team was on. */
+  side: Side;
+  /** Minimap cell the victim stood in, counted the same way. */
+  to_cell: number;
+}
+
 export type Kind = typeof Kind[keyof typeof Kind];
 
 
@@ -1200,6 +1260,8 @@ export interface TimingWindow {
  * The team's Operator holders on one map in the window: stance by time and where they stand.
  */
 export interface OperatorTimingOut {
+  /** Per side, the team's 8 most frequent Operator kill angles (3+ kills from 2+ series), most kills first; cells only. Empty for any other weapon. A history of the kills; `/accuracy` operator_kill_angle tests whether the top angle is used again in the next event. */
+  angles: KillAngle[];
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
   games: number;
   /** Holder positions (one a second per holder, first 100 s): columns "cell", "side" (index into names.side), "count"; every cell with a count is listed. */
@@ -1637,6 +1699,8 @@ export interface UtilityLayer {
   games: number;
   /** Cells per side; cell = row * grid + col, row from the top, column from the left of the minimap image. */
   grid: number;
+  /** Per damaging ability, cell and side, the rounds in which it hurt an enemy standing there (victim cells, never a round's position); a side, ability, agent, role or kind cut narrows it. `/accuracy` utility_hit_cells tests whether a team's top cells for an ability are hit again in its next event. */
+  hits?: HitCell[];
   /** For each index column, the string table its integers point into. */
   names: UtilityLayerNames;
   /** One row per spot group, one integer per column. */

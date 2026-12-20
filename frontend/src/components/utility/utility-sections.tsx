@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { AbilityRow } from '@/api/generated'
 import { Side } from '@/api/generated'
 import { Block, KpiStrip, Note, Seg, Verdict } from '@/components/shared/layout'
@@ -104,9 +105,18 @@ type UtilityMapBlockProps = ViewProps & {
   layer: NonNullable<UtilityView['layer']>
   onSide: (s: MapSide) => void
   setAbility: (a?: string) => void
+  // lines and places drawn on the map: the habit spots with their aim
+  extra?: ReactNode
 }
 
-export function UtilityMapBlock({ v, map, layer, onSide, setAbility }: UtilityMapBlockProps) {
+export function UtilityMapBlock({
+  v,
+  map,
+  layer,
+  onSide,
+  setAbility,
+  extra,
+}: UtilityMapBlockProps) {
   const { ability, rowsAll, drawn, againstName, side, player, dot, setDot, on, pin, setPin, all } =
     v
   const points = utilityPoints(v.points, v.total)
@@ -160,6 +170,7 @@ export function UtilityMapBlock({ v, map, layer, onSide, setAbility }: UtilityMa
             onSelect={setPin}
             max={Math.max(1, ...all.map((c) => c.count))}
             defaultMode="heat"
+            layer={extra}
             className="max-w-[720px]"
           />
         )}

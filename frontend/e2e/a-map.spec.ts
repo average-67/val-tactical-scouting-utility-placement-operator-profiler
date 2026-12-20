@@ -6,7 +6,7 @@ test('Spots map: one tab stop, arrows and Home/End move between marks, names car
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/teams/${APP.team}/spots`)
+  await open(page, `/teams/${APP.team}/utility`)
   await page.getByRole('group', { name: 'Map view' }).getByRole('button', { name: 'Heat' }).click()
   const marks = page.getByRole('group', { name: /marks$/ }).locator('[data-mark]')
   await expect(marks.first()).toBeAttached()
@@ -27,7 +27,7 @@ test('Spots map: Escape unpins the focused mark, and Alt or Ctrl with an arrow l
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/teams/${APP.team}/spots`)
+  await open(page, `/teams/${APP.team}/utility`)
   await page.getByRole('group', { name: 'Map view' }).getByRole('button', { name: 'Heat' }).click()
   const marks = page.getByRole('group', { name: /marks$/ }).locator('[data-mark]')
   await marks.first().focus()
@@ -44,7 +44,7 @@ test('Spots: a table row pins by keyboard with a 44 px target named after the ab
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/teams/${APP.team}/spots`)
+  await open(page, `/teams/${APP.team}/utility`)
   const pin = page.getByRole('button', { name: /^Pin spot 1, / })
   const box = await pin.boundingBox()
   expect(box!.height).toBeGreaterThanOrEqual(44)
@@ -79,7 +79,7 @@ test('Operator: a pin does not survive a map change', async ({ page }) => {
 
 test('Spots: the verdict and KPIs follow the side filter', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/teams/${APP.team}/spots?side=attacker`)
+  await open(page, `/teams/${APP.team}/utility?side=attacker`)
   const verdict = page.locator('[data-attn="verdict"]')
   await expect(verdict).toBeVisible()
   await expect(verdict).not.toContainText(/on defence/)
@@ -135,7 +135,7 @@ test('Spots: filters that empty the list show one card with the x/n of spots and
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/teams/${APP.team}/spots?agent=nobody`)
+  await open(page, `/teams/${APP.team}/utility?agent=nobody`)
   const card = page.getByRole('status').filter({ hasText: 'No spot for these filters' })
   await expect(card).toContainText(/0\/\d+ spots on [A-Z][a-z]+ match every filter above\./)
   await expect(card.getByRole('button', { name: /^Remove Agent/ })).toBeVisible()
@@ -236,4 +236,10 @@ test('Utility: hovering a row does not repaint the heat map', async ({ page }) =
   ).toBeAttached()
   await page.waitForTimeout(300)
   expect(await page.evaluate(() => (window as unknown as { __puts: number }).__puts)).toBe(0)
+})
+
+test('an old Spots link lands on Utility and keeps its filters', async ({ page }) => {
+  await page.goto(`/teams/${APP.team}/spots?side=attacker&agent=jett`)
+  await expect(page).toHaveURL(/\/utility\?.*side=attacker/)
+  await expect(page).toHaveURL(/agent=jett/)
 })

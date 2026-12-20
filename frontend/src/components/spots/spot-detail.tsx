@@ -72,6 +72,14 @@ export function SpotDetail({ s, ability }: SpotDetailProps) {
           <div>
             Aimed alike{s.aim.toward ? ` toward ${s.aim.toward}` : ''}:{' '}
             <Share share={s.aim.within} unit="casts" percent />.
+            {s.aim.wall && (
+              <>
+                {' '}
+                The dashed line is an estimated wall, {s.aim.wall.length_m} m along that aim: it is
+                not where the wall landed. Rounds with this cast:{' '}
+                <Share share={s.rounds} unit="rounds" />.
+              </>
+            )}
           </div>
         )}
         {s.check && (

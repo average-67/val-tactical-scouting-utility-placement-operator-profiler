@@ -2,7 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
-from val_scout.schemas.enums import Stance
+from val_scout.schemas.enums import Side, Stance
 from val_scout.schemas.maps import MapLayer
 from val_scout.schemas.window import Windowed
 
@@ -45,6 +45,21 @@ class TimingWindow(Out):
     )
 
 
+class KillAngle(Out):
+    """One way the team's Operator killed on the map: from a killer cell to a victim cell."""
+
+    side: Side = Field(description="The side the team was on.")
+    from_cell: int = Field(
+        description="Minimap cell the killer stood in: row * grid + col, as in `layer`."
+    )
+    to_cell: int = Field(description="Minimap cell the victim stood in, counted the same way.")
+    kills: Share = Field(
+        description="count = the team's Operator kills from `from_cell` to `to_cell`; total = all "
+        "its Operator kills on the map and side (both ends on the minimap)."
+    )
+    series: int = Field(description="Series the kills on this angle come from.")
+
+
 class OperatorTimingOut(Windowed):
     """The team's Operator holders on one map in the window: stance by time and where they stand."""
 
@@ -56,4 +71,10 @@ class OperatorTimingOut(Windowed):
     layer: MapLayer = Field(
         description='Holder positions (one a second per holder, first 100 s): columns "cell", '
         '"side" (index into names.side), "count"; every cell with a count is listed.'
+    )
+    angles: list[KillAngle] = Field(
+        description="Per side, the team's 8 most frequent Operator kill angles (3+ kills from 2+ "
+        "series), most kills first; cells only. Empty for any other weapon. A history of the "
+        "kills; `/accuracy` operator_kill_angle tests whether the top angle is used again in the "
+        "next event."
     )

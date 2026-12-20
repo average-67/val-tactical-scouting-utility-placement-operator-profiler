@@ -15,8 +15,13 @@ import {
   UtilityKpis,
   UtilityListBlock,
   UtilityMapBlock,
-  UtilityVerdict,
 } from '@/components/utility/utility-sections'
+import { HitsBlock } from '@/components/utility/utility-hits'
+import { MapArrows } from '@/components/map/map-arrows'
+import { SpotDetail } from '@/components/spots/spot-detail'
+import { SpotsKpis, SpotsListBlock, SpotsVerdict } from '@/components/spots/spots-sections'
+import { kpiSpots } from '@/components/spots/spots-data'
+import { useSpotsView } from '@/hooks/spots-view'
 
 export const Route = createFileRoute('/teams/$team/utility')({
   validateSearch: pageSearch('window', 'map', 'side', 'against', 'agent', 'player', 'ability'),
@@ -26,13 +31,14 @@ export const Route = createFileRoute('/teams/$team/utility')({
 function Utility() {
   const v = useUtilityView()
   const onSide = useSideSearch()
-  const { map, q, sp, layer, rowsAll, noMap, navigate, base } = v
+  const { map, q, sp, layer, rowsAll, noMap, navigate, base, side } = v
   const setAbility = (a?: string) =>
     navigate({ to: '.', search: (x) => ({ ...x, ability: x.ability === a ? undefined : a }) })
   const clear = (k: SearchKey) => {
     void navigate({ to: '.', search: (x) => ({ ...x, [k]: undefined }) })
   }
   const remove = activeRemovals({ ...v, clear })
+  const spots = useSpotsView(v, clear)
   return (
     <>
       <PageHead
@@ -50,7 +56,6 @@ function Utility() {
       {layer && map && base.length === 0 && <NoAbility v={v} map={map} remove={remove} />}
       {layer && map && base.length > 0 && (
         <>
-          <UtilityVerdict v={v} />
           <UtilityChips v={v} />
           <UtilityKpis v={v} />
           <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
@@ -60,14 +65,55 @@ function Utility() {
               layer={layer}
               onSide={onSide}
               setAbility={setAbility}
+              extra={<MapArrows marks={spots.arrows} dots={spots.dots} />}
             />
             <UtilityListBlock v={v} />
           </div>
+          <div className="mt-4">
+            <HitsBlock map={map} hits={layer.hits ?? []} grid={layer.grid} side={side} />
+          </div>
+          {spots.pinned && (
+            <div className="mt-4">
+              <SpotDetail
+                s={spots.pinned}
+                ability={v.spotsOut?.abilities.find(
+                  (a) => a.ability === spots.pinned!.ability && a.agent === spots.pinned!.agent,
+                )}
+              />
+            </div>
+          )}
           <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
             <StackedBlock layer={layer} rows={rowsAll} />
             <TimeBlock layer={layer} />
             <CombosBlock layer={layer} rows={rowsAll} />
           </div>
+          {spots.kept.length > 0 && (
+            <>
+              <SpotsVerdict kept={spots.kept} />
+              <SpotsKpis spots={kpiSpots(spots.kept)} />
+              <div className="mt-4">
+                <SpotsListBlock
+                  map={map}
+                  total={spots.spots.length}
+                  list={spots.list}
+                  rows={spots.shown.rows}
+                  toggle={spots.shown.toggle}
+                  agent={v.agent}
+                  onAgent={(a) =>
+                    navigate({
+                      to: '.',
+                      search: (x) => ({ ...x, agent: v.agent.includes(a) ? undefined : a }),
+                    })
+                  }
+                  hover={spots.hover}
+                  onHover={spots.setHover}
+                  pin={spots.pin}
+                  onPin={spots.setPin}
+                  remove={spots.remove}
+                />
+              </div>
+            </>
+          )}
         </>
       )}
     </>

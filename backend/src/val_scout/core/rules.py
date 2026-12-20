@@ -5,6 +5,7 @@ from val_scout.schemas.enums import (
     HabitKey,
     Side,
     SpotHabit,
+    Weapon,
 )
 
 # the app database's shape: bump when an exported table or answer changes, so a database exported
@@ -117,7 +118,9 @@ from val_scout.schemas.enums import (
 # 88: no composition filter: `/filters` loses `comps`, `/habits` loses `comp`
 # 89: since 2025-01-01 and page events by default (only page teams get answers); ratings fit
 # once a day
-EXPORT_VERSION = 89
+# 90: aim `to_cell` and estimated Blaze `wall` on /spots, Operator `angles` on /maps/operator,
+# `hits` on /maps/utility, tests operator_kill_angle and utility_hit_cells
+EXPORT_VERSION = 90
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -199,6 +202,9 @@ def tested_side(key: HabitKey, side: Side | None) -> Side | None:
 AGENT_POOL_TEST = "agent_pool_last20_on_map"
 
 AIM_TEST = "aim_direction"
+ANGLE_TEST = "operator_kill_angle"
+ANGLE_WEAPON = Weapon.operator
+HITS_TEST = "utility_hit_cells"
 
 WIN_CHANCE_TEST = "win_estimate"
 WIN_UNDER_READY_TEST = "win_estimate_under_ready"

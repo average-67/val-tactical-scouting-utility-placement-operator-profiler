@@ -4,14 +4,14 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.callouts import near
 from val_scout.core.evidence import Share
-from val_scout.core.rules import FORWARD, ROUND_SECONDS, SIDES, TIME_WINDOWS
+from val_scout.core.rules import ANGLE_WEAPON, FORWARD, ROUND_SECONDS, SIDES, TIME_WINDOWS
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import ByWindow, per_run
 from val_scout.schemas.enums import Stance, Weapon
 from val_scout.schemas.operator_timing import OperatorTimingOut, TimingWindow, WindowCell
-from val_scout.services import maps, rows
+from val_scout.services import angles, maps, rows
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -231,4 +231,5 @@ def build(
         ],
         league=[_window(i, *others.get(i, (0, 0))) for i in range(len(WINDOWS))],
         layer=maps.layer(map_name, cells),
+        angles=angles.build(conn, team, window, map_name) if weapon == ANGLE_WEAPON else [],
     )

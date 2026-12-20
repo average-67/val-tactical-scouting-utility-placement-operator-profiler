@@ -11,12 +11,13 @@ from val_scout.core.aim import (
     AIM_TIGHT,
     FLAT,
     REACH,
+    WALL_CM,
     Vec,
     aimed,
     direction,
 )
 from val_scout.core.evidence import Share
-from val_scout.schemas.spots import Aim
+from val_scout.schemas.spots import Aim, Wall
 from val_scout.services.spots.cluster import UTILITY_RADIUS, Cast, memo
 
 if TYPE_CHECKING:
@@ -78,13 +79,24 @@ def aim_line(
         return None
     ability, at = spot
     ux, uy, _ = along
-    toward = None
+    toward = to_cell = None
     if math.hypot(ux, uy) >= FLAT:
-        cell = minimaps.cell_of(map_name, at.x + REACH * ux, at.y + REACH * uy)
-        toward = callouts.near(map_name, cell)
+        to_cell = minimaps.cell_of(map_name, at.x + REACH * ux, at.y + REACH * uy)
+        toward = callouts.near(map_name, to_cell)
+    wall = None
+    if to_cell is not None and ability in WALL_CM:
+        reach = WALL_CM[ability]
+        end = minimaps.cell_of(
+            map_name, at.x + reach * ux / math.hypot(ux, uy), at.y + reach * uy / math.hypot(ux, uy)
+        )
+        wall = Wall(
+            from_cell=minimaps.cell_of(map_name, at.x, at.y), end_cell=end, length_m=reach / 100
+        )
     index, team = league
     return Aim(
         toward=toward,
+        to_cell=to_cell,
+        wall=wall,
         steady=round(tight, 2),
         within=Share(count=aimed((v for _, v in views), along), total=len(views)),
         league=_league(index(), team, ability, at, along),
