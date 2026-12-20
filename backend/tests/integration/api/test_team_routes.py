@@ -229,6 +229,7 @@ def test_veto_plan_without_stored_vetoes_has_no_steps(local: TestClient) -> None
         "opponent_window": "cup",
         "gone": [],
         "order": [],
+        "readiness": [],
     }
     assert local.get(f"{T}/veto/plan").status_code == 422
 

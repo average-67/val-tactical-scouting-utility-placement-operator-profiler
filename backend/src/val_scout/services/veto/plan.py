@@ -3,13 +3,14 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from val_scout.core.evidence import Share
 from val_scout.core.rules import DECIDER_LEAST, FIRST_BAN_LEAST, PICK_LEAST
 from val_scout.core.windows import is_patch_window
 from val_scout.schemas.enums import VetoAction, VetoWho
-from val_scout.schemas.veto import VetoOut, VetoPlanOut, VetoStep
+from val_scout.schemas.veto import MapReadiness, VetoOut, VetoPlanOut, VetoStep
 
 if TYPE_CHECKING:
-    from val_scout.core.evidence import Share
+    from val_scout.schemas.review import StoredReview
 
 
 @dataclass(frozen=True)
@@ -63,6 +64,21 @@ def _decider(
     return min(found, key=lambda p: (-p[1].count, p[0])) if found else None
 
 
+# the team's stored sheet lines per map: held and all, for the pool maps (else every reviewed map)
+def _readiness(review: StoredReview | None, pool: set[str] | None) -> list[MapReadiness]:
+    held: dict[str, list[int]] = {} if pool is None else {m: [0, 0] for m in pool}
+    for series in review.series if review else []:
+        for line in series.lines:
+            if pool is None or line.map in pool:
+                found = held.setdefault(line.map, [0, 0])
+                found[0] += line.held
+                found[1] += 1
+    return [
+        MapReadiness(map=m, lines_held=Share(count=x, total=n))
+        for m, (x, n) in sorted(held.items(), key=lambda p: (-p[1][1], p[0]))
+    ]
+
+
 def _in(name: str, pool: set[str] | None) -> bool:
     return pool is None or name in pool
 
@@ -70,13 +86,14 @@ def _in(name: str, pool: set[str] | None) -> bool:
 # `gone`: maps already out of the pool (taken in the veto so far), as `VetoFollow.gone` names them;
 # no step names one
 # each team's habit or history is decided by the window its own answer was read in
-def compose(
+def compose(  # noqa: PLR0913 (one more keyword: the stored review)
     team: VetoOut | None,
     opponent: VetoOut | None,
     *,
     team_window: str | PlanWindow,
     opponent_window: str | PlanWindow,
     gone: tuple[str, ...] = (),
+    review: StoredReview | None = None,
 ) -> VetoPlanOut:
     team_window, _ = _window(team_window)
     opponent_window, _ = _window(opponent_window)
@@ -117,4 +134,5 @@ def compose(
         opponent_window=opponent_window,
         gone=list(dict.fromkeys(gone)),
         order=order,
+        readiness=_readiness(review, pool),
     )

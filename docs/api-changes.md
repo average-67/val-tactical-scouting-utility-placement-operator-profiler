@@ -74,3 +74,12 @@ Filters: game filters (`window`, `map`, `opponent`) narrow the maps behind an an
 | `GET /teams/{team}/operator` | `tiers[] {tier, held, won, by_side, league_held}`: `tier` is `sidearm`, `smg`, `shotgun`, `rifle`, `sniper` or `heavy` (a player's primary weapon at the end of the buy phase, else the sidearm). `held` is rounds with at least one player on the tier over the team's rounds; `won` rounds won over those rounds. Operator answers only (empty for other weapons and with `agent` or `player`). `last_holder[] {agent, player, maps, last_map_holder}`: per agent, the player with most rounds on it on the team's latest map where that agent's player held the weapon. A record, not a forecast. |
 
 `/operator` also has `holder_agents[] {agent, rounds, maps}`: the league's Operator rounds per team map with a holder where the agent was in the lineup (every team in the window, all maps), highest rate first. At agent select the player on the highest listed agent in the map's lineup holds it most (the tested rule, `operator_holder_at_agent_select` in `/accuracy`). Operator answers only.
+
+## M9 and M10: map readiness and between maps
+
+Records only, no test behind them. The LoL app does not have these.
+
+| Route | Added |
+| -- | -- |
+| `GET /teams/{team}/veto/plan` | `readiness[]` `{map, lines_held}`: the team's stored sheet lines per map of the plan's pool (else per reviewed map) that held in the next series, as a share. The first ban no longer says it repeats: it did worse than "same as last time", so it is history like the other steps. |
+| `GET /teams/{team}/overview` | `between_maps {after_lost_map_pick[], half_lead_held}`: `after_lost_map_pick` rows `{map, count, total}` (the map played right after a lost one), `half_lead_held` a share (maps won of maps led after 12 rounds). `timeout_after_3_lost` is left out: the `timeouts` table has no team column, and the build database predates it. |

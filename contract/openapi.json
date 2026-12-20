@@ -387,6 +387,29 @@
         "title": "Aim",
         "type": "object"
       },
+      "BetweenMaps": {
+        "description": "What the team does between two maps of a series: counted history, no forecast.",
+        "properties": {
+          "after_lost_map_pick": {
+            "description": "The team's own next pick after a lost map (a later map of the series; deciders and the opponent's picks do not count), most often first (ties by name); empty without one.",
+            "items": {
+              "$ref": "#/components/schemas/NextMap"
+            },
+            "title": "After Lost Map Pick",
+            "type": "array"
+          },
+          "half_lead_held": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = maps won; total = maps where the team led after 12 rounds."
+          }
+        },
+        "required": [
+          "after_lost_map_pick",
+          "half_lead_held"
+        ],
+        "title": "BetweenMaps",
+        "type": "object"
+      },
       "BuyChain": {
         "description": "The team's pistol rounds and what followed them.",
         "properties": {
@@ -1429,6 +1452,26 @@
         "title": "MapLayer",
         "type": "object"
       },
+      "MapReadiness": {
+        "description": "How often the team's stored sheet lines on one map held in later series.",
+        "properties": {
+          "lines_held": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = sheet lines on this map held in the series that followed; total = the lines on this map (see /review)."
+          },
+          "map": {
+            "description": "Map name, one of the plan's pool.",
+            "title": "Map",
+            "type": "string"
+          }
+        },
+        "required": [
+          "map",
+          "lines_held"
+        ],
+        "title": "MapReadiness",
+        "type": "object"
+      },
       "MapRecord": {
         "description": "The team's record on one map in the window.",
         "properties": {
@@ -1562,6 +1605,33 @@
           "count"
         ],
         "title": "NearCast",
+        "type": "object"
+      },
+      "NextMap": {
+        "description": "A map the team picked after a lost map.",
+        "properties": {
+          "count": {
+            "description": "Times it was the team's next pick after a lost map.",
+            "title": "Count",
+            "type": "integer"
+          },
+          "map": {
+            "description": "Map name.",
+            "title": "Map",
+            "type": "string"
+          },
+          "total": {
+            "description": "Lost maps followed by a pick of the team's own.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "map",
+          "count",
+          "total"
+        ],
+        "title": "NextMap",
         "type": "object"
       },
       "OperatorOut": {
@@ -1865,6 +1935,10 @@
       "OverviewOut": {
         "description": "The team's record, maps played and buy-type win rates: counted history, no strength claim.",
         "properties": {
+          "between_maps": {
+            "$ref": "#/components/schemas/BetweenMaps",
+            "description": "What the team does after a lost map and how it holds a half lead."
+          },
           "economy": {
             "description": "Round win rate per buy kind (pistol, eco, half, full), in that order; the n of the four add up to `rounds`.",
             "items": {
@@ -1931,6 +2005,7 @@
           "economy",
           "sides",
           "pistol",
+          "between_maps",
           "rounds",
           "maps_played",
           "window",
@@ -3166,6 +3241,15 @@
               "$ref": "#/components/schemas/VetoStep"
             },
             "title": "Order",
+            "type": "array"
+          },
+          "readiness": {
+            "default": [],
+            "description": "The team's sheet lines per map of the plan's pool (else per reviewed map), most lines first (ties by name): history, no claim. Empty without a stored review.",
+            "items": {
+              "$ref": "#/components/schemas/MapReadiness"
+            },
+            "title": "Readiness",
             "type": "array"
           },
           "team_window": {
@@ -7234,7 +7318,7 @@
     },
     "/api/teams/{team}/veto/plan": {
       "get": {
-        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a first ban in the meta window was tested to repeat (/api/accuracy); the rest is history. A step with no map is history; a team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names maps already out of the pool: no step names them (the what-if of /veto `after`).",
+        "description": "Decision: whom to ban and pick first, which map is left as the decider.\n\nComposed from the two teams' stored veto answers (history, count/total series), with `window` unset each read in its own meta window, else its latest season; with it, both in it (`team_window`, `opponent_window` say which): the team's first ban, the opponent's, the team's pick, the opponent's pick, the decider: all history, none tested. `readiness` is the team's sheet lines per map that held (count of total lines, /review). A team without a stored veto has no step. Opponent required; the team banning first is `team`. `gone` (repeated) names maps already out of the pool: no step names them (the what-if of /veto `after`).",
         "operationId": "veto_plan",
         "parameters": [
           {

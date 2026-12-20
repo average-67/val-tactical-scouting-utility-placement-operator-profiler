@@ -80,6 +80,16 @@ class VetoStep(Out):
     )
 
 
+class MapReadiness(Out):
+    """How often the team's stored sheet lines on one map held in later series."""
+
+    map: str = Field(description="Map name, one of the plan's pool.")
+    lines_held: Share = Field(
+        description="count = sheet lines on this map held in the series that followed; "
+        "total = the lines on this map (see /review)."
+    )
+
+
 class VetoPlanOut(Out):
     """A suggested veto order for the team against the opponent, from what the teams did before."""
 
@@ -97,6 +107,11 @@ class VetoPlanOut(Out):
         description="Best-of-three order with `team` banning first: its ban, the opponent's ban, "
         "its pick, the opponent's pick, then the likely decider. Sides and the forced second "
         "bans are not scored. Empty when neither team has enough vetoes."
+    )
+    readiness: list[MapReadiness] = Field(
+        default=[],
+        description="The team's sheet lines per map of the plan's pool (else per reviewed map), "
+        "most lines first (ties by name): history, no claim. Empty without a stored review.",
     )
 
 

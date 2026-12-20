@@ -119,6 +119,7 @@ HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy
 REGULATION_ROUNDS = (
     24  # rounds numbered above this are overtime, where every player resets to 5,000
 )
+HALF_ROUNDS = 12  # rounds of the first half: a team ahead after them has the half lead
 LIGHT_LOADOUT = 4_000  # credits: from this loadout, the round after a lost pistol is a light buy
 GUN_BUYS = ("half", "full")  # gun rounds: neither pistol nor eco
 EARLY = 20.0  # s after the buy phase: a first kill before this is an early first kill

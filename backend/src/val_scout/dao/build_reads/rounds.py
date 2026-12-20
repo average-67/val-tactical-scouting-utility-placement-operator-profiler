@@ -9,6 +9,7 @@ from val_scout.core.rules import (
     EARLY,
     EARLY_CAST_SECONDS,
     GUN_BUYS,
+    HALF_ROUNDS,
     LIGHT_LOADOUT,
     REGULATION_ROUNDS,
     ROUND_SECONDS,
@@ -25,8 +26,9 @@ from val_scout.dao.build_reads.sources import (
     plants,
     series_team,
     team_round,
+    vetoes,
 )
-from val_scout.schemas.enums import HabitKey
+from val_scout.schemas.enums import HabitKey, VetoAction
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -254,6 +256,51 @@ def pistol_chains(conn: Connection, k: Table) -> CursorResult:
         )
         .where(tr.buy == "pistol", tr.round <= REGULATION_ROUNDS)
         .group_by(*keys)
+    )
+    return conn.execute(query)
+
+
+# per kept map where the team led after the first half (more rounds won than lost in rounds
+# 1 to HALF_ROUNDS): (team, window, map won)
+def half_leads(conn: Connection, k: Table) -> CursorResult:
+    tr = team_round.c
+    on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
+    query = (
+        select(k.c.team_id, k.c.window, k.c.won)
+        .join_from(team_round, k, on)
+        .where(tr.round <= HALF_ROUNDS)
+        .group_by(k.c.team_id, k.c.window, k.c.game_id, k.c.won)
+        .having(2 * func.sum(cast(tr.won, Integer)) > func.count())
+    )
+    return conn.execute(query)
+
+
+# the team's own picks played after a lost kept map of the same series:
+# (team, window, lost game, pick's game number, map); the service keeps the first per lost map
+def picks_after_lost(conn: Connection, k: Table) -> CursorResult:
+    played = game_team.alias("played")
+    gt, p, v = game_team.c, played.c, vetoes.c
+    query = (
+        select(k.c.team_id, k.c.window, k.c.game_id, p.game_number, p.map)
+        .join_from(game_team, k, and_(gt.game_id == k.c.game_id, gt.team_id == k.c.team_id))
+        .join(
+            vetoes,
+            and_(
+                v.series_id == gt.series_id,
+                v.team_id == gt.team_id,
+                v.action == VetoAction.pick,
+            ),
+        )
+        .join(
+            played,
+            and_(
+                p.series_id == gt.series_id,
+                p.team_id == gt.team_id,
+                p.map == v.map,
+                p.game_number > gt.game_number,
+            ),
+        )
+        .where(k.c.won.is_(False))
     )
     return conn.execute(query)
 
