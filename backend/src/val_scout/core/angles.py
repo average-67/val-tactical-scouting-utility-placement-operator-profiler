@@ -2,6 +2,7 @@
 
 from collections import Counter
 
+ANGLE_GRID = 10  # cells per side of the grid served angles are counted on (the other maps use 20)
 ANGLE_KILLS = 3  # kills a team's top angle needs
 ANGLE_SERIES = 2  # ... from this many series
 ANGLE_TOP = 8  # angles served per map and side

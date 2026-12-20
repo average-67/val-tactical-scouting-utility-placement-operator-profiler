@@ -916,7 +916,7 @@ export interface KillAngle {
   series: number;
   /** The side the team was on. */
   side: Side;
-  /** Minimap cell the victim stood in, counted the same way. */
+  /** Cell the victim stood in, counted the same way. */
   to_cell: number;
 }
 
@@ -1260,6 +1260,8 @@ export interface TimingWindow {
  * The team's Operator holders on one map in the window: stance by time and where they stand.
  */
 export interface OperatorTimingOut {
+  /** Cells per side of the grid `angles` cells are counted on. */
+  angle_grid?: number;
   /** Per side, the team's 8 most frequent Operator kill angles (3+ kills from 2+ series), most kills first; cells only. Empty for any other weapon. A history of the kills; `/accuracy` operator_kill_angle tests whether the top angle is used again in the next event. */
   angles: KillAngle[];
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */

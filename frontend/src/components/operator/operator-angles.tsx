@@ -58,7 +58,7 @@ export function Angles({ team, window, map, side, weapon, against }: AnglesProps
   return (
     <Block
       title={`Where do their Operator kills come from on ${mapTitle(map)}?`}
-      sub="An arrow runs from the cell the holder stood in to the cell the victim stood in. Angles with 3 or more kills from 2 or more series; the numbers are kills on the angle of all the team's Operator kills on that side."
+      sub="An arrow runs from the cell the holder stood in to the cell the victim stood in (cells of a tenth of the map). Angles with 3 or more kills from 2 or more series; the numbers are kills on the angle of all the team's Operator kills on that side."
     >
       <MapView
         map={map}
@@ -67,9 +67,7 @@ export function Angles({ team, window, map, side, weapon, against }: AnglesProps
         points={[]}
         bare
         layer={
-          <MapArrows
-            marks={angleArrows(shown, t.layer.grid ?? DEFAULT_GRID, (id) => id === pin, pick)}
-          />
+          <MapArrows marks={angleArrows(shown, t.angle_grid ?? 10, (id) => id === pin, pick)} />
         }
         className="max-w-[720px]"
       />

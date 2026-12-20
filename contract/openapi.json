@@ -1668,7 +1668,7 @@
             "description": "The side the team was on."
           },
           "to_cell": {
-            "description": "Minimap cell the victim stood in, counted the same way.",
+            "description": "Cell the victim stood in, counted the same way.",
             "title": "To Cell",
             "type": "integer"
           }
@@ -2334,6 +2334,12 @@
       "OperatorTimingOut": {
         "description": "The team's Operator holders on one map in the window: stance by time and where they stand.",
         "properties": {
+          "angle_grid": {
+            "default": 10,
+            "description": "Cells per side of the grid `angles` cells are counted on.",
+            "title": "Angle Grid",
+            "type": "integer"
+          },
           "angles": {
             "description": "Per side, the team's 8 most frequent Operator kill angles (3+ kills from 2+ series), most kills first; cells only. Empty for any other weapon. A history of the kills; `/accuracy` operator_kill_angle tests whether the top angle is used again in the next event.",
             "items": {

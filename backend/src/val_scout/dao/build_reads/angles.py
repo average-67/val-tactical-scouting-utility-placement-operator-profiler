@@ -3,8 +3,10 @@
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import and_, distinct, func, select
+from sqlalchemy import Integer, and_, cast, distinct, func, select
 
+from val_scout.core.angles import ANGLE_GRID
+from val_scout.core.floor import GRID
 from val_scout.core.rules import SIDES
 from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
 from val_scout.dao.build_reads.sources import kills, team_round
@@ -12,7 +14,7 @@ from val_scout.dao.build_reads.sources import kills, team_round
 if TYPE_CHECKING:
     from collections.abc import Collection
 
-    from sqlalchemy import Connection, CursorResult, FromClause, Subquery, Table
+    from sqlalchemy import ColumnElement, Connection, CursorResult, FromClause, Subquery, Table
 
     from val_scout.schemas.enums import Weapon
 
@@ -52,12 +54,20 @@ def weapon_kills(conn: Connection, u: Subquery, weapon: Weapon) -> CursorResult:
     return conn.execute(query)
 
 
-# (team, window, map, side, killer cell, victim cell, kills, series) of the weapon's kills
+# a cell of the frame's grid as a cell of the coarser angle grid, same row-major counting
+def _coarse(c: ColumnElement[int]) -> ColumnElement[int]:
+    k = GRID // ANGLE_GRID
+    return cast(func.floor(c / (GRID * k)) * ANGLE_GRID + func.floor((c % GRID) / k), Integer)
+
+
+# (team, window, map, side, killer cell, victim cell, kills, series) of the weapon's kills, cells
+# on the ANGLE_GRID grid
 def angle_cells(
     conn: Connection, k: Table, weapon: Weapon, map_name: str, windows: Collection[str]
 ) -> CursorResult:
     kl, tr, f = kills.c, team_round.c, frame_table()
-    at, to = cell(kl.kx, kl.ky, f).label("from_cell"), cell(kl.vx, kl.vy, f).label("to_cell")
+    at = _coarse(cell(kl.kx, kl.ky, f)).label("from_cell")
+    to = _coarse(cell(kl.vx, kl.vy, f)).label("to_cell")
     query = (
         select(
             k.c.team_id,

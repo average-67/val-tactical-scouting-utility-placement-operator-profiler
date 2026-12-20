@@ -52,7 +52,7 @@ class KillAngle(Out):
     from_cell: int = Field(
         description="Minimap cell the killer stood in: row * grid + col, as in `layer`."
     )
-    to_cell: int = Field(description="Minimap cell the victim stood in, counted the same way.")
+    to_cell: int = Field(description="Cell the victim stood in, counted the same way.")
     kills: Share = Field(
         description="count = the team's Operator kills from `from_cell` to `to_cell`; total = all "
         "its Operator kills on the map and side (both ends on the minimap)."
@@ -77,4 +77,7 @@ class OperatorTimingOut(Windowed):
         "series), most kills first; cells only. Empty for any other weapon. A history of the "
         "kills; `/accuracy` operator_kill_angle tests whether the top angle is used again in the "
         "next event."
+    )
+    angle_grid: int = Field(
+        default=10, description="Cells per side of the grid `angles` cells are counted on."
     )

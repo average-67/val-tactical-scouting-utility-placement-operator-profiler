@@ -51,8 +51,8 @@ def killed(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
 def test_a_teams_operator_kills_are_grouped_by_killer_and_victim_cell(killed: Connection) -> None:
     (angle,) = angles.build(killed, TANGO, "all", "lotus")
     assert angle.side == Side.defender
-    assert angle.from_cell == minimaps.cell_of("lotus", 6000.0, 0.0)
-    assert angle.to_cell == minimaps.cell_of("lotus", 2000.0, 0.0)
+    assert angle.from_cell == minimaps.cell_of("lotus", 6000.0, 0.0, 10)
+    assert angle.to_cell == minimaps.cell_of("lotus", 2000.0, 0.0, 10)
     # a 4th Operator kill stands in a cell of its own: it is in the total, not in the list
     assert (angle.kills.count, angle.kills.total, angle.series) == (3, 4, 2)
 
