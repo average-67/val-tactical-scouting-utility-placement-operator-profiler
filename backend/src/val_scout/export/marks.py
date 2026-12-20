@@ -1,14 +1,12 @@
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.evidence import Evidence
-from val_scout.services import site_read
 
 if TYPE_CHECKING:
     from val_scout.schemas.spots import Spot, SpotsOut
 
 
 class Marks(NamedTuple):
-    site: site_read.Markers = site_read.NO_MARKERS
     timing: Evidence = Evidence.history
     concentration: Evidence = Evidence.history
     card: Evidence = Evidence.history

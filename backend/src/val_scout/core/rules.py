@@ -185,29 +185,9 @@ def strength_of(statistic: HabitTest, value: float | None, low: float | None) ->
     return HabitStrength.weak if value >= weak else HabitStrength.none
 
 
-# Utility follow-up (`/players` `follow_ups`): a cast of an initiator's non-ultimate ability in
-# the first ROUND_SECONDS of the round is followed up when a teammate kills within FOLLOW_SECONDS of
-# it, the victim within FOLLOW_RADIUS (centimetres) of the caster's position (the caster's, not
-# where the utility landed: a proxy). The player x ability rate is shrunk towards the league's
-# for that ability by FOLLOW_SHRINK casts; a player with fewer than FOLLOW_LEAST casts of an
-# ability is not shown.
-INITIATORS = ("sova", "fade", "breach", "skye", "kay/o", "gekko", "tejo")
-FOLLOW_SECONDS = 5.0
-FOLLOW_RADIUS = 2_000
-FOLLOW_LEAST = 50
-FOLLOW_SHRINK = 100
-FOLLOW_TEST = "utility_follow_up"
-
 AGENT_POOL_TEST = "agent_pool_last20_on_map"
 
-SITE_READ_TEST = "site_read"
-SITE_READ_CASTS_TEST = "site_read_casts"
 AIM_TEST = "aim_direction"
-SITE_PRIOR = (
-    30  # rounds: a team's earlier site split is shrunk towards the league's before it forecasts
-)
-CAST_READ_ENDS = (5, 10, 15)  # s: the site read from casts, before the position read starts at 20 s
-SITE_LEAST = 4  # earlier rounds of the team and of the league in a cell before it is forecast
 
 WIN_CHANCE_TEST = "win_estimate"
 WIN_UNDER_READY_TEST = "win_estimate_under_ready"

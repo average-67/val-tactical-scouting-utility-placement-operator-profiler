@@ -160,12 +160,6 @@ TOOLS = (
         {"weapon": WEAPON, "opponent": OPPONENT, "map": MAP, "side": SIDE},
     ),
     _team(
-        "get_site_read",
-        "Where a team's attackers stand by the time and the site it plants.",
-        "maps/site-read",
-        {"map": MAP, "side": SIDE},
-    ),
-    _team(
         "get_utility_map",
         "Where a team casts its utility on a map.",
         "maps/utility",

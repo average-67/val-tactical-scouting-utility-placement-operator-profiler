@@ -20,7 +20,7 @@ from val_scout.export.passes import dump, dump_spots
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.schemas.maps import MapLayer
 from val_scout.schemas.matchup import CountersOut
-from val_scout.services import maps, matchup, rows, site_read
+from val_scout.services import maps, matchup, rows
 from val_scout.services.operator import timing as operator_timing
 from val_scout.services.spots import build as spots
 from val_scout.services.spots import picks
@@ -144,7 +144,6 @@ def map_rows(  # noqa: PLR0913 - a job's inputs; `flush` is the export's hook
                 [
                     *_map_models(conn, tid, window, m, marks.timing),
                     (Feature.spots, spots_marked(spots.build(conn, tid, window, m), marks)),
-                    (Feature.site_read, site_read.build(conn, tid, window, m, marks.site)),
                 ]
             ):
                 result.out.append(

@@ -72,10 +72,6 @@ def evaluation() -> Evaluation:
         first_ban=note(4, 8, 2, Unit.series, 0.01),
         agent_pool=note(34, 100, 25, Unit.maps, 0.07),
         operator_curve=[],
-        follow_up=plain,
-        site_read=plain,
-        site_read_plain=plain,
-        site_read_league=plain,
         spots_player=note(33, 44, 22, Unit.maps, 0.26),
         spots_player_placeable=note(11, 16, 8, Unit.maps, 0.16),
         veto_holdout=VetoHoldoutNote(
@@ -138,8 +134,6 @@ def test_test_notes_carry_their_key_and_evidence() -> None:
         "spots_player",
         "spots_player_placeable",
         "agent_pool_last20_on_map",
-        "utility_follow_up",
-        "site_read",
     ]
     assert notes["habit.trade"].evidence == Evidence.repeats
     assert notes["spots_own"].evidence == Evidence.repeats

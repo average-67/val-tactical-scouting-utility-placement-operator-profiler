@@ -6,9 +6,7 @@ from val_scout.core.counters import UNTESTED, Claims
 from val_scout.core.evidence import Evidence, Rate
 from val_scout.core.rules import (
     AGENT_POOL_TEST,
-    FOLLOW_TEST,
     LIGHT_RECENT_TEST,
-    SITE_READ_TEST,
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
     TRAIT_SURVIVED_TEST,
@@ -136,8 +134,6 @@ def reference_tests(evaluation: Evaluation) -> list[TestNote]:
         (SPOT_PLAYER_TEST, evaluation.spots_player),
         (SPOT_PLACEABLE_TEST, evaluation.spots_player_placeable),
         (AGENT_POOL_TEST, evaluation.agent_pool),
-        (FOLLOW_TEST, evaluation.follow_up),
-        (SITE_READ_TEST, evaluation.site_read),
     ]
     out = [
         TestNote(

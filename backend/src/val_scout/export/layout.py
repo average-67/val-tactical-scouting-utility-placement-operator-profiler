@@ -45,7 +45,6 @@ LAYOUT: Mapping[Feature, Stored] = {
     **_per_weapon(Feature.operator_timing, _window(whole=False, by_map=True, opponent=True)),
     Feature.maps_utility: _window(whole=False, by_map=True, opponent=True),
     Feature.spots: _window(whole=False, by_map=True, opponent=True),
-    Feature.site_read: _window(whole=False, by_map=True),
     Feature.counters: _window(),
     Feature.matchup: Stored(frozenset({("team", "window", "opponent")})),
     Feature.filters: Stored(frozenset({("team",), ("team", "map"), ("team", "window")})),

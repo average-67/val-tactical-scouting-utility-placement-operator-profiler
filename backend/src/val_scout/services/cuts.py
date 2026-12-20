@@ -14,7 +14,6 @@ if TYPE_CHECKING:
     from val_scout.schemas.maps import MapLayer
     from val_scout.schemas.operator import OperatorOut
     from val_scout.schemas.operator_timing import OperatorTimingOut
-    from val_scout.schemas.site_read import SiteReadOut
     from val_scout.schemas.spots import SpotsOut
 
 NOT_STORED = "not_stored"
@@ -100,13 +99,6 @@ def timing(out: OperatorTimingOut, cut: RowCut) -> OperatorTimingOut:
             "layer": layer(out.layer, RowCut(side=cut.side), None),
         }
     )
-
-
-# the read is of attackers
-def site_read(out: SiteReadOut, cut: RowCut) -> SiteReadOut:
-    if cut.side in (None, Side.attacker):
-        return out
-    return out.model_copy(update={"cells": [], "league": []})
 
 
 # `agent` or `player` keeps one holder's block of the whole page: hold, by_buy, won_with,

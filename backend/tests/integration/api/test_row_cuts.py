@@ -36,7 +36,6 @@ DECLARED = {
     "spots": {"side", "agent", "ability", "player"},
     "maps/utility": {"side", "agent", "ability"},
     "maps/operator": {"side"},
-    "maps/site-read": {"side"},
     "operator": {"agent", "player"},
     "players": set(),
     "habits": {"side"},
@@ -110,16 +109,6 @@ def test_habits_are_cut_by_side(client: TestClient) -> None:
         got = client.get(f"{T}/habits", params={"window": "all", "side": side}).json()["habits"]
         assert got == [h for h in whole if h["side"] == side]
         assert got
-
-
-def test_the_site_read_is_of_attackers(client: TestClient) -> None:
-    whole = client.get(f"{T}/maps/site-read", params=LOTUS).json()
-    assert whole["cells"]
-    same = client.get(f"{T}/maps/site-read", params=LOTUS | {"side": "attacker"}).json()
-    assert same == whole | {"scope": same["scope"]}
-    assert same["scope"]["side"] == "attacker"
-    other = client.get(f"{T}/maps/site-read", params=LOTUS | {"side": "defender"}).json()
-    assert (other["cells"], other["league"]) == ([], [])
 
 
 def test_a_cut_is_echoed_in_the_scope(client: TestClient) -> None:

@@ -7,7 +7,6 @@ from val_scout.api.deps import (
     MapFilters,
     OpponentMapFilters,
     OpponentPlaceFilters,
-    PlaceFilters,
     SideCut,
     SpotsCut,
     UtilityCut,
@@ -23,7 +22,6 @@ from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.operator_timing import OperatorTimingOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.players import PlayersOut
-from val_scout.schemas.site_read import SiteReadOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
 from val_scout.services import cuts
@@ -243,24 +241,5 @@ def router() -> APIRouter:
     ) -> Response:
         found = SpotsOut.model_validate(answers.read(f.key(Feature.spots)))
         return scoped(SpotsOut, cuts.spots(found, cut), catalog, f, cut)
-
-    @api.get(
-        "/maps/site-read",
-        response_model=SiteReadOut,
-        summary="Show where a team's attackers stand by the time and the site it plants",
-        description="Decision: which site to hold when their attackers have taken position.\n\n"
-        "At 20, 40, 60 and 100 s after the buy phase, the area where 3 or more alive attackers "
-        "stood (a site, the attacker spawn, or `mixed`), and the site each of those rounds was "
-        "then planted on (x/n rounds, only rounds planted after that time; a round without a "
-        "plant is not counted). `league` is every other team's read in the same window and map. "
-        "Map required. `evidence` and `test` say whether the team's own history beat the "
-        "league's. `side` `defender` empties the read (attackers only).",
-        responses=PLACE_ERRORS,
-    )
-    def maps_site_read(
-        f: PlaceFilters, answers: Answers, catalog: CatalogDep, cut: SideCut
-    ) -> Response:
-        found = SiteReadOut.model_validate(answers.read(f.key(Feature.site_read)))
-        return scoped(SiteReadOut, cuts.site_read(found, cut), catalog, f, cut)
 
     return api

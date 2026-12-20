@@ -76,7 +76,6 @@ class Feature(StrEnum):
     operator_timing_judge = "operator_timing_judge"
     maps_utility = "maps_utility"
     spots = "spots"
-    site_read = "site_read"
     matchup = "matchup"  # stored: per pair, the counters the opponent cast near
     counters = "counters"  # stored only: a team's counter spots, for the matchup
     reference = "reference"  # the one league-wide answer, keyed by nothing else
@@ -176,8 +175,6 @@ class CheckKey(StrEnum):
     protect_best_win_rate = "protect_best_win_rate"
     protect_most_played = "protect_most_played"
     review_lines = "review_lines"
-    site_read = "site_read"
-    site_read_casts = "site_read_casts"
     spots_concentration = "spots_concentration"
     spots_own = "spots_own"
     spots_own_across_events = "spots_own_across_events"
@@ -186,7 +183,6 @@ class CheckKey(StrEnum):
     spots_standard = "spots_standard"
     spots_standard_across_events = "spots_standard_across_events"
     trait_survived_per_round = "trait_survived_per_round"
-    utility_follow_up = "utility_follow_up"
     veto_decider = "veto_decider"
     veto_first_ban = "veto_first_ban"
     veto_pick = "veto_pick"
