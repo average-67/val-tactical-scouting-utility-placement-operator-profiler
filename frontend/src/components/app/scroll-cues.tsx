@@ -1,4 +1,4 @@
-import { ArrowUp, ChevronDown } from 'lucide-react'
+import { ArrowUp } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { scrollCues, type ScrollCues as Cues } from '@/lib/app/scroll-cues'
@@ -52,19 +52,6 @@ export function ScrollCues() {
 
   return (
     <>
-      <Button
-        aria-label="Scroll down"
-        variant="ghost"
-        size="icon"
-        className={cn(
-          CUE,
-          'bottom-4 left-[calc(50%+126px)] -translate-x-1/2 max-lg:hidden',
-          !cues.more && HIDDEN,
-        )}
-        onClick={() => scrollBy({ top: Math.round(innerHeight * 0.7), behavior: behavior() })}
-      >
-        <ChevronDown className="size-4" />
-      </Button>
       <Button
         aria-label="Back to top"
         variant="ghost"

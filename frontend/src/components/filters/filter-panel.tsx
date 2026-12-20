@@ -43,6 +43,7 @@ export type Field = {
   multi?: boolean
   segmented?: boolean
   required?: boolean
+  pin?: boolean // always shown as its own chip, like the map
 }
 export type PanelProps = {
   windows: WindowChoice[]
@@ -179,7 +180,7 @@ function ActiveChips({ pinned, active, loading, drop }: ActiveChipsProps) {
           <FilterChip
             key={f.key}
             label={f.label.toLowerCase()}
-            text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}`}
+            text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}${f.values.length > 1 ? ` +${f.values.length - 1}` : ''}`}
             idle={f.values.length === 0}
             remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
             removeLabel={`Reset ${f.label.toLowerCase()}`}

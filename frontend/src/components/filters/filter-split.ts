@@ -11,7 +11,7 @@ export function windowCount(p: PanelProps) {
   return { winCount, winText: `${name}, ${cut ? `${p.total} of ${winCount}` : winCount} ${p.unit}` }
 }
 
-const isPinned = (f: Field) => !f.segmented && (f.required || f.key === 'map')
+const isPinned = (f: Field) => f.pin || (!f.segmented && (f.required || f.key === 'map'))
 
 export function splitFields(p: PanelProps) {
   const pinned = p.fields.filter(isPinned)
