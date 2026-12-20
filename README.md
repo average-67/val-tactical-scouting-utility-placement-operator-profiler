@@ -62,6 +62,8 @@ CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" npm run e2e   # d
 
 CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check and the frontend checks (`npm run lint`, `npm run build`, `npm test` on Node 24); both e2e suites run locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed.
 
+Logos stay out of git, so locally they live in a folder outside the repo that stands in for the Railway volume: `VAL_SCOUT_LOGOS=../app-volumes/val/logos uv run val-scout serve` (`../app-volumes/val/logos` beside the repo; on Railway it stays `/data/logos`). One folder per app, because Railway volumes belong to one service.
+
 ## Environment
 
 | Variable | Default | Meaning |
@@ -105,7 +107,7 @@ GRID data is licensed for this hackathon only. Never commit it, or anything buil
 
 No team gave us permission to copy its logo, so no logo is in git. The host keeps them in a folder beside the app database (`VAL_SCOUT_LOGOS`, on Railway `/data/logos`), and the API serves them at `/logos`; `/api/teams` names each team's `logo` and `logo_dark`, null when it has none, and the app then shows the team's badge in its colour. A team that asks gets its logo removed.
 
-Team names, tags, countries, areas and badge colours are facts from Liquipedia and Logopedia under CC BY-SA 3.0 (tags and most player countries from vlr.gg), committed in `backend/src/val_scout/data/` (`teams.json`, `players.json`; snapshots, refetched by hand). Teams and players share one shape: `country` (ISO code, for the flag) and `region` (where they are from, for filters). `/api/teams` serves each team's `tag`, `country`, `region`, `colour` and `ink`; `/api/players` each player's `country` and `region` with the source. Russia and Belarus are never shown.
+Team names, tags, countries, areas and badge colours are facts from Liquipedia and Logopedia (the colour of a team added later is read from its logo) under CC BY-SA 3.0 (tags and most player countries from vlr.gg), committed in `backend/src/val_scout/data/` (`teams.json`, `players.json`; snapshots, refetched by hand). Teams and players share one shape: `country` (ISO code, for the flag) and `region` (where they are from, for filters). `/api/teams` serves each team's `tag`, `country`, `region`, `colour` and `ink`; `/api/players` each player's `country` and `region` with the source. Russia and Belarus are never shown.
 
 ## Third-party content
 
