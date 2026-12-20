@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
 import { Control } from '@/components/filters/filter-panel'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
+import { cloud9First } from '@/lib/teams/team-option'
 import { Button } from '@/components/ui/button'
 
 export function useVersus() {
@@ -14,9 +15,9 @@ export function useVersus() {
   return {
     missing,
     title: search.vs
-      ? `${name(team)} vs ${name(search.vs)}`
+      ? `${name(team)} (opponent) vs ${name(search.vs)} (your team)`
       : missing
-        ? `${name(team)} vs another team`
+        ? `${name(team)} (opponent) vs your team`
         : undefined,
   }
 }
@@ -70,7 +71,7 @@ export function OpponentField({
           any,
           required: true,
           values: search.vs ? [search.vs] : [],
-          choices: choices.map((t) => ({ value: t.slug, label: t.name })),
+          choices: cloud9First(choices).map((t) => ({ value: t.slug, label: t.name })),
           onChange: (v) => set(v[0]),
         }}
       />

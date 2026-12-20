@@ -38,6 +38,7 @@ function Utility() {
       <PageHead
         scope={scopeOf(q.data)}
         artMap={map}
+        map={map}
         artWait={!map && !noMap}
         filters={['against', 'map', 'side', 'agent', 'player', 'ability']}
         required={['map']}

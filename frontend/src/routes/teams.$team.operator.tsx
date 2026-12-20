@@ -40,6 +40,7 @@ function Operator() {
     <>
       <PageHead
         artMap={drawn}
+        map={map}
         artWait={!drawn && q.isPending}
         scope={scopeOf(q.data)}
         filters={['weapon', 'against', 'map', 'side', 'agent']}

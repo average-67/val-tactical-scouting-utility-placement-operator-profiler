@@ -7,7 +7,7 @@ import { searchTeams } from '@/lib/teams/team-search'
 import { REGIONS, regionOf } from '@/lib/teams/team-region'
 import { type Field, FilterPanel } from '@/components/filters/filter-panel'
 import { TeamBadge } from './team-badge'
-import type { TeamOption } from '@/lib/teams/team-option'
+import { cloud9First, type TeamOption } from '@/lib/teams/team-option'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
@@ -113,7 +113,7 @@ export function TeamList({ teams, onPick }: TeamListProps) {
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [])
-  const matches = searchTeams(kept, query, (t) => [t.name, t.tag, placeOf(t)])
+  const matches = cloud9First(searchTeams(kept, query, (t) => [t.name, t.tag, placeOf(t)]))
   const left = matches.length - shown
   return (
     <>
