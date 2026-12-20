@@ -38,11 +38,11 @@ DECLARED = {
     "maps/operator": {"side"},
     "operator": {"agent", "player"},
     "players": set(),
-    "habits": {"side", "comp"},
+    "habits": {"side"},
     "overview": set(),
     "veto": set(),
 }
-CUTS = {"comp", "side", "agent", "ability", "kind", "role", "player", "opponent"}
+CUTS = {"side", "agent", "ability", "kind", "role", "player", "opponent"}
 
 
 def test_a_route_declares_only_the_cuts_it_serves(client: TestClient) -> None:
@@ -120,13 +120,3 @@ def test_habits_are_cut_by_side(client: TestClient) -> None:
         got = client.get(f"{T}/habits", params={"window": "all", "side": side}).json()["habits"]
         assert got == [h for h in whole if h["side"] == side]
         assert got
-
-
-def test_filters_list_the_comps_and_habits_take_one(client: TestClient) -> None:
-    got = client.get(f"{T}/filters", params={"window": "all"}).json()["comps"]
-    assert got
-    assert all(set(c) == {"value", "maps"} for c in got)
-    comp = got[0]["value"]
-    habits = client.get(f"{T}/habits", params=LOTUS | {"comp": comp})
-    assert habits.status_code == 200
-    assert all(h["key"] == "comp" for h in habits.json()["habits"])

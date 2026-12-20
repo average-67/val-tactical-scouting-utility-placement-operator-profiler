@@ -45,11 +45,10 @@ def test_seen_most_keeps_six_and_breaks_ties_by_total_then_label() -> None:
     assert [r.total for r in got[1:5]] == [32, 24, 16, 8]  # equal shares: the larger total first
 
 
-def test_a_side_or_comp_cut_drops_bonus_and_keeps_the_macro_on_attack_only() -> None:
+def test_a_side_cut_drops_bonus_and_keeps_the_macro_on_attack_only() -> None:
     assert cuts.habits(found(), RowCut(side=Side.defender)).macro is None
     assert cuts.habits(found(), RowCut(side=Side.attacker)).macro is not None
     assert cuts.habits(found(), RowCut(side=Side.attacker)).bonus is None
-    assert cuts.habits(found(), RowCut(comp="a b")).macro is None
 
 
 def test_seen_most_leaves_out_a_row_under_eight() -> None:

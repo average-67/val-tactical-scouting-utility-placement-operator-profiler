@@ -562,8 +562,6 @@ export interface Window {
 export interface FiltersOut {
   /** The agents the team played (`agent`: a row filter), most maps first. */
   agents: ValueMaps[];
-  /** The compositions the team played (`comp`: a row filter of /habits), most maps first. */
-  comps: ValueMaps[];
   /** Events (`window`, the event slug), most maps first. */
   events: ValueMaps[];
   /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
@@ -1780,8 +1778,6 @@ export type HabitsParams = {
   map?: string | null;
   /** Keep the rows on this side (attacker or defender). Unset: both. */
   side?: Side | null;
-  /** Keep the rows of this composition: the five agents in alphabetical order, separated by spaces, as listed in `comps` of /filters. Unset: all. */
-  comp?: string | null;
 };
 
 export type HistoryParams = {
@@ -3324,7 +3320,7 @@ export const getHabitsUrl = (team: string,
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go. `comp` keeps the comp habit when it is the team's top comp on the map.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export const habits = async (team: string,
@@ -3384,7 +3380,7 @@ export type HabitsQueryError = ErrorOut
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go. `comp` keeps the comp habit when it is the team's top comp on the map.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
@@ -3401,7 +3397,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go. `comp` keeps the comp habit when it is the team's top comp on the map.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
@@ -3418,7 +3414,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go. `comp` keeps the comp habit when it is the team's top comp on the map.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
@@ -3429,7 +3425,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
 /**
  * Decision: which tendencies to plan around and which are one-offs.
  *
- * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go. `comp` keeps the comp habit when it is the team's top comp on the map.
+ * Per side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.
  * @summary Show a team's habits against the league
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(

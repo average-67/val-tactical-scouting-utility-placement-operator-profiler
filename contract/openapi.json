@@ -797,14 +797,6 @@
             "title": "Agents",
             "type": "array"
           },
-          "comps": {
-            "description": "The compositions the team played (`comp`: a row filter of /habits), most maps first.",
-            "items": {
-              "$ref": "#/components/schemas/ValueMaps"
-            },
-            "title": "Comps",
-            "type": "array"
-          },
           "events": {
             "description": "Events (`window`, the event slug), most maps first.",
             "items": {
@@ -870,7 +862,6 @@
           "maps",
           "agents",
           "players",
-          "comps",
           "opponents",
           "window",
           "games"
@@ -5213,7 +5204,7 @@
     },
     "/api/teams/{team}/habits": {
       "get": {
-        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go. `comp` keeps the comp habit when it is the team's top comp on the map.",
+        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
         "operationId": "habits",
         "parameters": [
           {
@@ -5291,28 +5282,6 @@
               ],
               "description": "Keep the rows on this side (attacker or defender). Unset: both.",
               "title": "Side"
-            }
-          },
-          {
-            "description": "Keep the rows of this composition: the five agents in alphabetical order, separated by spaces, as listed in `comps` of /filters. Unset: all.",
-            "in": "query",
-            "name": "comp",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 80,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Keep the rows of this composition: the five agents in alphabetical order, separated by spaces, as listed in `comps` of /filters. Unset: all.",
-              "examples": [
-                "breach cypher kayo raze sage"
-              ],
-              "title": "Comp"
             }
           }
         ],

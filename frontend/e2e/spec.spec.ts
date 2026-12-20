@@ -243,8 +243,6 @@ test('window filter: a patch range from-to puts both patches in the URL', async 
   await expect(page.getByRole('button', { name: /^to/ }).first()).toBeVisible()
 })
 
-test.fixme('Composition filter: no page filters or shows compositions', async () => {})
-
 test('anti-strat suggestions: the Counters page lists a counter with its x/n rounds', async ({
   page,
 }) => {

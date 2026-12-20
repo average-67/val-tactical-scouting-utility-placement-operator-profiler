@@ -233,15 +233,6 @@ def test_a_side_or_kind_cut_narrows_the_stacked_rows_and_a_cast_cut_empties_them
     assert cuts.layer(found, RowCut(ability="x"), None).stacked == []
 
 
-def test_a_comp_cut_keeps_the_top_comp_habit_() -> None:
-    zero = Share(count=0, total=0)
-    comp = Habit(key=HabitKey.comp, side=None, rate=zero, league=zero, comp=["jett", "sova"])
-    pace = Habit(key=HabitKey.pace, side=Side.attacker, rate=zero, league=zero, comp=None)
-    found = HabitsOut(habits=[pace, comp])
-    assert cuts.habits(found, RowCut(comp="jett sova")).habits == [comp]
-    assert cuts.habits(found, RowCut(comp="jett kayo")).habits == []
-
-
 def test_the_times_narrow_by_kind_and_the_smoke_marks_and_combos_need_the_whole_layer() -> None:
     zero = Share(count=0, total=9)
     found = UtilityLayer(
