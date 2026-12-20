@@ -28,7 +28,7 @@ from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import Side, SpotHabit
 from val_scout.schemas.maps import Frame
 from val_scout.schemas.spots import AbilityRow, Spot, SpotsOut
-from val_scout.services import rows
+from val_scout.services import game_refs, rows
 from val_scout.services.ledger import GameInfo, game_info
 from val_scout.services.spots.aim import aim_index, aim_line
 from val_scout.services.spots.cluster import (
@@ -50,6 +50,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Iterable
 
     from sqlalchemy import Connection
+
+    from val_scout.schemas.common import GameRef
 
 TOP_SPOTS = 8  # spots kept per side and utility class
 
@@ -166,6 +168,7 @@ class Own(NamedTuple):
     cls: dict[str, str]
     league: Place | None = None  # the window the league is read in, when not the team's own
     info: GameInfo | None = None  # series and event of each game, for the concentration and check
+    refs: dict[str, GameRef] | None = None  # each game's ref, for `games`
 
 
 # The real cast centre, in centimetres, is used for export counters and never stored.
@@ -236,6 +239,7 @@ def side_spots(
             timed=Share(count=seen[i]["timed"], total=seen[i]["uses"]),
             concentration=concentration,
             check=check,
+            games=game_refs.newest(own.refs or {}, {g for g, _, _ in team_hits.get(j, ())}),
             aim=aim_line(
                 map_name,
                 (at[j].ability, Point(at[j].x, at[j].y)),
@@ -251,7 +255,9 @@ def side_spots(
     return out
 
 
-def _abilities(mine: list[Cast], rounds: int) -> list[AbilityRow]:
+def _abilities(
+    mine: list[Cast], rounds: int, refs: dict[str, GameRef] | None = None
+) -> list[AbilityRow]:
     groups: dict[tuple[str, str | None], list[Cast]] = defaultdict(list)
     for c in mine:
         if c.ability is not None:
@@ -277,6 +283,7 @@ def _abilities(mine: list[Cast], rounds: int) -> list[AbilityRow]:
                 timed=Share(count=len(live), total=len(found)),
                 # the most used handle; ties go to the first name
                 top_player=min(players, key=lambda p: (-players[p], p), default=None),
+                games=game_refs.newest(refs or {}, {c.game_id for c in found if c.decided}),
             )
         )
     return sorted(out, key=lambda a: (CLASSES.index(a.cls), -a.uses.count, a.ability, a.agent))
@@ -329,12 +336,17 @@ class LocatedCache:
 
 # The team's casts and the class of each of its abilities; only the team's own casts name a player,
 # the league's are counted by position alone.
-def own_casts(casts: list[Cast], league: Place | None = None, info: GameInfo | None = None) -> Own:
+def own_casts(
+    casts: list[Cast],
+    league: Place | None = None,
+    info: GameInfo | None = None,
+    refs: dict[str, GameRef] | None = None,
+) -> Own:
     cls: dict[str, str] = {}
     for c in casts:
         if c.ability is not None:
             cls[c.ability] = max(cls.get(c.ability, c.cls), c.cls)
-    return Own(casts, cls, league, info)
+    return Own(casts, cls, league, info, refs)
 
 
 def _located(conn: Connection, team: str, window: str, map_name: str) -> Located:
@@ -344,9 +356,10 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     # against one opponent the league is still every other team in the base window
     base = split_opponent(window)[0]
     league_place = place(conn, rows.league_window(conn, team, base), map_name)
-    own = own_casts(casts_by_team(p.casts).get(team, []), league_place, game_info(conn))
+    refs = game_refs.of_team(conn, team)
+    own = own_casts(casts_by_team(p.casts).get(team, []), league_place, game_info(conn), refs)
     mine = own.casts
-    table = _abilities([c for c in mine if c.ability is not None], p.rounds.get(team, 0))
+    table = _abilities([c for c in mine if c.ability is not None], p.rounds.get(team, 0), refs)
     sides = (Side.attacker, Side.defender)
     return table, [found for side in sides for found in side_spots(p, team, side, map_name, own)]
 

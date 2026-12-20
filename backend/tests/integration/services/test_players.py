@@ -28,6 +28,20 @@ def test_players_count_every_map(league: Connection) -> None:
     ]
 
 
+# Ace makes the first kill of round 3 on every map (16 rounds); Dot and Oscar's Bee make the others
+def test_players_count_their_rounds_and_first_kills(league: Connection) -> None:
+    out = players.build(league, TANGO, "all")
+    assert out is not None
+    assert [(p.name, p.rounds, p.opening.count, p.opening.total) for p in out.players] == [
+        ("Ace", 16, 4, 16),
+        ("Bee", 12, 0, 12),
+        ("Cid", 4, 0, 4),
+    ]
+    ascent = players.build(league, TANGO, "all", "ascent")
+    assert ascent is not None
+    assert [(p.name, p.rounds, p.opening.count) for p in ascent.players] == [("Ace", 4, 1)]
+
+
 # with a map, agents are ranked by the player's last LAST_MAPS maps on it; the counts stay the
 # player's maps on that map
 def test_agents_on_a_map_rank_by_the_last_maps_there(

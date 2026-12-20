@@ -6,6 +6,7 @@ from val_scout.core.windows import OPPONENT
 from val_scout.dao.build_reads import history as history_reads
 from val_scout.dao.build_reads import kept as kept_reads
 from val_scout.dao.build_reads import vetoes as veto_reads
+from val_scout.schemas.common import GameRef
 from val_scout.schemas.enums import VetoAction, VetoWho
 from val_scout.schemas.history import (
     HistoryMap,
@@ -21,6 +22,8 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from sqlalchemy import Connection, Row
+
+    from val_scout.schemas.spots import SpotsOut
 
 NO_DATE = "undated"
 PAIR = 2  # the teams of a series
@@ -201,14 +204,25 @@ def _has_agent(m: HistoryMap, agent: str) -> bool:
     return agent in (*m.agents, *m.their_agents)
 
 
+# the maps a spots answer lists for a spot (its cell, narrowed by `ability`) or, with no cell, for
+# an ability
+def spot_games(found: SpotsOut, spot: int | None, ability: str | None) -> frozenset[GameRef]:
+    if spot is None:
+        return frozenset(g for a in found.abilities if a.ability == ability for g in a.games)
+    return frozenset(
+        g for s in found.spots if s.cell == spot and ability in (None, s.ability) for g in s.games
+    )
+
+
 # the stored history cut to a window, an opponent, a map and an agent on either side: the window
 # first, which also sets each series' score and result; the others only choose the maps listed
-def cut(
+def cut(  # noqa: PLR0913, PLR0917 - one argument per cut, a bundle would be a type of its own
     stored: StoredHistory,
     window: str,
     opponent: str | None = None,
     map_name: str | None = None,
     agent: str | None = None,
+    games: frozenset[GameRef] | None = None,
 ) -> HistoryOut:
     matches = []
     for s in stored.matches:
@@ -219,7 +233,11 @@ def cut(
         listed = [
             m
             for m in inside
-            if (not map_name or m.map == map_name) and (not agent or _has_agent(m, agent))
+            if (not map_name or m.map == map_name)
+            and (not agent or _has_agent(m, agent))
+            and (
+                games is None or GameRef(date=m.date, opponent=s.opponent, map_no=m.number) in games
+            )
         ]
         if listed:
             matches.append(

@@ -2,6 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
+from val_scout.schemas.common import GameRef
 from val_scout.schemas.enums import Side
 from val_scout.schemas.maps import Frame
 from val_scout.schemas.window import Windowed
@@ -115,6 +116,11 @@ class Spot(Out):
         default=None,
         description="Null unless the window has an older and a newest event with enough rounds.",
     )
+    games: list[GameRef] = Field(
+        default_factory=list,
+        description="The maps behind `maps`: up to 20, newest first; /history `spot` (this cell, "
+        "with `ability`) keeps exactly these.",
+    )
     aim: Aim | None = Field(
         default=None,
         description="Null unless 4+ flash, smoke, recon or stall casts from 3+ series here share "
@@ -155,6 +161,11 @@ class AbilityRow(Out):
         "of /maps/utility under the same key: every cell with a count is listed, so the rest of "
         "`uses.count` are casts off the minimap image, not drawn. Set by the export from that "
         "layer.",
+    )
+    games: list[GameRef] = Field(
+        default_factory=list,
+        description="The maps behind `rounds`: up to 20, newest first; /history `ability` keeps "
+        "exactly these.",
     )
 
 

@@ -8,6 +8,7 @@ from val_scout.api.deps import (
     CatalogDep,
     HistoryCutFilter,
     HistoryFilters,
+    HistoryRowFilter,
     Policy,
     WindowFilters,
 )
@@ -21,6 +22,7 @@ from val_scout.schemas.flags import FlagsOut
 from val_scout.schemas.history import HistoryOut, StoredHistory
 from val_scout.schemas.replay import ReplayOut, StoredReplay
 from val_scout.schemas.review import ReviewOut, StoredReview
+from val_scout.schemas.spots import SpotsOut
 from val_scout.services import counters as counters_service
 from val_scout.services import history as history_service
 
@@ -84,19 +86,29 @@ def _record_routes(api: APIRouter) -> None:
         "Series newest first, each with its date, opponent, score, recorded veto and maps: "
         "result, rounds, who picked the map and the agents of both teams. `window` defaults to "
         "all games. `opponent`, `map` and `agent` (played by either team) keep only the maps "
-        "that match; `record` and `series_record` count what is listed. History, never a "
-        "forecast.",
+        "that match; `spot` (a cell of /spots, with `ability` to narrow) and `ability` keep the "
+        "maps of that row's `games` (up to 20 newest) and need `map`. `record` and `series_record` "
+        "count what is listed. History, never a forecast.",
         responses=ERRORS,
     )
     def history(
-        f: HistoryFilters, found: HistoryCutFilter, answers: Answers, catalog: CatalogDep
+        f: HistoryFilters,
+        found: HistoryCutFilter,
+        row: HistoryRowFilter,
+        answers: Answers,
+        catalog: CatalogDep,
     ) -> Response:
         stored = StoredHistory.model_validate(
             answers.read(AnswerKey.of(Feature.history, team=f.team, window=ALL))
         )
-        out = history_service.cut(stored, f.window, found.opponent, found.map, found.agent)
-        games = catalog.maps_in(f.team, f.window, found.map)
-        return reply(out.model_copy(update={"window": f.window, "games": games}))
+        games = None
+        if row.spot is not None or row.ability:
+            key = AnswerKey.of(Feature.spots, team=f.team, window=f.window, map=found.map)
+            spots = SpotsOut.model_validate(answers.read(key))
+            games = history_service.spot_games(spots, row.spot, row.ability)
+        out = history_service.cut(stored, f.window, found.opponent, found.map, found.agent, games)
+        count = catalog.maps_in(f.team, f.window, found.map)
+        return reply(out.model_copy(update={"window": f.window, "games": count}))
 
     @api.get(
         "/replay/{series}",

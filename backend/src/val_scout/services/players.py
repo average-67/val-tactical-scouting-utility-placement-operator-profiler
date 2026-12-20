@@ -11,7 +11,7 @@ from val_scout.schemas.players import AgentRate, Player, PlayersOut
 from val_scout.services import rows, traits
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from sqlalchemy import Connection, Table
 
 _OLDEST = datetime.min.replace(tzinfo=UTC)  # a map without a time counts as the oldest
 SHOWN = 7  # players listed, most maps first
@@ -25,6 +25,8 @@ class Pools:
     def __init__(self) -> None:
         self.maps: Counter[str] = Counter()  # player -> maps
         self.agents: dict[str, Counter[str]] = defaultdict(Counter)  # player -> agent -> maps
+        self.rounds: Counter[str] = Counter()  # player -> rounds played
+        self.first: Counter[str] = Counter()  # player -> rounds with the round's first kill
         self.team_maps = 0
         self.last: dict[str, Counter[str]] = defaultdict(
             Counter
@@ -59,10 +61,18 @@ def pools(conn: Connection) -> dict[Slice, Pools]:
                 continue
             out[team, window, ""].last[player][agent] += 1
             out[team, window, m].last_on[player][agent] += 1
+    _add_openings(conn, k, out)
     for team, window, m, n in round_reads.map_counts(conn, k):
         out[team, window, m].team_maps = n
         out[team, window, ""].team_maps += n
     return out
+
+
+def _add_openings(conn: Connection, k: Table, out: dict[Slice, Pools]) -> None:
+    for team, window, m, player, n, first in round_reads.player_openings(conn, k):
+        for at in ("", m):
+            out[team, window, at].rounds[player] += n
+            out[team, window, at].first[player] += first
 
 
 # With a map: by the player's last maps on it (every one of the last maps when none was there),
@@ -97,6 +107,8 @@ def build(
                     AgentRate(agent=a, maps=Share(count=k, total=n))
                     for a, k in _ranked(p, anywhere, player, map_name)
                 ],
+                rounds=p.rounds[player],
+                opening=Share(count=p.first[player], total=p.rounds[player]),
                 operator_survival=stood.rate if stood else None,
                 league_operator_survival=stood.league if stood else None,
             )
