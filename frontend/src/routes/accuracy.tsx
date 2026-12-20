@@ -4,11 +4,13 @@ import type { AccuracyOut } from '@/api/generated'
 import { Verdict } from '@/components/shared/layout'
 import { Grid2 } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
+import { tally } from '@/components/accuracy/accuracy-data'
 import { ok } from '@/lib/query/api'
 import {
   HabitsCard,
   HeldBlock,
   HistoryBlock,
+  SummaryStrip,
   TooFewCard,
 } from '@/components/accuracy/accuracy-sections'
 
@@ -43,6 +45,7 @@ function Body({ r }: BodyProps) {
         ]}
         empty="No test results yet."
       />
+      <SummaryStrip t={tally(r.rows)} />
       <Grid2>
         <HeldBlock rows={held} />
         <HistoryBlock rows={by(AccuracyResult.record_only)} kinds={r.history_only} />
