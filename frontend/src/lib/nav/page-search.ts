@@ -10,6 +10,7 @@ export type PageSearch = {
   agent?: string
   ability?: string
   weapon?: Weapon
+  pick?: string
 }
 
 export const parseSide = (v: unknown) =>
@@ -27,6 +28,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   player: text,
   agent: text,
   ability: text,
+  pick: text,
   weapon: (v) =>
     typeof v === 'string' && Object.hasOwn(Weapon, v) && v !== Weapon.operator
       ? (v as Weapon)

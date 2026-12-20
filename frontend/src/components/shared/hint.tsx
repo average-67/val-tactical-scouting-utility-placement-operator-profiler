@@ -10,10 +10,10 @@ import {
   useState,
 } from 'react'
 
-const OPEN_DELAY_MS = 300
-const CLOSE_DELAY_MS = 150
+export const OPEN_DELAY_MS = 300
+export const CLOSE_DELAY_MS = 150
 
-const bubbleClass =
+export const bubbleClass =
   'z-50 max-w-[min(320px,calc(100vw-24px))] rounded-md border border-border bg-popover px-3 py-2 text-label text-popover-foreground shadow-3 animate-in fade-in-0'
 
 const place = { align: 'center', sideOffset: 6, collisionPadding: 12 } as const
