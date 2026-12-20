@@ -2,7 +2,7 @@ export const CELL = 8
 export const GAP = 0.55
 export const INK = 0.05
 export const DRIFT = 0.0006
-export const PACE = 0.75
+export const PACE = 0.375
 export const RISE = { area: 350000, size: [120, 260], height: [3, 5], life: [7000, 9000] }
 export const LIT = {
   reach: 180,
