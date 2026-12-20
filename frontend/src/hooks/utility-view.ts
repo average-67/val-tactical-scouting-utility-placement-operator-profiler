@@ -1,6 +1,6 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
-import type { AbilityRow, BuyKind, Role, Spot } from '@/api/generated'
+import type { AbilityRow, Role, Spot } from '@/api/generated'
 import { useMapsUtility, useSpots } from '@/api/generated'
 import { useTeamList } from '@/hooks/use-teams'
 import { usePageMap } from '@/hooks/page-scope'
@@ -50,13 +50,6 @@ export const ROLE_OPTIONS: readonly (readonly [Role | 'all', string])[] = [
   ['controller', 'Controller'],
   ['sentinel', 'Sentinel'],
 ]
-export const BUY_OPTIONS: readonly (readonly [BuyKind | 'all', string])[] = [
-  ['all', 'All rounds'],
-  ['pistol', 'Pistol'],
-  ['eco', 'Eco'],
-  ['half', 'Half buy'],
-  ['full', 'Full buy'],
-]
 
 export const casts = (count: number, total: number) => ({ count, total })
 
@@ -94,7 +87,6 @@ type Shape = {
   ability?: string
   cls: UtilityClass
   role?: Role
-  buy?: BuyKind
   pin?: string
 }
 
@@ -108,7 +100,6 @@ export function shapeUtility({
   ability,
   cls,
   role,
-  buy,
   pin,
 }: Shape) {
   const casters = castersOf(rowsAll, spots)
@@ -117,7 +108,6 @@ export function shapeUtility({
     (r) =>
       matchesAgent(r.agent, agent) &&
       (!role || AGENT_ROLE[agentKey(r.agent)] === role) &&
-      (!buy || (spots ?? []).some((x) => x.ability === r.ability && !!x.by_buy?.[buy]?.count)) &&
       (!player.length || player.some((p) => casters.get(r.ability)?.has(p))) &&
       (!ability || r.ability === ability) &&
       onSide(r.ability),
@@ -190,7 +180,6 @@ export function useUtilityView() {
   const noMap = useNoMap('Utility', team, window, against, map)
   const [cls, setCls] = useState<UtilityClass>(UtilityClass.all)
   const [role, setRole] = useState<Role | 'all'>('all')
-  const [buy, setBuy] = useState<BuyKind | 'all'>('all')
   const [draw, setDraw] = useState(false)
   const [hover, setHover] = useState<string>()
   const [pin, setPin] = usePin([
@@ -204,7 +193,6 @@ export function useUtilityView() {
     ability,
     cls,
     role,
-    buy,
   ])
   const [dot, setDot] = useState<string>()
 
@@ -219,7 +207,6 @@ export function useUtilityView() {
     ability,
     cls,
     role: role === 'all' ? undefined : role,
-    buy: buy === 'all' ? undefined : buy,
     pin,
   })
   const on = hover ?? (ability && shaped.allowed.has(ability) ? ability : undefined)
@@ -251,8 +238,6 @@ export function useUtilityView() {
     setCls,
     role,
     setRole,
-    buy,
-    setBuy,
     draw,
     setDraw,
     spotsOut: ok(sp.data),

@@ -16,7 +16,7 @@ import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { portrait } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
-import { BUY_OPTIONS, casts, CLS_OPTIONS, classHeading, ROLE_OPTIONS } from '@/hooks/utility-view'
+import { casts, CLS_OPTIONS, classHeading, ROLE_OPTIONS } from '@/hooks/utility-view'
 import {
   Table,
   TableBody,
@@ -71,12 +71,11 @@ export function UtilityVerdict({ v }: ViewProps) {
 }
 
 export function UtilityChips({ v }: ViewProps) {
-  const { cls, setCls, role, setRole, buy, setBuy } = v
+  const { cls, setCls, role, setRole } = v
   return (
     <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
       <Seg label="Kind" value={cls} options={CLS_OPTIONS} onChange={setCls} />
       <Seg label="Role" value={role} options={ROLE_OPTIONS} onChange={setRole} />
-      <Seg label="Round type" value={buy} options={BUY_OPTIONS} onChange={setBuy} />
     </div>
   )
 }
@@ -193,8 +192,8 @@ export function UtilityMapBlock({ v, map, layer, onSide, setAbility }: UtilityMa
 type DrawMapProps = ViewProps & { map: string; layer: NonNullable<UtilityView['layer']> }
 
 function DrawMap({ v, map, layer }: DrawMapProps) {
-  const { drawnCells, side, ability, rows, allowed, spotsOut, cls, role, buy, agent } = v
-  const cut = agent.length > 0 || cls !== 'all' || role !== 'all' || buy !== 'all'
+  const { drawnCells, side, ability, rows, allowed, spotsOut, cls, role, agent } = v
+  const cut = agent.length > 0 || cls !== 'all' || role !== 'all'
   const { cells, unit } = drawCells(drawnCells, layer.cells_any, layer.grid, { side, ability, cut })
   return (
     <MapLayers
