@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { OverviewOut } from '@/api/generated'
 import { BuyKind } from '@/api/generated'
 import { BuyResultsBlock } from '@/components/overview/buy-results'
+import { BuyMix } from '@/components/overview/buy-mix'
 import { BarList } from '@/components/shared/bars'
 import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
 import { useTop } from '@/hooks/use-top'
@@ -35,9 +36,9 @@ export function Strongest({ o }: StrongestProps) {
   )
 }
 
-type BodyProps = { o: OverviewOut; subject?: { slug: string; tag: string } }
+type BodyProps = { o: OverviewOut }
 
-export function Body({ o, subject }: BodyProps) {
+export function Body({ o }: BodyProps) {
   const [hl, setHl] = useState<string>()
   const maps = o.maps
   const best = strongestMap(maps)
@@ -123,6 +124,7 @@ export function Body({ o, subject }: BodyProps) {
           title="Which buys win rounds?"
           sub="Buy decided by loadout value at the end of the buy phase; the tick marks an even split (50%)."
         >
+          <BuyMix economy={o.economy} />
           <BarList
             refName="even split"
             items={o.economy.map((b) => ({
@@ -134,7 +136,7 @@ export function Body({ o, subject }: BodyProps) {
           />
         </Block>
       </Grid2>
-      <BuyResultsBlock o={o} subject={subject} />
+      <BuyResultsBlock o={o} />
       <Card asChild className="relative mt-4 overflow-x-auto shadow-1 p-5">
         <section>
           <h2 className="text-section font-semibold">Map pool in detail</h2>

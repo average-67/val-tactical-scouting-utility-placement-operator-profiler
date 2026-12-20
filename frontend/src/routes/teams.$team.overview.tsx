@@ -7,7 +7,6 @@ import { Body, Strongest } from '@/components/overview/overview-body'
 import { strongestMap } from '@/lib/stats/totals'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
-import { useTeamOption } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/overview')({
@@ -20,7 +19,6 @@ function Overview() {
   const { window } = Route.useSearch()
   const q = useOverview(team, { window })
   const o = ok(q.data)
-  const tag = useTeamOption(team)?.tag
   return (
     <>
       <PageHead
@@ -39,7 +37,7 @@ function Overview() {
         filters={[]}
       />
       <Status pending={q.isPending} res={q.data} />
-      {o && <Body o={o} subject={tag ? { slug: team, tag } : undefined} />}
+      {o && <Body o={o} />}
       {o && <BetweenMapsBlock o={o} />}
       <HistoryList team={team} window={window} title="Recent matches" />
     </>
