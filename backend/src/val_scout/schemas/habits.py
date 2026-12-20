@@ -2,7 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
-from val_scout.schemas.enums import HabitKey, Side
+from val_scout.schemas.enums import BuyKind, HabitKey, Side
 from val_scout.schemas.window import Windowed
 
 
@@ -26,11 +26,63 @@ class Habit(Out):
     )
 
 
+class Bonus(Out):
+    """The round after a won pistol: what the team bought and whether it won, with the league."""
+
+    buys: dict[BuyKind, Share] = Field(
+        description="Per buy (eco, half, full): count = the team's round-2 (and round-14) rounds "
+        "after a won pistol with that buy; total = the team's rounds after a won pistol. A record "
+        "of what they did;"
+    )
+    won: Share = Field(
+        description="count = those rounds won; total = rounds after a won pistol. A record."
+    )
+    league_buys: dict[BuyKind, Share] = Field(
+        description="`buys` over every other team in the same window and map."
+    )
+    league_won: Share = Field(description="`won` over every other team.")
+
+
+class Macro(Out):
+    """How fast the team's attack rounds go."""
+
+    first_kill_before_20: Share = Field(
+        description="count = attack rounds with the round's first kill before 20 s after the buy "
+        "phase; total = attack rounds with a kill. A record."
+    )
+    plant_before_40: Share = Field(
+        description="count = attack rounds with a plant before 40 s; total = the team's attack "
+        "rounds. A record."
+    )
+
+
+class SeenMost(Out):
+    """One thing the team did in a share of its rounds or maps, from another answer."""
+
+    label: str = Field(description="What it is, for example `Operator held on defense`.")
+    count: int = Field(description="Rounds or maps with it.")
+    total: int = Field(description="Rounds or maps it is counted over.")
+
+
 class HabitsOut(Windowed):
     """The team's habits on one map, or on all maps, in the window."""
 
     habits: list[Habit] = Field(
         description="Furthest from the league first (the gap between `rate` and `league` as "
         "shares); ties in the order pace, trade, post_plant, spacing, pistol, light_buy, comp; "
-        "comp only with a map."
+        "comp only with a map.",
+    )
+    bonus: Bonus | None = Field(
+        default=None, description="Null with `side` or `comp`: it counts both sides."
+    )
+    macro: Macro | None = Field(
+        default=None, description="Attack rounds only: null with `side` defender or `comp`."
+    )
+    seen_most: list[SeenMost] = Field(
+        default_factory=list,
+        description="Up to 6 things the team did in the largest share of their rounds or maps, "
+        "composed from the stored spots, Operator and habits answers of the same window and map "
+        "(spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by "
+        "the larger total then label. A record "
+        "of what they did; each row's `count` over `total` is the sample.",
     )

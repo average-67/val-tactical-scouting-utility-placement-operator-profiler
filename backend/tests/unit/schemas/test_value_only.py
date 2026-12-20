@@ -3,7 +3,7 @@ from typing import get_args
 from pydantic import BaseModel
 
 from val_scout.schemas.common import GameRef
-from val_scout.schemas.habits import HabitsOut
+from val_scout.schemas.habits import HabitsOut, SeenMost
 from val_scout.schemas.maps import MapLayer
 from val_scout.schemas.operator import OperatorOut
 from val_scout.schemas.operator_timing import OperatorTimingOut
@@ -40,6 +40,8 @@ def test_no_prose_fields() -> None:
     for model in (*FEATURES, MapLayer, SpotsOut):
         # the one date there is: the `games` refs of a spot or ability row (date, opponent, map_no)
         refs = set(GameRef.model_fields) if model is SpotsOut else set()
+        # the `seen_most` rows name what they count (a name of a spot, hold or habit, not prose)
+        refs |= set(SeenMost.model_fields) if model is HabitsOut else set()
         assert not (PROSE | PER_GAME) & (walk_field_names(model) - refs), model
     assert "wins" not in walk_field_names(OverviewOut)  # no bare count by a Share
 

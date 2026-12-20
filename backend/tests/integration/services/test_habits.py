@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
-from support.build_db import TANGO
-from val_scout.schemas.enums import HabitKey
+from support.build_db import OSCAR, TANGO
+from val_scout.schemas.enums import BuyKind, HabitKey
 from val_scout.services import habits
 
 if TYPE_CHECKING:
@@ -51,3 +51,23 @@ def test_habits_lead_with_the_one_furthest_from_the_league(league: Connection) -
 def test_the_operator_and_early_cast_habits_are_not_served(league: Connection) -> None:
     out = habits.build(league, TANGO, "all")
     assert {h.key for h in out.habits}.isdisjoint({HabitKey.operator_gun_buys, HabitKey.utility_5})
+
+
+def test_the_round_after_a_won_pistol_and_the_attack_macro_line(league: Connection) -> None:
+    out = habits.build(league, TANGO, "all")
+    assert out.bonus is not None
+    # Tango won the pistol on all four maps, then bought full and lost round 2
+    assert {k: (r.count, r.total) for k, r in out.bonus.buys.items()} == {
+        BuyKind.eco: (0, 4),
+        BuyKind.half: (0, 4),
+        BuyKind.full: (4, 4),
+    }
+    assert (out.bonus.won.count, out.bonus.won.total) == (0, 4)
+    assert out.bonus.league_won.total == 0  # Oscar lost every pistol
+    assert out.macro is not None
+    assert (out.macro.first_kill_before_20.count, out.macro.first_kill_before_20.total) == (4, 8)
+    assert (out.macro.plant_before_40.count, out.macro.plant_before_40.total) == (4, 8)
+    oscar = habits.build(league, OSCAR, "all").bonus
+    assert oscar is not None
+    assert oscar.won.total == 0
+    assert oscar.league_won.total == 4  # the league is Tango, who won them all

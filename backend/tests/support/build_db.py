@@ -132,7 +132,7 @@ def tables() -> dict[str, list[dict[str, Any]]]:
         ]
         out["kills"] += _kills(game)
         out["plants"].append(
-            {"game_id": game, "round": 2, "attackers_alive": 4, "attackers_far": 1}
+            {"game_id": game, "round": 2, "t": 30.0, "attackers_alive": 4, "attackers_far": 1}
         )
     for sid, won in SERIES_WON.items():
         at = _day(min(d for s, _, d, _ in GAMES.values() if s == sid))
