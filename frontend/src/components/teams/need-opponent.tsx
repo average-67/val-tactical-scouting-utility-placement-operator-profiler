@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent } from 'react'
 import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
 import { useOpponentMaps } from '@/hooks/page-scope'
 import type { TeamOption } from '@/lib/teams/team-option'
+import { CLOUD9 } from '@/lib/teams/team-option'
 import { TeamList } from './team-list'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { Button } from '@/components/ui/button'
@@ -14,7 +15,7 @@ export function NeedOpponent({ missing }: NeedOpponentProps) {
   const search = usePageSearch()
   const navigate = useNavigate()
   const teams = useTeamList().options
-  const mine = useMyTeam()
+  const mine = useMyTeam() ?? CLOUD9
   const { verified, maps: met } = useOpponentMaps()
   const remembered = verified
     ? teams.find((t) => t.slug === mine && t.slug !== team)?.slug

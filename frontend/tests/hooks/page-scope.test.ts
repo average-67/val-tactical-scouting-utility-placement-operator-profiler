@@ -30,23 +30,22 @@ const record = (map: string, rounds: number, maps: number) =>
   ({ map, rounds: { total: rounds }, maps: { total: maps } }) as unknown as MapRecord
 
 describe('topMap', () => {
-  it('ranks the overview maps by rounds', () => {
-    expect(topOverviewMap([record('a', 100, 9), record('b', 300, 3), record('c', 200, 5)])).toBe(
+  it('takes the map with the most maps played', () => {
+    expect(topOverviewMap([record('a', 100, 3), record('b', 300, 9), record('c', 200, 5)])).toBe(
       'b',
     )
   })
 
-  it('falls back to the played count when no rounds are known', () => {
+  it('breaks a tie by map name', () => {
     expect(
       topMap(
         new Map([
-          ['a', 2],
-          ['b', 7],
-          ['c', null],
+          ['lotus', 4],
+          ['ascent', 4],
+          ['bind', null],
         ]),
-        new Map(),
       ),
-    ).toBe('b')
+    ).toBe('ascent')
   })
 
   it('is undefined with no maps', () => {

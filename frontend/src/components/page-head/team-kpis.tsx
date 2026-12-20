@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query'
 import { useOperator, useOverview } from '@/api/generated'
 import { WindowKind } from '@/lib/nav/window'
 import type { Share } from '@/api/generated'
@@ -8,11 +9,17 @@ import { mapTotals } from '@/lib/stats/totals'
 
 type HeadKpi = { label: string; share: Share; unit: string; small?: boolean }
 
-function useHeadKpis(team: string, series: Share): HeadKpi[] {
+function useHeadKpis(team: string, series: Share, map?: string): HeadKpi[] {
   const ov = ok(useOverview(team, { window: WindowKind.all }).data)
-  const o = ok(useOperator(team, { window: WindowKind.all }).data)
+  const o = ok(
+    useOperator(
+      team,
+      { window: WindowKind.all, map },
+      { query: { placeholderData: keepPreviousData } },
+    ).data,
+  )
   if (!ov) return [{ label: 'Series won', share: series, unit: 'series' }]
-  const { maps, rounds } = mapTotals(ov.maps)
+  const { maps, rounds } = mapTotals(map ? ov.maps.filter((m) => m.map === map) : ov.maps)
   return [
     ...(ov.record ? [{ label: 'Series won', share: ov.record, unit: 'series' }] : []),
     { label: 'Maps won', share: maps, unit: 'maps' },
@@ -31,10 +38,11 @@ const value = (share: Share, unit: string) =>
     <ShareText share={share} unit={unit} className="font-medium" />
   )
 
-type TeamKpisProps = { team: string; series: Share; still?: boolean }
+// With a map, maps, rounds and Operator rounds count on that map; series stay the team's.
+type TeamKpisProps = { team: string; series: Share; still?: boolean; map?: string }
 
-export function TeamKpis({ team, series, still }: TeamKpisProps) {
-  const shown = useHeadKpis(team, series)
+export function TeamKpis({ team, series, still, map }: TeamKpisProps) {
+  const shown = useHeadKpis(team, series, map)
   if (shown.length === 0) return null
   return (
     <dl
@@ -47,7 +55,8 @@ export function TeamKpis({ team, series, still }: TeamKpisProps) {
         >
           <dt className="mt-1.5 font-label text-[11px] font-medium text-faint">{k.label}</dt>
           <dd
-            className={`font-label leading-none font-bold tracking-[-0.02em] ${k.small ? 'text-[24px]' : 'text-[34px]'}`}
+            key={map}
+            className={`${map ? 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300 ' : ''}font-label leading-none font-bold tracking-[-0.02em] ${k.small ? 'text-[24px]' : 'text-[34px]'}`}
           >
             {value(k.share, k.unit)}
           </dd>

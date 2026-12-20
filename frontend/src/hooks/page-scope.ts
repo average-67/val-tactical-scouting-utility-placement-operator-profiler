@@ -22,14 +22,13 @@ export function useOpponentMaps() {
 const playedOf = (maps: MapRecord[]) =>
   new Map<string, number | null>(maps.map((m) => [m.map, m.maps.total] as const))
 
-const roundsOf = (maps: MapRecord[]) => new Map(maps.map((m) => [m.map, m.rounds.total] as const))
-
-export const topMap = (played: Map<string, number | null>, rounds: Map<string, number>) =>
+// The map with the most maps played; a tie goes to the first name.
+export const topMap = (played: Map<string, number | null>) =>
   [...played.entries()].sort(
-    (a, b) => (rounds.get(b[0]) ?? b[1] ?? 0) - (rounds.get(a[0]) ?? a[1] ?? 0),
+    (a, b) => (b[1] ?? 0) - (a[1] ?? 0) || a[0].localeCompare(b[0]),
   )[0]?.[0]
 
-export const topOverviewMap = (maps: MapRecord[]) => topMap(playedOf(maps), roundsOf(maps))
+export const topOverviewMap = (maps: MapRecord[]) => topMap(playedOf(maps))
 
 export function rankPageMaps(
   against: string | undefined,
@@ -39,8 +38,7 @@ export function rankPageMaps(
   const played = new Map<string, number | null>(
     met ? met.by_map.map((m) => [m.value, m.maps]) : !against && maps ? [...playedOf(maps)] : [],
   )
-  const rounds = !against && maps ? roundsOf(maps) : new Map<string, number>()
-  return { played, top: topMap(played, rounds) }
+  return { played, top: topMap(played) }
 }
 
 export function usePageMap(against?: string, enabled = true, startWindow?: string) {
