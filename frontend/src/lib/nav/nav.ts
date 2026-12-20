@@ -45,7 +45,6 @@ export const NAV = [
     group: 'Scout',
     items: [
       { to: START, label: 'Start' },
-      { to: '/teams/$team/spots', label: 'Spots' },
       { to: '/teams/$team/players', label: 'Players' },
       { to: '/teams/$team/habits', label: 'Habits' },
       { to: '/teams/$team/veto', label: 'Map veto' },

@@ -119,6 +119,18 @@ class AnyCell(Out):
     )
 
 
+class HitCell(Out):
+    """Rounds in which one ability of the team hit an enemy standing in one cell."""
+
+    cell: int = Field(description="Cell the victim stood in, as in `rows`.")
+    side: Side = Field(description="The team's side in those rounds.")
+    ability: str = Field(description="The damaging ability.")
+    rounds: Share = Field(
+        description="count = rounds with a hit in the cell; total = the team's rounds with a cast "
+        "of the ability on the map and side."
+    )
+
+
 class UtilityLayer(MapLayer, Windowed):
     """The team's utility casts on one map as cells; the casts per ability are in /spots."""
 
@@ -139,6 +151,13 @@ class UtilityLayer(MapLayer, Windowed):
         default_factory=list,
         description="Rounds with a flash and a wall, a flash and a smoke, a wall and a smoke "
         "(within 3 s) or two flashes (within 2 s).",
+    )
+    hits: list[HitCell] = Field(
+        default_factory=list,
+        description="Per damaging ability, cell and side, the rounds in which it hurt an enemy "
+        "standing there (victim cells, never a round's position); a side, ability, agent, role "
+        "or kind cut narrows it. `/accuracy` utility_hit_cells tests whether a team's top cells "
+        "for an ability are hit again in its next event.",
     )
     cells_any: list[AnyCell] = Field(
         default_factory=list,

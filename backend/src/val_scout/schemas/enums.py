@@ -144,6 +144,8 @@ class HabitTest(StrEnum):
 class CheckKey(StrEnum):
     agent_pool_last20_on_map = "agent_pool_last20_on_map"
     aim_direction = "aim_direction"
+    operator_kill_angle = "operator_kill_angle"
+    utility_hit_cells = "utility_hit_cells"
     counter_still_holds = "counter_still_holds"
     first_ban_in_event = "first_ban_in_event"
     habit_comp = "habit.comp"
@@ -269,6 +271,8 @@ class AccuracyKind(StrEnum):
     spots_standard_across_events = "spots_standard_across_events"
     counter_still_holds = "counter_still_holds"  # a counter card on the next series
     aim_direction = "aim_direction"
+    operator_kill_angle = "operator_kill_angle"
+    utility_hit_cells = "utility_hit_cells"
     review_lines = "review_lines"  # the sheet's lines on the series played
     agent_pool_last20_on_map = "agent_pool_last20_on_map"
     trait_survived_per_round = "trait_survived_per_round"

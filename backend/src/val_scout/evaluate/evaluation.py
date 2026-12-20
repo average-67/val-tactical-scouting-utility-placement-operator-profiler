@@ -36,8 +36,10 @@ from val_scout.dao.build_reads import evaluation as evaluation_reads
 from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.evaluate import (
     aim,
+    angles,
     event_holdout,
     flags,
+    hits,
     holder,
     player_holdout,
     protect,
@@ -640,6 +642,8 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
             *_protect(conn, u),
             *review.holdout(Ledger(conn, u)),
             *aim.holdout(conn, u),
+            *angles.holdout(conn, u),
+            *hits.holdout(conn, u),
             *_traits(conn, u),
             *_flags(conn, u),
             *_across_events(conn, u, per_game),

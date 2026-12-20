@@ -16,6 +16,11 @@ AIM_EVENT_CASTS = 3  # casts of the next event the test needs
 AIM_LEAGUE_CASTS = 10  # other teams' casts behind the league share
 AIM_LEAGUE_TEAMS = 3
 REACH = 1500.0  # cm: how far along the aim the place it points at is taken
+# cm: how far a straight wall runs along the aim from the caster. Only Blaze has a value: the 90th
+# percentile of how far along the aim its damaged victims stood (526 victims of 2310 casts, 368
+# within 3 m of the line; see docs/features.md). No public value for the others could be checked
+# here, so they draw no wall: add one only with its source.
+WALL_CM = {"blaze": 2000.0}
 FLAT = 0.2  # a horizontal part shorter than this points at no place
 COS = math.cos(math.radians(AIM_DEGREES))
 

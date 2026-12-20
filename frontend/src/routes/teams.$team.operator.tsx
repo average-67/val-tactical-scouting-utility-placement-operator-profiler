@@ -17,6 +17,7 @@ import {
   WindowsBlock,
 } from '@/components/operator/operator-extras'
 import { Timing } from '@/components/operator/operator-timing'
+import { Angles } from '@/components/operator/operator-angles'
 import {
   HolderBlock,
   KpiTiles,
@@ -117,6 +118,16 @@ function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
             />
           </div>
         </div>
+      </div>
+      <div className="mt-4">
+        <Angles
+          team={team}
+          window={window}
+          map={shownMap}
+          side={side}
+          weapon={weapon}
+          against={against}
+        />
       </div>
       <KpiTiles kpis={kpis} />
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
