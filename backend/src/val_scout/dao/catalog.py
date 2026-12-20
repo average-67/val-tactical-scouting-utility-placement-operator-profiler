@@ -7,13 +7,15 @@ from sqlalchemy import select
 
 from val_scout.core.errors import NotFound
 from val_scout.core.evidence import Share
+from val_scout.core.last import last_count
 from val_scout.core.rules import EXPORT_VERSION
-from val_scout.core.windows import PATCHES
+from val_scout.core.windows import ALL, PATCHES, SEP
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.app_schema import answers, catalog_teams, catalog_windows
 from val_scout.dao.profiles import Profiles
-from val_scout.schemas.enums import ErrorCode, Feature, HealthStatus
+from val_scout.schemas.enums import ErrorCode, Feature, HealthStatus, WindowKind
 from val_scout.schemas.team import Filters, HealthOut, OpponentEntry, TeamEntry
+from val_scout.schemas.window import Window
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
@@ -143,6 +145,38 @@ class Catalog:
             found: dict = got if isinstance(got, dict) else {}
             self._events[team] = frozenset(e["value"] for e in found.get("events", []))
         return window in self._events[team]
+
+    def window(self, team: str, key: str) -> Window:
+        scope, sep, span = key.partition(SEP)
+        if not sep and key.startswith(PATCHES):
+            scope, span = ALL, key
+        ranged = span.startswith(PATCHES)
+        if key in {ALL, ""}:
+            kind = WindowKind.all
+        elif last_count(key):
+            kind = WindowKind.last
+        elif key == self.meta_window(team):
+            kind = WindowKind.meta
+        elif ranged:
+            kind = (
+                WindowKind.range
+                if scope == ALL
+                else WindowKind.season_range
+                if scope.isdigit()
+                else WindowKind.event_range
+            )
+        else:
+            kind = WindowKind.season if key.isdigit() else WindowKind.event
+        season = scope if scope.isdigit() else None
+        plain = kind in {WindowKind.all, WindowKind.last, WindowKind.meta, WindowKind.range}
+        patches = span.removeprefix(PATCHES).split("-") if ranged else []
+        return Window(
+            key=key,
+            kind=kind,
+            season=season,
+            event=None if season or plain else scope,
+            patches=patches,
+        )
 
     def games(self, team: str, window: str) -> int:
         return next((w.games for w in self.windows(team) if w.key == window), 0)

@@ -3,10 +3,17 @@ import type { FiltersOut } from '@/api/generated'
 import { resolveWindow, windowAnswer, windowChoices } from '@/components/filters/filter-derive'
 
 const filters = (more: Partial<FiltersOut>) =>
-  ({ window: 'all', games: 0, seasons: [], events: [], patches: [], ...more }) as FiltersOut
+  ({
+    window: { key: 'all', kind: 'all' },
+    games: 0,
+    seasons: [],
+    events: [],
+    patches: [],
+    ...more,
+  }) as FiltersOut
 
 it('resolveWindow falls back from page default to the served default to scope', () => {
-  const f = filters({ window: 'patches-1-2' })
+  const f = filters({ window: { key: 'patches-1-2', kind: 'range' } })
   expect(resolveWindow(f, undefined, undefined, 'all')).toEqual({
     defaultWindow: 'all',
     current: 'all',
@@ -32,7 +39,7 @@ it('windowChoices lists all games, then seasons, events and patches with their m
 })
 
 it('windowAnswer reads the games of the window the answer was asked for', () => {
-  const f = filters({ window: '2026', games: 40 })
+  const f = filters({ window: { key: '2026', kind: 'season' }, games: 40 })
   expect(windowAnswer(f, '2026')).toEqual({ value: '2026', games: 40 })
   expect(windowAnswer(f, 'nope')).toBeUndefined()
 })

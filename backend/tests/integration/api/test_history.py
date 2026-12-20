@@ -29,7 +29,7 @@ def test_the_history_lists_series_newest_first_and_the_window(
     local: TestClient,
 ) -> None:
     body = local.get(f"{T}/history").json()
-    assert body["window"] == "all"
+    assert body["window"]["key"] == "all"
     dates = [m["date"] for m in body["matches"]]
     assert dates == sorted(dates, reverse=True)
     assert body["record"]["total"] == sum(len(m["maps"]) for m in body["matches"])
@@ -51,7 +51,7 @@ def test_the_opponent_map_and_window_cuts(local: TestClient) -> None:
     on_map = local.get(f"{T}/history", params={"map": "lotus"}).json()
     assert {x["map"] for m in on_map["matches"] for x in m["maps"]} <= {"lotus"}
     season = local.get(f"{T}/history", params={"window": "2025"}).json()
-    assert season["window"] == "2025"
+    assert season["window"]["key"] == "2025"
     assert season["record"]["total"] <= everything["record"]["total"]
 
 

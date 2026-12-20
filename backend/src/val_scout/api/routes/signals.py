@@ -5,6 +5,7 @@ from fastapi import Path as PathParam
 
 from val_scout.api.deps import (
     Answers,
+    Applicable,
     CatalogDep,
     HistoryCutFilter,
     HistoryFilters,
@@ -45,7 +46,7 @@ def _series[T: ReplayOut | ReviewOut](stored: list[T], key: str) -> T:
 
 
 def router() -> APIRouter:
-    api = APIRouter(prefix="/api/teams/{team}", tags=["team"])
+    api = APIRouter(prefix="/api/teams/{team}", tags=["team"], dependencies=[Applicable])
 
     @api.get(
         "/flags",
@@ -108,7 +109,9 @@ def _record_routes(api: APIRouter) -> None:
             games = history_service.spot_games(spots, row.spot, row.ability)
         out = history_service.cut(stored, f.window, found.opponent, found.map, found.agent, games)
         count = catalog.maps_in(f.team, f.window, found.map)
-        return reply(out.model_copy(update={"window": f.window, "games": count}))
+        return reply(
+            out.model_copy(update={"window": catalog.window(f.team, f.window), "games": count})
+        )
 
     @api.get(
         "/replay/{series}",

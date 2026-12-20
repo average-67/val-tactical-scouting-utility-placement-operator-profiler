@@ -23,9 +23,9 @@ function Report() {
   const fd = ok(filters.data)
   const q = useSheet(team, { opponent, window: asked }, { query: { enabled: !!team } })
   const s = ok(q.data)
-  const draftWindow = asked ?? (filters.data ? (fd?.window ?? WindowKind.all) : undefined)
-  const window = asked ?? s?.window
-  const meta = useReportMeta(team, opponent, asked, fd, s?.window)
+  const draftWindow = asked ?? (filters.data ? (fd?.window.key ?? WindowKind.all) : undefined)
+  const window = asked ?? s?.window.key
+  const meta = useReportMeta(team, opponent, asked, fd, s?.window.key)
   return (
     <>
       <PageHead

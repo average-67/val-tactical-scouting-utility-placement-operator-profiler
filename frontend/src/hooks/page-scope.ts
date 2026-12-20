@@ -6,7 +6,7 @@ function usePageWindow() {
   const team = useRouteTeam()
   const search = usePageSearch()
   const base = useFilterValues(team ?? '', undefined, { query: { enabled: !!team } })
-  return search.window ?? (base.data?.status === 200 ? base.data.data.window : undefined)
+  return search.window ?? (base.data?.status === 200 ? base.data.data.window.key : undefined)
 }
 
 export function useOpponentMaps() {

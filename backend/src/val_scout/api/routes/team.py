@@ -2,6 +2,7 @@ from fastapi import APIRouter, Response
 
 from val_scout.api.deps import (
     Answers,
+    Applicable,
     CatalogDep,
     HabitsCut,
     HolderCut,
@@ -78,7 +79,7 @@ def _agents(answers: Answers, f: Filters, cut: RowCut) -> dict[str, str] | None:
 
 
 def router() -> APIRouter:
-    api = APIRouter(prefix="/api/teams/{team}", tags=["team"])
+    api = APIRouter(prefix="/api/teams/{team}", tags=["team"], dependencies=[Applicable])
 
     @api.get(
         "/players",

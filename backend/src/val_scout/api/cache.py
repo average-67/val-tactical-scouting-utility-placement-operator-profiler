@@ -3,6 +3,8 @@ from typing import TYPE_CHECKING, cast
 from fastapi import Request, Response, status
 from starlette.routing import compile_path
 
+from val_scout.api.deps import FILTER_NAMES
+
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
     from re import Pattern
@@ -38,7 +40,8 @@ class AnswerCache:
         if request.method != "GET" or not request.url.path.startswith("/api/"):
             return await call_next(request)
         read = self._read(request)
-        if read is None:
+        # a filter the route does not take is refused by the route, never answered from memory
+        if read is None or not read.issuperset(FILTER_NAMES & request.query_params.keys()):
             return await call_next(request)
         pairs = sorted(
             ((k, v) for k, v in request.query_params.multi_items() if k in read),
