@@ -24,7 +24,7 @@ ROUTE_OF = {
     Feature.counters: "counters",
     Feature.accuracy: "accuracy",
     Feature.rating: "win_chance",
-    Feature.protect: "protect",
+    Feature.protect: "flags",  # stored for the flags, no route of its own
     Feature.history: "history",
     Feature.replay: "replay",
     Feature.review: "review",

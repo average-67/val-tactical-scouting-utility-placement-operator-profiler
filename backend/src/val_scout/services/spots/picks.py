@@ -3,12 +3,10 @@
 
 from typing import TYPE_CHECKING
 
-from val_scout.core.counters import MIN_ROUNDS, SPOT_LEAGUE_GAP, SPOT_SHARE, qualifies
 from val_scout.core.evidence import THIN
 from val_scout.schemas.enums import Side
 
 if TYPE_CHECKING:
-    from val_scout.core.evidence import Rate
     from val_scout.core.points import Point
     from val_scout.schemas.spots import Spot
 
@@ -19,20 +17,6 @@ DEFAULTS = 3  # setups per map in /sheet
 # a setup: most of the spot's casts come before 20 s (the habit test covered setups only)
 def is_setup(early_x: int, early_n: int) -> bool:
     return 2 * early_x > early_n
-
-
-# no league sample: nothing to be above (the spots answer never calls it a habit either)
-def _above_league(own: Rate, league: Rate) -> bool:
-    if league.n == 0:
-        return False
-    return round(own.x / own.n - league.x / league.n, 9) >= SPOT_LEAGUE_GAP
-
-
-# /counters: in 60%+ of the rounds on its agent, and well above the league's share
-def is_strong(spot: Spot) -> bool:
-    return qualifies(spot.rounds, MIN_ROUNDS, SPOT_SHARE) and _above_league(
-        spot.rounds, spot.league
-    )
 
 
 # /matchup: the 3 most used defence spots with 8+ rounds, one per cell and ability

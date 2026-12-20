@@ -207,18 +207,8 @@ class VetoVerdict(StrEnum):
 class CounterRule(StrEnum):
     operator_hold = "operator_hold"  # holds the Operator in a large share of a side's rounds
     operator_agent = "operator_agent"  # one agent's player holds it in most of those rounds
-    spot = "spot"  # casts one ability from one place in most of its rounds on the agent
-    first_ban = "first_ban"  # bans one map first in most of its vetoed series
     best_win_rate = "best_win_rate"  # the opponent's first ban took the team's best map
     most_played = "most_played"  # the opponent's first ban took the team's most played map
-
-
-# the rule that fired a flag
-class FlagRule(StrEnum):
-    operator_hold = "operator_hold"  # holds the Operator in a large share of a side's rounds
-    operator_agent = "operator_agent"  # one agent's player holds it in most of those rounds
-    spot = "spot"  # casts one ability from one place in most of its rounds on the agent
-    first_ban = "first_ban"  # bans one map first in most of its vetoed series
 
 
 # what a suggestion row says to do about its subject

@@ -24,13 +24,9 @@ type Claim = tuple[Evidence, str | None]
 FLAG_SHARE = 0.3
 OPERATOR_HOLD_SHARE = FLAG_SHARE
 OPERATOR_AGENT_SHARE = FLAG_SHARE
-SPOT_SHARE = 0.6
 FIRST_BAN_SHARE = 0.5
 MIN_ROUNDS = 8  # rounds: a share over fewer is a lead, not a pattern
 MIN_SERIES = 4
-SPOT_LEAGUE_GAP = (
-    0.10  # points above the league's share of the same spot: a habit, not what every team does
-)
 
 
 def qualifies(sample: Rate, minimum: int, threshold: float) -> bool:
@@ -49,10 +45,8 @@ class Claims:
 
         return cls(
             {
-                CounterRule.first_ban: (Evidence.history, None),
                 CounterRule.operator_hold: tested(FLAG_HOLD_TEST),
                 CounterRule.operator_agent: tested(FLAG_AGENT_TEST),
-                CounterRule.spot: (Evidence.history, None),
                 CounterRule.best_win_rate: tested(PROTECT_BEST_TEST),
                 CounterRule.most_played: tested(PROTECT_PLAYED_TEST),
             },

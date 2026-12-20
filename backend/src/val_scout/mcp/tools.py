@@ -112,7 +112,6 @@ TOOLS = (
         {"map": MAP, "side": SIDE},
     ),
     _team("get_flags", "Habits of a team that cleared the flag threshold.", "flags"),
-    _team("get_protect", "The maps the opponents' first ban tends to take.", "protect"),
     _team("get_veto", "A team's map bans and picks.", "veto"),
     _team(
         "get_veto_plan",

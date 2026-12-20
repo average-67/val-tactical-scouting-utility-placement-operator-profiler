@@ -705,8 +705,6 @@
         "enum": [
           "operator_hold",
           "operator_agent",
-          "spot",
-          "first_ban",
           "best_win_rate",
           "most_played"
         ],
@@ -906,38 +904,27 @@
         "type": "object"
       },
       "Flag": {
-        "description": "One habit of the team that cleared its threshold: its own line.",
+        "description": "One tested call about the team that held up: how often it happened in the window.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          "count": {
+            "description": "The team's count behind it: rounds or series.",
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "description": "The call; the `kind` of its row in /api/accuracy, which says how sure we are."
           },
           "league": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Rate"
+                "$ref": "#/components/schemas/Share"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "The same count over every other team in the window, in the same unit; null where no league figure is stored for it."
-          },
-          "map": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The map it was seen on; null for all maps.",
-            "title": "Map"
-          },
-          "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x/n of the unit given: the team's own count behind it."
+            "description": "The same count over every other team in the window; null where no league figure is stored for it."
           },
           "side": {
             "anyOf": [
@@ -948,14 +935,9 @@
                 "type": "null"
               }
             ],
-            "description": "The side the habit is on; null when it has none."
+            "description": "The side the habit is on (operator_hold); null when it has none."
           },
           "subject": {
-            "description": "What the flag is about: a map (first_ban), an agent (operator_agent), an ability (spot) or the Operator itself (operator_hold).",
-            "title": "Subject",
-            "type": "string"
-          },
-          "test": {
             "anyOf": [
               {
                 "type": "string"
@@ -964,25 +946,22 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence`; null when none was run.",
-            "title": "Test"
+            "description": "What the flag is about: a map (first_ban_in_event, protect_*), an agent (operator_agent) or the Operator itself (operator_hold).",
+            "title": "Subject"
           },
-          "threshold": {
-            "description": "The share of `rate.n` (0 to 1) the habit had to reach: 0.3 for the Operator rules, 0.5 for a first ban, 0.6 for a spot.",
-            "title": "Threshold",
-            "type": "number"
-          },
-          "why": {
-            "$ref": "#/components/schemas/FlagRule",
-            "description": "The rule that fired."
+          "total": {
+            "description": "Rounds or series it was counted over: the sample size.",
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": [
-          "evidence",
+          "kind",
           "subject",
-          "why",
-          "rate",
-          "threshold"
+          "side",
+          "count",
+          "total",
+          "league"
         ],
         "title": "Flag",
         "type": "object"
@@ -1000,7 +979,7 @@
             "type": "array"
           },
           "flags": {
-            "description": "Largest share first (ties by rule, map, subject): the Operator held on a side or by one agent in 30%+ of 8+ rounds, a spot, a map banned first. Each carries its x/n and the evidence of its own held-out test; empty when nothing clears it.",
+            "description": "Largest share first (ties by kind, side, subject): the Operator held on a side or by one agent in 30%+ of 8+ rounds, a map banned first in 50%+ of 4+ series (an event window), the map the opponents' first ban takes. Only calls whose accuracy row holds up; empty when nothing clears it.",
             "items": {
               "$ref": "#/components/schemas/Flag"
             },
@@ -1019,21 +998,11 @@
         "title": "FlagCountersOut",
         "type": "object"
       },
-      "FlagRule": {
-        "enum": [
-          "operator_hold",
-          "operator_agent",
-          "spot",
-          "first_ban"
-        ],
-        "title": "FlagRule",
-        "type": "string"
-      },
       "FlagsOut": {
-        "description": "The team's habits that cleared their flag threshold in the window.",
+        "description": "The team's tested calls that held up, in the window.",
         "properties": {
           "flags": {
-            "description": "Largest share first (ties by rule, map, subject): the Operator held on a side or by one agent in 30%+ of 8+ rounds, a spot, a map banned first. Each carries its x/n and the evidence of its own held-out test; empty when nothing clears it.",
+            "description": "Largest share first (ties by kind, side, subject): the Operator held on a side or by one agent in 30%+ of 8+ rounds, a map banned first in 50%+ of 4+ series (an event window), the map the opponents' first ban takes. Only calls whose accuracy row holds up; empty when nothing clears it.",
             "items": {
               "$ref": "#/components/schemas/Flag"
             },
@@ -2391,29 +2360,6 @@
         "title": "PlayersOut",
         "type": "object"
       },
-      "ProtectOut": {
-        "description": "The maps of the team the opponents' first ban tends to take, in the window.",
-        "properties": {
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
-          },
-          "suggestions": {
-            "description": "Up to two rows, `why` best_win_rate (the team's best map by win rate over 3+ maps) and most_played (its most played map over 5+ maps), both within the maps of its latest vetoed series; `subject` is the map, `action` ban. `rate`: x = series where the opponent's first ban was that map; n = the team's series with an opponent's first ban recorded. `league`: the same over every series without the team in the window (x = first bans of the map, n = first bans). Empty when no map has enough maps.",
-            "items": {
-              "$ref": "#/components/schemas/Suggestion"
-            },
-            "title": "Suggestions",
-            "type": "array"
-          }
-        },
-        "required": [
-          "suggestions",
-          "scope"
-        ],
-        "title": "ProtectOut",
-        "type": "object"
-      },
       "Rate": {
         "description": "x of n <unit>; low/high = 95% Wilson range of x/n; thin when n < 8.",
         "examples": [
@@ -3413,100 +3359,6 @@
         ],
         "title": "Stance",
         "type": "string"
-      },
-      "Suggestion": {
-        "description": "One ranked suggestion row: its subject, what to do, the team's count against the league.",
-        "properties": {
-          "action": {
-            "$ref": "#/components/schemas/SuggestionAction",
-            "description": "What it says to do about the subject."
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
-          "league": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Rate"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The same count over every other team in the window, in the same unit; null where no league figure is stored for it."
-          },
-          "map": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The map it was seen on; null for all maps.",
-            "title": "Map"
-          },
-          "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x/n of the unit given: the team's own count behind it."
-          },
-          "side": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Side"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The side the habit is on; null when it has none."
-          },
-          "subject": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "What the suggestion is about: a map (first_ban, a veto row), an agent (operator_agent) or an ability (spot); null for operator_hold.",
-            "title": "Subject"
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence`; null when none was run.",
-            "title": "Test"
-          },
-          "why": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CounterRule"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The rule that fired; null for a plain veto row."
-          }
-        },
-        "required": [
-          "evidence",
-          "subject",
-          "action",
-          "rate"
-        ],
-        "title": "Suggestion",
-        "type": "object"
       },
       "SuggestionAction": {
         "enum": [
@@ -4862,7 +4714,7 @@
     },
     "/api/teams/{team}/counters": {
       "get": {
-        "description": "Decision: what to prepare against them.\n\nFlags composed from the stored answers of the window (the meta window when unset): the Operator held in 30%+ of a side's rounds (8+ rounds), one agent holding it in 30%+ of the rounds held, a spot (one ability from one place) in 60%+ of the rounds on its agent and above the league's, a map banned first in 50%+ of 4+ series. Each carries its x/n and the evidence of its own held-out test (`test`); a habit under the floor or the share is left out, so the list can be empty. A first ban counts as tested only in an event window, a spot is history. The same flags as /flags. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
+        "description": "Decision: what to prepare against them.\n\nThe same flags as /flags, composed from the stored answers of the window (the meta window when unset): only calls that held up, so the list can be empty. `counters` are the spot counters of /matchup (the same rows): with `opponent`, the abilities it cast near each of the team's defense spots; without, the spots alone.",
         "operationId": "counters",
         "parameters": [
           {
@@ -5233,7 +5085,7 @@
     },
     "/api/teams/{team}/flags": {
       "get": {
-        "description": "Decision: which habits to plan against first.\n\nOne rule for every line: a share of 30%+ over 8+ rounds (a map banned first: 50%+ over 4+ series, a spot: 60%+ and above the league). Composed from the stored answers of the window. Each row carries its x/n, the league's, and the evidence of its own held-out test: the Operator hold on a side and the Operator agent repeat across events (`repeats`) when `test` says so in /api/accuracy; a spot is history, a first ban repeats only in an event window.",
+        "description": "Decision: which habits to plan against first.\n\nEvery tested call that held up in later games (its row in /api/accuracy says `holds_up`), composed from the stored answers of the window: the Operator held in 30%+ of a side's rounds (8+ rounds), one agent holding it in 30%+ of the rounds held, a map banned first in 50%+ of 4+ series (an event window only), and the map the opponents' first ban takes (`protect_*`, x of n series, beside the league's). `kind` names the call and its accuracy row. The list can be empty.",
         "operationId": "flags",
         "parameters": [
           {
@@ -5391,7 +5243,7 @@
             "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
-        "summary": "Show the habits of a team that cleared the flag threshold",
+        "summary": "Show the calls about a team that held up",
         "tags": [
           "team"
         ]
@@ -7200,172 +7052,6 @@
           }
         },
         "summary": "Show a team's players and agent pools",
-        "tags": [
-          "team"
-        ]
-      }
-    },
-    "/api/teams/{team}/protect": {
-      "get": {
-        "description": "Decision: which of our best maps to expect banned.\n\n`team` is the team whose maps are at risk (usually our own). Its best map by win rate and its most played map within its latest vetoed series, each with how often the opponent's first ban was that map (x/n series) beside the league's first-ban rate of the same map. Counted from the recorded veto steps, which exist for few events: a thin sample, and `evidence` comes from the held-out test (`test`). With no vetoed series: 404 (`not_recorded` or `no_games_in_window`).",
-        "operationId": "protect",
-        "parameters": [
-          {
-            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
-            "in": "path",
-            "name": "team",
-            "required": true,
-            "schema": {
-              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
-              "examples": [
-                "cloud9"
-              ],
-              "maxLength": 40,
-              "title": "Team",
-              "type": "string"
-            }
-          },
-          {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
-            "in": "query",
-            "name": "window",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 100,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
-              "examples": [
-                "2025"
-              ],
-              "title": "Window"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProtectOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "no_games_in_window": {
-                    "value": {
-                      "code": "no_games_in_window",
-                      "params": {
-                        "map": "lotus",
-                        "team": "team-slug",
-                        "window": "2025"
-                      }
-                    }
-                  },
-                  "not_recorded": {
-                    "value": {
-                      "code": "not_recorded",
-                      "params": {
-                        "feature": "veto",
-                        "team": "team-slug",
-                        "window": "2025"
-                      }
-                    }
-                  },
-                  "team_not_found": {
-                    "value": {
-                      "code": "team_not_found",
-                      "params": {
-                        "team": "team-slug"
-                      }
-                    }
-                  },
-                  "window_not_found": {
-                    "value": {
-                      "code": "window_not_found",
-                      "params": {
-                        "window": "2025"
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "field": "map",
-                        "reason": "string_too_long"
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "invalid input"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "rate_limited": {
-                    "value": {
-                      "code": "rate_limited",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "more than the rate limit (1200 requests a minute by default) from one client"
-          }
-        },
-        "summary": "Show the maps of the team the opponents' first ban tends to take",
         "tags": [
           "team"
         ]

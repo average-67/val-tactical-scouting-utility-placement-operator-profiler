@@ -16,8 +16,8 @@ from val_scout.api.params import GoneQuery
 from val_scout.api.policy import Filters, Matchup
 from val_scout.api.responses import NOT_FOUND, problem, reply, scoped
 from val_scout.core.errors import NotFound
-from val_scout.schemas.counters import FlagCountersOut
 from val_scout.schemas.enums import ErrorCode, Feature
+from val_scout.schemas.flags import FlagCountersOut
 from val_scout.schemas.matchup import Counter, CountersOut, MatchupOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.rating import WinEstimate
@@ -138,13 +138,8 @@ def router() -> APIRouter:
         response_model=FlagCountersOut,
         summary="Suggest counters from the team's strongest habits",
         description="Decision: what to prepare against them.\n\n"
-        "Flags composed from the stored answers of the window (the meta window when "
-        "unset): the Operator held in 30%+ of a side's rounds (8+ rounds), one agent holding it "
-        "in 30%+ of the rounds held, a spot (one ability from one place) in 60%+ of the rounds "
-        "on its agent and above the league's, a map banned first in 50%+ of 4+ series. Each "
-        "carries its x/n and the evidence of its own held-out test (`test`); a habit under the "
-        "floor or the share is left out, so the list can be empty. A first ban counts as tested "
-        "only in an event window, a spot is history. The same flags as /flags. "
+        "The same flags as /flags, composed from the stored answers of the window (the meta "
+        "window when unset): only calls that held up, so the list can be empty. "
         "`counters` are the spot counters of /matchup (the same rows): with `opponent`, the "
         "abilities it cast near each of the team's defense spots; without, the spots alone.",
         responses=SHEET_ERRORS,
@@ -153,7 +148,6 @@ def router() -> APIRouter:
         page = answers.page(counters_service.READS, f.team, f.window)
         found = counters_service.from_answers(
             page.get,
-            catalog.maps(),
             counters_service.claims_of(answers.get(Feature.accuracy)),
             event=catalog.is_event(f.team, f.window),
         )

@@ -15,13 +15,12 @@ from val_scout.api.responses import ERRORS, reply, scoped
 from val_scout.core.errors import NotFound
 from val_scout.core.windows import ALL
 from val_scout.dao.answers import AnswerKey
-from val_scout.schemas.counters import FlagsOut
 from val_scout.schemas.enums import ErrorCode, Feature
+from val_scout.schemas.flags import FlagsOut
 from val_scout.schemas.history import HistoryOut, StoredHistory
 from val_scout.schemas.replay import ReplayIndexOut, ReplayOut, StoredReplay
 from val_scout.schemas.review import ReviewIndexOut, ReviewOut, StoredReview
 from val_scout.schemas.scope import ScopeOut
-from val_scout.schemas.veto import ProtectOut
 from val_scout.services import counters as counters_service
 from val_scout.services import history as history_service
 from val_scout.services import replay as replay_service
@@ -32,39 +31,22 @@ def router() -> APIRouter:
     api = APIRouter(prefix="/api/teams/{team}", tags=["team"])
 
     @api.get(
-        "/protect",
-        response_model=ProtectOut,
-        summary="Show the maps of the team the opponents' first ban tends to take",
-        description="Decision: which of our best maps to expect banned.\n\n"
-        "`team` is the team whose maps are at risk (usually our own). Its best map by win rate "
-        "and its most played map within its latest vetoed series, each with how often the "
-        "opponent's first ban was that map (x/n series) beside the league's first-ban rate of "
-        "the same map. Counted from the recorded veto steps, which exist for few events: a "
-        "thin sample, and `evidence` comes from the held-out test (`test`). With no vetoed "
-        "series: 404 (`not_recorded` or `no_games_in_window`).",
-        responses=ERRORS,
-    )
-    def protect(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
-        return scoped(ProtectOut, answers.read(f.key(Feature.protect)), catalog, f)
-
-    @api.get(
         "/flags",
         response_model=FlagsOut,
-        summary="Show the habits of a team that cleared the flag threshold",
+        summary="Show the calls about a team that held up",
         description="Decision: which habits to plan against first.\n\n"
-        "One rule for every line: a share of 30%+ over 8+ rounds (a map banned first: 50%+ over "
-        "4+ series, a spot: 60%+ and above the league). Composed from the stored answers of the "
-        "window. Each row carries its x/n, the league's, and the evidence of its own held-out "
-        "test: the Operator hold on a side and the Operator agent repeat across events "
-        "(`repeats`) when `test` says so in /api/accuracy; a spot is history, a first ban "
-        "repeats only in an event window.",
+        "Every tested call that held up in later games (its row in /api/accuracy says "
+        "`holds_up`), composed from the stored answers of the window: the Operator held in 30%+ "
+        "of a side's rounds (8+ rounds), one agent holding it in 30%+ of the rounds held, a map "
+        "banned first in 50%+ of 4+ series (an event window only), and the map the opponents' "
+        "first ban takes (`protect_*`, x of n series, beside the league's). `kind` names the "
+        "call and its accuracy row. The list can be empty.",
         responses=ERRORS,
     )
     def flags(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
         page = answers.page(counters_service.READS, f.team, f.window)
         found = counters_service.from_answers(
             page.get,
-            catalog.maps(),
             counters_service.claims_of(answers.get(Feature.accuracy)),
             event=catalog.is_event(f.team, f.window),
         )
