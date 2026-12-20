@@ -1,4 +1,13 @@
-import type { BuyKind, OperatorOut, Share as ShareValue } from '@/api/generated'
+import type {
+  AgentOperatorRank,
+  BuyKind,
+  OperatorOut,
+  OperatorTimingOut,
+  Share as ShareValue,
+  WeaponTier,
+} from '@/api/generated'
+import type { LayerName, LayerWindow } from '@/components/map/map-layers'
+import { cellToUv } from '@/lib/map/layer'
 import type { Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { BUY } from '@/lib/text/format'
@@ -83,3 +92,37 @@ export function operatorLines(o: OperatorOut, gun: string): Line[] {
   )
   return lines
 }
+
+// The tested rule: of the ticked agents, the one highest in the league's list holds it most.
+export function topTicked(ranks: AgentOperatorRank[], ticked: string[]) {
+  return ranks.find((r) => ticked.includes(r.agent))
+}
+
+export const holderOn = (o: OperatorOut, agent: string) =>
+  (o.last_holder ?? []).find((h) => h.agent === agent)
+
+export const TIER_LABEL: Record<WeaponTier, string> = {
+  sidearm: 'Sidearm',
+  smg: 'SMG',
+  shotgun: 'Shotgun',
+  rifle: 'Rifle',
+  sniper: 'Sniper',
+  heavy: 'Heavy',
+}
+
+// Cells of one 20 s window as minimap cells; the share's total is the team's defence rounds.
+export const windowLayers = (t: OperatorTimingOut): LayerWindow[] =>
+  t.windows.map((w) => ({
+    label: `${w.start_s}–${w.end_s} s`,
+    total: w.no_operator_alive.total,
+    cells: w.cells.map((c) => ({
+      ...cellToUv(c.cell, t.layer.grid),
+      count: c.rounds.count,
+      total: c.rounds.total,
+    })),
+  }))
+
+export const windowNames = (t: OperatorTimingOut): LayerName[] =>
+  t.windows.flatMap((w) =>
+    w.cells.map((c) => ({ ...cellToUv(c.cell, t.layer.grid), callout: c.callout })),
+  )
