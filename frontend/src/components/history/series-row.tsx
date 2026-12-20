@@ -5,6 +5,8 @@ import { AgentIcon } from '@/components/shared/agent-icon'
 import { MapImage } from '@/components/shared/map-image'
 import { TeamTag } from '@/components/teams/team-tag'
 import { useTeamList } from '@/hooks/use-teams'
+import { RoundStrip } from '@/components/history/round-strip'
+import { ReviewLines } from '@/components/history/review-lines'
 import { pickedWord, shortDate, vetoSentence } from '@/lib/text/history-text'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -48,6 +50,7 @@ function MapLine({ m, team, opponent }: MapLineProps) {
         <span className="text-caption text-faint">against</span>
         <Agents names={m.their_agents} label={`${opponent} agents`} />
       </div>
+      <RoundStrip rounds={m.rounds} team={team} />
     </li>
   )
 }
@@ -113,6 +116,7 @@ export function SeriesRow({ s, team }: SeriesRowProps) {
           ) : (
             <p className="mt-2 text-label text-faint">No veto recorded for this series.</p>
           )}
+          {s.review && <ReviewLines team={team} series={s.key} />}
         </CollapsibleContent>
       </li>
     </Collapsible>

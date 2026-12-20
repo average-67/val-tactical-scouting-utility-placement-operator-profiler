@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { pageSearch } from '@/lib/nav/page-search'
 import { useOverview } from '@/api/generated'
 import { HistoryList } from '@/components/history/history-list'
+import { BetweenMapsBlock } from '@/components/overview/between-maps'
 import { Body, Strongest } from '@/components/overview/overview-body'
 import { strongestMap } from '@/lib/stats/totals'
 import { PageHead, Status } from '@/components/page-head/page-head'
@@ -39,6 +40,7 @@ function Overview() {
       />
       <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} subject={tag ? { slug: team, tag } : undefined} />}
+      {o && <BetweenMapsBlock o={o} />}
       <HistoryList team={team} window={window} title="Recent matches" />
     </>
   )

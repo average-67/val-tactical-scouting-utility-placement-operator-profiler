@@ -1,0 +1,23 @@
+import { render, screen } from '@testing-library/react'
+import { expect, it } from 'vitest'
+import type { HistoryRound } from '@/api/generated'
+import { RoundStrip } from '@/components/history/round-strip'
+
+const round = (number: number, winner: 'team' | 'opponent', turning = false): HistoryRound => ({
+  number,
+  winner,
+  turning,
+  chance_before: number === 2 ? null : 31.4,
+})
+
+it('marks every round and names the turning ones with their chance', () => {
+  render(
+    <RoundStrip
+      team="Cloud9"
+      rounds={[round(1, 'team'), round(2, 'opponent'), round(3, 'team', true)]}
+    />,
+  )
+  expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  expect(screen.getByText(/Round 2: lost, no chance known/)).toBeTruthy()
+  expect(screen.getByText(/round 3, 31% chance before/)).toBeTruthy()
+})
