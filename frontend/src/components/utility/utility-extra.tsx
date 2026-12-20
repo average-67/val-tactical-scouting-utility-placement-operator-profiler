@@ -1,13 +1,29 @@
-import type { AccuracyKind, ComboKind, UtilityLayer } from '@/api/generated'
+import type { AbilityRow, AccuracyKind, ComboKind, UtilityLayer } from '@/api/generated'
+import { AbilityIcon } from '@/components/shared/icons'
+import { chainAbilities, kindAbility } from './utility-data'
 import { Block, Note } from '@/components/shared/layout'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Share } from '@/components/shared/share'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { capitalise, sideWord } from '@/lib/text/format'
 
-type LayerProps = { layer: UtilityLayer }
+type LayerProps = { layer: UtilityLayer; rows: AbilityRow[] }
 
 const row = 'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2'
+
+// Icons joined by short lines, the share beneath: the order of casts in the combo.
+function Chain({ icons }: { icons: string[] }) {
+  return (
+    <span className="flex items-center" aria-hidden>
+      {icons.map((a, i) => (
+        <span key={`${a}${i}`} className="flex items-center">
+          {i > 0 && <span className="h-px w-3 bg-border" />}
+          <AbilityIcon ability={a} size={24} />
+        </span>
+      ))}
+    </span>
+  )
+}
 
 const COMBOS: Record<ComboKind, { text: string; test?: AccuracyKind }> = {
   flash_wall: { text: 'Flash and wall within 3 s', test: 'wall_flash_combo' },
@@ -17,7 +33,7 @@ const COMBOS: Record<ComboKind, { text: string; test?: AccuracyKind }> = {
   flash_chain: { text: 'Two flashes within 2 s' },
 }
 
-export function StackedBlock({ layer }: LayerProps) {
+export function StackedBlock({ layer, rows }: LayerProps) {
   const { row: acc } = useAccuracyRows()
   const { stacked = [], stacked_rounds: tested } = layer
   return (
@@ -38,9 +54,14 @@ export function StackedBlock({ layer }: LayerProps) {
         <ul className="divide-y divide-border">
           {stacked.map((s) => (
             <li key={`${s.side}${s.area}${s.kind}`} className={row}>
-              <span>
-                {s.area}, {s.kind}{' '}
-                <span className="text-muted-foreground">on {sideWord(s.side)}</span>
+              <span className="flex items-center gap-2">
+                {kindAbility(rows, s.kind) && (
+                  <AbilityIcon ability={kindAbility(rows, s.kind)!} size={22} />
+                )}
+                <span>
+                  {s.area}, {s.kind}{' '}
+                  <span className="text-muted-foreground">on {sideWord(s.side)}</span>
+                </span>
               </span>
               <Share share={s.rounds} unit="rounds" percent compact />
             </li>
@@ -54,7 +75,7 @@ export function StackedBlock({ layer }: LayerProps) {
 const span = (start: number, end: number) =>
   end >= 100 ? `${start} s and later` : `${start}-${end} s`
 
-export function TimeBlock({ layer }: LayerProps) {
+export function TimeBlock({ layer }: Pick<LayerProps, 'layer'>) {
   const { row: acc } = useAccuracyRows()
   const { by_time: times = [], smoke_by: smokes = [] } = layer
   const windows = [...new Set(times.map((t) => `${t.start}-${t.end}`))]
@@ -104,7 +125,7 @@ export function TimeBlock({ layer }: LayerProps) {
   )
 }
 
-export function CombosBlock({ layer }: LayerProps) {
+export function CombosBlock({ layer, rows }: LayerProps) {
   const { row: acc } = useAccuracyRows()
   const combos = layer.combos ?? []
   return (
@@ -118,9 +139,14 @@ export function CombosBlock({ layer }: LayerProps) {
         <ul className="divide-y divide-border">
           {combos.map((c) => (
             <li key={c.combo} className={row}>
-              <span>
-                {COMBOS[c.combo].text}{' '}
-                {COMBOS[c.combo].test && <HoldsUp row={acc(COMBOS[c.combo].test!)} unit="rounds" />}
+              <span className="flex items-center gap-3">
+                <Chain icons={chainAbilities(c.combo, rows)} />
+                <span>
+                  {COMBOS[c.combo].text}{' '}
+                  {COMBOS[c.combo].test && (
+                    <HoldsUp row={acc(COMBOS[c.combo].test!)} unit="rounds" />
+                  )}
+                </span>
               </span>
               <Share share={c.rounds} unit="rounds" percent compact />
             </li>

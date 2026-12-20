@@ -235,13 +235,26 @@ function SpotRow({ s, i, on, pinned, agentOn, onHover, onPin, onAgent }: SpotRow
           >
             <AgentIcon name={capitalise(s.agent)} size={22} />
           </button>
-          <AbilityIcon ability={s.ability} size={20} />
+          <span className="h-px w-3 shrink-0 bg-border" aria-hidden />
+          <AbilityIcon ability={s.ability} size={24} />
           <Tip tip={abilityTitle(s.ability)}>
             <span className="min-w-0 truncate">{abilityTitle(s.ability)}</span>
           </Tip>
           {s.early.count * 2 > s.early.total && (
             <span className="shrink-0 text-caption text-faint">setup</span>
           )}
+          <button
+            type="button"
+            aria-label={`${pinned ? 'Unselect' : 'Select'} spot ${i + 1} on the map`}
+            aria-pressed={pinned}
+            onClick={(e) => {
+              e.stopPropagation()
+              onPin(pinned ? undefined : id)
+            }}
+            className="ml-auto shrink-0 cursor-pointer rounded-sm px-1.5 text-caption text-muted-foreground underline decoration-dotted underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            On map
+          </button>
         </span>
       </TableCell>
       <TableCell className="whitespace-nowrap text-right">

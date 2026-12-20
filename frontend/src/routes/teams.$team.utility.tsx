@@ -61,12 +61,12 @@ function Utility() {
               onSide={onSide}
               setAbility={setAbility}
             />
-            <UtilityListBlock v={v} setAbility={setAbility} />
+            <UtilityListBlock v={v} />
           </div>
           <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
-            <StackedBlock layer={layer} />
+            <StackedBlock layer={layer} rows={rowsAll} />
             <TimeBlock layer={layer} />
-            <CombosBlock layer={layer} />
+            <CombosBlock layer={layer} rows={rowsAll} />
           </div>
         </>
       )}

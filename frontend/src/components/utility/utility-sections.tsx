@@ -1,30 +1,15 @@
-import { Fragment } from 'react'
 import type { AbilityRow } from '@/api/generated'
 import { Side } from '@/api/generated'
-import { PlayerFlag } from '@/components/shared/player-flag'
-import { AgentIcon } from '@/components/shared/agent-icon'
-import { AbilityIcon } from '@/components/shared/icons'
 import { Block, KpiStrip, Note, Seg, Verdict } from '@/components/shared/layout'
 import { MapView } from '@/components/map/map-view'
 import { MapLayers } from '@/components/map/map-layers'
 import { MapSide } from '@/components/map/use-map-view'
-import { Share } from '@/components/shared/share'
 import { EmptyState } from '@/components/shared/section'
 import { Kpi } from '@/components/shared/viz'
-import { Tip } from '@/components/shared/hint'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { portrait } from '@/lib/game/val-assets'
-import { cn } from '@/lib/utils'
 import { casts, CLS_OPTIONS, classHeading, ROLE_OPTIONS } from '@/hooks/utility-view'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
 import {
   drawCells,
@@ -35,6 +20,7 @@ import {
   utilityPoints,
 } from './utility-data'
 import type { Removal, UtilityView } from './utility-data'
+import { AbilityTile } from './utility-tiles'
 
 type ViewProps = { v: UtilityView }
 
@@ -212,15 +198,13 @@ function DrawMap({ v, map, layer }: DrawMapProps) {
   )
 }
 
-type UtilityListBlockProps = ViewProps & { setAbility: (a?: string) => void }
-
-export function UtilityListBlock({ v, setAbility }: UtilityListBlockProps) {
+export function UtilityListBlock({ v }: ViewProps) {
   const { pin, setPin, visible } = v
   return (
     <div data-attn="utility-list" className="min-w-0 [&>section]:h-full">
       <Block
         title="Which abilities do they use?"
-        sub="Placed utility first. Rounds with a cast, out of all their rounds on the map; click a row to filter the map. In buy phase: casts before the round goes live, out of the ability's casts. Median, live: seconds after the buy phase, with the casts behind it. The name under each ability: who cast it most."
+        sub="Placed utility first. Rounds with a cast, out of all their rounds on the map; click an icon to filter the map. The dot on the 0-100 s strip is the median cast time after the buy phase, with the casts behind it. In buy phase: casts before the round goes live, out of the ability's casts. Under each ability: the agent, and who cast it most."
       >
         {pin && (
           <p className="mb-3 text-label text-muted-foreground">
@@ -234,28 +218,16 @@ export function UtilityListBlock({ v, setAbility }: UtilityListBlockProps) {
           <Note>No ability for this filter.</Note>
         ) : (
           <div className="max-h-[640px] overflow-auto">
-            <Table className="sm:table-fixed">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Ability, by</TableHead>
-                  <TableHead className="w-[7rem] pl-3 text-right">Rounds with a cast</TableHead>
-                  <TableHead className="w-[7rem] pl-3 text-right max-sm:hidden">
-                    In buy phase
-                  </TableHead>
-                  <TableHead className="w-[4.5rem] pl-3 text-right max-sm:hidden">
-                    Median, live
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {visible.map((r, i) => (
-                  <Fragment key={r.ability}>
-                    {(i === 0 || visible[i - 1].cls !== r.cls) && <ClassHeadingRow cls={r.cls} />}
-                    <AbilityTableRow v={v} r={r} setAbility={setAbility} />
-                  </Fragment>
-                ))}
-              </TableBody>
-            </Table>
+            {visible.map((r, i) =>
+              i === 0 || visible[i - 1].cls !== r.cls ? (
+                <ClassGroup
+                  key={r.cls}
+                  cls={r.cls}
+                  rows={visible.filter((x) => x.cls === r.cls)}
+                  v={v}
+                />
+              ) : null,
+            )}
           </div>
         )}
       </Block>
@@ -263,78 +235,27 @@ export function UtilityListBlock({ v, setAbility }: UtilityListBlockProps) {
   )
 }
 
-type ClassHeadingRowProps = { cls: string }
+type ClassGroupProps = ViewProps & { cls: string; rows: AbilityRow[] }
 
-function ClassHeadingRow({ cls }: ClassHeadingRowProps) {
+function ClassGroup({ v, cls, rows }: ClassGroupProps) {
   const heading = classHeading(cls)
-  return (
-    <TableRow key={`h-${cls}`} className="border-0">
-      <TableCell colSpan={4} className="pt-3 pb-1 text-label font-medium text-faint">
-        {heading?.[1]}
-        {heading?.[2] && <span className="font-normal normal-case">, {heading?.[2]}</span>}
-      </TableCell>
-    </TableRow>
-  )
-}
-
-type AbilityTableRowProps = ViewProps & { r: AbilityRow; setAbility: (a?: string) => void }
-
-function AbilityTableRow({ v, r, setAbility }: AbilityTableRowProps) {
   const { ability, on, setHover } = v
   return (
-    <TableRow
-      onMouseEnter={() => setHover(r.ability)}
-      onMouseLeave={() => setHover(undefined)}
-      onClick={() => setAbility(r.ability)}
-      className={cn(
-        'cursor-pointer hover:bg-accent',
-        (on === r.ability || ability === r.ability) && 'bg-accent',
-      )}
-    >
-      <TableCell className="py-1.5">
-        <button
-          type="button"
-          aria-label={`Filter by ${abilityTitle(r.ability)}`}
-          aria-pressed={ability === r.ability}
-          onFocus={() => setHover(r.ability)}
-          onBlur={() => setHover(undefined)}
-          onClick={(e) => {
-            e.stopPropagation()
-            setAbility(r.ability)
-          }}
-          className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <AgentIcon name={capitalise(r.agent)} size={22} />
-          <AbilityIcon ability={r.ability} size={20} />
-          <span className="block min-w-0 truncate">{abilityTitle(r.ability)}</span>
-        </button>
-        {r.top_player && (
-          <span className="block truncate pl-[52px] text-caption text-muted-foreground">
-            <PlayerFlag handle={r.top_player} />
-            {r.top_player}
-          </span>
-        )}
-      </TableCell>
-      <TableCell className="pl-3 text-right">
-        <Share share={r.rounds} unit="rounds" percent compact />
-      </TableCell>
-      <TableCell className="pl-3 text-right max-sm:hidden">
-        <Share share={r.buy_phase} unit="casts" percent compact />
-      </TableCell>
-      <TableCell className="pl-3 text-right max-sm:hidden">
-        {r.median_t === null ? (
-          <Tip tip="Under 2 maps">
-            <span className="text-faint">none</span>
-          </Tip>
-        ) : (
-          <>
-            <span className="xn">{Math.round(r.median_t)} s</span>
-            <span className="block xn">
-              {r.timed.count}/{r.timed.total}
-            </span>
-          </>
-        )}
-      </TableCell>
-    </TableRow>
+    <section className="mb-3">
+      <h3 className="pt-3 pb-1 text-label font-medium text-faint">
+        {heading?.[1]}
+        {heading?.[2] && <span className="font-normal normal-case">, {heading[2]}</span>}
+      </h3>
+      <ul className="grid gap-1 sm:grid-cols-2">
+        {rows.map((r) => (
+          <AbilityTile
+            key={r.ability}
+            r={r}
+            on={on === r.ability || ability === r.ability}
+            onHover={setHover}
+          />
+        ))}
+      </ul>
+    </section>
   )
 }
