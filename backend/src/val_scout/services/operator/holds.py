@@ -290,6 +290,11 @@ def _tiers(
     return sorted(out, key=lambda h: (-h.held.count, h.tier))
 
 
+def _shifts(conn: Connection, weapon: Weapon, team: str, window: str, at: str) -> Share:
+    changed = holders(conn, weapon).get((team, window, at), (Counter(), Counter()))[1]
+    return Share(count=changed[True], total=changed[True] + changed[False])
+
+
 def build(
     conn: Connection,
     team: str,
@@ -322,7 +327,14 @@ def build(
     sums = league_sums(conn, weapon)
     own_sums = sums.get((team, window, at), Counter())
     others = sums.get(("", league_at, at), Counter()) - sums.get((team, league_at, at), Counter())
-    by_map = [MapHold(map=m, hold=_rate(c["held"], c["n"])) for m, c in per_map.items()]
+    by_map = [
+        MapHold(
+            map=m,
+            hold=_rate(c["held"], c["n"]),
+            changes_hands=_shifts(conn, weapon, team, window, m),
+        )
+        for m, c in per_map.items()
+    ]
     held_total = total["held"]
     picked = pickup_rounds(conn, weapon).get((team, window, at), Counter())
     mine_blocks = (

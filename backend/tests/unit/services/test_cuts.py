@@ -142,7 +142,7 @@ def holders() -> OperatorOut:
         league_gun_buys=BySide(attacker=zero, defender=zero),
         league_won_with=zero,
         league_won_without=zero,
-        by_map=[MapHold(map="lotus", hold=zero)],
+        by_map=[MapHold(map="lotus", hold=zero, changes_hands=zero)],
         by_agent=[AgentHold(agent="jett", **holder(3))],
         by_player=[PlayerHold(player="ann", **holder(3)), PlayerHold(player="bob", **holder(2))],
         weapons=[WeaponHeld(weapon=Weapon.operator, held=zero, league=zero)],

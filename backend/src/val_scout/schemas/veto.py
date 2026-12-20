@@ -23,6 +23,20 @@ class VetoMap(Out):
     )
 
 
+class VetoBoard(Out):
+    """How often one map ended up picked or left in the team's series: a record, display only."""
+
+    map: str = Field(description="Map name.")
+    picked: Share = Field(
+        description="count = series where either team picked it; total = series with a decider "
+        "(the veto ran to the end)."
+    )
+    left: Share = Field(
+        description="count = series where it was left over as the decider after both teams' "
+        "bans and picks; total = the same series."
+    )
+
+
 class VetoFollow(Out):
     """How often the team picks one map once another is out: history, not tested."""
 
@@ -46,6 +60,12 @@ class VetoOut(Windowed):
     maps: list[VetoMap] = Field(
         description="Maps the team banned, picked or saw left as the decider, most banned "
         "first, then most picked, most often the decider, by name."
+    )
+    board: list[VetoBoard] = Field(
+        default_factory=list,
+        description="Per map of the team's series, how often it was picked by either team and "
+        "how often it was left over, after every ban was made: a record (too few games to "
+        "test). Most picked first, then most left, by name. Empty without a finished veto.",
     )
     after: list[VetoFollow] = Field(
         description="Up to 5 'once X is out, they pick Y', strongest: a record."

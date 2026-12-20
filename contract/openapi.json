@@ -1526,6 +1526,10 @@
       "MapHold": {
         "description": "How often the team holds the Operator on one map.",
         "properties": {
+          "changes_hands": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = maps of this name where more than one player held it; total = maps of this name where anyone did: a record (a team's shift rate did not hold up as a forecast)."
+          },
           "hold": {
             "$ref": "#/components/schemas/Share",
             "description": "count = rounds with an Operator held; total = the team's rounds."
@@ -1538,7 +1542,8 @@
         },
         "required": [
           "map",
-          "hold"
+          "hold",
+          "changes_hands"
         ],
         "title": "MapHold",
         "type": "object"
@@ -3489,6 +3494,31 @@
         "title": "VetoAction",
         "type": "string"
       },
+      "VetoBoard": {
+        "description": "How often one map ended up picked or left in the team's series: a record, display only.",
+        "properties": {
+          "left": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = series where it was left over as the decider after both teams' bans and picks; total = the same series."
+          },
+          "map": {
+            "description": "Map name.",
+            "title": "Map",
+            "type": "string"
+          },
+          "picked": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = series where either team picked it; total = series with a decider (the veto ran to the end)."
+          }
+        },
+        "required": [
+          "map",
+          "picked",
+          "left"
+        ],
+        "title": "VetoBoard",
+        "type": "object"
+      },
       "VetoFollow": {
         "description": "How often the team picks one map once another is out: history, not tested.",
         "properties": {
@@ -3559,6 +3589,14 @@
               "$ref": "#/components/schemas/VetoFollow"
             },
             "title": "After",
+            "type": "array"
+          },
+          "board": {
+            "description": "Per map of the team's series, how often it was picked by either team and how often it was left over, after every ban was made: a record (too few games to test). Most picked first, then most left, by name. Empty without a finished veto.",
+            "items": {
+              "$ref": "#/components/schemas/VetoBoard"
+            },
+            "title": "Board",
             "type": "array"
           },
           "games": {

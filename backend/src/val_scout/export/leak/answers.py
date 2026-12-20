@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
     from val_scout.dao.app import Row
 
-VETO_KEYS = {"maps", "after", "usual", "pool"}  # shares only, never one order
+VETO_KEYS = {"maps", "board", "after", "usual", "pool"}  # shares only, never one order
 
 
 def scan_answers(found: list[Row], known: Known) -> Iterator[Finding]:

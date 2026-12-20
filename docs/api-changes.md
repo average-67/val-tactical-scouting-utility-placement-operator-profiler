@@ -36,6 +36,13 @@ For the frontend owner. Export version 81 (80 for the rows above the per-answer 
 | -- | -- |
 | `GET /teams/{team}/overview` | New `duels` `{with_flash, without_flash}` (each `{count,total}`): the first kill of each round as the team's duel (won when the team killed first), with or without a flash cast by a teammate in the 2 s before it; a record (history `overview_duels`, a league fact: no test). |
 
+## Series board and possession (S9)
+
+| Route | Change |
+| -- | -- |
+| `GET /teams/{team}/veto` | New `board[]` `{map, picked, left}` (each `{count,total}`): per map, series where either team picked it and series where it was left over as the decider, of the vetoed series that ran to a decider; a record (too few games to test). |
+| `GET /teams/{team}/operator` | `by_map[]` rows add `changes_hands` `{count,total}`: maps of that name where more than one player held the Operator, of maps of that name where anyone did; a record (the shift rate did not hold up as a forecast). The top-level `changes_hands` is unchanged. |
+
 ## Kept
 
 `/flags`, `/sheet` and `Spot.aim` keep their names. `/counters` still carries `first_ban` through `flags` (its move to `/veto` is not done yet).
