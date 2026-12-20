@@ -48,7 +48,7 @@ it('disposes the old scene and keeps one pending frame with motion on', () => {
   expect(b.dispose).toHaveBeenCalledOnce()
 })
 
-function run(reduced = false) {
+function run(reduced = false, host: Partial<Parameters<typeof createEngine>[2]> = {}) {
   const queue = new Map<number, FrameRequestCallback>()
   let id = 0
   let clock = 1000
@@ -62,7 +62,11 @@ function run(reduced = false) {
   }))
   const ctx = { fillStyle: '#000000' } as unknown as CanvasRenderingContext2D
   const canvas = document.createElement('canvas')
-  const engine = createEngine(canvas, ctx, { light: () => false, subscribe: () => () => {} })
+  const engine = createEngine(canvas, ctx, {
+    light: () => false,
+    subscribe: () => () => {},
+    ...host,
+  })
   const s = scene()
   engine.setScene(s)
   s.frame.mockClear()
@@ -77,34 +81,49 @@ function run(reduced = false) {
   return { engine, s, advance, queue, canvas }
 }
 
-it('draws nothing once the pointer has been still past the wake window, and resumes on a move', () => {
+it('keeps the waves moving while the pointer rests', () => {
   const { engine, s, advance, queue } = run()
   advance(4000)
   s.frame.mockClear()
-  advance(4000)
-  expect(s.frame).not.toHaveBeenCalled()
-  expect(queue.size).toBe(0)
+  advance(1000)
+  expect(s.frame.mock.calls.length).toBeGreaterThanOrEqual(25)
+  expect(queue.size).toBe(1)
+  engine.destroy()
+})
+
+it('lets the pointer glow go once the pointer has rested for the wake window', () => {
+  const { engine, s, advance } = run()
   window.dispatchEvent(
     Object.assign(new Event('pointermove'), { pointerType: 'mouse', clientX: 5, clientY: 5 }),
   )
+  advance(500)
+  expect((s.frame.mock.lastCall as [{ pointer: { on: boolean } }])[0].pointer.on).toBe(true)
+  advance(2000)
+  expect((s.frame.mock.lastCall as [{ pointer: { on: boolean } }])[0].pointer.on).toBe(false)
+  engine.destroy()
+})
+
+it('stops with the waves off and starts again when they come back', () => {
+  let waves = true
+  let notify = () => {}
+  const { engine, s, advance, queue } = run(false, {
+    motion: () => waves,
+    subscribe: (onChange) => ((notify = onChange), () => {}),
+  })
+  waves = false
+  notify()
+  expect(queue.size).toBe(0)
+  s.frame.mockClear()
+  advance(1000)
+  expect(s.frame).not.toHaveBeenCalled()
+  waves = true
+  notify()
   advance(1000)
   expect(s.frame.mock.calls.length).toBeGreaterThanOrEqual(25)
   engine.destroy()
 })
 
-it('leaves the last still frame cooled with the pointer off when it stops from idle', () => {
-  const { engine, s, advance } = run()
-  window.dispatchEvent(
-    Object.assign(new Event('pointermove'), { pointerType: 'mouse', clientX: 5, clientY: 5 }),
-  )
-  advance(4000)
-  const [c, , dt] = s.frame.mock.lastCall as [{ pointer: { on: boolean } }, number, number]
-  expect(c.pointer.on).toBe(false)
-  expect(dt).toBeGreaterThanOrEqual(500)
-  engine.destroy()
-})
-
-it('redraws after a resize or theme change while the loop is stopped', () => {
+it('redraws at once after a resize', () => {
   const { engine, s, advance } = run()
   advance(4000)
   s.frame.mockClear()

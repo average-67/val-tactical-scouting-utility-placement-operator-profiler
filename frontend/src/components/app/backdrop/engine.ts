@@ -2,7 +2,6 @@ import type { Scene, SceneContext } from './scene'
 
 const FPS = 30
 const WAKE = 2000
-const COOL = 600
 const MAX_PIXELS = 2.5e6
 const MAX_DPR = 1.5
 
@@ -12,7 +11,12 @@ const rgb = (ctx: CanvasRenderingContext2D, colour: string) => {
   return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16))
 }
 
-type EngineTheme = { light: () => boolean; subscribe: (onChange: () => void) => () => void }
+type EngineTheme = {
+  light: () => boolean
+  subscribe: (onChange: () => void) => () => void
+  motion?: () => boolean
+  speed?: () => number
+}
 
 export function createEngine(
   canvas: HTMLCanvasElement,
@@ -58,20 +62,18 @@ export function createEngine(
   }
   const draw = () => scene?.frame(c, performance.now(), 0)
   const tick = (now: number) => {
-    if (now - moved >= WAKE + COOL) {
-      c.pointer.on = false
-      scene?.frame(c, now, COOL * 2)
-      return stop()
-    }
     frame = requestAnimationFrame(tick)
     if (document.hidden || now - last < 1000 / FPS) return
+    c.speed = theme.speed?.() ?? 1
+    if (now - moved >= WAKE) c.pointer.on = false
     const dt = Math.min(now - last, 250)
     last = now
     scene?.frame(c, now, dt)
   }
+  const moving = () => !still.matches && (theme.motion?.() ?? true)
   const loop = () => {
-    if (frame || still.matches || document.hidden) return
-    last = moved = performance.now()
+    if (frame || !moving() || document.hidden) return
+    last = performance.now()
     frame = requestAnimationFrame(tick)
   }
   const stop = () => {
@@ -89,8 +91,16 @@ export function createEngine(
     measure()
     draw()
   }
+  const refresh = () => {
+    if (!moving()) {
+      stop()
+      c.pointer.on = false
+    }
+    redraw()
+    loop()
+  }
   const move = (e: PointerEvent) => {
-    if (e.pointerType !== 'mouse' || still.matches) return
+    if (e.pointerType !== 'mouse' || !moving()) return
     c.pointer.x = e.clientX
     c.pointer.y = e.clientY
     c.pointer.on = true
@@ -102,7 +112,7 @@ export function createEngine(
     c.pointer.on = false
   }
 
-  const unsubscribe = theme.subscribe(redraw)
+  const unsubscribe = theme.subscribe(refresh)
   addEventListener('resize', redraw)
   addEventListener('pointermove', move, { passive: true })
   document.addEventListener('pointerleave', leave)

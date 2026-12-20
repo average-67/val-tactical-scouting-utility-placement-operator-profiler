@@ -1,5 +1,5 @@
 import type { Scene, SceneContext } from '../scene'
-import { DRIFT, LIT, RISE } from './contour-const'
+import { DRIFT, LIT, PACE, RISE } from './contour-const'
 import {
   type Area,
   type Rise,
@@ -17,6 +17,7 @@ export function contour(glyphs?: Glyphs): Scene {
   let surface: Surface | undefined
   let rises: Rise[] = []
   let t = 0
+  let clock = 0
   let gliding = false
   const pointer = newPointer()
 
@@ -39,16 +40,17 @@ export function contour(glyphs?: Glyphs): Scene {
         brand: c.colours.brand,
         glyphs,
       }
-      const now = performance.now()
       const count = Math.max(2, Math.round((area.width * area.height) / RISE.area))
-      rises = Array.from({ length: count }, () => makeRise(now, Math.random(), area))
+      rises = Array.from({ length: count }, () => makeRise(clock, Math.random(), area))
     },
-    frame(c, now, dt) {
+    frame(c, _now, dt) {
       const s = surface
       if (!s) return
-      t += dt * DRIFT
+      const step = dt * PACE * (c.speed ?? 1)
+      t += step * DRIFT
+      clock += step
       baseField(s.grid, t)
-      addRises(s.grid, rises, now, area)
+      addRises(s.grid, rises, clock, area)
       const on = c.pointer.on && dt > 0
       if (on) {
         pointer.x = c.pointer.x

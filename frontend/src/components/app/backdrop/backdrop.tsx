@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useKonami } from '@/hooks/use-konami'
-import { useTheme } from '@/lib/app/theme'
+import { useBackgroundEffects, useTheme } from '@/lib/app/theme'
 import { createEngine } from './engine'
 import { contour } from './scenes/contour'
 import { numbers } from './scenes/numbers'
@@ -21,7 +21,18 @@ export function Backdrop() {
     if (!cv || !ctx) return
     const created = createEngine(cv, ctx, {
       light: () => useTheme.getState().theme === 'light',
-      subscribe: (onChange) => useTheme.subscribe(onChange),
+      motion: () => useBackgroundEffects.getState().waves,
+      speed: () => useBackgroundEffects.getState().wavesLevel / 100,
+      subscribe: (onChange) => {
+        const offTheme = useTheme.subscribe(onChange)
+        const offWaves = useBackgroundEffects.subscribe(
+          (now, before) => now.waves !== before.waves && onChange(),
+        )
+        return () => {
+          offTheme()
+          offWaves()
+        }
+      },
     })
     engine.current = created
     return () => {

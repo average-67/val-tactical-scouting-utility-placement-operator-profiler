@@ -22,6 +22,7 @@ import {
 import { Intro } from './intro'
 import { TeamTag } from '@/components/teams/team-tag'
 import { ThemeToggle } from './theme-toggle'
+import { BackgroundControls } from './background-controls'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
 const APP = {
@@ -193,6 +194,9 @@ function PhoneNav() {
           </SidebarHeader>
           {team && <TeamCard team={team} />}
           <NavLinks />
+          <SidebarFooter className="gap-3 pt-4">
+            <BackgroundControls inline />
+          </SidebarFooter>
         </Sidebar>
       </SheetContent>
     </Sheet>
@@ -205,18 +209,21 @@ export function AppShell() {
     <>
       <div className="flex min-h-svh">
         <Intro name={APP.name} logo={APP.logo} />
-        <Sidebar className="sticky top-0 hidden h-svh w-[252px] shrink-0 overflow-y-auto border-r border-border px-4 py-5 lg:flex print:hidden">
+        <Sidebar className="dark-panel sticky top-0 hidden h-svh w-[252px] shrink-0 overflow-y-auto border-r border-border px-4 py-5 lg:flex print:hidden">
           <SidebarHeader>
             <Brand />
           </SidebarHeader>
           {team && <TeamCard team={team} />}
           <NavLinks />
-          <SidebarFooter className="justify-end">
+          <SidebarFooter className="items-center justify-between">
+            <div className="flex items-center gap-1">
+              <BackgroundControls />
+            </div>
             <ThemeToggle />
           </SidebarFooter>
         </Sidebar>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
+          <header className="dark-panel sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
             <div className="flex items-center justify-between gap-3 py-1.5 pr-4 pl-2">
               <div className="flex items-center gap-1">
                 <PhoneNav />

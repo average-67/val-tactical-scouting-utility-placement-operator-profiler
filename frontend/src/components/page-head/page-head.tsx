@@ -58,7 +58,7 @@ export function PageHead({
     <>
       <Card
         data-head
-        className={`${shownBefore ? 'in ' : ''}relative min-h-[237px] overflow-hidden px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:min-h-[236px] lg:pb-18`}
+        className={`${shownBefore ? 'in ' : ''}dark-panel relative min-h-[237px] overflow-hidden px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:min-h-[236px] lg:pb-18`}
       >
         {art && <HeadArt map={artMap} wait={artWait} />}
         <Horizon />
