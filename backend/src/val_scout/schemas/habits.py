@@ -32,7 +32,7 @@ class Bonus(Out):
     buys: dict[BuyKind, Share] = Field(
         description="Per buy (eco, half, full): count = the team's round-2 (and round-14) rounds "
         "after a won pistol with that buy; total = the team's rounds after a won pistol. A record "
-        "of what they did; the full-buy share is the tested call (`/accuracy` bonus_full_buy)."
+        "of what they did;"
     )
     won: Share = Field(
         description="count = those rounds won; total = rounds after a won pistol. A record."
@@ -82,6 +82,7 @@ class HabitsOut(Windowed):
         default_factory=list,
         description="Up to 6 things the team did in the largest share of their rounds or maps, "
         "composed from the stored spots, Operator and habits answers of the same window and map "
-        "(spots need a map): biggest share first, ties by the larger total then label. A record "
+        "(spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by "
+        "the larger total then label. A record "
         "of what they did; each row's `count` over `total` is the sample.",
     )

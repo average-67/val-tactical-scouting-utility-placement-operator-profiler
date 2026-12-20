@@ -38,11 +38,11 @@ def test_seen_most_ranks_the_biggest_share_first_and_leaves_out_empty_counts() -
 
 def test_seen_most_keeps_six_and_breaks_ties_by_total_then_label() -> None:
     out = found().model_copy(
-        update={"habits": [pace(Side.attacker, n, 2 * n) for n in (1, 2, 3, 4)]}
+        update={"habits": [pace(Side.attacker, 4 * n, 8 * n) for n in (1, 2, 3, 4)]}
     )
     got = habits.seen_most(out, None, None)
     assert len(got) == 6
-    assert [r.total for r in got[1:5]] == [8, 6, 4, 2]  # equal shares: the larger total first
+    assert [r.total for r in got[1:5]] == [32, 24, 16, 8]  # equal shares: the larger total first
 
 
 def test_a_side_or_comp_cut_drops_bonus_and_keeps_the_macro_on_attack_only() -> None:
@@ -50,3 +50,8 @@ def test_a_side_or_comp_cut_drops_bonus_and_keeps_the_macro_on_attack_only() -> 
     assert cuts.habits(found(), RowCut(side=Side.attacker)).macro is not None
     assert cuts.habits(found(), RowCut(side=Side.attacker)).bonus is None
     assert cuts.habits(found(), RowCut(comp="a b")).macro is None
+
+
+def test_seen_most_leaves_out_a_row_under_eight() -> None:
+    out = found().model_copy(update={"habits": [pace(Side.attacker, 7, 7)]})
+    assert all(r.total >= 8 for r in habits.seen_most(out, None, None))

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Share
 from val_scout.core.order import ranked
+from val_scout.core.rules import SEEN_MOST_MIN_TOTAL
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import BuyKind, HabitKey, Side
@@ -171,7 +172,7 @@ def seen_most(
         place = s.callout or f"cell {s.cell}"
         lines.append((f"Setup: {s.agent} {s.ability} at {place}", s.rounds))
     top = sorted(
-        (ln for ln in lines if ln[1].total),
+        (ln for ln in lines if ln[1].total >= SEEN_MOST_MIN_TOTAL),
         key=lambda ln: (-ln[1].count / ln[1].total, -ln[1].total, ln[0]),
     )
     return [SeenMost(label=label, count=r.count, total=r.total) for label, r in top[:SEEN_MOST]]

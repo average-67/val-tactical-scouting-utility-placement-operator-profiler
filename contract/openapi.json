@@ -160,8 +160,7 @@
           "sentinel_utility_next_spot",
           "map_record_vs_overall",
           "self_scout_utility",
-          "stacked_placeables",
-          "bonus_full_buy"
+          "stacked_placeables"
         ],
         "title": "AccuracyKind",
         "type": "string"
@@ -452,7 +451,7 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/Share"
             },
-            "description": "Per buy (eco, half, full): count = the team's round-2 (and round-14) rounds after a won pistol with that buy; total = the team's rounds after a won pistol. A record of what they did; the full-buy share is the tested call (`/accuracy` bonus_full_buy).",
+            "description": "Per buy (eco, half, full): count = the team's round-2 (and round-14) rounds after a won pistol with that buy; total = the team's rounds after a won pistol. A record of what they did;",
             "propertyNames": {
               "$ref": "#/components/schemas/BuyKind"
             },
@@ -1181,7 +1180,7 @@
             "description": "Attack rounds only: null with `side` defender or `comp`."
           },
           "seen_most": {
-            "description": "Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): biggest share first, ties by the larger total then label. A record of what they did; each row's `count` over `total` is the sample.",
+            "description": "Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): rows under 8 rounds or maps left out; biggest share first, ties by the larger total then label. A record of what they did; each row's `count` over `total` is the sample.",
             "items": {
               "$ref": "#/components/schemas/SeenMost"
             },
