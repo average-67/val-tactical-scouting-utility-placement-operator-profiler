@@ -37,7 +37,7 @@ function Teams() {
     <div className="mx-auto max-w-[1300px]">
       <PageHead
         title="Choose the team to scout"
-        sub="Pick the opponent you are preparing for. Every page then shows how they play: maps, utility, the Operator and their habits, each number with the rounds behind it. Pick Cloud9 to scout yourselves."
+        sub="Pick the team you want to scout. Every page then shows how it plays: maps, utility, the Operator and its habits, each number with the rounds behind it."
       />
       <section aria-label="Pick a team to scout" className="mt-4">
         <TeamList

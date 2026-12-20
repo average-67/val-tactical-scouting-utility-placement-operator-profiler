@@ -81,10 +81,12 @@ test('with no team and none saved, / opens the team list', async ({ page }) => {
   await expect(page).toHaveURL((u) => u.pathname === '/teams')
 })
 
-test('with a saved team, / and an old page link open that team', async ({ page }) => {
+test('with a saved team, / opens the team list and an old page link opens that team', async ({
+  page,
+}) => {
   await page.addInitScript(() => localStorage.setItem('team', 'sentinels'))
   await page.goto('/')
-  await expect(page).toHaveURL((u) => u.pathname === '/teams/sentinels')
+  await expect(page).toHaveURL((u) => u.pathname === '/teams')
   await page.goto('/operator?window=all')
   await expect(page).toHaveURL(
     (u) => u.pathname === '/teams/sentinels/operator' && u.searchParams.get('window') === 'all',

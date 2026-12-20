@@ -1,11 +1,10 @@
 const TEAM_KEY = 'team'
-export const DEFAULT_TEAM = 'cloud9'
 
 export function getSavedTeam() {
   try {
-    return localStorage.getItem(TEAM_KEY) || DEFAULT_TEAM
+    return localStorage.getItem(TEAM_KEY)
   } catch {
-    return DEFAULT_TEAM
+    return null
   }
 }
 
