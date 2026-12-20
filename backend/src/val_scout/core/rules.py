@@ -212,13 +212,6 @@ def habit_evidence(key: HabitKey) -> Evidence:
     return Evidence.history if key in HISTORY_ONLY else Evidence.repeats
 
 
-# a spot's evidence and test: theirs repeats, standard is tested history, seen has no test
-SPOT_CLAIMS = {
-    SpotHabit.theirs: (Evidence.repeats, "spots_own"),
-    SpotHabit.standard: (Evidence.history, "spots_standard"),
-    SpotHabit.seen: (Evidence.history, None),
-}
-
 # A setup habit whose casts are all one named player's is a player habit; `val-scout evaluate`
 # holds it out by event (evaluate/spots_player.py, docs/evaluation.md).
 PLAYER_SETUP_T = 10.0  # s: the player cut's setup time

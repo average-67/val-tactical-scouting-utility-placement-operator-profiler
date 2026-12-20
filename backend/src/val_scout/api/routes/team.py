@@ -82,7 +82,7 @@ def router() -> APIRouter:
         "/players",
         response_model=PlayersOut,
         summary="Show a team's players and agent pools",
-        description="Decision: which players' comfort agents to expect on each map.\n\n"
+        description="Decision: which agents each player played on each map.\n\n"
         "Up to 7 players, most maps first, each with their maps for the team and the agents they "
         "played (count/total of their maps). With a map: the players and their agent pool on "
         "that map "
@@ -183,7 +183,7 @@ def router() -> APIRouter:
         "/maps/operator",
         response_model=OperatorTimingOut,
         summary="Show where a team's Operator stands on a map, by time",
-        description="Decision: when to expect their Operator forward on defense.\n\n"
+        description="Decision: when their Operator stood forward on defense.\n\n"
         "Per time window of the round, whether defense holders stand forward (past the nearest "
         "plant site toward the attackers) or held back, as count/total rounds; and the cells "
         "holders "
