@@ -60,3 +60,9 @@ Export version 82. The LoL app has the same names for the same ideas.
 | `GET /teams` | Unchanged: plain `played` and `series` counts. |
 
 Filters: game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; one a route cannot apply is 422.
+
+## Weapon tiers and last holder (golden M5, M6)
+
+| Route | Added |
+| -- | -- |
+| `GET /teams/{team}/operator` | `tiers[] {tier, held, won, by_side, league_held}`: `tier` is `sidearm`, `smg`, `shotgun`, `rifle`, `sniper` or `heavy` (a player's primary weapon at the end of the buy phase, else the sidearm). `held` is rounds with at least one player on the tier over the team's rounds; `won` rounds won over those rounds. Operator answers only (empty for other weapons and with `agent` or `player`). `last_holder[] {agent, player, maps, last_map_holder}`: per agent, the player with most rounds on it on the team's latest map where that agent's player held the weapon. A record, not a forecast. |

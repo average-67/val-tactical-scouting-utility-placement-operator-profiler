@@ -1,6 +1,7 @@
 from pydantic import Field
 
 from val_scout.core.evidence import Share
+from val_scout.core.weapons import WeaponTier
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import BuyKind, Weapon
 from val_scout.schemas.window import Windowed
@@ -77,6 +78,41 @@ class WeaponHeld(Out):
     league: Share = Field(description="The same over every other team in the window.")
 
 
+class TierHold(Out):
+    """How often the team bought one weapon tier (a primary weapon, end of the buy phase)."""
+
+    tier: WeaponTier = Field(description="Weapon tier; a player with no primary counts as sidearm.")
+    held: Share = Field(
+        description="count = rounds where at least one player had this tier; total = the team's "
+        "rounds."
+    )
+    won: Share = Field(
+        description="count = rounds won; total = rounds where at least one player had this tier."
+    )
+    by_side: BySide = Field(
+        description="count = rounds where at least one player had this tier; total = the team's "
+        "rounds on that side."
+    )
+    league_held: Share = Field(description="`held` over every other team in the window and map.")
+
+
+class LastHolder(Out):
+    """Who held the weapon on one agent the last time the team did."""
+
+    agent: str = Field(description="Agent name, lower case: the `agent` filter value.")
+    player: str | None = Field(
+        description="Handle of the player with most rounds on that agent on the team's latest map "
+        "where an agent's player held the weapon; null when he has no handle."
+    )
+    maps: Share = Field(
+        description="count = maps on which a player on this agent held the weapon; total = the "
+        "team's maps."
+    )
+    last_map_holder: bool = Field(
+        description="True when that latest map is the team's latest map with any holder."
+    )
+
+
 class OperatorOut(Windowed):
     """The team's Operator in the window: how often, on which buys, who holds it, and duels."""
 
@@ -142,4 +178,16 @@ class OperatorOut(Windowed):
         default=[],
         description="Every weapon's held rounds under the same window, map and opponent, in "
         "`Weapon` order: grey a weapon switch from one answer.",
+    )
+    tiers: list[TierHold] = Field(
+        default=[],
+        description="The weapon tiers the team bought, most rounds first (ties by tier): a record "
+        "of the loadouts at the end of the buy phase. Operator answers only; empty with `agent` "
+        "or `player` or for another weapon.",
+    )
+    last_holder: list[LastHolder] = Field(
+        default=[],
+        description="Per agent, the player who held the weapon on it most recently: a record, "
+        "not a forecast. Most maps first (ties by agent). Operator, Outlaw and Judge only; with "
+        "`agent`: that agent alone; empty with `player`.",
     )

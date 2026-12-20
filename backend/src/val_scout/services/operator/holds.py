@@ -7,21 +7,24 @@ from typing import TYPE_CHECKING, Any
 
 from val_scout.core.evidence import Share
 from val_scout.core.order import ranked
+from val_scout.core.weapons import WeaponTier
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import BuyKind, Feature, Weapon, weapon_feature
 from val_scout.schemas.operator import (
     AgentHold,
     BySide,
+    LastHolder,
     MapHold,
     OperatorOut,
     PlayerHold,
+    TierHold,
     WeaponHeld,
 )
 from val_scout.services import rows
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
 
     from sqlalchemy import Connection
 
@@ -80,6 +83,40 @@ def holder_agents(
     return {
         key: {a: (n, maps) for a, (n, maps) in agents.items()} for key, agents in rounds.items()
     }
+
+
+# Per slice and agent, the holders of each map: (map start, game) -> player -> rounds.
+@per_run
+@cache
+def agent_maps(
+    conn: Connection, weapon: Weapon = Weapon.operator
+) -> dict[Slice, dict[str, dict[tuple[Any, str], Counter[str]]]]:
+    out: dict[Slice, dict[str, dict[tuple[Any, str], Counter[str]]]] = defaultdict(
+        lambda: defaultdict(lambda: defaultdict(Counter))
+    )
+    for team, window, m, game, at, agent, player, n in round_reads.holder_lasts(
+        conn, rows.kept(conn), weapon
+    ):
+        for slice_ in ("", m):
+            out[team, window, slice_][agent][at, game][player] += n
+    return out
+
+
+# the latest map of the group: by start, then game ID (a map without a start is the oldest)
+def _latest(maps: Iterable[tuple[Any, str]]) -> tuple[Any, str]:
+    return max(maps, key=lambda k: (k[0] is not None, k[0] or 0, k[1]))
+
+
+# Rounds with at least one player on a weapon tier, by slice: n_ rounds are in `league_sums`.
+@per_run
+@cache
+def tier_sums(conn: Connection) -> dict[Slice, Counter[str]]:
+    out: dict[Slice, Counter[str]] = defaultdict(Counter)
+    for team, window, m, sd, tier, n, won in round_reads.tier_rounds(conn, rows.kept(conn)):
+        c = Counter({tier: n, f"{tier}_won": int(won or 0), f"{tier}_{sd}": n})
+        for key in ((team, window, m), (team, window, ""), ("", window, m), ("", window, "")):
+            out[key].update(c)
+    return out
 
 
 # the weapons whose holders are listed: Marshal and Odin are held in too few rounds per holder
@@ -185,6 +222,51 @@ def _by_side(c: Counter[str], what: str) -> BySide:
     return BySide(**{sd: _rate(c[f"{what}_{sd}"], c[f"n_{sd}"]) for sd in BySide.model_fields})
 
 
+# per agent, the player with most rounds (ties by ID) on the agent's latest map with a holder
+def _last_holders(
+    held: dict[str, dict[tuple[Any, str], Counter[str]]],
+    played: dict[str, tuple[int, int]],
+    team_maps: int,
+    names: dict[str, str],
+) -> list[LastHolder]:
+    if not held:
+        return []
+    newest = _latest({k for maps in held.values() for k in maps})
+    out = []
+    for agent, maps in held.items():
+        latest = _latest(maps)
+        who = max(sorted(maps[latest]), key=lambda p: maps[latest][p])
+        out.append(
+            LastHolder(
+                agent=agent,
+                player=names.get(who),
+                maps=Share(count=played[agent][1], total=team_maps),
+                last_map_holder=latest == newest,
+            )
+        )
+    return sorted(out, key=lambda h: (-h.maps.count, h.agent))
+
+
+# the tiers the team bought, most rounds first (ties by tier), each with the league's rounds
+def _tiers(
+    mine: Counter[str], own: Counter[str], league: Counter[str], others: Counter[str]
+) -> list[TierHold]:
+    out = [
+        TierHold(
+            tier=t,
+            held=_rate(mine[t], own["n"]),
+            won=_rate(mine[f"{t}_won"], mine[t]),
+            by_side=BySide(
+                **{sd: _rate(mine[f"{t}_{sd}"], own[f"n_{sd}"]) for sd in BySide.model_fields}
+            ),
+            league_held=_rate(league[t], others["n"]),
+        )
+        for t in WeaponTier
+        if mine[t]
+    ]
+    return sorted(out, key=lambda h: (-h.held.count, h.tier))
+
+
 def build(
     conn: Connection,
     team: str,
@@ -242,13 +324,37 @@ def build(
         for a, (_, maps) in holder_agents(conn, weapon).get((team, window, at), {}).items()
         if weapon in BLOCK_WEAPONS
     ]
+    last = (
+        _last_holders(
+            agent_maps(conn, weapon).get((team, window, at), {}),
+            holder_agents(conn, weapon).get((team, window, at), {}),
+            team_maps,
+            names,
+        )
+        if weapon in BLOCK_WEAPONS
+        else []
+    )
     on_maps = holder_maps(conn, weapon).get((team, window, at), Counter())
     listed = [
         PlayerHold(player=names[p], **block(("player", p), maps))
         for p, maps in on_maps.items()
         if weapon in BLOCK_WEAPONS and p in names
     ]
+    all_tiers = tier_sums(conn)
+    tiers = (
+        _tiers(
+            all_tiers.get((team, window, at), Counter()),
+            own_sums,
+            all_tiers.get(("", league_at, at), Counter())
+            - all_tiers.get((team, league_at, at), Counter()),
+            others,
+        )
+        if weapon == Weapon.operator
+        else []
+    )
     return OperatorOut(
+        tiers=tiers,
+        last_holder=last,
         hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),
         by_buy={b: _rate(buy[b]["held"], buy[b]["n"]) for b in BuyKind},
         main_holder=names.get(leader),

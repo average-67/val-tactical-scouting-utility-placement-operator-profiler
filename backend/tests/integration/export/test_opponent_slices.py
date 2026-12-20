@@ -58,6 +58,10 @@ def test_a_slice_over_every_game_equals_its_window(app_db: Path) -> None:
 
     def own(frame: bytes) -> dict:
         payload = json.loads(unpack(frame))
-        return {k: v for k, v in payload.items() if not k.startswith("league_") and k != "weapons"}
+        return {
+            k: v
+            for k, v in payload.items()
+            if not k.startswith("league_") and k not in {"weapons", "tiers"}
+        }
 
     assert [own(a) == own(b) for a, b in found] == [True]

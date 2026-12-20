@@ -142,6 +142,8 @@ def operator(out: OperatorOut, cut: RowCut, weapon: Weapon = Weapon.operator) ->
             "gun_buys": None,
             "by_map": [],
             "weapons": [],
+            "tiers": [],
+            "last_holder": [r for r in out.last_holder if name == "agent" and r.agent == value],
             "by_agent": [found] if name == "agent" else [],
             "by_player": [found] if name == "player" else [],
         }
