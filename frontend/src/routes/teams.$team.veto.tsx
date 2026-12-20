@@ -8,6 +8,7 @@ import { scopeOf } from '@/lib/nav/scope'
 import { live } from '@/lib/stats/shapes'
 import { ok } from '@/lib/query/api'
 import { Replay } from '@/components/veto/replay'
+import { BetweenMapsLink, BoardBlock, ReadinessBlock } from '@/components/veto/veto-extra'
 import { top } from '@/components/veto/veto-top'
 import {
   AfterCard,
@@ -84,9 +85,12 @@ function Body({ v, p, planPending, planFailed, opponent, team }: BodyProps) {
           team={team}
         />
       </Grid2>
+      <ReadinessBlock rows={p?.readiness ?? []} />
+      <BoardBlock rows={v.board ?? []} />
       <Grid2>
         <Replay team={team} />
       </Grid2>
+      <BetweenMapsLink team={team} />
       <AfterCard rows={v.after.filter((a) => live(a.rate))} />
     </>
   )
