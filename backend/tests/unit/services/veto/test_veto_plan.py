@@ -1,7 +1,8 @@
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Share
-from val_scout.schemas.enums import SuggestionAction, VetoAction, VetoWho
+from val_scout.schemas.enums import Side, SuggestionAction, VetoAction, VetoWho
+from val_scout.schemas.review import ReviewLine, ReviewOut, StoredReview
 from val_scout.schemas.veto import VetoMap, VetoOut, VetoUsual
 from val_scout.services.veto import history
 from val_scout.services.veto import plan as veto_plan
@@ -176,3 +177,31 @@ def test_a_map_already_gone_is_named_by_no_step() -> None:
     assert not named & {"bind", "split"}
     # the team's first ban falls to its next map; the decider is nobody's left
     assert [s.map for s in out.order if s.action == VetoAction.decider] == []
+
+
+def _line(map_: str, *, held: bool) -> ReviewLine:
+    share = r(1, 2)
+    return ReviewLine(
+        map=map_, side=Side.attacker, ability="smoke", cell=1, callout=None,
+        history=share, held=held, league=share,
+    )  # fmt: skip
+
+
+def test_readiness_counts_held_sheet_lines_per_pool_map() -> None:
+    lines = [_line("lotus", held=True), _line("lotus", held=False), _line("bind", held=True)]
+    series = ReviewOut(
+        key="2025-01-01-a-b", date="2025-01-01", opponent="b",
+        held=r(2, 3), league=r(1, 3), lines=lines,
+    )  # fmt: skip
+    review = StoredReview(series=[series, series])
+    out = veto_plan.compose(MINE, THEIRS, team_window=META, opponent_window=META, review=review)
+    assert [(m.map, m.lines_held.count, m.lines_held.total) for m in out.readiness] == [
+        ("lotus", 2, 4),
+        ("bind", 2, 2),
+    ]
+    pooled = veto_plan.compose(
+        answer([], [], ["lotus", "split"]), None, team_window=META, opponent_window=META,
+        review=review,
+    )  # fmt: skip
+    assert [(m.map, m.lines_held.total) for m in pooled.readiness] == [("lotus", 4), ("split", 0)]
+    assert veto_plan.compose(MINE, THEIRS, team_window=META, opponent_window=META).readiness == []

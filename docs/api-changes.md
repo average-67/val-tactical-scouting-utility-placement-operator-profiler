@@ -60,3 +60,12 @@ Export version 82. The LoL app has the same names for the same ideas.
 | `GET /teams` | Unchanged: plain `played` and `series` counts. |
 
 Filters: game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; one a route cannot apply is 422.
+
+## M9 and M10: map readiness and between maps
+
+Records only, no test behind them. The LoL app does not have these.
+
+| Route | Added |
+| -- | -- |
+| `GET /teams/{team}/veto/plan` | `readiness[]` `{map, lines_held}`: the team's stored sheet lines per map of the plan's pool (else per reviewed map) that held in the next series, as a share. The first ban no longer says it repeats: it did worse than "same as last time", so it is history like the other steps. |
+| `GET /teams/{team}/overview` | `between_maps {after_lost_map[], half_lead_held}`: `after_lost_map` rows `{map, count, total}` (the map played right after a lost one), `half_lead_held` a share (maps won of maps led after 12 rounds). `timeout_after_3_lost` is left out: the `timeouts` table has no team column, and the build database predates it. |

@@ -9,6 +9,7 @@ from val_scout.core.rules import (
     EARLY,
     EARLY_CAST_SECONDS,
     GUN_BUYS,
+    HALF_ROUNDS,
     LIGHT_LOADOUT,
     REGULATION_ROUNDS,
     ROUND_SECONDS,
@@ -253,6 +254,41 @@ def pistol_chains(conn: Connection, k: Table) -> CursorResult:
         )
         .where(tr.buy == "pistol", tr.round <= REGULATION_ROUNDS)
         .group_by(*keys)
+    )
+    return conn.execute(query)
+
+
+# per kept map where the team led after the first half (more rounds won than lost in rounds
+# 1 to HALF_ROUNDS): (team, window, map won)
+def half_leads(conn: Connection, k: Table) -> CursorResult:
+    tr = team_round.c
+    on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
+    query = (
+        select(k.c.team_id, k.c.window, k.c.won)
+        .join_from(team_round, k, on)
+        .where(tr.round <= HALF_ROUNDS)
+        .group_by(k.c.team_id, k.c.window, k.c.game_id, k.c.won)
+        .having(2 * func.sum(cast(tr.won, Integer)) > func.count())
+    )
+    return conn.execute(query)
+
+
+# the maps played right after a lost kept map of the same series: (team, window, map, count)
+def next_after_lost(conn: Connection, k: Table) -> CursorResult:
+    later = game_team.alias("next")
+    gt, nxt = game_team.c, later.c
+    on = and_(gt.game_id == k.c.game_id, gt.team_id == k.c.team_id)
+    after = and_(
+        nxt.series_id == gt.series_id,
+        nxt.team_id == gt.team_id,
+        nxt.game_number == gt.game_number + 1,
+    )
+    query = (
+        select(k.c.team_id, k.c.window, nxt.map, func.count())
+        .join_from(game_team, k, on)
+        .join(later, after)
+        .where(k.c.won.is_(False))
+        .group_by(k.c.team_id, k.c.window, nxt.map)
     )
     return conn.execute(query)
 

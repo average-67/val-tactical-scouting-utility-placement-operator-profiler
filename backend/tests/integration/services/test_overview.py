@@ -89,3 +89,34 @@ def test_the_pistol_chain_follows_the_pistol_round(league: Connection) -> None:
         (0, 4),
         (0, 0),
     ]
+
+
+def test_between_maps_counts_the_next_map_after_a_lost_one_and_the_half_lead(
+    tmp_path: Path,
+) -> None:
+    rows = build_db.tables()
+    # s1: g1 lost (Tango), g2 next on lotus; g2 lost as the last map of the series: no next map
+    for r in (r for r in rows["game_team"] if r["series_id"] == "s1"):
+        r["game_number"] = int(r["game_id"][1:])
+        if r["team_id"] == TANGO:
+            r["won"] = False
+    for r in rows["game_team"]:
+        if r["game_id"] == "g2" and r["team_id"] == TANGO:
+            r["map"] = "haven"
+    for r in rows["game_team"]:
+        if r["game_id"] == "g2" and r["team_id"] == OSCAR:
+            r["map"] = "haven"
+    # g3: Tango wins rounds 1-3 of the first half and so leads (it won the map)
+    for r in rows["team_round"]:
+        if r["game_id"] == "g3" and r["team_id"] == TANGO and r["round"] == 2:
+            r["won"] = True
+    engine = build_db.write(tmp_path / "between.duckdb", rows)
+    with engine.connect() as conn:
+        out = overview.build(conn, TANGO, "all")
+    engine.dispose()
+    assert out is not None
+    after = [(n.map, n.count, n.total) for n in out.between_maps.after_lost_map]
+    assert after == [("haven", 1, 1)]
+    # g1 and g2 are 2 of 4 rounds won (no lead); g3 leads and was won; g4 is 2 of 4 too
+    held = out.between_maps.half_lead_held
+    assert (held.count, held.total) == (1, 1)

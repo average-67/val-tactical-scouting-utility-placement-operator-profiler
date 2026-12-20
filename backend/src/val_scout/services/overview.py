@@ -8,9 +8,11 @@ from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import BuyKind, Side
 from val_scout.schemas.overview import (
+    BetweenMaps,
     BuyChain,
     BuyRecord,
     MapRecord,
+    NextMap,
     OverviewOut,
     SideRecord,
 )
@@ -28,6 +30,8 @@ class Record:
     buys: dict[str, tuple[int, int]] = field(default_factory=dict)  # buy -> (won, played)
     sides: dict[str, tuple[int, int]] = field(default_factory=dict)  # side -> (won, played)
     chains: dict[tuple[bool, bool | None, bool | None], int] = field(default_factory=dict)
+    after_lost: dict[str, int] = field(default_factory=dict)  # map -> times next after a lost map
+    half_lead: tuple[int, int] = (0, 0)  # (won, maps led after the first half)
 
 
 def _pair(won_played: list) -> tuple[int, int]:
@@ -49,6 +53,11 @@ def records(conn: Connection) -> dict[tuple[str, str], Record]:
         out[team, window].sides[side] = _pair(won_played)
     for team, window, *won_chain, count in round_reads.pistol_chains(conn, k):
         out[team, window].chains[tuple(won_chain)] = int(count)
+    for team, window, m, count in round_reads.next_after_lost(conn, k):
+        out[team, window].after_lost[m] = int(count)
+    for team, window, won in round_reads.half_leads(conn, k):
+        x, n = out[team, window].half_lead
+        out[team, window].half_lead = (x + bool(won), n + 1)
     for team, window, x, n in round_reads.series_records(conn, k):
         out[team, window].series = (x, n)
     return out
@@ -93,6 +102,13 @@ def build(conn: Connection, team: str, window: str) -> OverviewOut | None:
         economy=[BuyRecord(buy=b, won=_rate(r.buys.get(b, (0, 0)))) for b in BuyKind],
         sides=[SideRecord(side=sd, rounds=_rate(r.sides.get(sd, (0, 0)))) for sd in Side],
         pistol=buy_chain(r.chains),
+        between_maps=BetweenMaps(
+            after_lost_map=[
+                NextMap(map=m, count=c, total=sum(r.after_lost.values()))
+                for m, c in sorted(r.after_lost.items(), key=lambda p: (-p[1], p[0]))
+            ],
+            half_lead_held=_rate(r.half_lead),
+        ),
         rounds=sum(n for _, n in r.rounds.values()),
         maps_played=sum(n for _, n in r.maps.values()),
     )

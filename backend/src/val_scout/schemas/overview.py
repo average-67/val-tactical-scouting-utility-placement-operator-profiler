@@ -42,6 +42,26 @@ class BuyChain(Out):
     )
 
 
+class NextMap(Out):
+    """A map played right after a lost map."""
+
+    map: str = Field(description="Map name.")
+    count: int = Field(description="Times it was the next map after a lost map.")
+    total: int = Field(description="Lost maps followed by another map of the series.")
+
+
+class BetweenMaps(Out):
+    """What the team does between two maps of a series: counted history, no forecast."""
+
+    after_lost_map: list[NextMap] = Field(
+        description="The map played right after a lost one, most often first (ties by name); "
+        "empty without a lost map that had a next map."
+    )
+    half_lead_held: Share = Field(
+        description="count = maps won; total = maps where the team led after 12 rounds."
+    )
+
+
 class OverviewOut(Windowed):
     """The team's record, maps played and buy-type win rates: counted history, no strength claim."""
 
@@ -59,6 +79,9 @@ class OverviewOut(Windowed):
     )
     pistol: BuyChain = Field(
         description="The team's pistol rounds, the round after a won pistol and the one after that."
+    )
+    between_maps: BetweenMaps = Field(
+        description="What the team does after a lost map and how it holds a half lead."
     )
     rounds: int = Field(description="Rounds analysed in the window.")
     maps_played: int = Field(description="Maps analysed in the window.")
