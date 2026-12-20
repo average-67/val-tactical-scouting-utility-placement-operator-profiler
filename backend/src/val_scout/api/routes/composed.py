@@ -62,7 +62,7 @@ def _matchup(answers: Answers, f: Matchup) -> MatchupOut:
     def layer(team: str) -> object:
         return answers.get(Feature.maps_utility, team=team, window=f.window, map=f.map)
 
-    found = matchup_service.from_answers(get, f.team, f.opponent, layer if f.map else None)
+    found = matchup_service.from_answers(get, f.team, f.opponent, layer if f.map else None, f.map)
     if found is None:
         raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
     return found.model_copy(update={"win": _win(answers, f.team, f.opponent)})

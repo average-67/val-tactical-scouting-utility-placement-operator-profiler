@@ -83,13 +83,14 @@ class CountersOut(Out):
 
 
 class CellDiff(Out):
-    """One minimap cell where either team casts utility on the map, both shares side by side."""
+    """One minimap cell and side where either team casts utility on the map, both shares."""
 
     cell: int = Field(description="Cell: row * grid + col on the map's `/maps/utility` grid.")
     callout: str = Field(description="The nearest named place of the cell.")
+    side: Side = Field(description="The side both teams played in these rounds.")
     them: Share = Field(
-        description="`team`: count = rounds with a cast in the cell by its most used ability "
-        "there; total = its rounds on that side of the map."
+        description="`team`: count = rounds with a cast of any ability in the cell on the side; "
+        "total = its rounds on that side of the map."
     )
     us: Share = Field(description="`opponent`, counted the same way.")
 

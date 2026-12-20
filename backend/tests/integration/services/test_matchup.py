@@ -1,32 +1,33 @@
-from val_scout.schemas.maps import Frame, UtilityLayer
+from val_scout.core.evidence import Share
+from val_scout.schemas.enums import Side
+from val_scout.schemas.maps import AnyCell, Frame, UtilityLayer
 from val_scout.services import matchup
 
-COLUMNS = ["cell", "side", "ability", "callout", "rounds", "total", "count"]
 
-
-def _layer(rows: list[list[int]]) -> UtilityLayer:
+def _layer(cells: list[tuple[int, Side, int, int]]) -> UtilityLayer:
     return UtilityLayer(
         grid=20,
         frame=Frame(image="lotus", grid=20),
-        columns=COLUMNS,
-        rows=rows,
-        names={"side": ["attacker", "defender"], "ability": ["a", "b"], "callout": ["A site", "B"]},
+        columns=["cell", "side", "count"],
+        rows=[],
+        names={"side": ["attacker", "defender"]},
         window="all",
+        games=1,
+        cells_any=[AnyCell(cell=c, side=s, rounds=Share(count=n, total=t)) for c, s, n, t in cells],
     )
 
 
-def test_difference_puts_both_shares_per_cell_without_a_verdict() -> None:
-    them = _layer([[5, 0, 0, 0, 6, 10, 9], [5, 0, 1, 0, 3, 10, 4], [7, 1, 0, 1, 2, 8, 2]])
-    us = _layer([[5, 0, 0, 0, 1, 12, 1], [9, 0, 1, 1, 4, 12, 4]])
-    out = matchup.difference(them, us)
-    assert [(d.cell, d.callout) for d in out] == [(5, "A site"), (9, "B"), (7, "B")]
-    first = out[0]
-    assert (first.them.count, first.them.total, first.us.count, first.us.total) == (6, 10, 1, 12)
-    # a cell only one team casts in: the other is 0 of its side's rounds
-    assert (out[1].them.count, out[1].them.total) == (0, 10)
-    assert (out[2].us.count, out[2].us.total) == (0, 12)
+def test_difference_is_the_same_question_for_both_teams() -> None:
+    them = _layer([(5, Side.attacker, 6, 10), (7, Side.defender, 2, 8)])
+    us = _layer([(5, Side.attacker, 1, 12), (9, Side.attacker, 4, 12)])
+    out = matchup.difference("lotus", them, us)
+    assert [(d.cell, d.side) for d in out] == [(5, "attacker"), (9, "attacker"), (7, "defender")]
+    assert (out[0].them, out[0].us) == (Share(count=6, total=10), Share(count=1, total=12))
+    # a cell only one team used: 0 of the other team's rounds on that side
+    assert out[1].them == Share(count=0, total=10)
+    assert out[2].us == Share(count=0, total=0)  # `us` has no defender rows at all
 
 
 def test_difference_is_empty_when_a_layer_is_missing() -> None:
-    assert matchup.difference(None, _layer([])) == []
-    assert matchup.difference(_layer([]), None) == []
+    assert matchup.difference("lotus", None, _layer([])) == []
+    assert matchup.difference("lotus", _layer([]), None) == []

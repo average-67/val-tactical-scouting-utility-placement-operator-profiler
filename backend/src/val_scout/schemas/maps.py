@@ -74,6 +74,17 @@ class StackedRow(Out):
     )
 
 
+class AnyCell(Out):
+    """Rounds with a cast of any ability in one cell, on one side."""
+
+    cell: int = Field(description="Cell, as in `rows`.")
+    side: Side = Field(description="The team's side in those rounds.")
+    rounds: Share = Field(
+        description="Rounds with a cast of any ability in the cell of the team's rounds on the "
+        "map on that side."
+    )
+
+
 class UtilityLayer(MapLayer, Windowed):
     """The team's utility casts on one map as cells; the casts per ability are in /spots."""
 
@@ -81,6 +92,11 @@ class UtilityLayer(MapLayer, Windowed):
         default=Share(count=0, total=0),
         description="Defense rounds with 3+ placeable casts anywhere on the map, of the team's "
         "defense rounds on it: the tested call (`/accuracy` stacked_placeables).",
+    )
+    cells_any: list[AnyCell] = Field(
+        default_factory=list,
+        description="Per cell and side, the rounds with any cast; side narrows it, an agent, "
+        "role, kind or ability cut empties it.",
     )
     stacked: list[StackedRow] = Field(
         default_factory=list, description="Areas where the team stacks one kind, most rounds first."

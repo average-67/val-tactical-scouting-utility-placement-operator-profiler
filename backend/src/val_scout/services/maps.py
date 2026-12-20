@@ -4,13 +4,15 @@ from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.callouts import near
+from val_scout.core.evidence import Share
 from val_scout.core.floor import GRID
 from val_scout.core.minimaps import frame_image
 from val_scout.core.points import Point
 from val_scout.core.rules import OFF_IMAGE_SHARE, SIDES
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.run_cache import ByWindow, per_run
-from val_scout.schemas.maps import Frame, MapLayer, UtilityLayer
+from val_scout.schemas.enums import Side
+from val_scout.schemas.maps import AnyCell, Frame, MapLayer, UtilityLayer
 from val_scout.services import rows, utility_stack
 
 if TYPE_CHECKING:
@@ -135,6 +137,27 @@ def _read_cells(
 cast_cells = per_run(ByWindow(_read_cells))
 
 
+def _read_any(
+    conn: Connection, map_name: str, windows: list[str]
+) -> dict[str, dict[tuple[str, str, str], list[AnyCell]]]:
+    out: dict[str, dict[tuple[str, str, str], list[AnyCell]]] = {w: {} for w in windows}
+    totals = {w: utility_stack.side_totals(conn, map_name, w) for w in windows}
+    for team, window, m, at_, side, rounds in position_reads.cast_cells_any(
+        conn, rows.kept(conn), map_name, windows
+    ):
+        share = Share(count=rounds, total=totals[window].get((team, side), 0))
+        out[window].setdefault((team, window, m), []).append(
+            AnyCell(cell=at_, side=Side(side), rounds=share)
+        )
+    for found in out.values():
+        for cells in found.values():
+            cells.sort(key=lambda a: (a.cell, a.side))
+    return out
+
+
+any_cells = per_run(ByWindow(_read_any))
+
+
 # Side and extra-column values are indices into the layer's name tables.
 def layer(map_name: str, found: list[CellCount], *, with_ability: bool = False) -> MapLayer:
     names = {"side": SIDES}
@@ -186,6 +209,7 @@ def build(conn: Connection, team: str, window: str, map_name: str) -> UtilityLay
     )
     return UtilityLayer(
         **found.model_dump(),
+        cells_any=any_cells(conn, map_name, window).get((team, window, map_name), []),
         stacked=utility_stack.build(conn, team, window, map_name),
         stacked_rounds=utility_stack.stacked_rounds(conn, team, window, map_name),
     )

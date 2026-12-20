@@ -388,6 +388,31 @@
         "title": "Aim",
         "type": "object"
       },
+      "AnyCell": {
+        "description": "Rounds with a cast of any ability in one cell, on one side.",
+        "properties": {
+          "cell": {
+            "description": "Cell, as in `rows`.",
+            "title": "Cell",
+            "type": "integer"
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Share",
+            "description": "Rounds with a cast of any ability in the cell of the team's rounds on the map on that side."
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The team's side in those rounds."
+          }
+        },
+        "required": [
+          "cell",
+          "side",
+          "rounds"
+        ],
+        "title": "AnyCell",
+        "type": "object"
+      },
       "BetweenMaps": {
         "description": "What the team does between two maps of a series: counted history, no forecast.",
         "properties": {
@@ -484,7 +509,7 @@
         "type": "object"
       },
       "CellDiff": {
-        "description": "One minimap cell where either team casts utility on the map, both shares side by side.",
+        "description": "One minimap cell and side where either team casts utility on the map, both shares.",
         "properties": {
           "callout": {
             "description": "The nearest named place of the cell.",
@@ -496,9 +521,13 @@
             "title": "Cell",
             "type": "integer"
           },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The side both teams played in these rounds."
+          },
           "them": {
             "$ref": "#/components/schemas/Share",
-            "description": "`team`: count = rounds with a cast in the cell by its most used ability there; total = its rounds on that side of the map."
+            "description": "`team`: count = rounds with a cast of any ability in the cell on the side; total = its rounds on that side of the map."
           },
           "us": {
             "$ref": "#/components/schemas/Share",
@@ -508,6 +537,7 @@
         "required": [
           "cell",
           "callout",
+          "side",
           "them",
           "us"
         ],
@@ -3065,6 +3095,14 @@
       "UtilityLayer": {
         "description": "The team's utility casts on one map as cells; the casts per ability are in /spots.",
         "properties": {
+          "cells_any": {
+            "description": "Per cell and side, the rounds with any cast; side narrows it, an agent, role, kind or ability cut empties it.",
+            "items": {
+              "$ref": "#/components/schemas/AnyCell"
+            },
+            "title": "Cells Any",
+            "type": "array"
+          },
           "columns": {
             "description": "Column names; the first is \"cell\", the last is \"count\".",
             "items": {

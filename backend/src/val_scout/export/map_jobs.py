@@ -97,6 +97,7 @@ def _prepare(conn: Connection, m: str, found_here: list[tuple[str, str]]) -> Non
         conn, m, mine | {rows.league_window(conn, t, split_opponent(w)[0]) for w, t in found_here}
     )
     maps.cast_cells.prepare(conn, m, mine)
+    maps.any_cells.prepare(conn, m, mine)
     operator_timing.defense_rounds.prepare(conn, m, mine)
     utility_stack.prepare(conn, m, mine)
     for weapon in operator_timing.LAYERED:

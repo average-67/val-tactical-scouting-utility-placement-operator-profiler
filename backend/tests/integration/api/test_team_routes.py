@@ -440,14 +440,8 @@ def test_matchup_difference_needs_a_map_and_joins_both_layers(local: TestClient)
         ]
         out = local.get(f"{T}/matchup", params=params | {"map": name}).json()["difference"]
         if all(r.status_code == 200 for r in layers):
-            cells = {
-                r["cell"]
-                for x in layers
-                for r in (
-                    dict(zip(x.json()["columns"], row, strict=True)) for row in x.json()["rows"]
-                )
-            }
-            assert {d["cell"] for d in out} == cells
+            cells = {(a["cell"], a["side"]) for x in layers for a in x.json()["cells_any"]}
+            assert {(d["cell"], d["side"]) for d in out} == cells
             assert all({"count", "total"} == set(d["them"]) == set(d["us"]) for d in out)
         else:
             assert out == []
