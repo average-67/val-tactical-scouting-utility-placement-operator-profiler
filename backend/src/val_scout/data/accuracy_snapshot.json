@@ -13,14 +13,8 @@
   },
   {
     "kind": "operator_hold_by_buy",
-    "ours": {
-      "count": 3504,
-      "total": 21744
-    },
-    "guess": {
-      "count": 2934,
-      "total": 21744
-    },
+    "ours": null,
+    "guess": null,
     "result": "record_only"
   },
   {
@@ -37,38 +31,20 @@
   },
   {
     "kind": "operator_forward_share",
-    "ours": {
-      "count": 795,
-      "total": 1352
-    },
-    "guess": {
-      "count": 790,
-      "total": 1352
-    },
+    "ours": null,
+    "guess": null,
     "result": "record_only"
   },
   {
     "kind": "operator_holder_forward_share",
-    "ours": {
-      "count": 718,
-      "total": 1352
-    },
-    "guess": {
-      "count": 716,
-      "total": 1352
-    },
+    "ours": null,
+    "guess": null,
     "result": "record_only"
   },
   {
     "kind": "operator_possession_shift",
-    "ours": {
-      "count": 93,
-      "total": 467
-    },
-    "guess": {
-      "count": 91,
-      "total": 467
-    },
+    "ours": null,
+    "guess": null,
     "result": "record_only"
   },
   {
@@ -97,14 +73,8 @@
   },
   {
     "kind": "map_record_vs_overall",
-    "ours": {
-      "count": 4974,
-      "total": 9887
-    },
-    "guess": {
-      "count": 5032,
-      "total": 9887
-    },
+    "ours": null,
+    "guess": null,
     "result": "record_only"
   },
   {
@@ -121,62 +91,32 @@
   },
   {
     "kind": "stacked_placeables",
-    "ours": {
-      "count": 317,
-      "total": 3676
-    },
-    "guess": {
-      "count": 350,
-      "total": 3676
-    },
+    "ours": null,
+    "guess": null,
     "result": "holds_up"
   },
   {
     "kind": "smoke_by_window",
-    "ours": {
-      "count": 25953,
-      "total": 30056
-    },
-    "guess": {
-      "count": 25982,
-      "total": 30056
-    },
+    "ours": null,
+    "guess": null,
     "result": "holds_up"
   },
   {
     "kind": "wall_flash_combo",
-    "ours": {
-      "count": 107,
-      "total": 7511
-    },
-    "guess": {
-      "count": 70,
-      "total": 7511
-    },
+    "ours": null,
+    "guess": null,
     "result": "holds_up"
   },
   {
     "kind": "flash_combos",
-    "ours": {
-      "count": 3118,
-      "total": 7511
-    },
-    "guess": {
-      "count": 3209,
-      "total": 7511
-    },
+    "ours": null,
+    "guess": null,
     "result": "holds_up"
   },
   {
     "kind": "flash_chain",
-    "ours": {
-      "count": 643,
-      "total": 7511
-    },
-    "guess": {
-      "count": 843,
-      "total": 7511
-    },
+    "ours": null,
+    "guess": null,
     "result": "record_only"
   }
 ]
