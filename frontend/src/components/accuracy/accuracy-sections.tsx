@@ -1,7 +1,10 @@
 import type { AccuracyHabit, AccuracyRow } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
-import { SideDot } from '@/components/shared/icons'
+import { SideDot, WeaponImage } from '@/components/shared/icons'
+import { Kpi } from '@/components/shared/viz'
+import { KpiStrip } from '@/components/shared/layout'
+import { isRateTest, kindWeapon, type Tally } from '@/components/accuracy/accuracy-data'
 import { Card } from '@/components/ui/card'
 import { historyWords, kindWords, STATUS_WORDS } from '@/lib/stats/accuracy-words'
 import { LABEL } from '@/lib/stats/habits'
@@ -23,6 +26,28 @@ const bar = (pct: number, cls: string) => (
   </span>
 )
 
+function KindLabel({ kind }: { kind: string }) {
+  const w = kindWeapon(kind)
+  return (
+    <span className="flex items-center gap-2">
+      {w && <WeaponImage weapon={w} width={32} />}
+      <span className="font-medium">{kindWords(kind)}</span>
+    </span>
+  )
+}
+
+export function SummaryStrip({ t }: { t: Tally }) {
+  const unit = 'calls'
+  const all = { count: 0, total: t.all }
+  return (
+    <KpiStrip>
+      <Kpi label="Holds up" share={{ ...all, count: t.held }} unit={unit} />
+      <Kpi label="Record only" share={{ ...all, count: t.record }} unit={unit} />
+      <Kpi label="Too few games" share={{ ...all, count: t.tooFew }} unit={unit} />
+    </KpiStrip>
+  )
+}
+
 type RowsProps = { rows: AccuracyRow[] }
 
 export function HeldBlock({ rows }: RowsProps) {
@@ -37,7 +62,13 @@ export function HeldBlock({ rows }: RowsProps) {
         <ul className="divide-y divide-border">
           {rows.map((r) => (
             <li key={r.kind} className="py-2 first:pt-0 last:pb-0">
-              <span className="font-medium">{kindWords(r.kind)}</span>
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <KindLabel kind={r.kind} />
+                <span className="text-label text-muted-foreground">
+                  {r.better ? 'Beats the plain guess' : 'Does not beat the plain guess'}
+                </span>
+              </span>
+              {isRateTest(r) && <span className="text-label text-muted-foreground">Rate test</span>}
               {counted(r) && (
                 <span className="mt-1 grid grid-cols-[4.5rem_1fr_auto] items-center gap-x-3 gap-y-1 text-label">
                   <span className="text-muted-foreground">Ours</span>
@@ -56,6 +87,10 @@ export function HeldBlock({ rows }: RowsProps) {
   )
 }
 
+const Marker = () => (
+  <span aria-hidden className="size-2 shrink-0 rounded-full border border-muted-foreground" />
+)
+
 type HistoryBlockProps = { rows: AccuracyRow[]; kinds: string[] }
 
 export function HistoryBlock({ rows, kinds }: HistoryBlockProps) {
@@ -66,13 +101,28 @@ export function HistoryBlock({ rows, kinds }: HistoryBlockProps) {
     >
       <ul className="divide-y divide-border">
         {rows.map((r) => (
-          <li key={r.kind} className="py-2 first:pt-0 last:pb-0">
-            {kindWords(r.kind)}
+          <li key={r.kind} className="flex items-baseline gap-2 py-2 first:pt-0 last:pb-0">
+            <Marker />
+            <span>
+              {kindWords(r.kind)}
+              {isRateTest(r) && (
+                <span className="text-label text-muted-foreground"> (rate test)</span>
+              )}
+              <span className="block text-label text-muted-foreground">
+                Earlier games did not predict later ones.
+              </span>
+            </span>
           </li>
         ))}
         {kinds.map((k) => (
-          <li key={k} className="py-2 first:pt-0 last:pb-0">
-            {historyWords(k)}
+          <li key={k} className="flex items-baseline gap-2 py-2 first:pt-0 last:pb-0">
+            <Marker />
+            <span>
+              {historyWords(k)}
+              <span className="block text-label text-muted-foreground">
+                No test: a record, not a forecast.
+              </span>
+            </span>
           </li>
         ))}
       </ul>
@@ -90,7 +140,10 @@ export function TooFewCard({ rows }: RowsProps) {
         <ul className="mt-3 divide-y divide-border">
           {rows.map((r) => (
             <li key={r.kind} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-              <span>{kindWords(r.kind)}</span>
+              <span className="flex items-baseline gap-2">
+                <Marker />
+                {kindWords(r.kind)}
+              </span>
               {r.ours && <Share share={r.ours} unit="tries" />}
             </li>
           ))}
