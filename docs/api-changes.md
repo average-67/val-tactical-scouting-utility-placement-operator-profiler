@@ -60,3 +60,9 @@ Export version 82. The LoL app has the same names for the same ideas.
 | `GET /teams` | Unchanged: plain `played` and `series` counts. |
 
 Filters: game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; one a route cannot apply is 422.
+
+## M7: Operator windows on the minimap
+
+| Route | Gone | Changed or added |
+| -- | -- | -- |
+| `GET /teams/{team}/maps/operator` | the "setups repeat weakly" wording (history only) | each `windows[]` item has `cells[] {cell, callout, rounds: Share}` (the five cells defense holders stood in most often in that 20 s window, `total` = the team's defense rounds on the map; empty for the Marshal, Odin and in `league`) and `no_operator_alive: Share` (defense rounds with no holder position in the window; 0 of 0 in `league`). Cells are counts per cell, never positions per round. |

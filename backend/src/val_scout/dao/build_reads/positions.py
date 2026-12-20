@@ -10,7 +10,7 @@ from sqlalchemy import (
     select,
 )
 
-from val_scout.core.rules import ROUND_SECONDS, SIDES, SPAWN_T
+from val_scout.core.rules import ROUND_SECONDS, SIDES, SPAWN_T, TIME_WINDOWS
 from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
 from val_scout.dao.build_reads.sources import (
     abilities,
@@ -205,6 +205,54 @@ def holder_cells(
             k.c.window.in_(windows),
         )
         .group_by(k.c.team_id, k.c.window, k.c.map, at, tr.side)
+    )
+    return conn.execute(query)
+
+
+# the defense rounds of a team on a map, as the kept windows hold them (team, window, map, rounds)
+def defense_rounds(
+    conn: Connection, k: Table, map_name: str, windows: Collection[str]
+) -> CursorResult:
+    tr = team_round.c
+    on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
+    query = (
+        select(k.c.team_id, k.c.window, k.c.map, func.count())
+        .join_from(team_round, k, on)
+        .where(tr.side == "defender", k.c.map == map_name, k.c.window.in_(windows))
+        .group_by(k.c.team_id, k.c.window, k.c.map)
+    )
+    return conn.execute(query)
+
+
+# the rounds a defense holder stood in a cell in a time window of `TIME_WINDOWS`
+# (team, window, map, time window, cell, rounds)
+def holder_window_cells(
+    conn: Connection, k: Table, weapon: Weapon, map_name: str, windows: Collection[str]
+) -> CursorResult:
+    sp, f = sniper_positions.c, frame_table()
+    at = cell(sp.x, sp.y, f).label("cell")
+    # the last window runs to the end of the round
+    i = case(
+        *((sp.t < end, n) for n, (_, end) in enumerate(TIME_WINDOWS[:-1])),
+        else_=len(TIME_WINDOWS) - 1,
+    ).label("i")
+    seen = (
+        _positions(k, weapon, sp.game_id, sp.round, i, at)
+        .join(f, f.c.map == k.c.map)
+        .where(
+            sp.x.is_not(None),
+            sp.t >= 0,
+            team_round.c.side == "defender",
+            inside(sp.x, sp.y, f),
+            k.c.map == map_name,
+            k.c.window.in_(windows),
+        )
+        .distinct()
+        .subquery()
+    )
+    s = seen.c
+    query = select(s.team_id, s.window, s.map, s.i, s.cell, func.count()).group_by(
+        s.team_id, s.window, s.map, s.i, s.cell
     )
     return conn.execute(query)
 

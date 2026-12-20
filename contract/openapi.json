@@ -2746,10 +2746,22 @@
       "TimingWindow": {
         "description": "Where the team's defense Operator stands in one time window of the round.",
         "properties": {
+          "cells": {
+            "description": "The cells holders stood in most often in the window, most rounds first (at most 5); empty for a weapon without a layer and in `league`.",
+            "items": {
+              "$ref": "#/components/schemas/WindowCell"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
           "end_s": {
             "description": "Window end, seconds after the buy phase.",
             "title": "End S",
             "type": "integer"
+          },
+          "no_operator_alive": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = defense rounds with no holder position in the window; total = the team's defense rounds on the map; 0 of 0 in `league`."
           },
           "rate": {
             "$ref": "#/components/schemas/Share",
@@ -2769,7 +2781,9 @@
           "start_s",
           "end_s",
           "stance",
-          "rate"
+          "rate",
+          "cells",
+          "no_operator_alive"
         ],
         "title": "TimingWindow",
         "type": "object"
@@ -3258,6 +3272,32 @@
           "records"
         ],
         "title": "WinEstimate",
+        "type": "object"
+      },
+      "WindowCell": {
+        "description": "One minimap cell where a defense holder stood in a time window.",
+        "properties": {
+          "callout": {
+            "description": "The nearest named place of the map, or its area when none is near.",
+            "title": "Callout",
+            "type": "string"
+          },
+          "cell": {
+            "description": "Minimap cell: row * grid + col, as in `layer`.",
+            "title": "Cell",
+            "type": "integer"
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = defense rounds with a holder in the cell in the window; total = the team's defense rounds on the map."
+          }
+        },
+        "required": [
+          "cell",
+          "callout",
+          "rounds"
+        ],
+        "title": "WindowCell",
         "type": "object"
       }
     }
@@ -4647,7 +4687,7 @@
     },
     "/api/teams/{team}/maps/operator": {
       "get": {
-        "description": "Decision: when to expect their Operator forward on defense.\n\nPer time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as count/total rounds; and the cells holders stand in during the first 100 s (every cell with a count). History only: setups repeat weakly. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.",
+        "description": "Decision: when to expect their Operator forward on defense.\n\nPer time window of the round, whether defense holders stand forward (past the nearest plant site toward the attackers) or held back, as count/total rounds; and the cells holders stand in during the first 100 s (every cell with a count). Each window also lists the five cells holders stood in most often, named by the nearest callout, as count/total defense rounds, and the defense rounds with no holder in it. A history of what the team did, not a forecast. Map required. `weapon` as in /operator: the heat layer is filled for the Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per cell, the layer is empty); for the Odin read the stances as set-up spots, not as an advance. `opponent` as in /operator. `side` keeps the layer's rows on that side, and the stances (defense rows) only for `defender`.",
         "operationId": "maps_operator",
         "parameters": [
           {
