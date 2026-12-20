@@ -21,7 +21,7 @@ import { MapArrows } from '@/components/map/map-arrows'
 import { SpotDetail } from '@/components/spots/spot-detail'
 import { SpotsKpis, SpotsListBlock, SpotsVerdict } from '@/components/spots/spots-sections'
 import { kpiSpots } from '@/components/spots/spots-data'
-import { useSpotsView } from '@/hooks/spots-view'
+import { useSpotsView } from '@/components/spots/spots-view'
 
 export const Route = createFileRoute('/teams/$team/utility')({
   validateSearch: pageSearch('window', 'map', 'side', 'against', 'agent', 'player', 'ability'),
