@@ -44,7 +44,7 @@ class Aim(Out):
 
     toward: str | None = Field(
         description="Plain place name of the map 15 m along the mean aim, on the same rule as "
-        "`Spot.callout`; null when the aim is mostly up or down or no area is near."
+        "`Spot.callout`; null when the aim is mostly up or down or the map has no names."
     )
     steady: float = Field(
         description="Length of the mean unit aim vector of the casts, 0.9 to 1: 1 is every cast "
@@ -70,8 +70,9 @@ class Spot(Out):
     )
     callout: str | None = Field(
         default=None,
-        description="Plain place name: nearest named area of the map (a site or spawn) within "
-        "3 cells of `cell`, straight-line on the frame; null when none is near.",
+        description="Plain place name: nearest named place of the map within "
+        '4 cells of `cell`, straight-line on the frame, else the area name (for example "A area"); '
+        "null only on a map without names.",
     )
     side: Side = Field(description="The side its casts were found on.")
     ability: str = Field(description="Ability name.")
