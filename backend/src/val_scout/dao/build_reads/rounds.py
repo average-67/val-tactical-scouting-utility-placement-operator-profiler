@@ -12,6 +12,7 @@ from val_scout.core.rules import (
     EARLY_CAST_SECONDS,
     GUN_BUYS,
     HALF_ROUNDS,
+    LATE_MAP,
     LIGHT_LOADOUT,
     REGULATION_ROUNDS,
     ROUND_SECONDS,
@@ -30,7 +31,7 @@ from val_scout.dao.build_reads.sources import (
     team_round,
     vetoes,
 )
-from val_scout.schemas.enums import HabitKey, VetoAction
+from val_scout.schemas.enums import BuyKind, HabitKey, VetoAction
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -607,6 +608,29 @@ def first_duels(conn: Connection, k: Table) -> CursorResult:
             and_(f.game_id == k.c.game_id, k.c.team_id.in_((f.killer_team, f.victim_team))),
         )
         .where(f.n == 1)
+        .group_by(*keys)
+        .order_by(*keys)
+    )
+    return conn.execute(query)
+
+
+# full-buy rounds of a team by the map's place in the series (`late`: the third map or later):
+# (team, window, map, late, rounds, rounds with the weapon held at the end of the buy phase)
+def full_buy_holds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
+    tr, lo, gt = team_round.c, loadouts.c, game_team.c
+    held = exists().where(
+        lo.game_id == tr.game_id,
+        lo.round == tr.round,
+        lo.team_id == tr.team_id,
+        lo.sniper == weapon,
+    )
+    late = (gt.game_number >= LATE_MAP).label("late")
+    keys = (k.c.team_id, k.c.window, k.c.map, late)
+    query = (
+        select(*keys, func.count(), _count(held))
+        .join_from(team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .join(game_team, and_(gt.game_id == tr.game_id, gt.team_id == tr.team_id))
+        .where(tr.buy == BuyKind.full)
         .group_by(*keys)
         .order_by(*keys)
     )

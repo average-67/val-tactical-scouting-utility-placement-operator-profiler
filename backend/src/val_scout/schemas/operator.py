@@ -14,6 +14,16 @@ class BySide(Out):
     defender: Share = Field(description="On defense.")
 
 
+class MapNumberHold(Out):
+    """The Operator held in full buys on early and late maps of a series."""
+
+    early: Share = Field(
+        description="count = full-buy rounds with an Operator held on maps 1 and 2 of a series; "
+        "total = the team's full-buy rounds on them."
+    )
+    late: Share = Field(description="The same on map 3 and later (the decider included).")
+
+
 class MapHold(Out):
     """How often the team holds the Operator on one map."""
 
@@ -168,6 +178,11 @@ class OperatorOut(Windowed):
     )
     league_won_with: Share = Field(description="`won_with` over every other team.")
     league_won_without: Share = Field(description="`won_without` over every other team.")
+    by_map_number: MapNumberHold | None = Field(
+        default=None,
+        description="Full-buy Operator holds on maps 1-2 against map 3 and later. A record, not "
+        "a forecast. Null with `agent` or `player`: not counted per holder.",
+    )
     by_map: list[MapHold] = Field(
         description="Per map, most rounds first (ties by map). Empty with `agent` or `player`."
     )

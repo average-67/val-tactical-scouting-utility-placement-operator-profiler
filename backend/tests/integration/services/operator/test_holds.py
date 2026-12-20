@@ -235,3 +235,29 @@ def test_the_marshal_and_odin_keep_the_team_summary_only(tmp_path: Path) -> None
         engine.dispose()
     assert odin is not None
     assert (odin.by_agent, odin.by_player) == ([], [])
+
+
+# maps 1-2 and 3+ of a series: Tango has 2 full buys a map (rounds 2 and 4), holds both on the
+# early maps and only round 2 on map 3 and nothing on map 4 (Bee is not there)
+def test_full_buy_holds_split_by_map_number(tmp_path: Path) -> None:
+    rows = build_db.tables()
+    number = {"g1": 1, "g2": 2, "g3": 3, "g4": 4}
+    for table in ("games", "game_team"):
+        for r in rows[table]:
+            r["game_number"] = number[r["game_id"]]
+    for r in rows["loadouts"]:
+        if r["game_id"] in ("g3", "g4") and r["round"] == 4:
+            r["sniper"] = None
+    engine = build_db.write(tmp_path / "build.duckdb", rows)
+    try:
+        with engine.connect() as conn:
+            out = operator.build(conn, TANGO, "all")
+            lotus = operator.build(conn, TANGO, "all", "lotus")
+    finally:
+        engine.dispose()
+    assert out is not None
+    assert lotus is not None
+    assert out.by_map_number is not None
+    assert (xn(out.by_map_number.early), xn(out.by_map_number.late)) == ((4, 4), (1, 4))
+    assert lotus.by_map_number is not None
+    assert (xn(lotus.by_map_number.early), xn(lotus.by_map_number.late)) == ((4, 4), (1, 2))

@@ -176,6 +176,7 @@ def operator(out: OperatorOut, cut: RowCut, weapon: Weapon = Weapon.operator) ->
             "pickups": None,
             "by_buy": {},
             "gun_buys": None,
+            "by_map_number": None,
             "by_map": [],
             "weapons": [],
             "tiers": [],

@@ -17,6 +17,7 @@ from val_scout.schemas.operator import (
     BySide,
     LastHolder,
     MapHold,
+    MapNumberHold,
     OperatorOut,
     PlayerHold,
     TierHold,
@@ -39,6 +40,17 @@ def held_rounds(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Key,
     out = defaultdict(list)
     for team, window, *rest in round_reads.held_rounds(conn, rows.kept(conn), weapon):
         out[team, window].append(tuple(rest))
+    return out
+
+
+# full-buy rounds and those with the weapon held, by slice and early (maps 1-2) or late
+@per_run
+@cache
+def map_number_holds(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, Counter]:
+    out: dict[Slice, Counter] = defaultdict(Counter)
+    for team, window, m, late, n, held in round_reads.full_buy_holds(conn, rows.kept(conn), weapon):
+        for at in ("", m):
+            out[team, window, at].update({f"n_{late}": n, f"held_{late}": int(held or 0)})
     return out
 
 
@@ -324,6 +336,7 @@ def build(
     others = sums.get(("", league_at, at), Counter()) - sums.get((team, league_at, at), Counter())
     by_map = [MapHold(map=m, hold=_rate(c["held"], c["n"])) for m, c in per_map.items()]
     held_total = total["held"]
+    by_number = map_number_holds(conn, weapon).get((team, window, at), Counter())
     picked = pickup_rounds(conn, weapon).get((team, window, at), Counter())
     mine_blocks = (
         blocks(conn, weapon).get((team, window, at), {}) if weapon in BLOCK_WEAPONS else {}
@@ -397,6 +410,10 @@ def build(
         league_gun_buys=_by_side(others, "gun"),
         league_won_with=_rate(others["held_won"], others["held"]),
         league_won_without=_rate(others["won"] - others["held_won"], others["n"] - others["held"]),
+        by_map_number=MapNumberHold(
+            early=_rate(by_number["held_False"], by_number["n_False"]),
+            late=_rate(by_number["held_True"], by_number["n_True"]),
+        ),
         by_map=sorted(by_map, key=lambda h: (-h.hold.total, h.map)),
         by_agent=sorted(agents, key=lambda a: (-a.held.count, a.agent)),
         by_player=sorted(listed, key=lambda p: (-p.held.count, p.player)),
