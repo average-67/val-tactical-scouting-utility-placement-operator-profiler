@@ -22,6 +22,7 @@ For the frontend owner. Export version 80. Every old field and its new place, ro
 | `GET /teams/{team}/maps/site-read` | Removed (not useful for real analytics). |
 | `GET /teams/{team}/players` | `follow_ups` removed. `Player` and `Trait` lose `evidence`, `test`; `Trait` loses `value` (divide `played`). |
 | `GET /teams/{team}/habits` | `Habit` loses `evidence`, `test`, `strength`, `shrunk`, `recent`. The result per habit is `/accuracy` `habits[]`. |
+| `GET /teams/{team}/maps/utility` | New row filters `kind` (placeable, recon, smoke, wall, stall, flash, other) and `role` (duelist, initiator, controller, sentinel); they narrow the cells. Each cell row has a `callout` column (index into `names.callout`, the nearest named place). New kind `wall` (`shear`, `fast-lane`, `blaze`, `high-tide`) also in `/spots` `cls`. |
 | `GET /teams/{team}/spots` | `Spot` loses `evidence`, `test`; `concentration`, `check` and `aim` lose them too. |
 | `GET /teams/{team}/veto`, `/veto/plan` | `VetoOut` loses `thin`; `VetoFollow`, `VetoUsual`, `VetoStep` lose `evidence`, `test`. |
 | `GET /teams/{team}/overview`, `/history`, `/maps/operator`, `/review`, `/replay`, `/win-chance` | `evidence` and `test` gone; `Rate` is `Share` in every field. |

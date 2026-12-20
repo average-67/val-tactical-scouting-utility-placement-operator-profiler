@@ -6,7 +6,7 @@ if TYPE_CHECKING:
 
 type Vec = tuple[float, float, float]
 
-AIM_CLASSES = ("flash", "smoke", "recon", "stall")
+AIM_CLASSES = ("flash", "smoke", "wall", "recon", "stall")
 AIM_CELL = 500  # cm: the side of a cell a thrower's casts are grouped in for the aim test
 AIM_DEGREES = 25  # a cast is aimed the same way within this angle of the mean direction
 AIM_CASTS = 4  # casts with a view a spot needs before it shows an aim

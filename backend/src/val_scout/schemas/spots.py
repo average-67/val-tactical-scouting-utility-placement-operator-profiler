@@ -130,7 +130,8 @@ class AbilityRow(Out):
     ability: str = Field(description="Ability name.")
     agent: str = Field(description="Agent who cast it.")
     cls: str = Field(
-        description="Utility class: placeable | recon | smoke | stall | flash | ultimate | other."
+        description="Utility class: placeable | recon | smoke | wall | stall | flash | ultimate "
+        "| other."
     )
     uses: Share = Field(
         description="count = casts of the ability, buy phase included; total = all the team's "

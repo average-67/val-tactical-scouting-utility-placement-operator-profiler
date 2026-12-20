@@ -86,6 +86,23 @@ def test_an_agent_cut_keeps_the_abilities_that_agent_casts() -> None:
     assert [r[0] for r in got.rows] == [1, 3]
 
 
+def test_kind_and_role_cuts_keep_rows_and_need_the_stored_columns() -> None:
+    walls = layer().model_copy(
+        update={"names": {"side": ["attacker", "defender"], "ability": ["blaze", "trapwire"]}}
+    )
+    assert [r[0] for r in cuts.layer(walls, RowCut(kind="wall"), abilities=None).rows] == [1, 3]
+    got = cuts.layer(
+        walls, RowCut(role="controller"), abilities={"blaze": "phoenix", "trapwire": "cypher"}
+    )
+    assert got.rows == []
+    got = cuts.layer(
+        walls, RowCut(role="sentinel"), abilities={"blaze": "phoenix", "trapwire": "cypher"}
+    )
+    assert [r[0] for r in got.rows] == [2]
+    with pytest.raises(InvalidInput):
+        cuts.layer(walls, RowCut(role="sentinel"), abilities=None)
+
+
 def test_the_timing_windows_are_defense_rows() -> None:
     timing = OperatorTimingOut.model_construct(windows=[1], league=[2], layer=layer())
     got = cuts.timing(timing, RowCut(side=Side.attacker))
