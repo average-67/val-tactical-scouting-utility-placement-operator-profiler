@@ -11,7 +11,7 @@ import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { mapTitle, capitalise, SIDE_LABEL } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/query/api'
-import { holderOn, TIER_LABEL, topTicked, windowLayers, windowNames } from './operator-data'
+import { TIER_LABEL, topTicked, windowLayers, windowNames } from './operator-data'
 
 export function TiersBlock({ o }: { o: OperatorOut }) {
   const tiers = o.tiers ?? []
@@ -101,7 +101,6 @@ export function AgentSelectBlock({ o, gun }: { o: OperatorOut; gun: string }) {
   const last = o.last_holder ?? []
   if (ranks.length === 0 && last.length === 0) return null
   const pick = topTicked(ranks, ticked)
-  const who = pick && holderOn(o, pick.agent)
   const toggle = (a: string) =>
     setTicked((t) => (t.includes(a) ? t.filter((x) => x !== a) : t.length < 5 ? [...t, a] : t))
   return (
@@ -127,10 +126,8 @@ export function AgentSelectBlock({ o, gun }: { o: OperatorOut; gun: string }) {
       </div>
       {pick ? (
         <p className="mt-3">
-          Highest listed: {capitalise(pick.agent)} ({pick.rounds} rounds in {pick.maps} maps).{' '}
-          {who?.player
-            ? `On that agent ${who.player} held it last.`
-            : 'The team has no recorded holder on that agent.'}
+          The player on {capitalise(pick.agent)} holds it most ({pick.rounds} league rounds in{' '}
+          {pick.maps} maps).
         </p>
       ) : (
         <Note>Tick the agents of the lineup ({ticked.length} of 5).</Note>
