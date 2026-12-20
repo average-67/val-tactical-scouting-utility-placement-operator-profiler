@@ -65,7 +65,7 @@ def _decider(
 
 
 # the team's stored sheet lines per map: held and all, for the pool maps (else every reviewed map)
-def _readiness(review: StoredReview | None, pool: set[str] | None) -> list[MapReadiness]:
+def readiness(review: StoredReview | None, pool: set[str] | None) -> list[MapReadiness]:
     held: dict[str, list[int]] = {} if pool is None else {m: [0, 0] for m in pool}
     for series in review.series if review else []:
         for line in series.lines:
@@ -134,5 +134,5 @@ def compose(  # noqa: PLR0913 (one more keyword: the stored review)
         opponent_window=opponent_window,
         gone=list(dict.fromkeys(gone)),
         order=order,
-        readiness=_readiness(review, pool),
+        readiness=readiness(review, pool),
     )

@@ -2574,6 +2574,39 @@
         "title": "Share",
         "type": "object"
       },
+      "SheetFinding": {
+        "description": "One plain line of the sheet on a map, counted from the stored answers: a record.",
+        "properties": {
+          "count": {
+            "description": "Times it happened: the numerator.",
+            "title": "Count",
+            "type": "integer"
+          },
+          "label": {
+            "description": "What the team did, in plain words.",
+            "title": "Label",
+            "type": "string"
+          },
+          "map": {
+            "description": "Map name.",
+            "title": "Map",
+            "type": "string"
+          },
+          "total": {
+            "description": "Chances: the denominator and sample size.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "map",
+          "label",
+          "count",
+          "total"
+        ],
+        "title": "SheetFinding",
+        "type": "object"
+      },
       "SheetMap": {
         "description": "One map of the predicted pool, on one page.",
         "properties": {
@@ -2649,6 +2682,14 @@
       "SheetOut": {
         "description": "The one-page sheet on a team, against one opponent when given, from stored answers.",
         "properties": {
+          "findings": {
+            "description": "Per map of `maps`, in that order: the most used utility kind and area, the Operator's first forward window, the sheet lines that held in later series, the next pick after a lost map, the top stacked area and the setups; a line is left out without its answer. History, none tested.",
+            "items": {
+              "$ref": "#/components/schemas/SheetFinding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
           "games": {
             "description": "The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count.",
             "title": "Games",
@@ -2669,6 +2710,7 @@
           }
         },
         "required": [
+          "findings",
           "maps",
           "window",
           "games"
