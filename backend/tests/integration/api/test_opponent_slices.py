@@ -26,8 +26,8 @@ def test_the_operator_against_an_opponent_is_its_own_answer(client: TestClient) 
     )
     assert against.status_code == 200
     # the fixture's two teams only play each other: the slice is the window; the league is not
-    # sliced, so with an opponent it is counted over the slice's games only
-    skip = {k for k in whole.json() if k.startswith("league_")} | {"weapons"}
+    # sliced, so with an opponent it is counted over the slice's games only (`tiers` carry it too)
+    skip = {k for k in whole.json() if k.startswith("league_")} | {"weapons", "tiers"}
     assert {k: v for k, v in against.json().items() if k not in skip} == {
         k: v for k, v in whole.json().items() if k not in skip
     }

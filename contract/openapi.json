@@ -295,6 +295,33 @@
         "title": "AgentHold",
         "type": "object"
       },
+      "AgentOperatorRank": {
+        "description": "The league's Operator rounds on one agent, per map the agent was in a lineup.",
+        "properties": {
+          "agent": {
+            "description": "Agent name, lower case.",
+            "title": "Agent",
+            "type": "string"
+          },
+          "maps": {
+            "description": "Team maps with a holder where this agent was in the lineup, every team.",
+            "title": "Maps",
+            "type": "integer"
+          },
+          "rounds": {
+            "description": "Rounds a player on this agent held the weapon, every team.",
+            "title": "Rounds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agent",
+          "rounds",
+          "maps"
+        ],
+        "title": "AgentOperatorRank",
+        "type": "object"
+      },
       "AgentRate": {
         "description": "One agent of a player's pool in the window.",
         "properties": {
@@ -1274,6 +1301,45 @@
         "title": "Kind",
         "type": "string"
       },
+      "LastHolder": {
+        "description": "Who held the weapon on one agent the last time the team did.",
+        "properties": {
+          "agent": {
+            "description": "Agent name, lower case: the `agent` filter value.",
+            "title": "Agent",
+            "type": "string"
+          },
+          "last_map_holder": {
+            "description": "True when that latest map is the team's latest map with any holder.",
+            "title": "Last Map Holder",
+            "type": "boolean"
+          },
+          "maps": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = maps on which a player on this agent held the weapon; total = the team's maps."
+          },
+          "player": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Handle of the player with most rounds on that agent on the team's latest map where an agent's player held the weapon; null when he has no handle.",
+            "title": "Player"
+          }
+        },
+        "required": [
+          "agent",
+          "player",
+          "maps",
+          "last_map_holder"
+        ],
+        "title": "LastHolder",
+        "type": "object"
+      },
       "MapHold": {
         "description": "How often the team holds the Operator on one map.",
         "properties": {
@@ -1569,6 +1635,24 @@
             "$ref": "#/components/schemas/BySide",
             "description": "count = rounds where a player held an Operator at the end of the buy phase; total = the team's rounds on that side."
           },
+          "holder_agents": {
+            "default": [],
+            "description": "At agent select: the player on the highest listed agent in this map's lineup holds the Operator most. Agents by `rounds` per `maps` over every team in the window and all maps, highest first (ties by agent). Operator answers only. The tested rule (`operator_holder_at_agent_select` in /accuracy).",
+            "items": {
+              "$ref": "#/components/schemas/AgentOperatorRank"
+            },
+            "title": "Holder Agents",
+            "type": "array"
+          },
+          "last_holder": {
+            "default": [],
+            "description": "Per agent, the player who held the weapon on it most recently: a record, not a forecast. Most maps first (ties by agent). Operator, Outlaw and Judge only; with `agent`: that agent alone; empty with `player`.",
+            "items": {
+              "$ref": "#/components/schemas/LastHolder"
+            },
+            "title": "Last Holder",
+            "type": "array"
+          },
           "league_gun_buys": {
             "$ref": "#/components/schemas/BySide",
             "description": "`gun_buys` over every other team in the window and map."
@@ -1615,6 +1699,15 @@
               }
             ],
             "description": "count = rounds where a player who held no Operator at the end of the buy phase killed with one (picked up mid-round); total = rounds where the team killed with an Operator. Null with `agent` or `player`."
+          },
+          "tiers": {
+            "default": [],
+            "description": "The weapon tiers the team bought, most rounds first (ties by tier): a record of the loadouts at the end of the buy phase. Operator answers only; empty with `agent` or `player` or for another weapon.",
+            "items": {
+              "$ref": "#/components/schemas/TierHold"
+            },
+            "title": "Tiers",
+            "type": "array"
           },
           "weapons": {
             "default": [],
@@ -2743,6 +2836,40 @@
         "title": "TeamEntry",
         "type": "object"
       },
+      "TierHold": {
+        "description": "How often the team bought one weapon tier (a primary weapon, end of the buy phase).",
+        "properties": {
+          "by_side": {
+            "$ref": "#/components/schemas/BySide",
+            "description": "count = rounds where at least one player had this tier; total = the team's rounds on that side."
+          },
+          "held": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds where at least one player had this tier; total = the team's rounds."
+          },
+          "league_held": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`held` over every other team in the window and map."
+          },
+          "tier": {
+            "$ref": "#/components/schemas/WeaponTier",
+            "description": "Weapon tier; a player with no primary counts as sidearm."
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = rounds won; total = rounds where at least one player had this tier."
+          }
+        },
+        "required": [
+          "tier",
+          "held",
+          "won",
+          "by_side",
+          "league_held"
+        ],
+        "title": "TierHold",
+        "type": "object"
+      },
       "TimingWindow": {
         "description": "Where the team's defense Operator stands in one time window of the round.",
         "properties": {
@@ -3232,6 +3359,18 @@
         ],
         "title": "WeaponHeld",
         "type": "object"
+      },
+      "WeaponTier": {
+        "enum": [
+          "sidearm",
+          "smg",
+          "shotgun",
+          "rifle",
+          "sniper",
+          "heavy"
+        ],
+        "title": "WeaponTier",
+        "type": "string"
       },
       "WinEstimate": {
         "description": "The first team's chance of winning one map against the second, from both teams' map results.\n\nThe test is `accuracy`, the row of /api/accuracy. There is no side term: a map has no home\nside.",

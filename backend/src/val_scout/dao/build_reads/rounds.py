@@ -3,7 +3,7 @@
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, and_, cast, distinct, exists, func, or_, select
+from sqlalchemy import Integer, and_, case, cast, distinct, exists, func, literal, or_, select
 
 from val_scout.core.rules import (
     EARLY,
@@ -14,6 +14,7 @@ from val_scout.core.rules import (
     ROUND_SECONDS,
     TRADE_WINDOW,
 )
+from val_scout.core.weapons import PRIMARY_TIERS, WeaponTier, tier_weapons
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads.sources import (
     casts,
@@ -337,6 +338,81 @@ def holder_agents(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
             team_round,
             and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
         )
+        .where(lo.sniper == weapon, lo.agent.is_not(None))
+        .group_by(*keys)
+    )
+    return conn.execute(query)
+
+
+# The weapon tier a player bought: their primary weapon's, else the sidearm's.
+def _tier_of_items() -> ColumnElement[str]:
+    listed = func.string_split(loadouts.c["items"], ",")
+
+    def has(tier: WeaponTier) -> ColumnElement[bool]:
+        return or_(*(func.list_contains(listed, w) for w in tier_weapons(tier)))
+
+    return case(
+        *((has(t), literal(t.value)) for t in (*PRIMARY_TIERS, WeaponTier.sidearm)),
+        else_=None,
+    )
+
+
+# Rounds a team had at least one player on each weapon tier at the end of the buy phase, with the
+# rounds won: (team, window, map, side, tier, rounds, won).
+def tier_rounds(conn: Connection, k: Table) -> CursorResult:
+    lo, tr = loadouts.c, team_round.c
+    tier = _tier_of_items().label("tier")
+    keys = (k.c.team_id, k.c.window, k.c.map, tr.side, tier, lo.game_id, lo.round, tr.won)
+    rounds = (
+        select(*keys)
+        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join(
+            team_round,
+            and_(tr.game_id == lo.game_id, tr.round == lo.round, tr.team_id == lo.team_id),
+        )
+        .where(lo["items"].is_not(None))
+        .group_by(*keys)
+        .subquery("tier_rounds")
+    )
+    r = rounds.c
+    query = (
+        select(r.team_id, r.window, r.map, r.side, r.tier, func.count(), _count(r.won))
+        .where(r.tier.is_not(None))
+        .group_by(r.team_id, r.window, r.map, r.side, r.tier)
+    )
+    return conn.execute(query)
+
+
+# Maps with a holder of the weapon, by the agents in the team's lineup: (team, window, agent,
+# maps). The lineup's agents count whether or not they held it.
+def lineup_agents(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
+    lo, tr = loadouts.c, team_round.c
+    held = (
+        select(lo.game_id, lo.team_id)
+        .join_from(loadouts, team_round, and_(tr.game_id == lo.game_id, tr.round == lo.round))
+        .where(lo.sniper == weapon, tr.team_id == lo.team_id)
+        .distinct()
+        .subquery("held_maps")
+    )
+    keys = (k.c.team_id, k.c.window, lo.agent)
+    query = (
+        select(*keys, func.count(lo.game_id.distinct()))
+        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
+        .join(held, and_(held.c.game_id == lo.game_id, held.c.team_id == lo.team_id))
+        .where(lo.agent.is_not(None))
+        .group_by(*keys)
+    )
+    return conn.execute(query)
+
+
+# The latest map each agent's player held the weapon on, by the maps' start: (team, window, map,
+# game, started at, agent, player, rounds held).
+def holder_lasts(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
+    lo = loadouts.c
+    keys = (k.c.team_id, k.c.window, k.c.map, lo.game_id, k.c.started_at, lo.agent, lo.player_id)
+    query = (
+        select(*keys, func.count())
+        .join_from(loadouts, k, and_(lo.game_id == k.c.game_id, lo.team_id == k.c.team_id))
         .where(lo.sniper == weapon, lo.agent.is_not(None))
         .group_by(*keys)
     )
