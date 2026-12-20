@@ -120,7 +120,8 @@ from val_scout.schemas.enums import (
 # once a day
 # 90: aim `to_cell` and estimated Blaze `wall` on /spots, Operator `angles` on /maps/operator,
 # `hits` on /maps/utility, tests operator_kill_angle and utility_hit_cells
-EXPORT_VERSION = 90
+# 91: no last-N windows (`last-5`, `last-10`, `last-20`, kind `last`); no page used them
+EXPORT_VERSION = 91
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%

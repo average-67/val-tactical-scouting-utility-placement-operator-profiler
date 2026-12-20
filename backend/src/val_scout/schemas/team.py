@@ -168,9 +168,8 @@ class Filters(Windowed):
     )
     windows: list[WindowEntry] = Field(
         description="every valid `window` value: all, seasons, events and the served patch "
-        "ranges (`patches-<a>-<b>`, `<season>~patches-<a>-<b>`, `<event>~patches-<a>-<b>`) and the "
-        "last-N windows (`last-5`, `last-10`, `last-20`: the team's most recent N maps, kind "
-        "`last`), most maps first; send nothing else"
+        "ranges (`patches-<a>-<b>`, `<season>~patches-<a>-<b>`, `<event>~patches-<a>-<b>`), "
+        "most maps first; send nothing else"
     )
     seasons: list[WindowEntry] = Field(description="the season windows with their maps")
     events: list[WindowEntry] = Field(description="the event windows with their maps")

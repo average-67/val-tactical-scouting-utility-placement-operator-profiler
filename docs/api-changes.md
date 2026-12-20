@@ -150,3 +150,11 @@ Same shapes and names as the LoL app.
 | `GET /teams/{team}/maps/operator` | New `angles[] {side, from_cell, to_cell, kills {count,total}, series}`: per side, the 8 most frequent angles of the team's Operator kills on the map (killer cell to victim cell, 3+ kills from 2+ series), most kills first; `total` is all the team's Operator kills on that side with both ends on the minimap. Cells only, counted on the 10-cell grid `angle_grid` (not the layer's 20). Empty for any other weapon. A record; `/accuracy` `operator_kill_angle` tests the top angle. |
 | `GET /teams/{team}/maps/utility` | New `hits[] {cell, side, ability, rounds {count,total}}`: per damaging ability, cell and side, the rounds in which it hurt an enemy standing in the cell, of the team's rounds with a cast of it on that side. Recorded damage, not an estimate. `side`, `ability`, `agent`, `role` and `kind` narrow it. `/accuracy` `utility_hit_cells` tests the team's top cells. |
 | `GET /api/accuracy` | Two rows: `operator_kill_angle`, `utility_hit_cells`. |
+
+## Golden: no last-N windows
+
+| Route | Change |
+| -- | -- |
+| `GET /teams/{team}/filters` `windows[]` | `last-5`, `last-10` and `last-20` (kind `last`) are no longer listed. `WindowKind` loses `last`. |
+| every team route with `window` | `window=last-N` is an unknown window: 404 `window_not_found`, like any other key not listed. Needs a re-export (`EXPORT_VERSION` 91). |
+| every route with `opponent` | No `<last-N>>opponent` slice. |

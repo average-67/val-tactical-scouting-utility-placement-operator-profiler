@@ -12,7 +12,7 @@ from support.catalog import GAMES, catalog_of
 from support.client import client_of
 from val_scout.api.app import create_app
 from val_scout.api.policy import RequestPolicy
-from val_scout.core.errors import InvalidInput, NotFound
+from val_scout.core.errors import NotFound
 from val_scout.core.settings import Settings
 from val_scout.dao.app_schema import pack
 from val_scout.schemas.enums import ErrorCode
@@ -26,19 +26,11 @@ RANGES = {
     "2026~patches-1.0-1.1": 3,
     "cup-2026~patches-1.0-1.1": 2,
 }
-LAST_WINDOWS = {"last-5": 5, "last-10": 10, "last-20": 20}
-LAST = {"team": "beta", "reason": "last_window"}
 
 
 @pytest.fixture
 def policy(tmp_path: Path) -> RequestPolicy:
     games = GAMES | {"alpha": GAMES["alpha"] | RANGES}
-    return RequestPolicy(catalog_of(tmp_path / "app.duckdb", games))
-
-
-@pytest.fixture
-def last_policy(tmp_path: Path) -> RequestPolicy:
-    games = GAMES | {"alpha": GAMES["alpha"] | LAST_WINDOWS, "beta": GAMES["beta"] | LAST_WINDOWS}
     return RequestPolicy(catalog_of(tmp_path / "app.duckdb", games))
 
 
@@ -93,31 +85,11 @@ def test_every_listed_window_is_served_by_a_route(app_db: Path) -> None:
     assert nope.json()["code"] == "window_not_found"
 
 
-@pytest.mark.parametrize("key", LAST_WINDOWS)
-def test_an_opponent_with_the_same_last_window_is_accepted(
-    last_policy: RequestPolicy, key: str
-) -> None:
-    assert last_policy.filters("alpha", key, "beta").window == key
-    assert last_policy.matchup("alpha", "beta", key).window == key
-    assert last_policy.veto_pair("alpha", "beta", key).team_window == key
-
-
-@pytest.mark.parametrize("key", LAST_WINDOWS)
-def test_an_opponent_without_the_last_window_is_refused(
-    last_policy: RequestPolicy, key: str
-) -> None:
-    with pytest.raises(InvalidInput) as e:
-        last_policy.filters("alpha", key, "gamma")
-    assert e.value.code == ErrorCode.invalid_opponent
-    assert e.value.params["reason"] == "no_games_in_window"
-
-
-def test_a_served_last_window_is_a_window_and_an_unserved_one_is_not(
-    last_policy: RequestPolicy,
-) -> None:
-    assert last_policy.filters("alpha", "last-5", None).window == "last-5"
-    with pytest.raises(NotFound):
-        last_policy.filters("alpha", "last-100", None)
+@pytest.mark.parametrize("key", ["last-5", "last-10", "last-20"])
+def test_a_last_n_key_is_an_unknown_window(policy: RequestPolicy, key: str) -> None:
+    with pytest.raises(NotFound) as e:
+        policy.filters("alpha", key, None)
+    assert e.value.code == ErrorCode.window_not_found
 
 
 def test_an_alias_key_is_served_as_its_window(tmp_path: Path) -> None:
@@ -219,7 +191,6 @@ def test_a_map_the_team_never_played_has_empty_filters(tmp_path: Path) -> None:
             "event_range",
             {"event": "cup-2026", "patches": ["1.0", "1.1"]},
         ),
-        ("last-5", "last", {}),
     ],
 )
 def test_the_window_object_names_its_kind(

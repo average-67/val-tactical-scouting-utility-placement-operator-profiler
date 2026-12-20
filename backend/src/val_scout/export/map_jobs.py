@@ -90,13 +90,11 @@ def _slice_rows(
         ]
 
 
-# the reads of a job's windows (and the league windows its spots compare with), made once for all
+# the reads of a job's windows (and the base windows of their opponent slices), made once for all
 # of them, so the job holds those windows and no others
 def _prepare(conn: Connection, m: str, found_here: list[tuple[str, str]]) -> None:
     mine = {w for w, _ in found_here}
-    spots.place.prepare(
-        conn, m, mine | {rows.league_window(conn, t, split_opponent(w)[0]) for w, t in found_here}
-    )
+    spots.place.prepare(conn, m, mine | {split_opponent(w)[0] for w, _ in found_here})
     maps.cast_cells.prepare(conn, m, mine)
     maps.any_cells.prepare(conn, m, mine)
     operator_timing.defense_rounds.prepare(conn, m, mine)
@@ -165,8 +163,8 @@ type Job = tuple[str, int]  # a map and the number of its run of windows
 
 
 # What a unit (team, window, map) costs: its games, since its casts and spot search grow with them.
-# A window of many games (all, a season) weighs far more than a last-5 window, which the count of
-# teams alone missed.
+# A window of many games (all, a season) weighs far more than a one-event window, which the count
+# of teams alone missed.
 type Games = dict[tuple[str, str, str], int]
 
 

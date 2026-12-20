@@ -184,11 +184,3 @@ test('clearing the opponent takes the report back to the scouted team alone', as
   await expect(page.getByRole('button', { name: 'Opponent: Choose opponent' })).toBeVisible()
   await expect(page.locator('main')).not.toContainText(/your team|Our casts reach/)
 })
-
-test('in a Last N window the report says why no opponent can be chosen', async ({ page }) => {
-  await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `${APP.report.url}?window=last-10`)
-  await expect(page.getByText(/^Not with Last N maps/)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Opponent: Choose opponent' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /^Print/ })).toBeVisible()
-})

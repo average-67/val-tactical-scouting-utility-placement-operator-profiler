@@ -6,7 +6,6 @@ from datetime import UTC, datetime
 from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.last import LASTS, LastGame, LastRanges, last_key, plan_last
 from val_scout.core.ranges import RangeGame, TeamRanges, plan
 from val_scout.core.settings import Settings
 from val_scout.core.windows import ALL
@@ -35,7 +34,7 @@ def event_keys(conn: Connection) -> dict[tuple[str, str | None], str]:
             reserved.setdefault(team, set()).add(year)
     keys = {}
     for team, names in events.items():
-        used = {ALL, *map(last_key, LASTS), *reserved.get(team, set())}
+        used = {ALL, *reserved.get(team, set())}
         for event in sorted(names, key=lambda name: (name is not None, name or "")):
             base = slug(event or "")
             key, suffix = base, 2
@@ -101,45 +100,6 @@ def range_plan(conn: Connection) -> dict[str, TeamRanges]:
     return out
 
 
-class GameRow(NamedTuple):
-    game: str
-    series: str
-    number: int | None
-    map_name: str
-    event: str | None
-    started: datetime | None
-
-
-# team -> its last-N windows (core/last.py), from the raw tables like `range_plan`; every valid map
-# counts, ordered by its series' first start, then the series, then the map number
-@per_run
-@cache
-def last_plan(conn: Connection) -> dict[str, LastRanges]:
-    found: dict[str, list[GameRow]] = {}
-    for game, team, series, number, m, event, started in units_read.last_games(conn):
-        found.setdefault(team, []).append(GameRow(game, series, number, m, event, started))
-    oldest = datetime.min.replace(tzinfo=UTC)
-    out = {}
-    for team, mine in sorted(found.items()):
-        # a series starts at its earliest known map start; undated ones count only when none is
-        began: dict[str, datetime] = {}
-        for r in mine:
-            if r.started is not None:
-                began[r.series] = min(began.get(r.series, r.started), r.started)
-        for r in mine:
-            began.setdefault(r.series, oldest)
-        mine.sort(key=lambda g: (began[g.series], g.series, g.number or 0, g.game))
-        out[team] = plan_last([LastGame(r.game, season_of(r.event, r.started)) for r in mine])
-    return out
-
-
-# the window a team's league figures are read in: a last-N window compares with the league of the
-# latest season its maps fall in (other teams' last N maps are not the same stretch of games)
-def league_window(conn: Connection, team: str, window: str) -> str:
-    found = last_plan(conn).get(team)
-    return found.seasons.get(window, window) if found else window
-
-
 # the IDs of the teams with a page: those with a game in a page event, and every team that played
 # Cloud9; None when no page events are set (every team). Every game still counts in the league
 # figures and the tests: only the opponent windows are made for these teams alone.
@@ -165,7 +125,7 @@ def page_team_ids(conn: Connection) -> frozenset[str] | None:
 def windows(conn: Connection) -> Table:
     page = page_team_ids(conn)
     opponents = {k: g for k, g in team_ids(conn).items() if page is None or g in page}
-    return units_read.windows(conn, event_keys(conn), range_plan(conn), last_plan(conn), opponents)
+    return units_read.windows(conn, event_keys(conn), range_plan(conn), opponents)
 
 
 # every game of every window: no unit of maps is left out

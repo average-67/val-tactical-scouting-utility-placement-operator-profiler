@@ -21,7 +21,7 @@ EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
     ErrorCode.map_not_found: {"map": "ascent"},
     ErrorCode.invalid_opponent: {
         "team": "team-slug",
-        "window": "last-10",
+        "window": "2025",
         "reason": "no_games_in_window",
     },
     ErrorCode.same_team: {"team": "team-slug"},

@@ -7,7 +7,6 @@ from sqlalchemy import select
 
 from val_scout.core.errors import NotFound
 from val_scout.core.evidence import Share
-from val_scout.core.last import last_count
 from val_scout.core.rules import EXPORT_VERSION
 from val_scout.core.windows import ALL, PATCHES, SEP
 from val_scout.dao.answers import AnswerDao
@@ -153,8 +152,6 @@ class Catalog:
         ranged = span.startswith(PATCHES)
         if key in {ALL, ""}:
             kind = WindowKind.all
-        elif last_count(key):
-            kind = WindowKind.last
         elif key == self.meta_window(team):
             kind = WindowKind.meta
         elif ranged:
@@ -168,7 +165,7 @@ class Catalog:
         else:
             kind = WindowKind.season if key.isdigit() else WindowKind.event
         season = scope if scope.isdigit() else None
-        plain = kind in {WindowKind.all, WindowKind.last, WindowKind.meta, WindowKind.range}
+        plain = kind in {WindowKind.all, WindowKind.meta, WindowKind.range}
         patches = span.removeprefix(PATCHES).split("-") if ranged else []
         return Window(
             key=key,

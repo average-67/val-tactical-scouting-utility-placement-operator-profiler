@@ -151,19 +151,13 @@ The Operator answers take a `weapon` (Operator, Outlaw, Marshal, Odin); each non
 
 Odin heat layer: skipped, not filtered. Over the meta window the Odin has 0 map cells with 8+ positions, and on Icebox 6 of 590 Odin positions are off the minimap, over `OFF_IMAGE_SHARE` (1%), so `services/maps.py` `require_inside` raised (the query is `dao/build_reads/positions.py` `off_image`). The guard is unchanged (it protects against a wrong map transform; dropping points per layer would hide that signal) and the layer is not read for Marshal and Odin (`operator_timing.LAYERED` holds the Operator and Outlaw). An empty layer is the same answer the data gives, without a failing guard. Stance windows are still counted for all four.
 
-## 13. Last N maps windows (2026-12-11)
+## 13. Last N maps windows (2026-12-11, removed)
 
-Keys `last-5`, `last-10`, `last-20` (`core/last.py`, kind `last`): the team's most recent N valid maps, ordered by the series' first start, then the series, then the map number. It counts maps, never days, and is not combined with a season, an event or a patch range.
-
-- No unit floor: a map seen once in the last N is published like any other.
-- Served for every team with more than N maps (else it is `all`). Since 2026-12-14 no pair check holds a last window back, and `unavailable` no longer lists last-N windows.
-- Opponent routes take a last-N key (decided 2026-12-16): `last` is in `OPPONENT_BASES`, so the slice `<last-N>>opponent` is stored for each opponent the team met inside its last N maps, and a pair is served when both teams have that Last N window (else 404 `window_not_found`). A 5-map slice is thin (under 8), as any count. The matchup, the veto plan and the sheet use the same pair rule.
-- League figures (habits, the Operator's opening duels, the spots' league share) of a last-N answer are read in the latest season the team's newest map falls in (`rows.league_window`), minus the team's own maps there; other teams' last N maps are not the same stretch of games.
-- A last-N window is stored like any other window; nothing is settled against other windows.
+Removed (export version 91). Keys `last-5`, `last-10`, `last-20` (kind `last`) were each team's most recent N maps. No page offered them, and they cost export time (198 windows for 66 teams), so the kind, the plan (`core/last.py`), the opponent slice of a Last N window and the season league read (`rows.league_window`) are gone. A request with such a key is an unknown window (404 `window_not_found`). The league figures of every window are read in that window.
 
 ## 14. The opponent filter on the Operator, its timing and the utility map (2026-12-11)
 
-`GET /api/teams/{team}/{operator, maps/operator, maps/utility}` take an optional `opponent`: the answer counts only the maps the team played against that team. The slice is counted in an inner window `<window>><opponent slug>` (`core/windows.py` `OPP`, kind `opponent`, built in `dao/build_reads/units.py` `_opponent_level` from `all`, each season and the meta window) so every service and the floor run unchanged; the export stores it under the window with the opponent in the answer key (`answers.opponent`), and the leak scan reads it in its own window. Events, patch ranges and last-N windows are not sliced (404 `no_games_in_window`).
+`GET /api/teams/{team}/{operator, maps/operator, maps/utility}` take an optional `opponent`: the answer counts only the maps the team played against that team. The slice is counted in an inner window `<window>><opponent slug>` (`core/windows.py` `OPP`, kind `opponent`, built in `dao/build_reads/units.py` `_opponent_level` from `all`, each season and the meta window) so every service and the floor run unchanged; the export stores it under the window with the opponent in the answer key (`answers.opponent`), and the leak scan reads it in its own window. Events and patch ranges are not sliced (404 `no_games_in_window`).
 
 - No unit floor inside the slice since 2026-12-14: a map counts when the team met the opponent on it at all.
 - No remainder relations since 2026-12-14.
@@ -256,8 +250,6 @@ What it says: by a window end, the area most alive attackers are nearest to (a s
 - Held out by event (`evaluate/site_holdout.py`): the league read beats the map's plain split (+0.250 [+0.234, +0.267]); the team's own earlier cell split adds nothing over it (-0.003 [-0.006, +0.001]), so `evidence` is `history` and the league beside the team is the read to lean on. The research archive's per-team readability (q 0.083) agrees.
 
 - Privacy (revised 2026-12-14): the cell floor (`MIN_CELL`), the cell remainders across windows and the `thin_cell` scan rule were dropped; a one-round cell is served with the thin mark, and the league's cells follow the same rule.
-
-- The league of a Last N window is the league of the season its maps fall in (`rows.league_window`), as in the Operator and the habits, since other teams' last N maps are not the same stretch of games.
 
 - `evidence` is the marker of the held-out test in the evaluation (`Evaluation.site_read`), not a constant.
 
