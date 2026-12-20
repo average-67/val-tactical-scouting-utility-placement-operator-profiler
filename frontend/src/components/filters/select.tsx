@@ -149,7 +149,13 @@ export function Options({ f, done }: OptionsProps) {
   const search = `Search ${f.label.toLowerCase()}`
   return (
     <Command shouldFilter={false} label={search}>
-      <CommandInput autoFocus value={q} onValueChange={setQ} placeholder={search} />
+      <CommandInput
+        autoFocus
+        spellCheck={false}
+        value={q}
+        onValueChange={setQ}
+        placeholder={search}
+      />
       <CommandList label={f.label} aria-multiselectable={f.multi} className="mt-2 pr-2">
         {!f.required && !q.trim() && (
           <CommandItem
