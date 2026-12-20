@@ -29,6 +29,7 @@ export function AllFilters({ narrow, count, onOpenDialog, children }: AllFilters
     return (
       <button
         type="button"
+        data-all
         onClick={onOpenDialog}
         className={cn(chip(count > 0), 'shrink-0 whitespace-nowrap')}
       >
@@ -37,7 +38,7 @@ export function AllFilters({ narrow, count, onOpenDialog, children }: AllFilters
     )
   return (
     <Popover.Root>
-      <Popover.Trigger className={cn(chip(false), 'shrink-0 whitespace-nowrap')}>
+      <Popover.Trigger data-all className={cn(chip(false), 'shrink-0 whitespace-nowrap')}>
         <TriggerLabel count={count} />
       </Popover.Trigger>
       <Popover.Portal>
@@ -60,15 +61,19 @@ type ClearAllProps = { list: RefObject<HTMLUListElement | null>; onClear: () => 
 export function ClearAll({ list, onClear }: ClearAllProps) {
   return (
     <Button
-      onClick={(e) =>
+      onClick={(e) => {
+        const section = e.currentTarget.closest('section')
         leave(
           [
             e.currentTarget,
             ...[...(list.current?.querySelectorAll('li[data-leaves]') ?? [])].reverse(),
           ],
-          onClear,
+          () => {
+            onClear()
+            section?.querySelector<HTMLElement>('[data-all]')?.focus()
+          },
         )
-      }
+      }}
       variant="link"
       className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2"
     >
