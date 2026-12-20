@@ -151,3 +151,22 @@ export const drawNames = (drawn: Cell[]): LayerName[] => {
     }
   return [...by.values()].sort((a, b) => b.n - a.n).slice(0, 10)
 }
+
+// Position of a median on the 0-100 s round axis, in percent; clamped so a late cast stays on the strip.
+export const roundPos = (seconds: number) => Math.min(Math.max(seconds, 0), 100)
+
+const CHAIN: Record<string, string[]> = {
+  flash_wall: ['flash', 'wall'],
+  flash_smoke: ['flash', 'smoke'],
+  wall_smoke: ['wall', 'smoke'],
+  flash_combo: ['flash', 'wall', 'smoke'],
+  flash_chain: ['flash', 'flash'],
+}
+
+// The ability the team used most of a kind, to stand for the kind as an icon; undefined without a cast.
+export const kindAbility = (rows: AbilityRow[], kind: string) =>
+  rows.filter((r) => r.cls === kind).sort((a, b) => b.rounds.count - a.rounds.count)[0]?.ability
+
+// One icon key per link of a combo; links with no ability of that kind on the map are left out.
+export const chainAbilities = (combo: string, rows: AbilityRow[]) =>
+  (CHAIN[combo] ?? []).flatMap((k) => kindAbility(rows, k) ?? [])

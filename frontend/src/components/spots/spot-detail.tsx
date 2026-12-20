@@ -1,7 +1,7 @@
 import type { AbilityRow, GameRef, Share as ShareValue, Spot } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
-import { GamesLink } from '@/components/shared/games-link'
-import type { GameItem } from '@/components/shared/games-link'
+import { GamesPopover } from '@/components/shared/games-popover'
+import type { GameItem } from '@/components/shared/games-popover'
 import { Share } from '@/components/shared/share'
 import { useTeamList } from '@/hooks/use-teams'
 import { abilityTitle } from '@/lib/map/layer'
@@ -57,9 +57,12 @@ export function SpotDetail({ s, ability }: SpotDetailProps) {
         <div>
           Rounds with this cast: <Share share={s.rounds} unit="rounds" percent />. Maps:{' '}
           {s.games?.length ? (
-            <GamesLink items={gameItems(s.games, name)}>
+            <GamesPopover
+              items={gameItems(s.games, name)}
+              title={`Maps behind ${s.maps.count} of ${s.maps.total}`}
+            >
               <Share share={s.maps} unit="maps" />
-            </GamesLink>
+            </GamesPopover>
           ) : (
             <Share share={s.maps} unit="maps" />
           )}
@@ -80,9 +83,12 @@ export function SpotDetail({ s, ability }: SpotDetailProps) {
         {ability?.games?.length ? (
           <div>
             Every {abilityTitle(ability.ability).toLowerCase()} cast on this map:{' '}
-            <GamesLink items={gameItems(ability.games, name)}>
+            <GamesPopover
+              items={gameItems(ability.games, name)}
+              title={`Maps behind ${ability.rounds.count} of ${ability.rounds.total} rounds`}
+            >
               <Share share={ability.rounds} unit="rounds" />
-            </GamesLink>
+            </GamesPopover>
           </div>
         ) : null}
       </div>

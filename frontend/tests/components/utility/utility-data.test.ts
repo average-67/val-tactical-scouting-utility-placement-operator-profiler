@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
-import { activeRemovals, cellFloor, drawCells, noCellWhy } from '@/components/utility/utility-data'
+import type { AbilityRow } from '@/api/generated'
+import {
+  activeRemovals,
+  cellFloor,
+  chainAbilities,
+  drawCells,
+  kindAbility,
+  noCellWhy,
+  roundPos,
+} from '@/components/utility/utility-data'
 
 describe('utility data', () => {
   it('names the opponent in the cell floor when one is chosen', () => {
@@ -53,5 +62,22 @@ describe('draw cells', () => {
     ] as never
     const out = drawCells([], any, 20, { side: 'defender', cut: false })
     expect(out.cells[0]).toMatchObject({ count: 6, total: 12 })
+  })
+  it('clamps a median onto the 0-100 s axis', () => {
+    expect([roundPos(-3), roundPos(42), roundPos(130)]).toEqual([0, 42, 100])
+  })
+  it('stands for a kind with its most used ability and chains combos', () => {
+    const row = (ability: string, cls: string, count: number) =>
+      ({ ability, cls, rounds: { count, total: 20 } }) as AbilityRow
+    const rows = [
+      row('blaze', 'wall', 5),
+      row('cascade', 'flash', 9),
+      row('nebula-dissipate', 'smoke', 2),
+    ]
+    expect(kindAbility(rows, 'flash')).toBe('cascade')
+    expect(kindAbility(rows, 'recon')).toBeUndefined()
+    expect(chainAbilities('flash_combo', rows)).toEqual(['cascade', 'blaze', 'nebula-dissipate'])
+    expect(chainAbilities('flash_chain', rows)).toEqual(['cascade', 'cascade'])
+    expect(chainAbilities('flash_wall', [row('blaze', 'wall', 1)])).toEqual(['blaze'])
   })
 })
