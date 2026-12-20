@@ -5,7 +5,7 @@ import { scrollCues, type ScrollCues as Cues } from '@/lib/app/scroll-cues'
 import { cn } from '@/lib/utils'
 
 const CUE =
-  'fixed z-20 size-11 rounded-full border border-border bg-card text-muted-foreground shadow-(--shadow-float) transition-[opacity,translate,visibility] duration-200 ease-out hover:text-foreground motion-reduce:transition-none lg:size-9 print:hidden'
+  'fixed z-20 size-11 rounded-full border border-border bg-card text-muted-foreground shadow-(--shadow-float) transition-[opacity,translate,visibility] duration-200 ease-out hover:text-foreground focus-visible:visible focus-visible:translate-y-0 focus-visible:opacity-100 motion-reduce:transition-none lg:size-9 print:hidden'
 const HIDDEN = 'invisible translate-y-2 opacity-0'
 
 const behavior = (): ScrollBehavior =>
@@ -58,21 +58,21 @@ export function ScrollCues() {
         size="icon"
         className={cn(
           CUE,
-          'bottom-4 left-1/2 -translate-x-1/2 lg:left-[calc(50%+126px)]',
+          'bottom-4 left-[calc(50%+126px)] -translate-x-1/2 max-lg:hidden',
           !cues.more && HIDDEN,
         )}
         onClick={() => scrollBy({ top: Math.round(innerHeight * 0.7), behavior: behavior() })}
       >
-        <ChevronDown className="size-5 lg:size-4" />
+        <ChevronDown className="size-4" />
       </Button>
       <Button
         aria-label="Back to top"
         variant="ghost"
         size="icon"
-        className={cn(CUE, 'right-6 bottom-6 max-lg:hidden', !cues.away && HIDDEN)}
+        className={cn(CUE, 'right-4 bottom-4 lg:right-6 lg:bottom-6', !cues.away && HIDDEN)}
         onClick={toTop}
       >
-        <ArrowUp className="size-4" />
+        <ArrowUp className="size-5 lg:size-4" />
       </Button>
     </>
   )
