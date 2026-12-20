@@ -8,8 +8,10 @@ import { abilityTitle } from '@/lib/map/layer'
 import { useUtilityView } from '@/hooks/utility-view'
 import { activeRemovals } from '@/components/utility/utility-data'
 import type { SearchKey } from '@/components/utility/utility-data'
+import { CombosBlock, StackedBlock, TimeBlock } from '@/components/utility/utility-extra'
 import {
   NoAbility,
+  UtilityChips,
   UtilityKpis,
   UtilityListBlock,
   UtilityMapBlock,
@@ -49,6 +51,7 @@ function Utility() {
       {layer && map && base.length > 0 && (
         <>
           <UtilityVerdict v={v} />
+          <UtilityChips v={v} />
           <UtilityKpis v={v} />
           <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <UtilityMapBlock
@@ -59,6 +62,11 @@ function Utility() {
               setAbility={setAbility}
             />
             <UtilityListBlock v={v} setAbility={setAbility} />
+          </div>
+          <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
+            <StackedBlock layer={layer} />
+            <TimeBlock layer={layer} />
+            <CombosBlock layer={layer} />
           </div>
         </>
       )}

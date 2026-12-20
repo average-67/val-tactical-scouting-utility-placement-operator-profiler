@@ -1,6 +1,15 @@
 import { type MapLayer, Side } from '@/api/generated'
 
-export type Cell = { u: number; v: number; count: number; side?: Side; ability?: string }
+export type Cell = {
+  u: number
+  v: number
+  count: number
+  side?: Side
+  ability?: string
+  rounds?: number
+  roundsTotal?: number
+  callout?: string
+}
 
 const sideOf = (name: string | undefined) => Object.values(Side).find((s) => s === name)
 
@@ -14,12 +23,16 @@ export const cellToUv = (cell: number, grid = DEFAULT_GRID) => ({
 export function cells(layer: MapLayer): Cell[] {
   const col = (c: string) => layer.columns.indexOf(c)
   const [side, ability, count] = [col('side'), col('ability'), col('count')]
+  const [rounds, total, callout] = [col('rounds'), col('total'), col('callout')]
   return layer.rows.map((r, i) => ({
     u: layer.u?.[i] ?? 0,
     v: layer.v?.[i] ?? 0,
     count: r[count],
     side: sideOf(layer.names.side[r[side]]),
     ability: ability >= 0 ? layer.names.ability[r[ability]] : undefined,
+    rounds: rounds >= 0 ? r[rounds] : undefined,
+    roundsTotal: total >= 0 ? r[total] : undefined,
+    callout: callout >= 0 ? layer.names.callout?.[r[callout]] : undefined,
   }))
 }
 
