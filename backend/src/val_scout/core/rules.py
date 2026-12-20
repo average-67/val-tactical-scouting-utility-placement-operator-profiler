@@ -108,7 +108,7 @@ from val_scout.schemas.enums import (
 # /operator
 # 84 golden round 2: Operator window cells (M7), weapon tiers and holder agents (M5, M6),
 # readiness and between maps (M9, M10), stacked utility and rounds per utility cell (M8)
-# 85: `comps` in /filters, the `comp` cut on /habits (M14)
+# 85: `comps` in /filters, the `comp` cut on /habits (M14), spot `by_buy` (M11)
 EXPORT_VERSION = 85
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
