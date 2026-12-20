@@ -183,6 +183,7 @@ class CheckKey(StrEnum):
     veto_decider = "veto_decider"
     veto_first_ban = "veto_first_ban"
     veto_pick = "veto_pick"
+    round_chance = "round_chance"
     win_estimate = "win_estimate"
     win_estimate_under_ready = "win_estimate_under_ready"
 
@@ -198,6 +199,11 @@ class VetoWindow(StrEnum):
     meta = "meta"
     season = "season"
     all = "all"
+
+
+class RoundWinner(StrEnum):
+    team = "team"
+    opponent = "opponent"
 
 
 class VetoWho(StrEnum):
@@ -273,6 +279,7 @@ class AccuracyKind(StrEnum):
     operator_timing_windows = "operator_timing_windows"
     protect_best_win_rate = "protect_best_win_rate"  # a flag: the map their first ban takes
     protect_most_played = "protect_most_played"
+    round_chance = "round_chance"  # the round strip: the live chance before each round
     win_estimate = "win_estimate"
     win_estimate_under_ready = "win_estimate_under_ready"
     habit_light_buy_recent = "habit_light_buy_recent"

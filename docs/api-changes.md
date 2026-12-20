@@ -99,3 +99,4 @@ Self-scouting is choosing Cloud9 as the team; no field or route marks it.
 | Route | Change |
 | -- | -- |
 | `GET /teams/{team}/sheet` | `findings[] {map, label, count, total}`, flat, per map of `maps` in order: most used utility kind and area, the Operator's first forward window, sheet lines that held in later series, the next pick after a lost map, the top stacked area, and the setups. Plain record wording, none marked tested; a line is left out without its answer. Composed from stored answers (`operator_timing`, `maps_utility`, `review` are read in addition); no re-export needed. The LoL `/sheet` has no `findings`. |
+| `GET /teams/{team}/history` | map rows had no rounds |

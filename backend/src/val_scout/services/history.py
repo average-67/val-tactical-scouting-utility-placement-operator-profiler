@@ -11,11 +11,12 @@ from val_scout.schemas.enums import VetoAction, VetoWho
 from val_scout.schemas.history import (
     HistoryMap,
     HistoryOut,
+    HistoryRound,
     HistorySeries,
     HistoryVeto,
     StoredHistory,
 )
-from val_scout.services import rows
+from val_scout.services import round_strip, rows
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -114,7 +115,14 @@ class _Maps:
         for series, by, action, m in veto_reads.steps(conn):
             self.steps[series].append((by, action, m))
 
-    def map(self, team: str, r: Row, opponent: str, vetoed: list[HistoryVeto]) -> HistoryMap:
+    def map(
+        self,
+        team: str,
+        r: Row,
+        opponent: str,
+        vetoed: list[HistoryVeto],
+        strip: list[HistoryRound],
+    ) -> HistoryMap:
         return HistoryMap(
             number=r.game_number or 0,
             date=_day(r.started_at),
@@ -124,6 +132,7 @@ class _Maps:
             picked_by=_picked_by(vetoed, r.map) if vetoed else None,
             agents=sorted(self.agents[team, r.game_id]),
             their_agents=sorted(self.agents[opponent, r.game_id]),
+            rounds=strip,
         )
 
 
@@ -135,6 +144,9 @@ def build(
     reads, keys = _Maps(conn), series_keys(conn)
     found = history_reads.maps(conn, rows.units(conn))
     sides = _opponents(found)
+    team_rounds = list(history_reads.team_rounds(conn))
+    chance = round_strip.chances(team_rounds)
+    mine = round_strip.by_team(team_rounds)
     played: dict[tuple[str, str], list[Row]] = defaultdict(list)
     for r in found:
         both = {r.team_id, sides[r.game_id][r.team_id]} <= reads.slugs.keys()
@@ -151,7 +163,18 @@ def build(
         )
         for i, r in enumerate(ordered):
             stored[team][f"{key}/{i}"] = sorted(reads.windows[team, r.game_id])
-        shown = [reads.map(team, r, opponent, vetoed) for r in ordered]
+        shown = [
+            reads.map(
+                team,
+                r,
+                opponent,
+                vetoed,
+                round_strip.strip(
+                    mine.get((r.game_id, r.team_id), []), r.game_id, r.team_id, r.opp_id, chance
+                ),
+            )
+            for r in ordered
+        ]
         out[team].append(
             _series(
                 (key, first.event or "", opponent),

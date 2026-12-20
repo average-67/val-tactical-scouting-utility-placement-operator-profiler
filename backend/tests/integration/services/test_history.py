@@ -117,3 +117,14 @@ def test_the_game_refs_keep_the_maps_of_a_row(league: Connection) -> None:
     found = SpotsOut.model_construct(spots=[spot, other], abilities=[])
     assert history.spot_games(found, 7, None) == {ref}
     assert history.spot_games(found, 7, "flash") == frozenset()
+
+
+def test_each_map_lists_its_rounds_with_the_winner_and_no_chance_on_a_small_league(
+    league: Connection,
+) -> None:
+    played = _stored(league)["tango"].matches[-1].maps[0]
+    assert [r.number for r in played.rounds] == list(range(1, len(played.rounds) + 1))
+    assert played.rounds
+    assert {r.winner for r in played.rounds} <= {"team", "opponent"}
+    # the fixture league is far under the model's floors: no chance, nothing turning
+    assert all(r.chance_before is None and not r.turning for r in played.rounds)
