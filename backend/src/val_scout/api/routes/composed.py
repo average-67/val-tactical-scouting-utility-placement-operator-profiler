@@ -38,8 +38,7 @@ if TYPE_CHECKING:
 
 PAIR_ERRORS = NOT_FOUND | problem(
     422,
-    "invalid input; no opponent; the opponent is the team (`same_team`), has no game in "
-    "window, or window is Last N",
+    "invalid input; no opponent; the opponent is the team (`same_team`), has no game in window",
     ErrorCode.invalid_request,
     ErrorCode.invalid_opponent,
     ErrorCode.same_team,
@@ -48,8 +47,7 @@ PAIR_ERRORS = NOT_FOUND | problem(
 
 SHEET_ERRORS = NOT_FOUND | problem(
     422,
-    "invalid input; the opponent is the team (`same_team`), has no game in the window, "
-    "or the window is Last N",
+    "invalid input; the opponent is the team (`same_team`), has no game in the window",
     ErrorCode.invalid_request,
     ErrorCode.invalid_opponent,
     ErrorCode.same_team,

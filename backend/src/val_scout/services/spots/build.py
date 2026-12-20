@@ -375,7 +375,7 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     p = place(conn, window, map_name)
     # against one opponent the league is still every other team in the base window
     base = split_opponent(window)[0]
-    league_place = place(conn, rows.league_window(conn, team, base), map_name)
+    league_place = place(conn, base, map_name)
     refs = game_refs.of_team(conn, team)
     own = own_casts(casts_by_team(p.casts).get(team, []), league_place, game_info(conn), refs)
     mine = own.casts

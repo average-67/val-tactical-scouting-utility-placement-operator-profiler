@@ -141,3 +141,11 @@ Same shapes and names as the LoL app.
 | -- | -- |
 | `GET /teams` | Lists only the teams with a page: those with a game in `VAL_SCOUT_PAGE_EVENTS` since `VAL_SCOUT_SINCE`, and every team that played Cloud9 in that time (before: every team of the build). Answers and matchups are written for these teams on both sides. No field changed. |
 | every answer, `/accuracy` | `VAL_SCOUT_SINCE` (default 2025-01-01) drops older games from `evaluate` and `export`. `VAL_SCOUT_QUICK=1` presets this year and Cloud9's league plus the internationals. The win-chance scale is refitted once per day, not after every game, so `/rating` fits and win chances move slightly. `EXPORT_VERSION` is not bumped. |
+
+## Golden: no last-N windows
+
+| Route | Change |
+| -- | -- |
+| `GET /teams/{team}/filters` `windows[]` | `last-5`, `last-10` and `last-20` (kind `last`) are no longer listed. `WindowKind` loses `last`. |
+| every team route with `window` | `window=last-N` is an unknown window: 404 `window_not_found`, like any other key not listed. Needs a re-export (`EXPORT_VERSION` 91). |
+| every route with `opponent` | No `<last-N>>opponent` slice. |

@@ -132,13 +132,6 @@ test('spots and habits: an empty answer shows one card, never a verdict', async 
   await expect(card.getByRole('button', { name: 'Remove Map: Lotus' })).toBeVisible()
 })
 
-test('head to head: Last N greys every team in the grid with its reason', async ({ page }) => {
-  await open(page, `/teams/${APP.team}/matchup?window=last-10`)
-  const grid = page.getByRole('region', { name: 'Pick your team' })
-  const first = grid.locator('button[aria-disabled=true]').first()
-  await expect(first).toContainText('Not with Last N maps')
-})
-
 test('map veto: the order names the window each team was read in', async ({ page }) => {
   await open(page, `/teams/${APP.team}/veto?vs=fnatic`)
   await expect(page.getByTestId('veto-windows')).toContainText(

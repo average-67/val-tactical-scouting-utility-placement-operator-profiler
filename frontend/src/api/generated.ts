@@ -537,7 +537,6 @@ export const WindowKind = {
   range: 'range',
   season_range: 'season_range',
   event_range: 'event_range',
-  last: 'last',
 } as const;
 
 /**
@@ -1800,7 +1799,7 @@ export type MapsOperatorParams = {
   weapon?: Weapon;
   /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
-  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, the meta window or a Last N window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
+  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
   opponent?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -1811,7 +1810,7 @@ export type MapsOperatorParams = {
 export type MapsUtilityParams = {
   /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
-  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, the meta window or a Last N window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
+  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
   opponent?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -1844,7 +1843,7 @@ export type OperatorParams = {
   weapon?: Weapon;
   /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
-  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, the meta window or a Last N window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
+  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
   opponent?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;
@@ -1876,7 +1875,7 @@ export type SheetParams = {
 export type SpotsParams = {
   /** One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404. */
   window?: string | null;
-  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, the meta window or a Last N window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
+  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it, in `all`, a season, or the meta window, on a map where they met 2+ times in one event; `opponent_maps` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no such slice stored: 404 `no_games_in_window` with `opponent` in its params. */
   opponent?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
   map?: string | null;

@@ -333,12 +333,11 @@ def build(
     leader = top[0][0][2] if top else None
     played = maps_played(conn)[team, window]
     hands = changed[True] + changed[False]
-    league_at = rows.league_window(conn, team, window)
     mine = openings(conn, weapon).get((team, window, at), Counter())
-    own_league = openings(conn, weapon).get((team, league_at, at), Counter())
+    own_league = openings(conn, weapon).get((team, window, at), Counter())
     sums = league_sums(conn, weapon)
     own_sums = sums.get((team, window, at), Counter())
-    others = sums.get(("", league_at, at), Counter()) - sums.get((team, league_at, at), Counter())
+    others = sums.get(("", window, at), Counter()) - sums.get((team, window, at), Counter())
     by_map = [
         MapHold(
             map=m,
@@ -393,8 +392,8 @@ def build(
         _tiers(
             all_tiers.get((team, window, at), Counter()),
             own_sums,
-            all_tiers.get(("", league_at, at), Counter())
-            - all_tiers.get((team, league_at, at), Counter()),
+            all_tiers.get(("", window, at), Counter())
+            - all_tiers.get((team, window, at), Counter()),
             others,
         )
         if weapon == Weapon.operator
@@ -403,7 +402,7 @@ def build(
     return OperatorOut(
         tiers=tiers,
         last_holder=last,
-        holder_agents=_rank_agents(league_agents(conn, weapon).get(league_at, Counter()))
+        holder_agents=_rank_agents(league_agents(conn, weapon).get(window, Counter()))
         if weapon == Weapon.operator
         else [],
         hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),
@@ -415,7 +414,7 @@ def build(
         won_without=_rate(total["won"] - total["held_won"], total["n"] - total["held"]),
         opening_duels=_duels(mine),
         league_opening_duels=_duels(
-            openings(conn, weapon).get(("", league_at, at), Counter()) - own_league
+            openings(conn, weapon).get(("", window, at), Counter()) - own_league
         ),
         gun_buys=_by_side(own_sums, "gun"),
         league_hold=_by_side(others, "held"),
