@@ -104,20 +104,21 @@ type PaperProps = {
   meta: Meta
   credit: string
   app: string
+  line?: string
   children: ReactNode
 }
 
-export function Paper({ meta, credit, app, children }: PaperProps) {
+export function Paper({ meta, credit, app, line, children }: PaperProps) {
   const theme = useSheetTheme((s) => s.theme)
   return (
     <article className="paper" data-sheet={theme} aria-label="Match report">
-      <style>{pageBoxes(meta, credit, app, theme === 'dark')}</style>
+      <style>{pageBoxes(meta, line ? `${credit} ${line}.` : credit, app, theme === 'dark')}</style>
       {children}
       <div className="rp-foot">
         <p>{riotNotice(app)}</p>
         <p>
-          {credit} {LICENCE} {TEAM_MARKS} Every figure is a share with x/n: the count and the sample
-          behind it.
+          {credit} {LICENCE} {line && `${line}. `}
+          {TEAM_MARKS} Every figure is a share with x/n: the count and the sample behind it.
         </p>
       </div>
     </article>
