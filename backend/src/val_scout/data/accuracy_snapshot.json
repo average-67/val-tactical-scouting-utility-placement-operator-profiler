@@ -130,5 +130,53 @@
       "total": 3676
     },
     "result": "holds_up"
+  },
+  {
+    "kind": "smoke_by_window",
+    "ours": {
+      "count": 25953,
+      "total": 30056
+    },
+    "guess": {
+      "count": 25982,
+      "total": 30056
+    },
+    "result": "holds_up"
+  },
+  {
+    "kind": "wall_flash_combo",
+    "ours": {
+      "count": 107,
+      "total": 7511
+    },
+    "guess": {
+      "count": 70,
+      "total": 7511
+    },
+    "result": "holds_up"
+  },
+  {
+    "kind": "flash_combos",
+    "ours": {
+      "count": 3118,
+      "total": 7511
+    },
+    "guess": {
+      "count": 3209,
+      "total": 7511
+    },
+    "result": "holds_up"
+  },
+  {
+    "kind": "flash_chain",
+    "ours": {
+      "count": 643,
+      "total": 7511
+    },
+    "guess": {
+      "count": 843,
+      "total": 7511
+    },
+    "result": "record_only"
   }
 ]

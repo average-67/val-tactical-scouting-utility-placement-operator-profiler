@@ -5,7 +5,9 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import Integer, and_, case, cast, distinct, exists, func, literal, or_, select
 
+from val_scout.core.abilities import names_of
 from val_scout.core.rules import (
+    DUEL_FLASH_SECONDS,
     EARLY,
     EARLY_CAST_SECONDS,
     GUN_BUYS,
@@ -572,5 +574,40 @@ def pickup_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
         .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
         .where(kl.weapon == weapon)
         .group_by(*keys)
+    )
+    return conn.execute(query)
+
+
+# the first kill of each kept round (earliest, ties by killer and victim) as a duel of the team on
+# either side of it, counted by whether the team won it and whether a teammate cast a flash in the
+# DUEL_FLASH_SECONDS before it: (team, window, won, flashed, duels)
+def first_duels(conn: Connection, k: Table) -> CursorResult:
+    kl = kills.c
+    order = func.row_number().over(
+        partition_by=(kl.game_id, kl.round), order_by=(kl.t, kl.killer_id, kl.victim_id)
+    )
+    first = select(kl.game_id, kl.round, kl.t, kl.killer_team, kl.victim_team, order.label("n"))
+    first = first.where(kl.t >= 0).subquery("first_kill")
+    f, c = first.c, casts.c
+    flashed = exists().where(
+        c.game_id == f.game_id,
+        c.round == f.round,
+        c.team_id == k.c.team_id,
+        c.ability.in_(names_of("flash")),
+        c.slot.not_in(["PASSIVE", "ULTIMATE"]),
+        c.t.between(f.t - DUEL_FLASH_SECONDS, f.t),
+    )
+    won = f.killer_team == k.c.team_id
+    keys = (k.c.team_id, k.c.window, won, flashed)
+    query = (
+        select(*keys, func.count())
+        .join_from(
+            first,
+            k,
+            and_(f.game_id == k.c.game_id, k.c.team_id.in_((f.killer_team, f.victim_team))),
+        )
+        .where(f.n == 1)
+        .group_by(*keys)
+        .order_by(*keys)
     )
     return conn.execute(query)

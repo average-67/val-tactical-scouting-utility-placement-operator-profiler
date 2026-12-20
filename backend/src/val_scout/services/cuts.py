@@ -121,6 +121,15 @@ def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) 
             for s in found.stacked
             if not by_cast and cut.side in (None, s.side) and cut.kind in (None, s.kind)
         ]
+        # the rounds by time, smoke marks and combos are counted over both sides and all
+        # casters: a side, agent, role or ability cut empties them, a kind cut narrows the times
+        whole = by_cast or cut.side is not None
+        update["by_time"] = (
+            [] if whole else [t for t in found.by_time if cut.kind in (None, t.kind)]
+        )
+        if whole or cut.kind is not None:
+            update["smoke_by"] = []
+            update["combos"] = []
         # the tested count is defense placeables: no other cut keeps it
         if by_cast or cut.side == Side.attacker or cut.kind not in (None, "placeable"):
             update["stacked_rounds"] = Share(count=0, total=0)
