@@ -13,6 +13,7 @@ import { setApiDown } from './components/errors/api-down'
 import { NotFound, RouteError } from './components/errors/not-found'
 import { Background } from './components/app/background'
 import { PageScrollbar } from './components/app/page-scrollbar'
+import { ScrollCues } from './components/app/scroll-cues'
 import { startReveal } from './lib/app/reveal'
 import { hideFocusAfterPointer } from './lib/app/pointer-focus'
 import { isApi, ScoutClient, staleUnlessOk } from './lib/query/query'
@@ -72,6 +73,7 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <Background />
       <PageScrollbar />
+      <ScrollCues />
       <RouterProvider router={router} />
     </QueryClientProvider>
   </StrictMode>,
