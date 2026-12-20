@@ -82,6 +82,18 @@ class CountersOut(Out):
     counters: list[Counter] = Field(description="Per map, most rounds first.")
 
 
+class CellDiff(Out):
+    """One minimap cell where either team casts utility on the map, both shares side by side."""
+
+    cell: int = Field(description="Cell: row * grid + col on the map's `/maps/utility` grid.")
+    callout: str = Field(description="The nearest named place of the cell.")
+    them: Share = Field(
+        description="`team`: count = rounds with a cast in the cell by its most used ability "
+        "there; total = its rounds on that side of the map."
+    )
+    us: Share = Field(description="`opponent`, counted the same way.")
+
+
 class MatchupOut(Windowed):
     """One team against the next opponent in the window: maps, habits, Operator, counters."""
 
@@ -93,6 +105,11 @@ class MatchupOut(Windowed):
     counters: list[Counter] = Field(
         description="Per map of `team`, its 3 most used defense spots with n >= 8 (most rounds "
         "first, ties by cell and ability)."
+    )
+    difference: list[CellDiff] = Field(
+        description="With `map`: the cells where either team casts, most rounds first (ties by "
+        "cell); empty without `map` or when either team has no utility layer there. Shares of "
+        "both teams, no verdict."
     )
     win: WinEstimate | None = Field(
         default=None,

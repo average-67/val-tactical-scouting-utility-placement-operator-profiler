@@ -425,3 +425,29 @@ def test_the_flags_are_the_counter_flags(
     flags = local.get(f"{T}/flags").json()
     assert flags["flags"] == local.get(f"{T}/counters").json()["flags"]
     assert "counters" not in flags
+
+
+# the difference is composed from both teams' stored utility layers, only with a map
+def test_matchup_difference_needs_a_map_and_joins_both_layers(local: TestClient) -> None:
+    params = {"opponent": "beta", "window": "all"}
+    assert local.get(f"{T}/matchup", params=params).json()["difference"] == []
+    assert local.get(f"{T}/matchup", params=params | {"map": "nowhere"}).status_code == 404
+    maps = [m["map"] for m in local.get(f"{T}/overview", params={"window": "all"}).json()["maps"]]
+    for name in maps:
+        layers = [
+            local.get(f"/api/teams/{t}/maps/utility", params={"window": "all", "map": name})
+            for t in ("alpha", "beta")
+        ]
+        out = local.get(f"{T}/matchup", params=params | {"map": name}).json()["difference"]
+        if all(r.status_code == 200 for r in layers):
+            cells = {
+                r["cell"]
+                for x in layers
+                for r in (
+                    dict(zip(x.json()["columns"], row, strict=True)) for row in x.json()["rows"]
+                )
+            }
+            assert {d["cell"] for d in out} == cells
+            assert all({"count", "total"} == set(d["them"]) == set(d["us"]) for d in out)
+        else:
+            assert out == []

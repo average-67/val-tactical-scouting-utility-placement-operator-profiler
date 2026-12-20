@@ -91,9 +91,15 @@ def history_cut(
 
 
 def matchup_filters(
-    team: Team, opponent: Opponent, policy: Policy, window: WindowKey = None
+    team: Team,
+    opponent: Opponent,
+    policy: Policy,
+    window: WindowKey = None,
+    map_name: MapQuery = None,
 ) -> Matchup:
-    return policy.matchup(team, opponent, window, meta=True)
+    if map_name and map_name not in policy.catalog.maps():
+        raise NotFound(ErrorCode.map_not_found, map=map_name)
+    return policy.matchup(team, opponent, window, map_name or None, meta=True)
 
 
 # the sheet: a pair with an opponent, the team alone without one
