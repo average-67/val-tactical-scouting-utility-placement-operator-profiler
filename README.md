@@ -70,6 +70,9 @@ CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract 
 | `GRID_OA_DIR` | `../grid-open-access` | Where `open-access sync` downloads GRID Open Access data (this app uses its `val` folder); never in git |
 | `VAL_SCOUT_KEY` | unset | Your own GRID Open Access key, for `open-access sync` only; read from the environment, never from a file |
 | `VAL_SCOUT_SOURCES` | `grid` | The build-database sources `evaluate` and `export` read, comma-separated (`grid`, `open_access`); `ingest` adds the Open Access states when the folder exists |
+| `VAL_SCOUT_SINCE` | `2025-01-01` | First day `evaluate` and `export` read (`YYYY-MM-DD`); earlier games are not read at all. Empty: no limit |
+| `VAL_SCOUT_PAGE_EVENTS` | VCT Americas, EMEA, Pacific, CN, Masters, Champions | League names (the part of `games.event` before `-`, comma-separated) whose teams get team pages, plus every team that played Cloud9 in the games read. All games still count for league figures and the tests. Empty: every team |
+| `VAL_SCOUT_QUICK` | unset | `1`: `since` is 1 January of this year and the page events are VCT Americas and the internationals, for daily work |
 | `VAL_SCOUT_APP_DB` | `backend/data/app.duckdb` | The app database the API reads, written by `export` (relative to the working directory); `serve --data` overrides it |
 | `VAL_SCOUT_LOGOS` | `logos/` beside the app database | Folder of team logos (`<slug>.png`, `<slug>.dark.png`), served at `/logos`; never in git |
 | `VAL_SCOUT_PASSWORD` | unset | Password gate (HTTP Basic, any user name) on every route |

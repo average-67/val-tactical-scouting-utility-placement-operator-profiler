@@ -1,3 +1,9 @@
+import os
+
+# the fixtures are old and have no page events: read every game and give every team a page
+os.environ.setdefault("VAL_SCOUT_SINCE", "")
+os.environ.setdefault("VAL_SCOUT_PAGE_EVENTS", "")
+
 from pathlib import Path
 from typing import TYPE_CHECKING
 

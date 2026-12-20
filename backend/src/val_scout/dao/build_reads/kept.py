@@ -48,3 +48,8 @@ def latest_event(conn: Connection) -> str | None:
 
 def game_patches(conn: Connection) -> CursorResult:
     return conn.execute(select(game_team.c.game_id, game_team.c.patch))
+
+
+def team_events(conn: Connection) -> CursorResult:
+    gt = game_team.c
+    return conn.execute(select(gt.team_id, gt.team_name, gt.opp_id, gt.event).distinct())

@@ -84,8 +84,9 @@ def _spot_trials(
         tight, along = direction(c.view for c in before)
         if along is None or tight < AIM_TIGHT:
             continue
-        others = [v for at, t, v in league[: bisect_left(starts, event[0].at)] if t != team]
-        teams = {t for at, t, v in league[: bisect_left(starts, event[0].at)] if t != team}
+        earlier = [(t, v) for _, t, v in league[: bisect_left(starts, event[0].at)] if t != team]
+        others = [v for _, v in earlier]
+        teams = {t for t, _ in earlier}
         if len(others) < AIM_LEAGUE_CASTS or len(teams) < AIM_LEAGUE_TEAMS:
             continue
         yield Trial(

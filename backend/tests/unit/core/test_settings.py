@@ -44,3 +44,19 @@ def test_the_sources_come_from_the_environment_and_default_to_grid(
     assert settings.Settings.from_env().sources == ("grid",)
     monkeypatch.setenv("VAL_SCOUT_SOURCES", "grid, open_access")
     assert settings.Settings.from_env().sources == ("grid", "open_access")
+
+
+def test_the_scope_has_defaults_and_the_quick_preset(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("VAL_SCOUT_SINCE", "VAL_SCOUT_PAGE_EVENTS", "VAL_SCOUT_QUICK"):
+        monkeypatch.delenv(name, raising=False)
+    found = settings.Settings.from_env()
+    assert found.since == settings.SINCE
+    assert "VCT EMEA" in found.page_events
+    monkeypatch.setenv("VAL_SCOUT_SINCE", "")
+    monkeypatch.setenv("VAL_SCOUT_PAGE_EVENTS", "")
+    found = settings.Settings.from_env()
+    assert (found.since, found.page_events) == (None, ())
+    monkeypatch.setenv("VAL_SCOUT_QUICK", "1")
+    found = settings.Settings.from_env()
+    assert found.since is not None
+    assert found.page_events == settings.C9_EVENTS

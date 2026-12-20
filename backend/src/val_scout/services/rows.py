@@ -8,9 +8,14 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.last import LASTS, LastGame, LastRanges, last_key, plan_last
 from val_scout.core.ranges import RangeGame, TeamRanges, plan
+from val_scout.core.settings import Settings
 from val_scout.core.windows import ALL
+from val_scout.dao.build_reads import kept as kept_reads
 from val_scout.dao.build_reads import units as units_read
 from val_scout.dao.run_cache import per_run
+
+HOME = "Cloud9"
+PAGE_EVENTS = Settings.from_env().page_events
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -135,12 +140,32 @@ def league_window(conn: Connection, team: str, window: str) -> str:
     return found.seasons.get(window, window) if found else window
 
 
+# the IDs of the teams with a page: those with a game in a page event, and every team that played
+# Cloud9; None when no page events are set (every team). Every game still counts in the league
+# figures and the tests: only the opponent windows are made for these teams alone.
+@per_run
+@cache
+def page_team_ids(conn: Connection) -> frozenset[str] | None:
+    if not PAGE_EVENTS:
+        return None
+    played = kept_reads.team_events(conn).all()
+    home = {team for team, name, *_ in played if name == HOME}
+    found = {
+        team
+        for team, _, opponent, event in played
+        if (event or "").split(" - ", maxsplit=1)[0] in PAGE_EVENTS
+        or team in home
+        or opponent in home
+    }
+    return frozenset(found)
+
+
 @per_run
 @cache
 def windows(conn: Connection) -> Table:
-    return units_read.windows(
-        conn, event_keys(conn), range_plan(conn), last_plan(conn), team_ids(conn)
-    )
+    page = page_team_ids(conn)
+    opponents = {k: g for k, g in team_ids(conn).items() if page is None or g in page}
+    return units_read.windows(conn, event_keys(conn), range_plan(conn), last_plan(conn), opponents)
 
 
 # every game of every window: no unit of maps is left out

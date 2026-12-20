@@ -265,6 +265,13 @@ def _spots_of_map(
     )
 
 
+def _by_team(found: Iterable) -> dict[str, list]:
+    out: dict[str, list] = defaultdict(list)
+    for c in found:
+        out[c.team_id].append(c)
+    return out
+
+
 # one map's counts, to be added over the maps
 def _team_spots_of_map(p: spots.Place, later: set[tuple[str, str]]) -> tuple[dict, dict]:
     own: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
@@ -273,15 +280,17 @@ def _team_spots_of_map(p: spots.Place, later: set[tuple[str, str]]) -> tuple[dic
     for side in SIDES:
         on_side = [c for c in p.casts if c.side == side and c.t is not None and c.t < SETUP_T]
         base = [b for b in p.base if b.side == side]
-        for team in sorted({c.team_id for c in on_side}):
-            before = [c for c in on_side if c.team_id == team and (team, c.game_id) not in later]
-            after = [c for c in on_side if c.team_id == team and (team, c.game_id) in later]
+        casts_of, base_of = _by_team(on_side), _by_team(base)
+        for team in sorted(casts_of):
+            mine = casts_of[team]
+            before = [c for c in mine if (team, c.game_id) not in later]
+            after = [c for c in mine if (team, c.game_id) in later]
             found = candidates(before) if after else []
             if not found:
                 continue
             at = [AbilityPoint(c["ability"], c["x"], c["y"]) for c in found]
             agents = [c["agent"] for c in found]
-            earlier_base = [b for b in base if b.team_id == team and (team, b.game_id) not in later]
+            earlier_base = [b for b in base_of[team] if (team, b.game_id) not in later]
             earlier = shares(agents, spot_hits(before, at, radius), earlier_base)
             chosen = []
             for i, s in enumerate(earlier):
@@ -293,7 +302,7 @@ def _team_spots_of_map(p: spots.Place, later: set[tuple[str, str]]) -> tuple[dic
             if not chosen:
                 continue
             sub_at, sub_agents = [at[i] for i, _ in chosen], [agents[i] for i, _ in chosen]
-            later_base = [b for b in base if b.team_id == team and (team, b.game_id) in later]
+            later_base = [b for b in base_of[team] if (team, b.game_id) in later]
             then = shares(sub_agents, spot_hits(after, sub_at, radius), later_base)
             others = shares(
                 sub_agents,
