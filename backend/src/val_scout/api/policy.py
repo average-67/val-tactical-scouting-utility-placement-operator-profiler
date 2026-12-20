@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from val_scout.core.errors import InvalidInput, NotFound
+from val_scout.core.windows import ALL
 from val_scout.dao.answers import AnswerKey
 from val_scout.schemas.enums import ErrorCode, OpponentReason
 
@@ -83,13 +84,15 @@ class RequestPolicy:
             )
         return Filters(team, chosen, opponent, map_name)
 
-    # with no window: the latest season, or with `meta` (patch-driven answers) the meta window when
-    # the opponent has it too
+    # with no window: all games in scope, or with `meta` (patch-driven answers) the meta window when
+    # the opponent has it too, else the latest season
     def _default(self, team: str, keys: list[str], opponent: str | None, *, meta: bool) -> str:
-        found = self.catalog.meta_window(team) if meta else None
+        if not meta:
+            return ALL
+        found = self.catalog.meta_window(team)
         if found and (opponent is None or self.catalog.shares_window(team, opponent, found)):
             return found
-        return max((k for k in keys if k.isdigit()), key=int, default="all")
+        return max((k for k in keys if k.isdigit()), key=int, default=ALL)
 
     def pair(self, team: str, opponent: str) -> tuple[str, str]:
         self.team(team)

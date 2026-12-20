@@ -9,7 +9,7 @@ from val_scout.core.angles import ANGLE_GRID
 from val_scout.core.floor import GRID
 from val_scout.core.rules import SIDES
 from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
-from val_scout.dao.build_reads.sources import kills, team_round
+from val_scout.dao.build_reads.sources import detail_team_round, kills
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -33,7 +33,7 @@ def _placed(f: FromClause) -> list:
 # one row per kill the killer's team made with the weapon, both ends on the image:
 # (team, game, side, killer cell, victim cell), in game order
 def weapon_kills(conn: Connection, u: Subquery, weapon: Weapon) -> CursorResult:
-    kl, tr, f = kills.c, team_round.c, frame_table()
+    kl, tr, f = kills.c, detail_team_round.c, frame_table()
     query = (
         select(
             u.c.team_id,
@@ -44,7 +44,7 @@ def weapon_kills(conn: Connection, u: Subquery, weapon: Weapon) -> CursorResult:
         )
         .join_from(kills, u, and_(kl.game_id == u.c.game_id, kl.killer_team == u.c.team_id))
         .join(
-            team_round,
+            detail_team_round,
             and_(tr.game_id == kl.game_id, tr.round == kl.round, tr.team_id == kl.killer_team),
         )
         .join(f, f.c.map == u.c.map)
@@ -65,7 +65,7 @@ def _coarse(c: ColumnElement[int]) -> ColumnElement[int]:
 def angle_cells(
     conn: Connection, k: Table, weapon: Weapon, map_name: str, windows: Collection[str]
 ) -> CursorResult:
-    kl, tr, f = kills.c, team_round.c, frame_table()
+    kl, tr, f = kills.c, detail_team_round.c, frame_table()
     at = _coarse(cell(kl.kx, kl.ky, f)).label("from_cell")
     to = _coarse(cell(kl.vx, kl.vy, f)).label("to_cell")
     query = (
@@ -81,7 +81,7 @@ def angle_cells(
         )
         .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
         .join(
-            team_round,
+            detail_team_round,
             and_(tr.game_id == kl.game_id, tr.round == kl.round, tr.team_id == kl.killer_team),
         )
         .join(f, f.c.map == k.c.map)

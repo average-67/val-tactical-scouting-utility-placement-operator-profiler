@@ -40,6 +40,7 @@ function Operator() {
   return (
     <>
       <PageHead
+        defaultWindow="all"
         artMap={drawn}
         map={map}
         artWait={!drawn && q.isPending}

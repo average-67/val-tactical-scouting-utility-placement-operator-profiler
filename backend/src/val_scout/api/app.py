@@ -55,9 +55,10 @@ the calls that held up: `/api/teams/{team}/flags`.
 **Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, \
 spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the \
 matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is \
-the team's latest season, and nothing stored for the request is 404 `no_games_in_window`, or \
-`not_recorded` when the team has games there but the data never recorded the feature (map \
-vetoes).
+all games in scope for the Operator, its timing, the utility map and spots, and the meta window \
+for the rest. Nothing stored for the request is 404 `no_games_in_window`, `no_round_detail` \
+when the team has games there but none with round detail (result-only data), or `not_recorded` \
+when the data never recorded the feature (map vetoes).
 
 **Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map's \
 catalog minimap image (`frame` in the answer). A utility position is the \

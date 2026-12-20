@@ -31,10 +31,21 @@ def _dated(table: Table, since: date | None) -> ColumnElement[bool]:
     return true()
 
 
+# Sources that carry round detail (casts, loadouts, positions, kills). Open Access has results only,
+# so a feature built from round detail counts these games alone, numerator and denominator.
+DETAIL_SOURCES = ("grid",)
+
+
 def only(table: Table, sources: tuple[str, ...] = SOURCES, since: date | None = SINCE) -> Subquery:
     return (
         select(table).where(table.c.source.in_(sources), _dated(table, since)).subquery(table.name)
     )
+
+
+def detail(
+    table: Table, sources: tuple[str, ...] = SOURCES, since: date | None = SINCE
+) -> Subquery:
+    return only(table, tuple(s for s in sources if s in DETAIL_SOURCES), since)
 
 
 abilities = only(build_schema.abilities)
@@ -62,3 +73,5 @@ spike_events = only(build_schema.spike_events)
 team_round = only(build_schema.team_round)
 timeouts = only(build_schema.timeouts)
 vetoes = only(build_schema.vetoes)
+detail_games = detail(build_schema.games)
+detail_team_round = detail(build_schema.team_round)

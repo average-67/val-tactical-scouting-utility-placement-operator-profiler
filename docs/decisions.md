@@ -78,7 +78,7 @@ Accepted 2026-12-10. Comps and map bans follow the patch, so those answers read 
 - The team's latest patches until 5 maps won on comps: 509/1266 against 424/1266 for the season (+6.7 points [+5.0, +8.5]), ahead of the event (+3.2) and the latest whole events until 5 maps (+4.7). First ban: +8.6 [+2.9, +15.0], level with the event (+9.1). All history lost.
 - Operator holds: the season stayed best (patch windows 0.6 to 0.8 thousandths of Brier worse), so the Operator answers keep the season default.
 - The filters list the meta window as `patches-<first>-<last>` with its maps, and as `meta`; no meta window under 5 maps.
-- Players, veto, habits (whose comp figure drove the test; pistol and post-plant were not tested), matchup and sheet default to it; matchup and sheet fall back to the season when the opponent has no maps in the team's meta window. Overview, Operator, Operator timing, utility and spots keep the latest season.
+- Players, veto, habits (whose comp figure drove the test; pistol and post-plant were not tested), matchup and sheet default to it; matchup and sheet fall back to the season when the opponent has no maps in the team's meta window. Overview keeps the latest season. Since 2026-12-20 Operator, Operator timing, utility and spots default to all games in scope: the newest patch windows are mostly result-only Open Access games with no round detail.
 - A patch range cuts across events. Since 2026-12-11 the meta window is one of the block-aligned patch ranges of section 11 (the latest blocks until 5 maps). It is a level of `dao/build_reads/units.py` `windows`, so the leak scan covers it as it covers the others.
 
 ## 8. Data checks on every ingest

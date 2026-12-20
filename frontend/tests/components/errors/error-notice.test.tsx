@@ -51,3 +51,12 @@ it('says the vetoes were not recorded and offers every game', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Show all games' }))
   expect(navigate.mock.calls[0][0].search).toEqual({ window: 'all' })
 })
+
+it('says plainly that a window has no round detail, even with a map cut', () => {
+  search = { map: 'lotus' }
+  show('no_round_detail', { team: 'a', window: 'patches-13.01-13.02', map: 'lotus' })
+  expect(screen.getByRole('alert').textContent).toContain(
+    'No round detail in this window: these games come from result-only data. Pick an earlier window.',
+  )
+  expect(screen.getByRole('button', { name: 'Show all games' })).toBeTruthy()
+})

@@ -31,6 +31,7 @@ type PageHeadProps = {
   map?: string
   artWait?: boolean
   yours?: boolean
+  defaultWindow?: string
 }
 
 export function PageHead({
@@ -47,6 +48,7 @@ export function PageHead({
   map,
   artWait,
   yours,
+  defaultWindow,
 }: PageHeadProps) {
   const { slug, team } = useScouting()
   const path: string = useMatch({ strict: false }).fullPath
@@ -99,6 +101,7 @@ export function PageHead({
           labels={labels}
           scope={scope}
           yours={yours}
+          defaultWindow={defaultWindow}
         />
       )}
     </>

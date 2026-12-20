@@ -17,6 +17,7 @@ EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
     ErrorCode.team_not_found: {"team": "team-slug"},
     ErrorCode.window_not_found: {"window": "2025"},
     ErrorCode.no_games_in_window: {"team": "team-slug", "window": "2025", "map": "lotus"},
+    ErrorCode.no_round_detail: {"team": "team-slug", "window": "2025", "feature": "operator"},
     ErrorCode.not_recorded: {"team": "team-slug", "window": "2025", "feature": "veto"},
     ErrorCode.map_not_found: {"map": "ascent"},
     ErrorCode.invalid_opponent: {

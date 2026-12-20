@@ -28,10 +28,10 @@ from val_scout.dao.build_reads.sources import (
     abilities,
     attacker_positions,
     casts,
+    detail_team_round,
     loadouts,
     plants,
     sniper_positions,
-    team_round,
 )
 
 if TYPE_CHECKING:
@@ -178,12 +178,12 @@ def cast_rounds(
 def placeable_rounds(
     conn: Connection, k: Table, map_name: str, windows: Collection[str], least: int
 ) -> CursorResult:
-    c, tr = casts.c, team_round.c
+    c, tr = casts.c, detail_team_round.c
     per_round = (
         select(k.c.team_id, k.c.window, c.game_id, c.round)
         .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
         .join(
-            team_round,
+            detail_team_round,
             and_(tr.game_id == c.game_id, tr.round == c.round, tr.team_id == c.team_id),
         )
         .where(
@@ -209,13 +209,13 @@ def placeable_rounds(
 # every setup cast of a team on the map in clock order (no passive, not before the round clock):
 # (team, window, game, round, t, ability, slot), the kinds by time and the combos fold these
 def cast_times(conn: Connection, k: Table, map_name: str, windows: Collection[str]) -> CursorResult:
-    c, tr = casts.c, team_round.c
+    c, tr = casts.c, detail_team_round.c
     keys = (k.c.team_id, k.c.window, c.game_id, c.round, c.t, c.ability, c.slot)
     query = (
         select(*keys)
         .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
         .join(
-            team_round,
+            detail_team_round,
             and_(tr.game_id == c.game_id, tr.round == c.round, tr.team_id == c.team_id),
         )
         .where(c.slot != "PASSIVE", c.t >= 0, k.c.map == map_name, k.c.window.in_(windows))
@@ -228,10 +228,10 @@ def cast_times(conn: Connection, k: Table, map_name: str, windows: Collection[st
 def side_rounds(
     conn: Connection, k: Table, map_name: str, windows: Collection[str]
 ) -> CursorResult:
-    tr = team_round.c
+    tr = detail_team_round.c
     query = (
         select(k.c.team_id, k.c.window, tr.side, func.count())
-        .join_from(team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .join_from(detail_team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
         .where(k.c.map == map_name, k.c.window.in_(windows), tr.side.in_(SIDES))
         .group_by(k.c.team_id, k.c.window, tr.side)
         .order_by(k.c.team_id, k.c.window, tr.side)
@@ -241,7 +241,7 @@ def side_rounds(
 
 # one map's casts of every window, then its agent rounds, then its team rounds
 def map_casts(conn: Connection, k: Table, map_name: str, windows: Collection[str]) -> CursorResult:
-    c, tr = casts.c, team_round.c
+    c, tr = casts.c, detail_team_round.c
     cols = (
         c.game_id,
         c.round,
@@ -261,7 +261,7 @@ def map_casts(conn: Connection, k: Table, map_name: str, windows: Collection[str
         select(k.c.window, k.c.team_id, *cols, tr.game_id.is_not(None))
         .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
         .outerjoin(
-            team_round,
+            detail_team_round,
             and_(
                 tr.game_id == c.game_id,
                 tr.round == c.round,
@@ -290,10 +290,10 @@ def map_agent_rounds(
 def map_team_rounds(
     conn: Connection, k: Table, map_name: str, windows: Collection[str]
 ) -> CursorResult:
-    tr = team_round.c
+    tr = detail_team_round.c
     query = (
         select(k.c.window, k.c.team_id, func.count())
-        .join_from(team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .join_from(detail_team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
         .where(k.c.map == map_name, k.c.window.in_(windows))
         .group_by(k.c.window, k.c.team_id)
     )
@@ -301,12 +301,12 @@ def map_team_rounds(
 
 
 def _positions(k: Table, weapon: Weapon, *cols: object) -> Select:
-    sp, tr = sniper_positions.c, team_round.c
+    sp, tr = sniper_positions.c, detail_team_round.c
     return (
         select(k.c.team_id, k.c.window, k.c.map, *cols)
         .join_from(sniper_positions, k, and_(sp.game_id == k.c.game_id, sp.team_id == k.c.team_id))
         .join(
-            team_round,
+            detail_team_round,
             and_(tr.game_id == sp.game_id, tr.round == sp.round, tr.team_id == sp.team_id),
         )
         .where(sp.weapon == weapon, sp.t <= ROUND_SECONDS)
@@ -323,7 +323,7 @@ def holder_off_image(conn: Connection, k: Table, weapon: Weapon) -> CursorResult
 def holder_cells(
     conn: Connection, k: Table, weapon: Weapon, map_name: str, windows: Collection[str]
 ) -> CursorResult:
-    sp, tr, f = sniper_positions.c, team_round.c, frame_table()
+    sp, tr, f = sniper_positions.c, detail_team_round.c, frame_table()
     at = cell(sp.x, sp.y, f).label("cell")
     n = func.count().label("n")
     query = (
@@ -345,11 +345,11 @@ def holder_cells(
 def defense_rounds(
     conn: Connection, k: Table, map_name: str, windows: Collection[str]
 ) -> CursorResult:
-    tr = team_round.c
+    tr = detail_team_round.c
     on = and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id)
     query = (
         select(k.c.team_id, k.c.window, k.c.map, func.count())
-        .join_from(team_round, k, on)
+        .join_from(detail_team_round, k, on)
         .where(tr.side == "defender", k.c.map == map_name, k.c.window.in_(windows))
         .group_by(k.c.team_id, k.c.window, k.c.map)
     )
@@ -374,7 +374,7 @@ def holder_window_cells(
         .where(
             sp.x.is_not(None),
             sp.t >= 0,
-            team_round.c.side == "defender",
+            detail_team_round.c.side == "defender",
             inside(sp.x, sp.y, f),
             k.c.map == map_name,
             k.c.window.in_(windows),
@@ -393,7 +393,7 @@ def holder_window_cells(
 def defender_positions(conn: Connection, k: Table, weapon: Weapon, map_name: str) -> Sequence[Row]:
     sp = sniper_positions.c
     query = _positions(k, weapon, sp.game_id, sp.round, sp.t, sp.x, sp.y).where(
-        team_round.c.side == "defender", sp.t >= 0, sp.x.is_not(None), k.c.map == map_name
+        detail_team_round.c.side == "defender", sp.t >= 0, sp.x.is_not(None), k.c.map == map_name
     )
     return conn.execute(query).all()
 
