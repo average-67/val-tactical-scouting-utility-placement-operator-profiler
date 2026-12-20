@@ -45,6 +45,7 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
         {
             "value": w,
             "played": 2,
+            "detail": 2,
             "kind": kinds[w],
             "also": sorted(set(same) - {w}),
             "first": "2025-01-01",

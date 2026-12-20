@@ -16,7 +16,7 @@ def r(x: int, n: int) -> Share:
 
 
 def test_the_pool_is_the_veto_pool_the_team_played() -> None:
-    maps = [MapRecord(map=m, maps=r(1, 2), rounds=r(5, 9)) for m in ("a", "b", "c")]
+    maps = [MapRecord(map=m, maps=r(1, 2), rounds=r(5, 9), detail=2) for m in ("a", "b", "c")]
     overview = OverviewOut(
         record=None,
         economy=[],

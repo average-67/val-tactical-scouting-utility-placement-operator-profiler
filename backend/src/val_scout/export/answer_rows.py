@@ -10,7 +10,7 @@ from val_scout.services import rows
 KINDS = ("agent", "player")  # the filter kinds a request can use
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Collection, Iterable, Mapping
     from datetime import datetime
 
     from sqlalchemy import Connection
@@ -25,7 +25,10 @@ def _shown(counts: Counter[str]) -> list[tuple[str, int]]:
 
 
 def _entries(
-    found: Iterable[kept_rows.Kept], dropped: Mapping[str, str], started: Mapping[str, datetime]
+    found: Iterable[kept_rows.Kept],
+    dropped: Mapping[str, str],
+    started: Mapping[str, datetime],
+    detail: Collection[str],
 ) -> list[dict]:
     kept = list(found)
     counts = Counter(k.window for k in kept)
@@ -48,6 +51,7 @@ def _entries(
             {
                 "value": w,
                 "played": n,
+                "detail": len(games[w].intersection(detail)),
                 "kind": kinds[w],
                 "also": sorted(keys),
                 "first": days[0] if days else None,
@@ -98,6 +102,7 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
             played[r.team, r.map]["agent"][r.agent].add(r.game)
         played[r.team, r.map]["player"][r.player].add(r.game)
     patch_of = {g: p for g, p in kept_reads.game_patches(conn) if p}
+    detail = {g for (g,) in kept_reads.detail_game_ids(conn)}
     started = {g.game: g.started_at for g in kept_rows.team_games(conn) if g.started_at}
     ids, plan = rows.team_ids(conn), rows.range_plan(conn)
     out: list[dict] = []
@@ -117,7 +122,7 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
             here = [k for k in by_team[team] if k.map == m]
             body = {
                 "values": values,
-                **_body(_entries(here, dropped, started)),
+                **_body(_entries(here, dropped, started, detail)),
                 "patches": _patches(here, patch_of),
             }
             out.append(row(Feature.filters, body | {"unavailable": []}, team=team, map=m))
@@ -125,7 +130,7 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
             {"kind": k, "value": v, "played": n}
             for (k, v), n in sorted(total.items(), key=lambda kv: (kv[0][0], -kv[1], kv[0][1]))
         ]
-        body = {"values": values, **_body(_entries(by_team[team], dropped, started))}
+        body = {"values": values, **_body(_entries(by_team[team], dropped, started, detail))}
         body |= {"patches": _patches(by_team[team], patch_of)}
         # ranges with 2+ maps that are not served, with their maps (the range floor drops the rest)
         body["unavailable"] = (

@@ -122,7 +122,9 @@ from val_scout.schemas.enums import (
 # `hits` on /maps/utility, tests operator_kill_angle and utility_hit_cells
 # 91: no last-N windows (`last-5`, `last-10`, `last-20`, kind `last`); no page used them
 # 92: round-detail features count games with round detail only (not result-only Open Access)
-EXPORT_VERSION = 92
+# 93: a map with no round-detail game answers 404 no_round_detail; `games` of a detail map answer
+# counts its detail maps; filters windows carry `detail`, overview maps carry `detail`
+EXPORT_VERSION = 93
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%

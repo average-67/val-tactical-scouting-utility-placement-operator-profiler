@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, select
 
-from val_scout.dao.build_reads.sources import game_team, games, rosters, series_team
+from val_scout.dao.build_reads.sources import detail_games, game_team, games, rosters, series_team
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, CursorResult, Subquery, Table
@@ -48,6 +48,10 @@ def latest_event(conn: Connection) -> str | None:
 
 def game_patches(conn: Connection) -> CursorResult:
     return conn.execute(select(game_team.c.game_id, game_team.c.patch))
+
+
+def detail_game_ids(conn: Connection) -> CursorResult:
+    return conn.execute(select(detail_games.c.game_id))
 
 
 def team_events(conn: Connection) -> CursorResult:

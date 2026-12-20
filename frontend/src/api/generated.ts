@@ -1020,6 +1020,8 @@ export interface MapReadiness {
  * The team's record on one map in the window.
  */
 export interface MapRecord {
+  /** Of the maps played, those with round detail (GRID); result-only maps have none, and the Operator, utility and spots pages count only these. */
+  detail: number;
   /** Map name. */
   map: string;
   /** count = maps won; total = maps played. */

@@ -12,6 +12,10 @@ class MapRecord(Out):
     map: str = Field(description="Map name.")
     maps: Share = Field(description="count = maps won; total = maps played.")
     rounds: Share = Field(description="count = rounds won; total = rounds played.")
+    detail: int = Field(
+        description="Of the maps played, those with round detail (GRID); result-only maps have "
+        "none, and the Operator, utility and spots pages count only these."
+    )
 
 
 class BuyRecord(Out):

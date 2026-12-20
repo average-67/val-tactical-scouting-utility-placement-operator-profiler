@@ -164,3 +164,8 @@ Same shapes and names as the LoL app.
 - Features built from round detail count only games that carry it (GRID starter data), in their shares and in `games`; result-only Open Access games no longer sit in their denominators. Results, veto and the round and side records keep every game. Before this, a window of mostly Open Access games answered "0/417 rounds".
 - New 404 code `no_round_detail` (`params`: `team`, `window`, `feature`, and the cut that was asked): the team has games in the window, none with round detail. Raised by `/operator`, `/maps/operator`, `/maps/utility` and `/spots`. The client says: "No round detail in this window: these games come from result-only data. Pick an earlier window."
 - Unset `window` is `all` (all games in scope) on `/operator`, `/maps/operator`, `/maps/utility` and `/spots`, not the meta window. The other routes keep the meta window (decisions section 6: the tested default for comps, the veto, players and habits); `/filters` without `window` still lists the meta window, so pages for the four routes above pass `window=all` as their default.
+
+## Round detail per map (export version 93)
+
+- `/maps/operator`, `/maps/utility`, `/spots` and `/operator` with `map`: `games` counts the team's maps with round detail on that map, and a map with none answers 404 `no_round_detail` (`params` also name `map`), not an empty 200. The header results of a map page stay all games.
+- `GET /teams/{team}/filters` `windows[].detail` and `GET /teams/{team}/overview` `maps[].detail`: of the maps played, those with round detail. The Operator, utility and spots pages open on the map with the most.

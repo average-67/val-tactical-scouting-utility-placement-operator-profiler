@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 class Record:
     maps: dict[str, tuple[int, int]] = field(default_factory=dict)  # map -> (won, played)
     rounds: dict[str, tuple[int, int]] = field(default_factory=dict)  # map -> (won, played)
+    detail: dict[str, int] = field(default_factory=dict)  # map -> maps with round detail
     series: tuple[int, int] = (0, 0)  # (won, played)
     buys: dict[str, tuple[int, int]] = field(default_factory=dict)  # buy -> (won, played)
     sides: dict[str, tuple[int, int]] = field(default_factory=dict)  # side -> (won, played)
@@ -62,6 +63,8 @@ def records(conn: Connection) -> dict[tuple[str, str], Record]:
     k = rows.kept(conn)
     for team, window, m, *won_played in round_reads.map_records(conn, k):
         out[team, window].maps[m] = _pair(won_played)
+    for team, window, m, n in round_reads.map_counts(conn, k):
+        out[team, window].detail[m] = int(n)
     for team, window, m, *won_played in round_reads.round_records(conn, k):
         out[team, window].rounds[m] = _pair(won_played)
     for team, window, buy, *won_played in round_reads.buy_records(conn, k):
@@ -114,6 +117,7 @@ def build(conn: Connection, team: str, window: str) -> OverviewOut | None:
             MapRecord(
                 map=m,
                 maps=_rate(r.maps[m]),
+                detail=r.detail.get(m, 0),
                 rounds=_rate(r.rounds.get(m, (0, 0))),
             )
             for m in pool

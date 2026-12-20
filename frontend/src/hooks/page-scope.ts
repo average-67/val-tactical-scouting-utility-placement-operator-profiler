@@ -5,7 +5,9 @@ import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 function usePageWindow() {
   const team = useRouteTeam()
   const search = usePageSearch()
-  const base = useFilterValues(team ?? '', undefined, { query: { enabled: !!team } })
+  const base = useFilterValues(team ?? '', undefined, {
+    query: { enabled: !!team },
+  })
   return search.window ?? (base.data?.status === 200 ? base.data.data.window.key : undefined)
 }
 
@@ -28,7 +30,12 @@ export const topMap = (played: Map<string, number | null>) =>
     (a, b) => (b[1] ?? 0) - (a[1] ?? 0) || a[0].localeCompare(b[0]),
   )[0]?.[0]
 
-export const topOverviewMap = (maps: MapRecord[]) => topMap(playedOf(maps))
+// The default map prefers maps with round detail (GRID), which the map pages draw; a team with
+// none falls back to the maps played.
+export const topOverviewMap = (maps: MapRecord[]) => {
+  const detailed = new Map<string, number | null>(maps.map((m) => [m.map, m.detail] as const))
+  return topMap([...detailed.values()].some(Boolean) ? detailed : playedOf(maps))
+}
 
 export function rankPageMaps(
   against: string | undefined,
@@ -38,7 +45,7 @@ export function rankPageMaps(
   const played = new Map<string, number | null>(
     met ? met.by_map.map((m) => [m.value, m.maps]) : !against && maps ? [...playedOf(maps)] : [],
   )
-  return { played, top: topMap(played) }
+  return { played, top: met || !maps ? topMap(played) : topOverviewMap(maps) }
 }
 
 export function usePageMap(against?: string, enabled = true, startWindow?: string) {
