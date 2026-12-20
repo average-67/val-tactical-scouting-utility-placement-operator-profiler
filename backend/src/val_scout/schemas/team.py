@@ -2,7 +2,7 @@ from pydantic import ConfigDict, Field
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
-from val_scout.schemas.enums import HealthStatus, Side, Weapon, WindowKind
+from val_scout.schemas.enums import HealthStatus, WindowKind
 from val_scout.schemas.window import Windowed
 
 
@@ -102,38 +102,6 @@ class ValueEntry(Out):
     played: int = Field(description="the team's maps with this value")
 
 
-class SideEntry(Out):
-    """One side the team's habits and Operator layers answer for."""
-
-    value: Side = Field(description="send it back as `side`")
-    played: int = Field(
-        description="the team's maps in the window (on the map, when given): every map has both "
-        "sides"
-    )
-
-
-class SliceEntry(Out):
-    """One slice of the window per series: in VALORANT a map."""
-
-    value: str = Field(description="a map name, send it back as `map`")
-    played: int = Field(description="the team's maps on it in the window")
-
-
-class WeaponEntry(Out):
-    """One weapon `/operator` answers for."""
-
-    value: Weapon = Field(description="send it back as `weapon`")
-    held: Share = Field(
-        description="count = rounds a player held it at the end of the buy phase; total = the "
-        "team's "
-        "rounds, in the window (on the map, when given)"
-    )
-    holders: bool = Field(
-        description="True: `/operator` takes `agent` and `player` for it (the Operator, Outlaw "
-        "and Judge); False: 422"
-    )
-
-
 class WindowEntry(Out):
     """One window value (`all`, a season year, an event slug or a patch range), with the team's
     maps in it."""
@@ -188,13 +156,6 @@ class OpponentEntry(Out):
     )
 
 
-class TeamMapsEntry(Out):
-    """Another team with maps in the window: one the head to head accepts as `opponent`."""
-
-    team: str = Field(description="The team's slug: send it back as `opponent`.")
-    played: int = Field(description="Its maps in the window, as its own /filters lists them.")
-
-
 class Filters(Windowed):
     """The values the team's filters can take, with the maps behind each."""
 
@@ -204,22 +165,6 @@ class Filters(Windowed):
     )
     players: list[ValueEntry] = Field(
         default=[], description="the players (on the map, when given), most maps first"
-    )
-    sides: list[SideEntry] = Field(
-        default=[],
-        description="the sides `/habits` and `/maps/operator` answer for in the window: attacker "
-        "then defender; empty without maps",
-    )
-    slices: list[SliceEntry] = Field(
-        default=[],
-        description="the maps the team played in the window (only the one asked, with "
-        "`map`), most maps first: the per-series slice of this app; the League app lists "
-        "`game_numbers` under the same key",
-    )
-    weapons: list[WeaponEntry] = Field(
-        default=[],
-        description="the weapons `/operator` has an answer for in the window (and on the map), "
-        "in `Weapon` order; one not listed is 404",
     )
     windows: list[WindowEntry] = Field(
         description="every valid `window` value: all, seasons, events and the served patch "
@@ -243,16 +188,53 @@ class Filters(Windowed):
         "each (on `map` when given): every one listed answers 200 on /operator with that "
         "`opponent`, one not listed answers 404 or 422. Grey out the others.",
     )
-    teams_with_maps: list[TeamMapsEntry] = Field(
-        default=[],
-        description="Head to head: every other team with maps in the window asked (else the "
-        "default one), most maps first; /matchup, /sheet and /veto/plan accept these as "
-        "`opponent` there and refuse the others (422). Grey out a team not listed. Empty in a "
-        "Last N window.",
-    )
     meta: WindowEntry | None = Field(
         default=None,
         description='the meta window, e.g. "patches-12.07-12.09": the team\'s latest patches '
         "until 5 maps, every team's maps on those patches; the default window of every team "
         "route; none under 5 maps",
+    )
+
+
+class ValueMaps(Out):
+    """One value a filter takes, with the team's maps it keeps."""
+
+    value: str = Field(description="Send it back as `window`, `map`, `agent` or `player`.")
+    maps: int = Field(description="The team's maps with it (in `window`, on `map` when given).")
+
+
+class OpponentMaps(Out):
+    """An opponent with a stored slice in the window, and the maps the team played against it."""
+
+    value: str = Field(description="The opponent's slug: send it back as `opponent`.")
+    maps: int = Field(description="The team's maps against it (on `map`, when given).")
+    by_map: list[ValueMaps] = Field(
+        description="The maps against it: /operator, /maps/operator, /maps/utility and /spots "
+        "answer 200 on each with this `opponent`."
+    )
+
+
+class FiltersOut(Windowed):
+    """The values the filters of one team take."""
+
+    seasons: list[ValueMaps] = Field(description="Seasons (`window`), most maps first.")
+    events: list[ValueMaps] = Field(
+        description="Events (`window`, the event slug), most maps first."
+    )
+    patches: list[ValueMaps] = Field(
+        description="Patch windows (`window`, `patches-<first>-<last>`), most maps first."
+    )
+    maps: list[ValueMaps] = Field(
+        description="The maps the team played in `window` (`map`), most maps first; only the "
+        "one asked with `map`."
+    )
+    agents: list[ValueMaps] = Field(
+        description="The agents the team played (`agent`: a row filter), most maps first."
+    )
+    players: list[ValueMaps] = Field(
+        description="The players (`player`: a row filter), most maps first."
+    )
+    opponents: list[OpponentMaps] = Field(
+        description="Teams `opponent` answers 200 for in `window`, with the team's maps against "
+        "each; one not listed gives 404 or 422."
     )

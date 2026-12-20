@@ -4,6 +4,8 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from val_scout.core.abilities import kind_of
+from val_scout.core.agents import ROLE_OF
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.schemas.enums import ErrorCode, Side, Weapon
 from val_scout.services.operator.holds import BLOCK_WEAPONS
@@ -23,6 +25,8 @@ class RowCut:
     side: Side | None = None
     agent: str | None = None
     ability: str | None = None
+    kind: str | None = None
+    role: str | None = None
     player: str | None = None
 
 
@@ -55,17 +59,25 @@ def spots(out: SpotsOut, cut: RowCut) -> SpotsOut:
     )
 
 
-# `abilities` maps an ability to its agent (from the spots answer of the same key) for an agent cut
+# `abilities` maps an ability to its agent (from the spots answer of the same key) for an agent or
+# role cut; rows are narrowed, nothing is counted anew
 def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) -> T:
     if cut == RowCut():
         return found
     at = {n: found.columns.index(n) if n in found.columns else None for n in ("side", "ability")}
-    asked = {"side": cut.side, "ability": cut.ability, "agent": cut.agent}
+    asked = {
+        "side": cut.side,
+        "ability": cut.ability,
+        "agent": cut.agent,
+        "kind": cut.kind,
+        "role": cut.role,
+    }
     for name, value in asked.items():
         if value is not None and at["side" if name == "side" else "ability"] is None:
             raise InvalidInput(ErrorCode.invalid_request, field=name, reason=NOT_STORED)
-    if cut.agent is not None and abilities is None:
-        raise InvalidInput(ErrorCode.invalid_request, field="agent", reason=NOT_STORED)
+    for name in ("agent", "role"):
+        if getattr(cut, name) is not None and abilities is None:
+            raise InvalidInput(ErrorCode.invalid_request, field=name, reason=NOT_STORED)
 
     def keep(row: list[int]) -> bool:
         side, ability = at["side"], at["ability"]
@@ -73,7 +85,9 @@ def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) 
         return (
             (cut.side is None or (side is not None and found.names["side"][row[side]] == cut.side))
             and cut.ability in (None, used)
+            and cut.kind in (None, kind_of(used))
             and (cut.agent is None or (abilities or {}).get(used) == cut.agent)
+            and (cut.role is None or ROLE_OF.get((abilities or {}).get(used, "")) == cut.role)
         )
 
     kept = [i for i, r in enumerate(found.rows) if keep(r)]

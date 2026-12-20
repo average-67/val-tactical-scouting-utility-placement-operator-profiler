@@ -6,9 +6,11 @@ from val_scout.api.params import (  # noqa: TC001 - FastAPI reads these annotati
     AbilityQuery,
     AgentQuery,
     HistoryOpponent,
+    KindQuery,
     MapQuery,
     Opponent,
     PlayerQuery,
+    RoleQuery,
     SheetOpponent,
     SideQuery,
     SliceOpponent,
@@ -103,10 +105,6 @@ def sheet_filters(
     return policy.matchup(team, opponent, window, meta=True)
 
 
-def team_pair(team: Team, opponent: Opponent, policy: Policy) -> tuple[str, str]:
-    return policy.pair(team, opponent)
-
-
 def veto_pair_filters(
     team: Team, opponent: Opponent, policy: Policy, window: WindowKey = None
 ) -> VetoPair:
@@ -151,9 +149,13 @@ def spots_cut(
 
 
 def utility_cut(
-    side: SideQuery = None, agent: AgentQuery = None, ability: AbilityQuery = None
+    side: SideQuery = None,
+    agent: AgentQuery = None,
+    ability: AbilityQuery = None,
+    kind: KindQuery = None,
+    role: RoleQuery = None,
 ) -> RowCut:
-    return RowCut(side=side, agent=agent, ability=ability)
+    return RowCut(side=side, agent=agent, ability=ability, kind=kind, role=role)
 
 
 def side_cut(side: SideQuery = None) -> RowCut:
@@ -170,7 +172,6 @@ SideCut = Annotated[RowCut, Depends(side_cut)]
 HolderCut = Annotated[RowCut, Depends(holder_cut)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 SheetFilters = Annotated[Scope | Matchup, Depends(sheet_filters)]
-TeamPair = Annotated[tuple[str, str], Depends(team_pair)]
 VetoPairFilters = Annotated[VetoPair, Depends(veto_pair_filters)]
 WindowFilters = Annotated[Scope, Depends(window_filters)]
 HistoryFilters = Annotated[Scope, Depends(history_filters)]

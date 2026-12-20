@@ -4,10 +4,13 @@ import { ok } from '@/lib/query/api'
 
 export function useMapOrDefault(team: string, window: string | undefined, map: string | undefined) {
   const overview = useOverview(team, { window })
-  return map ?? [...(ok(overview.data)?.maps ?? [])].sort((a, b) => b.rounds.n - a.rounds.n)[0]?.map
+  return (
+    map ??
+    [...(ok(overview.data)?.maps ?? [])].sort((a, b) => b.rounds.total - a.rounds.total)[0]?.map
+  )
 }
 
-type WeaponRounds = { held: number; of: number; hidden?: boolean }
+type WeaponRounds = { held: number; of: number }
 
 export function useWeaponRounds(
   team: string,
@@ -23,7 +26,7 @@ export function useWeaponRounds(
   const rounds: Partial<Record<Weapon, WeaponRounds>> = {}
   for (const w of WEAPONS) {
     const h = list?.find((x) => x.weapon === w)?.held
-    if (h) rounds[w] = { held: h.hidden ? 0 : h.x, of: h.n, hidden: h.hidden }
+    if (h) rounds[w] = { held: h.count, of: h.total }
   }
   return rounds
 }

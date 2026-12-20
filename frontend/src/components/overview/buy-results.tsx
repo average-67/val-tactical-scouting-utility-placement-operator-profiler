@@ -1,4 +1,4 @@
-import type { BuyRecord, BuyResults as BuyResultsOut, OverviewOut, Rate } from '@/api/generated'
+import type { BuyRecord, BuyResults as BuyResultsOut, OverviewOut, Share } from '@/api/generated'
 import { BuyKind } from '@/api/generated'
 import { Hint } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/table'
 
 type Subject = { slug: string; tag: string }
-type Cell = { key: string; rate: Rate | undefined }
+type Cell = { key: string; share: Share | undefined }
 
 const VERSUS: { buy: BuyKind; label: string }[] = [
   { buy: BuyKind.eco, label: 'vs. eco' },
@@ -23,15 +23,15 @@ const VERSUS: { buy: BuyKind; label: string }[] = [
   { buy: BuyKind.full, label: 'vs. full' },
 ]
 
-type ShareCellProps = { rate: Rate | undefined }
+type ShareCellProps = { share: Share | undefined }
 
-function ShareCell({ rate }: ShareCellProps) {
+function ShareCell({ share }: ShareCellProps) {
   return (
     <TableCell className="rounded-md bg-raised py-2 text-center tabular-nums">
-      {rate && rate.n > 0 ? (
+      {share && share.total > 0 ? (
         <>
-          <b className="font-semibold">{rate.x}</b>
-          <span className="xn">/{rate.n}</span>
+          <b className="font-semibold">{share.count}</b>
+          <span className="xn">/{share.total}</span>
         </>
       ) : (
         <span className="text-faint">–</span>
@@ -84,7 +84,7 @@ function Group({ title, bounds, heads, team, opponents, first }: GroupProps) {
               <TeamTag tag={team.subject.tag} slug={team.subject.slug} current />
             </TableHead>
             {team.cells.map((c) => (
-              <ShareCell key={c.key} rate={c.rate} />
+              <ShareCell key={c.key} share={c.share} />
             ))}
           </TableRow>
           <TableRow className="border-0">
@@ -92,7 +92,7 @@ function Group({ title, bounds, heads, team, opponents, first }: GroupProps) {
               Opp.
             </TableHead>
             {opponents.map((c) => (
-              <ShareCell key={c.key} rate={c.rate} />
+              <ShareCell key={c.key} share={c.share} />
             ))}
           </TableRow>
         </TableBody>
@@ -109,12 +109,12 @@ type BuyResultsProps = {
 
 function BuyResults({ buys, economy, subject }: BuyResultsProps) {
   const chain = (view: BuyResultsOut['team']): Cell[] => [
-    { key: BuyKind.pistol, rate: view.chain.pistol },
-    { key: 'conversion', rate: view.chain.conversion },
-    { key: 'bonus', rate: view.chain.bonus },
+    { key: BuyKind.pistol, share: view.chain.pistol },
+    { key: 'conversion', share: view.chain.conversion },
+    { key: 'bonus', share: view.chain.bonus },
   ]
   const against = (view: BuyResultsOut['team'], buy: BuyKind): Cell[] =>
-    VERSUS.map((v) => ({ key: v.buy, rate: matchupRate(view, buy, v.buy) }))
+    VERSUS.map((v) => ({ key: v.buy, share: matchupRate(view, buy, v.buy) }))
   const bounds = (buy: BuyKind) => {
     const b = loadoutBounds(economy.find((e) => e.buy === buy))
     return b && `Loadout ${b}`

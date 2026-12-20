@@ -22,6 +22,7 @@ For the frontend owner. Export version 81 (80 for the rows above the per-answer 
 | `GET /teams/{team}/maps/site-read` | Removed (not useful for real analytics). |
 | `GET /teams/{team}/players` | `follow_ups` removed. `Player` and `Trait` lose `evidence`, `test`; `Trait` loses `value` (divide `played`). |
 | `GET /teams/{team}/habits` | `Habit` loses `evidence`, `test`, `strength`, `shrunk`, `recent`. The result per habit is `/accuracy` `habits[]`. |
+| `GET /teams/{team}/maps/utility` | New row filters `kind` (placeable, recon, smoke, wall, stall, flash, other) and `role` (duelist, initiator, controller, sentinel); they narrow the cells. Each cell row has a `callout` column (index into `names.callout`, the nearest named place). New kind `wall` (`shear`, `fast-lane`, `blaze`, `high-tide`) also in `/spots` `cls`. |
 | `GET /teams/{team}/spots` | `Spot` loses `evidence`, `test`; `concentration`, `check` and `aim` lose them too. |
 | `GET /teams/{team}/veto`, `/veto/plan` | `VetoOut` loses `thin`; `VetoFollow`, `VetoUsual`, `VetoStep` lose `evidence`, `test`. |
 | `GET /teams/{team}/overview`, `/history`, `/maps/operator`, `/review`, `/replay`, `/win-chance` | `evidence` and `test` gone; `Rate` is `Share` in every field. |
@@ -32,7 +33,7 @@ For the frontend owner. Export version 81 (80 for the rows above the per-answer 
 
 `/flags`, `/sheet` and `Spot.aim` keep their names. `/counters` still carries `first_ban` through `flags` (its move to `/veto` is not done yet).
 
-## Per-answer diet (W0.5, export version 81)
+## Per-answer diet (W0.5, export version 83)
 
 Each field was kept only when a coach question needs it. The LoL app has the same names for the same ideas.
 
@@ -44,3 +45,18 @@ Each field was kept only when a coach question needs it. The LoL app has the sam
 | `GET /teams/{team}/operator` | `pickups_precise`; `by_agent[]` and `by_player[]` `by_buy` | Added `gun_buys {attacker, defender}` (rounds held in a half or full buy, null with `agent` or `player`) and the league figure as plain shares: `league_hold {attacker, defender}`, `league_gun_buys`, `league_won_with`, `league_won_without` (every other team in the window and map; they come back from the old `buy_league`) and `weapons[].league` (from `weapon_league`: held, every other team). With `agent` or `player`, top-level `by_buy` is `{}`. With `opponent` the league is counted over that slice's games only. |
 
 Not in these four answers, left for later: the "repeats" wording of `Spot.habit`, the `/maps/operator` windows and the `/veto/plan` first ban.
+
+## W0.4: routes and filters
+
+Export version 82. The LoL app has the same names for the same ideas.
+
+| Route | Change |
+| -- | -- |
+| `GET /teams/{team}/replay?series=` | Now `GET /teams/{team}/replay/{series}` (404 `not_found` for a series without a replay). The index is gone: `/history` rows carry `replay`. |
+| `GET /teams/{team}/review?series=` | Now `GET /teams/{team}/review/{series}`. The index is gone: `/history` rows carry the new `review` flag. |
+| `GET /teams/{team}/win-chance` | Removed. `/matchup` `win` has `chance`, `ready`, `records` and `accuracy` (the `win_estimate` row of `/accuracy`, `win_estimate_under_ready` when not `ready`). `band` is gone with the bands. |
+| `GET /teams/{team}/filters` | `seasons`, `events`, `patches` as `{value, maps}`, `maps` `{value, maps}`, `agents` and `players` `{value, maps}` (row filter values), `opponents` `{value, maps, by_map[{value, maps}]}`. Gone: `windows`, `meta`, `unavailable`, `sides`, `slices`, `weapons`, `teams_with_maps`, `played` (now `maps`), `also`, `kind`, `first`, `last`. `patches` are the bare patch windows (`patches-<first>-<last>`), not single patches. |
+| `GET /countries` | Not served (country is on `/players` and `/teams`). |
+| `GET /teams` | Unchanged: plain `played` and `series` counts. |
+
+Filters: game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; one a route cannot apply is 422.

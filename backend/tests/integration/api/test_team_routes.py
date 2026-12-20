@@ -391,21 +391,22 @@ def test_counters_own_the_spot_counters_the_matchup_carries(local: TestClient) -
     assert local.get(f"{T}/counters", params={"opponent": "alpha"}).status_code == 422
 
 
-def test_the_win_chance_is_one_map_against_the_opponent(local: TestClient) -> None:
-    got = local.get(f"{T}/win-chance", params={"opponent": "beta"})
+def test_the_win_chance_is_in_the_matchup_with_its_accuracy_row(local: TestClient) -> None:
+    got = local.get(f"{T}/matchup", params={"opponent": "beta"})
     assert got.status_code == 200
-    body = got.json()
+    body = got.json()["win"]
     assert ([r["total"] for r in body["records"].values()], body["ready"]) == ([3, 3], False)
     assert 0 < body["chance"] < 1
-    assert local.get(f"{T}/matchup", params={"opponent": "beta"}).json()["win"] == body
-    swapped = local.get("/api/teams/beta/win-chance", params={"opponent": "alpha"}).json()
+    assert "band" not in body
+    swapped = local.get("/api/teams/beta/matchup", params={"opponent": "alpha"}).json()["win"]
     assert swapped["chance"] == pytest.approx(1 - body["chance"], abs=0.002)
+    assert local.get(f"{T}/win-chance", params={"opponent": "beta"}).status_code in {404, 405}
 
 
-def test_the_win_chance_refuses_unknown_and_same_teams(local: TestClient) -> None:
-    assert local.get(f"{T}/win-chance", params={"opponent": "nope"}).status_code == 404
-    assert local.get(f"{T}/win-chance", params={"opponent": "alpha"}).status_code == 422
-    assert local.get(f"{T}/win-chance").status_code == 422
+def test_the_matchup_refuses_unknown_and_same_teams(local: TestClient) -> None:
+    assert local.get(f"{T}/matchup", params={"opponent": "nope"}).status_code == 404
+    assert local.get(f"{T}/matchup", params={"opponent": "alpha"}).status_code == 422
+    assert local.get(f"{T}/matchup").status_code == 422
 
 
 def test_the_players_carry_their_operator_survival_over_every_map_only(local: TestClient) -> None:

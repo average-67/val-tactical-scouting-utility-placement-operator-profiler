@@ -1,7 +1,6 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { AbilityRow, Spot } from '@/api/generated'
-import { Unit } from '@/api/generated'
 import { useMapsUtility, useSpots } from '@/api/generated'
 import { useTeamList } from '@/hooks/use-teams'
 import { usePageMap } from '@/hooks/page-scope'
@@ -9,7 +8,7 @@ import { matchesAgent } from '@/lib/game/agents'
 import { ok } from '@/lib/query/api'
 import { splitCsv, capitalise } from '@/lib/text/format'
 import { abilityTitle, type Cell, cells, drawnLine } from '@/lib/map/layer'
-import { makeRate, percentText, solid } from '@/lib/stats/rate'
+import { percentText, solid } from '@/lib/stats/shapes'
 import { useNoMap } from '@/hooks/use-no-map'
 import { usePin } from '@/hooks/use-pin'
 import { markId, utilityMarks } from '@/lib/map/utility-marks'
@@ -42,7 +41,7 @@ export const CLS_OPTIONS: readonly (readonly [UtilityClass, string])[] = [
 export const classHeading = (c: string) => CLASSES.find(([k]) => k === c)
 const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
 
-export const casts = (x: number, n: number) => makeRate(x, n, Unit.casts)
+export const casts = (count: number, total: number) => ({ count, total })
 
 export const castersOf = (rows: AbilityRow[], spots: Spot[] | undefined) => {
   const casters = new Map<string, Set<string>>()
@@ -102,7 +101,7 @@ export function shapeUtility({
   )
   const rows = base
     .filter((r) => cls === UtilityClass.all || r.cls === cls)
-    .sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.x - a.rounds.x)
+    .sort((a, b) => rank(a.cls) - rank(b.cls) || b.rounds.count - a.rounds.count)
   const allowed = new Set(rows.map((r) => r.ability))
   const inCell = (c: Cell) => (side ? c.side === side : true) && allowed.has(c.ability ?? '')
   const pinned = pin
@@ -127,7 +126,7 @@ export function shapeUtility({
   const sum = (f: (c: Cell) => boolean) => drawnCells.filter(f).reduce((t, c) => t + c.count, 0)
   const placed = base
     .filter((r) => r.cls === UtilityClass.placeable && solid(r.rounds))
-    .sort((a, b) => b.rounds.x - a.rounds.x)
+    .sort((a, b) => b.rounds.count - a.rounds.count)
   const lines = placed.slice(0, 3).map((r) => ({
     row: r,
     lead: `${capitalise(r.agent)}'s ${abilityTitle(r.ability).toLowerCase()} goes down in ${percentText(r.rounds)} of rounds${side ? ' on both sides' : ''}.`,
@@ -197,7 +196,7 @@ export function useUtilityView() {
     rowsAll.map((r) => ({
       ability: r.ability,
       casts_drawn: r.drawn ?? 0,
-      casts_total: r.drawn === undefined || r.uses.hidden ? null : r.uses.x,
+      casts_total: r.drawn === undefined ? null : r.uses.count,
     })),
     ability,
   )

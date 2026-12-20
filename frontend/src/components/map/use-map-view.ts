@@ -1,6 +1,6 @@
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
-import { type Rate, Side } from '@/api/generated'
+import { type Share, Side } from '@/api/generated'
 import { placeTags } from '@/lib/map/label-layout'
 import { type HeatPoint, nearestPoint } from './heat-layer'
 import { type MapZoom, useMapZoom } from './map-zoom'
@@ -21,7 +21,7 @@ export type MapPoint = {
   ability?: string
   abilities?: string[]
   label: string
-  rate?: Rate
+  rate?: Share
   of?: number
   tip?: ReactNode
   badge?: number
@@ -54,7 +54,7 @@ export const isLit = (p: MapPoint, lit?: string) =>
 export const tagText = (p: MapPoint, unit: string) =>
   p.tag ??
   (p.rate
-    ? `${p.rate.x}/${p.rate.n} ${p.rate.unit}`
+    ? `${p.rate.count}/${p.rate.total} ${unit}`
     : `${p.weight}${p.of ? `/${p.of}` : ''} ${unit}`)
 
 export function pickTags(

@@ -1,4 +1,5 @@
-import type { Filters, ScopeOut } from '@/api/generated'
+import type { Filters } from '@/api/generated'
+import type { Scope } from '@/lib/nav/scope'
 import { sameCut } from '@/hooks/page-scope'
 import { windowLabel } from '@/lib/nav/window'
 import { mapTitle } from '@/lib/text/format'
@@ -10,7 +11,7 @@ export type ResolvedWindow = { defaultWindow: string | undefined; current: strin
 
 export function resolveWindow(
   f: Filters | undefined,
-  scope: ScopeOut | undefined,
+  scope: Scope | undefined,
   window: string | undefined,
   pageDefault: string | undefined,
 ): ResolvedWindow {

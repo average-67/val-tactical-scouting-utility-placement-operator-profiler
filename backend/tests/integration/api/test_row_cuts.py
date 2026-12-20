@@ -34,7 +34,7 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
 # the cuts each route declares: only the ones it has rows for
 DECLARED = {
     "spots": {"side", "agent", "ability", "player"},
-    "maps/utility": {"side", "agent", "ability"},
+    "maps/utility": {"side", "agent", "ability", "kind", "role"},
     "maps/operator": {"side"},
     "operator": {"agent", "player"},
     "players": set(),
@@ -42,7 +42,7 @@ DECLARED = {
     "overview": set(),
     "veto": set(),
 }
-CUTS = {"side", "agent", "ability", "player", "opponent"}
+CUTS = {"side", "agent", "ability", "kind", "role", "player", "opponent"}
 
 
 def test_a_route_declares_only_the_cuts_it_serves(client: TestClient) -> None:
@@ -66,6 +66,16 @@ def test_spots_and_the_utility_layer_take_the_cuts(client: TestClient) -> None:
             assert client.get(f"{T}/{path}", params=LOTUS | cut).status_code == 200, (path, cut)
     assert client.get(f"{T}/spots", params=LOTUS | {"player": "p"}).status_code == 200
     bad_side(client)
+
+
+def test_the_utility_layer_takes_kind_and_role_and_names_callouts(client: TestClient) -> None:
+    whole = client.get(f"{T}/maps/utility", params=LOTUS).json()
+    assert whole["columns"][-3:] == ["ability", "callout", "count"]
+    for cut in ({"kind": "wall"}, {"role": "sentinel"}, {"kind": "smoke", "role": "controller"}):
+        got = client.get(f"{T}/maps/utility", params=LOTUS | cut)
+        assert got.status_code == 200, cut
+    bad = client.get(f"{T}/maps/utility", params=LOTUS | {"kind": "nope"})
+    assert (bad.status_code, bad.json()["code"]) == (422, "invalid_request")
 
 
 def test_the_operator_layer_is_cut_by_side_only(client: TestClient) -> None:

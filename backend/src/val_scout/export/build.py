@@ -69,6 +69,7 @@ if TYPE_CHECKING:
 
     from val_scout.dao.build_pool import Jobs
     from val_scout.schemas.evaluation import Evaluation
+    from val_scout.schemas.review import StoredReview
 
 
 @dataclass(frozen=True, slots=True)
@@ -280,10 +281,10 @@ def _features(
         out += map_jobs.assemble(conn, jobs.results())
     with phase("rating"):
         out += _rating_rows(conn)
-    with phase("history and replay"):
-        out += _history_rows(conn, evaluation)
-    with phase("review"):
-        out += _review_rows(conn)
+    with phase("review, history and replay"):
+        reviews = review.build(conn)
+        out += _history_rows(conn, evaluation, reviews)
+        out += _review_rows(reviews)
     with phase("accuracy"):
         out.append(answer_rows.row(Feature.accuracy, passes.dump(accuracy.build(evaluation))))
     return out
@@ -300,9 +301,12 @@ def _rating_rows(conn: Connection) -> list[dict[str, object]]:
     ]
 
 
-def _history_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, object]]:
+def _history_rows(
+    conn: Connection, evaluation: Evaluation, reviews: dict[str, StoredReview]
+) -> list[dict[str, object]]:
     replays = replay.build(evaluation.replay)
-    histories = history.build(conn, replay.keys(evaluation.replay))
+    reviewed = frozenset(r.key for stored in reviews.values() for r in stored.series)
+    histories = history.build(conn, replay.keys(evaluation.replay), reviewed)
     return [
         *(
             answer_rows.row(Feature.history, passes.dump(h), team=team, window=ALL)
@@ -315,10 +319,10 @@ def _history_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, ob
     ]
 
 
-def _review_rows(conn: Connection) -> list[dict[str, object]]:
+def _review_rows(reviews: dict[str, StoredReview]) -> list[dict[str, object]]:
     return [
         answer_rows.row(Feature.review, passes.dump(r), team=team, window=ALL)
-        for team, r in review.build(conn).items()
+        for team, r in reviews.items()
     ]
 
 

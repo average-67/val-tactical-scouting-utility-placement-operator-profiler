@@ -1,10 +1,10 @@
 import type { CSSProperties, ReactNode } from 'react'
-import type { Rate } from '@/api/generated'
+import type { Share as ShareValue } from '@/api/generated'
 import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 import { type SlotKind, useSheetTheme } from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
 import { windowLabel } from '@/lib/nav/window'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { useTeamList } from '@/hooks/use-teams'
 import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
 import { TeamTag } from '@/components/teams/team-tag'
@@ -194,20 +194,21 @@ type TileProps = {
   label?: string
   name: string
   sub?: ReactNode
-  rate?: Rate
+  rate?: ShareValue
+  unit?: string
   drag?: { name: string; kind?: SlotKind }
 }
 
-export function Tile({ k, icon, label, name, sub, rate, drag }: TileProps) {
+export function Tile({ k, icon, label, name, sub, rate, unit = 'rounds', drag }: TileProps) {
   return (
-    <KeptTile k={k} label={name} drag={drag} rate={rate} className="rp-tile">
+    <KeptTile k={k} label={name} drag={drag} rate={rate} unit={unit} className="rp-tile">
       {label && <span className="rp-lab">{label}</span>}
       <span className="rp-ico">{icon}</span>
       <strong className="rp-name">{name}</strong>
       {sub && <span className="rp-note">{sub}</span>}
       {rate && (
         <span className="rp-val">
-          <RateText rate={rate} />
+          <Share share={rate} unit={unit} percent />
         </span>
       )}
     </KeptTile>
@@ -229,7 +230,8 @@ export type Tendency = {
   label: string
   name: string
   sub?: ReactNode
-  rate: Rate
+  rate: ShareValue
+  unit?: string
   drag?: { name: string; kind?: SlotKind }
 }
 
@@ -258,6 +260,7 @@ export function Tendencies({ items }: TendenciesProps) {
               name={t.name}
               sub={t.sub}
               rate={t.rate}
+              unit={t.unit}
               drag={t.drag}
             />
           ))}

@@ -1,17 +1,18 @@
 from pydantic import Field
 
 from val_scout.core.evidence import Share
+from val_scout.schemas.accuracy import AccuracyRow
 from val_scout.schemas.base import Out
 
 
 class WinEstimate(Out):
     """The first team's chance of winning one map against the second, from both teams' map results.
 
-    The test is win_estimate in /api/accuracy. There is no side term: a map has no home side.
+    The test is `accuracy`, the row of /api/accuracy. There is no side term: a map has no home
+    side.
     """
 
     chance: float = Field(description="`team`'s chance of winning the map, 0..1, 3 decimals.")
-    band: str = Field(description="The band of `chance`: `band_<low>_<high>` in percent.")
     ready: bool = Field(
         description="True when both teams have 10+ maps; under that `chance` is a lead, not an "
         "estimate."
@@ -19,6 +20,12 @@ class WinEstimate(Out):
     records: dict[str, Share] = Field(
         description="Team slug -> the maps its rating was built from, all windows up to its "
         "latest map: count = maps won; total = maps played."
+    )
+    accuracy: AccuracyRow | None = Field(
+        default=None,
+        description="How often such a chance came true on maps it never saw: the `win_estimate` "
+        "row of /api/accuracy (`win_estimate_under_ready` when `ready` is false); null without "
+        "an accuracy answer.",
     )
 
 

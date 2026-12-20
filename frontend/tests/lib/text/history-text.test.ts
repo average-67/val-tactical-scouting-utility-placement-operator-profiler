@@ -1,6 +1,5 @@
 import { expect, it } from 'vitest'
 import type { HistorySeries } from '@/api/generated'
-import { makeRate } from '@/lib/stats/rate'
 import { bandLabel, chancePercent, historyOptions, pickedWord, vetoSentence } from '@/lib/text/history-text'
 
 const series = (opponent: string, map: string, agents: string[]): HistorySeries => ({
@@ -8,7 +7,7 @@ const series = (opponent: string, map: string, agents: string[]): HistorySeries 
   date: '2025-01-01',
   event: 'e',
   opponent,
-  score: makeRate(1, 1, 'maps'),
+  score: { count: 1, total: 1 },
   won: true,
   replay: false,
   veto: [],
@@ -18,7 +17,7 @@ const series = (opponent: string, map: string, agents: string[]): HistorySeries 
       date: '',
       map,
       won: true,
-      score: makeRate(13, 20, 'rounds'),
+      score: { count: 13, total: 20 },
       picked_by: null,
       agents,
       their_agents: ['sova'],

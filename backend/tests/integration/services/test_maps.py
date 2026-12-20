@@ -16,15 +16,16 @@ if TYPE_CHECKING:
 
 def test_the_utility_layer_counts_casts_per_cell_side_and_ability(spot_league: Connection) -> None:
     layer = maps.build(spot_league, "T", "all", synthetic.MAP)
-    assert (layer.grid, layer.columns) == (GRID, ["cell", "side", "ability", "count"])
+    assert (layer.grid, layer.columns) == (GRID, ["cell", "side", "ability", "callout", "count"])
     assert (layer.frame.image, layer.frame.grid) == (frame_image(synthetic.MAP), GRID)
     assert layer.frame.origin == "top-left"
-    assert layer.names == {
+    assert {k: v for k, v in layer.names.items() if k != "callout"} == {
         "side": ["attacker", "defender"],
         "ability": ["nanoswarm", "toxic-screen", "turret"],
     }
+    assert all(layer.names["callout"][r[3]] for r in layer.rows)  # every cell is named
     spot, turret = cell_of(synthetic.MAP, 1000.0, 1000.0), cell_of(synthetic.MAP, 5000.0, 5000.0)
-    counts = {(r[0], layer.names["ability"][r[2]]): r[3] for r in layer.rows}
+    counts = {(r[0], layer.names["ability"][r[2]]): r[4] for r in layer.rows}
     assert counts[spot, "toxic-screen"] == 20
     assert counts[turret, "turret"] == 50
     assert all(r[1] == 1 for r in layer.rows)  # defense only

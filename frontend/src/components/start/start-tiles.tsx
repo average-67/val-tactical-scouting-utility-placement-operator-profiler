@@ -7,22 +7,24 @@ import {
   useCounters,
   useHabits,
   useVeto,
-  Evidence,
+  AccuracyResult,
   HabitKey,
+  Side,
 } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { noMapWhy } from '@/components/start/no-map'
 import { icon as counterIcon, words as counterWords } from '@/components/shared/counter-lines'
-import { publishedTotals } from '@/lib/stats/totals'
+import { mapTotals } from '@/lib/stats/totals'
 import { FeatureTile, Peek } from '@/components/start/feature-tile'
 import { MapImage } from '@/components/shared/map-image'
 import { usePageMap } from '@/hooks/page-scope'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
-import { percent, solid } from '@/lib/stats/rate'
+import { percentOf, solid } from '@/lib/stats/shapes'
+import type { OperatorOut } from '@/api/generated'
 import { ok } from '@/lib/query/api'
-import { strongestSide } from '@/lib/stats/start-cards'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { useStart } from '@/hooks/use-start'
 
 type StartNoteProps = { children: React.ReactNode }
@@ -30,6 +32,12 @@ type StartNoteProps = { children: React.ReactNode }
 const StartNote = ({ children }: StartNoteProps) => (
   <p className="text-label text-muted-foreground">{children}</p>
 )
+
+const strongestSide = (o: OperatorOut | undefined) =>
+  o &&
+  ([Side.defender, Side.attacker] as const)
+    .filter((s) => solid(o.hold[s]))
+    .sort((a, b) => percentOf(o.hold[b]) - percentOf(o.hold[a]))[0]
 
 export function OperatorTile() {
   const { team, window } = useStart()
@@ -50,7 +58,7 @@ export function OperatorTile() {
             <div className="text-label text-muted-foreground">
               {o.main_holder ?? 'Their holder'} holds one on {sideWord(side)}
             </div>
-            <RateText rate={o.hold[side]} className="text-kpi" />
+            <Share share={o.hold[side]} unit="rounds" percent className="text-kpi" />
           </>
         )}
       </Peek>
@@ -72,7 +80,7 @@ export function UtilityTile() {
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const lead = ok(q.data)
     ?.abilities.filter((r) => r.cls === UtilityClass.placeable && solid(r.rounds))
-    .sort((a, b) => b.rounds.x - a.rounds.x)[0]
+    .sort((a, b) => b.rounds.count - a.rounds.count)[0]
   const pending = waiting || (!!map && q.isPending)
   return (
     <FeatureTile
@@ -90,7 +98,7 @@ export function UtilityTile() {
               {capitalise(lead.agent)}'s {abilityTitle(lead.ability).toLowerCase()} on{' '}
               {mapTitle(map)}
             </div>
-            <RateText rate={lead.rounds} className="text-kpi" />
+            <Share share={lead.rounds} unit="rounds" percent className="text-kpi" />
           </>
         )}
       </Peek>
@@ -152,8 +160,8 @@ export function MapsTile() {
   const ov = ok(q.data)
   const best = ov?.maps
     .filter((m) => solid(m.rounds))
-    .sort((a, b) => percent(b.rounds) - percent(a.rounds))[0]
-  const totals = ov && publishedTotals(ov.maps, ov.scope.played)
+    .sort((a, b) => percentOf(b.rounds) - percentOf(a.rounds))[0]
+  const totals = ov && mapTotals(ov.maps)
   return (
     <FeatureTile
       to="/teams/$team/overview"
@@ -165,15 +173,14 @@ export function MapsTile() {
         {(t) => (
           <>
             <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-label text-muted-foreground">Maps won{t.maps.suffix}</span>
-              <RateText rate={t.maps.rate} />
+              <span className="text-label text-muted-foreground">Maps won</span>
+              <Share share={t.maps} unit="maps" percent />
             </div>
-            {t.maps.note && <StartNote>{t.maps.note}</StartNote>}
             {best && (
               <div className="flex items-center gap-2">
                 <MapImage map={best.map} width={44} height={20} />
                 <span>Best: {mapTitle(best.map)}</span>
-                <RateText rate={best.rounds} compact />
+                <Share share={best.rounds} unit="rounds" percent compact />
               </div>
             )}
           </>
@@ -202,7 +209,7 @@ export function PlayersTile() {
             <span className="min-w-0 flex-1 truncate">
               {pl.name} on {capitalise(pl.agents[0].agent)}
             </span>
-            <RateText rate={pl.agents[0].maps} compact />
+            <Share share={pl.agents[0].maps} unit="maps" percent compact />
           </div>
         )}
       </Peek>
@@ -215,6 +222,7 @@ export function HabitsTile() {
   const q = useHabits(team, { window, map })
   const h = ok(q.data)
   const rows = h?.habits.filter((x) => x.key !== HabitKey.comp) ?? []
+  const { habit } = useAccuracyRows()
   return (
     <FeatureTile
       to="/teams/$team/habits"
@@ -226,9 +234,10 @@ export function HabitsTile() {
         {(rows) => (
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="text-kpi leading-none font-semibold">
-              {rows.filter((x) => x.evidence === Evidence.repeats).length}/{rows.length}
+              {rows.filter((x) => habit(x.key, x.side) === AccuracyResult.holds_up).length} of{' '}
+              {rows.length}
             </span>
-            <span className="xn">habits repeat from game to game</span>
+            <span className="xn">habits held up in the test</span>
           </div>
         )}
       </Peek>
@@ -241,7 +250,7 @@ export function VetoTile() {
   const q = useVeto(team, { window })
   const ban = ok(q.data)
     ?.maps.filter((m) => solid(m.first_bans))
-    .sort((a, b) => b.first_bans.x - a.first_bans.x)[0]
+    .sort((a, b) => b.first_bans.count - a.first_bans.count)[0]
   return (
     <FeatureTile
       to="/teams/$team/veto"
@@ -254,7 +263,7 @@ export function VetoTile() {
           <div className="flex items-center gap-2">
             <MapImage map={m.map} width={44} height={20} />
             <span>First ban {mapTitle(m.map)}</span>
-            <RateText rate={m.first_bans} compact />
+            <Share share={m.first_bans} unit="series" percent compact />
           </div>
         )}
       </Peek>
@@ -278,12 +287,8 @@ export function SpotsTile() {
       <Peek pending={pending} data={d?.spots.length ? d : undefined}>
         {(s) => (
           <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-kpi leading-none font-semibold">
-              {s.spots.filter((x) => x.evidence === Evidence.repeats).length}/{s.spots.length}
-            </span>
-            <span className="xn">
-              spots on {map ? mapTitle(map) : 'the map'} are their own habit
-            </span>
+            <span className="text-kpi leading-none font-semibold">{s.spots.length}</span>
+            <span className="xn">spots on {map ? mapTitle(map) : 'the map'}</span>
           </div>
         )}
       </Peek>

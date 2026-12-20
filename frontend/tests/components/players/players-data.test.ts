@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Player, Rate } from '@/api/generated'
+import type { Player, Share } from '@/api/generated'
 import { agentColumns, leanings, topPlayers } from '@/components/players/players-data'
 
-const rate = (x: number, n: number): Rate =>
-  ({ x, n, unit: 'maps', hidden: false, low: null, high: null, thin: false }) as Rate
+const rate = (count: number, total: number): Share => ({ count, total })
 const player = (name: string, agents: [string, number][]): Player =>
   ({
     name,

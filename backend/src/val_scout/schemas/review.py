@@ -50,22 +50,6 @@ class ReviewOut(Out):
     lines: list[ReviewLine] = Field(description="By map, side and rounds, most rounds first.")
 
 
-class ReviewEntry(Out):
-    """A series with a review, in the index."""
-
-    key: str = Field(description="The series, the `date-team-team` key of /history.")
-    date: str = Field(description="Date of the series, YYYY-MM-DD.")
-    opponent: str = Field(description="The opponent's team slug.")
-    held: Share = Field(description="Lines held, count of total, over the series.")
-    league: Share = Field(description="The league's guess for the same lines.")
-
-
-class ReviewIndexOut(Out):
-    """The team's series that have lines to review, newest first."""
-
-    matches: list[ReviewEntry] = Field(description="Newest first (ties by key).")
-
-
 class StoredReview(Out):
     """The reviews of one team as stored. Not served."""
 

@@ -2,7 +2,8 @@ import { useSideSearch } from '@/components/map/use-side-search'
 import { pageSearch } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/section'
-import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
+import { PageHead, Status } from '@/components/page-head/page-head'
+import { scopeOf } from '@/lib/nav/scope'
 import { abilityTitle } from '@/lib/map/layer'
 import { useUtilityView } from '@/hooks/utility-view'
 import { activeRemovals } from '@/components/utility/utility-data'
@@ -39,7 +40,7 @@ function Utility() {
         filters={['against', 'map', 'side', 'agent', 'player', 'ability']}
         required={['map']}
         abilities={rowsAll
-          .map((r) => ({ value: r.ability, label: abilityTitle(r.ability), count: r.rounds.x }))
+          .map((r) => ({ value: r.ability, label: abilityTitle(r.ability), count: r.rounds.count }))
           .sort((a, b) => a.label.localeCompare(b.label))}
       />
       <Status pending={false} res={q.data?.status === 200 ? sp.data : q.data} />

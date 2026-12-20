@@ -2,7 +2,7 @@ import type { useUtilityView } from '@/hooks/utility-view'
 import type { Line } from '@/components/shared/layout'
 import type { MapPoint } from '@/components/map/map-view'
 import { AbilityIcon } from '@/components/shared/icons'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { abilityTitle } from '@/lib/map/layer'
 import { capitalise, sideWord } from '@/lib/text/format'
 
@@ -35,7 +35,7 @@ export const utilityLines = (lines: UtilityView['lines']): Line[] =>
     lead,
     rest: (
       <>
-        <RateText rate={r.rounds} />
+        <Share share={r.rounds} unit="rounds" percent />
         {r.median_t !== null && <>, usually {Math.round(r.median_t)} s into the live round</>}
         {r.top_player && <>, mostly {r.top_player}</>}.
       </>

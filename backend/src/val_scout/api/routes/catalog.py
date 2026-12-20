@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request, Response
 
-from val_scout.api.deps import Answers, CatalogDep, Policy, check_map, get_answers
+from val_scout.api.deps import Answers, CatalogDep, Policy, check_map
 from val_scout.api.params import MapQuery, Team, WindowKey
 from val_scout.api.policy import Filters as Scope
 from val_scout.api.responses import problem, reply
@@ -8,36 +8,30 @@ from val_scout.core.errors import NotFound
 from val_scout.core.order import ranked
 from val_scout.dao.catalog import Catalog
 from val_scout.schemas.accuracy import AccuracyOut
-from val_scout.schemas.enums import ErrorCode, Feature, Side
+from val_scout.schemas.enums import ErrorCode, Feature, WindowKind
 from val_scout.schemas.team import (
-    Filters,
+    FiltersOut,
     HealthOut,
+    OpponentMaps,
     PlayerPlacesOut,
-    SideEntry,
-    SliceEntry,
     TeamEntry,
-    WeaponEntry,
+    ValueMaps,
+    WindowEntry,
 )
-from val_scout.services.operator import holds as operator_service
-from val_scout.services.operator.holds import BLOCK_WEAPONS
 
 NO_DATA = problem(404, "the export stored no accuracy answer", ErrorCode.not_found)
 
 
-# the sides, maps and weapons the window (and the map) answers for, from the stored answers
-def _slices(catalog: Catalog, answers: Answers, f: Scope) -> dict[str, list]:
-    played = catalog.maps_in(f.team, f.window, f.map)
-    maps = [f.map] if f.map else catalog.maps()
-    found = {m: catalog.maps_in(f.team, f.window, m) for m in maps}
-    held = operator_service.weapons_held(lambda w: answers.fetch(f.key(w)))
-    return {
-        "sides": [SideEntry(value=s, played=played) for s in Side if played],
-        "slices": [SliceEntry(value=m, played=n) for m, n in ranked(found) if n],
-        "weapons": [
-            WeaponEntry(value=w.weapon, held=w.held, holders=w.weapon in BLOCK_WEAPONS)
-            for w in held
-        ],
+# the maps the window (and the map) answers for, from the stored answers
+def _maps(catalog: Catalog, f: Scope) -> list[ValueMaps]:
+    found = {
+        m: catalog.maps_in(f.team, f.window, m) for m in ([f.map] if f.map else catalog.maps())
     }
+    return [ValueMaps(value=m, maps=n) for m, n in ranked(found) if n]
+
+
+def _values(found: list[WindowEntry]) -> list[ValueMaps]:
+    return [ValueMaps(value=w.value, maps=w.played) for w in found]
 
 
 def router() -> APIRouter:
@@ -117,16 +111,18 @@ def scoped() -> APIRouter:
 
     @api.get(
         "/filters",
-        response_model=Filters,
+        response_model=FiltersOut,
         summary="List the filter values a team has",
-        description="Build the filter menus: every agent and player value the team has (on "
-        "the map, when given), each with the number of maps behind it, and the valid `window` "
-        "values with the team's maps in each; a map without data gives empty lists.\n\n"
+        description="Build the filter menus: the `seasons`, `events` and `patches` (all `window` "
+        "values), the `maps`, the `agents` and `players` and the `opponents` the team has, each "
+        "with the number of maps behind it; with `map`, the values on that map alone; a map "
+        "without data gives empty lists.\n\n"
         "Show the maps next to each value so a coach does not pick a window of 1 map.\n\n"
         "`window` (default: the meta window, else the latest season, as every team route) picks "
-        "the window `opponents`, `sides`, `slices` (the maps) and `weapons` are listed for; "
-        "with `map`, the opponents the team met on that map, with their maps there. Key names "
-        "match the League app's where they apply: `sides`, `slices`, `opponents`, `windows`.",
+        "the window `maps` and `opponents` are listed for; with `map`, the opponents the team met "
+        "on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow "
+        "the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow "
+        "its rows; a row filter a route cannot apply is 422.",
         responses=problem(
             404,
             "unknown team or map",
@@ -155,17 +151,25 @@ def scoped() -> APIRouter:
         listed = catalog.opponent_maps(team, chosen, map_name or None) if chosen else []
         # only the opponents the request check accepts in this window
         listed = [o for o in listed if catalog.shares_window(team, o.team, chosen)]
-        met = catalog.teams_with_maps(team, chosen) if chosen else []
-        update = {
-            "opponents": listed,
-            "teams_with_maps": met,
-            "window": chosen,
-            "games": catalog.maps_in(team, chosen, map_name or None),
-        }
-        if chosen:
-            update |= _slices(
-                policy.catalog, get_answers(request), Scope(team, chosen, None, map_name or None)
-            )
-        return reply(found.model_copy(update=update))
+        patches = [w for w in found.windows if w.kind in {WindowKind.meta, WindowKind.range}]
+        out = FiltersOut(
+            window=chosen,
+            games=catalog.maps_in(team, chosen, map_name or None),
+            seasons=_values(found.seasons),
+            events=_values(found.events),
+            patches=_values(patches),
+            maps=_maps(catalog, Scope(team, chosen, None, map_name or None)) if chosen else [],
+            agents=[ValueMaps(value=v.value, maps=v.played) for v in found.agents],
+            players=[ValueMaps(value=v.value, maps=v.played) for v in found.players],
+            opponents=[
+                OpponentMaps(
+                    value=o.team,
+                    maps=o.played,
+                    by_map=[ValueMaps(value=m.map, maps=m.played) for m in o.by_map],
+                )
+                for o in listed
+            ],
+        )
+        return reply(out)
 
     return api

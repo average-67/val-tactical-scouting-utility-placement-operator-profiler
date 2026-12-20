@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import Path as PathParam
 from fastapi import Query
 
-from val_scout.schemas.enums import Side, Weapon
+from val_scout.schemas.enums import Kind, Role, Side, Weapon
 
 # Free text is bounded: a bad value gives 422, never a long echo or a database error.
 Team = Annotated[
@@ -18,12 +18,10 @@ WindowKey = Annotated[
     str | None,
     Query(
         max_length=100,
-        description="One window: all, a season year (2025), an event slug or a patch range "
-        "(`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), "
-        "exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window "
-        "of /filters when the team (and the opponent) has it, else the team's latest season; "
-        "`scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL "
-        "app.",
+        description="One window: all, a season year (2025), an event slug or a patch window "
+        "(`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of "
+        "/api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) "
+        "has one, else its latest season; `window` of the answer says which. Unknown: 404.",
         examples=["2025"],
     ),
 ]
@@ -93,6 +91,14 @@ AgentQuery = Annotated[
 AbilityQuery = Annotated[
     str | None,
     Query(max_length=40, description="Keep the rows of this ability (as in /spots). Unset: all."),
+]
+KindQuery = Annotated[
+    Kind | None,
+    Query(description="Keep the rows of this utility kind (as `cls` in /spots). Unset: all."),
+]
+RoleQuery = Annotated[
+    Role | None,
+    Query(description="Keep the rows of agents in this role. Unset: all."),
 ]
 PlayerQuery = Annotated[
     str | None,

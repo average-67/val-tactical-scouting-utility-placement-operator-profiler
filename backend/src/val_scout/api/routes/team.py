@@ -69,7 +69,7 @@ def _operator(answers: Answers, f: Filters, weapon: Weapon) -> OperatorOut:
 
 # for an agent cut of the utility layer: the agent of each ability, from the spots of the same key
 def _agents(answers: Answers, f: Filters, cut: RowCut) -> dict[str, str] | None:
-    if cut.agent is None:
+    if cut.agent is None and cut.role is None:
         return None
     table = SpotsOut.model_validate(answers.read(f.key(Feature.spots))).abilities
     return {a.ability: a.agent for a in table}
@@ -216,7 +216,8 @@ def router() -> APIRouter:
         '"side" and "ability" (indexes into names), "count"; every cell with a count is listed; '
         "/spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. "
         "`opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an "
-        "agent through its abilities in /spots).",
+        "agent through its abilities in /spots; `role` the agents of a role; `kind` the abilities "
+        "of a utility kind); each cell row names its nearest callout.",
         responses=OPPONENT_PLACE_ERRORS,
     )
     def maps_utility(

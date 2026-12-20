@@ -1,26 +1,18 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import {
-  useMapsOperator,
-  useOperator,
-  useOverview,
-  useSpots,
-  Evidence,
-  Side,
-} from '@/api/generated'
+import { useMapsOperator, useOperator, useOverview, useSpots, Side } from '@/api/generated'
 import type { Spot } from '@/api/generated'
-import { Unit } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { noMapWhy } from '@/components/start/no-map'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
 import { useMapOrDefault } from '@/hooks/use-weapon-rounds'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { mapTitle, sideWord, capitalise, STANCE_LABEL } from '@/lib/text/format'
 import { abilityTitle, cellToUv, cells } from '@/lib/map/layer'
-import { percentText, solid } from '@/lib/stats/rate'
+import { isSmall, percentText, solid } from '@/lib/stats/shapes'
 import { roleOf } from '@/lib/game/val-assets'
 import { errorOf, ok } from '@/lib/query/api'
 import { useGap } from './start-blocks'
@@ -50,7 +42,9 @@ export function Answers({ window: shown }: AnswersProps = {}) {
   const o = ok(op.data)
   const playedMap = useMapOrDefault(team, window, mapParam)
   const heldMap =
-    mapParam ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map ?? playedMap
+    mapParam ??
+    [...(o?.by_map ?? [])].sort((a, b) => b.hold.count - a.hold.count)[0]?.map ??
+    playedMap
   const why = mapParam ? '' : ', their most played Operator map'
   const sentinelTeam = name(team)
   const noMap: NoMap = {
@@ -105,13 +99,12 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnsw
   const rows = (d?.spots ?? []).filter((s) => !side || s.side === side)
   const solids = rows.filter((s) => solid(s.rounds))
   const pool = (f: (s: Spot) => boolean) =>
-    solids.filter(f).sort((a, b) => b.rounds.x / b.rounds.n - a.rounds.x / a.rounds.n)
-  const lead =
-    pool((s) => s.evidence === Evidence.repeats && roleOf(s.agent) === 'sentinel')[0] ??
-    pool((s) => s.evidence === Evidence.repeats)[0] ??
-    pool(() => true)[0]
+    solids
+      .filter(f)
+      .sort((a, b) => b.rounds.count / b.rounds.total - a.rounds.count / a.rounds.total)
+  const lead = pool((s) => roleOf(s.agent) === 'sentinel')[0] ?? pool(() => true)[0]
   const top = [...rows]
-    .sort((a, b) => b.rounds.x / (b.rounds.n || 1) - a.rounds.x / (a.rounds.n || 1))
+    .sort((a, b) => b.rounds.count / (b.rounds.total || 1) - a.rounds.count / (a.rounds.total || 1))
     .slice(0, 10)
   const marks = [
     ...new Map(
@@ -121,7 +114,7 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnsw
   const points: MapPoint[] = marks.map((s) => ({
     id: id(s),
     ...cellToUv(s.cell, d?.grid),
-    weight: s.rounds.x,
+    weight: s.rounds.count,
     side: s.side,
     agent: capitalise(s.agent),
     ability: s.ability,
@@ -143,7 +136,7 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnsw
           ? `Their utility spots on ${on}: ${refusal(q.data)}.`
           : rows.length > 0 && solids.length === 0
             ? `${rows.length} ${rows.length === 1 ? 'spot' : 'spots'} on ${on}, none with 8 or more rounds: too few to show.`
-            : `No spot repeats on ${on} in this window.`
+            : `No spot on ${on} in this window.`
   useGap('utility-answer', empty ? { title: 'Where their utility goes', reason } : undefined)
   if (empty) return null
   return (
@@ -165,37 +158,36 @@ function UtilityAnswer({ team, window, map, why, side, who, noMap }: UtilityAnsw
             {capitalise(lead.agent)} rounds on {mapTitle(map)}, on {sideWord(lead.side)}.
           </p>
           <p className="mt-1 text-muted-foreground">
-            <RateText rate={lead.rounds} />; league <RateText rate={lead.league} />.
+            <Share share={lead.rounds} unit="rounds" percent />; league{' '}
+            <Share share={lead.league} unit="rounds" percent />.
           </p>
           <div className="mt-4 space-y-4">
             <MapView
               className="max-w-[340px]"
               map={map}
               points={points}
-              unit={Unit.rounds}
+              unit="rounds"
               bare
               defaultMode="icons"
               hover={hover}
               onHover={setHover}
-              max={Math.max(1, ...rows.map((s) => s.rounds.x))}
+              max={Math.max(1, ...rows.map((s) => s.rounds.count))}
             />
             <BarList
               items={[
                 {
                   key: 'r',
                   label: 'Rounds with it',
-                  rate: lead.rounds,
+                  share: lead.rounds,
                   ref: lead.league,
                 },
-                { key: 'e', label: 'Cast before 20 s', rate: lead.early },
+                { key: 'e', label: 'Cast before 20 s', share: lead.early },
                 {
                   key: 't',
                   label: 'Cast after 20 s',
-                  rate: {
-                    ...lead.early,
-                    x: lead.early.n - lead.early.x,
-                    low: lead.early.high === null ? null : 1 - lead.early.high,
-                    high: lead.early.low === null ? null : 1 - lead.early.low,
+                  share: {
+                    count: lead.early.total - lead.early.count,
+                    total: lead.early.total,
                   },
                 },
               ]}
@@ -260,7 +252,7 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: OperatorAn
         : refusal(q.data)
           ? `Their Operator positions on ${mapTitle(map)}: ${refusal(q.data)}.`
           : `No Operator positions on ${mapTitle(map)} in this window.`
-  const thin = !!w0 && !!w1 && [w0.rate, w1.rate].some((r) => r.thin || r.hidden || r.n === 0)
+  const thin = !!w0 && !!w1 && [w0.rate, w1.rate].some(isSmall)
   useGap('operator-answer', empty ? { title: 'How the Operator player holds', reason } : undefined)
   if (empty) return null
   return (
@@ -282,7 +274,8 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: OperatorAn
               : `${who}'s Operator holders hold forward in ${percentText(w0.rate)} of their defence rounds between 0 and 20 s, and in ${percentText(w1.rate)} between 20 and 40 s, on ${mapTitle(map)}.`}
           </p>
           <p className="mt-1 text-muted-foreground">
-            0 to 20 s <RateText rate={w0.rate} />; 20 to 40 s <RateText rate={w1.rate} />.
+            0 to 20 s <Share share={w0.rate} unit="rounds" percent />; 20 to 40 s{' '}
+            <Share share={w1.rate} unit="rounds" percent />.
           </p>
           <div className="mt-4 space-y-4">
             <MapView
@@ -300,13 +293,13 @@ function OperatorAnswer({ team, window, map, why, side, who, noMap }: OperatorAn
               refName="half"
               items={t.windows.map((w) => ({
                 key: String(w.start_s),
-                label: w.rate.thin ? 'few rounds' : STANCE_LABEL[w.stance],
+                label: isSmall(w.rate) ? 'few rounds' : STANCE_LABEL[w.stance],
                 icon: (
                   <span className="w-[4.5rem] shrink-0 text-muted-foreground">
                     {w.start_s} to {w.end_s} s
                   </span>
                 ),
-                rate: w.rate,
+                share: w.rate,
                 ref: 50,
               }))}
             />

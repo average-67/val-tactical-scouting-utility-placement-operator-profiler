@@ -19,7 +19,7 @@
             "description": "count = casts during the buy phase; total = casts of it."
           },
           "cls": {
-            "description": "Utility class: placeable | recon | smoke | stall | flash | ultimate | other.",
+            "description": "Utility class: placeable | recon | smoke | wall | stall | flash | ultimate | other.",
             "title": "Cls",
             "type": "string"
           },
@@ -588,22 +588,21 @@
         "title": "ErrorOut",
         "type": "object"
       },
-      "Filters": {
-        "description": "The values the team's filters can take, with the maps behind each.",
+      "FiltersOut": {
+        "description": "The values the filters of one team take.",
         "properties": {
           "agents": {
-            "default": [],
-            "description": "the agents the team played (on the map, when given), most maps first",
+            "description": "The agents the team played (`agent`: a row filter), most maps first.",
             "items": {
-              "$ref": "#/components/schemas/ValueEntry"
+              "$ref": "#/components/schemas/ValueMaps"
             },
             "title": "Agents",
             "type": "array"
           },
           "events": {
-            "description": "the event windows with their maps",
+            "description": "Events (`window`, the event slug), most maps first.",
             "items": {
-              "$ref": "#/components/schemas/WindowEntry"
+              "$ref": "#/components/schemas/ValueMaps"
             },
             "title": "Events",
             "type": "array"
@@ -613,119 +612,64 @@
             "title": "Games",
             "type": "integer"
           },
-          "meta": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WindowEntry"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "the meta window, e.g. \"patches-12.07-12.09\": the team's latest patches until 5 maps, every team's maps on those patches; the default window of every team route; none under 5 maps"
+          "maps": {
+            "description": "The maps the team played in `window` (`map`), most maps first; only the one asked with `map`.",
+            "items": {
+              "$ref": "#/components/schemas/ValueMaps"
+            },
+            "title": "Maps",
+            "type": "array"
           },
           "opponents": {
-            "default": [],
-            "description": "The opponents that have a stored slice of the Operator, its timing and the utility map in the window asked (else the default one), with the team's maps against each (on `map` when given): every one listed answers 200 on /operator with that `opponent`, one not listed answers 404 or 422. Grey out the others.",
+            "description": "Teams `opponent` answers 200 for in `window`, with the team's maps against each; one not listed gives 404 or 422.",
             "items": {
-              "$ref": "#/components/schemas/OpponentEntry"
+              "$ref": "#/components/schemas/OpponentMaps"
             },
             "title": "Opponents",
             "type": "array"
           },
           "patches": {
-            "description": "the patches the team played, oldest first",
+            "description": "Patch windows (`window`, `patches-<first>-<last>`), most maps first.",
             "items": {
-              "$ref": "#/components/schemas/PatchEntry"
+              "$ref": "#/components/schemas/ValueMaps"
             },
             "title": "Patches",
             "type": "array"
           },
           "players": {
-            "default": [],
-            "description": "the players (on the map, when given), most maps first",
+            "description": "The players (`player`: a row filter), most maps first.",
             "items": {
-              "$ref": "#/components/schemas/ValueEntry"
+              "$ref": "#/components/schemas/ValueMaps"
             },
             "title": "Players",
             "type": "array"
           },
           "seasons": {
-            "description": "the season windows with their maps",
+            "description": "Seasons (`window`), most maps first.",
             "items": {
-              "$ref": "#/components/schemas/WindowEntry"
+              "$ref": "#/components/schemas/ValueMaps"
             },
             "title": "Seasons",
-            "type": "array"
-          },
-          "sides": {
-            "default": [],
-            "description": "the sides `/habits` and `/maps/operator` answer for in the window: attacker then defender; empty without maps",
-            "items": {
-              "$ref": "#/components/schemas/SideEntry"
-            },
-            "title": "Sides",
-            "type": "array"
-          },
-          "slices": {
-            "default": [],
-            "description": "the maps the team played in the window (only the one asked, with `map`), most maps first: the per-series slice of this app; the League app lists `game_numbers` under the same key",
-            "items": {
-              "$ref": "#/components/schemas/SliceEntry"
-            },
-            "title": "Slices",
-            "type": "array"
-          },
-          "teams_with_maps": {
-            "default": [],
-            "description": "Head to head: every other team with maps in the window asked (else the default one), most maps first; /matchup, /sheet and /veto/plan accept these as `opponent` there and refuse the others (422). Grey out a team not listed. Empty in a Last N window.",
-            "items": {
-              "$ref": "#/components/schemas/TeamMapsEntry"
-            },
-            "title": "Teams With Maps",
-            "type": "array"
-          },
-          "unavailable": {
-            "default": [],
-            "description": "patch ranges between two patches the team played that have 2+ maps but are not served (the export serves a bounded set of ranges); a request for one is a 404 `window_not_found`. Empty on a map.",
-            "items": {
-              "$ref": "#/components/schemas/WindowEntry"
-            },
-            "title": "Unavailable",
-            "type": "array"
-          },
-          "weapons": {
-            "default": [],
-            "description": "the weapons `/operator` has an answer for in the window (and on the map), in `Weapon` order; one not listed is 404",
-            "items": {
-              "$ref": "#/components/schemas/WeaponEntry"
-            },
-            "title": "Weapons",
             "type": "array"
           },
           "window": {
             "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
             "title": "Window",
             "type": "string"
-          },
-          "windows": {
-            "description": "every valid `window` value: all, seasons, events and the served patch ranges (`patches-<a>-<b>`, `<season>~patches-<a>-<b>`, `<event>~patches-<a>-<b>`) and the last-N windows (`last-5`, `last-10`, `last-20`: the team's most recent N maps, kind `last`), most maps first; send nothing else",
-            "items": {
-              "$ref": "#/components/schemas/WindowEntry"
-            },
-            "title": "Windows",
-            "type": "array"
           }
         },
         "required": [
-          "windows",
           "seasons",
           "events",
           "patches",
+          "maps",
+          "agents",
+          "players",
+          "opponents",
           "window",
           "games"
         ],
-        "title": "Filters",
+        "title": "FiltersOut",
         "type": "object"
       },
       "Flag": {
@@ -1226,7 +1170,7 @@
             "type": "string"
           },
           "key": {
-            "description": "The series, `date-team-team`: the date of its first map and both team slugs in alphabetical order, `-2` and so on when the same pair met again that day. The `series` of /replay.",
+            "description": "The series, `date-team-team`: the date of its first map and both team slugs in alphabetical order, `-2` and so on when the same pair met again that day. The `{series}` of /replay and /review.",
             "title": "Key",
             "type": "string"
           },
@@ -1244,8 +1188,13 @@
             "type": "string"
           },
           "replay": {
-            "description": "True when /replay has this series: the veto plan was scored on it.",
+            "description": "True when /replay/{series} has this series: the veto plan was scored on it.",
             "title": "Replay",
+            "type": "boolean"
+          },
+          "review": {
+            "description": "True when /review/{series} has this series: the sheet had lines before it.",
+            "title": "Review",
             "type": "boolean"
           },
           "score": {
@@ -1274,6 +1223,7 @@
           "score",
           "won",
           "replay",
+          "review",
           "veto",
           "maps"
         ],
@@ -1310,6 +1260,19 @@
         ],
         "title": "HistoryVeto",
         "type": "object"
+      },
+      "Kind": {
+        "enum": [
+          "placeable",
+          "recon",
+          "smoke",
+          "wall",
+          "stall",
+          "flash",
+          "other"
+        ],
+        "title": "Kind",
+        "type": "string"
       },
       "MapHold": {
         "description": "How often the team holds the Operator on one map.",
@@ -1776,55 +1739,34 @@
         "title": "OperatorTimingOut",
         "type": "object"
       },
-      "OpponentEntry": {
+      "OpponentMaps": {
         "description": "An opponent with a stored slice in the window, and the maps the team played against it.",
         "properties": {
           "by_map": {
-            "description": "The maps against it, by name: /operator, /maps/operator, /maps/utility and /spots answer 200 on each with this `opponent`.",
+            "description": "The maps against it: /operator, /maps/operator, /maps/utility and /spots answer 200 on each with this `opponent`.",
             "items": {
-              "$ref": "#/components/schemas/OpponentMapEntry"
+              "$ref": "#/components/schemas/ValueMaps"
             },
             "title": "By Map",
             "type": "array"
           },
-          "played": {
-            "description": "The team's maps against it in the window (on `map`, when given).",
-            "title": "Played",
+          "maps": {
+            "description": "The team's maps against it (on `map`, when given).",
+            "title": "Maps",
             "type": "integer"
           },
-          "team": {
+          "value": {
             "description": "The opponent's slug: send it back as `opponent`.",
-            "title": "Team",
+            "title": "Value",
             "type": "string"
           }
         },
         "required": [
-          "team",
-          "played",
+          "value",
+          "maps",
           "by_map"
         ],
-        "title": "OpponentEntry",
-        "type": "object"
-      },
-      "OpponentMapEntry": {
-        "description": "One map the team played against an opponent in the window.",
-        "properties": {
-          "map": {
-            "description": "Map name: send it back as `map` with `opponent`.",
-            "title": "Map",
-            "type": "string"
-          },
-          "played": {
-            "description": "The team's maps on it against the opponent.",
-            "title": "Played",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "map",
-          "played"
-        ],
-        "title": "OpponentMapEntry",
+        "title": "OpponentMaps",
         "type": "object"
       },
       "OverviewOut": {
@@ -1902,45 +1844,6 @@
           "games"
         ],
         "title": "OverviewOut",
-        "type": "object"
-      },
-      "PatchEntry": {
-        "description": "One patch the team played, with its maps.",
-        "properties": {
-          "events": {
-            "description": "the same for the event window keys (the tournaments)",
-            "items": {
-              "type": "string"
-            },
-            "title": "Events",
-            "type": "array"
-          },
-          "patch": {
-            "description": "the patch, e.g. 11.04: a start or end of a patch range",
-            "title": "Patch",
-            "type": "string"
-          },
-          "played": {
-            "description": "the team's maps on this patch (on the map, when given)",
-            "title": "Played",
-            "type": "integer"
-          },
-          "seasons": {
-            "description": "the season window keys the team has maps on this patch in (on the map, when given); show a patch only under the season picked",
-            "items": {
-              "type": "string"
-            },
-            "title": "Seasons",
-            "type": "array"
-          }
-        },
-        "required": [
-          "patch",
-          "played",
-          "seasons",
-          "events"
-        ],
-        "title": "PatchEntry",
         "type": "object"
       },
       "Player": {
@@ -2132,56 +2035,6 @@
         "title": "PlayersOut",
         "type": "object"
       },
-      "ReplayEntry": {
-        "description": "A series with a replay, in the index.",
-        "properties": {
-          "date": {
-            "description": "Date of the series, YYYY-MM-DD.",
-            "title": "Date",
-            "type": "string"
-          },
-          "hit": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = steps hit; total = steps with a named map, over the series."
-          },
-          "key": {
-            "description": "The series, the `date-team-team` key of /history.",
-            "title": "Key",
-            "type": "string"
-          },
-          "opponent": {
-            "description": "The opponent's team slug.",
-            "title": "Opponent",
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "date",
-          "opponent",
-          "hit"
-        ],
-        "title": "ReplayEntry",
-        "type": "object"
-      },
-      "ReplayIndexOut": {
-        "description": "The team's series that can be replayed, newest first.",
-        "properties": {
-          "matches": {
-            "description": "Newest first (ties by key).",
-            "items": {
-              "$ref": "#/components/schemas/ReplayEntry"
-            },
-            "title": "Matches",
-            "type": "array"
-          }
-        },
-        "required": [
-          "matches"
-        ],
-        "title": "ReplayIndexOut",
-        "type": "object"
-      },
       "ReplayOut": {
         "description": "A series' veto replayed against the plan.",
         "properties": {
@@ -2287,61 +2140,6 @@
           "running"
         ],
         "title": "ReplayStep",
-        "type": "object"
-      },
-      "ReviewEntry": {
-        "description": "A series with a review, in the index.",
-        "properties": {
-          "date": {
-            "description": "Date of the series, YYYY-MM-DD.",
-            "title": "Date",
-            "type": "string"
-          },
-          "held": {
-            "$ref": "#/components/schemas/Share",
-            "description": "Lines held, count of total, over the series."
-          },
-          "key": {
-            "description": "The series, the `date-team-team` key of /history.",
-            "title": "Key",
-            "type": "string"
-          },
-          "league": {
-            "$ref": "#/components/schemas/Share",
-            "description": "The league's guess for the same lines."
-          },
-          "opponent": {
-            "description": "The opponent's team slug.",
-            "title": "Opponent",
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "date",
-          "opponent",
-          "held",
-          "league"
-        ],
-        "title": "ReviewEntry",
-        "type": "object"
-      },
-      "ReviewIndexOut": {
-        "description": "The team's series that have lines to review, newest first.",
-        "properties": {
-          "matches": {
-            "description": "Newest first (ties by key).",
-            "items": {
-              "$ref": "#/components/schemas/ReviewEntry"
-            },
-            "title": "Matches",
-            "type": "array"
-          }
-        },
-        "required": [
-          "matches"
-        ],
-        "title": "ReviewIndexOut",
         "type": "object"
       },
       "ReviewLine": {
@@ -2450,6 +2248,16 @@
         ],
         "title": "ReviewOut",
         "type": "object"
+      },
+      "Role": {
+        "enum": [
+          "duelist",
+          "initiator",
+          "controller",
+          "sentinel"
+        ],
+        "title": "Role",
+        "type": "string"
       },
       "Share": {
         "description": "How often: `count` of `total` (12 of 20 games); the client divides and greys a small one.",
@@ -2582,26 +2390,6 @@
         "title": "Side",
         "type": "string"
       },
-      "SideEntry": {
-        "description": "One side the team's habits and Operator layers answer for.",
-        "properties": {
-          "played": {
-            "description": "the team's maps in the window (on the map, when given): every map has both sides",
-            "title": "Played",
-            "type": "integer"
-          },
-          "value": {
-            "$ref": "#/components/schemas/Side",
-            "description": "send it back as `side`"
-          }
-        },
-        "required": [
-          "value",
-          "played"
-        ],
-        "title": "SideEntry",
-        "type": "object"
-      },
       "SideRecord": {
         "description": "The team's round win rate on one side.",
         "properties": {
@@ -2619,27 +2407,6 @@
           "rounds"
         ],
         "title": "SideRecord",
-        "type": "object"
-      },
-      "SliceEntry": {
-        "description": "One slice of the window per series: in VALORANT a map.",
-        "properties": {
-          "played": {
-            "description": "the team's maps on it in the window",
-            "title": "Played",
-            "type": "integer"
-          },
-          "value": {
-            "description": "a map name, send it back as `map`",
-            "title": "Value",
-            "type": "string"
-          }
-        },
-        "required": [
-          "value",
-          "played"
-        ],
-        "title": "SliceEntry",
         "type": "object"
       },
       "Spot": {
@@ -2976,27 +2743,6 @@
         "title": "TeamEntry",
         "type": "object"
       },
-      "TeamMapsEntry": {
-        "description": "Another team with maps in the window: one the head to head accepts as `opponent`.",
-        "properties": {
-          "played": {
-            "description": "Its maps in the window, as its own /filters lists them.",
-            "title": "Played",
-            "type": "integer"
-          },
-          "team": {
-            "description": "The team's slug: send it back as `opponent`.",
-            "title": "Team",
-            "type": "string"
-          }
-        },
-        "required": [
-          "team",
-          "played"
-        ],
-        "title": "TeamMapsEntry",
-        "type": "object"
-      },
       "TimingWindow": {
         "description": "Where the team's defense Operator stands in one time window of the round.",
         "properties": {
@@ -3109,25 +2855,25 @@
         "title": "UtilityLayer",
         "type": "object"
       },
-      "ValueEntry": {
-        "description": "One agent or player the team has maps with.",
+      "ValueMaps": {
+        "description": "One value a filter takes, with the team's maps it keeps.",
         "properties": {
-          "played": {
-            "description": "the team's maps with this value",
-            "title": "Played",
+          "maps": {
+            "description": "The team's maps with it (in `window`, on `map` when given).",
+            "title": "Maps",
             "type": "integer"
           },
           "value": {
-            "description": "send it back as `agent` or `player`",
+            "description": "Send it back as `window`, `map`, `agent` or `player`.",
             "title": "Value",
             "type": "string"
           }
         },
         "required": [
           "value",
-          "played"
+          "maps"
         ],
-        "title": "ValueEntry",
+        "title": "ValueMaps",
         "type": "object"
       },
       "VetoAction": {
@@ -3449,31 +3195,6 @@
         "title": "Weapon",
         "type": "string"
       },
-      "WeaponEntry": {
-        "description": "One weapon `/operator` answers for.",
-        "properties": {
-          "held": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = rounds a player held it at the end of the buy phase; total = the team's rounds, in the window (on the map, when given)"
-          },
-          "holders": {
-            "description": "True: `/operator` takes `agent` and `player` for it (the Operator, Outlaw and Judge); False: 422",
-            "title": "Holders",
-            "type": "boolean"
-          },
-          "value": {
-            "$ref": "#/components/schemas/Weapon",
-            "description": "send it back as `weapon`"
-          }
-        },
-        "required": [
-          "value",
-          "held",
-          "holders"
-        ],
-        "title": "WeaponEntry",
-        "type": "object"
-      },
       "WeaponHeld": {
         "description": "How often the team held one weapon, both sides together, under the same filters.",
         "properties": {
@@ -3499,12 +3220,18 @@
         "type": "object"
       },
       "WinEstimate": {
-        "description": "The first team's chance of winning one map against the second, from both teams' map results.\n\nThe test is win_estimate in /api/accuracy. There is no side term: a map has no home side.",
+        "description": "The first team's chance of winning one map against the second, from both teams' map results.\n\nThe test is `accuracy`, the row of /api/accuracy. There is no side term: a map has no home\nside.",
         "properties": {
-          "band": {
-            "description": "The band of `chance`: `band_<low>_<high>` in percent.",
-            "title": "Band",
-            "type": "string"
+          "accuracy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccuracyRow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How often such a chance came true on maps it never saw: the `win_estimate` row of /api/accuracy (`win_estimate_under_ready` when `ready` is false); null without an accuracy answer."
           },
           "chance": {
             "description": "`team`'s chance of winning the map, 0..1, 3 decimals.",
@@ -3527,87 +3254,11 @@
         },
         "required": [
           "chance",
-          "band",
           "ready",
           "records"
         ],
         "title": "WinEstimate",
         "type": "object"
-      },
-      "WindowEntry": {
-        "description": "One window value (`all`, a season year, an event slug or a patch range), with the team's\nmaps in it.",
-        "properties": {
-          "also": {
-            "default": [],
-            "description": "the other `window` keys that name exactly the same maps (e.g. a season or event with a patch range whose maps equal a bare range, the meta window or a season); every team route accepts them and answers as this window. Show one entry, not each key.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Also",
-            "type": "array"
-          },
-          "first": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Date (YYYY-MM-DD) of the team's earliest map in the window; null when no map of it has a start time.",
-            "title": "First"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/WindowKind",
-            "description": "what the window is; `meta` is the default patch range"
-          },
-          "last": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Date (YYYY-MM-DD) of the team's latest map in the window; null as `first`.",
-            "title": "Last"
-          },
-          "played": {
-            "description": "the team's maps in the window (on the map, when given)",
-            "title": "Played",
-            "type": "integer"
-          },
-          "value": {
-            "description": "send it back as `window`",
-            "title": "Value",
-            "type": "string"
-          }
-        },
-        "required": [
-          "value",
-          "played",
-          "kind",
-          "first",
-          "last"
-        ],
-        "title": "WindowEntry",
-        "type": "object"
-      },
-      "WindowKind": {
-        "enum": [
-          "all",
-          "season",
-          "event",
-          "meta",
-          "range",
-          "season_range",
-          "event_range",
-          "last"
-        ],
-        "title": "WindowKind",
-        "type": "string"
       }
     }
   },
@@ -4045,7 +3696,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -4059,7 +3710,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -4232,7 +3883,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Build the filter menus: every agent and player value the team has (on the map, when given), each with the number of maps behind it, and the valid `window` values with the team's maps in each; a map without data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` (default: the meta window, else the latest season, as every team route) picks the window `opponents`, `sides`, `slices` (the maps) and `weapons` are listed for; with `map`, the opponents the team met on that map, with their maps there. Key names match the League app's where they apply: `sides`, `slices`, `opponents`, `windows`.",
+        "description": "Build the filter menus: the `seasons`, `events` and `patches` (all `window` values), the `maps`, the `agents` and `players` and the `opponents` the team has, each with the number of maps behind it; with `map`, the values on that map alone; a map without data gives empty lists.\n\nShow the maps next to each value so a coach does not pick a window of 1 map.\n\n`window` (default: the meta window, else the latest season, as every team route) picks the window `maps` and `opponents` are listed for; with `map`, the opponents the team met on that map, with their maps there. Game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; a row filter a route cannot apply is 422.",
         "operationId": "filter_values",
         "parameters": [
           {
@@ -4273,7 +3924,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -4287,7 +3938,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -4300,7 +3951,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Filters"
+                  "$ref": "#/components/schemas/FiltersOut"
                 }
               }
             },
@@ -4416,7 +4067,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -4430,7 +4081,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -4582,7 +4233,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -4596,7 +4247,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -4786,7 +4437,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -4800,7 +4451,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -5026,7 +4677,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -5040,7 +4691,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -5257,7 +4908,7 @@
     },
     "/api/teams/{team}/maps/utility": {
       "get": {
-        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; every cell with a count is listed; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).",
+        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; every cell with a count is listed; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots; `role` the agents of a role; `kind` the abilities of a utility kind); each cell row names its nearest callout.",
         "operationId": "maps_utility",
         "parameters": [
           {
@@ -5276,7 +4927,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -5290,7 +4941,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -5395,6 +5046,42 @@
               ],
               "description": "Keep the rows of this ability (as in /spots). Unset: all.",
               "title": "Ability"
+            }
+          },
+          {
+            "description": "Keep the rows of this utility kind (as `cls` in /spots). Unset: all.",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Kind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep the rows of this utility kind (as `cls` in /spots). Unset: all.",
+              "title": "Kind"
+            }
+          },
+          {
+            "description": "Keep the rows of agents in this role. Unset: all.",
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Role"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep the rows of agents in this role. Unset: all.",
+              "title": "Role"
             }
           }
         ],
@@ -5545,7 +5232,7 @@
     },
     "/api/teams/{team}/matchup": {
       "get": {
-        "description": "Decision: where the two teams differ and which of their defense spots our attack already plays into.\n\nBoth teams' map records and Operator in the window, their habits side by side (all maps), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. Opponent required; it must have the window too.",
+        "description": "Decision: where the two teams differ and which of their defense spots our attack already plays into.\n\nBoth teams' map records and Operator in the window, their habits side by side (all maps), `win` (the chance of `team` winning one map against `opponent`, over every window, with its accuracy row; the only percent), and per map the team's 3 most used defense spots with 8+ rounds behind them, each with the abilities `opponent` cast within 8 m of it on attack. Opponent required; it must have the window too.",
         "operationId": "matchup",
         "parameters": [
           {
@@ -5579,7 +5266,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -5593,7 +5280,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -5774,7 +5461,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -5788,7 +5475,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -6038,7 +5725,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -6052,7 +5739,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -6204,7 +5891,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -6218,7 +5905,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -6369,9 +6056,9 @@
         ]
       }
     },
-    "/api/teams/{team}/replay": {
+    "/api/teams/{team}/replay/{series}": {
       "get": {
-        "description": "Decision: would the veto plan have named what was played, step by step?\n\nWith `series` (a `key` of /history with `replay` true) the plan's five steps as they stood before the series, from the two teams' earlier series only: the map named, the map played, whether it was a hit and the running hit count count/total. Without `series`, the series that can be replayed. Counted from the record; the plan's first ban in the meta window is tested (`verdict` habit), the rest is history.",
+        "description": "Decision: would the veto plan have named what was played, step by step?\n\n`series` is a `key` of /history with `replay` true: the plan's five steps as they stood before the series, from the two teams' earlier series only: the map named, the map played, whether it was a hit and the running hit count count/total. Counted from the record; the plan's first ban in the meta window is tested (`verdict` habit), the rest is history. A series without a replay: 404.",
         "operationId": "replay",
         "parameters": [
           {
@@ -6390,25 +6077,18 @@
             }
           },
           {
-            "description": "A series key from /history, `date-team-team`. Unset: the index.",
-            "in": "query",
+            "description": "A series key from /history, `date-team-team`. Unknown: 404.",
+            "in": "path",
             "name": "series",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 80,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "A series key from /history, `date-team-team`. Unset: the index.",
+              "description": "A series key from /history, `date-team-team`. Unknown: 404.",
               "examples": [
                 "2025-03-01-cloud9-sentinels"
               ],
-              "title": "Series"
+              "maxLength": 80,
+              "title": "Series",
+              "type": "string"
             }
           }
         ],
@@ -6417,15 +6097,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/ReplayOut"
-                    },
-                    {
-                      "$ref": "#/components/schemas/ReplayIndexOut"
-                    }
-                  ],
-                  "title": "Response Replay"
+                  "$ref": "#/components/schemas/ReplayOut"
                 }
               }
             },
@@ -6543,9 +6215,9 @@
         ]
       }
     },
-    "/api/teams/{team}/review": {
+    "/api/teams/{team}/review/{series}": {
       "get": {
-        "description": "Decision: did the lines of the sheet hold in the series that was played?\n\nWith `series` (a `key` of /history) the team's lines as they stood before it: a spot (ability, 6 m square, side, map) with 6+ rounds from 3+ series and 25%+ of the side's rounds, each marked held when it was cast there in at least one round of the played map, with its history count/total and the league's guess beside it. Without `series`, the series that have lines. The marker and `test` come from `/api/accuracy`.",
+        "description": "Decision: did the lines of the sheet hold in the series that was played?\n\n`series` is a `key` of /history with `review` true: the team's lines as they stood before it: a spot (ability, 6 m square, side, map) with 6+ rounds from 3+ series and 25%+ of the side's rounds, each marked held when it was cast there in at least one round of the played map, with its history count/total and the league's guess beside it. A series without lines: 404.",
         "operationId": "review",
         "parameters": [
           {
@@ -6564,25 +6236,18 @@
             }
           },
           {
-            "description": "A series key from /history, `date-team-team`. Unset: the index.",
-            "in": "query",
+            "description": "A series key from /history, `date-team-team`. Unknown: 404.",
+            "in": "path",
             "name": "series",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 80,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "A series key from /history, `date-team-team`. Unset: the index.",
+              "description": "A series key from /history, `date-team-team`. Unknown: 404.",
               "examples": [
                 "2025-03-01-cloud9-sentinels"
               ],
-              "title": "Series"
+              "maxLength": 80,
+              "title": "Series",
+              "type": "string"
             }
           }
         ],
@@ -6591,15 +6256,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/ReviewOut"
-                    },
-                    {
-                      "$ref": "#/components/schemas/ReviewIndexOut"
-                    }
-                  ],
-                  "title": "Response Review"
+                  "$ref": "#/components/schemas/ReviewOut"
                 }
               }
             },
@@ -6738,7 +6395,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -6752,7 +6409,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -6944,7 +6601,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -6958,7 +6615,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -7251,7 +6908,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -7265,7 +6922,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -7459,7 +7116,7 @@
             }
           },
           {
-            "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+            "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -7473,7 +7130,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: all, a season year (2025), an event slug or a patch range (`patches-11.04-11.09`, `2025~patches-11.04-11.09`, `<event>~patches-11.04-11.09`), exactly as listed in `windows` of /api/teams/{team}/filters. Unset: the `meta` window of /filters when the team (and the opponent) has it, else the team's latest season; `scope.window` of the answer says which. Unknown: 404. The same parameter as the LoL app.",
+              "description": "One window: all, a season year (2025), an event slug or a patch window (`patches-11.04-11.09`), exactly as listed in `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unset: the team's meta window when it (and the opponent) has one, else its latest season; `window` of the answer says which. Unknown: 404.",
               "examples": [
                 "2025"
               ],
@@ -7617,183 +7274,6 @@
           }
         },
         "summary": "Suggest a veto order against one opponent",
-        "tags": [
-          "team"
-        ]
-      }
-    },
-    "/api/teams/{team}/win-chance": {
-      "get": {
-        "description": "Decision: how strong the two teams are against each other before the veto.\n\nFrom both teams' map results up to their latest map, over every window (`window` is not a cut). `chance` is `team`'s chance on a map; `records` the maps behind each rating; `ready` is false under 10 maps each; `band` points to the win-chance bands. Never a ranking of teams.",
-        "operationId": "win_chance",
-        "parameters": [
-          {
-            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
-            "in": "path",
-            "name": "team",
-            "required": true,
-            "schema": {
-              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
-              "examples": [
-                "cloud9"
-              ],
-              "maxLength": 40,
-              "title": "Team",
-              "type": "string"
-            }
-          },
-          {
-            "description": "The other team's slug from /api/teams, usually our own team: required. Unknown: 404; the team itself or a team without the window: 422.",
-            "in": "query",
-            "name": "opponent",
-            "required": true,
-            "schema": {
-              "description": "The other team's slug from /api/teams, usually our own team: required. Unknown: 404; the team itself or a team without the window: 422.",
-              "examples": [
-                "cloud9"
-              ],
-              "maxLength": 40,
-              "title": "Opponent",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WinEstimate"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "VAL_SCOUT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "no_games_in_window": {
-                    "value": {
-                      "code": "no_games_in_window",
-                      "params": {
-                        "map": "lotus",
-                        "team": "team-slug",
-                        "window": "2025"
-                      }
-                    }
-                  },
-                  "not_recorded": {
-                    "value": {
-                      "code": "not_recorded",
-                      "params": {
-                        "feature": "veto",
-                        "team": "team-slug",
-                        "window": "2025"
-                      }
-                    }
-                  },
-                  "team_not_found": {
-                    "value": {
-                      "code": "team_not_found",
-                      "params": {
-                        "team": "team-slug"
-                      }
-                    }
-                  },
-                  "window_not_found": {
-                    "value": {
-                      "code": "window_not_found",
-                      "params": {
-                        "window": "2025"
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or the data records no such feature for this team in this window (`not_recorded`: map vetoes exist only for some events; params team, window, feature); all also name the `map`, `opponent` and `weapon` (not the Operator) asked"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_opponent": {
-                    "value": {
-                      "code": "invalid_opponent",
-                      "params": {
-                        "reason": "no_games_in_window",
-                        "team": "team-slug",
-                        "window": "last-10"
-                      }
-                    }
-                  },
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "field": "map",
-                        "reason": "string_too_long"
-                      }
-                    }
-                  },
-                  "same_team": {
-                    "value": {
-                      "code": "same_team",
-                      "params": {
-                        "team": "team-slug"
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "invalid input; no opponent; the opponent is the team (`same_team`), has no game in window, or window is Last N"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "rate_limited": {
-                    "value": {
-                      "code": "rate_limited",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "more than the rate limit (1200 requests a minute by default) from one client"
-          }
-        },
-        "summary": "The chance of winning one map against an opponent",
         "tags": [
           "team"
         ]

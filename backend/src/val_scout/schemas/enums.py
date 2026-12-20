@@ -41,6 +41,23 @@ class Side(StrEnum):
     defender = "defender"
 
 
+class Kind(StrEnum):
+    placeable = "placeable"
+    recon = "recon"
+    smoke = "smoke"
+    wall = "wall"
+    stall = "stall"
+    flash = "flash"
+    other = "other"
+
+
+class Role(StrEnum):
+    duelist = "duelist"
+    initiator = "initiator"
+    controller = "controller"
+    sentinel = "sentinel"
+
+
 class WindowKind(StrEnum):
     all = "all"
     season = "season"

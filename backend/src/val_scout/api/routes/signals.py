@@ -1,6 +1,7 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Response
+from fastapi import Path as PathParam
 
 from val_scout.api.deps import (
     Answers,
@@ -18,12 +19,27 @@ from val_scout.dao.answers import AnswerKey
 from val_scout.schemas.enums import ErrorCode, Feature
 from val_scout.schemas.flags import FlagsOut
 from val_scout.schemas.history import HistoryOut, StoredHistory
-from val_scout.schemas.replay import ReplayIndexOut, ReplayOut, StoredReplay
-from val_scout.schemas.review import ReviewIndexOut, ReviewOut, StoredReview
+from val_scout.schemas.replay import ReplayOut, StoredReplay
+from val_scout.schemas.review import ReviewOut, StoredReview
 from val_scout.services import counters as counters_service
 from val_scout.services import history as history_service
-from val_scout.services import replay as replay_service
-from val_scout.services import review as review_service
+
+SeriesKey = Annotated[
+    str,
+    PathParam(
+        max_length=80,
+        description="A series key from /history, `date-team-team`. Unknown: 404.",
+        examples=["2025-03-01-cloud9-sentinels"],
+    ),
+]
+
+
+# the one series of the stored list with this key
+def _series[T: ReplayOut | ReviewOut](stored: list[T], key: str) -> T:
+    found = next((r for r in stored if r.key == key), None)
+    if found is None:
+        raise NotFound(ErrorCode.not_found, series=key)
+    return found
 
 
 def router() -> APIRouter:
@@ -58,17 +74,6 @@ def router() -> APIRouter:
     return api
 
 
-SeriesKey = Annotated[
-    str | None,
-    Query(
-        alias="series",
-        max_length=80,
-        description="A series key from /history, `date-team-team`. Unset: the index.",
-        examples=["2025-03-01-cloud9-sentinels"],
-    ),
-]
-
-
 def _record_routes(api: APIRouter) -> None:
     @api.get(
         "/history",
@@ -94,50 +99,39 @@ def _record_routes(api: APIRouter) -> None:
         return reply(out.model_copy(update={"window": f.window, "games": games}))
 
     @api.get(
-        "/replay",
-        response_model=ReplayOut | ReplayIndexOut,
+        "/replay/{series}",
+        response_model=ReplayOut,
         summary="Replay one series' veto against the plan",
         description="Decision: would the veto plan have named what was played, step by step?\n\n"
-        "With `series` (a `key` of /history with `replay` true) the plan's five steps as they "
+        "`series` is a `key` of /history with `replay` true: the plan's five steps as they "
         "stood before the series, from the two teams' earlier series only: the map named, the "
-        "map played, whether it was a hit and the running hit count count/total. Without "
-        "`series`, the "
-        "series that can be replayed. Counted from the record; the plan's first ban in the "
-        "meta window is tested (`verdict` habit), the rest is history.",
+        "map played, whether it was a hit and the running hit count count/total. Counted from "
+        "the record; the plan's first ban in the meta window is tested (`verdict` habit), the "
+        "rest is history. A series without a replay: 404.",
         responses=ERRORS,
     )
-    def replay(team: Team, policy: Policy, answers: Answers, series: SeriesKey = None) -> Response:
+    def replay(team: Team, series: SeriesKey, policy: Policy, answers: Answers) -> Response:
         policy.team(team)
         stored = StoredReplay.model_validate(
             answers.read(AnswerKey.of(Feature.replay, team=team, window=ALL))
         )
-        if series is None:
-            return reply(replay_service.index(stored))
-        found = next((r for r in stored.series if r.key == series), None)
-        if found is None:
-            raise NotFound(ErrorCode.not_found, series=series)
-        return reply(found)
+        return reply(_series(stored.series, series))
 
     @api.get(
-        "/review",
-        response_model=ReviewOut | ReviewIndexOut,
+        "/review/{series}",
+        response_model=ReviewOut,
         summary="Score one series' sheet lines on the maps it played",
         description="Decision: did the lines of the sheet hold in the series that was played?\n\n"
-        "With `series` (a `key` of /history) the team's lines as they stood before it: a spot "
-        "(ability, 6 m square, side, map) with 6+ rounds from 3+ series and 25%+ of the side's "
-        "rounds, each marked held when it was cast there in at least one round of the played "
-        "map, with its history count/total and the league's guess beside it. Without `series`, the "
-        "series that have lines. The marker and `test` come from `/api/accuracy`.",
+        "`series` is a `key` of /history with `review` true: the team's lines as they stood "
+        "before it: a spot (ability, 6 m square, side, map) with 6+ rounds from 3+ series and "
+        "25%+ of the side's rounds, each marked held when it was cast there in at least one round "
+        "of the played map, with its history count/total and the league's guess beside it. A "
+        "series without lines: 404.",
         responses=ERRORS,
     )
-    def review(team: Team, policy: Policy, answers: Answers, series: SeriesKey = None) -> Response:
+    def review(team: Team, series: SeriesKey, policy: Policy, answers: Answers) -> Response:
         policy.team(team)
         stored = StoredReview.model_validate(
             answers.read(AnswerKey.of(Feature.review, team=team, window=ALL))
         )
-        if series is None:
-            return reply(review_service.index(stored))
-        found = next((r for r in stored.series if r.key == series), None)
-        if found is None:
-            raise NotFound(ErrorCode.not_found, series=series)
-        return reply(found)
+        return reply(_series(stored.series, series))
