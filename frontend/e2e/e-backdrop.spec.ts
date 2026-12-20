@@ -34,6 +34,6 @@ test('the backdrop caps its resolution and frame rate, and draws no frames with 
   console.log(`backdrop canvas ${size} px, frames in 2 s: idle ${idle}, waves off ${off}`)
   expect(size).toBeLessThanOrEqual(2.6e6)
   expect(idle).toBeGreaterThan(0)
-  expect(idle).toBeLessThanOrEqual(66)
+  expect(idle).toBeLessThanOrEqual(34)
   expect(off).toBe(0)
 })
