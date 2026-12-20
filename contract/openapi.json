@@ -19,7 +19,7 @@
             "description": "count = casts during the buy phase; total = casts of it."
           },
           "cls": {
-            "description": "Utility class: placeable | recon | smoke | stall | flash | ultimate | other.",
+            "description": "Utility class: placeable | recon | smoke | wall | stall | flash | ultimate | other.",
             "title": "Cls",
             "type": "string"
           },
@@ -1413,6 +1413,19 @@
         "title": "HistoryVeto",
         "type": "object"
       },
+      "Kind": {
+        "enum": [
+          "placeable",
+          "recon",
+          "smoke",
+          "wall",
+          "stall",
+          "flash",
+          "other"
+        ],
+        "title": "Kind",
+        "type": "string"
+      },
       "MapHold": {
         "description": "How often the team holds the Operator on one map.",
         "properties": {
@@ -2529,6 +2542,16 @@
         ],
         "title": "ReviewOut",
         "type": "object"
+      },
+      "Role": {
+        "enum": [
+          "duelist",
+          "initiator",
+          "controller",
+          "sentinel"
+        ],
+        "title": "Role",
+        "type": "string"
       },
       "Share": {
         "description": "How often: `count` of `total` (12 of 20 games); the client divides and greys a small one.",
@@ -5390,7 +5413,7 @@
     },
     "/api/teams/{team}/maps/utility": {
       "get": {
-        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; every cell with a count is listed; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots).",
+        "description": "Decision: which areas their utility covers.\n\nCast positions (the caster's, not where the utility landed) as cells: columns \"cell\", \"side\" and \"ability\" (indexes into names), \"count\"; every cell with a count is listed; /spots `abilities[].drawn` says per ability how many casts the cells draw. Map required. `opponent` as in /operator. `side`, `ability` and `agent` keep the stored cell rows (an agent through its abilities in /spots; `role` the agents of a role; `kind` the abilities of a utility kind); each cell row names its nearest callout.",
         "operationId": "maps_utility",
         "parameters": [
           {
@@ -5528,6 +5551,42 @@
               ],
               "description": "Keep the rows of this ability (as in /spots). Unset: all.",
               "title": "Ability"
+            }
+          },
+          {
+            "description": "Keep the rows of this utility kind (as `cls` in /spots). Unset: all.",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Kind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep the rows of this utility kind (as `cls` in /spots). Unset: all.",
+              "title": "Kind"
+            }
+          },
+          {
+            "description": "Keep the rows of agents in this role. Unset: all.",
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Role"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep the rows of agents in this role. Unset: all.",
+              "title": "Role"
             }
           }
         ],

@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import Path as PathParam
 from fastapi import Query
 
-from val_scout.schemas.enums import Side, Weapon
+from val_scout.schemas.enums import Kind, Role, Side, Weapon
 
 # Free text is bounded: a bad value gives 422, never a long echo or a database error.
 Team = Annotated[
@@ -93,6 +93,14 @@ AgentQuery = Annotated[
 AbilityQuery = Annotated[
     str | None,
     Query(max_length=40, description="Keep the rows of this ability (as in /spots). Unset: all."),
+]
+KindQuery = Annotated[
+    Kind | None,
+    Query(description="Keep the rows of this utility kind (as `cls` in /spots). Unset: all."),
+]
+RoleQuery = Annotated[
+    Role | None,
+    Query(description="Keep the rows of agents in this role. Unset: all."),
 ]
 PlayerQuery = Annotated[
     str | None,

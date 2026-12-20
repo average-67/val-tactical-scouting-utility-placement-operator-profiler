@@ -6,9 +6,11 @@ from val_scout.api.params import (  # noqa: TC001 - FastAPI reads these annotati
     AbilityQuery,
     AgentQuery,
     HistoryOpponent,
+    KindQuery,
     MapQuery,
     Opponent,
     PlayerQuery,
+    RoleQuery,
     SheetOpponent,
     SideQuery,
     SliceOpponent,
@@ -151,9 +153,13 @@ def spots_cut(
 
 
 def utility_cut(
-    side: SideQuery = None, agent: AgentQuery = None, ability: AbilityQuery = None
+    side: SideQuery = None,
+    agent: AgentQuery = None,
+    ability: AbilityQuery = None,
+    kind: KindQuery = None,
+    role: RoleQuery = None,
 ) -> RowCut:
-    return RowCut(side=side, agent=agent, ability=ability)
+    return RowCut(side=side, agent=agent, ability=ability, kind=kind, role=role)
 
 
 def side_cut(side: SideQuery = None) -> RowCut:

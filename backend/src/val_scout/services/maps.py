@@ -3,6 +3,7 @@ from collections import Counter
 from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
 
+from val_scout.core.callouts import near
 from val_scout.core.floor import GRID
 from val_scout.core.minimaps import frame_image
 from val_scout.core.points import Point
@@ -133,16 +134,26 @@ def layer(map_name: str, found: list[CellCount], *, with_ability: bool = False) 
     names = {"side": SIDES}
     if with_ability:
         names["ability"] = sorted({r.ability for r in found})
+    if with_ability:
+        # the nearest callout of each cell, or its area when none is near
+        names["callout"] = sorted({near(map_name, r.cell) or "" for r in found})
     shown = sorted(
         [
             r.cell,
             SIDES.index(r.side),
-            *([names["ability"].index(r.ability)] if with_ability else []),
+            *(
+                [
+                    names["ability"].index(r.ability),
+                    names["callout"].index(near(map_name, r.cell) or ""),
+                ]
+                if with_ability
+                else []
+            ),
             r.count,
         ]
         for r in found
     )
-    columns = ["cell", "side", *(["ability"] if with_ability else []), "count"]
+    columns = ["cell", "side", *(["ability", "callout"] if with_ability else []), "count"]
     return MapLayer(
         grid=GRID,
         frame=Frame(image=frame_image(map_name), grid=GRID),
