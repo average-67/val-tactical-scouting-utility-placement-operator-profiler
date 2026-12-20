@@ -14,7 +14,8 @@ export function HoldsUp({ row, unit, className }: HoldsUpProps) {
   const text =
     status === 'holds_up' && row
       ? `${STATUS_WORDS[status]}: ${accuracyWords(row, unit)}`
-      : STATUS_WORDS[status] + (status === 'too_few_games' && row ? ` (${row.ours.total})` : '')
+      : STATUS_WORDS[status] +
+        (status === 'too_few_games' && row?.ours ? ` (${row.ours.total})` : '')
   return (
     <span
       className={cn(

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { AbilityRow, Rate, Side, Spot } from '@/api/generated'
+import type { AbilityRow, Share, Side, Spot } from '@/api/generated'
 import { castersOf, onSideOf, shapeUtility, UtilityClass } from '@/hooks/utility-view'
 
-const rate = (x: number, n: number) =>
-  ({ x, n, unit: 'rounds', hidden: false, low: null, high: null, thin: false }) as Rate
+const rate = (count: number, total: number): Share => ({ count, total })
 const row = (
   ability: string,
   agent: string,

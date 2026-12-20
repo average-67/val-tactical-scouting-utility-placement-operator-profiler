@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
-import type { Filters, ScopeOut } from '@/api/generated'
+import type { Filters } from '@/api/generated'
+import type { Scope } from '@/lib/nav/scope'
 import { Weapon } from '@/api/generated'
 import { useFilterValues, useMaps } from '@/api/generated'
 import { ok } from '@/lib/query/api'
@@ -42,14 +43,14 @@ type FilterProps = {
   abilities?: Choice[]
   required?: FilterKey[]
   labels?: FilterLabels
-  scope?: ScopeOut
+  scope?: Scope
   extra?: Field[]
   defaultWindow?: string
   yours?: boolean
 }
 
 export function PageFilters(props: FilterProps) {
-  return <FilterPanel {...useFilterFields(props)} total={props.scope?.played} unit="maps" />
+  return <FilterPanel {...useFilterFields(props)} total={props.scope?.games} unit="maps" />
 }
 
 type Search = ReturnType<typeof usePageSearch>
@@ -175,7 +176,7 @@ const weaponField = (c: Ctx, wait = WEAPONS.every((w) => !c.rounds[w])): Field =
       ? LAYERED.includes(w)
         ? '00/000 rounds'
         : undefined
-      : c.rounds[w] && !c.rounds[w].hidden && c.rounds[w].held >= MIN_HELD
+      : c.rounds[w] && c.rounds[w].held >= MIN_HELD
         ? `${c.rounds[w].held}/${c.rounds[w].of} rounds`
         : undefined,
     off:

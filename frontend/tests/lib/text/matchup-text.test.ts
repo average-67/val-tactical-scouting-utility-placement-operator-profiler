@@ -1,9 +1,8 @@
 import { expect, it } from 'vitest'
-import { makeRate } from '@/lib/stats/rate'
 import { biggestMark, unmatchedNote } from '@/lib/text/matchup-text'
 
 it('gives the biggest mark its x/n', () => {
-  expect(biggestMark(makeRate(12, 140, 'rounds'))).toBe('biggest mark: 12/140 rounds')
+  expect(biggestMark({ count: 12, total: 140 })).toBe('biggest mark: 12/140 rounds')
   expect(biggestMark(undefined)).toBe('no marks yet')
 })
 

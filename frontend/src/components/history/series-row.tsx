@@ -42,7 +42,7 @@ function MapLine({ m, team, opponent }: MapLineProps) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className={cn('font-medium', resultTone(m.won))}>{resultWord(m.won)}</span>
         <span className="xn">
-          {m.score.x}/{m.score.n} rounds
+          {m.score.count}/{m.score.total} rounds
         </span>
         <Agents names={m.agents} label={`${team} agents`} />
         <span className="text-caption text-faint">against</span>
@@ -76,9 +76,11 @@ export function SeriesRow({ s, team }: SeriesRowProps) {
             className="col-start-2 min-w-0 flex-row-reverse justify-self-end sm:col-start-auto"
           />
           <span className="font-label font-bold">
-            <span className={cn('text-muted-foreground', ours)}>{s.score.x}</span>
+            <span className={cn('text-muted-foreground', ours)}>{s.score.count}</span>
             <span className="text-muted-foreground"> : </span>
-            <span className={cn('text-muted-foreground', theirs)}>{s.score.n - s.score.x}</span>
+            <span className={cn('text-muted-foreground', theirs)}>
+              {s.score.total - s.score.count}
+            </span>
           </span>
           <TeamTag
             tag={tagOf(s.opponent)}

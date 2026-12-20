@@ -1,6 +1,6 @@
 import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
-import type { ScopeOut } from '@/api/generated'
+import type { Scope } from '@/lib/nav/scope'
 import { TABS } from '@/lib/nav/nav'
 import { errorOf } from '@/lib/query/api'
 import { ErrorNotice } from '@/components/errors/error-notice'
@@ -17,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Card } from '@/components/ui/card'
 
 type PageHeadProps = {
-  scope?: ScopeOut
+  scope?: Scope
   children?: ReactNode
   filters?: FilterKey[]
   abilities?: Choice[]
@@ -99,11 +99,6 @@ export function PageHead({
     </>
   )
 }
-
-type ScopeOfProps = { status: number; data: unknown }
-
-export const scopeOf = (res?: ScopeOfProps) =>
-  res?.status === 200 ? (res.data as { scope?: ScopeOut }).scope : undefined
 
 type StatusProps = {
   pending: boolean

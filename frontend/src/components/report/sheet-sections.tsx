@@ -2,13 +2,13 @@ import { Side, Weapon, useMapsOperator, type SheetMap } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon, SideDot } from '@/components/shared/icons'
 import { MapImage } from '@/components/shared/map-image'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { MapImageKind, weaponImage } from '@/lib/game/val-assets'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
 import { SlotKind } from '@/lib/report/report-store'
 import { operatorSpot } from '@/lib/report/sheet-picks'
-import { live } from '@/lib/stats/rate'
+import { live } from '@/lib/stats/shapes'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { Tile, Tiles, Topic } from './report'
 import { DragChip, Ed, Kept } from './report-editor'
@@ -33,11 +33,12 @@ export function VetoSection({ maps }: VetoSectionProps) {
               sub={
                 m.veto && live(m.veto.picks) ? (
                   <>
-                    picked <RateText rate={m.veto.picks} compact />
+                    picked <Share share={m.veto.picks} unit="series" percent compact />
                   </>
                 ) : undefined
               }
               rate={m.veto?.bans}
+              unit="series"
             />
           ))}
       </Tiles>
@@ -103,7 +104,7 @@ function MapRow({ m, team, window }: MapRowProps) {
               <SideDot side={d.side} />
               <AbilityIcon ability={d.ability} size={24} />
               <span>{abilityTitle(d.ability)}</span>
-              <RateText rate={d.rounds} />
+              <Share share={d.rounds} unit="rounds" percent />
             </li>
           ))}
         </ul>
@@ -136,7 +137,7 @@ function MapRow({ m, team, window }: MapRowProps) {
         <div>
           <img src={weaponImage(Weapon.operator)} alt="Operator" className="rp-opimg h-4 w-auto" />
           <strong>{m.operator.main_holder ?? 'Nobody'}</strong>
-          {hold && <RateText rate={hold} />}
+          {hold && <Share share={hold} unit="rounds" percent />}
         </div>
       </div>
     </Kept>

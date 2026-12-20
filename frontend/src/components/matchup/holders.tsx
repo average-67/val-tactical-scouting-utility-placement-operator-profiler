@@ -1,6 +1,6 @@
 import type { MatchupOut } from '@/api/generated'
-import { RateText } from '@/components/shared/rate'
-import { live } from '@/lib/stats/rate'
+import { Share } from '@/components/shared/share'
+import { live } from '@/lib/stats/shapes'
 
 type HoldersProps = { m: MatchupOut; names: [string, string] }
 
@@ -15,7 +15,7 @@ export function Holders({ m, names }: HoldersProps) {
       {shown.map((x, i) => (
         <span key={x.team}>
           {i > 0 && '; '}
-          {x.who} holds it in {x.hold && <RateText rate={x.hold} />}
+          {x.who} holds it in {x.hold && <Share share={x.hold} unit="rounds" percent />}
         </span>
       ))}
       {shown.length > 0 && '. '}

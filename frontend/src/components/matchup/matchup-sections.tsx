@@ -1,12 +1,10 @@
 import { useState } from 'react'
-import { Unit } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
 import { Block, KpiStrip, Seg, Verdict } from '@/components/shared/layout'
 import { PairBars } from '@/components/shared/bars'
 import { MapImage } from '@/components/shared/map-image'
 import { Kpi } from '@/components/shared/viz'
 import { mapTitle } from '@/lib/text/format'
-import { makeRate } from '@/lib/stats/rate'
 import { Holders } from './holders'
 import { SideBySide } from './side-by-side'
 import { habitLabel, habitLines, sideMapOf } from './matchup-data'
@@ -44,7 +42,8 @@ export function MatchupKpis({ kpis, them, us }: MatchupKpisProps) {
         <Kpi
           key={`${h.key}${h.side}`}
           label={`${habitLabel(h)}: ${them}`}
-          rate={h.team}
+          share={h.team}
+          unit="rounds"
           league={h.opponent}
           baseline={us}
         />
@@ -86,7 +85,7 @@ export function MapsFavourBlock({ m, pairs, them, us }: MapsFavourProps) {
           label: mapTitle(map),
           icon: <MapImage map={map} width={44} height={20} />,
           a: t.rounds,
-          b: o?.rounds ?? makeRate(0, 0, Unit.rounds),
+          b: o?.rounds ?? { count: 0, total: 0 },
         }))}
       />
       {(m.team.operator?.main_holder || m.opponent.operator?.main_holder) && (

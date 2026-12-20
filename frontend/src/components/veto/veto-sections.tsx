@@ -4,7 +4,7 @@ import { Block, KpiStrip, Note, Verdict } from '@/components/shared/layout'
 import type { Line } from '@/components/shared/layout'
 import { Hint } from '@/components/shared/hint'
 import { MapImage } from '@/components/shared/map-image'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { HeatCell, HeatCellLegend, Kpi } from '@/components/shared/viz'
 import { OpponentField } from '@/components/teams/team-picker'
 import { useTeamList } from '@/hooks/use-teams'
@@ -12,8 +12,7 @@ import type { OffReason } from '@/hooks/page-scope'
 import { useTop } from '@/hooks/use-top'
 import { mapTitle } from '@/lib/text/format'
 import { windowLabel } from '@/lib/nav/window'
-import { solid } from '@/lib/stats/rate'
-import { EVIDENCE } from '@/lib/stats/veto'
+import { solid } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import {
   Table,
@@ -43,7 +42,7 @@ function verdictLines(ban: VetoMap | undefined, pick: VetoMap | undefined, after
       lead: `${often(ban.first_bans)} bans ${mapTitle(ban.map)} first.`,
       rest: (
         <>
-          First ban in <RateText rate={ban.first_bans} />.
+          First ban in <Share share={ban.first_bans} unit="series" percent />.
         </>
       ),
     })
@@ -52,14 +51,14 @@ function verdictLines(ban: VetoMap | undefined, pick: VetoMap | undefined, after
       lead: `${often(pick.picks)} picks ${mapTitle(pick.map)}.`,
       rest: (
         <>
-          Picked in <RateText rate={pick.picks} />.
+          Picked in <Share share={pick.picks} unit="series" percent />.
         </>
       ),
     })
   for (const a of after.filter((a) => solid(a.rate)).slice(0, 3 - lines.length))
     lines.push({
       lead: `With ${mapTitle(a.gone)} gone, picks ${mapTitle(a.then)}.`,
-      rest: <RateText rate={a.rate} />,
+      rest: <Share share={a.rate} unit="series" percent />,
     })
   return lines
 }
@@ -87,10 +86,16 @@ export function VetoVerdict({ ban, pick, anyBan, after }: VetoVerdictProps) {
 export function VetoKpis({ ban, anyBan, pick, decider }: VetoPicks) {
   return (
     <KpiStrip>
-      {ban && <Kpi label={`First ban: ${mapTitle(ban.map)}`} rate={ban.first_bans} />}
-      {anyBan && <Kpi label={`Banned at all: ${mapTitle(anyBan.map)}`} rate={anyBan.bans} />}
-      {pick && <Kpi label={`Picked: ${mapTitle(pick.map)}`} rate={pick.picks} />}
-      {decider && <Kpi label={`Decider: ${mapTitle(decider.map)}`} rate={decider.decider} />}
+      {ban && (
+        <Kpi label={`First ban: ${mapTitle(ban.map)}`} share={ban.first_bans} unit="series" />
+      )}
+      {anyBan && (
+        <Kpi label={`Banned at all: ${mapTitle(anyBan.map)}`} share={anyBan.bans} unit="series" />
+      )}
+      {pick && <Kpi label={`Picked: ${mapTitle(pick.map)}`} share={pick.picks} unit="series" />}
+      {decider && (
+        <Kpi label={`Decider: ${mapTitle(decider.map)}`} share={decider.decider} unit="series" />
+      )}
     </KpiStrip>
   )
 }
@@ -101,7 +106,7 @@ export function MapsBlock({ maps }: MapsBlockProps) {
   return (
     <Block
       title="Which maps do they ban and pick?"
-      sub="Share of the series where the map was in the veto. A dash means too few series to publish, or none"
+      sub="Share of the series where the map was in the veto. A dash means none in this window"
     >
       <div className="overflow-x-auto">
         <Table className="min-w-[420px] border-separate border-spacing-0">
@@ -125,7 +130,7 @@ export function MapsBlock({ maps }: MapsBlockProps) {
                   </span>
                 </TableCell>
                 {[m.bans, m.first_bans, m.picks, m.decider].map((r, i) => (
-                  <HeatCell key={i} rate={r} />
+                  <HeatCell key={i} share={r} />
                 ))}
               </TableRow>
             ))}
@@ -179,7 +184,7 @@ export function AfterCard({ rows }: AfterCardProps) {
         <h2 className="text-base font-bold">
           <Hint
             side="right"
-            tip="Their next choice after a given map left the pool; thin counts are dimmed"
+            tip="Their next choice after a given map left the pool; small counts are greyed"
           >
             What do they pick when a map is gone?
           </Hint>
@@ -211,7 +216,7 @@ export function AfterCard({ rows }: AfterCardProps) {
                     </span>
                   </TableCell>
                   <TableCell className="text-right">
-                    <RateText rate={a.rate} />
+                    <Share share={a.rate} unit="series" percent />
                   </TableCell>
                 </TableRow>
               ))}
@@ -289,10 +294,9 @@ function Step({ s, who }: StepProps) {
             <span className={cn('block font-medium', ban && 'text-muted-foreground line-through')}>
               {mapTitle(s.map)}
             </span>
-            <span className="text-caption text-faint">{EVIDENCE[s.evidence]}</span>
             {s.rate && (
               <span className="ml-2">
-                <RateText rate={s.rate} />
+                <Share share={s.rate} unit="series" percent />
               </span>
             )}
           </span>

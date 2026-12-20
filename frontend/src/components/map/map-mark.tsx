@@ -12,6 +12,7 @@ type MapMarkProps = {
   point: MapPoint
   mode: MapMode
   size: number
+  unit: string
   index: number
   count: number
   on: boolean
@@ -30,6 +31,7 @@ export function MapMark({
   point: p,
   mode,
   size: d,
+  unit,
   index,
   count,
   on,
@@ -68,7 +70,7 @@ export function MapMark({
         dim && 'opacity-45',
       )}
       type="button"
-      aria-label={markLabel(p, mode, d)}
+      aria-label={markLabel(p, mode, d, unit)}
       aria-pressed={pinned}
       data-mark=""
       tabIndex={markTabIndex(mode, count, roving)}

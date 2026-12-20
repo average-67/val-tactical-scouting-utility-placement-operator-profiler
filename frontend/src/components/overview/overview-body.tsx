@@ -8,10 +8,10 @@ import { useTop } from '@/hooks/use-top'
 import type { Line } from '@/components/shared/layout'
 import { strongestMap } from '@/lib/stats/totals'
 import { MapImage } from '@/components/shared/map-image'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { Kpi } from '@/components/shared/viz'
 import { BUY, mapTitle } from '@/lib/text/format'
-import { percent, solid } from '@/lib/stats/rate'
+import { percentOf, solid } from '@/lib/stats/shapes'
 import {
   Table,
   TableBody,
@@ -37,7 +37,7 @@ export function Strongest({ o }: StrongestProps) {
   return (
     <>
       <strong className="font-semibold text-foreground">Strongest on {mapTitle(best.map)}.</strong>{' '}
-      Rounds won: <RateText rate={best.rounds} />.
+      Rounds won: <Share share={best.rounds} unit="rounds" percent />.
     </>
   )
 }
@@ -49,8 +49,8 @@ export function Body({ o, subject }: BodyProps) {
   const maps = o.maps
   const best = strongestMap(maps)
   const worst = maps
-    .filter((m) => solid(m.rounds) && percent(m.rounds) <= 45)
-    .sort((a, b) => percent(a.rounds) - percent(b.rounds))[0]
+    .filter((m) => solid(m.rounds) && percentOf(m.rounds) <= 45)
+    .sort((a, b) => percentOf(a.rounds) - percentOf(b.rounds))[0]
   const buy = (k: string) => o.economy.find((b) => b.buy === k)
   const [eco, pistol, full] = [buy(BuyKind.eco), buy(BuyKind.pistol), buy(BuyKind.full)]
   const lines: Line[] = []
@@ -59,25 +59,25 @@ export function Body({ o, subject }: BodyProps) {
       lead: `Weakest on ${mapTitle(worst.map)}.`,
       rest: (
         <>
-          Rounds won: <RateText rate={worst.rounds} />.
+          Rounds won: <Share share={worst.rounds} unit="rounds" percent />.
         </>
       ),
     })
-  if (pistol && solid(pistol.won) && Math.abs(percent(pistol.won) - 50) >= 10)
+  if (pistol && solid(pistol.won) && Math.abs(percentOf(pistol.won) - 50) >= 10)
     lines.push({
-      lead: percent(pistol.won) > 50 ? 'Strong in pistol rounds.' : 'Weak in pistol rounds.',
+      lead: percentOf(pistol.won) > 50 ? 'Strong in pistol rounds.' : 'Weak in pistol rounds.',
       rest: (
         <>
-          <RateText rate={pistol.won} /> won.
+          <Share share={pistol.won} unit="rounds" percent /> won.
         </>
       ),
     })
-  if (eco && solid(eco.won) && percent(eco.won) >= 35)
+  if (eco && solid(eco.won) && percentOf(eco.won) >= 35)
     lines.push({
       lead: 'Dangerous on eco rounds.',
       rest: (
         <>
-          <RateText rate={eco.won} /> won.
+          <Share share={eco.won} unit="rounds" percent /> won.
         </>
       ),
     })
@@ -105,7 +105,7 @@ export function Body({ o, subject }: BodyProps) {
       />
       {pistol && (
         <KpiStrip>
-          <Kpi label="Pistol rounds won" rate={pistol.won} />
+          <Kpi label="Pistol rounds won" share={pistol.won} unit="rounds" />
         </KpiStrip>
       )}
       <Grid2>
@@ -121,7 +121,7 @@ export function Body({ o, subject }: BodyProps) {
               key: m.map,
               label: mapTitle(m.map),
               icon: <MapImage map={m.map} width={44} height={20} />,
-              rate: m.rounds,
+              share: m.rounds,
               ref: 50,
             }))}
           />
@@ -135,7 +135,7 @@ export function Body({ o, subject }: BodyProps) {
             items={o.economy.map((b) => ({
               key: b.buy,
               label: BUY[b.buy] ?? b.buy,
-              rate: b.won,
+              share: b.won,
               ref: 50,
               hint: `${credits(b)}. `,
             }))}
@@ -169,10 +169,10 @@ export function Body({ o, subject }: BodyProps) {
                     </span>
                   </TableCell>
                   <TableCell className="text-center tabular-nums">
-                    <RateText rate={m.maps} tip />
+                    <Share share={m.maps} unit="maps" percent />
                   </TableCell>
                   <TableCell className="text-center tabular-nums">
-                    <RateText rate={m.rounds} tip />
+                    <Share share={m.rounds} unit="rounds" percent />
                   </TableCell>
                 </TableRow>
               ))}

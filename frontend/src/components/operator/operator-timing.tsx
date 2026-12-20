@@ -10,6 +10,7 @@ import { useSideSearch } from '@/components/map/use-side-search'
 import { LAYERED } from '@/lib/game/weapons'
 import { usePin } from '@/hooks/use-pin'
 import { mapTitle, capitalise, STANCE_LABEL } from '@/lib/text/format'
+import { isSmall } from '@/lib/stats/shapes'
 import { cells } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
 
@@ -79,14 +80,14 @@ function TimingBlock({ t, map, weapon, empty }: TimingBlockProps) {
           refName="half"
           items={t.windows.map((w) => ({
             key: String(w.start_s),
-            label: w.rate.thin
+            label: isSmall(w.rate)
               ? 'few rounds'
               : w.stance === Stance.forward
                 ? fwd
                 : STANCE_LABEL[w.stance],
-            rate: w.rate,
+            share: w.rate,
             ref: 50,
-            hint: `${w.rate.thin ? 'Few rounds' : w.stance === Stance.forward && weapon === Weapon.odin ? 'Holder on a set-up spot' : STANCE_HINT[w.stance]}. `,
+            hint: `${isSmall(w.rate) ? 'Few rounds' : w.stance === Stance.forward && weapon === Weapon.odin ? 'Holder on a set-up spot' : STANCE_HINT[w.stance]}. `,
             icon: (
               <span className="w-[4.5rem] shrink-0 text-muted-foreground">
                 {w.start_s}–{w.end_s} s

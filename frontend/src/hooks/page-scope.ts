@@ -47,9 +47,9 @@ export function useYourTeamOff() {
 }
 
 const playedOf = (maps: MapRecord[]) =>
-  new Map<string, number | null>(maps.map((m) => [m.map, m.maps.hidden ? null : m.maps.n] as const))
+  new Map<string, number | null>(maps.map((m) => [m.map, m.maps.total] as const))
 
-const roundsOf = (maps: MapRecord[]) => new Map(maps.map((m) => [m.map, m.rounds.n] as const))
+const roundsOf = (maps: MapRecord[]) => new Map(maps.map((m) => [m.map, m.rounds.total] as const))
 
 export const topMap = (played: Map<string, number | null>, rounds: Map<string, number>) =>
   [...played.entries()].sort(
