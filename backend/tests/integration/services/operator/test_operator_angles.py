@@ -61,3 +61,8 @@ def test_the_answer_serves_angles_for_the_operator_only(killed: Connection) -> N
     assert operator_timing.build(killed, TANGO, "all", "lotus").angles
     assert operator_timing.build(killed, TANGO, "all", "lotus", Weapon.outlaw).angles == []
     assert operator_timing.build(killed, OSCAR, "all", "lotus").angles == []
+
+
+def test_angle_trials_do_not_carry_game_ids() -> None:
+    assert angles.Kill._fields == ("at", "event", "series", "angle")
+    assert angles.Trial._fields == ("team", "series", "hit", "league_hit", "n")

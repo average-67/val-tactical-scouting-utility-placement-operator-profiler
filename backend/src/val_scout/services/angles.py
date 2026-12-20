@@ -34,14 +34,12 @@ class Kill(NamedTuple):
     at: datetime  # the game's own start
     event: str
     series: str
-    game: str
     angle: tuple[int, int]
 
 
 class Trial(NamedTuple):
     team: str
     series: str
-    game: str
     hit: int
     league_hit: int
     n: int
@@ -59,7 +57,7 @@ def trials(conn: Connection, u: Subquery, weapon: Weapon = ANGLE_WEAPON) -> Iter
     league: dict[tuple[str, str, int], list[tuple[datetime, str, int]]] = defaultdict(list)
     for team, game, side, a, b in angle_reads.weapon_kills(conn, u, weapon):
         m, at = info.map[game], started[game]
-        mine[team, m, side].append(Kill(at, info.event[game], info.series[game], game, (a, b)))
+        mine[team, m, side].append(Kill(at, info.event[game], info.series[game], (a, b)))
         league[m, side, a].append((at, team, b))
     for found in league.values():
         found.sort(key=lambda c: c[0])
@@ -85,7 +83,6 @@ def trials(conn: Connection, u: Subquery, weapon: Weapon = ANGLE_WEAPON) -> Iter
                 yield Trial(
                     team,
                     series,
-                    own[0].game,
                     sum(k.angle[1] == b for k in own),
                     sum(k.angle[1] == rival for k in own),
                     len(own),

@@ -49,7 +49,11 @@ function Utility() {
         filters={['against', 'map', 'side', 'agent', 'player', 'ability']}
         required={['map']}
         abilities={rowsAll
-          .map((r) => ({ value: r.ability, label: abilityTitle(r.ability), count: r.rounds.count }))
+          .map((r) => ({
+            value: r.ability,
+            label: abilityTitle(r.ability),
+            note: `${r.rounds.count}/${r.rounds.total} rounds`,
+          }))
           .sort((a, b) => a.label.localeCompare(b.label))}
       />
       <Status pending={false} res={q.data?.status === 200 ? sp.data : q.data} />

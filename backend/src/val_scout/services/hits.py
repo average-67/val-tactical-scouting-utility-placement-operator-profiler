@@ -20,9 +20,7 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, Subquery
 
 type Key = tuple[str, str, str]  # (team, window, map)
-type Round = tuple[
-    datetime, str, str, str, frozenset[int]
-]  # start, event, series, game:round, hits
+type Round = tuple[datetime, str, str, frozenset[int]]  # start, event, series, hits
 
 
 class Trial(NamedTuple):
@@ -51,9 +49,7 @@ def trials(conn: Connection, u: Subquery) -> Iterator[Trial]:
     for team, game, rnd, side, ability in hit_reads.used_rounds(conn, u):
         m, at = info.map[game], started[game]
         cells = frozenset(hit.get((team, game, rnd, side, ability), ()))
-        mine[team, m, side, ability].append(
-            (at, info.event[game], info.series[game], f"{game}:{rnd}", cells)
-        )
+        mine[team, m, side, ability].append((at, info.event[game], info.series[game], cells))
         if cells:
             league[m, side, ability].append((at, team, cells))
     for found in league.values():
@@ -77,7 +73,7 @@ def _event(
     cut: datetime,
     others: list[tuple[frozenset[int], str]],
 ) -> Iterator[Trial]:
-    own = top_cells([(r[4], r[2]) for r in found if r[0] < cut and r[4]])
+    own = top_cells([(r[3], r[2]) for r in found if r[0] < cut and r[3]])
     rival = league_cells(others)
     there = [r for r in found if r[1] == event]
     if not own or not rival:
@@ -87,8 +83,8 @@ def _event(
         yield Trial(
             team,
             series,
-            sum(bool(r[4] & own) for r in rounds),
-            sum(bool(r[4] & rival) for r in rounds),
+            sum(bool(r[3] & own) for r in rounds),
+            sum(bool(r[3] & rival) for r in rounds),
             len(rounds),
         )
 
