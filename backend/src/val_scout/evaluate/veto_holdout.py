@@ -98,11 +98,19 @@ class Holdout:
         ats = [h.at for h in self.held]
         # a series starting at the same time as another does not see it: strictly earlier only
         self.seen = [bisect_left(ats, h.at) for h in self.held]
-        self.played = {t: {p.sid for p in ps} for t, ps in plays.items()}
+        at_sid: dict[str, list[int]] = defaultdict(list)
+        for i, h in enumerate(self.held):
+            at_sid[h.sid].append(i)
+        self.mine = {
+            t: sorted(i for sid in {p.sid for p in ps} for i in at_sid.get(sid, ()))
+            for t, ps in plays.items()
+        }
+        self.counted = 0
+        self.counts: dict[VetoAction, Counter[str]] = {a: Counter() for a in ACTIONS}
 
     def _earlier(self, team: str, index: int) -> list[Held]:
-        mine = self.played.get(team, set())
-        return [h for h in reversed(self.held[: self.seen[index]]) if h.sid in mine]
+        mine = self.mine.get(team, [])
+        return [self.held[i] for i in reversed(mine[: bisect_left(mine, self.seen[index])])]
 
     # the team's latest patches until META_MAPS earlier maps, as the meta window is cut
     def _meta(self, team: str, target: Held) -> set[str] | None:
@@ -138,12 +146,16 @@ class Holdout:
 
     # the baseline names only maps of the active pool: those of the latest earlier series
     def _league(self, index: int) -> dict[Slot, str | None]:
-        counts: dict[VetoAction, Counter[str]] = {a: Counter() for a in ACTIONS}
-        earlier = self.held[: self.seen[index]]
-        pool = {m for _, _, m in earlier[-1].steps} if earlier else set()
-        for h in earlier:
+        upto = self.seen[index]
+        if upto < self.counted:
+            self.counted = 0
+            self.counts = {a: Counter() for a in ACTIONS}
+        counts = self.counts
+        for h in self.held[self.counted : upto]:
             for (_, action), maps in _actual(h).items():
                 counts[action].update(maps)
+        self.counted = upto
+        pool = {m for _, _, m in self.held[upto - 1].steps} if upto else set()
         used: set[str] = set()
         out: dict[Slot, str | None] = {}
         for who, action in SLOTS:
