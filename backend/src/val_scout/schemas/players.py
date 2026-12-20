@@ -12,6 +12,21 @@ class AgentRate(Out):
     maps: Share = Field(description="count = the player's maps on it; total = the player's maps.")
 
 
+class Lurk(Out):
+    """How often a player stands far from the rest of the attack, and where."""
+
+    rounds: Share = Field(
+        description="count = attack rounds he stood 30 m or more from the mean of the other "
+        "attackers alive, at 20, 40 or 60 s into the round (4 or more alive); total = his attack "
+        "rounds with such a sample. A record, not a forecast."
+    )
+    map: str | None = Field(description="Map of the top place; null when he never lurked.")
+    callout: str | None = Field(
+        description="Game place name nearest where he most often first stood that far out, with "
+        "`map`; null when he never lurked or the place is off the map."
+    )
+
+
 class Player(Out):
     """One player of the team with their agent pool in the window."""
 
@@ -33,6 +48,9 @@ class Player(Out):
         description="Over every map of the window; null with `map` or when he never held the "
         "Operator: count = rounds he was not killed in; total = rounds he held the Operator at "
         "the end of the buy phase."
+    )
+    lurks: Lurk | None = Field(
+        default=None, description="Null when no attack round of his has a position sample."
     )
     league_operator_survival: Share | None = Field(
         description="The same over every other team's players in the window; null without any "

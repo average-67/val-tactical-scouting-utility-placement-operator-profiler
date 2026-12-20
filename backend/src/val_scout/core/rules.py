@@ -144,6 +144,10 @@ SMOKE_BY = (10, 20, 30, 45)
 SMOKES_TOGETHER = 2  # smokes in one window that make a round one of 2+ smokes
 COMBO_SECONDS = 3.0  # s between two casts of a combo (MV-234, MV-280)
 CHAIN_SECONDS = 2.0  # s between two flashes of a fast chain (MV-281, a record)
+LATE_MAP = 3  # a map from this place in the series on is a late map (the decider included)
+LURK_CM = 3000  # a player this far (30 m) from the mean of the other attackers lurks
+LURK_ALIVE = 4  # attackers alive in a window before it counts for lurking
+LURK_WINDOWS = (20, 40, 60)  # s into the round: the stored attacker position windows read
 DUEL_FLASH_SECONDS = 2.0  # s before a first kill in which a teammate's flash makes it a flash duel
 FORWARD = 0.05  # share of the spawn-to-spawn distance past the nearest site: a forward setup
 

@@ -8,7 +8,7 @@ from val_scout.core.order import ranked
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.players import AgentRate, Player, PlayersOut
-from val_scout.services import rows, traits
+from val_scout.services import lurk, rows, traits
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Table
@@ -109,6 +109,7 @@ def build(
                 ],
                 rounds=p.rounds[player],
                 opening=Share(count=p.first[player], total=p.rounds[player]),
+                lurks=lurk.build(conn, team, window, player, map_name),
                 operator_survival=stood.rate if stood else None,
                 league_operator_survival=stood.league if stood else None,
             )

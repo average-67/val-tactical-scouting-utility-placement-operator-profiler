@@ -109,3 +109,10 @@ Self-scouting is choosing Cloud9 as the team; no field or route marks it.
 | -- | -- |
 | `GET /teams/{team}/sheet` | `findings[] {map, label, count, total}`, flat, per map of `maps` in order: most used utility kind and area, the Operator's first forward window, sheet lines that held in later series, the next pick after a lost map, the top stacked area, and the setups. Plain record wording, none marked tested; a line is left out without its answer. Composed from stored answers (`operator_timing`, `maps_utility`, `review` are read in addition); no re-export needed. The LoL `/sheet` has no `findings`. |
 | `GET /teams/{team}/history` | map rows had no rounds |
+
+## Lurk profile and late maps (S5, S8)
+
+| Route | Change |
+| -- | -- |
+| `GET /teams/{team}/players` | Each player has `lurks {rounds: Share, map, callout}` (null without a position sample): attack rounds he stood 30 m or more from the mean of the other attackers alive (4 or more alive) at 20, 40 or 60 s, with the game place name of where he first stood that far out most often. A record: the tested lurker rule (who lurks in a map and side) is not reproduced, so no `/accuracy` row. Needs a re-export. |
+| `GET /teams/{team}/operator` | `by_map_number {early, late}`: Shares of full-buy rounds with the Operator held on maps 1-2 and on map 3 and later. A record, no `/accuracy` row. Null with `agent` or `player`. |

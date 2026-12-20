@@ -1645,6 +1645,46 @@
         "title": "LastHolder",
         "type": "object"
       },
+      "Lurk": {
+        "description": "How often a player stands far from the rest of the attack, and where.",
+        "properties": {
+          "callout": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Game place name nearest where he most often first stood that far out, with `map`; null when he never lurked or the place is off the map.",
+            "title": "Callout"
+          },
+          "map": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Map of the top place; null when he never lurked.",
+            "title": "Map"
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = attack rounds he stood 30 m or more from the mean of the other attackers alive, at 20, 40 or 60 s into the round (4 or more alive); total = his attack rounds with such a sample. A record, not a forecast."
+          }
+        },
+        "required": [
+          "rounds",
+          "map",
+          "callout"
+        ],
+        "title": "Lurk",
+        "type": "object"
+      },
       "Macro": {
         "description": "How fast the team's attack rounds go.",
         "properties": {
@@ -1756,6 +1796,25 @@
           "names"
         ],
         "title": "MapLayer",
+        "type": "object"
+      },
+      "MapNumberHold": {
+        "description": "The Operator held in full buys on early and late maps of a series.",
+        "properties": {
+          "early": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = full-buy rounds with an Operator held on maps 1 and 2 of a series; total = the team's full-buy rounds on them."
+          },
+          "late": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same on map 3 and later (the decider included)."
+          }
+        },
+        "required": [
+          "early",
+          "late"
+        ],
+        "title": "MapNumberHold",
         "type": "object"
       },
       "MapReadiness": {
@@ -1979,6 +2038,17 @@
             },
             "title": "By Map",
             "type": "array"
+          },
+          "by_map_number": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapNumberHold"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Full-buy Operator holds on maps 1-2 against map 3 and later. A record, not a forecast. Null with `agent` or `player`: not counted per holder."
           },
           "by_player": {
             "default": [],
@@ -2355,6 +2425,17 @@
               }
             ],
             "description": "The same over every other team's players in the window; null without any round."
+          },
+          "lurks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Lurk"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when no attack round of his has a position sample."
           },
           "name": {
             "description": "Player handle, the `player` filter value.",

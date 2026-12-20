@@ -14,10 +14,19 @@ from sqlalchemy import (
 )
 
 from val_scout.core.abilities import names_of
-from val_scout.core.rules import ROUND_SECONDS, SIDES, SPAWN_T, TIME_WINDOWS
+from val_scout.core.rules import (
+    LURK_ALIVE,
+    LURK_CM,
+    LURK_WINDOWS,
+    ROUND_SECONDS,
+    SIDES,
+    SPAWN_T,
+    TIME_WINDOWS,
+)
 from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
 from val_scout.dao.build_reads.sources import (
     abilities,
+    attacker_positions,
     casts,
     loadouts,
     plants,
@@ -387,3 +396,51 @@ def defender_positions(conn: Connection, k: Table, weapon: Weapon, map_name: str
         team_round.c.side == "defender", sp.t >= 0, sp.x.is_not(None), k.c.map == map_name
     )
     return conn.execute(query).all()
+
+
+# Attacker rounds by whether the player stood LURK_CM or more from the mean of the other attackers
+# alive in one of the LURK_WINDOWS (a window counts with LURK_ALIVE alive). Each round of a player
+# is one row, placed in the cell of the first window he lurked in (null when he did not or the
+# position is off the image): (team, window, map, player, lurked, cell, rounds)
+def lurk_rounds(conn: Connection, k: Table) -> CursorResult:
+    ap, f = attacker_positions.c, frame_table()
+    part = (k.c.team_id, k.c.window, ap.game_id, ap.round, ap.window_end)
+    n = func.count().over(partition_by=part)
+    dx = ap.x - (func.sum(ap.x).over(partition_by=part) - ap.x) / (n - 1)
+    dy = ap.y - (func.sum(ap.y).over(partition_by=part) - ap.y) / (n - 1)
+    far = and_(n >= LURK_ALIVE, dx * dx + dy * dy > LURK_CM**2).label("far")
+    placed = case((and_(far, inside(ap.x, ap.y, f)), cell(ap.x, ap.y, f))).label("cell")
+    rows = (
+        select(
+            k.c.team_id,
+            k.c.window,
+            k.c.map,
+            ap.game_id,
+            ap.round,
+            ap.player_id,
+            ap.window_end,
+            n.label("n"),
+            far,
+            placed,
+        )
+        .join_from(
+            attacker_positions, k, and_(ap.game_id == k.c.game_id, ap.team_id == k.c.team_id)
+        )
+        .outerjoin(f, f.c.map == k.c.map)
+        .where(ap.alive, ap.x.is_not(None), ap.window_end.in_(LURK_WINDOWS))
+        .subquery("lurk_rows")
+    )
+    r = rows.c
+    first = func.row_number().over(
+        partition_by=(r.team_id, r.window, r.game_id, r.round, r.player_id),
+        order_by=(r.far.desc(), r.window_end),
+    )
+    one = (
+        select(r.team_id, r.window, r.map, r.player_id, r.far, r.cell, first.label("rn"))
+        .where(r.n >= LURK_ALIVE)
+        .subquery("lurk_one")
+    )
+    o = one.c
+    keys = (o.team_id, o.window, o.map, o.player_id, o.far, o.cell)
+    query = select(*keys, func.count()).where(o.rn == 1).group_by(*keys).order_by(*keys)
+    return conn.execute(query)
