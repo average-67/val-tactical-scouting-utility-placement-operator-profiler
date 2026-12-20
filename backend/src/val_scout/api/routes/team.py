@@ -8,7 +8,6 @@ from val_scout.api.deps import (
     MapFilters,
     OpponentMapFilters,
     OpponentPlaceFilters,
-    PlayersCut,
     SideCut,
     SpotsCut,
     UtilityCut,
@@ -88,15 +87,17 @@ def router() -> APIRouter:
         "Up to 7 players, most maps first, each with their maps for the team and the agents they "
         "played (count/total of their maps). With a map: the players and their agent pool on "
         "that map "
-        "alone. `comp` keeps the pool rows of that composition's agents (and the players who "
-        "have one); their counts stay the player's maps in the window. "
+        "alone. "
         "`operator_survival`: the rounds he was not killed in while holding the Operator, "
         "beside every other team's players (null with a map or without Operator rounds).",
         responses=MAP_ERRORS,
     )
-    def players(f: MapFilters, answers: Answers, catalog: CatalogDep, cut: PlayersCut) -> Response:
-        found = PlayersOut.model_validate(answers.read(f.key(Feature.players)))
-        return scoped(PlayersOut, cuts.players(found, cut), catalog, f)
+    def players(
+        f: MapFilters,
+        answers: Answers,
+        catalog: CatalogDep,
+    ) -> Response:
+        return scoped(PlayersOut, answers.read(f.key(Feature.players)), catalog, f)
 
     @api.get(
         "/veto",

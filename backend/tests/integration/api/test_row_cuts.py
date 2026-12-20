@@ -37,7 +37,7 @@ DECLARED = {
     "maps/utility": {"side", "agent", "ability", "kind", "role"},
     "maps/operator": {"side"},
     "operator": {"agent", "player"},
-    "players": {"comp"},
+    "players": set(),
     "habits": {"side", "comp"},
     "overview": set(),
     "veto": set(),
@@ -122,7 +122,7 @@ def test_habits_are_cut_by_side(client: TestClient) -> None:
         assert got
 
 
-def test_filters_list_the_comps_and_habits_and_players_take_one(client: TestClient) -> None:
+def test_filters_list_the_comps_and_habits_take_one(client: TestClient) -> None:
     got = client.get(f"{T}/filters", params={"window": "all"}).json()["comps"]
     assert got
     assert all(set(c) == {"value", "maps"} for c in got)
@@ -130,5 +130,3 @@ def test_filters_list_the_comps_and_habits_and_players_take_one(client: TestClie
     habits = client.get(f"{T}/habits", params=LOTUS | {"comp": comp})
     assert habits.status_code == 200
     assert all(h["key"] == "comp" for h in habits.json()["habits"])
-    players = client.get(f"{T}/players", params={"window": "all", "comp": comp}).json()
-    assert all({a["agent"] for a in p["agents"]} <= set(comp.split()) for p in players["players"])

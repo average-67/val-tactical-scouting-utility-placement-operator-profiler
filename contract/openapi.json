@@ -627,7 +627,7 @@
             "type": "array"
           },
           "comps": {
-            "description": "The compositions the team played (`comp`: a row filter of /habits and /players), most maps first.",
+            "description": "The compositions the team played (`comp`: a row filter of /habits), most maps first.",
             "items": {
               "$ref": "#/components/schemas/ValueMaps"
             },
@@ -2832,12 +2832,6 @@
             "description": "team tag for the badge, e.g. EG.GC",
             "title": "Tag",
             "type": "string"
-          },
-          "us": {
-            "default": false,
-            "description": "true on the team the app preselects as ours (Cloud9); every route works the same for any team",
-            "title": "Us",
-            "type": "boolean"
           }
         },
         "required": [
@@ -6088,7 +6082,7 @@
     },
     "/api/teams/{team}/players": {
       "get": {
-        "description": "Decision: which players' comfort agents to expect on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `comp` keeps the pool rows of that composition's agents (and the players who have one); their counts stay the player's maps in the window. `operator_survival`: the rounds he was not killed in while holding the Operator, beside every other team's players (null with a map or without Operator rounds).",
+        "description": "Decision: which players' comfort agents to expect on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside every other team's players (null with a map or without Operator rounds).",
         "operationId": "players",
         "parameters": [
           {
@@ -6148,28 +6142,6 @@
                 "lotus"
               ],
               "title": "Map"
-            }
-          },
-          {
-            "description": "Keep the rows of this composition: the five agents in alphabetical order, separated by spaces, as listed in `comps` of /filters. Unset: all.",
-            "in": "query",
-            "name": "comp",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 80,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Keep the rows of this composition: the five agents in alphabetical order, separated by spaces, as listed in `comps` of /filters. Unset: all.",
-              "examples": [
-                "breach cypher kayo raze sage"
-              ],
-              "title": "Comp"
             }
           }
         ],

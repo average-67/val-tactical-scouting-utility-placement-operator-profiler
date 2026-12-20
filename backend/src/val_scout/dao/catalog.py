@@ -8,7 +8,6 @@ from sqlalchemy import select
 from val_scout.core.errors import NotFound
 from val_scout.core.evidence import Share
 from val_scout.core.rules import EXPORT_VERSION
-from val_scout.core.settings import US
 from val_scout.core.windows import PATCHES
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.app_schema import answers, catalog_teams, catalog_windows
@@ -74,7 +73,6 @@ class Catalog:
                     competition=r["league"],
                     played=r["maps"],
                     series=Share(count=r["series_won"], total=r["series"]),
-                    us=r["team"] == US,
                     **profile,
                 )
             )

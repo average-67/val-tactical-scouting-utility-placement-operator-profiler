@@ -15,7 +15,6 @@ if TYPE_CHECKING:
     from val_scout.schemas.maps import MapLayer
     from val_scout.schemas.operator import OperatorOut
     from val_scout.schemas.operator_timing import OperatorTimingOut
-    from val_scout.schemas.players import PlayersOut
     from val_scout.schemas.spots import SpotsOut
 
 NOT_STORED = "not_stored"
@@ -45,19 +44,6 @@ def habits(out: HabitsOut, cut: RowCut) -> HabitsOut:
     if cut.side is None:
         return out
     return out.model_copy(update={"habits": [h for h in out.habits if h.side == cut.side]})
-
-
-# `comp` keeps the pool rows of the comp's agents and the players who have one; the counts stay the
-# player's maps in the window, nothing is counted anew
-def players(out: PlayersOut, cut: RowCut) -> PlayersOut:
-    if cut.comp is None:
-        return out
-    agents = set(cut.comp.split())
-    kept = [
-        p.model_copy(update={"agents": [a for a in p.agents if a.agent in agents]})
-        for p in out.players
-    ]
-    return out.model_copy(update={"players": [p for p in kept if p.agents]})
 
 
 def spots(out: SpotsOut, cut: RowCut) -> SpotsOut:

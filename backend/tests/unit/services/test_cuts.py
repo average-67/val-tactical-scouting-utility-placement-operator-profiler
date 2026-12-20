@@ -18,7 +18,6 @@ from val_scout.schemas.operator import (
     WeaponHeld,
 )
 from val_scout.schemas.operator_timing import OperatorTimingOut
-from val_scout.schemas.players import AgentRate, Player, PlayersOut
 from val_scout.schemas.spots import AbilityRow, SpotsOut
 from val_scout.services import cuts
 from val_scout.services.cuts import RowCut
@@ -203,29 +202,10 @@ def test_a_habits_side_cut_drops_the_habits_with_no_side() -> None:
     assert cuts.habits(found, RowCut()) == found
 
 
-def test_a_comp_cut_keeps_the_top_comp_habit_and_the_pool_rows_of_its_agents() -> None:
+def test_a_comp_cut_keeps_the_top_comp_habit_() -> None:
     zero = Share(count=0, total=0)
     comp = Habit(key=HabitKey.comp, side=None, rate=zero, league=zero, comp=["jett", "sova"])
     pace = Habit(key=HabitKey.pace, side=Side.attacker, rate=zero, league=zero, comp=None)
     found = HabitsOut(habits=[pace, comp])
     assert cuts.habits(found, RowCut(comp="jett sova")).habits == [comp]
     assert cuts.habits(found, RowCut(comp="jett kayo")).habits == []
-
-    def player(name: str, *agents: str) -> Player:
-        pool = [AgentRate(agent=a, maps=zero) for a in agents]
-        return Player(
-            name=name,
-            played=zero,
-            agents=pool,
-            operator_survival=None,
-            league_operator_survival=None,
-        )
-
-    team = PlayersOut(
-        window="all",
-        games=0,
-        players=[player("a", "jett", "omen"), player("b", "viper")],
-    )
-    got = cuts.players(team, RowCut(comp="jett sova"))
-    assert [(p.name, [r.agent for r in p.agents]) for p in got.players] == [("a", ["jett"])]
-    assert cuts.players(team, RowCut()) == team

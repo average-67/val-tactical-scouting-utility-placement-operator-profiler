@@ -163,10 +163,6 @@ def habits_cut(side: SideQuery = None, comp: CompQuery = None) -> RowCut:
     return RowCut(side=side, comp=comp)
 
 
-def players_cut(comp: CompQuery = None) -> RowCut:
-    return RowCut(comp=comp)
-
-
 def side_cut(side: SideQuery = None) -> RowCut:
     return RowCut(side=side)
 
@@ -178,7 +174,6 @@ def holder_cut(agent: AgentQuery = None, player: PlayerQuery = None) -> RowCut:
 SpotsCut = Annotated[RowCut, Depends(spots_cut)]
 UtilityCut = Annotated[RowCut, Depends(utility_cut)]
 HabitsCut = Annotated[RowCut, Depends(habits_cut)]
-PlayersCut = Annotated[RowCut, Depends(players_cut)]
 SideCut = Annotated[RowCut, Depends(side_cut)]
 HolderCut = Annotated[RowCut, Depends(holder_cut)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
