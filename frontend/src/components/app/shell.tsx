@@ -181,7 +181,7 @@ function PhoneNav() {
           <Menu className="size-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent onClick={closeOnLink}>
+      <SheetContent className="dark-panel" onClick={closeOnLink}>
         <SheetTitle className="sr-only">Navigation</SheetTitle>
         <Sidebar className="h-full overflow-y-auto px-4 py-5">
           <SidebarHeader className="justify-between">

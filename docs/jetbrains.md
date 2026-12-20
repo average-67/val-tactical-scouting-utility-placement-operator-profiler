@@ -141,6 +141,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the phone filter row: one Filters button, season, patch and map in the sheet | No findings. Checked the desktop row, the phone count, the moved window logic and its imports | Nothing to change | this PR |
 | 2026-12-19 | zdtexus | Junie CLI (Junie Lite, read-only) | Review Teams moving onto the shared filter panel, and spell check off in search boxes | No defects; one gap: no test covers Teams on the panel with no time window | The team page e2e now opens Filters, picks a region and checks its chip and Clear all | this PR |
 | 2026-12-20 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the light theme and the waves and snow controls | Three findings: the phone menu has no dark panel in the light theme, the snow draws over the waves, and the snow had no tests | Added `tests/components/app/snow.test.tsx`; the snow is meant to fall in front of the waves; the phone menu keeps the page theme as before | this PR |
+| 2026-12-20 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the dark phone menu in the light theme | No findings. Checked that the portal content gets the class, and the logo, focus ring, slider and buttons inside it | Nothing to change | this PR |
 
 ## Air review findings and their fixes
 
