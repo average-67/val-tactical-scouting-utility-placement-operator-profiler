@@ -1,13 +1,13 @@
 import { Fragment } from 'react'
 import type { AbilityRow } from '@/api/generated'
-import { Side, Unit } from '@/api/generated'
+import { Side } from '@/api/generated'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon } from '@/components/shared/icons'
 import { Block, KpiStrip, Note, Seg, Verdict } from '@/components/shared/layout'
 import { MapView } from '@/components/map/map-view'
 import { MapSide } from '@/components/map/use-map-view'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { EmptyState } from '@/components/shared/section'
 import { Kpi } from '@/components/shared/viz'
 import { Tip } from '@/components/shared/hint'
@@ -70,9 +70,12 @@ export function UtilityKpis({ v }: ViewProps) {
         <Kpi
           key={r.ability}
           label={`${capitalise(r.agent)} ${abilityTitle(r.ability).toLowerCase()}: rounds with a cast`}
-          rate={r.rounds}
+          share={r.rounds}
+          unit="rounds"
           note={
-            r.buy_phase.n ? `${r.buy_phase.x}/${r.buy_phase.n} casts in the buy phase` : undefined
+            r.buy_phase.total
+              ? `${r.buy_phase.count}/${r.buy_phase.total} casts in the buy phase`
+              : undefined
           }
         />
       ))}
@@ -81,10 +84,11 @@ export function UtilityKpis({ v }: ViewProps) {
           <Kpi
             key={sd}
             label={`${capitalise(sideWord(sd))} casts in marked cells`}
-            rate={casts(
+            share={casts(
               sum((c) => c.side === sd),
               total,
             )}
+            unit="casts"
           />
         ))}
     </KpiStrip>
@@ -128,7 +132,7 @@ export function UtilityMapBlock({ v, map, layer, onSide, setAbility }: UtilityMa
           <MapView
             map={map}
             points={points}
-            unit={Unit.casts}
+            unit="casts"
             grid={layer.grid}
             side={side ?? MapSide.both}
             onSide={onSide}
@@ -261,10 +265,10 @@ function AbilityTableRow({ v, r, setAbility }: AbilityTableRowProps) {
         )}
       </TableCell>
       <TableCell className="pl-3 text-right">
-        <RateText rate={r.rounds} compact />
+        <Share share={r.rounds} unit="rounds" percent compact />
       </TableCell>
       <TableCell className="pl-3 text-right max-sm:hidden">
-        <RateText rate={r.buy_phase} compact />
+        <Share share={r.buy_phase} unit="casts" percent compact />
       </TableCell>
       <TableCell className="pl-3 text-right max-sm:hidden">
         {r.median_t === null ? (
@@ -275,7 +279,7 @@ function AbilityTableRow({ v, r, setAbility }: AbilityTableRowProps) {
           <>
             <span className="xn">{Math.round(r.median_t)} s</span>
             <span className="block xn">
-              {r.timed.x}/{r.timed.n}
+              {r.timed.count}/{r.timed.total}
             </span>
           </>
         )}

@@ -35,7 +35,7 @@ export function HistoryList({ team, window, opponent, title }: HistoryListProps)
   const options = historyOptions(ok(all.data)?.matches ?? [])
   const h = ok(q.data)
   const err = errorOf(q.data)
-  const lost = h ? h.series_record.n - h.series_record.x : 0
+  const lost = h ? h.series_record.total - h.series_record.count : 0
   const cuts = [cut.opponent, cut.map, cut.agent].some(Boolean)
   return (
     <Block
@@ -45,7 +45,7 @@ export function HistoryList({ team, window, opponent, title }: HistoryListProps)
         h &&
         h.matches.length > 0 && (
           <span className="font-label text-caption text-faint">
-            {h.series_record.x}–{lost}
+            {h.series_record.count}–{lost}
           </span>
         )
       }

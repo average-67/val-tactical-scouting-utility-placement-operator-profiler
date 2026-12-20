@@ -3,7 +3,8 @@ import { pageSearch } from '@/lib/nav/page-search'
 import { useOperator, Weapon } from '@/api/generated'
 import type { OperatorOut, Side } from '@/api/generated'
 import { MIN_HELD } from '@/lib/game/weapons'
-import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
+import { PageHead, Status } from '@/components/page-head/page-head'
+import { scopeOf } from '@/lib/nav/scope'
 import { capitalise } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { NoWeapon } from '@/components/operator/operator-no-weapon'
@@ -27,7 +28,7 @@ function Operator() {
   const { window, map, side, against, weapon = Weapon.operator } = Route.useSearch()
   const q = useOperator(team, { window, map, weapon, opponent: against })
   const o = ok(q.data)
-  const drawn = map ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map
+  const drawn = map ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.count - a.hold.count)[0]?.map
   return (
     <>
       <PageHead
@@ -37,10 +38,10 @@ function Operator() {
         filters={['weapon', 'against', 'map', 'side']}
       />
       <Status pending={q.isPending} res={q.data} />
-      {o && o.hold.attacker.x + o.hold.defender.x < MIN_HELD && (
+      {o && o.hold.attacker.count + o.hold.defender.count < MIN_HELD && (
         <NoWeapon o={o} team={team} window={window} map={map} weapon={weapon} against={against} />
       )}
-      {o && o.hold.attacker.x + o.hold.defender.x >= MIN_HELD && (
+      {o && o.hold.attacker.count + o.hold.defender.count >= MIN_HELD && (
         <Body
           o={o}
           team={team}

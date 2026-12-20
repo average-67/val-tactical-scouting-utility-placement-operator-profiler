@@ -5,7 +5,7 @@ import { BarList } from '@/components/shared/bars'
 import { Block, KpiStrip, Verdict } from '@/components/shared/layout'
 import type { Line } from '@/components/shared/layout'
 import { RoleGlyph, RoleIcon } from '@/components/shared/icons'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { HeatCell, HeatCellLegend, Kpi } from '@/components/shared/viz'
 import { useTop } from '@/hooks/use-top'
 import { capitalise } from '@/lib/text/format'
@@ -34,7 +34,7 @@ export function PlayersVerdict({ leans }: PlayersVerdictProps) {
     lead: `${pl.name} mostly plays ${capitalise(top.agent)}.`,
     rest: (
       <>
-        <RateText rate={top.maps} /> of their maps.
+        <Share share={top.maps} unit="maps" percent /> of their maps.
       </>
     ),
   }))
@@ -54,7 +54,12 @@ export function PlayersKpis({ tops }: PlayersKpisProps) {
   return (
     <KpiStrip>
       {tops.map(({ pl, top }) => (
-        <Kpi key={pl.name} label={`${pl.name} on ${capitalise(top.agent)}`} rate={top.maps} />
+        <Kpi
+          key={pl.name}
+          label={`${pl.name} on ${capitalise(top.agent)}`}
+          share={top.maps}
+          unit="maps"
+        />
       ))}
     </KpiStrip>
   )
@@ -93,7 +98,7 @@ export function AgentHeatBlock({ players, cols }: AgentHeatBlockProps) {
                 {cols.map((a) => {
                   const r = agentRate(pl, a)
                   return r ? (
-                    <HeatCell key={a} rate={r} />
+                    <HeatCell key={a} share={r} />
                   ) : (
                     <TableCell key={a} className="p-0.5">
                       <div className="h-10" />
@@ -119,11 +124,12 @@ export function RolesBlock({ players }: RolesBlockProps) {
       sub="Player-maps on agents of each role, out of all player-maps in the window"
     >
       <BarList
-        items={roleRows(players).map(({ role, rate }) => ({
+        unit="maps"
+        items={roleRows(players).map(({ role, share }) => ({
           key: role,
           label: ROLE_NAME[role],
           icon: <RoleGlyph role={role} size={20} />,
-          rate,
+          share,
         }))}
       />
     </Block>
@@ -175,7 +181,7 @@ function PoolRow({ pl, onFilter }: PoolRowProps) {
         </button>
       </TableCell>
       <TableCell className="py-2 text-right">
-        <RateText rate={pl.played} compact />
+        <Share share={pl.played} unit="maps" percent compact />
         <span className="xn"> maps</span>
       </TableCell>
       <TableCell className="py-2 pl-6">
@@ -192,7 +198,7 @@ function PoolRow({ pl, onFilter }: PoolRowProps) {
                 <RoleIcon agent={a.agent} size={14} />
                 <span className="w-24 truncate">{capitalise(a.agent)}</span>
               </button>
-              <RateText rate={a.maps} />
+              <Share share={a.maps} unit="maps" percent />
             </li>
           ))}
         </ul>

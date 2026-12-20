@@ -51,18 +51,14 @@ describe('useYourTeamOff', () => {
   })
 })
 
-const record = (map: string, rounds: number, maps: number, hidden = false) =>
-  ({ map, rounds: { n: rounds }, maps: { n: maps, hidden } }) as unknown as MapRecord
+const record = (map: string, rounds: number, maps: number) =>
+  ({ map, rounds: { total: rounds }, maps: { total: maps } }) as unknown as MapRecord
 
 describe('topMap', () => {
   it('ranks the overview maps by rounds', () => {
     expect(topOverviewMap([record('a', 100, 9), record('b', 300, 3), record('c', 200, 5)])).toBe(
       'b',
     )
-  })
-
-  it('ranks a map whose count the floor hides by its rounds', () => {
-    expect(topOverviewMap([record('a', 100, 9), record('b', 300, 0, true)])).toBe('b')
   })
 
   it('falls back to the played count when no rounds are known', () => {

@@ -23,6 +23,7 @@ export function tendencyItems(picks: SheetPicks): Tendency[] {
       label: 'Likeliest ban',
       name: mapTitle(likelyBan.map),
       rate: likelyBan.veto.bans,
+      unit: 'series',
       drag: mapDrag(likelyBan.map),
     })
   if (top)

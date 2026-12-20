@@ -1,5 +1,5 @@
-import type { HabitKey, Rate, Side, TestNote } from '@/api/generated'
-import { solid } from '@/lib/stats/rate'
+import type { HabitKey, Share } from '@/api/generated'
+import { percentOf, solid } from '@/lib/stats/shapes'
 
 export const LABEL: Record<HabitKey, string> = {
   pace: 'Early first kill',
@@ -25,26 +25,11 @@ export const SHORT: Record<HabitKey, string> = {
   comp: 'Top comp',
 }
 
-export function apart(a: Rate, b: Rate): 1 | 0 | -1 {
-  if (
-    !solid(a) ||
-    !solid(b) ||
-    a.low === null ||
-    a.high === null ||
-    b.low === null ||
-    b.high === null
-  )
-    return 0
-  return a.low > b.high ? 1 : a.high < b.low ? -1 : 0
-}
+// Points apart before two solid shares are called different; the API carries no interval any more.
+const APART_POINTS = 10
 
-export type HabitNote = TestNote & { habit: HabitKey; side: Side | null }
-
-export function habitNotes(tests: TestNote[] | undefined): HabitNote[] {
-  return (tests ?? []).flatMap((t) => {
-    const [head, habit, side] = t.key.split('.')
-    return head === 'habit' && habit in LABEL
-      ? [{ ...t, habit: habit as HabitKey, side: (side as Side | undefined) ?? null }]
-      : []
-  })
+export function apart(a: Share, b: Share): 1 | 0 | -1 {
+  if (!solid(a) || !solid(b)) return 0
+  const gap = percentOf(a) - percentOf(b)
+  return gap >= APART_POINTS ? 1 : gap <= -APART_POINTS ? -1 : 0
 }

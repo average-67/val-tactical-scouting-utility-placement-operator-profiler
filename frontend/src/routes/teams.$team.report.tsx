@@ -6,7 +6,8 @@ import { useTeamList } from '@/hooks/use-teams'
 import { ReportActions, useReportMeta } from '@/components/report/report'
 import { Sheet } from '@/components/report/sheet'
 import { OpponentField } from '@/components/teams/team-picker'
-import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
+import { PageHead, Status } from '@/components/page-head/page-head'
+import { scopeOf } from '@/lib/nav/scope'
 import { ok } from '@/lib/query/api'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -27,8 +28,8 @@ function Report() {
   const q = useSheet(team, { opponent, window: asked }, { query: { enabled: !!team } })
   const s = ok(q.data)
   const draftWindow = asked ?? (filters.data ? (fd?.meta?.value ?? WindowKind.all) : undefined)
-  const window = asked ?? s?.scope.window
-  const meta = useReportMeta(team, opponent, asked, fd, s?.scope.window)
+  const window = asked ?? s?.window
+  const meta = useReportMeta(team, opponent, asked, fd, s?.window)
   return (
     <>
       <PageHead

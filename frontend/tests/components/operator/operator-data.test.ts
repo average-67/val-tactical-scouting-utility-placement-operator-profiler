@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { OperatorOut, Rate } from '@/api/generated'
+import type { OperatorOut, Share } from '@/api/generated'
 import { mapsByHold, operatorKpis } from '@/components/operator/operator-data'
 
-const rate = (x: number, n = 10, hidden = false): Rate =>
-  ({ x, n, unit: 'rounds', hidden, low: null, high: null, thin: false }) as Rate
+const rate = (count: number, total = 10): Share => ({ count, total })
 
 describe('operator data', () => {
   it('orders maps by rounds held', () => {

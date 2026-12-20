@@ -5,10 +5,10 @@ import { pageSearch } from '@/lib/nav/page-search'
 import { useState } from 'react'
 import { useSpots } from '@/api/generated'
 import { useTop } from '@/hooks/use-top'
-import { SiteReadBlock } from '@/components/spots/site-read-block'
 import { usePageMap } from '@/hooks/page-scope'
 import { EmptyState } from '@/components/shared/section'
-import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
+import { PageHead, Status } from '@/components/page-head/page-head'
+import { scopeOf } from '@/lib/nav/scope'
 import { splitCsv, mapTitle } from '@/lib/text/format'
 import { useNoMap } from '@/hooks/use-no-map'
 import { usePin } from '@/hooks/use-pin'
@@ -16,7 +16,6 @@ import { ok } from '@/lib/query/api'
 import {
   abilityChoices,
   activeRemovals,
-  habitSpots,
   kpiSpots,
   spotId,
   spotKeep,
@@ -46,32 +45,21 @@ function Spots() {
   const q = useSpots(team, { map: map ?? '', window }, { query: { enabled: !!team && !!map } })
   const side = sideParam ?? MapSide.both
   const noMap = useNoMap('Spots', team, window, undefined, map)
-  const [theirs, setTheirs] = useState(false)
   const [hover, setHover] = useState<string>()
-  const [pin, setPin] = usePin([
-    team,
-    window,
-    map,
-    sideParam,
-    agentParam,
-    playerParam,
-    ability,
-    theirs,
-  ])
+  const [pin, setPin] = usePin([team, window, map, sideParam, agentParam, playerParam, ability])
   const d = ok(q.data)
   const spots = d?.spots ?? []
-  const filters: SpotFilters = { side, agent, player, ability, theirs }
+  const filters: SpotFilters = { side, agent, player, ability }
   const clear = (key: 'side' | 'agent' | 'player' | 'ability') =>
     navigate({ to: '.', search: (x) => ({ ...x, [key]: undefined }) })
   const setAgent = (a: string) =>
     navigate({ to: '.', search: (x) => ({ ...x, agent: agent.includes(a) ? undefined : a }) })
-  const remove = activeRemovals({ filters, sideParam, pin, clear, setTheirs, setPin })
+  const remove = activeRemovals({ filters, sideParam, pin, clear, setPin })
   const keep = spotKeep(filters)
   const list = spotList(spots, keep, pin)
   const shown = useTop(list, 10)
   const rank = new Map(shown.rows.map((s, i) => [spotId(s), i + 1]))
   const kept = spots.filter(keep)
-  const habits = habitSpots(kept)
   return (
     <>
       <PageHead
@@ -84,7 +72,6 @@ function Spots() {
       />
       <Status pending={false} res={q.data} />
       {noMap && <EmptyState {...noMap} />}
-      {map && <SiteReadBlock team={team} map={map} window={window} />}
       {d && map && d.spots.length === 0 && (
         <EmptyState
           what={`No repeated spot on ${mapTitle(map)}`}
@@ -100,8 +87,8 @@ function Spots() {
       )}
       {d && map && kept.length > 0 && (
         <>
-          <SpotsVerdict kept={kept} habits={habits} />
-          <SpotsKpis spots={kpiSpots(kept, habits)} />
+          <SpotsVerdict kept={kept} />
+          <SpotsKpis spots={kpiSpots(kept)} />
           <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
             <SpotsMapBlock
               map={map}
@@ -120,8 +107,6 @@ function Spots() {
               list={list}
               rows={shown.rows}
               toggle={shown.toggle}
-              theirs={theirs}
-              onTheirs={setTheirs}
               agent={agent}
               onAgent={setAgent}
               hover={hover}

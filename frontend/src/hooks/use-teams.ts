@@ -16,9 +16,9 @@ export function useTeamList() {
     country: t.country,
     region: t.region,
     tags:
-      t.series.hidden || t.series.n === 0
+      t.series.total === 0
         ? [t.competition]
-        : [t.competition, `${t.series.x}/${t.series.n} series won`],
+        : [t.competition, `${t.series.count}/${t.series.total} series won`],
   }))
   return { list, options, name: (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug }
 }

@@ -75,13 +75,8 @@ export function Sheet({
             { label: 'Window', value: meta.window },
             { label: 'Maps in the pool', value: `${maps.length} maps` },
             {
-              label: `Rounds analysed${rounds.suffix}`,
-              value: (
-                <>
-                  {roundsFact(rounds.rate)}
-                  {rounds.note && <span className="rp-note block">{rounds.note}</span>}
-                </>
-              ),
+              label: 'Rounds analysed',
+              value: roundsFact(rounds),
             },
           ]}
         >

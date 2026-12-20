@@ -1,8 +1,9 @@
-import { testedWord } from '@/lib/stats/flags'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { STATUS_WORDS } from '@/lib/stats/accuracy-words'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Tip } from '@/components/shared/hint'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useHabits, Side, Evidence, HabitKey } from '@/api/generated'
+import { useHabits, Side, AccuracyResult, HabitKey } from '@/api/generated'
 import type { Habit, HabitsOut } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
@@ -10,17 +11,18 @@ import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
 import { RoleIcon, SideDot } from '@/components/shared/icons'
 import { useTop } from '@/hooks/use-top'
 import type { Line } from '@/components/shared/layout'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { EmptyState } from '@/components/shared/section'
-import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
+import { PageHead, Status } from '@/components/page-head/page-head'
+import { scopeOf } from '@/lib/nav/scope'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { usePageMap } from '@/hooks/page-scope'
 import { useTeamList } from '@/hooks/use-teams'
 import { MapImage } from '@/components/shared/map-image'
 import { Kpi } from '@/components/shared/viz'
 import { FlagsBlock } from '@/components/habits/flags-block'
-import { LABEL, SHORT } from '@/lib/stats/habits'
-import { live, solid } from '@/lib/stats/rate'
+import { apart, LABEL, SHORT } from '@/lib/stats/habits'
+import { live } from '@/lib/stats/shapes'
 import { ok } from '@/lib/query/api'
 import {
   Table,
@@ -74,18 +76,7 @@ const MORE: Record<HabitKey, [string, string]> = {
 }
 
 function gap(h: Habit): 1 | 0 | -1 {
-  const [r, l] = [h.rate, h.league]
-  if (
-    h.seen.n < 3 ||
-    !solid(r) ||
-    !solid(l) ||
-    r.low === null ||
-    r.high === null ||
-    l.low === null ||
-    l.high === null
-  )
-    return 0
-  return r.low > l.high ? 1 : r.high < l.low ? -1 : 0
+  return h.seen.total < 3 ? 0 : apart(h.rate, h.league)
 }
 
 function Habits() {
@@ -156,14 +147,16 @@ type BodyProps = {
 }
 
 function Body({ h, who, maps, onPickMap }: BodyProps) {
+  const { habit } = useAccuracyRows()
   const comp = h.habits.find((x) => x.key === HabitKey.comp)
   const rows = h.habits.filter((x) => x.key !== HabitKey.comp)
-  const plan = rows.filter((x) => gap(x) !== 0 && x.evidence === Evidence.repeats)
+  const plan = rows.filter((x) => gap(x) !== 0 && habit(x.key, x.side) === AccuracyResult.holds_up)
   const lines: Line[] = plan.slice(0, 3).map((x) => ({
     lead: `${who} ${MORE[x.key][gap(x) === 1 ? 0 : 1].replace(/^./, (c) => c.toLowerCase())}${x.side ? ` on ${sideWord(x.side)}` : ''}.`,
     rest: (
       <>
-        <RateText rate={x.rate} /> against <RateText rate={x.league} /> for the league.
+        <Share share={x.rate} unit="rounds" percent /> against{' '}
+        <Share share={x.league} unit="rounds" percent /> for the league.
       </>
     ),
   }))
@@ -177,12 +170,18 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
     <>
       <Verdict
         lines={lines}
-        empty="No habit stands out from the league in this window: none is seen in 3 or more maps and carried to later games."
+        empty="No habit stands out from the league in this window: none is seen in 3 or more maps and held up in the test."
         image={lead && <AgentIcon name={lead} size={150} className="rounded-none bg-transparent" />}
       />
       <KpiStrip>
         {kpi.map((x) => (
-          <Kpi key={`${x.key}${x.side}`} label={name(x)} rate={x.rate} league={x.league} />
+          <Kpi
+            key={`${x.key}${x.side}`}
+            label={name(x)}
+            share={x.rate}
+            unit="rounds"
+            league={x.league}
+          />
         ))}
       </KpiStrip>
       <Grid2>
@@ -195,7 +194,7 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
               key: `${x.key}${x.side}`,
               label: SHORT[x.key],
               icon: x.side ? <SideDot side={x.side} /> : undefined,
-              rate: x.rate,
+              share: x.rate,
               ref: x.league,
               hint: `${HELP[x.key]}. `,
             }))}
@@ -220,7 +219,7 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
                   ))}
                 </ul>
                 <p className="mt-3 text-muted-foreground">
-                  Played in <RateText rate={comp.rate} />
+                  Played in <Share share={comp.rate} unit="maps" percent />
                 </p>
               </>
             ) : (
@@ -229,14 +228,20 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
           </Block>
           <Block
             title="Which habits carry to later games?"
-            sub="Tested on every team in the league: does the habit in early games predict the same habit later?"
+            sub="Tested on every team in the league: does the habit in early games come back later?"
           >
             <ul className="space-y-1.5">
               {rows.map((x) => (
                 <li key={`${x.key}${x.side}`} className="flex items-center justify-between gap-3">
                   <span className="truncate text-muted-foreground">{name(x)}</span>
-                  <span className={x.evidence === Evidence.repeats ? 'font-medium' : 'text-faint'}>
-                    {testedWord(x.evidence)}
+                  <span
+                    className={
+                      habit(x.key, x.side) === AccuracyResult.holds_up
+                        ? 'font-medium'
+                        : 'text-faint'
+                    }
+                  >
+                    {STATUS_WORDS[habit(x.key, x.side) ?? 'too_few_games']}
                   </span>
                 </li>
               ))}
@@ -275,16 +280,16 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    <RateText rate={x.rate} />
+                    <Share share={x.rate} unit="rounds" percent />
                   </TableCell>
                   <TableCell className="text-right">
-                    <RateText rate={x.league} />
+                    <Share share={x.league} unit="rounds" percent />
                   </TableCell>
                   <TableCell className="text-right">
-                    <RateText rate={x.seen} compact />
+                    <Share share={x.seen} unit="maps" percent compact />
                   </TableCell>
                   <TableCell className="pl-6 text-muted-foreground">
-                    {testedWord(x.evidence)}
+                    {STATUS_WORDS[habit(x.key, x.side) ?? 'too_few_games']}
                   </TableCell>
                 </TableRow>
               ))}

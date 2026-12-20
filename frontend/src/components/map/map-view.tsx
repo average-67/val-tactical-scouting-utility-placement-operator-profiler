@@ -156,6 +156,7 @@ export function MapView({
                 point={p}
                 mode={mode}
                 size={view.size(p)}
+                unit={unit}
                 index={index}
                 count={ordered.length}
                 on={on}

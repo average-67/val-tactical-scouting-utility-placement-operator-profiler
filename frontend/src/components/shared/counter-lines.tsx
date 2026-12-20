@@ -1,65 +1,34 @@
 import type { Flag } from '@/api/generated'
+import { AccuracyKind } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
-import { AbilityIcon } from '@/components/shared/icons'
 import type { Line } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
-import { RateText } from '@/components/shared/rate'
-import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
-import { abilityTitle } from '@/lib/map/layer'
+import { Share } from '@/components/shared/share'
+import { flagText, flagUnit } from '@/lib/stats/flags'
+import { capitalise } from '@/lib/text/format'
 
-const where = (s: Flag) =>
-  [s.map && `on ${mapTitle(s.map)}`, s.side && `on ${sideWord(s.side)}`].filter(Boolean).join(' ')
-const sentence = (text: string, s: Flag) => [text, where(s)].filter(Boolean).join(' ') + '.'
+const REST: Partial<Record<Flag['kind'], string>> = {
+  operator_hold: 'Plan entries that avoid its long angle, or flash and smoke it first.',
+  operator_agent: "Track that player's position before you commit.",
+  first_ban_in_event: 'Do not count on playing it.',
+}
 
-export function words(s: Flag): Line {
-  switch (s.why) {
-    case 'operator_hold':
-      return {
-        lead: sentence('Expect an Operator', s),
-        rest: (
-          <>
-            They hold one in <RateText rate={s.rate} />. Plan entries that avoid its long angle, or
-            flash and smoke it first.
-          </>
-        ),
-      }
-    case 'operator_agent':
-      return {
-        lead: `Their Operator is on ${capitalise(s.subject)}.`,
-        rest: (
-          <>
-            That agent holds it in <RateText rate={s.rate} /> of their Operator rounds. Track that
-            player's position before you commit.
-          </>
-        ),
-      }
-    case 'spot':
-      return {
-        lead: sentence(`${abilityTitle(s.subject)} goes to the same spot`, s),
-        rest: (
-          <>
-            In <RateText rate={s.rate} />.
-          </>
-        ),
-      }
-    case 'first_ban':
-      return {
-        lead: `They ban ${mapTitle(s.subject)} first.`,
-        rest: (
-          <>
-            In <RateText rate={s.rate} />. Do not count on playing it.
-          </>
-        ),
-      }
-    default:
-      return { lead: s.subject, rest: <RateText rate={s.rate} /> }
+export function words(f: Flag): Line {
+  return {
+    lead: flagText(f),
+    rest: (
+      <>
+        <Share share={{ count: f.count, total: f.total }} unit={flagUnit(f)} percent />.{' '}
+        {REST[f.kind]}
+      </>
+    ),
   }
 }
 
-export function icon(s: Flag) {
-  if (s.why === 'operator_agent' && s.subject)
-    return <AgentIcon name={capitalise(s.subject)} size={20} />
-  if (s.why === 'spot' && s.subject) return <AbilityIcon ability={s.subject} size={20} />
-  if (s.map) return <MapImage map={s.map} width={44} height={20} />
+export function icon(f: Flag) {
+  if (f.kind === AccuracyKind.operator_agent && f.subject)
+    return <AgentIcon name={capitalise(f.subject)} size={20} />
+  if (f.kind !== AccuracyKind.operator_hold && f.subject)
+    return <MapImage map={f.subject} width={44} height={20} />
   return null
 }

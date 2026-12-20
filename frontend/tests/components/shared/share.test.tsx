@@ -47,10 +47,11 @@ describe('GamesLink', () => {
 
 describe('HoldsUp', () => {
   const row = {
-    kind: 'k',
+    kind: 'comp' as const,
     ours: { count: 68, total: 100 },
     guess: { count: 53, total: 100 },
     better: true,
+    result: 'holds_up' as const,
   }
   it('tells held and guess', () => {
     render(<HoldsUp row={row} />)
@@ -59,7 +60,7 @@ describe('HoldsUp', () => {
     ).toBeTruthy()
   })
   it('history only and too few', () => {
-    render(<HoldsUp row={{ ...row, better: false }} />)
+    render(<HoldsUp row={{ ...row, better: false, result: 'record_only' }} />)
     expect(screen.getByText('History only')).toBeTruthy()
     render(<HoldsUp />)
     expect(screen.getByText('Too few games')).toBeTruthy()

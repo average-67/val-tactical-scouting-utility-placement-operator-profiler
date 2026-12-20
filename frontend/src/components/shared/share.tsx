@@ -5,17 +5,23 @@ type ShareProps = {
   share: ShareValue
   unit: string
   percent?: boolean
+  compact?: boolean
   className?: string
 }
 
 // "75 of 100 rounds (75%)"; under GREY_UNDER the same text in muted grey, never a verdict.
-export function Share({ share, unit, percent, className }: ShareProps) {
+export function Share({ share, unit, percent, compact, className }: ShareProps) {
   if (share.total === 0)
-    return <span className={cn('text-label text-faint', className)}>none in this window</span>
+    return (
+      <span className={cn('text-label text-faint', className)}>
+        {compact ? '—' : 'none in this window'}
+      </span>
+    )
   const small = isSmall(share)
   return (
     <span className={cn('whitespace-nowrap', small && 'text-muted-foreground', className)}>
-      {share.count} of {share.total} {unit}
+      {share.count} of {share.total}
+      {!compact && ` ${unit}`}
       {percent && !small && <span className="xn"> ({percentOf(share)}%)</span>}
     </span>
   )

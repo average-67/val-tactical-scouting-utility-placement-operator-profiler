@@ -36,19 +36,19 @@ describe('nextIndex', () => {
 
 describe('markLabel', () => {
   it('is the label alone for a bare point', () => {
-    expect(markLabel(point(), 'dots', 20)).toBe('A site')
+    expect(markLabel(point(), 'dots', 20, 'rounds')).toBe('A site')
   })
   it('adds the side and the rate', () => {
     const p = point({
       side: 'attacker',
-      rate: { x: 3, n: 8, unit: 'rounds', hidden: false, low: 0, high: 1, thin: false },
+      rate: { count: 3, total: 8 },
     })
-    expect(markLabel(p, 'dots', 20)).toBe('A site, attack, 3 of 8 rounds')
+    expect(markLabel(p, 'dots', 20, 'rounds')).toBe('A site, attack, 3 of 8 rounds')
   })
   it('leads with the badge only when it is drawn', () => {
-    expect(markLabel(point({ badge: 2 }), 'dots', 18)).toBe('2. A site')
-    expect(markLabel(point({ badge: 2 }), 'dots', 17)).toBe('A site')
-    expect(markLabel(point({ badge: 2 }), 'icons', 30)).toBe('A site')
+    expect(markLabel(point({ badge: 2 }), 'dots', 18, 'rounds')).toBe('2. A site')
+    expect(markLabel(point({ badge: 2 }), 'dots', 17, 'rounds')).toBe('A site')
+    expect(markLabel(point({ badge: 2 }), 'icons', 30, 'rounds')).toBe('A site')
   })
 })
 

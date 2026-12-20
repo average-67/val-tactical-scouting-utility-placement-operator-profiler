@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react'
-import { Evidence, Unit } from '@/api/generated'
 import type { Spot, SpotsOut } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon, SideDot } from '@/components/shared/icons'
-import { Block, KpiStrip, Seg, Verdict } from '@/components/shared/layout'
+import { Block, KpiStrip, Verdict } from '@/components/shared/layout'
 import { MapView } from '@/components/map/map-view'
 import type { MapPoint } from '@/components/map/map-view'
 import type { MapSide } from '@/components/map/use-map-view'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { EmptyState } from '@/components/shared/section'
 import { Kpi } from '@/components/shared/viz'
 import { Tip } from '@/components/shared/hint'
@@ -26,17 +25,17 @@ import {
 import { spotId, spotLines } from './spots-data'
 import type { Removal } from './spots-data'
 
-type SpotsVerdictProps = { kept: Spot[]; habits: Spot[] }
+type SpotsVerdictProps = { kept: Spot[] }
 
-export function SpotsVerdict({ kept, habits }: SpotsVerdictProps) {
+export function SpotsVerdict({ kept }: SpotsVerdictProps) {
   return (
     <Verdict
       compact
-      lines={spotLines(kept, habits)}
-      empty={`0/${kept.length} spots on this map are habits. A habit is a setup in 4 or more maps, well above the league.`}
+      lines={spotLines(kept)}
+      empty={`${kept.length} spots on this map, none with 8 or more rounds.`}
       image={
-        habits[0] && (
-          <img src={portrait(habits[0].agent)} alt="" className="h-full max-h-40 object-contain" />
+        kept[0] && (
+          <img src={portrait(kept[0].agent)} alt="" className="h-full max-h-40 object-contain" />
         )
       }
     />
@@ -52,9 +51,10 @@ export function SpotsKpis({ spots }: SpotsKpisProps) {
         <Kpi
           key={`${s.cell}${s.ability}${s.side}${i}`}
           label={`${capitalise(s.agent)} ${abilityTitle(s.ability).toLowerCase()}, ${sideWord(s.side)}`}
-          rate={s.rounds}
+          share={s.rounds}
+          unit="rounds"
           league={s.league}
-          note={`Rounds with this cast, ${s.evidence === Evidence.repeats ? 'their habit' : 'repeated spot'}`}
+          note="Rounds with this cast"
         />
       ))}
     </KpiStrip>
@@ -88,11 +88,11 @@ export function SpotsMapBlock({
     <div data-attn="spots-map" className="min-w-0 [&>section]:h-full">
       <Block
         title="Where are the repeated spots?"
-        sub="Where the caster stood, within 3.5 m in 3 or more rounds. Numbers match the list; red attack, teal defence, ringed: their habit"
+        sub="Where the caster stood, within 3.5 m in 3 or more rounds. Numbers match the list; red attack, teal defence"
       >
         <MapView
           map={map}
-          unit={Unit.rounds}
+          unit="rounds"
           grid={d.grid ?? DEFAULT_GRID}
           points={points}
           side={side}
@@ -101,7 +101,7 @@ export function SpotsMapBlock({
           onHover={onHover}
           selected={pin}
           onSelect={onPin}
-          max={Math.max(1, ...d.spots.map((x) => x.rounds.x))}
+          max={Math.max(1, ...d.spots.map((x) => x.rounds.count))}
         />
       </Block>
     </div>
@@ -114,8 +114,6 @@ type SpotsListBlockProps = {
   list: Spot[]
   rows: Spot[]
   toggle: ReactNode
-  theirs: boolean
-  onTheirs: (on: boolean) => void
   agent: string[]
   onAgent: (a: string) => void
   hover?: string
@@ -131,8 +129,6 @@ export function SpotsListBlock({
   list,
   rows,
   toggle,
-  theirs,
-  onTheirs,
   agent,
   onAgent,
   hover,
@@ -144,22 +140,9 @@ export function SpotsListBlock({
   return (
     <div data-attn="spots-list" className="min-w-0 [&>section]:h-full">
       <Block
-        title="Which abilities, and are they habits?"
-        sub="Share of their rounds with the cast at that spot, against the league. Setup: more than half of the casts before 20 s. Their habit: a setup in 4 or more maps, in 80% or more of them, well above the league."
+        title="Which abilities go to the same spot?"
+        sub="Share of their rounds with the cast at that spot, against the league. Setup: more than half of the casts before 20 s."
       >
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <Seg
-            label="Habits"
-            value={theirs ? 'y' : 'n'}
-            options={
-              [
-                ['n', 'All spots'],
-                ['y', 'Their habits only'],
-              ] as const
-            }
-            onChange={(v) => onTheirs(v === 'y')}
-          />
-        </div>
         {list.length === 0 ? (
           <EmptyState
             what="No spot for these filters"
@@ -256,22 +239,17 @@ function SpotRow({ s, i, on, pinned, agentOn, onHover, onPin, onAgent }: SpotRow
           <Tip tip={abilityTitle(s.ability)}>
             <span className="min-w-0 truncate">{abilityTitle(s.ability)}</span>
           </Tip>
-          {s.evidence === Evidence.repeats && (
-            <span className="shrink-0 whitespace-nowrap rounded-chip bg-accent-tint px-[7px] py-0.5 text-[11px] font-semibold text-accent-text">
-              Their habit
-            </span>
-          )}
-          {s.early.x * 2 > s.early.n && (
+          {s.early.count * 2 > s.early.total && (
             <span className="shrink-0 text-caption text-faint">setup</span>
           )}
         </span>
       </TableCell>
       <TableCell className="whitespace-nowrap text-right">
-        <RateText rate={s.rounds} compact />
-        <span className="xn"> {s.rounds.unit}</span>
+        <Share share={s.rounds} unit="rounds" percent compact />
+        <span className="xn"> rounds</span>
       </TableCell>
       <TableCell className="whitespace-nowrap pl-2 text-right">
-        <RateText rate={s.league} compact />
+        <Share share={s.league} unit="rounds" percent compact />
       </TableCell>
     </TableRow>
   )
