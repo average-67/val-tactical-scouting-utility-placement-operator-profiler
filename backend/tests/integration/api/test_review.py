@@ -3,11 +3,11 @@ from typing import TYPE_CHECKING
 
 from support.catalog import GAMES
 from support.client import client_of
-from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.rules import EXPORT_VERSION, REVIEW_LINES_TEST
+from val_scout.core.evidence import Share
+from val_scout.core.rules import EXPORT_VERSION
 from val_scout.dao.app_schema import ANSWER_KEY, metadata, pack
 from val_scout.dao.build_store import write
-from val_scout.schemas.enums import Feature, Side, Unit
+from val_scout.schemas.enums import Feature, Side
 from val_scout.schemas.review import ReviewLine, ReviewOut, StoredReview
 
 if TYPE_CHECKING:
@@ -26,18 +26,16 @@ def _app(tmp_path: Path) -> TestClient:
         ability="trapwire",
         cell=100,
         callout=None,
-        history=Rate(x=12, n=40, unit=Unit.rounds),
+        history=Share(count=12, total=40),
         held=True,
-        league=Rate(x=5, n=25, unit=Unit.maps),
+        league=Share(count=5, total=25),
     )
     found = ReviewOut(
-        evidence=Evidence.repeats,
-        test=REVIEW_LINES_TEST,
         key=KEY,
         date="2025-01-02",
         opponent="beta",
-        held=Rate(x=1, n=1, unit=Unit.lines),
-        league=Rate(x=0, n=1, unit=Unit.lines),
+        held=Share(count=1, total=1),
+        league=Share(count=0, total=1),
         lines=[line],
     )
     key = dict.fromkeys(ANSWER_KEY, "") | {
@@ -65,10 +63,11 @@ def _app(tmp_path: Path) -> TestClient:
 def test_the_review_index_and_one_series(tmp_path: Path) -> None:
     client = _app(tmp_path)
     index = client.get(f"{T}/review").json()
-    assert [(m["key"], m["held"]["x"], m["league"]["n"]) for m in index["matches"]] == [(KEY, 1, 1)]
+    assert [(m["key"], m["held"]["count"], m["league"]["total"]) for m in index["matches"]] == [
+        (KEY, 1, 1)
+    ]
     one = client.get(f"{T}/review", params={"series": KEY}).json()
-    assert (one["evidence"], one["test"]) == ("repeats", REVIEW_LINES_TEST)
-    assert one["lines"][0]["history"] == {**one["lines"][0]["history"], "x": 12, "n": 40}
+    assert one["lines"][0]["history"] == {**one["lines"][0]["history"], "count": 12, "total": 40}
     assert one["lines"][0]["held"] is True
     missing = client.get(f"{T}/review", params={"series": "2025-01-03-alpha-beta"})
     assert (missing.status_code, missing.json()["code"]) == (404, "not_found")

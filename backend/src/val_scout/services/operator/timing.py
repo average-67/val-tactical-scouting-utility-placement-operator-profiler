@@ -2,13 +2,13 @@ from collections import defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Share
 from val_scout.core.rules import FORWARD, ROUND_SECONDS, SIDES, TIME_WINDOWS
 from val_scout.core.windows import ALL
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import ByWindow, per_run
-from val_scout.schemas.enums import Stance, Unit, Weapon
+from val_scout.schemas.enums import Stance, Weapon
 from val_scout.schemas.operator_timing import OperatorTimingOut, TimingWindow
 from val_scout.services import maps, rows
 
@@ -141,9 +141,7 @@ def league_curve(conn: Connection, weapon: Weapon = Weapon.operator) -> list[tup
 def _window(i: int, x: int, n: int) -> TimingWindow:
     stance = Stance.none if not n else Stance.forward if 2 * x > n else Stance.held_back
     start, end = WINDOWS[i]
-    return TimingWindow(
-        start_s=start, end_s=end, stance=stance, rate=Rate(x=x, n=n, unit=Unit.rounds)
-    )
+    return TimingWindow(start_s=start, end_s=end, stance=stance, rate=Share(count=x, total=n))
 
 
 # Only the Operator, the Outlaw and the Judge have enough positions for a layer (marshal: 34 cells
@@ -165,7 +163,6 @@ def build(
     }
     cells = holder_cells(conn, (weapon, map_name), window).get(key, []) if weapon in LAYERED else []
     return OperatorTimingOut(
-        evidence=Evidence.history,
         windows=[_window(i, *found.get(i, (0, 0))) for i in range(len(WINDOWS))],
         league=[_window(i, *others.get(i, (0, 0))) for i in range(len(WINDOWS))],
         layer=maps.layer(map_name, cells),

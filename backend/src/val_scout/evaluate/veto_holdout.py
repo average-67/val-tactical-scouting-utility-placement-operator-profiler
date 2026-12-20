@@ -9,7 +9,6 @@ from bisect import bisect_left
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.evidence import Evidence
 from val_scout.core.order import ranked
 from val_scout.core.windows import META_MAPS, PATCHES, patch_version
 from val_scout.dao.build_reads import vetoes as veto_reads
@@ -159,7 +158,8 @@ class Holdout:
             actual, league = _actual(target), self._league(i)
             plans = {w: self._plan(i, w) for w in VetoWindow}
             a = target.teams[0]
-            app = plans[VetoWindow.meta if self._meta(a, target) else VetoWindow.season]
+            in_meta = self._meta(a, target) is not None
+            app = plans[VetoWindow.meta if in_meta else VetoWindow.season]
             for slot in SLOTS:
                 if slot not in actual or league[slot] is None:
                     continue
@@ -168,7 +168,7 @@ class Holdout:
                     Trial(
                         target.sid,
                         *slot,
-                        verdict=_verdict(found),
+                        verdict=_verdict(found, meta=slot[1] == VetoAction.ban and in_meta),
                         app=_hit(found, actual[slot]),
                         seq=SLOTS.index(slot) + 1,
                         shown=found.map if found else None,
@@ -180,10 +180,10 @@ class Holdout:
         return out
 
 
-def _verdict(step: VetoStep | None) -> VetoVerdict:
+def _verdict(step: VetoStep | None, *, meta: bool) -> VetoVerdict:
     if step is None or not step.map:
         return VetoVerdict.too_few
-    return VetoVerdict.habit if step.evidence == Evidence.repeats else VetoVerdict.history
+    return VetoVerdict.habit if meta else VetoVerdict.history
 
 
 type Items = dict[str, tuple[int, int, int, int]]  # series -> x, n, league x, n

@@ -50,10 +50,10 @@ def test_a_map_has_its_rounds_the_picker_and_the_agents_of_both_teams(league: Co
     assert [m.map for m in series.maps] == ["lotus", "lotus"]
     first = series.maps[0]
     assert (first.won, first.picked_by) == (True, VetoWho.team)
-    assert (first.score.unit, first.score.x <= first.score.n) == ("rounds", True)
+    assert first.score.count <= first.score.total
     assert first.agents == ["jett", "omen"]
     assert first.their_agents == ["kayo"]
-    assert (series.score.x, series.score.n, series.won) == (1, 2, False)
+    assert (series.score.count, series.score.total, series.won) == (1, 2, False)
 
 
 def test_a_series_with_a_replay_is_marked(league: Connection) -> None:
@@ -73,18 +73,18 @@ def test_the_window_sets_the_score_and_the_other_cuts_only_choose_the_maps(
 ) -> None:
     stored = _stored(league)["tango"]
     everything = history.cut(stored, "all")
-    assert (everything.record.x, everything.record.n) == (3, 4)
-    assert (everything.series_record.x, everything.series_record.n) == (2, 3)
+    assert (everything.record.count, everything.record.total) == (3, 4)
+    assert (everything.series_record.count, everything.series_record.total) == (2, 3)
     assert history.cut(stored, "2024").matches == []
     on_ascent = history.cut(stored, "all", map_name="ascent")
     assert [(s.key, [m.map for m in s.maps]) for s in on_ascent.matches] == [
         ("2025-01-20-oscar-tango", ["ascent"])
     ]
-    assert on_ascent.matches[0].score.n == 1
+    assert on_ascent.matches[0].score.total == 1
     both = history.cut(stored, "all", opponent="oscar", agent="yoru")
     assert [m.map for s in both.matches for m in s.maps] == ["lotus"]
     assert history.cut(stored, "all", opponent="nobody").matches == []
-    assert history.cut(stored, "all", agent="kayo").record.n == 4  # either side's agents count
+    assert history.cut(stored, "all", agent="kayo").record.total == 4  # either side's agents count
 
 
 def test_the_teams_are_the_slugs_of_the_build(league: Connection) -> None:

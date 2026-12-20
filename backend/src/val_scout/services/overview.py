@@ -3,11 +3,11 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Share
 from val_scout.core.rules import ECO_LOADOUT, HALF_LOADOUT
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import BuyKind, Side, Unit
+from val_scout.schemas.enums import BuyKind, Side
 from val_scout.schemas.overview import (
     BuyChain,
     BuyMatchup,
@@ -70,8 +70,8 @@ BOUNDS = {
 }
 
 
-def _rate(won_played: tuple[int, int], unit: Unit) -> Rate:
-    return Rate(x=won_played[0], n=won_played[1], unit=unit)
+def _rate(won_played: tuple[int, int]) -> Share:
+    return Share(count=won_played[0], total=won_played[1])
 
 
 PLAYED_BUYS = (BuyKind.eco, BuyKind.half, BuyKind.full)
@@ -87,9 +87,9 @@ def buy_chain(chains: dict[tuple[bool, bool | None, bool | None], int], *, team:
         )
 
     return BuyChain(
-        pistol=Rate(x=count(team), n=count(), unit=Unit.rounds),
-        conversion=Rate(x=count(team, team), n=count(team, next_round=1), unit=Unit.rounds),
-        bonus=Rate(x=count(team, team, team), n=count(team, team, next_round=2), unit=Unit.rounds),
+        pistol=Share(count=count(team), total=count()),
+        conversion=Share(count=count(team, team), total=count(team, next_round=1)),
+        bonus=Share(count=count(team, team, team), total=count(team, team, next_round=2)),
     )
 
 
@@ -108,7 +108,7 @@ def buy_view(
     return BuyView(
         chain=buy_chain(chains, team=team),
         matchups=[
-            BuyMatchup(buy=buy, versus=versus, won=_rate(pairing(buy, versus), Unit.rounds))
+            BuyMatchup(buy=buy, versus=versus, won=_rate(pairing(buy, versus)))
             for buy in PLAYED_BUYS
             for versus in PLAYED_BUYS
         ],
@@ -122,28 +122,25 @@ def build(conn: Connection, team: str, window: str) -> OverviewOut | None:
     pool = sorted(r.maps, key=lambda m: (-r.maps[m][1], m))
     x, n = r.series
     return OverviewOut(
-        evidence=Evidence.history,
-        record=Rate(x=x, n=n, unit=Unit.series) if n else None,
+        record=Share(count=x, total=n) if n else None,
         maps=[
             MapRecord(
                 map=m,
-                maps=_rate(r.maps[m], Unit.maps),
-                rounds=_rate(r.rounds.get(m, (0, 0)), Unit.rounds),
+                maps=_rate(r.maps[m]),
+                rounds=_rate(r.rounds.get(m, (0, 0))),
             )
             for m in pool
         ],
         economy=[
             BuyRecord(
                 buy=b,
-                won=_rate(r.buys.get(b, (0, 0)), Unit.rounds),
+                won=_rate(r.buys.get(b, (0, 0))),
                 loadout_from=lo,
                 loadout_below=hi,
             )
             for b, (lo, hi) in BOUNDS.items()
         ],
-        sides=[
-            SideRecord(side=sd, rounds=_rate(r.sides.get(sd, (0, 0)), Unit.rounds)) for sd in Side
-        ],
+        sides=[SideRecord(side=sd, rounds=_rate(r.sides.get(sd, (0, 0)))) for sd in Side],
         buys=BuyResults(
             team=buy_view(r.matchups, r.chains, team=True),
             opponents=buy_view(r.matchups, r.chains, team=False),

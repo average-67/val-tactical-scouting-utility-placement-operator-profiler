@@ -4,7 +4,7 @@ from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import AccuracyKind, Side
 from val_scout.schemas.matchup import Counter
-from val_scout.schemas.scope import Scoped
+from val_scout.schemas.window import Windowed
 
 
 class Flag(Out):
@@ -28,7 +28,7 @@ class Flag(Out):
     )
 
 
-class FlagsOut(Scoped):
+class FlagsOut(Windowed):
     """The team's tested calls that held up, in the window."""
 
     flags: list[Flag] = Field(

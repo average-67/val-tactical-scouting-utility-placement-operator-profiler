@@ -37,4 +37,4 @@ def test_the_holdout_counts_aimed_casts_against_the_league_share(aim_conn: Conne
     assert note.key == "aim_direction"
     assert note.hit
     assert note.league
-    assert (note.hit.x, note.hit.n, note.league.x, note.league.n) == (3, 6, 3, 6)
+    assert (note.hit.count, note.hit.total, note.league.count, note.league.total) == (3, 6, 3, 6)

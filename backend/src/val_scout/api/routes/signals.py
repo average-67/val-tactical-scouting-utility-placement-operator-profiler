@@ -20,7 +20,6 @@ from val_scout.schemas.flags import FlagsOut
 from val_scout.schemas.history import HistoryOut, StoredHistory
 from val_scout.schemas.replay import ReplayIndexOut, ReplayOut, StoredReplay
 from val_scout.schemas.review import ReviewIndexOut, ReviewOut, StoredReview
-from val_scout.schemas.scope import ScopeOut
 from val_scout.services import counters as counters_service
 from val_scout.services import history as history_service
 from val_scout.services import replay as replay_service
@@ -39,7 +38,8 @@ def router() -> APIRouter:
         "`holds_up`), composed from the stored answers of the window: the Operator held in 30%+ "
         "of a side's rounds (8+ rounds), one agent holding it in 30%+ of the rounds held, a map "
         "banned first in 50%+ of 4+ series (an event window only), and the map the opponents' "
-        "first ban takes (`protect_*`, x of n series, beside the league's). `kind` names the "
+        "first ban takes (`protect_*`, count of total series, beside the league's). `kind` names "
+        "the "
         "call and its accuracy row. The list can be empty.",
         responses=ERRORS,
     )
@@ -90,14 +90,8 @@ def _record_routes(api: APIRouter) -> None:
             answers.read(AnswerKey.of(Feature.history, team=f.team, window=ALL))
         )
         out = history_service.cut(stored, f.window, found.opponent, found.map, found.agent)
-        counted = ScopeOut(
-            window=f.window,
-            played=catalog.maps_in(f.team, f.window, found.map),
-            map=found.map,
-            opponent=found.opponent,
-            agent=found.agent,
-        )
-        return reply(out.model_copy(update={"scope": counted}))
+        games = catalog.maps_in(f.team, f.window, found.map)
+        return reply(out.model_copy(update={"window": f.window, "games": games}))
 
     @api.get(
         "/replay",
@@ -106,7 +100,8 @@ def _record_routes(api: APIRouter) -> None:
         description="Decision: would the veto plan have named what was played, step by step?\n\n"
         "With `series` (a `key` of /history with `replay` true) the plan's five steps as they "
         "stood before the series, from the two teams' earlier series only: the map named, the "
-        "map played, whether it was a hit and the running hit count x/n. Without `series`, the "
+        "map played, whether it was a hit and the running hit count count/total. Without "
+        "`series`, the "
         "series that can be replayed. Counted from the record; the plan's first ban in the "
         "meta window is tested (`verdict` habit), the rest is history.",
         responses=ERRORS,
@@ -131,7 +126,7 @@ def _record_routes(api: APIRouter) -> None:
         "With `series` (a `key` of /history) the team's lines as they stood before it: a spot "
         "(ability, 6 m square, side, map) with 6+ rounds from 3+ series and 25%+ of the side's "
         "rounds, each marked held when it was cast there in at least one round of the played "
-        "map, with its history x/n and the league's guess beside it. Without `series`, the "
+        "map, with its history count/total and the league's guess beside it. Without `series`, the "
         "series that have lines. The marker and `test` come from `/api/accuracy`.",
         responses=ERRORS,
     )

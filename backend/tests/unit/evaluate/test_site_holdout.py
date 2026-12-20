@@ -36,7 +36,7 @@ def test_a_team_that_repeats_a_cell_beats_the_league_read() -> None:
     assert served.value > 0
     assert served.hit is not None
     assert served.league is not None
-    assert served.hit.x > served.league.x
+    assert served.hit.count > served.league.count
     assert plain.value is not None
 
 
@@ -44,7 +44,7 @@ def test_the_first_event_has_no_earlier_games_to_forecast_from() -> None:
     early = [r for r in rows() if r.event == "early"]
     served, _, _ = holdout(early, prior=5, least=4)
     assert served.hit is not None
-    assert served.hit.n == 0
+    assert served.hit.total == 0
     assert served.value is None
 
 

@@ -1,7 +1,7 @@
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Share
 from val_scout.core.review import (
     CARD_GAMES,
     CARD_NEW_ROUNDS,
@@ -12,8 +12,6 @@ from val_scout.core.review import (
     holds,
     passes_gate,
 )
-from val_scout.core.rules import CARD_HOLDS_TEST, CONCENTRATION_TEST
-from val_scout.schemas.enums import Unit
 from val_scout.schemas.spots import Check, Concentration
 
 if TYPE_CHECKING:
@@ -22,8 +20,8 @@ if TYPE_CHECKING:
     from val_scout.services.spots.shares import TeamRounds
 
 
-def _rounds(x: int, n: int) -> Rate:
-    return Rate(x=x, n=n, unit=Unit.rounds)
+def _rounds(x: int, n: int) -> Share:
+    return Share(count=x, total=n)
 
 
 def _concentration(hit: list[RoundKey], info: GameInfo) -> Concentration | None:
@@ -31,8 +29,6 @@ def _concentration(hit: list[RoundKey], info: GameInfo) -> Concentration | None:
     if len(hit) < LINE_ROUNDS or len(by_series) < LINE_SERIES:
         return None
     return Concentration(
-        evidence=Evidence.history,
-        test=CONCENTRATION_TEST,
         top=_rounds(max(by_series.values()), sum(by_series.values())),
         warn=not passes_gate(by_series),
     )
@@ -54,8 +50,6 @@ def _check(hit: list[RoundKey], played: TeamRounds, info: GameInfo) -> Check | N
     if x_old < LINE_ROUNDS or x_old / n_old < CARD_SHARE:
         return None
     return Check(
-        evidence=Evidence.history,
-        test=CARD_HOLDS_TEST,
         older=_rounds(x_old, n_old),
         newer=_rounds(x_new, n_new),
         holds=holds(x_old / n_old, x_new / n_new),

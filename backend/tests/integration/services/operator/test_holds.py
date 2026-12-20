@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 
 from support import build_db
 from support.build_db import OSCAR, TANGO
-from val_scout.schemas.enums import BuyKind, Unit, Weapon
+from val_scout.schemas.enums import BuyKind, Weapon
 from val_scout.services.operator import holds as operator
 
 if TYPE_CHECKING:
@@ -10,12 +10,12 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Engine
 
-    from val_scout.core.evidence import Rate
+    from val_scout.core.evidence import Share
 
 
-def xn(r: Rate | None) -> tuple[int, int]:
+def xn(r: Share | None) -> tuple[int, int]:
     assert r is not None
-    return r.x, r.n
+    return r.count, r.total
 
 
 def test_operator_rounds_per_side_buy_and_map(league: Connection) -> None:
@@ -37,17 +37,15 @@ def test_operator_agents_count_rounds_held_on_any_map(league: Connection) -> Non
     expected = [("jett", 4, 7), ("omen", 2, 7), ("sova", 1, 7)]
     out = operator.build(league, TANGO, "all")
     assert out is not None
-    assert [(a.agent, a.held.x, a.held.n) for a in out.by_agent] == expected
-    assert all(a.held.unit == Unit.rounds for a in out.by_agent)
+    assert [(a.agent, a.held.count, a.held.total) for a in out.by_agent] == expected
 
     lotus = operator.build(league, TANGO, "all", "lotus")
     assert lotus is not None
-    assert [(a.agent, a.held.x, a.held.n) for a in lotus.by_agent] == [
+    assert [(a.agent, a.held.count, a.held.total) for a in lotus.by_agent] == [
         ("jett", 3, 6),
         ("omen", 2, 6),
         ("sova", 1, 6),
     ]
-    assert all(a.held.unit == Unit.rounds for a in lotus.by_agent)
 
 
 def test_operator_holders_and_first_duels(league: Connection) -> None:
@@ -113,7 +111,6 @@ def test_pickups_count_operator_kills_by_a_player_who_did_not_hold_it(tmp_path: 
     assert (xn(out.pickups), xn(out.pickups_precise)) == ((2, 3), (1, 2))
     assert out.pickups is not None
     assert out.pickups_precise is not None
-    assert (out.pickups.unit, out.pickups_precise.unit) == (Unit.rounds, Unit.rounds)
 
 
 # no loadout row for the killer is an unknown state, not a player with no Operator

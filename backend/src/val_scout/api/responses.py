@@ -1,4 +1,3 @@
-from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 
 from fastapi import Response
@@ -8,11 +7,10 @@ from val_scout.api.policy import Filters as Scope
 from val_scout.api.policy import Matchup
 from val_scout.schemas.enums import ErrorCode
 from val_scout.schemas.errors import ErrorOut
-from val_scout.schemas.scope import Scoped, ScopeOut
+from val_scout.schemas.window import Windowed
 
 if TYPE_CHECKING:
     from val_scout.api.deps import CatalogDep
-    from val_scout.services.cuts import RowCut
 
 # the params each code carries, as the docs show them; a code not listed carries none
 EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
@@ -74,28 +72,15 @@ NOT_FOUND = problem(
 ERRORS = NOT_FOUND | problem(422, "invalid input", ErrorCode.invalid_request)
 
 
-def scope(catalog: CatalogDep, f: Scope | Matchup, cut: RowCut | None = None) -> ScopeOut:
-    m = f.map if isinstance(f, Scope) else None
-    return ScopeOut(
-        window=f.window,
-        played=catalog.maps_in(f.team, f.window, m, f.opponent if isinstance(f, Scope) else None),
-        map=m,
-        opponent=f.opponent,
-        **(asdict(cut) if cut else {}),
-    )
-
-
-# a stored answer (or one composed from them) with what it counted, and the cut it was read with;
-# a cut that changes the count (an Operator holder's maps) sets `scope.played` on the answer
+# a stored answer (or one composed from them) with the window it counted and the team's maps in it
 def scoped(
-    model: type[Scoped],
+    model: type[Windowed],
     body: object,
     catalog: CatalogDep,
     f: Scope | Matchup,
-    cut: RowCut | None = None,
 ) -> Response:
-    found = body if isinstance(body, Scoped) else model.model_validate(body)
-    counted = scope(catalog, f, cut)
-    if found.scope.played:
-        counted = counted.model_copy(update={"played": found.scope.played})
-    return reply(found.model_copy(update={"scope": counted}))
+    found = body if isinstance(body, Windowed) else model.model_validate(body)
+    m = f.map if isinstance(f, Scope) else None
+    opponent = f.opponent if isinstance(f, Scope) else None
+    games = catalog.maps_in(f.team, f.window, m, opponent)
+    return reply(found.model_copy(update={"window": f.window, "games": games}))

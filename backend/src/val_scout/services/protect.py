@@ -2,13 +2,12 @@ from collections import defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from val_scout.core.counters import UNTESTED, Claims
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Share
 from val_scout.core.rules import PROTECT_BEST_LEAST, PROTECT_PLAYED_LEAST
 from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.common import Suggestion
-from val_scout.schemas.enums import CounterRule, SuggestionAction, Unit
+from val_scout.schemas.enums import CounterRule, SuggestionAction
 from val_scout.schemas.veto import ProtectOut
 from val_scout.services import overview, rows
 from val_scout.services.veto import history as veto
@@ -55,7 +54,7 @@ def window_teams(conn: Connection) -> dict[str, dict[str, set[str]]]:
     return out
 
 
-def build(conn: Connection, team: str, window: str, claims: Claims = UNTESTED) -> ProtectOut | None:
+def build(conn: Connection, team: str, window: str) -> ProtectOut | None:
     record = overview.records(conn).get((team, window))
     vetoed = veto.series(conn).get((team, window))
     if record is None or not vetoed:
@@ -84,11 +83,9 @@ def build(conn: Connection, team: str, window: str, claims: Claims = UNTESTED) -
         Suggestion(
             subject=m,
             action=SuggestionAction.ban,
-            rate=Rate(x=faced.count(m), n=len(faced), unit=Unit.series),
-            league=Rate(x=league[m], n=slots, unit=Unit.series),
+            rate=Share(count=faced.count(m), total=len(faced)),
+            league=Share(count=league[m], total=slots),
             why=rule,
-            evidence=claims.rules[rule][0],
-            test=claims.rules[rule][1],
         )
         for rule, m in picks.items()
         if m is not None and faced

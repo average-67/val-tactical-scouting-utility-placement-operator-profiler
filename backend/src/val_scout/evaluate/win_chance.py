@@ -1,11 +1,11 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Evidence, Share
 from val_scout.core.rating import BAND_KEYS, Called, band_of, walk
 from val_scout.core.rules import WIN_CHANCE_TEST, WIN_UNDER_READY_TEST
 from val_scout.evaluate.bootstrap import resampled
-from val_scout.schemas.enums import HabitTest, Unit
+from val_scout.schemas.enums import HabitTest
 from val_scout.schemas.evaluation import FeatureNote
 from val_scout.schemas.rating import WinBand
 from val_scout.services.rating import map_results
@@ -44,7 +44,7 @@ def _note(key: str, label: str, scored: list[Called]) -> FeatureNote:
         low=found.low if found else None,
         high=found.high if found else None,
         baseline=None,
-        hit=Rate(x=favourite, n=len(scored), unit=Unit.maps) if scored else None,
+        hit=Share(count=favourite, total=len(scored)) if scored else None,
     )
 
 
@@ -65,7 +65,7 @@ def score(results: list[dict]) -> tuple[FeatureNote, FeatureNote, list[WinBand]]
         _note(WIN_CHANCE_TEST, LABEL, scored),
         _note(WIN_UNDER_READY_TEST, UNDER_LABEL, under),
         [
-            WinBand(band=f"band_{key}", rate=Rate(x=x, n=n, unit=Unit.maps))
+            WinBand(band=f"band_{key}", rate=Share(count=x, total=n))
             for key, (x, n) in bands.items()
             if n
         ],

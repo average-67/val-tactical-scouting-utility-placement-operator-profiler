@@ -18,7 +18,7 @@ def test_the_main_agent_is_the_one_with_most_rounds_then_the_name() -> None:
 
 def test_a_player_is_ranked_among_players_with_the_same_main_agent() -> None:
     top = _league().standing("t7", "p7")
-    assert (top.rate.x, top.rate.n, top.rank, top.of) == (170, 200, 1, 8)
+    assert (top.rate.count, top.rate.total, top.rank, top.of) == (170, 200, 1, 8)
     assert _league().standing("t0", "p0").rank == 8
 
 

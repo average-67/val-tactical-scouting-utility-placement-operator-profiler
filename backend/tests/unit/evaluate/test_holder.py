@@ -21,7 +21,7 @@ def test_the_player_whose_agent_the_league_holds_it_on_is_named() -> None:
     ] + [_game(f"b{t}", "b", 20, f"t{t}", {"x": 15, "y": 0, "z": 0}) for t in range(3)]
     note = holdout(games)
     assert note.hit is not None
-    assert (note.hit.x, note.hit.n) == (3, 3)
+    assert (note.hit.count, note.hit.total) == (3, 3)
     assert note.value is not None
     assert note.value == 0
 
@@ -34,7 +34,7 @@ def test_a_team_that_changed_its_holder_is_named_by_the_agent_not_the_earlier_ho
     later = [_game(f"b{t}", "b", 30, f"t{t}", {"x": 15, "y": 0}) for t in range(4)]
     note = holdout([*older, *league, *later])
     assert note.hit is not None
-    assert note.hit.n == 4
+    assert note.hit.total == 4
     assert note.value is not None
     assert note.value > 0
 

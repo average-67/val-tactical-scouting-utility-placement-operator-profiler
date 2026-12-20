@@ -4,11 +4,11 @@ from collections import Counter, defaultdict
 from functools import cache
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Share
 from val_scout.core.stats import shrink_mean
 from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import SuggestionAction, Unit, VetoAction
+from val_scout.schemas.enums import SuggestionAction, VetoAction
 from val_scout.schemas.veto import VetoFollow, VetoMap, VetoOut, VetoUsual
 from val_scout.services import rows
 
@@ -50,10 +50,10 @@ def maps(team: str, vetoed: list[Steps]) -> list[VetoMap]:
     return [
         VetoMap(
             map=m,
-            bans=Rate(x=banned[m], n=n, unit=Unit.series),
-            picks=Rate(x=picked[m], n=n, unit=Unit.series),
-            first_bans=Rate(x=first[m], n=n, unit=Unit.series),
-            decider=Rate(x=left[m], n=n, unit=Unit.series),
+            bans=Share(count=banned[m], total=n),
+            picks=Share(count=picked[m], total=n),
+            first_bans=Share(count=first[m], total=n),
+            decider=Share(count=left[m], total=n),
         )
         for m in shown
     ]
@@ -78,8 +78,7 @@ def follows(team: str, vetoed: list[Steps], least: int = 2, base: int = 4) -> li
         VetoFollow(
             gone=g,
             then=p,
-            rate=Rate(x=k, n=gone_n[g], unit=Unit.series),
-            evidence=Evidence.history,
+            rate=Share(count=k, total=gone_n[g]),
         )
         for (g, p), k in pair_n.items()
         if k >= least and gone_n[g] >= base and k / gone_n[g] > picks[p] / picked_n
@@ -87,32 +86,32 @@ def follows(team: str, vetoed: list[Steps], least: int = 2, base: int = 4) -> li
 
     # a small series count is shrunk towards the team's overall share of that pick before ranking
     def shrunk(f: VetoFollow) -> float:
-        return shrink_mean(f.rate.x / f.rate.n, f.rate.n, picks[f.then] / picked_n, FOLLOW_PRIOR)
+        return shrink_mean(
+            f.rate.count / f.rate.total, f.rate.total, picks[f.then] / picked_n, FOLLOW_PRIOR
+        )
 
-    return sorted(found, key=lambda f: (-shrunk(f), -f.rate.n, f.gone, f.then))[:FOLLOWS]
+    return sorted(found, key=lambda f: (-shrunk(f), -f.rate.total, f.gone, f.then))[:FOLLOWS]
 
 
 def usual(shown: list[VetoMap], least: int = 2) -> list[VetoUsual]:
     out: list[VetoUsual] = []
-    bans = sorted(shown, key=lambda m: (-m.first_bans.x, m.map))
-    if bans and bans[0].first_bans.x >= least:
+    bans = sorted(shown, key=lambda m: (-m.first_bans.count, m.map))
+    if bans and bans[0].first_bans.count >= least:
         out.append(
             VetoUsual(
                 action=SuggestionAction.ban,
                 subject=bans[0].map,
                 rate=bans[0].first_bans,
-                evidence=Evidence.history,
             )
         )
     taken = {u.subject for u in out}
-    picks = sorted((m for m in shown if m.map not in taken), key=lambda m: (-m.picks.x, m.map))
-    if picks and picks[0].picks.x >= least:
+    picks = sorted((m for m in shown if m.map not in taken), key=lambda m: (-m.picks.count, m.map))
+    if picks and picks[0].picks.count >= least:
         out.append(
             VetoUsual(
                 action=SuggestionAction.pick,
                 subject=picks[0].map,
                 rate=picks[0].picks,
-                evidence=Evidence.history,
             )
         )
     return out
@@ -126,7 +125,7 @@ def summarise(team: str, vetoed: list[Steps]) -> VetoOut | None:
     found = usual(shown)
     # the newest series comes first: its maps are the active pool
     pool = sorted({m for _, _, m in vetoed[0]})
-    return VetoOut(maps=shown, after=follows(team, vetoed), usual=found, thin=not found, pool=pool)
+    return VetoOut(maps=shown, after=follows(team, vetoed), usual=found, pool=pool)
 
 
 def build(conn: Connection, team: str, window: str) -> VetoOut | None:

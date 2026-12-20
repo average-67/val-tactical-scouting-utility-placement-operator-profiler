@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.schemas.enums import ErrorCode, Side, Weapon
-from val_scout.schemas.scope import ScopeOut
 from val_scout.services.operator.holds import BLOCK_WEAPONS
 
 if TYPE_CHECKING:
@@ -123,8 +122,6 @@ def operator(out: OperatorOut, cut: RowCut, weapon: Weapon = Weapon.operator) ->
     return out.model_copy(
         update=mine
         | {
-            # the maps behind the answer are the holder's
-            "scope": ScopeOut(window="", played=found.maps.x),
             "main_holder": value if name == "player" else None,
             "changes_hands": None,
             "pickups": None,

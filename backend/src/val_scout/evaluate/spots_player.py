@@ -8,7 +8,7 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.rules import PLAYER_SETUP_T
+from val_scout.core.rules import PLAYER_SETUP_T, SPOT_PLACEABLE_TEST, SPOT_PLAYER_TEST
 from val_scout.core.windows import ALL
 from val_scout.evaluate.player_holdout import Played, starts
 from val_scout.schemas.enums import Side
@@ -43,7 +43,7 @@ def _league_games(before: spots.Place, fast: list, spot: Spot, at: Point, team: 
         side_index(fast, spot.side), team, [AbilityPoint(spot.ability, at.x, at.y)], UTILITY_RADIUS
     )
     found = shares_of([spot.agent], hits, [TeamRounds(played, team, own=False)])[0]["games"]
-    return [found["x"], found["n"]]
+    return [found["count"], found["total"]]
 
 
 # one map's counts, to be added over the maps
@@ -99,7 +99,8 @@ def of_map(conn: Connection, m: str, played: Sequence[Played]) -> tuple[Counts, 
                     and c.y is not None
                     and (c.x - pt.x) ** 2 + (c.y - pt.y) ** 2 < UTILITY_RADIUS**2
                 }
-                test = str(s.test)  # an owned spot always names its player test
+                placeable = own.cls.get(s.ability) == "placeable" and s.side == Side.defender
+                test = SPOT_PLACEABLE_TEST if placeable else SPOT_PLAYER_TEST
                 for g in observed:
                     row = out[test][series[g]]
                     row[0] += g in again

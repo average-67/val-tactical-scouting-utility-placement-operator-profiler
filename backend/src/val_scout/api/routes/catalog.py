@@ -9,7 +9,6 @@ from val_scout.core.order import ranked
 from val_scout.dao.catalog import Catalog
 from val_scout.schemas.accuracy import AccuracyOut
 from val_scout.schemas.enums import ErrorCode, Feature, Side
-from val_scout.schemas.scope import ScopeOut
 from val_scout.schemas.team import (
     Filters,
     HealthOut,
@@ -60,7 +59,8 @@ def router() -> APIRouter:
         response_model=list[TeamEntry],
         summary="List the teams",
         description="Pick the opponent to scout. Lists every team in the data with its map "
-        "record, series record (x/n series) and league, most maps first; send `slug` back as "
+        "record, series record (count/total series) and league, most maps first; send `slug` "
+        "back as "
         "{team} in every team route.\n\n"
         "Maps and series count every valid map; the league is the one of the team's latest "
         "event.",
@@ -156,12 +156,12 @@ def scoped() -> APIRouter:
         # only the opponents the request check accepts in this window
         listed = [o for o in listed if catalog.shares_window(team, o.team, chosen)]
         met = catalog.teams_with_maps(team, chosen) if chosen else []
-        counted = ScopeOut(
-            window=chosen,
-            played=catalog.maps_in(team, chosen, map_name or None),
-            map=map_name or None,
-        )
-        update = {"opponents": listed, "teams_with_maps": met, "scope": counted}
+        update = {
+            "opponents": listed,
+            "teams_with_maps": met,
+            "window": chosen,
+            "games": catalog.maps_in(team, chosen, map_name or None),
+        }
         if chosen:
             update |= _slices(
                 policy.catalog, get_answers(request), Scope(team, chosen, None, map_name or None)

@@ -3,13 +3,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from val_scout.core.counters import UNTESTED, Claims
-from val_scout.core.evidence import Evidence, Rate, Share
+from val_scout.core.evidence import Evidence, Share
 from val_scout.core.rules import (
     AGENT_POOL_TEST,
-    LIGHT_RECENT_TEST,
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
-    TRAIT_SURVIVED_TEST,
 )
 from val_scout.dao.profiles import DATA
 from val_scout.schemas.accuracy import AccuracyHabit, AccuracyOut, AccuracyRow
@@ -18,11 +16,9 @@ from val_scout.schemas.enums import (
     AccuracyResult,
     HabitKey,
     HistoryKind,
-    Unit,
     VetoAction,
     VetoWindow,
 )
-from val_scout.services import habits
 
 if TYPE_CHECKING:
     from val_scout.schemas.evaluation import Evaluation, RepeatNote
@@ -48,15 +44,15 @@ def evidence_of(low: float | None) -> Evidence:
     return Evidence.repeats if low > 0 else Evidence.history
 
 
-def _share(rate: Rate | None) -> Share | None:
-    return None if rate is None else Share(count=rate.x, total=rate.n)
+def _share(rate: Share | None) -> Share | None:
+    return None if rate is None else Share(count=rate.count, total=rate.total)
 
 
 # ours and guess are given only on the same tries: a guess over other tries is not comparable
 def _row(
-    kind: AccuracyKind, evidence: Evidence, ours: Rate | None, guess: Rate | None
+    kind: AccuracyKind, evidence: Evidence, ours: Share | None, guess: Share | None
 ) -> AccuracyRow:
-    same = ours is not None and guess is not None and ours.n == guess.n
+    same = ours is not None and guess is not None and ours.total == guess.total
     result = RESULT[evidence]
     return AccuracyRow(
         kind=kind,
@@ -93,8 +89,8 @@ def _evaluated(evaluation: Evaluation) -> list[AccuracyRow]:
         _row(
             VETO_KINDS[n.step],
             evidence_of(n.gain_low),
-            Rate(x=n.hits, n=n.steps, unit=Unit.steps),
-            Rate(x=n.league_hits, n=n.steps, unit=Unit.steps),
+            Share(count=n.hits, total=n.steps),
+            Share(count=n.league_hits, total=n.steps),
         )
         for n in evaluation.veto_holdout.by_window
         if n.window == VetoWindow.meta
@@ -139,21 +135,11 @@ def _habit_rows(evaluation: Evaluation) -> list[AccuracyHabit]:
 
 @dataclass(frozen=True, slots=True)
 class Served:
-    strengths: habits.Strengths | None = None
     claims: Claims = UNTESTED
-    survived: Evidence = Evidence.untested
-    light_recent: Evidence = Evidence.untested
-    agent_pool: Evidence = Evidence.history
 
 
 def served(evaluation: Evaluation) -> Served:
-    return Served(
-        habits.strengths(evaluation),
-        Claims.of(lambda key: evidence_for(evaluation, key)),
-        evidence_for(evaluation, TRAIT_SURVIVED_TEST),
-        evidence_for(evaluation, LIGHT_RECENT_TEST),
-        evidence_of(evaluation.agent_pool.low),
-    )
+    return Served(Claims.of(lambda key: evidence_for(evaluation, key)))
 
 
 def evidence_for(evaluation: Evaluation, key: str) -> Evidence:

@@ -28,8 +28,8 @@ def test_a_stable_league_beats_a_coin_in_the_latest_season() -> None:
     assert note.low is not None
     assert note.low > 0
     assert note.hit is not None
-    assert note.hit.n == note.maps
-    assert sum(b.rate.n for b in bands) == 2 * note.maps
+    assert note.hit.total == note.maps
+    assert sum(b.rate.total for b in bands) == 2 * note.maps
 
 
 def test_no_ready_map_is_untested() -> None:
@@ -58,4 +58,4 @@ def test_the_maps_under_ten_have_their_own_test_row() -> None:
     assert under.key != note.key
     assert (under.maps, note.maps) == (2, 60)
     assert under.hit is not None
-    assert under.hit.n == 2
+    assert under.hit.total == 2

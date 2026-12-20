@@ -3,9 +3,9 @@ from pydantic import Field
 from val_scout.schemas.base import Out
 from val_scout.schemas.habits import Habit
 from val_scout.schemas.matchup import Counter, OperatorSummary
-from val_scout.schemas.scope import Scoped
 from val_scout.schemas.spots import Spot
 from val_scout.schemas.veto import VetoMap
+from val_scout.schemas.window import Windowed
 
 
 class SheetMap(Out):
@@ -32,7 +32,7 @@ class SheetMap(Out):
     )
 
 
-class SheetOut(Scoped):
+class SheetOut(Windowed):
     """The one-page sheet on a team, against one opponent when given, from stored answers."""
 
     maps: list[SheetMap] = Field(

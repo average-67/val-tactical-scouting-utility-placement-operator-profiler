@@ -1,9 +1,8 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Share
 from val_scout.core.rules import TRAIT_LEAST_ROUNDS
-from val_scout.schemas.enums import Unit
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -12,7 +11,7 @@ type Cell = tuple[int, int]  # rounds survived, rounds
 
 
 class Standing(NamedTuple):
-    rate: Rate
+    rate: Share
     league: float | None
     rank: int | None
     of: int
@@ -47,7 +46,7 @@ class Survival:
             if t != team
             for cells in found.values()
         )
-        rate = Rate(x=mine[0], n=mine[1], unit=Unit.rounds)
+        rate = Share(count=mine[0], total=mine[1])
         league = round(others[0] / others[1], 3) if others[1] else None
         if not ranked or mine[1] < TRAIT_LEAST_ROUNDS:
             return Standing(rate, league, None, 0)

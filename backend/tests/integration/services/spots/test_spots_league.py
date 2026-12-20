@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 
 from support import build_db, synthetic
 from val_scout.core import callouts
-from val_scout.core.evidence import Evidence
 from val_scout.core.floor import GRID
 from val_scout.core.minimaps import cell_of
 from val_scout.dao import run_cache
@@ -18,12 +17,12 @@ if TYPE_CHECKING:
     import pytest
     from sqlalchemy import Connection
 
-    from val_scout.core.evidence import Rate
+    from val_scout.core.evidence import Share
     from val_scout.schemas.spots import Spot
 
 
-def xn(r: Rate) -> tuple[int, int]:
-    return r.x, r.n
+def xn(r: Share) -> tuple[int, int]:
+    return r.count, r.total
 
 
 def by_ability(spot_league: Connection) -> dict[str, list[Spot]]:
@@ -38,10 +37,10 @@ def by_ability(spot_league: Connection) -> dict[str, list[Spot]]:
 def test_team_and_league_count_the_same_radius_around_a_real_cast(spot_league: Connection) -> None:
     (main, edge) = by_ability(spot_league)["nanoswarm"]
     assert main.cell == cell_of(synthetic.MAP, 1000.0, 1000.0)  # a cast, not a median of x and y
-    assert (main.rounds.x, main.rounds.n) == (45, 50)  # 3.0 and 3.4 m count, 3.6 m does not
+    assert (main.rounds.count, main.rounds.total) == (45, 50)  # 3.0 and 3.4 m count, 3.6 m does not
     # 3.49 m counts for the league too; its base is O1's Killjoy rounds, not O2's Sage rounds
-    assert (main.league.x, main.league.n) == (8, 20)
-    assert (edge.cell, edge.rounds.x) == (cell_of(synthetic.MAP, 1000.0, 1360.0), 5)
+    assert (main.league.count, main.league.total) == (8, 20)
+    assert (edge.cell, edge.rounds.count) == (cell_of(synthetic.MAP, 1000.0, 1360.0), 5)
 
 
 # a spot reads as the nearest named area of its map; none within reach: null
@@ -63,29 +62,24 @@ def test_spots_hold_one_ability_and_its_agent(spot_league: Connection) -> None:
     found = by_ability(spot_league)
     toxic = found["toxic-screen"][0]
     assert (toxic.agent, toxic.side, toxic.players) == ("viper", "defender", ["T2"])
-    assert (toxic.rounds.x, toxic.rounds.n) == (20, 50)  # its own rounds, not the nanoswarm's
+    assert (toxic.rounds.count, toxic.rounds.total) == (
+        20,
+        50,
+    )  # its own rounds, not the nanoswarm's
     assert found["nanoswarm"][0].agent == "killjoy"
 
 
 def test_only_a_setup_can_be_their_habit(spot_league: Connection) -> None:
     found = by_ability(spot_league)
     nano, turret = found["nanoswarm"][0], found["turret"][0]
-    assert (nano.evidence, nano.test, nano.median_t) == (
-        Evidence.repeats,
-        "spots_player_placeable",
-        3.0,
-    )
+    assert nano.median_t == 3.0
     assert (xn(nano.maps), xn(nano.early)) == ((5, 5), (45, 45))  # in every map; all at 3 s
-    assert (turret.evidence, turret.test, turret.median_t) == (
-        Evidence.history,
-        None,
-        60.0,
-    )  # cast at 60 s: no setup
+    assert turret.median_t == 60.0  # cast at 60 s: no setup
     assert (xn(turret.maps), xn(turret.early)) == ((5, 5), (0, 50))
 
 
 # a setup habit all of whose casts are one named player's is a player habit: the owner is named,
-# the test is the player test (the placeable one for a placeable on defense)
+# (`val-scout evaluate` holds it out as the player test)
 def test_a_setup_cast_by_one_player_names_its_owner(spot_league: Connection) -> None:
     found = by_ability(spot_league)
     nano, turret, toxic = found["nanoswarm"][0], found["turret"][0], found["toxic-screen"][0]
@@ -103,7 +97,7 @@ def test_a_player_habit_that_is_not_a_placeable_has_the_general_player_test(
     found = {}
     for s, _ in spots.side_spots(p, "T", Side.defender, synthetic.MAP, own):
         found.setdefault(s.ability, s)  # the busiest spot of each ability first
-    assert (found["nanoswarm"].owner, found["nanoswarm"].test) == ("T1", "spots_player")
+    assert found["nanoswarm"].owner == "T1"
 
 
 # two named players casting at one spot: no owner, the team habit stands
@@ -117,7 +111,7 @@ def test_a_spot_cast_by_two_players_has_no_owner(spot_league: Connection) -> Non
     found = {}
     for s, _ in spots.side_spots(p, "T", Side.defender, synthetic.MAP, spots.Own(mine, cls)):
         found.setdefault(s.ability, s)
-    assert (found["nanoswarm"].owner, found["nanoswarm"].test) == (None, "spots_own")
+    assert found["nanoswarm"].owner is None
 
 
 def test_each_spot_keeps_its_centre_in_centimetres_for_the_export(spot_league: Connection) -> None:
@@ -132,7 +126,10 @@ def test_each_spot_keeps_its_centre_in_centimetres_for_the_export(spot_league: C
 def test_the_ability_table_counts_the_team_rounds(spot_league: Connection) -> None:
     out = spots.build(spot_league, "T", "all", synthetic.MAP)
     assert out is not None
-    table = {(a.ability, a.agent): (a.cls, a.uses.x, a.rounds.x, a.rounds.n) for a in out.abilities}
+    table = {
+        (a.ability, a.agent): (a.cls, a.uses.count, a.rounds.count, a.rounds.total)
+        for a in out.abilities
+    }
     assert table == {
         ("nanoswarm", "killjoy"): ("placeable", 50, 50, 50),
         ("turret", "killjoy"): ("placeable", 50, 50, 50),
@@ -159,17 +156,22 @@ def test_ability_round_counts_ignore_casts_without_a_decided_round(tmp_path: Pat
 
     assert out is not None
     turret_row = next(a for a in out.abilities if a.ability == "turret")
-    assert (turret_row.rounds.x, turret_row.rounds.n) == (50, 50)
+    assert (turret_row.rounds.count, turret_row.rounds.total) == (50, 50)
 
 
 def test_each_team_has_its_own_spots(spot_league: Connection) -> None:
     out = spots.build(spot_league, "O1", "all", synthetic.MAP)
     assert out is not None
     # O1's densest cast is 3.49 m off: rounds 1-6 of both maps fall within 3.5 m of it
-    assert [(s.ability, s.rounds.x, s.rounds.n) for s in out.spots] == [("nanoswarm", 12, 20)]
+    assert [(s.ability, s.rounds.count, s.rounds.total) for s in out.spots] == [
+        ("nanoswarm", 12, 20)
+    ]
     o2 = spots.build(spot_league, "O2", "all", synthetic.MAP)
     assert o2 is not None
-    assert ([(s.ability, s.rounds.x) for s in o2.spots], [a.uses.x for a in o2.abilities]) == (
+    assert (
+        [(s.ability, s.rounds.count) for s in o2.spots],
+        [a.uses.count for a in o2.abilities],
+    ) == (
         [("barrier-orb", 3)],
         [5],
     )

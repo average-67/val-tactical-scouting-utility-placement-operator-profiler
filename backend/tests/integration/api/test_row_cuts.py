@@ -109,17 +109,3 @@ def test_habits_are_cut_by_side(client: TestClient) -> None:
         got = client.get(f"{T}/habits", params={"window": "all", "side": side}).json()["habits"]
         assert got == [h for h in whole if h["side"] == side]
         assert got
-
-
-def test_a_cut_is_echoed_in_the_scope(client: TestClient) -> None:
-    got = client.get(f"{T}/spots", params=LOTUS | {"side": "attacker", "agent": "sova"}).json()
-    assert {k: got["scope"][k] for k in ("side", "agent", "ability", "player")} == {
-        "side": "attacker",
-        "agent": "sova",
-        "ability": None,
-        "player": None,
-    }
-    assert (
-        client.get(f"{T}/habits", params=LOTUS | {"side": "defender"}).json()["scope"]["side"]
-        == "defender"
-    )

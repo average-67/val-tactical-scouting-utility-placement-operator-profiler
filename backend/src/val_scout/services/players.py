@@ -3,12 +3,10 @@ from datetime import UTC, datetime
 from functools import cache
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Share
 from val_scout.core.order import ranked
-from val_scout.core.rules import AGENT_POOL_TEST
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import Unit
 from val_scout.schemas.players import AgentRate, Player, PlayersOut
 from val_scout.services import rows, traits
 
@@ -77,13 +75,8 @@ def _ranked(p: Pools, anywhere: Pools, player: str, map_name: str | None) -> lis
     return sorted(counts.items(), key=lambda kv: (-recent[kv[0]], -kv[1], kv[0]))
 
 
-def build(  # noqa: PLR0913, PLR0917 - two markers of two tests
-    conn: Connection,
-    team: str,
-    window: str,
-    map_name: str | None = None,
-    survived: Evidence = Evidence.untested,
-    pool: Evidence = Evidence.history,
+def build(
+    conn: Connection, team: str, window: str, map_name: str | None = None
 ) -> PlayersOut | None:
     p = pools(conn).get((team, window, map_name or ""))
     if p is None:
@@ -93,16 +86,14 @@ def build(  # noqa: PLR0913, PLR0917 - two markers of two tests
     players = [
         Player(
             name=names[player],
-            played=Rate(x=n, n=p.team_maps, unit=Unit.maps),
+            played=Share(count=n, total=p.team_maps),
             agents=[
-                AgentRate(agent=a, maps=Rate(x=k, n=n, unit=Unit.maps))
+                AgentRate(agent=a, maps=Share(count=k, total=n))
                 for a, k in _ranked(p, anywhere, player, map_name)
             ],
-            traits=[] if map_name else traits.build(conn, team, window, player, survived),
-            evidence=pool if map_name else Evidence.history,
-            test=AGENT_POOL_TEST if map_name else None,
+            traits=[] if map_name else traits.build(conn, team, window, player),
         )
         for player, n in p.maps.items()
         if player in names
     ]
-    return PlayersOut(players=sorted(players, key=lambda x: (-x.played.x, x.name))[:SHOWN])
+    return PlayersOut(players=sorted(players, key=lambda x: (-x.played.count, x.name))[:SHOWN])

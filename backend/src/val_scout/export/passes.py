@@ -27,8 +27,10 @@ def json_text(value: object) -> str:
     return json.dumps(value, separators=(",", ":"), sort_keys=True)
 
 
-# what a request adds to a stored answer (`scope`, the Operator's `weapons`) is never stored
-REQUEST_FIELDS = {"scope", "weapons"}
+# what a request adds to a stored answer (`window`, `games`, the Operator's `weapons`) is never kept
+
+# what a request adds to a stored answer (`window`, `games`, the Operator's `weapons`) is not kept
+REQUEST_FIELDS = {"window", "games", "weapons"}
 
 
 # a feature's answer as its stored zstd frame at once: tens of thousands of matchups would not fit

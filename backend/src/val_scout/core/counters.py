@@ -14,7 +14,7 @@ from val_scout.schemas.enums import CounterRule
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from val_scout.core.evidence import Rate
+    from val_scout.core.evidence import Share
 
 type Claim = tuple[Evidence, str | None]
 
@@ -29,8 +29,8 @@ MIN_ROUNDS = 8  # rounds: a share over fewer is a lead, not a pattern
 MIN_SERIES = 4
 
 
-def qualifies(sample: Rate, minimum: int, threshold: float) -> bool:
-    return sample.n >= minimum and sample.x / sample.n >= threshold
+def qualifies(sample: Share, minimum: int, threshold: float) -> bool:
+    return sample.total >= minimum and sample.count / sample.total >= threshold
 
 
 @dataclass(frozen=True, slots=True)

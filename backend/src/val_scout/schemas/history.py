@@ -1,9 +1,9 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Claimed, Rate
+from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import VetoAction, VetoWho
-from val_scout.schemas.scope import Scoped
+from val_scout.schemas.window import Windowed
 
 
 class HistoryVeto(Out):
@@ -22,8 +22,8 @@ class HistoryMap(Out):
     date: str = Field(description="Date of the map, YYYY-MM-DD; empty when unknown.")
     map: str = Field(description="Map name.")
     won: bool | None = Field(description="True when the team won the map; null when unknown.")
-    score: Rate = Field(
-        description="x = rounds the team won; n = rounds played on the map; unit rounds."
+    score: Share = Field(
+        description="count = rounds the team won; total = rounds played on the map."
     )
     picked_by: VetoWho | None = Field(
         description="Who picked the map in the veto (both: the decider); null when no veto is "
@@ -44,9 +44,10 @@ class HistorySeries(Out):
     date: str = Field(description="Date of the series' first map in the window, YYYY-MM-DD.")
     event: str = Field(description="The event the series belongs to.")
     opponent: str = Field(description="The opponent's team slug.")
-    score: Rate = Field(
-        description="x = maps the team won; n = its maps of this series in the window (whatever "
-        "`map` or `agent` cut from `maps`); unit maps."
+    score: Share = Field(
+        description="count = maps the team won; total = its maps of this series in the window "
+        "(whatever "
+        "`map` or `agent` cut from `maps`)."
     )
     won: bool = Field(description="True when the team won more maps than it lost.")
     replay: bool = Field(
@@ -61,15 +62,16 @@ class HistorySeries(Out):
     )
 
 
-class HistoryOut(Claimed, Scoped):
+class HistoryOut(Windowed):
     """A team's series and maps in the window, newest series first."""
 
-    record: Rate = Field(
-        description="x = listed maps the team won; n = listed maps (maps unit). After "
+    record: Share = Field(
+        description="count = listed maps the team won; total = listed maps. After "
         "`opponent`, `map` and `agent` it counts the maps they leave."
     )
-    series_record: Rate = Field(
-        description="x = listed series the team won; n = listed series (those with a map left)."
+    series_record: Share = Field(
+        description="count = listed series the team won; total = listed series (those with a map "
+        "left)."
     )
     matches: list[HistorySeries] = Field(
         description="Newest series first (ties by key); empty when the cuts leave none."

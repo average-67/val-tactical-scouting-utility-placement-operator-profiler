@@ -1,12 +1,12 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Share
 from val_scout.core.windows import OPPONENT
 from val_scout.dao.build_reads import history as history_reads
 from val_scout.dao.build_reads import kept as kept_reads
 from val_scout.dao.build_reads import vetoes as veto_reads
-from val_scout.schemas.enums import Unit, VetoAction, VetoWho
+from val_scout.schemas.enums import VetoAction, VetoWho
 from val_scout.schemas.history import (
     HistoryMap,
     HistoryOut,
@@ -117,7 +117,7 @@ class _Maps:
             date=_day(r.started_at),
             map=r.map,
             won=r.won,
-            score=Rate(x=r.score or 0, n=(r.score or 0) + (r.opp_score or 0), unit=Unit.rounds),
+            score=Share(count=r.score or 0, total=(r.score or 0) + (r.opp_score or 0)),
             picked_by=_picked_by(vetoed, r.map) if vetoed else None,
             agents=sorted(self.agents[team, r.game_id]),
             their_agents=sorted(self.agents[opponent, r.game_id]),
@@ -169,7 +169,7 @@ def _series(
         date=min((m.date for m in maps if m.date), default=""),
         event=event,
         opponent=opponent,
-        score=Rate(x=won, n=len(maps), unit=Unit.maps),
+        score=Share(count=won, total=len(maps)),
         won=2 * won > len(maps),
         replay=replay,
         veto=vetoed,
@@ -177,11 +177,11 @@ def _series(
     )
 
 
-def _record(matches: list[HistorySeries]) -> tuple[Rate, Rate]:
+def _record(matches: list[HistorySeries]) -> tuple[Share, Share]:
     maps = [m for s in matches for m in s.maps]
     return (
-        Rate(x=sum(bool(m.won) for m in maps), n=len(maps), unit=Unit.maps),
-        Rate(x=sum(s.won for s in matches), n=len(matches), unit=Unit.series),
+        Share(count=sum(bool(m.won) for m in maps), total=len(maps)),
+        Share(count=sum(s.won for s in matches), total=len(matches)),
     )
 
 
@@ -214,7 +214,7 @@ def cut(
                 s.model_copy(
                     update={
                         "maps": listed,
-                        "score": Rate(x=won, n=len(inside), unit=Unit.maps),
+                        "score": Share(count=won, total=len(inside)),
                         "won": 2 * won > len(inside),
                         "date": min((m.date for m in inside if m.date), default=""),
                     }
@@ -222,7 +222,6 @@ def cut(
             )
     record, series_record = _record(matches)
     return HistoryOut(
-        evidence=Evidence.history,
         record=record,
         series_record=series_record,
         matches=matches,

@@ -35,13 +35,18 @@ RECORDS = [
 
 def test_the_running_count_follows_the_steps_with_a_named_map() -> None:
     found = replay.build(RECORDS)["a"].series[0]
-    assert [(s.step, s.hit, s.running.x, s.running.n) for s in found.steps] == [
+    assert [(s.step, s.hit, s.running.count, s.running.total) for s in found.steps] == [
         (1, True, 1, 1),
         (2, False, 1, 2),
         (3, None, 1, 2),
         (4, True, 2, 3),
     ]
-    assert (found.hit.x, found.hit.n, found.date, found.opponent) == (2, 3, "2025-01-02", "b")
+    assert (found.hit.count, found.hit.total, found.date, found.opponent) == (
+        2,
+        3,
+        "2025-01-02",
+        "b",
+    )
 
 
 def test_the_opponent_sees_the_same_steps_from_the_other_side() -> None:
@@ -59,7 +64,7 @@ def test_the_opponent_sees_the_same_steps_from_the_other_side() -> None:
 def test_the_index_lists_the_newest_series_first_and_the_keys_are_known() -> None:
     older = [_record(1, VetoWho.team, VetoAction.ban, "ascent", ["bind"], key="2025-01-01-a-b")]
     stored = replay.build([*RECORDS, *older])["a"]
-    assert [(e.key, e.hit.x, e.hit.n) for e in replay.index(stored).matches] == [
+    assert [(e.key, e.hit.count, e.hit.total) for e in replay.index(stored).matches] == [
         ("2025-01-02-a-b", 2, 3),
         ("2025-01-01-a-b", 0, 1),
     ]

@@ -15,9 +15,7 @@ from val_scout.core.aim import (
     aimed,
     direction,
 )
-from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.rules import AIM_TEST
-from val_scout.schemas.enums import Unit
+from val_scout.core.evidence import Share
 from val_scout.schemas.spots import Aim
 from val_scout.services.spots.cluster import UTILITY_RADIUS, Cast, memo
 
@@ -51,7 +49,7 @@ def aim_index(found: list[Cast], side: str) -> AimIndex:
     return memo(found, f"aim:{side}", build)
 
 
-def _league(index: AimIndex, team: str, ability: str, at: Point, along: Vec) -> Rate | None:
+def _league(index: AimIndex, team: str, ability: str, at: Point, along: Vec) -> Share | None:
     sx, sy = math.floor(at.x / UTILITY_RADIUS), math.floor(at.y / UTILITY_RADIUS)
     r2 = UTILITY_RADIUS * UTILITY_RADIUS
     near = [
@@ -63,7 +61,7 @@ def _league(index: AimIndex, team: str, ability: str, at: Point, along: Vec) -> 
     ]
     if len(near) < AIM_LEAGUE_CASTS or len({c.team_id for c in near}) < AIM_LEAGUE_TEAMS:
         return None
-    return Rate(x=aimed((c.view for c in near if c.view), along), n=len(near), unit=Unit.casts)
+    return Share(count=aimed((c.view for c in near if c.view), along), total=len(near))
 
 
 def aim_line(
@@ -86,10 +84,8 @@ def aim_line(
         toward = callouts.near(map_name, cell)
     index, team = league
     return Aim(
-        evidence=Evidence.history,
-        test=AIM_TEST,
         toward=toward,
         steady=round(tight, 2),
-        within=Rate(x=aimed((v for _, v in views), along), n=len(views), unit=Unit.casts),
+        within=Share(count=aimed((v for _, v in views), along), total=len(views)),
         league=_league(index(), team, ability, at, along),
     )

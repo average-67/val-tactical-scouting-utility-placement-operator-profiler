@@ -38,9 +38,8 @@ def test_text_verdicts_keep_their_edges(text: str, verdict: str | None) -> None:
     assert text_verdict(text, KNOWN) == verdict
 
 
-def test_rates_over_one_game_and_hidden_flags_are_not_findings() -> None:
-    assert rules({"x": 1, "n": 1, "unit": "casts"}) == []
-    assert rules({"x": 0, "n": 0, "unit": "rounds", "hidden": True}) == []
+def test_a_share_over_one_game_is_not_a_finding() -> None:
+    assert rules({"count": 1, "total": 1}) == []
 
 
 def test_a_forbidden_key_counts_only_with_a_value() -> None:
@@ -49,9 +48,8 @@ def test_a_forbidden_key_counts_only_with_a_value() -> None:
     assert rules({"round": 4}) == ["forbidden_column"]
 
 
-# `evidence` is the marker (repeats, history, ...); an evidence list is still a leak
-def test_the_evidence_marker_is_not_an_evidence_list() -> None:
-    assert rules({"evidence": "history", "test": None}) == []
+# `evidence` is the list of rounds behind a spot; no answer serves one
+def test_an_evidence_key_with_a_value_is_a_leak() -> None:
     assert rules({"evidence": "game-7"}) == ["forbidden_column"]
 
 

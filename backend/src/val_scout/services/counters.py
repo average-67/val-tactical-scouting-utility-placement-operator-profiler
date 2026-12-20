@@ -10,7 +10,7 @@ from val_scout.core.counters import (
     Claims,
     qualifies,
 )
-from val_scout.core.evidence import Evidence, Rate, Share
+from val_scout.core.evidence import Evidence, Share
 from val_scout.schemas.accuracy import AccuracyOut
 from val_scout.schemas.enums import AccuracyKind, AccuracyResult, CounterRule, Feature, Side
 from val_scout.schemas.flags import Flag, FlagsOut
@@ -27,8 +27,8 @@ PROTECT_KINDS = {
 }
 
 
-def _share(rate: Rate) -> Share:
-    return Share(count=rate.x, total=rate.n)
+def _share(rate: Share) -> Share:
+    return Share(count=rate.count, total=rate.total)
 
 
 # a flag is a call that held up: one whose accuracy row says `holds_up`
@@ -44,8 +44,8 @@ def operator_rules(out: OperatorOut, claims: Claims = UNTESTED) -> list[Flag]:
                 kind=AccuracyKind.operator_hold,
                 subject=OPERATOR,
                 side=side,
-                count=sample.x,
-                total=sample.n,
+                count=sample.count,
+                total=sample.total,
                 league=None,
             )
             for side, sample in (
@@ -60,8 +60,8 @@ def operator_rules(out: OperatorOut, claims: Claims = UNTESTED) -> list[Flag]:
                 kind=AccuracyKind.operator_agent,
                 subject=agent.agent,
                 side=None,
-                count=agent.held.x,
-                total=agent.held.n,
+                count=agent.held.count,
+                total=agent.held.total,
                 league=None,
             )
             for agent in out.by_agent
@@ -79,8 +79,8 @@ def veto_rules(out: VetoOut, claims: Claims = UNTESTED, *, event: bool = False) 
             kind=AccuracyKind.first_ban_in_event,
             subject=map_entry.map,
             side=None,
-            count=map_entry.first_bans.x,
-            total=map_entry.first_bans.n,
+            count=map_entry.first_bans.count,
+            total=map_entry.first_bans.total,
             league=None,
         )
         for map_entry in out.maps
@@ -89,18 +89,18 @@ def veto_rules(out: VetoOut, claims: Claims = UNTESTED, *, event: bool = False) 
 
 
 # the maps the opponents' first ban takes, beside the league's rate
-def protect_rules(out: ProtectOut) -> list[Flag]:
+def protect_rules(out: ProtectOut, claims: Claims = UNTESTED) -> list[Flag]:
     return [
         Flag(
             kind=PROTECT_KINDS[s.why],
             subject=s.subject,
             side=None,
-            count=s.rate.x,
-            total=s.rate.n,
+            count=s.rate.count,
+            total=s.rate.total,
             league=_share(s.league) if s.league else None,
         )
         for s in out.suggestions
-        if s.why in PROTECT_KINDS and s.evidence == Evidence.repeats
+        if s.why in PROTECT_KINDS and _held(claims.rules[s.why])
     ]
 
 
@@ -142,5 +142,5 @@ def from_answers(read: Read, claims: Claims = UNTESTED, *, event: bool = False) 
     if (body := read(Feature.veto, None)) is not None:
         found += veto_rules(VetoOut.model_validate(body), claims, event=event)
     if (body := read(Feature.protect, None)) is not None:
-        found += protect_rules(ProtectOut.model_validate(body))
+        found += protect_rules(ProtectOut.model_validate(body), claims)
     return FlagsOut(flags=compose(found))

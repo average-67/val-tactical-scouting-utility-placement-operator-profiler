@@ -61,8 +61,7 @@ def test_a_veto_over_one_series_is_published(tmp_path: Path) -> None:
     overview = next(r for r in found if r["feature"] == "overview" and r["team"] == "tango")
     assert body_of(overview)["record"] == {
         **body_of(overview)["record"],
-        "n": 1,
-        "hidden": False,
+        "total": 1,
     }
 
 

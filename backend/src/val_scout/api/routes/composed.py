@@ -114,12 +114,12 @@ def router() -> APIRouter:
         response_model=VetoPlanOut,
         summary="Suggest a veto order against one opponent",
         description="Decision: whom to ban and pick first, which map is left as the decider.\n\n"
-        "Composed from the two teams' stored veto answers (history, x/n series), with "
+        "Composed from the two teams' stored veto answers (history, count/total series), with "
         "`window` unset each read in its own meta window, else its latest season; with it, both "
         "in it (`team_window`, `opponent_window` say which): the team's first "
         "ban, the opponent's, the team's pick, the opponent's pick, the likely decider. Only a "
-        "first ban in the meta window was tested to repeat (`evidence` repeats); the rest is "
-        "history, and so is a step that `gone` moved to another map. A step with no map is "
+        "first ban in the meta window was tested to repeat (/api/accuracy); the rest is "
+        "history. A step with no map is "
         "history; a team without a stored veto has no step. "
         "Opponent required; the team banning first is `team`. `gone` (repeated) names maps already "
         "out of the pool: no step names them (the what-if of /veto `after`).",

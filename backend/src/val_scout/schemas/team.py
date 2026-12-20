@@ -1,10 +1,9 @@
 from pydantic import ConfigDict, Field
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
-from val_scout.schemas.common import example, rated
-from val_scout.schemas.enums import HealthStatus, Side, Unit, Weapon, WindowKind
-from val_scout.schemas.scope import Scoped
+from val_scout.schemas.enums import HealthStatus, Side, Weapon, WindowKind
+from val_scout.schemas.window import Windowed
 
 
 class HealthOut(Out):
@@ -50,7 +49,7 @@ class TeamEntry(Out):
                     "tag": "CLO",
                     "competition": "VCT Americas",
                     "played": 30,
-                    "series": example(7, 9, Unit.series),
+                    "series": {"count": 7, "total": 9},
                 }
             ]
         }
@@ -61,7 +60,7 @@ class TeamEntry(Out):
     tag: str = Field(description="team tag for the badge, e.g. EG.GC")
     competition: str = Field(description='home league of its latest events, e.g. "VCT Americas"')
     played: int = Field(description="maps played")
-    series: Rate = Field(description=rated("x of n series: series won, of series played"))
+    series: Share = Field(description="count = series won; total = series played")
     country: str | None = Field(default=None, description="ISO 3166 code in lower case, e.g. us")
     region: str | None = Field(
         default=None, description='where the team is from, for filters, e.g. "Brazil", "Europe"'
@@ -124,8 +123,9 @@ class WeaponEntry(Out):
     """One weapon `/operator` answers for."""
 
     value: Weapon = Field(description="send it back as `weapon`")
-    held: Rate = Field(
-        description="x = rounds a player held it at the end of the buy phase; n = the team's "
+    held: Share = Field(
+        description="count = rounds a player held it at the end of the buy phase; total = the "
+        "team's "
         "rounds, in the window (on the map, when given)"
     )
     holders: bool = Field(
@@ -154,7 +154,6 @@ class WindowEntry(Out):
     last: str | None = Field(
         description="Date (YYYY-MM-DD) of the team's latest map in the window; null as `first`."
     )
-    thin: bool = Field(description="True when `played` is under 8: a lead, not a pattern.")
 
 
 class PatchEntry(Out):
@@ -196,7 +195,7 @@ class TeamMapsEntry(Out):
     played: int = Field(description="Its maps in the window, as its own /filters lists them.")
 
 
-class Filters(Scoped):
+class Filters(Windowed):
     """The values the team's filters can take, with the maps behind each."""
 
     agents: list[ValueEntry] = Field(

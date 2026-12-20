@@ -3,8 +3,6 @@
 from val_scout.core.evidence import Evidence
 from val_scout.schemas.enums import (
     HabitKey,
-    HabitStrength,
-    HabitTest,
     Side,
     SpotHabit,
 )
@@ -100,7 +98,9 @@ from val_scout.schemas.enums import (
 # 77: `/overview` `buys`: pistol conversion and bonus, and each buy against the other team's buy
 # 78: the win chance under 10 maps has its own test, `win_estimate_under_ready`, and marker
 # 79: team names without GRID's "(1)", "(2)"; sister teams take their league
-EXPORT_VERSION = 79
+# 80: API v2: /accuracy, /flags gathers the tested calls, `Share` count/total, `window` and
+# `games` in place of `scope`, no `evidence`/`test`/`thin`/`strength` fields
+EXPORT_VERSION = 80
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -162,27 +162,6 @@ def shrink_of(key: HabitKey, side: Side | None = None) -> int:
 # pool the sides
 def tested_side(key: HabitKey, side: Side | None) -> Side | None:
     return side if key in SIDE_TESTED else None
-
-
-# the lowest value of a held-out statistic for strong, moderate and weak (research archive: rank
-# correlation and share gain from effect sizes; Brier skill only measured as weak, 0.01 to 0.05)
-STRENGTH_CUTOFFS = {
-    HabitTest.correlation: (0.50, 0.30, 0.10),
-    HabitTest.share_gain: (0.20, 0.10, 0.03),
-    HabitTest.brier_skill: (float("inf"), 0.05, 0.01),
-}
-
-
-# none unless the 95% interval is above 0
-def strength_of(statistic: HabitTest, value: float | None, low: float | None) -> HabitStrength:
-    if value is None or low is None or low <= 0:
-        return HabitStrength.none
-    strong, moderate, weak = STRENGTH_CUTOFFS[statistic]
-    if value >= strong:
-        return HabitStrength.strong
-    if value >= moderate:
-        return HabitStrength.moderate
-    return HabitStrength.weak if value >= weak else HabitStrength.none
 
 
 AGENT_POOL_TEST = "agent_pool_last20_on_map"

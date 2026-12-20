@@ -1,7 +1,6 @@
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import THIN
 from val_scout.core.windows import ALL, patch_version, split_opponent
 from val_scout.dao.build_reads import kept as kept_reads
 from val_scout.export import kept_rows
@@ -53,7 +52,6 @@ def _entries(
                 "also": sorted(keys),
                 "first": days[0] if days else None,
                 "last": days[-1] if days else None,
-                "thin": n < THIN,
             }
         )
     return entries
@@ -138,7 +136,6 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
                     "kind": kind,
                     "first": None,
                     "last": None,
-                    "thin": n < THIN,
                 }
                 for k, (kind, n) in sorted(
                     tr.unavailable.items(), key=lambda item: (-item[1][1], item[0])

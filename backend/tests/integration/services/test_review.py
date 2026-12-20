@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 from support import build_db, ledger_league
-from val_scout.core.evidence import Evidence
 from val_scout.core.rules import CARD_HOLDS_TEST, CONCENTRATION_TEST, REVIEW_LINES_TEST
 from val_scout.evaluate import review as review_test
 from val_scout.services import review as review_service
@@ -32,12 +31,11 @@ def test_the_tests_count_lines_spots_and_cards_with_their_baselines(conn: Connec
     lines = notes[REVIEW_LINES_TEST]
     assert lines.hit is not None
     assert lines.league is not None
-    assert (lines.hit.x, lines.hit.n, lines.league.n) == (4, 5, 5)
-    assert lines.hit.unit == "lines"
+    assert (lines.hit.count, lines.hit.total, lines.league.total) == (4, 5, 5)
 
 
 def test_the_review_lists_each_series_with_its_lines_and_the_marker(conn: Connection) -> None:
-    stored = review_service.build(conn, Evidence.repeats)
+    stored = review_service.build(conn)
     assert set(stored) == {"t"}
     series = {r.key: r for r in stored["t"].series}
     assert set(series) == {
@@ -48,11 +46,11 @@ def test_the_review_lists_each_series_with_its_lines_and_the_marker(conn: Connec
         "2025-02-08-o-t",
     }
     held = series["2025-02-07-o-t"]
-    assert (held.evidence, held.test, held.opponent) == (Evidence.repeats, REVIEW_LINES_TEST, "o")
-    assert (held.held.x, held.held.n, held.league.x) == (1, 1, 0)
-    assert series["2025-02-08-o-t"].held.x == 0
+    assert held.opponent == "o"
+    assert (held.held.count, held.held.total, held.league.count) == (1, 1, 0)
+    assert series["2025-02-08-o-t"].held.count == 0
 
 
 def test_the_index_is_newest_first(conn: Connection) -> None:
-    index = review_service.index(review_service.build(conn, Evidence.history)["t"])
+    index = review_service.index(review_service.build(conn)["t"])
     assert [m.date for m in index.matches] == sorted((m.date for m in index.matches), reverse=True)

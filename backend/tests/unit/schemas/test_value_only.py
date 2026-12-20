@@ -15,7 +15,7 @@ PROSE = {"text", "label", "word", "note", "definition", "verdict_text"}
 # what names one game, a date or a GRID ID
 PER_GAME = {"game_id", "series_id", "started_at", "date", "player_id", "team_id", "form"}
 # a raw position or moment: the map views carry cells and medians only
-RAW = {"y", "t", "round", "gap"}  # x is also a Rate count; `evidence` is the marker
+RAW = {"y", "t", "round", "gap"}  # x is also a Share count; `evidence` is the marker
 FEATURES = (PlayersOut, VetoOut, HabitsOut, OverviewOut, OperatorOut, OperatorTimingOut)
 
 
@@ -38,7 +38,7 @@ def walk_field_names(model: type[BaseModel], seen: set[type] | None = None) -> s
 def test_no_prose_fields() -> None:
     for model in (*FEATURES, MapLayer, SpotsOut):
         assert not (PROSE | PER_GAME) & walk_field_names(model), model
-    assert {"games", "wins"}.isdisjoint(walk_field_names(OverviewOut))  # no bare count by a Rate
+    assert "wins" not in walk_field_names(OverviewOut)  # no bare count by a Share
 
 
 def test_the_map_views_carry_no_raw_position() -> None:

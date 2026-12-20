@@ -35,7 +35,7 @@ def _line(views, index: AimIndex | None = None):  # noqa: ANN001, ANN202
 def test_four_casts_from_three_series_aimed_alike_make_a_line() -> None:
     line = _line([("g0", X), ("g1", X), ("g2", X), ("g2", X)])
     assert line is not None
-    assert (line.within.x, line.within.n, line.steady, line.league) == (4, 4, 1.0, None)
+    assert (line.within.count, line.within.total, line.steady, line.league) == (4, 4, 1.0, None)
 
 
 def test_too_few_casts_or_series_or_a_loose_aim_make_none() -> None:
@@ -54,4 +54,4 @@ def test_the_league_share_needs_ten_casts_from_three_teams() -> None:
     line = _line(views, many)
     assert line is not None
     assert line.league
-    assert (line.league.x, line.league.n) == (6, 12)
+    assert (line.league.count, line.league.total) == (6, 12)

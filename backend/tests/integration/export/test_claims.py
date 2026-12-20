@@ -4,25 +4,13 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import text
 
-from support.spots import spot
-from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.rules import CONCENTRATION_TEST
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.app_schema import pack
 from val_scout.dao.engine import connect
 from val_scout.export import claims
-from val_scout.export.marks import Marks
-from val_scout.schemas.enums import Unit
-from val_scout.schemas.spots import Concentration
-from val_scout.services import rows
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    import pytest
-    from sqlalchemy import Connection
-
-    from val_scout.schemas.spots import SpotsOut
 
 
 def test_sheet_claims_match_build(app_db: Path, shared_db3: Path) -> None:
@@ -45,7 +33,7 @@ def test_a_changed_stored_figure_is_a_claim_mismatch(
         habits = AnswerDao(app).get("habits", team="alpha", window="all", map="lotus")
         assert isinstance(habits, dict)
         pistol = next(h for h in habits["habits"] if h["key"] == "pistol")
-        pistol["rate"]["x"] += 1
+        pistol["rate"]["count"] += 1
         with app.begin() as db:
             db.execute(
                 text(
@@ -74,7 +62,7 @@ def test_claim_shares_find_what_one_check_finds(
         for team in ("alpha", "beta"):
             habits = AnswerDao(app).get("habits", team=team, window="all", map="lotus")
             assert isinstance(habits, dict)
-            next(h for h in habits["habits"] if h["key"] == "pistol")["rate"]["x"] += 1
+            next(h for h in habits["habits"] if h["key"] == "pistol")["rate"]["count"] += 1
             with app.begin() as db:
                 db.execute(
                     text(
@@ -90,52 +78,3 @@ def test_claim_shares_find_what_one_check_finds(
         build.dispose()
     assert {f.where.split("/")[0] for f in whole} == {"alpha", "beta"}
     assert sorted(shares, key=repr) == sorted(whole, key=repr)
-
-
-# the recount applies the markers the export writes: a recounted spot carries its concentration
-# marker, so a stored sheet that carries it is not a mismatch (8e7c662)
-def test_the_recount_applies_the_export_markers_to_spots(
-    shared_db3: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    real = claims.spots.build
-
-    def with_concentration(db: Connection, team: str, win: str, m: str) -> SpotsOut | None:
-        out = real(db, team, win, m)
-        if out is None:
-            return None
-        rate = Rate(x=4, n=8, unit=Unit.rounds)
-        only = spot(1, 4, 8).model_copy(
-            update={
-                "concentration": Concentration(
-                    evidence=Evidence.history, test=CONCENTRATION_TEST, top=rate, warn=False
-                )
-            }
-        )
-        return out.model_copy(update={"spots": [only]})
-
-    monkeypatch.setattr(claims.spots, "build", with_concentration)
-    build = connect(shared_db3, read_only=True)
-    try:
-        with build.connect() as conn:
-            ids = rows.team_ids(conn)
-            shown = claims.settled(conn, ids)
-            window = next(w for (_, w, _, _) in shown)
-            teams = sorted({t for (t, w, _, _) in shown if w == window})
-            marks = Marks(concentration=Evidence.repeats)
-            marked = claims.recount(conn, window, teams, shown, marks)
-            plain = claims.recount(conn, window, teams, shown)
-    finally:
-        build.dispose()
-
-    def seen(found: dict) -> set[Evidence]:
-        return {
-            s.concentration.evidence
-            for r in found.values()
-            for _, out in r.maps.values()
-            if out
-            for s in out.spots
-            if s.concentration
-        }
-
-    assert seen(marked) == {Evidence.repeats}
-    assert seen(plain) == {Evidence.history}

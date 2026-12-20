@@ -5,11 +5,11 @@ from collections import Counter, defaultdict
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Share
 from val_scout.core.order import ranked
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import BuyKind, Feature, Unit, Weapon, weapon_feature
+from val_scout.schemas.enums import BuyKind, Feature, Weapon, weapon_feature
 from val_scout.schemas.operator import (
     AgentHold,
     BySide,
@@ -157,12 +157,12 @@ def pickup_rounds(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Sl
     return out
 
 
-def _duels(c: Counter[str]) -> Rate:
-    return Rate(x=c["x"], n=c["n"], unit=Unit.duels)
+def _duels(c: Counter[str]) -> Share:
+    return Share(count=c["x"], total=c["n"])
 
 
-def _rate(x: int, n: int) -> Rate:
-    return Rate(x=x, n=n, unit=Unit.rounds)
+def _rate(x: int, n: int) -> Share:
+    return Share(count=x, total=n)
 
 
 def build(
@@ -207,7 +207,7 @@ def build(
         own = mine_blocks.get(who, Counter())
         return {
             "held": _rate(own["held"], held_total),
-            "maps": Rate(x=maps, n=team_maps, unit=Unit.maps),
+            "maps": Share(count=maps, total=team_maps),
             "hold": BySide(**{p: _rate(own[p], side[p]["n"]) for p in BySide.model_fields}),
             "by_buy": {b: _rate(own[b], buy[b]["n"]) for b in BuyKind},
             "won_with": _rate(own["won"], own["held"]),
@@ -230,7 +230,7 @@ def build(
         hold=BySide(**{sd: _rate(side[sd]["held"], side[sd]["n"]) for sd in BySide.model_fields}),
         by_buy={b: _rate(buy[b]["held"], buy[b]["n"]) for b in BuyKind},
         main_holder=names.get(leader),
-        changes_hands=Rate(x=changed[True], n=hands, unit=Unit.maps),
+        changes_hands=Share(count=changed[True], total=hands),
         pickups=_rate(picked["x"], picked["n"]),
         pickups_precise=_rate(picked["precise"], picked["x"]),
         won_with=_rate(total["held_won"], total["held"]),
@@ -239,16 +239,16 @@ def build(
         league_opening_duels=_duels(
             openings(conn, weapon).get(("", league_at, at), Counter()) - own_league
         ),
-        by_map=sorted(by_map, key=lambda h: (-h.hold.n, h.map)),
-        by_agent=sorted(agents, key=lambda a: (-a.held.x, a.agent)),
-        by_player=sorted(listed, key=lambda p: (-p.held.x, p.player)),
+        by_map=sorted(by_map, key=lambda h: (-h.hold.total, h.map)),
+        by_agent=sorted(agents, key=lambda a: (-a.held.count, a.agent)),
+        by_player=sorted(listed, key=lambda p: (-p.held.count, p.player)),
     )
 
 
 # both sides of a hold
-def held_both(hold: BySide) -> Rate:
+def held_both(hold: BySide) -> Share:
     a, d = hold.attacker, hold.defender
-    return Rate(x=a.x + d.x, n=a.n + d.n, unit=Unit.rounds)
+    return Share(count=a.count + d.count, total=a.total + d.total)
 
 
 # every weapon's held rounds from its stored answer under the same key, composed at request time

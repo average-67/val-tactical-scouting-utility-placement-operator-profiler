@@ -1,24 +1,24 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Claimed, Rate
+from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import BuyKind, Side
-from val_scout.schemas.scope import Scoped
+from val_scout.schemas.window import Windowed
 
 
 class MapRecord(Out):
     """The team's record on one map in the window."""
 
     map: str = Field(description="Map name.")
-    maps: Rate = Field(description="x = maps won; n = maps played.")
-    rounds: Rate = Field(description="x = rounds won; n = rounds played.")
+    maps: Share = Field(description="count = maps won; total = maps played.")
+    rounds: Share = Field(description="count = rounds won; total = rounds played.")
 
 
 class BuyRecord(Out):
     """The team's round win rate on one kind of buy, with how the buy was decided."""
 
     buy: BuyKind = Field(description="Buy kind.")
-    won: Rate = Field(description="x = rounds won; n = rounds played with this buy.")
+    won: Share = Field(description="count = rounds won; total = rounds played with this buy.")
     loadout_from: int | None = Field(
         description="Credits: the team's loadout value at the end of the buy phase is at least "
         "this. Null for the pistol rounds, which are the first round of each half whatever the "
@@ -34,18 +34,20 @@ class SideRecord(Out):
     """The team's round win rate on one side."""
 
     side: Side = Field(description="attacker or defender.")
-    rounds: Rate = Field(description="x = rounds won on this side; n = rounds played on it.")
+    rounds: Share = Field(
+        description="count = rounds won on this side; total = rounds played on it."
+    )
 
 
 class BuyChain(Out):
     """One team's pistol rounds and what followed them."""
 
-    pistol: Rate = Field(description="x = pistol rounds won; n = pistol rounds played.")
-    conversion: Rate = Field(
-        description="x = pistol wins followed by a won next round; n = pistol rounds won."
+    pistol: Share = Field(description="count = pistol rounds won; total = pistol rounds played.")
+    conversion: Share = Field(
+        description="count = pistol wins followed by a won next round; total = pistol rounds won."
     )
-    bonus: Rate = Field(
-        description="x = conversions followed by a won round after them; n = conversions."
+    bonus: Share = Field(
+        description="count = conversions followed by a won round after them; total = conversions."
     )
 
 
@@ -56,7 +58,9 @@ class BuyMatchup(Out):
     versus: BuyKind = Field(
         description="The other team's buy in the same rounds: eco, half or full."
     )
-    won: Rate = Field(description="x = rounds this team won; n = rounds played on this pairing.")
+    won: Share = Field(
+        description="count = rounds this team won; total = rounds played on this pairing."
+    )
 
 
 class BuyView(Out):
@@ -78,11 +82,11 @@ class BuyResults(Out):
     )
 
 
-class OverviewOut(Scoped, Claimed):
+class OverviewOut(Windowed):
     """The team's record, maps played and buy-type win rates: counted history, no strength claim."""
 
-    record: Rate | None = Field(
-        description="x = series won; n = series played; null without a series."
+    record: Share | None = Field(
+        description="count = series won; total = series played; null without a series."
     )
     maps: list[MapRecord] = Field(description="One per map, most played first (ties by name).")
     economy: list[BuyRecord] = Field(

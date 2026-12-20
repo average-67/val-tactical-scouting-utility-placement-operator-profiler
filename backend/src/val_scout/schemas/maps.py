@@ -3,7 +3,7 @@ from typing import Literal, Self
 from pydantic import Field, model_validator
 
 from val_scout.schemas.base import Out
-from val_scout.schemas.scope import Scoped
+from val_scout.schemas.window import Windowed
 
 
 class Frame(Out):
@@ -60,5 +60,5 @@ class MapLayer(Out):
         return self
 
 
-class UtilityLayer(MapLayer, Scoped):
+class UtilityLayer(MapLayer, Windowed):
     """The team's utility casts on one map as cells; the casts per ability are in /spots."""

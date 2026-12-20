@@ -5,8 +5,7 @@ import math
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Rate
-from val_scout.schemas.enums import Unit
+from val_scout.core.evidence import Share
 from val_scout.schemas.matchup import NearCast
 
 if TYPE_CHECKING:
@@ -67,7 +66,7 @@ def near_casts(p: Place, spots: dict[str, list[Point]]) -> dict[tuple[str, str],
             for opponent, c in by_opponent.items():
                 rows = out.setdefault((team, opponent), [[] for _ in points])
                 rows[i] = [
-                    NearCast(ability=a, count=Rate(x=n, n=every[opponent, a], unit=Unit.casts))
+                    NearCast(ability=a, count=Share(count=n, total=every[opponent, a]))
                     for a, n in _clear_with(c, opponent, every)
                 ]
     return out

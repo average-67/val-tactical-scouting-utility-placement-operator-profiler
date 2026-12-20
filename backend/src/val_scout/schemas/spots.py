@@ -1,17 +1,18 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Claimed, Rate
+from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import Side
 from val_scout.schemas.maps import Frame
-from val_scout.schemas.scope import Scoped
+from val_scout.schemas.window import Windowed
 
 
-class Concentration(Claimed):
+class Concentration(Out):
     """How much of a spot's rounds one series carries."""
 
-    top: Rate = Field(
-        description="x = rounds of the series with the most rounds at the spot; n = all its "
+    top: Share = Field(
+        description="count = rounds of the series with the most rounds at the spot; total = all "
+        "its "
         "rounds; only spots with 6+ rounds from 3+ series."
     )
     warn: bool = Field(
@@ -21,14 +22,14 @@ class Concentration(Claimed):
     )
 
 
-class Check(Claimed):
+class Check(Out):
     """Whether the spot still shows in the team's newest event of the window."""
 
-    older: Rate = Field(
-        description="x = rounds with the ability cast at the spot in the window's earlier "
-        "events; n = the team's rounds on the agent there."
+    older: Share = Field(
+        description="count = rounds with the ability cast at the spot in the window's earlier "
+        "events; total = the team's rounds on the agent there."
     )
-    newer: Rate = Field(
+    newer: Share = Field(
         description="The same in the window's newest event; only 15+ rounds, and the older side "
         "30+ rounds from 3+ maps."
     )
@@ -38,7 +39,7 @@ class Check(Claimed):
     )
 
 
-class Aim(Claimed):
+class Aim(Out):
     """Where the team's casts from the spot are aimed, set against other teams' casts there."""
 
     toward: str | None = Field(
@@ -49,17 +50,18 @@ class Aim(Claimed):
         description="Length of the mean unit aim vector of the casts, 0.9 to 1: 1 is every cast "
         "aimed alike."
     )
-    within: Rate = Field(
-        description="x = casts aimed within 25 degrees of the mean aim; n = casts with an aim "
+    within: Share = Field(
+        description="count = casts aimed within 25 degrees of the mean aim; total = casts with "
+        "an aim "
         "here, 4+ from 3+ series."
     )
-    league: Rate | None = Field(
-        description="x = other teams' casts from the same spot aimed within 25 degrees of the "
-        "same aim; n = their casts with an aim there; null under 10 casts or 3 teams."
+    league: Share | None = Field(
+        description="count = other teams' casts from the same spot aimed within 25 degrees of the "
+        "same aim; total = their casts with an aim there; null under 10 casts or 3 teams."
     )
 
 
-class Spot(Claimed):
+class Spot(Out):
     """A place where the team casts one ability again and again, set against the league."""
 
     cell: int = Field(
@@ -74,32 +76,36 @@ class Spot(Claimed):
     side: Side = Field(description="The side its casts were found on.")
     ability: str = Field(description="Ability name.")
     agent: str = Field(description="The agent who cast it most here; `rounds` counts its rounds.")
-    rounds: Rate = Field(
-        description="x = rounds with the ability cast within 3.5 m of the spot; n = the team's "
+    rounds: Share = Field(
+        description="count = rounds with the ability cast within 3.5 m of the spot; total = the "
+        "team's "
         "rounds on the agent on that side."
     )
-    league: Rate = Field(description="The same over every other team in the window, map and side.")
-    maps: Rate = Field(
-        description="x = maps with a cast here; n = the team's maps on the agent on that side. "
-        "Behind `evidence`."
+    league: Share = Field(description="The same over every other team in the window, map and side.")
+    maps: Share = Field(
+        description="count = maps with a cast here; total = the team's maps on the agent on that "
+        "side."
+        ""
     )
-    early: Rate = Field(
-        description="x = casts here before 20 s of the round (buy phase included); n = casts "
-        "here. More than half: a setup, the only kind that can be `repeats`."
+    early: Share = Field(
+        description="count = casts here before 20 s of the round (buy phase included); total = "
+        "casts "
+        "here. More than half: a setup, the only kind that was tested."
     )
     players: list[str] = Field(description="Up to 3 handles who cast it here, most casts first.")
     owner: str | None = Field(
         default=None,
         description="Handle of the one player who cast every cast here, set only for a setup "
         "habit (4+ maps and 80%+ of them, most casts before 10 s): the player tier, tested on "
-        "its own (`test`: spots_player, or spots_player_placeable for a placeable on defense); "
-        "null otherwise.",
+        "its own (`/accuracy` spots_player, or spots_player_placeable for a placeable on "
+        "defense); null otherwise.",
     )
     median_t: float | None = Field(
         description="Median seconds after the buy phase of its live-round casts; null without one."
     )
-    timed: Rate = Field(
-        description="The sample behind `median_t`: x = casts here after the buy phase; n = casts "
+    timed: Share = Field(
+        description="The sample behind `median_t`: count = casts here after the buy phase; total "
+        "= casts "
         "here."
     )
     concentration: Concentration | None = Field(
@@ -112,8 +118,8 @@ class Spot(Claimed):
     aim: Aim | None = Field(
         default=None,
         description="Null unless 4+ flash, smoke, recon or stall casts from 3+ series here share "
-        "one aim (mean aim vector 0.9+). Its `evidence` is the next-event test of the same rule "
-        "on a thrower's 5 m cells.",
+        "one aim (mean aim vector 0.9+); `/accuracy` aim_direction is the next-event test of the "
+        "same rule on a thrower's 5 m cells.",
     )
 
 
@@ -125,28 +131,33 @@ class AbilityRow(Out):
     cls: str = Field(
         description="Utility class: placeable | recon | smoke | stall | flash | ultimate | other."
     )
-    uses: Rate = Field(
-        description="x = casts of the ability, buy phase included; n = all the team's casts on "
+    uses: Share = Field(
+        description="count = casts of the ability, buy phase included; total = all the team's "
+        "casts on "
         "the map."
     )
-    rounds: Rate = Field(description="x = rounds with a cast; n = the team's rounds on the map.")
-    buy_phase: Rate = Field(description="x = casts during the buy phase; n = casts of it.")
+    rounds: Share = Field(
+        description="count = rounds with a cast; total = the team's rounds on the map."
+    )
+    buy_phase: Share = Field(description="count = casts during the buy phase; total = casts of it.")
     median_t: float | None = Field(
         description="Median seconds after the buy phase of its live-round casts; null without one."
     )
-    timed: Rate = Field(
-        description="The sample behind `median_t`: x = casts after the buy phase; n = casts of it."
+    timed: Share = Field(
+        description="The sample behind `median_t`: count = casts after the buy phase; total = "
+        "casts of it."
     )
     top_player: str | None = Field(description="Handle who cast it most (ties by handle).")
     drawn: int = Field(
         default=0,
         description="Of the casts of this ability on the map (all its agents), those in the cells "
         "of /maps/utility under the same key: every cell with a count is listed, so the rest of "
-        "`uses.x` are casts off the minimap image, not drawn. Set by the export from that layer.",
+        "`uses.count` are casts off the minimap image, not drawn. Set by the export from that "
+        "layer.",
     )
 
 
-class SpotsOut(Scoped):
+class SpotsOut(Windowed):
     """The team's repeated utility spots and its ability table on one map in the window."""
 
     grid: int = Field(description="Cells per side of the frame `Spot.cell` points into.")

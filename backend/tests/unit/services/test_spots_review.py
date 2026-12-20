@@ -34,7 +34,7 @@ def test_a_spot_one_series_carries_is_flagged() -> None:
     assert spread is not None
     assert lopsided is not None
     assert (spread.warn, lopsided.warn) == (False, True)
-    assert (lopsided.top.x, lopsided.top.n) == (5, 9)
+    assert (lopsided.top.count, lopsided.top.total) == (5, 9)
 
 
 def test_a_spot_with_few_rounds_or_series_has_no_concentration() -> None:
@@ -51,7 +51,12 @@ def test_a_spot_is_checked_against_the_newest_event() -> None:
     gone = annotate(_hits({"a": 4, "b": 4, "c": 4, "d": 1, "e": 0}), played, _info(events))[1]
     assert kept is not None
     assert gone is not None
-    assert (kept.older.x, kept.older.n, kept.newer.x, kept.newer.n) == (12, 30, 10, 20)
+    assert (kept.older.count, kept.older.total, kept.newer.count, kept.newer.total) == (
+        12,
+        30,
+        10,
+        20,
+    )
     assert (kept.holds, gone.holds) == (True, False)
 
 

@@ -122,14 +122,6 @@ class HabitTest(StrEnum):
     share_gain = "share_gain"
 
 
-# how strongly a habit repeated in its held-out test; the cutoffs are in core/rules.py
-class HabitStrength(StrEnum):
-    strong = "strong"
-    moderate = "moderate"
-    weak = "weak"
-    none = "none"
-
-
 # the tests a `test` field names; a unit test keeps it equal to the
 # keys `core/rules.py` builds
 class CheckKey(StrEnum):

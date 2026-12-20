@@ -18,7 +18,7 @@ from val_scout.services.operator.timing import WINDOWS
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from val_scout.core.evidence import Rate
+    from val_scout.core.evidence import Share
 
 LIGHT_PRIOR = SHRINK[HabitKey.light_buy, None]
 SERVED_K = ", ".join(f"{key}{f' {side}' if side else ''} {k}" for (key, side), k in SHRINK.items())
@@ -159,11 +159,11 @@ CURVE_INTRO = (
 )
 
 
-def _curve_markdown(curve: list[Rate]) -> list[str]:
+def _curve_markdown(curve: list[Share]) -> list[str]:
     out = ["| Window | Forward rounds | Share |", "| -- | -: | -: |"]
     for (start, end), rate in zip(WINDOWS, curve, strict=True):
-        share = _share(rate.x / rate.n) if rate.n else "-"
-        out.append(f"| {start}-{end} s | {rate.x}/{rate.n} | {share} |")
+        share = _share(rate.count / rate.total) if rate.total else "-"
+        out.append(f"| {start}-{end} s | {rate.count}/{rate.total} | {share} |")
     return ["", "## Operator timing, the league curve", "", CURVE_INTRO, "", *out]
 
 
@@ -179,7 +179,7 @@ def _bands_markdown(evaluation: Evaluation) -> list[str]:
         return []
     out = ["| Band | Won | Share |", "| -- | -: | -: |"]
     out += [
-        f"| {b.band} | {b.rate.x}/{b.rate.n} | {_share(b.rate.x / b.rate.n)} |"
+        f"| {b.band} | {b.rate.count}/{b.rate.total} | {_share(b.rate.count / b.rate.total)} |"
         for b in evaluation.win_bands
     ]
     return ["", "## Map win chance by band", "", BANDS_INTRO, "", *out]
@@ -208,7 +208,7 @@ def to_markdown(evaluation: Evaluation) -> str:
     ]
     for name, side, label, n in entries:
         interval = f"{_number(n.low)} to {_number(n.high)}" if n.low is not None else "-"
-        hits = f"{n.hit.x}/{n.hit.n}" if n.hit else "-"
+        hits = f"{n.hit.count}/{n.hit.total}" if n.hit else "-"
         out.append(
             f"| {name} | {side} | {label} | {n.statistic.value} | {n.teams} | {n.maps} | "
             f"{hits} | {_number(n.value)} | {interval} | {_share(n.baseline)} |"

@@ -32,8 +32,8 @@ class Tool:
     def schema(self) -> dict[str, object]:
         return {
             "name": self.name,
-            "description": f"{self.description} Every count comes as x of n with its unit; "
-            "a count under 8 is marked thin.",
+            "description": f"{self.description} Every count comes as count of total; "
+            "grey a total under 8.",
             "inputSchema": {
                 "type": "object",
                 "properties": self.properties,
@@ -107,11 +107,11 @@ TOOLS = (
     _team("get_players", "A team's players with their agent pools.", "players", {"map": MAP}),
     _team(
         "get_habits",
-        "A team's habits against the league, marked repeats or history.",
+        "A team's habits against the league.",
         "habits",
         {"map": MAP, "side": SIDE},
     ),
-    _team("get_flags", "Habits of a team that cleared the flag threshold.", "flags"),
+    _team("get_flags", "The calls about a team that were tested and held up.", "flags"),
     _team("get_veto", "A team's map bans and picks.", "veto"),
     _team(
         "get_veto_plan",

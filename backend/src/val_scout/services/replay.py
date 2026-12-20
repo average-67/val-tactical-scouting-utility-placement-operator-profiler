@@ -1,8 +1,8 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Rate
-from val_scout.schemas.enums import Unit, VetoWho
+from val_scout.core.evidence import Share
+from val_scout.schemas.enums import VetoWho
 from val_scout.schemas.replay import (
     ReplayEntry,
     ReplayIndexOut,
@@ -43,15 +43,14 @@ def _series(records: list[ReplayRecord], *, ours: bool) -> ReplayOut:
                 played=r.played,
                 verdict=r.verdict,
                 hit=hit,
-                running=Rate(x=hits, n=scored, unit=Unit.steps),
+                running=Share(count=hits, total=scored),
             )
         )
     return ReplayOut(
-        evidence=Evidence.history,
         key=first.key,
         date=_date(first.key),
         opponent=first.opponent if ours else first.team,
-        hit=Rate(x=hits, n=scored, unit=Unit.steps),
+        hit=Share(count=hits, total=scored),
         steps=steps,
     )
 
@@ -76,7 +75,6 @@ def keys(records: list[ReplayRecord]) -> frozenset[str]:
 def index(stored: StoredReplay) -> ReplayIndexOut:
     found = sorted(stored.series, key=lambda r: (r.date, r.key), reverse=True)
     return ReplayIndexOut(
-        evidence=Evidence.history,
         matches=[
             ReplayEntry(key=r.key, date=r.date, opponent=r.opponent, hit=r.hit) for r in found
         ],

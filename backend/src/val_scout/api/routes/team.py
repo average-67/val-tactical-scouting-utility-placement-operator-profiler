@@ -84,7 +84,8 @@ def router() -> APIRouter:
         summary="Show a team's players and agent pools",
         description="Decision: which players' comfort agents to expect on each map.\n\n"
         "Up to 7 players, most maps first, each with their maps for the team and the agents they "
-        "played (x/n of their maps). With a map: the players and their agent pool on that map "
+        "played (count/total of their maps). With a map: the players and their agent pool on "
+        "that map "
         "alone.",
         responses=MAP_ERRORS,
     )
@@ -96,8 +97,9 @@ def router() -> APIRouter:
         response_model=VetoOut,
         summary="Show a team's map bans and picks",
         description="Decision: which three or four maps to prepare.\n\n"
-        "Per map how often the team banned, picked and first-banned it (x/n series), 'once X is "
-        "out, they pick Y' rules (`evidence` history), never one series' veto. Read from the "
+        "Per map how often the team banned, picked and first-banned it (count/total series), "
+        "'once X is "
+        "out, they pick Y' rules, never one series' veto. Read from the "
         "recorded veto steps. Within one event a team's top ban repeats; across events it "
         "does not: an event window is the habit, a wider one history. With no vetoed series in "
         "the window: 404 (`not_recorded` when the data records no "
@@ -114,14 +116,15 @@ def router() -> APIRouter:
         description="Decision: which tendencies to plan around and which are one-offs.\n\n"
         "Per side: pace, trades and Operator rounds; on attack: rounds won after planting and "
         "spacing at the plant; pistol rounds won; with a map, the top comp. Each "
-        "with the team's x/n, every other team's x/n in the same window and map, and whether it "
-        "repeats in later games (`evidence`, `test`). What each counts: /api/accuracy. `side` "
+        "with the team's count/total, every other team's count/total in the same window and map, "
+        "and whether it "
+        "repeats in later games: /api/accuracy. `side` "
         "keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
         responses=MAP_ERRORS,
     )
     def habits(f: MapFilters, answers: Answers, catalog: CatalogDep, cut: SideCut) -> Response:
         found = HabitsOut.model_validate(answers.read(f.key(Feature.habits)))
-        return scoped(HabitsOut, cuts.habits(found, cut), catalog, f, cut)
+        return scoped(HabitsOut, cuts.habits(found, cut), catalog, f)
 
     @api.get(
         "/overview",
@@ -130,7 +133,7 @@ def router() -> APIRouter:
         description="Decision: how strong the team is and on which maps.\n\n"
         "The series record (null without a series), maps and rounds won per map, and the maps and "
         "rounds analysed: the sample behind every other answer in the window; `sides` the round "
-        "win rate per side (x/n rounds).",
+        "win rate per side (count/total rounds).",
         responses=ERRORS,
     )
     def overview(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
@@ -142,7 +145,8 @@ def router() -> APIRouter:
         summary="Show how often a team holds the Operator, on which buys and who holds it",
         description="Decision: whether to plan for their Operator, on which buys and maps.\n\n"
         "A round counts when a player holds the Operator at the end of the buy phase (the "
-        "loadout). Per side and per buy (x/n rounds), per map, rounds won with and without it, "
+        "loadout). Per side and per buy (count/total rounds), per map, rounds won with and "
+        "without it, "
         "the main holder, maps where it changed hands, and the first duels its holders take "
         "against every other team's in the window. With a map: all of it on that map alone. "
         "`weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same "
@@ -168,7 +172,7 @@ def router() -> APIRouter:
         weapon: WeaponQuery = Weapon.operator,
     ) -> Response:
         out = cuts.operator(_operator(answers, f, weapon), cut, weapon)
-        return scoped(OperatorOut, out, catalog, f, cut)
+        return scoped(OperatorOut, out, catalog, f)
 
     @api.get(
         "/maps/operator",
@@ -176,7 +180,8 @@ def router() -> APIRouter:
         summary="Show where a team's Operator stands on a map, by time",
         description="Decision: when to expect their Operator forward on defense.\n\n"
         "Per time window of the round, whether defense holders stand forward (past the nearest "
-        "plant site toward the attackers) or held back, as x/n rounds; and the cells holders "
+        "plant site toward the attackers) or held back, as count/total rounds; and the cells "
+        "holders "
         "stand in during the first 100 s (every cell with a count). History only: setups repeat "
         "weakly. Map required. `weapon` as in /operator: the heat layer is filled for the "
         "Operator, the Outlaw and the Judge only (Marshal and Odin have too few positions per "
@@ -195,7 +200,7 @@ def router() -> APIRouter:
     ) -> Response:
         feature = weapon_feature(Feature.operator_timing, weapon)
         found = OperatorTimingOut.model_validate(answers.read(f.key(feature), weapon=weapon))
-        return scoped(OperatorTimingOut, cuts.timing(found, cut), catalog, f, cut)
+        return scoped(OperatorTimingOut, cuts.timing(found, cut), catalog, f)
 
     @api.get(
         "/maps/utility",
@@ -213,9 +218,7 @@ def router() -> APIRouter:
         f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep, cut: UtilityCut
     ) -> Response:
         found = UtilityLayer.model_validate(answers.read(f.key(Feature.maps_utility)))
-        return scoped(
-            UtilityLayer, cuts.layer(found, cut, _agents(answers, f, cut)), catalog, f, cut
-        )
+        return scoped(UtilityLayer, cuts.layer(found, cut, _agents(answers, f, cut)), catalog, f)
 
     @api.get(
         "/spots",
@@ -224,9 +227,7 @@ def router() -> APIRouter:
         description="Decision: what to clear and when.\n\n"
         "A spot is a place where the team cast one ability within 3.5 m in 3+ rounds, on one "
         "side; its share is rounds with that cast of the team's rounds on the agent, beside "
-        "every other team's share in the same window, map and side. `evidence` repeats marks a "
-        "setup in 4+ maps and 80%+ of them, 10+ points above the league (`test` spots_own); "
-        "history otherwise, `test` spots_standard under 40% of the maps. Per side the 8 most used "
+        "every other team's share in the same window, map and side. Per side the 8 most used "
         "of each utility class, used in 2+ maps; with the team's ability table (`uses`, and "
         "`drawn`: the casts /maps/utility draws). Map required. "
         "`opponent` as in /operator: the team's casts against it, its share set against every "
@@ -240,6 +241,6 @@ def router() -> APIRouter:
         f: OpponentPlaceFilters, answers: Answers, catalog: CatalogDep, cut: SpotsCut
     ) -> Response:
         found = SpotsOut.model_validate(answers.read(f.key(Feature.spots)))
-        return scoped(SpotsOut, cuts.spots(found, cut), catalog, f, cut)
+        return scoped(SpotsOut, cuts.spots(found, cut), catalog, f)
 
     return api

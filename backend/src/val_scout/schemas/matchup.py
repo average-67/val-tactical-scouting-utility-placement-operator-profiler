@@ -1,20 +1,20 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Claimed, Rate
+from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import HabitKey, Side
 from val_scout.schemas.overview import MapRecord
 from val_scout.schemas.rating import WinEstimate
-from val_scout.schemas.scope import Scoped
 from val_scout.schemas.spots import Check
+from val_scout.schemas.window import Windowed
 
 
 class OperatorSummary(Out):
     """How often the team holds the Operator, and who holds it most."""
 
-    hold: Rate | None = Field(
-        description="x = rounds where a player held an Operator at the end of the buy phase; "
-        "n = the team's rounds (both sides); null when the team has no rounds there."
+    hold: Share | None = Field(
+        description="count = rounds where a player held an Operator at the end of the buy phase; "
+        "total = the team's rounds (both sides); null when the team has no rounds there."
     )
     main_holder: str | None = Field(
         description="Handle of the player who held it in most rounds of the window (ties by "
@@ -29,26 +29,26 @@ class MatchupSide(Out):
     operator: OperatorSummary | None = Field(description="Null when the team has no rounds.")
 
 
-class HabitDiff(Claimed):
+class HabitDiff(Out):
     """One habit counted for both teams on all maps, side by side."""
 
     key: HabitKey = Field(description="The habit; what it counts: /api/accuracy.")
     side: Side | None = Field(description="The side it is counted on; null for both.")
-    team: Rate = Field(description="`team`'s count, in the unit given.")
-    opponent: Rate = Field(description="`opponent`'s count, in the same unit.")
+    team: Share = Field(description="`team`'s count: rounds, or maps for comp.")
+    opponent: Share = Field(description="`opponent`'s count, over the same kind of sample.")
 
 
 class NearCast(Out):
     """One ability the opponent casts near a spot on attack: a way to clear it."""
 
     ability: str = Field(description="Ability name.")
-    count: Rate = Field(
-        description="x = casts within 8 m of the spot on attack on the map, only 8 or more; "
-        "n = all the opponent's casts of the ability on attack on the map."
+    count: Share = Field(
+        description="count = casts within 8 m of the spot on attack on the map, only 8 or more; "
+        "total = all the opponent's casts of the ability on attack on the map."
     )
 
 
-class Counter(Claimed):
+class Counter(Out):
     """One of `team`'s defense spots with `opponent`'s casts near it; a caster-position proxy."""
 
     map: str = Field(description="Map name; `spot_cell` is on its minimap frame.")
@@ -59,13 +59,15 @@ class Counter(Claimed):
     ability: str = Field(description="The ability `team` casts there.")
     clear_with: list[NearCast] = Field(
         description="What to clear the spot with: up to 3 abilities `opponent` cast 8+ times "
-        "within 8 m of it on attack, ranked by its cast rate `count` (x/n, the share of its "
+        "within 8 m of it on attack, ranked by its cast rate `count` (count/total, the share of "
+        "its "
         "casts of the ability on the map that fall there), then by x, then by name; empty "
         "when none."
     )
-    hit: Rate = Field(
-        description="x = `team`'s defense rounds with the ability cast within 3.5 m of the spot; "
-        "n = their defense rounds on its agent. Only n >= 8."
+    hit: Share = Field(
+        description="count = `team`'s defense rounds with the ability cast within 3.5 m of the "
+        "spot; "
+        "total = their defense rounds on its agent. Only n >= 8."
     )
     check: Check | None = Field(
         default=None,
@@ -80,7 +82,7 @@ class CountersOut(Out):
     counters: list[Counter] = Field(description="Per map, most rounds first.")
 
 
-class MatchupOut(Scoped):
+class MatchupOut(Windowed):
     """One team against the next opponent in the window: maps, habits, Operator, counters."""
 
     team: MatchupSide = Field(description="The team scouted.")

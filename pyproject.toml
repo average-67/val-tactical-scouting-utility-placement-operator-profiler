@@ -31,7 +31,7 @@ runtime-evaluated-base-classes = [
   "val_scout.schemas.base.Out",
   "val_scout.schemas.base.In",
   "val_scout.core.evidence.Claimed",
-  "val_scout.schemas.scope.Scoped",
+  "val_scout.schemas.window.Windowed",
 ]
 
 [tool.ruff.lint.per-file-ignores]

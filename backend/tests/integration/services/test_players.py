@@ -3,9 +3,7 @@ from typing import TYPE_CHECKING
 
 from support import build_db
 from support.build_db import TANGO
-from val_scout.core.evidence import Evidence
 from val_scout.export import answer_rows
-from val_scout.schemas.enums import Unit
 from val_scout.services import players
 
 if TYPE_CHECKING:
@@ -18,14 +16,16 @@ if TYPE_CHECKING:
 def test_players_count_every_map(league: Connection) -> None:
     out = players.build(league, TANGO, "all")
     assert out is not None
-    assert [(p.name, p.played.x, p.played.n) for p in out.players] == [
+    assert [(p.name, p.played.count, p.played.total) for p in out.players] == [
         ("Ace", 4, 4),
         ("Bee", 3, 4),
         ("Cid", 1, 4),
     ]
     bee = out.players[1]
-    assert [(a.agent, a.maps.x, a.maps.n) for a in bee.agents] == [("omen", 2, 3), ("sova", 1, 3)]
-    assert all(a.maps.unit == Unit.maps for p in out.players for a in p.agents)
+    assert [(a.agent, a.maps.count, a.maps.total) for a in bee.agents] == [
+        ("omen", 2, 3),
+        ("sova", 1, 3),
+    ]
 
 
 # with a map, agents are ranked by the player's last LAST_MAPS maps on it; the counts stay the
@@ -37,21 +37,19 @@ def test_agents_on_a_map_rank_by_the_last_maps_there(
     monkeypatch.setattr(players, "LAST_MAPS", 1)
     try:
         with engine.connect() as conn:
-            lotus = players.build(conn, TANGO, "all", "lotus", pool=Evidence.repeats)
+            lotus = players.build(conn, TANGO, "all", "lotus")
             everywhere = players.build(conn, TANGO, "all")
-            untested = players.build(conn, TANGO, "all", "lotus")
     finally:
         engine.dispose()
     assert lotus is not None
     assert everywhere is not None
     bee = next(p for p in lotus.players if p.name == "Bee")
     # Bee's last map was on sova; omen was played twice
-    assert [(a.agent, a.maps.x, a.maps.n) for a in bee.agents] == [("sova", 1, 3), ("omen", 2, 3)]
-    assert (bee.evidence, bee.test) == (Evidence.repeats, "agent_pool_last20_on_map")
-    assert untested is not None
-    assert {p.evidence for p in untested.players} == {Evidence.history}  # the marker is the test's
+    assert [(a.agent, a.maps.count, a.maps.total) for a in bee.agents] == [
+        ("sova", 1, 3),
+        ("omen", 2, 3),
+    ]
     bee_all = next(p for p in everywhere.players if p.name == "Bee")
-    assert (bee_all.evidence, bee_all.test) == (Evidence.history, None)
     assert [a.agent for a in bee_all.agents] == ["omen", "sova"]
 
 

@@ -1,6 +1,6 @@
 import json
 
-from val_scout.core.evidence import Evidence, Rate, Share
+from val_scout.core.evidence import Evidence, Share
 from val_scout.export.leak.payload import payload
 from val_scout.schemas.enums import (
     AccuracyKind,
@@ -8,7 +8,6 @@ from val_scout.schemas.enums import (
     CheckKey,
     HabitKey,
     HabitTest,
-    Unit,
     VetoAction,
     VetoWindow,
 )
@@ -22,7 +21,7 @@ from val_scout.schemas.evaluation import (
 from val_scout.services import accuracy
 
 
-def note(x: int, n: int, bx: int, unit: Unit, low: float | None) -> RepeatNote:
+def note(x: int, n: int, bx: int, low: float | None) -> RepeatNote:
     return RepeatNote(
         statistic=HabitTest.share_gain,
         maps=40,
@@ -31,8 +30,8 @@ def note(x: int, n: int, bx: int, unit: Unit, low: float | None) -> RepeatNote:
         low=low,
         high=0.5,
         baseline=bx / n,
-        hit=Rate(x=x, n=n, unit=unit),
-        league=Rate(x=bx, n=n, unit=unit),
+        hit=Share(count=x, total=n),
+        league=Share(count=bx, total=n),
     )
 
 
@@ -57,7 +56,7 @@ def window(step: VetoAction, at: VetoWindow, hits: int, league: int, low: float)
 
 def evaluation() -> Evaluation:
     comp = HabitNote(
-        key=HabitKey.comp, evidence=Evidence.repeats, **note(6, 10, 2, Unit.maps, 0.1).model_dump()
+        key=HabitKey.comp, evidence=Evidence.repeats, **note(6, 10, 2, 0.1).model_dump()
     )
     plain = RepeatNote(
         statistic=HabitTest.correlation,
@@ -71,13 +70,13 @@ def evaluation() -> Evaluation:
     trade = HabitNote(key=HabitKey.trade, evidence=Evidence.repeats, **plain.model_dump())
     return Evaluation(
         habit_notes=[trade, comp],
-        spots_own=note(8, 10, 5, Unit.maps, 0.05),
-        spots_standard=note(3, 10, 2, Unit.maps, -0.02),
-        first_ban=note(4, 8, 2, Unit.series, 0.01),
-        agent_pool=note(34, 100, 25, Unit.maps, 0.07),
+        spots_own=note(8, 10, 5, 0.05),
+        spots_standard=note(3, 10, 2, -0.02),
+        first_ban=note(4, 8, 2, 0.01),
+        agent_pool=note(34, 100, 25, 0.07),
         operator_curve=[],
-        spots_player=note(33, 44, 22, Unit.maps, 0.26),
-        spots_player_placeable=note(11, 16, 8, Unit.maps, 0.16),
+        spots_player=note(33, 44, 22, 0.26),
+        spots_player_placeable=note(11, 16, 8, 0.16),
         veto_holdout=VetoHoldoutNote(
             vetoed_series=30,
             scored_series=30,
@@ -118,7 +117,7 @@ def test_a_test_without_counts_keeps_a_row_without_counts() -> None:
 
 # no interval is too few games; the guess over other tries is not compared
 def test_no_interval_is_too_few_games() -> None:
-    thin = evaluation().model_copy(update={"first_ban": note(4, 8, 2, Unit.series, None)})
+    thin = evaluation().model_copy(update={"first_ban": note(4, 8, 2, None)})
     rows = {r.kind: r for r in accuracy.build(thin).rows}
     assert rows[AccuracyKind.first_ban_in_event].result == AccuracyResult.too_few_games
 

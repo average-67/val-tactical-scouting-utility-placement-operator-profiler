@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Evidence, Share
 from val_scout.schemas.base import Out
 from val_scout.schemas.enums import (
     CheckKey,
@@ -40,16 +40,16 @@ class RepeatNote(Out):
     p: float | None = Field(
         default=None, description="Two-sided bootstrap p-value of the value against 0, where set."
     )
-    hit: Rate | None = Field(
+    hit: Share | None = Field(
         default=None,
-        description="share_gain only: x = later units where the team's earlier favourite "
-        "returned; n = later units, every team in the test; null for the other tests (the site "
+        description="share_gain only: count = later units where the team's earlier favourite "
+        "returned; total = later units, every team in the test; null for the other tests (the site "
         "reads: rounds whose likeliest site was planted).",
     )
-    league: Rate | None = Field(
+    league: Share | None = Field(
         default=None,
-        description="share_gain only: x = baseline units where the baseline's favourite "
-        "returned; n = baseline units (the team's later units, except spots: other teams' maps "
+        description="share_gain only: count = baseline units where the baseline's favourite "
+        "returned; total = baseline units (the team's later units, except spots: other teams' maps "
         "with the agent on the map and side); null for the other tests.",
     )
 
@@ -74,11 +74,14 @@ class VetoScoreNote(Out):
     steps: int = Field(description="n: steps scored, two teams per series, the decider once.")
     hits: int = Field(description="x: steps where the named map is the one that was played.")
     low: float | None = Field(
-        description="95% interval of x/n, low end; null under 10 series or nothing predicted."
+        description="95% interval of count/total, low end; null under 10 series or nothing "
+        "predicted."
     )
-    high: float | None = Field(description="95% interval of x/n, high end.")
+    high: float | None = Field(description="95% interval of count/total, high end.")
     league_hits: int = Field(description="x of the league's most common map, on the same steps.")
-    gain: float | None = Field(description="x/n minus the league's x/n; null: nothing predicted.")
+    gain: float | None = Field(
+        description="count/total minus the league's count/total; null: nothing predicted."
+    )
     gain_low: float | None = Field(description="95% interval of the gain, low end.")
     gain_high: float | None = Field(description="95% interval of the gain, high end.")
 
@@ -94,7 +97,7 @@ class VetoWindowNote(VetoScoreNote):
 
     window: VetoWindow = Field(description="The earlier series the plan was built from.")
     over_all: float | None = Field(
-        description="x/n minus the all-history window's x/n on the same steps."
+        description="count/total minus the all-history window's count/total on the same steps."
     )
     over_all_low: float | None = Field(description="95% interval of that, low end.")
     over_all_high: float | None = Field(description="95% interval of that, high end.")
@@ -159,7 +162,7 @@ class Evaluation(Out):
     )
     first_ban: RepeatNote = Field(description="The first map ban within one event, by series.")
     veto_holdout: VetoHoldoutNote = Field(description="The veto plan against later series.")
-    operator_curve: list[Rate] = Field(
+    operator_curve: list[Share] = Field(
         description="The league's defense rounds with an Operator holder forward, in the four "
         "windows of /maps/operator (0-20, 20-40, 40-60, 60-100 s), every map, all window: the "
         "curve served as `league` there, recounted."

@@ -21,8 +21,8 @@ def is_setup(early_x: int, early_n: int) -> bool:
 
 # /matchup: the 3 most used defence spots with 8+ rounds, one per cell and ability
 def counter_spots(located: list[tuple[Spot, Point]]) -> list[tuple[Spot, Point]]:
-    found = [(s, at) for s, at in located if s.side == Side.defender and s.rounds.n >= THIN]
-    found.sort(key=lambda p: (-p[0].rounds.x, p[0].cell, p[0].ability))
+    found = [(s, at) for s, at in located if s.side == Side.defender and s.rounds.total >= THIN]
+    found.sort(key=lambda p: (-p[0].rounds.count, p[0].cell, p[0].ability))
     seen: set[tuple[int, str]] = set()
     out = []
     for s, at in found:
@@ -34,5 +34,5 @@ def counter_spots(located: list[tuple[Spot, Point]]) -> list[tuple[Spot, Point]]
 
 # /sheet: the 3 busiest setups
 def defaults(spots: list[Spot]) -> list[Spot]:
-    found = [s for s in spots if is_setup(s.early.x, s.early.n)]
-    return sorted(found, key=lambda s: (-s.rounds.x, s.side, s.cell, s.ability))[:DEFAULTS]
+    found = [s for s in spots if is_setup(s.early.count, s.early.total)]
+    return sorted(found, key=lambda s: (-s.rounds.count, s.side, s.cell, s.ability))[:DEFAULTS]

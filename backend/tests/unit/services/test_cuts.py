@@ -5,8 +5,8 @@ import pytest
 from support.holders import block
 from support.spots import spot
 from val_scout.core.errors import InvalidInput, NotFound
-from val_scout.core.evidence import Evidence, Rate
-from val_scout.schemas.enums import ErrorCode, HabitKey, HabitStrength, Side, Unit, Weapon
+from val_scout.core.evidence import Share
+from val_scout.schemas.enums import ErrorCode, HabitKey, Side, Weapon
 from val_scout.schemas.habits import Habit, HabitsOut
 from val_scout.schemas.maps import Frame, MapLayer
 from val_scout.schemas.operator import (
@@ -96,23 +96,21 @@ def test_the_timing_windows_are_defense_rows() -> None:
 
 def holder(x: int) -> dict:
     return block(x, 6) | {
-        "hold": BySide(
-            attacker=Rate(x=x, n=3, unit=Unit.rounds), defender=Rate(x=0, n=3, unit=Unit.rounds)
-        )
+        "hold": BySide(attacker=Share(count=x, total=3), defender=Share(count=0, total=3))
     }
 
 
 def holders() -> OperatorOut:
-    zero = Rate(x=0, n=0, unit=Unit.rounds)
+    zero = Share(count=0, total=0)
     return OperatorOut(
-        hold=BySide(attacker=Rate(x=5, n=9, unit=Unit.rounds), defender=zero),
+        hold=BySide(attacker=Share(count=5, total=9), defender=zero),
         by_buy={},
         main_holder="ann",
-        changes_hands=Rate(x=1, n=2, unit=Unit.maps),
+        changes_hands=Share(count=1, total=2),
         pickups=zero,
         pickups_precise=zero,
-        won_with=Rate(x=2, n=6, unit=Unit.rounds),
-        won_without=Rate(x=4, n=6, unit=Unit.rounds),
+        won_with=Share(count=2, total=6),
+        won_without=Share(count=4, total=6),
         opening_duels=zero,
         league_opening_duels=zero,
         by_map=[MapHold(map="lotus", hold=zero)],
@@ -137,7 +135,7 @@ def test_an_agent_cut_makes_the_whole_page_his_agent() -> None:
 
 
 def test_a_holder_cut_counts_the_holders_maps() -> None:
-    assert cuts.operator(holders(), RowCut(player="bob")).scope.played == 2
+    assert cuts.operator(holders(), RowCut(player="bob")).by_player[0].maps.count == 2
 
 
 def test_a_side_cut_empties_the_ability_table_which_has_no_side() -> None:
@@ -162,18 +160,14 @@ def test_a_holder_cut_is_refused_where_it_is_not_stored_or_not_alone() -> None:
 
 def test_a_habits_side_cut_drops_the_habits_with_no_side() -> None:
     def habit(key: HabitKey, side: Side | None) -> Habit:
-        zero = Rate(x=0, n=0, unit=Unit.rounds)
+        zero = Share(count=0, total=0)
         return Habit(
             key=key,
             side=side,
             rate=zero,
             league=zero,
-            shrunk=None,
-            strength=HabitStrength.none,
             seen=zero,
             comp=None,
-            evidence=Evidence.history,
-            test=None,
         )
 
     found = HabitsOut(

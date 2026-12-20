@@ -22,21 +22,21 @@ def _chain(*, team: bool) -> BuyChain:
 
 def test_the_team_chain_counts_wins_then_conversions_then_bonus_rounds() -> None:
     chain = _chain(team=True)
-    assert (chain.pistol.x, chain.pistol.n) == (10, 18)
-    assert (chain.conversion.x, chain.conversion.n) == (6, 10)
-    assert (chain.bonus.x, chain.bonus.n) == (3, 5)
+    assert (chain.pistol.count, chain.pistol.total) == (10, 18)
+    assert (chain.conversion.count, chain.conversion.total) == (6, 10)
+    assert (chain.bonus.count, chain.bonus.total) == (3, 5)
 
 
 def test_the_opponent_chain_is_the_same_rounds_from_the_other_side() -> None:
     chain = _chain(team=False)
-    assert (chain.pistol.x, chain.pistol.n) == (8, 18)
-    assert (chain.conversion.x, chain.conversion.n) == (1, 6)
-    assert (chain.bonus.x, chain.bonus.n) == (1, 1)
+    assert (chain.pistol.count, chain.pistol.total) == (8, 18)
+    assert (chain.conversion.count, chain.conversion.total) == (1, 6)
+    assert (chain.bonus.count, chain.bonus.total) == (1, 1)
 
 
 def test_no_pistols_gives_empty_rates() -> None:
     chain = buy_chain({}, team=True)
-    assert [chain.pistol.n, chain.conversion.n, chain.bonus.n] == [0, 0, 0]
+    assert [chain.pistol.total, chain.conversion.total, chain.bonus.total] == [0, 0, 0]
 
 
 def test_the_opponent_matchup_flips_the_pairing_and_the_result() -> None:
@@ -44,6 +44,6 @@ def test_the_opponent_matchup_flips_the_pairing_and_the_result() -> None:
     team = {(m.buy, m.versus): m.won for m in buy_view(matchups, {}, team=True).matchups}
     opp = {(m.buy, m.versus): m.won for m in buy_view(matchups, {}, team=False).matchups}
     assert len(team) == len(opp) == 9
-    assert (team[BuyKind.eco, BuyKind.full].x, team[BuyKind.eco, BuyKind.full].n) == (2, 10)
-    assert (opp[BuyKind.full, BuyKind.eco].x, opp[BuyKind.full, BuyKind.eco].n) == (8, 10)
-    assert opp[BuyKind.half, BuyKind.half].n == 0
+    assert (team[BuyKind.eco, BuyKind.full].count, team[BuyKind.eco, BuyKind.full].total) == (2, 10)
+    assert (opp[BuyKind.full, BuyKind.eco].count, opp[BuyKind.full, BuyKind.eco].total) == (8, 10)
+    assert opp[BuyKind.half, BuyKind.half].total == 0

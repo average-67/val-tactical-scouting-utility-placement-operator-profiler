@@ -48,7 +48,6 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
             "also": sorted(set(same) - {w}),
             "first": "2025-01-01",
             "last": "2025-03-01",
-            "thin": True,
         }
         for w in ("2025", "all", "cup")
     ]

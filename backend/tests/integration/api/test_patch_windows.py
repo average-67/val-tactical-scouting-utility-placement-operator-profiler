@@ -199,7 +199,6 @@ def test_filters_list_sides_maps_weapons_and_values(app_db: Path) -> None:
         ("odin", False),
         ("judge", True),
     ]
-    assert all(w["held"]["unit"] == "rounds" for w in got["weapons"])
     on_map = client.get("/api/teams/alpha/filters", params={"window": "all", "map": "lotus"})
     assert [s["value"] for s in on_map.json()["slices"]] == ["lotus"]
 

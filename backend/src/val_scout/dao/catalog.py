@@ -6,14 +6,14 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 
 from val_scout.core.errors import NotFound
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Share
 from val_scout.core.order import ranked
 from val_scout.core.rules import EXPORT_VERSION
 from val_scout.core.windows import PATCHES
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.app_schema import answers, catalog_teams, catalog_windows
 from val_scout.dao.profiles import Profiles
-from val_scout.schemas.enums import ErrorCode, Feature, HealthStatus, Unit
+from val_scout.schemas.enums import ErrorCode, Feature, HealthStatus
 from val_scout.schemas.team import Filters, HealthOut, OpponentEntry, TeamEntry, TeamMapsEntry
 
 if TYPE_CHECKING:
@@ -73,7 +73,7 @@ class Catalog:
                     tag=profile.pop("tag") or r["tag"],
                     competition=r["league"],
                     played=r["maps"],
-                    series=Rate(x=r["series_won"], n=r["series"], unit=Unit.series),
+                    series=Share(count=r["series_won"], total=r["series"]),
                     **profile,
                 )
             )

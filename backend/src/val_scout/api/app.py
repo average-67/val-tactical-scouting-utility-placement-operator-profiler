@@ -42,10 +42,10 @@ export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout 
 start without it. Answers carry no GRID ID or round and no event stream; positions are map cells \
 (a count per cell). What the hosted app may hold: `docs/decisions.md`.
 
-**Evidence.** Every share is a `Rate`: `x` of `n` in its `unit`, `low`/`high` = the 95% Wilson \
-range, and `thin` = true when n < 8 (a lead, not a pattern). Show `x/n unit` ("12/20 rounds") \
-next to every number. Habits say whether they repeat in later games (show as a tendency) or are \
-history only (show as what they did, never as a forecast): `docs/decisions.md`.
+**Counts.** Every share is a `Share`: `count` of `total`, in the unit its field name gives \
+(`maps`, `rounds`). Show `count/total` ("12/20 rounds") next to every number and grey the small \
+ones. What was tested to repeat in later games, and what only records the past: `/api/accuracy`; \
+the calls that held up: `/api/teams/{team}/flags`.
 
 **Windows.** `window` = `all`, a season year (`2025`) or an event slug; \
 `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is \

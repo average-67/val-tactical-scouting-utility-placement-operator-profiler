@@ -1,18 +1,18 @@
 # The weapon switch's held rounds: both sides summed.
 
-from val_scout.core.evidence import Rate
-from val_scout.schemas.enums import Feature, Unit, Weapon, weapon_feature
+from val_scout.core.evidence import Share
+from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.schemas.operator import BySide
 from val_scout.services.operator.holds import held_both, weapons_held
 
 
-def rounds(x: int, n: int) -> Rate:
-    return Rate(x=x, n=n, unit=Unit.rounds)
+def rounds(x: int, n: int) -> Share:
+    return Share(count=x, total=n)
 
 
 def test_both_sides_add_up() -> None:
     got = held_both(BySide(attacker=rounds(3, 23), defender=rounds(0, 18)))
-    assert (got.x, got.n) == (3, 41)
+    assert (got.count, got.total) == (3, 41)
 
 
 def test_every_stored_weapon_is_listed_in_weapon_order() -> None:
@@ -21,7 +21,7 @@ def test_every_stored_weapon_is_listed_in_weapon_order() -> None:
     del stored[weapon_feature(Feature.operator, Weapon.odin)]  # none stored: not listed
     got = weapons_held(lambda f: _full(stored.get(f)))
     assert [w.weapon for w in got] == [w for w in Weapon if w != Weapon.odin]
-    assert all((w.held.x, w.held.n) == (3, 10) for w in got)
+    assert all((w.held.count, w.held.total) == (3, 10) for w in got)
 
 
 # a minimal stored Operator answer around a hold

@@ -2,7 +2,6 @@
 
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence
 from val_scout.schemas.enums import Feature
 from val_scout.schemas.habits import HabitsOut
 from val_scout.schemas.matchup import (
@@ -32,7 +31,6 @@ def counters(
 ) -> list[Counter]:
     return [
         Counter(
-            evidence=Evidence.estimated,
             map=map_name,
             spot_cell=s.cell,
             ability=s.ability,
@@ -64,8 +62,6 @@ def habit_diffs(team: HabitsOut, opponent: HabitsOut) -> list[HabitDiff]:
             side=h.side,
             team=h.rate,
             opponent=theirs[h.key, h.side],
-            evidence=h.evidence,
-            test=h.test,
         )
         for h in team.habits
         if (h.key, h.side) in theirs
