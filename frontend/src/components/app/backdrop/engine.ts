@@ -2,7 +2,6 @@ import type { Scene, SceneContext } from './scene'
 
 const FPS = 30
 const WAKE = 2000
-const COOL = 600
 const MAX_PIXELS = 2.5e6
 const MAX_DPR = 1.5
 
@@ -63,14 +62,10 @@ export function createEngine(
   }
   const draw = () => scene?.frame(c, performance.now(), 0)
   const tick = (now: number) => {
-    c.speed = theme.speed?.() ?? 1
-    if (now - moved >= WAKE + COOL) {
-      c.pointer.on = false
-      scene?.frame(c, now, COOL * 2)
-      return stop()
-    }
     frame = requestAnimationFrame(tick)
     if (document.hidden || now - last < 1000 / FPS) return
+    c.speed = theme.speed?.() ?? 1
+    if (now - moved >= WAKE) c.pointer.on = false
     const dt = Math.min(now - last, 250)
     last = now
     scene?.frame(c, now, dt)
@@ -78,7 +73,7 @@ export function createEngine(
   const moving = () => !still.matches && (theme.motion?.() ?? true)
   const loop = () => {
     if (frame || !moving() || document.hidden) return
-    last = moved = performance.now()
+    last = performance.now()
     frame = requestAnimationFrame(tick)
   }
   const stop = () => {
@@ -102,6 +97,7 @@ export function createEngine(
       c.pointer.on = false
     }
     redraw()
+    loop()
   }
   const move = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse' || !moving()) return
