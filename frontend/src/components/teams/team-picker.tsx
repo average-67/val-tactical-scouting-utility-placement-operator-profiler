@@ -16,7 +16,7 @@ export function useVersus() {
     title: search.vs
       ? `${name(team)} vs ${name(search.vs)}`
       : missing
-        ? `${name(team)} vs your team`
+        ? `${name(team)} vs another team`
         : undefined,
   }
 }
@@ -26,13 +26,13 @@ type NotInDataProps = { what: string }
 export function NotInData({ what }: NotInDataProps) {
   return (
     <p role="status" className="no-print mt-4 text-muted-foreground">
-      Your team is not in the data, so {what}{' '}
+      The other team is not in the data, so {what}{' '}
       <Button
         onClick={() => rememberMyTeam('')}
         variant="link"
         className="font-medium underline-offset-2"
       >
-        Pick your team
+        Choose the other team
       </Button>
     </p>
   )
@@ -46,7 +46,7 @@ type OpponentFieldProps = {
 
 export function OpponentField({
   allowed,
-  label = 'Your team',
+  label = 'Other team',
   any = 'Choose a team',
 }: OpponentFieldProps) {
   const team = useRouteTeam() ?? ''

@@ -38,7 +38,7 @@ export function NeedOpponent({ missing }: NeedOpponentProps) {
   const rank = (t: TeamOption) => 2 * Number(met.has(t.slug)) + Number(t.group === scouted?.group)
   const shown = teams.filter((t) => t.slug !== team).sort((a, b) => rank(b) - rank(a))
   return (
-    <section aria-label="Pick your team" className="mt-4">
+    <section aria-label="Choose the other team" className="mt-4">
       <TeamList teams={shown} onPick={set} />
       {missing && (
         <p className="mt-4 text-muted-foreground">
@@ -48,7 +48,7 @@ export function NeedOpponent({ missing }: NeedOpponentProps) {
             variant="link"
             className="font-medium underline-offset-2"
           >
-            My team is not in the data
+            The other team is not in the data
           </Button>
         </p>
       )}

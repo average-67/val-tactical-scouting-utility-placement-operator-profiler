@@ -22,6 +22,7 @@ export type FilterKey =
   | 'vs'
   | 'against'
   | 'side'
+  | 'comp'
   | 'player'
   | 'agent'
   | 'ability'
@@ -65,6 +66,7 @@ type Ctx = {
   inWindow: Map<string, { maps: number }>
   yourMaps: Map<string, number | null>
   rounds: ReturnType<typeof useWeaponRounds>
+  g?: FiltersOut
   choicesOf: (kind: 'agent' | 'player') => Choice[]
 }
 
@@ -101,7 +103,7 @@ const mapField = (c: Ctx, against: boolean): Field => ({
               ? `No maps on ${mapTitle(m)} in ${windowLabel(c.used)}`
               : undefined,
     })),
-  onChange: (v) => c.set({ map: v[0] }),
+  onChange: (v) => c.set({ map: v[0], comp: undefined }),
 })
 
 const vsField = (c: Ctx): Field => ({
@@ -179,6 +181,20 @@ const sideField = (c: Ctx): Field => ({
   values: c.search.side ? [c.search.side] : [],
   choices: SIDE_CHOICES,
   onChange: (v) => c.set({ side: v[0] }),
+})
+
+// Comps are defined on one map, so the field waits for a map.
+const compField = (c: Ctx): Field => ({
+  key: 'comp',
+  label: 'Composition',
+  any: 'Any composition',
+  values: c.search.comp ? [c.search.comp] : [],
+  choices: (c.g?.comps ?? []).map((x) => ({
+    value: x.value,
+    label: x.value.split(' ').map(capitalise).join(', '),
+    count: x.maps,
+  })),
+  onChange: (v) => c.set({ comp: v[0] }),
 })
 
 const abilityField = (c: Ctx): Field => ({
@@ -273,6 +289,7 @@ function useFilterFields({
     inWindow,
     yourMaps,
     rounds: data.rounds,
+    g: search.map ? g : undefined,
     choicesOf: (kind) => valueChoices(g, kind),
   }
   const against = !!(search.against && keys.includes('against') && inWindow.get(search.against))
@@ -282,6 +299,7 @@ function useFilterFields({
     against: () => againstField(ctx),
     weapon: () => weaponField(ctx),
     side: () => sideField(ctx),
+    comp: () => compField(ctx),
     player: () => multiField(ctx, 'player', 'Player', 'All players'),
     agent: () => multiField(ctx, 'agent', 'Agent', 'All agents'),
     ability: () => abilityField(ctx),
@@ -293,7 +311,7 @@ function useFilterFields({
     defaultWindow,
     loading: data.loading,
     onWindow: (w: string) => set({ window: w === defaultWindow ? undefined : w }),
-    fields: [...keys.map((k) => out[k]()), ...extra],
+    fields: [...keys.filter((k) => k !== 'comp' || search.map).map((k) => out[k]()), ...extra],
     onClear: () => {
       extra.forEach((x) => x.onChange([]))
       navigate({ to: '.', search: {} })
