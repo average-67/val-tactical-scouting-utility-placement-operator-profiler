@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
 RATE = 1200  # requests per client a minute
@@ -15,6 +16,10 @@ OPEN_ACCESS_ROOT = REPO.parent / "grid-open-access"
 TITLE = "val"  # GRID's short name of this app's game: the only title it downloads
 # your own GRID Open Access key; only ever read from the environment
 OPEN_ACCESS_KEY_VARS = {TITLE: "VAL_SCOUT_KEY"}
+SINCE = date(2025, 1, 1)
+INTERNATIONAL = ("VALORANT Masters", "Champions")
+C9_EVENTS = ("VCT Americas", *INTERNATIONAL)
+PAGE_EVENTS = (*C9_EVENTS, "VCT EMEA", "VCT Pacific", "VCT CN")
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +41,14 @@ class Settings:
     open_access_keys: dict[str, str | None] = field(default_factory=dict, repr=False)
     # the sources `evaluate` and `export` read from the build database
     sources: tuple[str, ...] = (GRID,)
+    since: date | None = None
+    page_events: tuple[str, ...] = ()
+    quick: bool = False
+
+    def __post_init__(self) -> None:
+        if self.quick:
+            object.__setattr__(self, "since", date(date.today().year, 1, 1))  # noqa: DTZ011
+            object.__setattr__(self, "page_events", C9_EVENTS)
 
     @property
     def open_access_dir(self) -> Path:  # this game's folder under the root
@@ -63,4 +76,15 @@ class Settings:
             sources=tuple(
                 s.strip() for s in (env.get("VAL_SCOUT_SOURCES") or GRID).split(",") if s.strip()
             ),
+            since=_since(env.get("VAL_SCOUT_SINCE")),
+            page_events=_events(env.get("VAL_SCOUT_PAGE_EVENTS")),
+            quick=env.get("VAL_SCOUT_QUICK") == "1",
         )
+
+
+def _since(raw: str | None) -> date | None:
+    return SINCE if raw is None else date.fromisoformat(raw) if raw.strip() else None
+
+
+def _events(raw: str | None) -> tuple[str, ...]:
+    return PAGE_EVENTS if raw is None else tuple(n.strip() for n in raw.split(",") if n.strip())

@@ -46,6 +46,8 @@ runtime-evaluated-base-classes = [
 "backend/src/val_scout/api/errors.py" = ["TC001", "TC002"]
 # pytest asserts on literal expectations; test folders are namespace packages
 "backend/tests/**" = ["S101", "PLR2004", "INP001", "PLR0913", "ANN401"]
+# the scope settings are read at import: set them before the package is imported
+"backend/tests/conftest.py" = ["E402"]
 
 [tool.ty.environment]
 python-version = "3.14"

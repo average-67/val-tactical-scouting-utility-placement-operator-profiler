@@ -219,7 +219,8 @@ def _opponent_level(plain: Subquery, team_ids: dict[str, str]) -> list[Select]:
         p.label.label("label"),
         literal(OPPONENT).label("kind"),
     )
-    return [query.select_from(joined).where(p.kind.in_(sorted(OPPONENT_BASES)))]
+    where = and_(p.kind.in_(sorted(OPPONENT_BASES)), p.team_id.in_(sorted(slugs)))
+    return [query.select_from(joined).where(where)]
 
 
 def units(k: Table) -> Subquery:

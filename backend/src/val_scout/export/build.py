@@ -284,7 +284,7 @@ def _features(
     with phase("review, history and replay"):
         reviews = review.build(conn)
         out += _history_rows(conn, evaluation, reviews)
-        out += _review_rows(reviews)
+        out += _review_rows(conn, reviews)
     with phase("accuracy"):
         out.append(answer_rows.row(Feature.accuracy, passes.dump(accuracy.build(evaluation))))
     return out
@@ -297,6 +297,7 @@ def _rating_rows(conn: Connection) -> list[dict[str, object]]:
         *(
             answer_rows.row(Feature.rating, passes.dump(t), team=slug)
             for slug, t in by_team.items()
+            if _paged(conn, slug)
         ),
     ]
 
@@ -311,19 +312,27 @@ def _history_rows(
         *(
             answer_rows.row(Feature.history, passes.dump(h), team=team, window=ALL)
             for team, h in histories.items()
+            if _paged(conn, team)
         ),
         *(
             answer_rows.row(Feature.replay, passes.dump(r), team=team, window=ALL)
             for team, r in replays.items()
+            if _paged(conn, team)
         ),
     ]
 
 
-def _review_rows(reviews: dict[str, StoredReview]) -> list[dict[str, object]]:
+def _review_rows(conn: Connection, reviews: dict[str, StoredReview]) -> list[dict[str, object]]:
     return [
         answer_rows.row(Feature.review, passes.dump(r), team=team, window=ALL)
         for team, r in reviews.items()
+        if _paged(conn, team)
     ]
+
+
+def _paged(conn: Connection, team: str) -> bool:
+    page = kept_rows.page_teams(conn)
+    return page is None or team in page
 
 
 def _weapon_models(
