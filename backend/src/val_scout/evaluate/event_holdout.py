@@ -7,10 +7,10 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Share
 from val_scout.evaluate.bootstrap import resampled
-from val_scout.schemas.enums import HabitTest, Unit
-from val_scout.schemas.reference import RepeatNote
+from val_scout.schemas.enums import HabitTest
+from val_scout.schemas.evaluation import RepeatNote
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -32,7 +32,7 @@ def _brier(p: float, x: int, n: int) -> float:
     return x * (1 - p) ** 2 + (n - x) * p * p
 
 
-def holdout(rows: Iterable[Row], prior: int, least: int, count: Unit) -> RepeatNote:
+def holdout(rows: Iterable[Row], prior: int, least: int) -> RepeatNote:
     played = sorted(rows, key=lambda row: (row.at, row.game, row.unit, row.cell))
     first: dict[str, datetime] = {}
     for r in played:
@@ -74,7 +74,7 @@ def holdout(rows: Iterable[Row], prior: int, least: int, count: Unit) -> RepeatN
 
     found = resampled(scores, skill)
     return RepeatNote(
-        hit=Rate(x=hit[0], n=hit[1], unit=count) if hit[1] else None,
+        hit=Share(count=hit[0], total=hit[1]) if hit[1] else None,
         statistic=HabitTest.brier_skill,
         maps=len(games),
         teams=len(units),

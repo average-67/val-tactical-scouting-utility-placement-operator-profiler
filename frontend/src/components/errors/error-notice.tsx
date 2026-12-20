@@ -6,7 +6,7 @@ import { StartLink } from './not-found'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { WindowKind } from '@/api/generated'
+import { WindowKind } from '@/lib/nav/window'
 
 type ErrorNoticeProps = {
   code?: string
@@ -44,15 +44,15 @@ export function ErrorNotice({ code, params }: ErrorNoticeProps) {
   const shown = (c: (typeof cuts)[number]) =>
     `${c.param === 'opponent' && versus ? 'Your team' : c.label}: ${c.team ? teamName(c.value) : capitalise(c.value)}`
   const reason = typeof params?.reason === 'string' ? REASONS[params.reason] : undefined
+  // the round-detail message is about the window, not about the cut
+  const cutNamed = cuts.length > 0 && fix === ErrorFix.wider && code !== 'no_round_detail'
   const why =
     code === 'invalid_opponent' && reason
       ? `${cuts[0] ? teamName(cuts[0].value) : 'This team'}: ${reason}`
-      : cuts.length > 0 && fix === ErrorFix.wider
+      : cutNamed
         ? `No games for ${cuts.map(shown).join(', ')}.`
         : undefined
-  const generic =
-    !(code === 'invalid_opponent' && cuts.length > 0) &&
-    !(fix === ErrorFix.wider && cuts.length > 0)
+  const generic = !(code === 'invalid_opponent' && cuts.length > 0) && !cutNamed
   return (
     <Card role="alert" className="mt-10 max-w-xl shadow-1 p-5">
       <p className="text-foreground">{why ?? text}</p>

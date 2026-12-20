@@ -7,7 +7,7 @@ import { useGap, useStartSearch } from './start-blocks'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card } from '@/components/ui/card'
-import { WindowKind } from '@/api/generated'
+import { WindowKind } from '@/lib/nav/window'
 
 type TileGridProps = { children: ReactNode }
 

@@ -9,6 +9,7 @@ from support import build_db
 from val_scout.dao import run_cache
 from val_scout.dao.engine import connect
 from val_scout.export import answer_rows, catalog_rows, kept_rows
+from val_scout.services import rows as rows_service
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -44,11 +45,11 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
         {
             "value": w,
             "played": 2,
+            "detail": 2,
             "kind": kinds[w],
             "also": sorted(set(same) - {w}),
             "first": "2025-01-01",
             "last": "2025-03-01",
-            "thin": True,
         }
         for w in ("2025", "all", "cup")
     ]
@@ -71,7 +72,10 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
             map="lotus",
         ),
         answer_rows.row(
-            "filters", {"values": shown, "windows": windows, "meta": None, **extra}, team="alpha"
+            "filters",
+            {"values": sorted(shown, key=lambda v: v["kind"]), "windows": windows, "meta": None}
+            | extra,
+            team="alpha",
         ),
     ]
 
@@ -194,3 +198,28 @@ def test_meta_window_never_leaves_one_map_of_a_player(tmp_path: Path) -> None:
     sub = {"10.04-0", "10.11-0", "10.11-1"}
     found = _meta_windows(tmp_path, [("10.04", 2), ("10.11", 5)], sub=sub)
     assert found == {"patches-10.04-10.11": 7}
+
+
+def test_the_pages_are_the_page_event_teams_and_everyone_who_played_cloud9(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rows = build_db.tables()
+    played = [
+        ("x", "X", "y", "VCT EMEA - Stage 1 2025"),
+        ("y", "Y", "x", "VCT EMEA - Stage 1 2025"),
+        ("w", "Cloud9", "z", "Challengers NA - Split 1 2025"),
+        ("z", "Z", "w", "Challengers NA - Split 1 2025"),
+        ("v", "V", "u", "Challengers NA - Split 1 2025"),
+        ("u", "U", "v", "Challengers NA - Split 1 2025"),
+    ]
+    for team, name, opponent, event in played:
+        rows["game_team"].append(
+            {"game_id": f"e-{team}", "series_id": "e", "map": "lotus", "event": event}
+            | {"team_id": team, "team_name": name, "opp_id": opponent, "source": "grid"}
+        )
+    engine = build_db.write(tmp_path / "build.duckdb", rows)
+    monkeypatch.setattr(rows_service, "PAGE_EVENTS", ("VCT EMEA",))
+    with engine.connect() as db:
+        assert rows_service.page_team_ids(db) == {"x", "y", "w", "z"}
+    run_cache.clear()
+    engine.dispose()

@@ -62,6 +62,8 @@ CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" npm run e2e   # d
 
 CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check and the frontend checks (`npm run lint`, `npm run build`, `npm test` on Node 24); both e2e suites run locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed.
 
+Logos stay out of git, so locally they live in a folder outside the repo that stands in for the Railway volume: `VAL_SCOUT_LOGOS=../app-volumes/val/logos uv run val-scout serve` (`../app-volumes/val/logos` beside the repo; on Railway it stays `/data/logos`). One folder per app, because Railway volumes belong to one service.
+
 ## Environment
 
 | Variable | Default | Meaning |
@@ -70,6 +72,9 @@ CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract 
 | `GRID_OA_DIR` | `../grid-open-access` | Where `open-access sync` downloads GRID Open Access data (this app uses its `val` folder); never in git |
 | `VAL_SCOUT_KEY` | unset | Your own GRID Open Access key, for `open-access sync` only; read from the environment, never from a file |
 | `VAL_SCOUT_SOURCES` | `grid` | The build-database sources `evaluate` and `export` read, comma-separated (`grid`, `open_access`); `ingest` adds the Open Access states when the folder exists |
+| `VAL_SCOUT_SINCE` | `2025-01-01` | First day `evaluate` and `export` read (`YYYY-MM-DD`); earlier games are not read at all. Empty: no limit |
+| `VAL_SCOUT_PAGE_EVENTS` | VCT Americas, EMEA, Pacific, CN, Masters, Champions | League names (the part of `games.event` before `-`, comma-separated) whose teams get team pages, plus every team that played Cloud9 in the games read. All games still count for league figures and the tests. Empty: every team |
+| `VAL_SCOUT_QUICK` | unset | `1`: `since` is 1 January of this year and the page events are VCT Americas and the internationals, for daily work |
 | `VAL_SCOUT_APP_DB` | `backend/data/app.duckdb` | The app database the API reads, written by `export` (relative to the working directory); `serve --data` overrides it |
 | `VAL_SCOUT_LOGOS` | `logos/` beside the app database | Folder of team logos (`<slug>.png`, `<slug>.dark.png`), served at `/logos`; never in git |
 | `VAL_SCOUT_PASSWORD` | unset | Password gate (HTTP Basic, any user name) on every route |
@@ -102,7 +107,7 @@ GRID data is licensed for this hackathon only. Never commit it, or anything buil
 
 No team gave us permission to copy its logo, so no logo is in git. The host keeps them in a folder beside the app database (`VAL_SCOUT_LOGOS`, on Railway `/data/logos`), and the API serves them at `/logos`; `/api/teams` names each team's `logo` and `logo_dark`, null when it has none, and the app then shows the team's badge in its colour. A team that asks gets its logo removed.
 
-Team names, tags, countries, areas and badge colours are facts from Liquipedia and Logopedia under CC BY-SA 3.0 (tags and most player countries from vlr.gg), committed in `backend/src/val_scout/data/` (`teams.json`, `players.json`; snapshots, refetched by hand). Teams and players share one shape: `country` (ISO code, for the flag) and `region` (where they are from, for filters). `/api/teams` serves each team's `tag`, `country`, `region`, `colour` and `ink`; `/api/players` each player's `country` and `region` with the source. Russia and Belarus are never shown.
+Team names, tags, countries, areas and badge colours are facts from Liquipedia and Logopedia (the colour of a team added later is read from its logo) under CC BY-SA 3.0 (tags and most player countries from vlr.gg), committed in `backend/src/val_scout/data/` (`teams.json`, `players.json`; snapshots, refetched by hand). Teams and players share one shape: `country` (ISO code, for the flag) and `region` (where they are from, for filters). `/api/teams` serves each team's `tag`, `country`, `region`, `colour` and `ink`; `/api/players` each player's `country` and `region` with the source. Russia and Belarus are never shown.
 
 ## Third-party content
 

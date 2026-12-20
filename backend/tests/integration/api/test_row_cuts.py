@@ -34,16 +34,15 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
 # the cuts each route declares: only the ones it has rows for
 DECLARED = {
     "spots": {"side", "agent", "ability", "player"},
-    "maps/utility": {"side", "agent", "ability"},
+    "maps/utility": {"side", "agent", "ability", "kind", "role"},
     "maps/operator": {"side"},
-    "maps/site-read": {"side"},
     "operator": {"agent", "player"},
     "players": set(),
     "habits": {"side"},
     "overview": set(),
     "veto": set(),
 }
-CUTS = {"side", "agent", "ability", "player", "opponent"}
+CUTS = {"side", "agent", "ability", "kind", "role", "player", "opponent"}
 
 
 def test_a_route_declares_only_the_cuts_it_serves(client: TestClient) -> None:
@@ -69,6 +68,16 @@ def test_spots_and_the_utility_layer_take_the_cuts(client: TestClient) -> None:
     bad_side(client)
 
 
+def test_the_utility_layer_takes_kind_and_role_and_names_callouts(client: TestClient) -> None:
+    whole = client.get(f"{T}/maps/utility", params=LOTUS).json()
+    assert whole["columns"][-5:] == ["ability", "callout", "rounds", "total", "count"]
+    for cut in ({"kind": "wall"}, {"role": "sentinel"}, {"kind": "smoke", "role": "controller"}):
+        got = client.get(f"{T}/maps/utility", params=LOTUS | cut)
+        assert got.status_code == 200, cut
+    bad = client.get(f"{T}/maps/utility", params=LOTUS | {"kind": "nope"})
+    assert (bad.status_code, bad.json()["code"]) == (422, "invalid_request")
+
+
 def test_the_operator_layer_is_cut_by_side_only(client: TestClient) -> None:
     whole = client.get(f"{T}/maps/operator", params=LOTUS).json()
     assert whole["windows"]
@@ -86,8 +95,9 @@ def test_the_operator_page_is_cut_to_one_player_or_agent(client: TestClient) -> 
     assert (got["hold"], got["won_with"], got["by_buy"]) == (
         player["hold"],
         player["won_with"],
-        player["by_buy"],
+        {},
     )
+    assert got["league_hold"] == whole["league_hold"]
     assert (got["main_holder"], got["by_map"], got["changes_hands"]) == (player["player"], [], None)
     agent = whole["by_agent"][0]
     got = client.get(f"{T}/operator", params={"window": "all", "agent": agent["agent"]}).json()
@@ -110,27 +120,3 @@ def test_habits_are_cut_by_side(client: TestClient) -> None:
         got = client.get(f"{T}/habits", params={"window": "all", "side": side}).json()["habits"]
         assert got == [h for h in whole if h["side"] == side]
         assert got
-
-
-def test_the_site_read_is_of_attackers(client: TestClient) -> None:
-    whole = client.get(f"{T}/maps/site-read", params=LOTUS).json()
-    assert whole["cells"]
-    same = client.get(f"{T}/maps/site-read", params=LOTUS | {"side": "attacker"}).json()
-    assert same == whole | {"scope": same["scope"]}
-    assert same["scope"]["side"] == "attacker"
-    other = client.get(f"{T}/maps/site-read", params=LOTUS | {"side": "defender"}).json()
-    assert (other["cells"], other["league"]) == ([], [])
-
-
-def test_a_cut_is_echoed_in_the_scope(client: TestClient) -> None:
-    got = client.get(f"{T}/spots", params=LOTUS | {"side": "attacker", "agent": "sova"}).json()
-    assert {k: got["scope"][k] for k in ("side", "agent", "ability", "player")} == {
-        "side": "attacker",
-        "agent": "sova",
-        "ability": None,
-        "player": None,
-    }
-    assert (
-        client.get(f"{T}/habits", params=LOTUS | {"side": "defender"}).json()["scope"]["side"]
-        == "defender"
-    )

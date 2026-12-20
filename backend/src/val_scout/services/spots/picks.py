@@ -3,12 +3,10 @@
 
 from typing import TYPE_CHECKING
 
-from val_scout.core.counters import MIN_ROUNDS, SPOT_LEAGUE_GAP, SPOT_SHARE, qualifies
 from val_scout.core.evidence import THIN
 from val_scout.schemas.enums import Side
 
 if TYPE_CHECKING:
-    from val_scout.core.evidence import Rate
     from val_scout.core.points import Point
     from val_scout.schemas.spots import Spot
 
@@ -21,24 +19,10 @@ def is_setup(early_x: int, early_n: int) -> bool:
     return 2 * early_x > early_n
 
 
-# no league sample: nothing to be above (the spots answer never calls it a habit either)
-def _above_league(own: Rate, league: Rate) -> bool:
-    if league.n == 0:
-        return False
-    return round(own.x / own.n - league.x / league.n, 9) >= SPOT_LEAGUE_GAP
-
-
-# /counters: in 60%+ of the rounds on its agent, and well above the league's share
-def is_strong(spot: Spot) -> bool:
-    return qualifies(spot.rounds, MIN_ROUNDS, SPOT_SHARE) and _above_league(
-        spot.rounds, spot.league
-    )
-
-
 # /matchup: the 3 most used defence spots with 8+ rounds, one per cell and ability
 def counter_spots(located: list[tuple[Spot, Point]]) -> list[tuple[Spot, Point]]:
-    found = [(s, at) for s, at in located if s.side == Side.defender and s.rounds.n >= THIN]
-    found.sort(key=lambda p: (-p[0].rounds.x, p[0].cell, p[0].ability))
+    found = [(s, at) for s, at in located if s.side == Side.defender and s.rounds.total >= THIN]
+    found.sort(key=lambda p: (-p[0].rounds.count, p[0].cell, p[0].ability))
     seen: set[tuple[int, str]] = set()
     out = []
     for s, at in found:
@@ -50,5 +34,5 @@ def counter_spots(located: list[tuple[Spot, Point]]) -> list[tuple[Spot, Point]]
 
 # /sheet: the 3 busiest setups
 def defaults(spots: list[Spot]) -> list[Spot]:
-    found = [s for s in spots if is_setup(s.early.x, s.early.n)]
-    return sorted(found, key=lambda s: (-s.rounds.x, s.side, s.cell, s.ability))[:DEFAULTS]
+    found = [s for s in spots if is_setup(s.early.count, s.early.total)]
+    return sorted(found, key=lambda s: (-s.rounds.count, s.side, s.cell, s.ability))[:DEFAULTS]

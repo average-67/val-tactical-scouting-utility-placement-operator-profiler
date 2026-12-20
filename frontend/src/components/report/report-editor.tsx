@@ -28,7 +28,8 @@ import {
   saveDraft,
   useEditMode,
 } from '@/lib/report/report-store'
-import { live } from '@/lib/stats/rate'
+import type { Share } from '@/api/generated'
+import { live } from '@/lib/stats/shapes'
 import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
 import { Board, MapDrop } from './board'
@@ -162,21 +163,20 @@ export function Kept({ k, as: Tag = 'li', box = true, corner, className, childre
   )
 }
 
-type RateBadgeProps = { x: number; n: number; hidden?: boolean; unit?: string }
-
-const rateBadge = (r?: RateBadgeProps) =>
-  r && live({ hidden: false, ...r }) ? `${r.x}/${r.n}${r.unit ? ` ${r.unit}` : ''}` : undefined
+const rateBadge = (r?: Share, unit?: string) =>
+  live(r) ? `${r.count}/${r.total}${unit ? ` ${unit}` : ''}` : undefined
 
 type KeptTileProps = {
   k: string
   label: string
   drag?: { name: string; kind?: Kind }
-  rate?: { x: number; n: number; hidden?: boolean; unit?: string }
+  rate?: Share
+  unit?: string
   className?: string
   children: ReactNode
 }
 
-export function KeptTile({ k, label, drag, rate, className, children }: KeptTileProps) {
+export function KeptTile({ k, label, drag, rate, unit, className, children }: KeptTileProps) {
   const { editing, off } = useKept()
   const ed = useContext(EditorCtx)
   const list = useContext(ListCtx)
@@ -188,7 +188,7 @@ export function KeptTile({ k, label, drag, rate, className, children }: KeptTile
       label,
       name: drag?.name,
       kind: drag && (drag.kind ?? 'entity'),
-      badge: rateBadge(rate),
+      badge: rateBadge(rate, unit),
       list: list?.id,
       keys: list?.keys,
       section,

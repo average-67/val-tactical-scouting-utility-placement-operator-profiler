@@ -12,6 +12,10 @@ export type ErrorFix = (typeof ErrorFix)[keyof typeof ErrorFix]
 
 export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
   no_games_in_window: { text: 'No games for this filter. Try Season or All.', fix: ErrorFix.wider },
+  no_round_detail: {
+    text: 'No round detail in this window: these games come from result-only data. Pick an earlier window.',
+    fix: ErrorFix.wider,
+  },
   not_recorded: {
     text: "The data didn't record this team's map vetoes in this window. Only some events have them.",
     fix: ErrorFix.wider,

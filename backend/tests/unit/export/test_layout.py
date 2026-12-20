@@ -20,12 +20,11 @@ ROUTE_OF = {
     Feature.operator_timing: "maps_operator",
     Feature.maps_utility: "maps_utility",
     Feature.spots: "spots",
-    Feature.site_read: "maps_site_read",
     Feature.matchup: "matchup",
     Feature.counters: "counters",
-    Feature.reference: "reference",
-    Feature.rating: "win_chance",
-    Feature.protect: "protect",
+    Feature.accuracy: "accuracy",
+    Feature.rating: "matchup",  # composed into `win`
+    Feature.protect: "flags",  # stored for the flags, no route of its own
     Feature.history: "history",
     Feature.replay: "replay",
     Feature.review: "review",

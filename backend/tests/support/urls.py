@@ -5,7 +5,7 @@ T = "/api/teams/alpha"
 URLS = [
     "/api/teams",
     "/api/maps",
-    "/api/reference",
+    "/api/accuracy",
     f"{T}/filters",
 ]
 # the team features (the fixture has no veto: 404)
@@ -27,7 +27,6 @@ FEATURE_URLS = [
     f"{T}/counters?window=cup",
     f"{T}/flags",
     f"{T}/flags?window=cup",
-    f"{T}/win-chance?opponent=beta",
     f"{T}/history",
     f"{T}/history?window=cup&map=lotus",
     f"{T}/history?opponent=beta",
@@ -51,8 +50,8 @@ REFUSED = {
     f"{T}/report?map=lotus": 404,
     f"{T}/veto": 404,
     f"{T}/protect": 404,
-    f"{T}/replay": 404,
-    f"{T}/review": 404,
+    f"{T}/replay/2025-01-02-alpha-beta": 404,
+    f"{T}/review/2025-01-02-alpha-beta": 404,
     f"{T}/overview?window=nope": 404,
 }
 # the request rules: an unknown window is 404, a map view needs a known map, a matchup a known

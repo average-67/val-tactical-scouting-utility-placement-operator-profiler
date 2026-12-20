@@ -1,26 +1,24 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent } from 'react'
-import { useFilterValues } from '@/api/generated'
-import { ok } from '@/lib/query/api'
 import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
-import { type OffReason, useYourTeamOff } from '@/hooks/page-scope'
+import { useOpponentMaps } from '@/hooks/page-scope'
 import type { TeamOption } from '@/lib/teams/team-option'
+import { CLOUD9 } from '@/lib/teams/team-option'
 import { TeamList } from './team-list'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { Button } from '@/components/ui/button'
 
-type NeedOpponentProps = { off?: OffReason; missing?: string }
+type NeedOpponentProps = { missing?: string }
 
-export function NeedOpponent({ off, missing }: NeedOpponentProps) {
+export function NeedOpponent({ missing }: NeedOpponentProps) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
   const teams = useTeamList().options
-  const mine = useMyTeam()
-  const { verified, window } = useYourTeamOff()
-  const met = ok(useFilterValues(team, { window }).data)?.opponents?.map((o) => o.team) ?? []
+  const mine = useMyTeam() ?? CLOUD9
+  const { verified, maps: met } = useOpponentMaps()
   const remembered = verified
-    ? teams.find((t) => t.slug === mine && t.slug !== team && !off?.(t.slug))?.slug
+    ? teams.find((t) => t.slug === mine && t.slug !== team)?.slug
     : undefined
   const fill = useEffectEvent((vs: string) =>
     navigate({ to: '.', search: { ...search, vs }, replace: true }),
@@ -38,14 +36,10 @@ export function NeedOpponent({ off, missing }: NeedOpponentProps) {
     }
   }
   const scouted = teams.find((t) => t.slug === team)
-  const rank = (t: TeamOption) =>
-    4 * Number(!t.off) + 2 * Number(met.includes(t.slug)) + Number(t.group === scouted?.group)
-  const shown = teams
-    .filter((t) => t.slug !== team)
-    .map((t) => ({ ...t, off: off?.(t.slug) }))
-    .sort((a, b) => rank(b) - rank(a))
+  const rank = (t: TeamOption) => 2 * Number(met.has(t.slug)) + Number(t.group === scouted?.group)
+  const shown = teams.filter((t) => t.slug !== team).sort((a, b) => rank(b) - rank(a))
   return (
-    <section aria-label="Pick your team" className="mt-4">
+    <section aria-label="Choose the other team" className="mt-4">
       <TeamList teams={shown} onPick={set} />
       {missing && (
         <p className="mt-4 text-muted-foreground">
@@ -55,7 +49,7 @@ export function NeedOpponent({ off, missing }: NeedOpponentProps) {
             variant="link"
             className="font-medium underline-offset-2"
           >
-            My team is not in the data
+            The other team is not in the data
           </Button>
         </p>
       )}

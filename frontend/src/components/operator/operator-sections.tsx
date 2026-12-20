@@ -5,16 +5,19 @@ import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
 import { Block, KpiStrip, Verdict } from '@/components/shared/layout'
 import { SideDot, WeaponImage } from '@/components/shared/icons'
+import { PickIcon } from '@/components/shared/pick-icon'
 import { MapImage } from '@/components/shared/map-image'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { Kpi } from '@/components/shared/viz'
 import { MapSide } from '@/components/map/use-map-view'
 import { useSideSearch } from '@/components/map/use-side-search'
+import { usePick } from '@/hooks/use-pick'
 import { useTop } from '@/hooks/use-top'
 import { portrait } from '@/lib/game/val-assets'
 import { mapTitle, capitalise, SIDE_LABEL } from '@/lib/text/format'
 import { buyRows, holderAgentOf, mapsByHold, operatorLines } from './operator-data'
 import type { OperatorKpi } from './operator-data'
+import { AgentMaps, AgentMapsCount } from './operator-visuals'
 
 type HolderAgent = ReturnType<typeof holderAgentOf>
 
@@ -57,6 +60,7 @@ type HolderBlockProps = {
 export function HolderBlock({ o, gun, weapon, side, holderAgent }: HolderBlockProps) {
   const onSide = useSideSearch()
   const buys = buyRows(o)
+  const { pick } = usePick('agent')
   return (
     <Block
       title="Who holds it?"
@@ -71,7 +75,10 @@ export function HolderBlock({ o, gun, weapon, side, holderAgent }: HolderBlockPr
           {holderAgent && (
             <div className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
               <AgentIcon name={capitalise(holderAgent.agent)} size={20} /> {gun} rounds on{' '}
-              {capitalise(holderAgent.agent)}: <RateText rate={holderAgent.held} />
+              <AgentMapsCount agent={holderAgent.agent}>
+                {capitalise(holderAgent.agent)}
+              </AgentMapsCount>
+              : <Share share={holderAgent.held} unit="rounds" percent />
             </div>
           )}
         </div>
@@ -89,13 +96,13 @@ export function HolderBlock({ o, gun, weapon, side, holderAgent }: HolderBlockPr
               key: Side.attacker,
               label: SIDE_LABEL[Side.attacker],
               icon: <SideDot side={Side.attacker} />,
-              rate: o.hold.attacker,
+              share: o.hold.attacker,
             },
             {
               key: Side.defender,
               label: SIDE_LABEL[Side.defender],
               icon: <SideDot side={Side.defender} />,
-              rate: o.hold.defender,
+              share: o.hold.defender,
             },
           ]}
         />
@@ -107,12 +114,13 @@ export function HolderBlock({ o, gun, weapon, side, holderAgent }: HolderBlockPr
             On which agent: share of the rounds they held it
           </div>
           <BarList
+            hl={pick}
             refName="none"
             items={o.by_agent.map((a) => ({
               key: a.agent,
-              label: capitalise(a.agent),
-              icon: <AgentIcon name={capitalise(a.agent)} size={20} />,
-              rate: a.held,
+              label: <AgentMaps agent={a.agent} />,
+              icon: <PickIcon kind="agent" name={a.agent} size={22} />,
+              share: a.held,
             }))}
           />
         </div>
@@ -124,21 +132,11 @@ export function HolderBlock({ o, gun, weapon, side, holderAgent }: HolderBlockPr
 type KpiTilesProps = { kpis: OperatorKpi[] }
 
 export function KpiTiles({ kpis }: KpiTilesProps) {
-  const tiles = kpis.filter((k) => !k.rate.hidden).map((k) => <Kpi key={k.label} {...k} />)
-  const hidden = kpis.filter((k) => k.rate.hidden)
-  return (
-    <>
-      {tiles.length > 2 ? (
-        <KpiStrip>{tiles}</KpiStrip>
-      ) : (
-        <div className="mt-4 grid grid-cols-2 gap-4">{tiles}</div>
-      )}
-      {hidden.length > 0 && (
-        <p className="mt-2 text-label text-faint">
-          Too few rounds to publish: {hidden.map((k) => k.label.toLowerCase()).join(', ')}.
-        </p>
-      )}
-    </>
+  const tiles = kpis.map((k) => <Kpi key={k.label} {...k} />)
+  return tiles.length > 2 ? (
+    <KpiStrip>{tiles}</KpiStrip>
+  ) : (
+    <div className="mt-4 grid grid-cols-2 gap-4">{tiles}</div>
   )
 }
 
@@ -152,17 +150,14 @@ export function PayoffBlock({ o, gun }: PayoffBlockProps) {
     >
       <BarList
         items={[
-          { key: 'with', label: 'Won with it', rate: o.won_with, ref: o.won_without },
-          { key: 'without', label: 'Won without it', rate: o.won_without },
+          { key: 'with', label: 'Won with it', share: o.won_with, ref: o.won_without },
+          { key: 'without', label: 'Won without it', share: o.won_without },
           {
             key: 'duel',
             label: 'Opening duels won',
-            rate: o.opening_duels,
+            share: o.opening_duels,
             ref: o.league_opening_duels,
           },
-          ...(o.pickups_precise
-            ? [{ key: 'pick', label: 'Known pickup spot', rate: o.pickups_precise }]
-            : []),
         ]}
         refName="comparison"
       />
@@ -190,7 +185,7 @@ export function MapsHeldBlock({ o, gun, shownMap }: MapsHeldBlockProps) {
           key: m.map,
           label: mapTitle(m.map),
           icon: <MapImage map={m.map} width={44} height={20} />,
-          rate: m.hold,
+          share: m.hold,
         }))}
       />
       {maps.toggle}

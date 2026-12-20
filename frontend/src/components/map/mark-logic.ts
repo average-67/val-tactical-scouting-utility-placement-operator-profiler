@@ -10,8 +10,8 @@ export const sideColour = (s?: Side) => `var(--${sideTone(s)})`
 export const showBadge = (p: MapPoint, mode: MapMode, size: number) =>
   mode === MapMode.dots && p.badge !== undefined && size >= BADGE_MIN_SIZE
 
-export const markLabel = (p: MapPoint, mode: MapMode, size: number) =>
-  `${showBadge(p, mode, size) ? `${p.badge}. ` : ''}${p.label}${p.side ? `, ${sideWord(p.side)}` : ''}${p.rate ? `, ${p.rate.x} of ${p.rate.n} ${p.rate.unit}` : ''}`
+export const markLabel = (p: MapPoint, mode: MapMode, size: number, unit: string) =>
+  `${showBadge(p, mode, size) ? `${p.badge}. ` : ''}${p.label}${p.side ? `, ${sideWord(p.side)}` : ''}${p.rate ? `, ${p.rate.count} of ${p.rate.total} ${unit}` : ''}`
 
 export const markTabIndex = (mode: MapMode, count: number, roving: boolean) =>
   mode !== MapMode.heat && count <= ROVING_FROM ? 0 : roving ? 0 : -1

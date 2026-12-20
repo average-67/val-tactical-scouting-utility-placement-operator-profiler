@@ -28,6 +28,6 @@ def test_agent_rounds_never_exceed_the_rounds_held(tmp_path: Path) -> None:
         engine.dispose()
         run_cache.clear()
     assert out is not None
-    held = out.won_with.n
+    held = out.won_with.total
     assert out.by_agent
-    assert all(a.held.x <= held for a in out.by_agent)
+    assert all(a.held.count <= held for a in out.by_agent)

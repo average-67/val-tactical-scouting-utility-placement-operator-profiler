@@ -6,11 +6,10 @@ import duckdb
 import pytest
 
 from support.client import client_of
-from support.urls import FEATURE_URLS, URLS
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Share
 from val_scout.core.settings import BACKEND
 from val_scout.dao.app_schema import pack
-from val_scout.schemas.enums import Feature, Unit
+from val_scout.schemas.enums import Feature
 from val_scout.schemas.matchup import MatchupOut
 from val_scout.schemas.overview import OverviewOut
 from val_scout.schemas.veto import VetoMap, VetoOut
@@ -22,7 +21,7 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
 T = "/api/teams/alpha"
-QUIET = {"first": None, "last": None, "thin": False}
+QUIET = {"first": None, "last": None}
 FILTERS = {"values": [], "windows": [], "seasons": [], "events": [], "patches": []}
 
 
@@ -44,7 +43,9 @@ def test_the_answers_count_every_map(local: TestClient) -> None:
         ["lotus", "ascent"],
     )
     players = local.get(f"{T}/players").json()["players"]
-    assert [(p["name"], p["played"]["x"], p["played"]["n"]) for p in players] == [("one", 3, 3)]
+    assert [(p["name"], p["played"]["count"], p["played"]["total"]) for p in players] == [
+        ("one", 3, 3)
+    ]
     habits = local.get(f"{T}/habits", params={"map": "lotus"}).json()["habits"]
     assert "comp" in {h["key"] for h in habits}
     assert "comp" not in {h["key"] for h in local.get(f"{T}/habits").json()["habits"]}
@@ -64,7 +65,7 @@ def test_the_weapon_picks_its_own_answer(local: TestClient) -> None:
     for weapon in ("outlaw", "marshal", "odin", "judge"):
         got = local.get(f"{T}/operator", params={"weapon": weapon})
         assert got.status_code == 200
-        assert got.json()["hold"]["attacker"]["unit"] == "rounds"
+        assert got.json()["hold"]["attacker"]["total"] >= 0
         timing = local.get(f"{T}/maps/operator", params={"weapon": weapon, "map": "lotus"})
         assert timing.status_code == 200
         assert timing.json()["layer"]["rows"] == [] or weapon == "outlaw"
@@ -190,8 +191,8 @@ def test_sheet_uses_only_answers(local: TestClient) -> None:
         OverviewOut.model_validate(local.get(f"{T}/overview", params={"window": "cup"}).json()),
         MatchupOut.model_validate(local.get(f"{T}/matchup", params=params).json()).counters,
     )
-    scope = local.get(f"{T}/overview", params={"window": "cup"}).json()["scope"]
-    assert sheet == composed.model_dump(mode="json") | {"scope": scope | {"opponent": "beta"}}
+    added = {k: sheet[k] for k in ("window", "games")}
+    assert sheet == composed.model_dump(mode="json") | added
     assert [m["map"] for m in sheet["maps"]] == ["lotus", "ascent"]
 
 
@@ -205,55 +206,18 @@ def test_matchup_needs_another_team(local: TestClient, params: dict, code: str) 
         assert (r.status_code, r.json()["code"]) == (422, code)
 
 
-def test_reference_has_habit_codes(local: TestClient) -> None:
-    out = local.get("/api/reference").json()
-    notes = [n["key"] for n in out["tests"]]
-    assert notes[:2] == ["habit.pace.attacker", "habit.pace.defender"]
-    assert notes[2:8] == [f"habit.{k}" for k in ("trade", "operator_gun_buys")] + [
-        "habit.post_plant.attacker",
-        "habit.spacing.attacker",
-        "habit.pistol",
-        "habit.comp",
-    ]
-    evidence = {n["key"]: n["evidence"] for n in out["tests"]}
-    habits = local.get(f"{T}/habits", params={"map": "lotus"}).json()["habits"]
-    # a test that could not run (too few teams in the fixture) is `untested` in the reference
-    assert all(evidence[h["test"]] in (h["evidence"], "untested") for h in habits)
-    held = out["buy_league"]["held"]
-    assert (held["x"], held["n"]) == (out["buy_league"]["won_with"]["n"], 6)
-    # each held-out test: team and league x/n (same units but for the spots), the evidence
-    rows = {r["kind"]: r for r in out["evaluation"]}
-    assert "comp" in rows
-    for r in rows.values():
-        assert r["hit"]["unit"] == r["league"]["unit"]
-        if not r["kind"].startswith("spots_"):
-            assert r["hit"]["n"] == r["league"]["n"]
-        gain = r["gain_low"] is not None and r["gain_low"] > 0
-        assert r["evidence"] == ("repeats" if gain else "history")
-    comp = next(n for n in out["tests"] if n["key"] == "habit.comp")
-    assert (comp["hit"], comp["league"]) == (rows["comp"]["hit"], rows["comp"]["league"])
-
-
-def _tests_named(value: object) -> set[str]:
-    if isinstance(value, dict):
-        found = (
-            {value["test"]} if isinstance(value.get("test"), str) and "evidence" in value else set()
-        )
-        return found.union(*(_tests_named(v) for v in value.values()))
-    if isinstance(value, list):
-        return set().union(*(_tests_named(v) for v in value))
-    return set()
-
-
-# every `test` an answer names is a key of /api/reference `tests` or `evaluation`
-def test_every_test_key_resolves_in_the_reference(local: TestClient) -> None:
-    ref = local.get("/api/reference").json()
-    known = {n["key"] for n in ref["tests"]} | {r["key"] for r in ref["evaluation"]}
-    used: set[str] = set()
-    for url in URLS + FEATURE_URLS:
-        used |= _tests_named(local.get(url).json())
-    assert used
-    assert used <= known, used - known
+def test_accuracy_has_rows_habits_and_the_history_list(local: TestClient) -> None:
+    out = local.get("/api/accuracy").json()
+    assert set(out) == {"rows", "habits", "history_only"}
+    assert out["history_only"]
+    habits = [(h["habit"], h["side"]) for h in out["habits"]]
+    assert habits[:2] == [("pace", "attacker"), ("pace", "defender")]
+    for r in out["rows"]:
+        assert set(r) == {"kind", "ours", "guess", "better", "result"}
+        assert r["better"] == (r["result"] == "holds_up")
+        if r["ours"] and r["guess"]:
+            assert r["ours"]["total"] == r["guess"]["total"]
+    assert len({r["kind"] for r in out["rows"]}) == len(out["rows"])
 
 
 # the plan is composed from the two stored veto answers; none stored has no steps, never a 404
@@ -265,6 +229,7 @@ def test_veto_plan_without_stored_vetoes_has_no_steps(local: TestClient) -> None
         "opponent_window": "cup",
         "gone": [],
         "order": [],
+        "readiness": [],
     }
     assert local.get(f"{T}/veto/plan").status_code == 422
 
@@ -276,9 +241,9 @@ def test_veto_plan_reads_each_team_in_its_own_meta_window(app_db: Path, tmp_path
     shutil.copy(app_db, copy)
 
     def veto(start: str) -> str:
-        r = Rate(x=2, n=3, unit=Unit.series)
+        r = Share(count=2, total=3)
         m = VetoMap(map=start, bans=r, picks=r, first_bans=r, decider=r)
-        return VetoOut(maps=[m], after=[], usual=[], thin=True).model_dump_json()
+        return VetoOut(maps=[m], after=[], usual=[]).model_dump_json()
 
     con = duckdb.connect(str(copy))
     for team, window, first in (
@@ -312,17 +277,15 @@ def test_veto_plan_reads_each_team_in_its_own_meta_window(app_db: Path, tmp_path
     assert (same["team_window"], same["opponent_window"]) == ("cup", "cup")
 
 
-def test_veto_plan_marks_repeats_only_for_the_meta_patch_range(
-    app_db: Path, tmp_path: Path
-) -> None:
+def test_veto_plan_reads_each_window_of_the_stored_answers(app_db: Path, tmp_path: Path) -> None:
     copy = tmp_path / "app.duckdb"
     shutil.copy(app_db, copy)
     meta, other = "patches-11.00-11.00", "patches-12.00-12.00"
-    r = Rate(x=3, n=6, unit=Unit.series)
+    r = Share(count=3, total=6)
 
     def veto(start: str) -> str:
         m = VetoMap(map=start, bans=r, picks=r, first_bans=r, decider=r)
-        return VetoOut(maps=[m], after=[], usual=[], thin=True).model_dump_json()
+        return VetoOut(maps=[m], after=[], usual=[]).model_dump_json()
 
     con = duckdb.connect(str(copy))
     for team, first in (("alpha", "bind"), ("beta", "haven")):
@@ -345,11 +308,8 @@ def test_veto_plan_marks_repeats_only_for_the_meta_patch_range(
     meta_plan = client.get(f"{T}/veto/plan", params={"opponent": "beta", "window": meta}).json()
     other_plan = client.get(f"{T}/veto/plan", params={"opponent": "beta", "window": other}).json()
 
-    assert meta_plan["order"][0]["evidence"] == "repeats"
-    assert [(s["evidence"], s["test"]) for s in other_plan["order"][:2]] == [
-        ("history", None),
-        ("history", None),
-    ]
+    assert (meta_plan["team_window"], other_plan["team_window"]) == (meta, other)
+    assert meta_plan["order"][0]["map"] is not None
 
 
 # the plan names only maps of the active pool, and a first ban seen in one series
@@ -362,16 +322,14 @@ def test_veto_plan_stays_in_the_active_pool(app_db: Path, tmp_path: Path) -> Non
         maps = [
             VetoMap(
                 map=m,
-                bans=Rate(x=f, n=n, unit=Unit.series),
-                picks=Rate(x=0, n=n, unit=Unit.series),
-                first_bans=Rate(x=f, n=n, unit=Unit.series),
-                decider=Rate(x=0, n=n, unit=Unit.series),
+                bans=Share(count=f, total=n),
+                picks=Share(count=0, total=n),
+                first_bans=Share(count=f, total=n),
+                decider=Share(count=0, total=n),
             )
             for m, f in team_maps.items()
         ]
-        return VetoOut(
-            maps=maps, after=[], usual=[], thin=True, pool=["haven", "lotus"]
-        ).model_dump_json()
+        return VetoOut(maps=maps, after=[], usual=[], pool=["haven", "lotus"]).model_dump_json()
 
     con = duckdb.connect(str(copy))
     for team, found in (("alpha", {"bind": 2, "haven": 1}), ("beta", {"lotus": 1})):
@@ -384,7 +342,7 @@ def test_veto_plan_stays_in_the_active_pool(app_db: Path, tmp_path: Path) -> Non
         ("team", "haven"),
         ("opponent", "lotus"),
     ]
-    assert (out["order"][0]["rate"]["x"], out["order"][0]["rate"]["n"]) == (1, 3)
+    assert (out["order"][0]["rate"]["count"], out["order"][0]["rate"]["total"]) == (1, 3)
     # lotus already out: the opponent has no other map, the team's first ban stays
     got = client_of(copy).get(
         f"{T}/veto/plan", params={"opponent": "beta", "window": "cup", "gone": ["lotus"]}
@@ -409,12 +367,11 @@ def test_counters_are_composed_from_the_stored_answers(local: TestClient) -> Non
     got = local.get("/api/teams/alpha/counters", params={"window": "all"})
     assert got.status_code == 200
     body = got.json()
-    assert body["scope"]["window"] == "all"
+    assert body["window"]["key"] == "all"
     assert isinstance(body["flags"], list)
     for s in body["flags"]:
-        assert not s["rate"]["hidden"]
         assert isinstance(s["subject"], str)
-        assert {"subject", "threshold", "rate", "league", "map", "side", "why"} <= s.keys()
+        assert {"kind", "subject", "side", "count", "total", "league"} <= s.keys()
     assert local.get("/api/teams/zzz/counters").status_code == 404
     refused = local.get("/api/teams/alpha/counters", params={"window": "nope"})
     assert refused.json()["code"] == "window_not_found"
@@ -425,7 +382,6 @@ def test_counters_own_the_spot_counters_the_matchup_carries(local: TestClient) -
     params = {"window": "cup", "opponent": "beta"}
     paired = local.get(f"{T}/counters", params=params).json()
     assert paired["counters"] == local.get(f"{T}/matchup", params=params).json()["counters"]
-    assert paired["scope"]["opponent"] == "beta"
     alone = local.get(f"{T}/counters", params={"window": "cup"}).json()
     assert [(c["map"], c["spot_cell"], c["ability"]) for c in alone["counters"]] == [
         (c["map"], c["spot_cell"], c["ability"]) for c in paired["counters"]
@@ -436,33 +392,31 @@ def test_counters_own_the_spot_counters_the_matchup_carries(local: TestClient) -
     assert local.get(f"{T}/counters", params={"opponent": "alpha"}).status_code == 422
 
 
-def test_the_win_chance_is_one_map_against_the_opponent(local: TestClient) -> None:
-    got = local.get(f"{T}/win-chance", params={"opponent": "beta"})
+def test_the_win_chance_is_in_the_matchup_with_its_accuracy_row(local: TestClient) -> None:
+    got = local.get(f"{T}/matchup", params={"opponent": "beta"})
     assert got.status_code == 200
-    body = got.json()
-    assert ([r["n"] for r in body["records"].values()], body["ready"]) == ([3, 3], False)
+    body = got.json()["win"]
+    assert ([r["total"] for r in body["records"].values()], body["ready"]) == ([3, 3], False)
     assert 0 < body["chance"] < 1
-    assert body["evidence"] in {"estimated", "history", "untested"}
-    assert body["test"] == "win_estimate_under_ready"
-    assert local.get(f"{T}/matchup", params={"opponent": "beta"}).json()["win"] == body
-    swapped = local.get("/api/teams/beta/win-chance", params={"opponent": "alpha"}).json()
+    assert "band" not in body
+    swapped = local.get("/api/teams/beta/matchup", params={"opponent": "alpha"}).json()["win"]
     assert swapped["chance"] == pytest.approx(1 - body["chance"], abs=0.002)
+    assert local.get(f"{T}/win-chance", params={"opponent": "beta"}).status_code in {404, 405}
 
 
-def test_the_win_chance_refuses_unknown_and_same_teams(local: TestClient) -> None:
-    assert local.get(f"{T}/win-chance", params={"opponent": "nope"}).status_code == 404
-    assert local.get(f"{T}/win-chance", params={"opponent": "alpha"}).status_code == 422
-    assert local.get(f"{T}/win-chance").status_code == 422
+def test_the_matchup_refuses_unknown_and_same_teams(local: TestClient) -> None:
+    assert local.get(f"{T}/matchup", params={"opponent": "nope"}).status_code == 404
+    assert local.get(f"{T}/matchup", params={"opponent": "alpha"}).status_code == 422
+    assert local.get(f"{T}/matchup").status_code == 422
 
 
-def test_the_players_carry_their_traits_over_every_map_only(local: TestClient) -> None:
-    player = local.get(f"{T}/players").json()["players"][0]
-    survived = next(t for t in player["traits"] if t["trait"] == "survived_per_round")
-    assert survived["played"]["unit"] == "rounds"
-    assert survived["value"] == round(survived["played"]["x"] / survived["played"]["n"], 3)
-    assert survived["evidence"] in {"repeats", "history", "untested"}
+def test_the_players_carry_their_operator_survival_over_every_map_only(local: TestClient) -> None:
+    players = local.get(f"{T}/players").json()["players"]
+    held = [p["operator_survival"] for p in players if p["operator_survival"]]
+    assert held
+    assert all(0 <= s["count"] <= s["total"] for s in held)
     on_map = local.get(f"{T}/players", params={"map": "lotus"}).json()["players"][0]
-    assert on_map["traits"] == []
+    assert on_map["operator_survival"] is None
 
 
 def test_the_flags_are_the_counter_flags(
@@ -471,3 +425,23 @@ def test_the_flags_are_the_counter_flags(
     flags = local.get(f"{T}/flags").json()
     assert flags["flags"] == local.get(f"{T}/counters").json()["flags"]
     assert "counters" not in flags
+
+
+# the difference is composed from both teams' stored utility layers, only with a map
+def test_matchup_difference_needs_a_map_and_joins_both_layers(local: TestClient) -> None:
+    params = {"opponent": "beta", "window": "all"}
+    assert local.get(f"{T}/matchup", params=params).json()["difference"] == []
+    assert local.get(f"{T}/matchup", params=params | {"map": "nowhere"}).status_code == 404
+    maps = [m["map"] for m in local.get(f"{T}/overview", params={"window": "all"}).json()["maps"]]
+    for name in maps:
+        layers = [
+            local.get(f"/api/teams/{t}/maps/utility", params={"window": "all", "map": name})
+            for t in ("alpha", "beta")
+        ]
+        out = local.get(f"{T}/matchup", params=params | {"map": name}).json()["difference"]
+        if all(r.status_code == 200 for r in layers):
+            cells = {(a["cell"], a["side"]) for x in layers for a in x.json()["cells_any"]}
+            assert {(d["cell"], d["side"]) for d in out} == cells
+            assert all({"count", "total"} == set(d["them"]) == set(d["us"]) for d in out)
+        else:
+            assert out == []

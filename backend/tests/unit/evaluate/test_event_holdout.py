@@ -1,7 +1,6 @@
 from datetime import UTC, datetime
 
 from val_scout.evaluate.event_holdout import Row, holdout
-from val_scout.schemas.enums import Unit
 
 
 def _at(day: int) -> datetime:
@@ -22,21 +21,21 @@ def _league(*, steady: bool) -> list[Row]:
 
 
 def test_a_team_that_keeps_its_habit_beats_the_league_rate() -> None:
-    note = holdout(_league(steady=True), 10, 4, Unit.rounds)
+    note = holdout(_league(steady=True), 10, 4)
     assert note.value is not None
     assert note.value > 0.3
     assert note.low is not None
     assert note.low > 0
     assert note.hit is not None
-    assert (note.teams, note.maps, note.hit.x, note.hit.n) == (8, 40, 80, 160)
+    assert (note.teams, note.maps, note.hit.count, note.hit.total) == (8, 40, 80, 160)
 
 
 def test_a_habit_that_flips_between_events_gains_nothing() -> None:
-    note = holdout(_league(steady=False), 10, 4, Unit.rounds)
+    note = holdout(_league(steady=False), 10, 4)
     assert note.value is not None
     assert note.value < 0
 
 
 def test_the_first_event_has_no_history_to_forecast_from() -> None:
     only_a = [r for r in _league(steady=True) if r.event == "a"]
-    assert holdout(only_a, 10, 4, Unit.rounds).value is None
+    assert holdout(only_a, 10, 4).value is None

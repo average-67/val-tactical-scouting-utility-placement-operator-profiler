@@ -2,8 +2,16 @@ import { pageSearch } from '@/lib/nav/page-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { usePlayers } from '@/api/generated'
 import type { PlayersOut } from '@/api/generated'
-import { Grid2 } from '@/components/shared/layout'
-import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
+import { useState } from 'react'
+import { Grid2, Seg } from '@/components/shared/layout'
+import {
+  CompareBlock,
+  FlashDuelsBlock,
+  LurkBlock,
+  ReviewBlock,
+} from '@/components/players/players-more'
+import { PageHead, Status } from '@/components/page-head/page-head'
+import { scopeOf } from '@/lib/nav/scope'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { matchesAgent } from '@/lib/game/agents'
@@ -47,6 +55,9 @@ function Players() {
       {p && (
         <Body
           p={p}
+          team={team}
+          window={window}
+          map={map}
           onFilter={(key, v) => navigate({ search: (x) => ({ ...x, [key]: toggle(x[key], v) }) })}
         />
       )}
@@ -56,18 +67,46 @@ function Players() {
 
 type BodyProps = {
   p: PlayersOut
+  team: string
+  window?: string
+  map?: string
   onFilter: (key: 'player' | 'agent', v: string) => void
 }
 
-function Body({ p, onFilter }: BodyProps) {
+function Body({ p, team, window, map, onFilter }: BodyProps) {
+  const [tab, setTab] = useState<'scout' | 'review'>('scout')
+  const tabs = (
+    <Seg
+      label="Players view"
+      value={tab}
+      options={[
+        ['scout', 'Scout'],
+        ['review', 'Review'],
+      ]}
+      onChange={setTab}
+    />
+  )
+  if (tab === 'review')
+    return (
+      <>
+        {tabs}
+        <ReviewBlock team={team} window={window} map={map} agents={agentColumns(p.players, 30)} />
+      </>
+    )
   return (
     <>
+      {tabs}
       <PlayersVerdict leans={leanings(p.players)} />
       <PlayersKpis tops={topPlayers(p.players)} />
       <Grid2>
         <AgentHeatBlock players={p.players} cols={agentColumns(p.players)} />
         <RolesBlock players={p.players} />
       </Grid2>
+      <Grid2>
+        <LurkBlock players={p.players} />
+        <FlashDuelsBlock team={team} window={window} />
+      </Grid2>
+      <CompareBlock key={p.players.map((x) => x.name).join()} players={p.players} />
       <PoolsCard players={p.players} onFilter={onFilter} />
     </>
   )

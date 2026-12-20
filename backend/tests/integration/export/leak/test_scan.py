@@ -4,7 +4,7 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 import pytest
-from sqlalchemy import delete, insert, text
+from sqlalchemy import insert, text
 
 from val_scout.dao.app_schema import answers, metadata
 from val_scout.dao.build_store import write
@@ -75,8 +75,8 @@ def test_scan_catches_a_single_series_veto_order(tmp_app_db: Engine) -> None:
 
 
 def counter(n: int, near: int) -> dict[str, object]:
-    hit = {"x": 3, "n": n, "unit": "rounds"}
-    found = [{"ability": "flash", "count": {"x": near, "n": 40, "unit": "casts"}}]
+    hit = {"count": 3, "total": n}
+    found = [{"ability": "flash", "count": {"count": near, "total": 40}}]
     return {"map": "lotus", "spot_cell": 7, "ability": "smoke", "clear_with": found, "hit": hit}
 
 
@@ -98,11 +98,7 @@ def test_scan_catches_a_thin_counter_or_near_count(
     assert rules(tmp_app_db) == found
 
 
-def test_scan_allows_an_evidence_marker_and_refuses_an_evidence_list(tmp_app_db: Engine) -> None:
-    insert_answer(tmp_app_db, {"evidence": "history"})
-    assert rules(tmp_app_db) == []
-    with tmp_app_db.begin() as db:
-        db.execute(delete(answers))
+def test_scan_refuses_an_evidence_list(tmp_app_db: Engine) -> None:
     insert_answer(tmp_app_db, {"evidence": ["a", "b"]})
     assert rules(tmp_app_db) == ["forbidden_column"]
 

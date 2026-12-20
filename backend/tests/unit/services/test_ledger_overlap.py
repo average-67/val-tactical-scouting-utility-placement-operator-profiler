@@ -23,6 +23,7 @@ def _ledger() -> Ledger:
     ]
     ledger = Ledger.__new__(Ledger)
     ledger.by = defaultdict(list, {("T", "lotus", "attacker"): sorted(games, key=lambda p: p.at)})
+    ledger.starts = {key: [p.at for p in played] for key, played in ledger.by.items()}
     ledger.event_start = {"A": games[0].at, "B": games[4].at}
     return ledger
 

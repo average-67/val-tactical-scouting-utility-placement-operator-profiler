@@ -1,12 +1,7 @@
-from collections import Counter
 from typing import TYPE_CHECKING
 
-import pytest
-
-from support.build_db import TANGO
-from val_scout.core.evidence import Evidence, Rate
-from val_scout.core.rules import SHRINK
-from val_scout.schemas.enums import HabitKey, HabitStrength, Side, Unit
+from support.build_db import OSCAR, TANGO
+from val_scout.schemas.enums import BuyKind, HabitKey
 from val_scout.services import habits
 
 if TYPE_CHECKING:
@@ -14,7 +9,11 @@ if TYPE_CHECKING:
 
 
 def _values(out: habits.HabitsOut) -> dict[tuple[str, str | None], tuple[int, ...]]:
-    return {(h.key.value, h.side): (h.rate.x, h.rate.n, h.league.x, h.league.n) for h in out.habits}
+    return {(h.key.value, h.side): (h.rate.count, h.rate.total, *_league(h)) for h in out.habits}
+
+
+def _league(h: habits.Habit) -> tuple[int, ...]:
+    return (h.league.count, h.league.total) if h.league else ()
 
 
 def test_habits_against_the_other_teams(league: Connection) -> None:
@@ -25,54 +24,21 @@ def test_habits_against_the_other_teams(league: Connection) -> None:
     assert got["pace", "defender"] == (4, 4, 4, 8)
     assert got["trade", "attacker"] == (4, 8, 0, 4)
     assert got["trade", "defender"] == (0, 0, 0, 4)
-    assert got["operator_gun_buys", "attacker"] == (4, 4, 0, 8)
-    assert got["operator_gun_buys", "defender"] == (4, 8, 0, 4)
     assert got["post_plant", "attacker"] == (0, 4, 0, 0)
     assert got["spacing", "attacker"] == (4, 16, 0, 0)
     assert got["pistol", None] == (4, 4, 0, 4)
-    assert [(h.evidence, h.test) for h in out.habits if h.key == HabitKey.pistol] == [
-        (Evidence.history, "habit.pistol")
-    ]
+    assert got["light_buy", None][:2] == (0, 0)  # a record: no league figure
+    assert len(got["light_buy", None]) == 2
     assert HabitKey.comp not in {h.key for h in out.habits}
 
 
 def test_the_comp_habit_comes_with_a_map(league: Connection) -> None:
     out = habits.build(league, TANGO, "cup-2025", "lotus")
     comp = next(h for h in out.habits if h.key == HabitKey.comp)
-    assert (comp.rate.x, comp.rate.n, comp.league.x, comp.league.n) == (2, 3, 3, 3)
+    assert comp.league is not None
+    assert (comp.rate.count, comp.rate.total, comp.league.count, comp.league.total) == (2, 3, 3, 3)
     assert comp.comp == ["astra", "jett", "omen", "sova", "viper"]
     assert _values(out) == _values(habits.build(league, TANGO, "all", "lotus"))
-
-
-def test_seen_counts_the_maps_where_the_habit_happened(league: Connection) -> None:
-    out = habits.build(league, TANGO, "all")
-    seen = {
-        (h.key.value, h.side.value if h.side else None): (h.seen.x, h.seen.n, h.seen.unit.value)
-        for h in out.habits
-    }
-    assert seen["pace", "attacker"] == (4, 4, "maps")  # 4 maps, a first kill in each
-    assert seen["post_plant", "attacker"] == (0, 4, "maps")  # planted in each, none won
-    assert seen["trade", "defender"] == (0, 0, "maps")  # no deaths: no map with a sample
-    assert seen["pistol", None] == (4, 4, "maps")  # the two sides of a map count once
-    assert all(h.seen.x <= h.seen.n for h in out.habits)
-
-
-def test_seen_counts_one_map_like_any_other() -> None:
-    mine = Counter({(HabitKey.pace, "seen_x"): 1, (HabitKey.pace, "seen_n"): 1})
-    assert habits.seen_of(mine, HabitKey.pace) == Rate(x=1, n=1, unit=Unit.maps)
-    assert habits.seen_of(Counter(), HabitKey.pace) == Rate(x=0, n=0, unit=Unit.maps)  # no maps
-
-
-# the team's rate shrunk towards the league's on the same map: (x + k * league) / (n + k); the raw
-# rate stays x/n
-def test_the_shrunk_rate_pulls_the_team_towards_the_league(league: Connection) -> None:
-    out = habits.build(league, TANGO, "all")
-    pace = next(h for h in out.habits if (h.key, h.side) == (HabitKey.pace, Side.attacker))
-    k = SHRINK[HabitKey.pace, Side.attacker]
-    assert pace.shrunk == pytest.approx((4 + k * 3 / 3) / (8 + k), abs=1e-3)
-    assert (pace.rate.x, pace.rate.n) == (4, 8)
-    with_map = habits.build(league, TANGO, "cup-2025", "lotus")
-    assert next(h for h in with_map.habits if h.key == HabitKey.comp).shrunk is None
 
 
 def test_habits_lead_with_the_one_furthest_from_the_league(league: Connection) -> None:
@@ -82,39 +48,26 @@ def test_habits_lead_with_the_one_furthest_from_the_league(league: Connection) -
     assert len(set(gaps)) > 1  # an order, not a tie
 
 
-# the strength of a habit comes from the evaluation notes it is handed, none without one
-def test_a_habit_carries_the_strength_of_its_evaluation_note(league: Connection) -> None:
-    noted: habits.Strengths = {
-        (HabitKey.spacing, Side.attacker): HabitStrength.weak,
-        (HabitKey.operator_gun_buys, None): HabitStrength.weak,
-    }
-    by_key = {
-        h.key: h.strength for h in habits.build(league, TANGO, "cup-2025", "lotus", noted).habits
-    }
-    assert by_key[HabitKey.spacing] == HabitStrength.weak
-    assert by_key[HabitKey.operator_gun_buys] == HabitStrength.weak  # pooled sides: one note
-    assert by_key[HabitKey.pistol] == HabitStrength.none
-    assert {h.strength for h in habits.build(league, TANGO, "cup-2025", "lotus").habits} == {
-        HabitStrength.none
-    }
-
-
-def test_the_early_cast_habit_is_history_with_a_share_of_casts_per_side(
-    league: Connection,
-) -> None:
+def test_the_operator_and_early_cast_habits_are_not_served(league: Connection) -> None:
     out = habits.build(league, TANGO, "all")
-    early = [h for h in out.habits if h.key == HabitKey.utility_5]
-    assert {h.side for h in early} == {Side.attacker, Side.defender}
-    assert {(h.evidence, h.test) for h in early} == {(Evidence.history, "habit.utility_5")}
-    assert all(h.rate.n >= h.rate.x and h.rate.unit == Unit.casts for h in early)
+    assert {h.key for h in out.habits}.isdisjoint({HabitKey.operator_gun_buys, HabitKey.utility_5})
 
 
-def test_no_lost_pistol_means_no_recent_blend_and_no_field_in_the_answer(
-    league: Connection,
-) -> None:
-    page = habits.build(league, TANGO, "all")
-    shown = habits.with_recent(league, TANGO, "all", page, Evidence.estimated)
-    light = next(h for h in shown.habits if h.key == HabitKey.light_buy)
-    assert light.shrunk is None  # the league has no lost pistol either
-    assert all(h.recent is None for h in shown.habits)
-    assert all("recent" not in h.model_dump() for h in shown.habits)
+def test_the_round_after_a_won_pistol_and_the_attack_macro_line(league: Connection) -> None:
+    out = habits.build(league, TANGO, "all")
+    assert out.bonus is not None
+    # Tango won the pistol on all four maps, then bought full and lost round 2
+    assert {k: (r.count, r.total) for k, r in out.bonus.buys.items()} == {
+        BuyKind.eco: (0, 4),
+        BuyKind.half: (0, 4),
+        BuyKind.full: (4, 4),
+    }
+    assert (out.bonus.won.count, out.bonus.won.total) == (0, 4)
+    assert out.bonus.league_won.total == 0  # Oscar lost every pistol
+    assert out.macro is not None
+    assert (out.macro.first_kill_before_20.count, out.macro.first_kill_before_20.total) == (4, 8)
+    assert (out.macro.plant_before_40.count, out.macro.plant_before_40.total) == (4, 8)
+    oscar = habits.build(league, OSCAR, "all").bonus
+    assert oscar is not None
+    assert oscar.won.total == 0
+    assert oscar.league_won.total == 4  # the league is Tango, who won them all

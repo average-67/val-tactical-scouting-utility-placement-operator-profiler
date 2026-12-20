@@ -9,13 +9,12 @@ from bisect import bisect_left
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.evidence import Evidence
 from val_scout.core.order import ranked
 from val_scout.core.windows import META_MAPS, PATCHES, patch_version
 from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.schemas.enums import VetoAction, VetoVerdict, VetoWho, VetoWindow
-from val_scout.schemas.reference import (
+from val_scout.schemas.evaluation import (
     ReplayRecord,
     VetoHoldoutNote,
     VetoVerdictNote,
@@ -99,11 +98,19 @@ class Holdout:
         ats = [h.at for h in self.held]
         # a series starting at the same time as another does not see it: strictly earlier only
         self.seen = [bisect_left(ats, h.at) for h in self.held]
-        self.played = {t: {p.sid for p in ps} for t, ps in plays.items()}
+        at_sid: dict[str, list[int]] = defaultdict(list)
+        for i, h in enumerate(self.held):
+            at_sid[h.sid].append(i)
+        self.mine = {
+            t: sorted(i for sid in {p.sid for p in ps} for i in at_sid.get(sid, ()))
+            for t, ps in plays.items()
+        }
+        self.counted = 0
+        self.counts: dict[VetoAction, Counter[str]] = {a: Counter() for a in ACTIONS}
 
     def _earlier(self, team: str, index: int) -> list[Held]:
-        mine = self.played.get(team, set())
-        return [h for h in reversed(self.held[: self.seen[index]]) if h.sid in mine]
+        mine = self.mine.get(team, [])
+        return [self.held[i] for i in reversed(mine[: bisect_left(mine, self.seen[index])])]
 
     # the team's latest patches until META_MAPS earlier maps, as the meta window is cut
     def _meta(self, team: str, target: Held) -> set[str] | None:
@@ -139,12 +146,16 @@ class Holdout:
 
     # the baseline names only maps of the active pool: those of the latest earlier series
     def _league(self, index: int) -> dict[Slot, str | None]:
-        counts: dict[VetoAction, Counter[str]] = {a: Counter() for a in ACTIONS}
-        earlier = self.held[: self.seen[index]]
-        pool = {m for _, _, m in earlier[-1].steps} if earlier else set()
-        for h in earlier:
+        upto = self.seen[index]
+        if upto < self.counted:
+            self.counted = 0
+            self.counts = {a: Counter() for a in ACTIONS}
+        counts = self.counts
+        for h in self.held[self.counted : upto]:
             for (_, action), maps in _actual(h).items():
                 counts[action].update(maps)
+        self.counted = upto
+        pool = {m for _, _, m in self.held[upto - 1].steps} if upto else set()
         used: set[str] = set()
         out: dict[Slot, str | None] = {}
         for who, action in SLOTS:
@@ -159,7 +170,8 @@ class Holdout:
             actual, league = _actual(target), self._league(i)
             plans = {w: self._plan(i, w) for w in VetoWindow}
             a = target.teams[0]
-            app = plans[VetoWindow.meta if self._meta(a, target) else VetoWindow.season]
+            in_meta = self._meta(a, target) is not None
+            app = plans[VetoWindow.meta if in_meta else VetoWindow.season]
             for slot in SLOTS:
                 if slot not in actual or league[slot] is None:
                     continue
@@ -168,7 +180,7 @@ class Holdout:
                     Trial(
                         target.sid,
                         *slot,
-                        verdict=_verdict(found),
+                        verdict=_verdict(found, meta=slot[1] == VetoAction.ban and in_meta),
                         app=_hit(found, actual[slot]),
                         seq=SLOTS.index(slot) + 1,
                         shown=found.map if found else None,
@@ -180,10 +192,10 @@ class Holdout:
         return out
 
 
-def _verdict(step: VetoStep | None) -> VetoVerdict:
+def _verdict(step: VetoStep | None, *, meta: bool) -> VetoVerdict:
     if step is None or not step.map:
         return VetoVerdict.too_few
-    return VetoVerdict.habit if step.evidence == Evidence.repeats else VetoVerdict.history
+    return VetoVerdict.habit if meta else VetoVerdict.history
 
 
 type Items = dict[str, tuple[int, int, int, int]]  # series -> x, n, league x, n

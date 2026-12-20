@@ -107,3 +107,35 @@ export function AboutTeam({ app, sibling }: AboutTeamProps) {
     </div>
   )
 }
+
+const TOOLS = [
+  'get_flags',
+  'get_habits',
+  'get_operator',
+  'get_utility_map',
+  'get_spots',
+  'get_accuracy',
+]
+
+export function AboutAssistant() {
+  return (
+    <section className="mt-6 max-w-[62ch]">
+      <h2 className="mb-1.5 font-sans tracking-normal text-label text-faint">
+        Ask the same answers from an assistant
+      </h2>
+      <Card className="shadow-1 p-6">
+        <p className="text-muted-foreground">
+          An assistant in your editor can read the same answers through the MCP server{' '}
+          <code className="font-mono">val-scout mcp</code>, one tool per page, for example{' '}
+          {TOOLS.map((t, i) => (
+            <span key={t}>
+              {i > 0 && ', '}
+              <code className="font-mono">{t}</code>
+            </span>
+          ))}
+          . It gives the same numbers with the same games behind them.
+        </p>
+      </Card>
+    </section>
+  )
+}

@@ -3,12 +3,12 @@ import { pageSearch } from '@/lib/nav/page-search'
 import { useVeto, useVetoPlan } from '@/api/generated'
 import type { VetoOut, VetoPlanOut } from '@/api/generated'
 import { Grid2 } from '@/components/shared/layout'
-import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
-import { type OffReason, useYourTeamOff } from '@/hooks/page-scope'
-import { live } from '@/lib/stats/rate'
+import { PageHead, Status } from '@/components/page-head/page-head'
+import { scopeOf } from '@/lib/nav/scope'
+import { live } from '@/lib/stats/shapes'
 import { ok } from '@/lib/query/api'
-import { Protect } from '@/components/veto/protect'
 import { Replay } from '@/components/veto/replay'
+import { BetweenMapsLink, BoardBlock, ReadinessBlock } from '@/components/veto/veto-extra'
 import { top } from '@/components/veto/veto-top'
 import {
   AfterCard,
@@ -26,7 +26,6 @@ export const Route = createFileRoute('/teams/$team/veto')({
 function Veto() {
   const { team } = Route.useParams()
   const { vs: opponent, window: asked } = Route.useSearch()
-  const { off } = useYourTeamOff()
   const veto = useVeto(team, { window: asked })
   const plan = useVetoPlan(
     team,
@@ -52,8 +51,6 @@ function Veto() {
           planFailed={!!opponent && !!plan.data && plan.data.status !== 200}
           opponent={opponent}
           team={team}
-          off={asked ? off : undefined}
-          window={asked}
         />
       )}
     </>
@@ -67,11 +64,9 @@ type BodyProps = {
   planFailed: boolean
   opponent?: string
   team: string
-  off?: OffReason
-  window?: string
 }
 
-function Body({ v, p, planPending, planFailed, opponent, team, off, window }: BodyProps) {
+function Body({ v, p, planPending, planFailed, opponent, team }: BodyProps) {
   const ban = top(v.maps, (m) => m.first_bans)
   const anyBan = top(v.maps, (m) => m.bans)
   const pick = top(v.maps, (m) => m.picks)
@@ -88,13 +83,14 @@ function Body({ v, p, planPending, planFailed, opponent, team, off, window }: Bo
           planFailed={planFailed}
           opponent={opponent}
           team={team}
-          off={off}
         />
       </Grid2>
+      <ReadinessBlock rows={p?.readiness ?? []} />
+      <BoardBlock rows={v.board ?? []} />
       <Grid2>
-        <Protect team={opponent} window={window} />
         <Replay team={team} />
       </Grid2>
+      <BetweenMapsLink team={team} />
       <AfterCard rows={v.after.filter((a) => live(a.rate))} />
     </>
   )

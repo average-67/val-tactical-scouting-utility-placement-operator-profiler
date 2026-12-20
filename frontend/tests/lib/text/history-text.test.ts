@@ -1,16 +1,16 @@
 import { expect, it } from 'vitest'
 import type { HistorySeries } from '@/api/generated'
-import { makeRate } from '@/lib/stats/rate'
-import { bandLabel, chancePercent, historyOptions, pickedWord, vetoSentence } from '@/lib/text/history-text'
+import { chancePercent, historyOptions, pickedWord, vetoSentence } from '@/lib/text/history-text'
 
 const series = (opponent: string, map: string, agents: string[]): HistorySeries => ({
   key: opponent,
   date: '2025-01-01',
   event: 'e',
   opponent,
-  score: makeRate(1, 1, 'maps'),
+  score: { count: 1, total: 1 },
   won: true,
   replay: false,
+  review: false,
   veto: [],
   maps: [
     {
@@ -18,16 +18,16 @@ const series = (opponent: string, map: string, agents: string[]): HistorySeries 
       date: '',
       map,
       won: true,
-      score: makeRate(13, 20, 'rounds'),
+      score: { count: 13, total: 20 },
       picked_by: null,
+      rounds: [],
       agents,
       their_agents: ['sova'],
     },
   ],
 })
 
-it('words a band and a chance', () => {
-  expect(bandLabel('40_50')).toBe('40% to 50%')
+it('words a chance', () => {
   expect(chancePercent(0.466)).toBe('47%')
 })
 

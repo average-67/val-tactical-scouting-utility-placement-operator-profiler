@@ -28,7 +28,7 @@ def test_a_habit_that_moved_is_forecast_better_by_the_last_series() -> None:
     assert note.value is not None
     assert note.value > 0.1
     assert note.hit is not None
-    assert note.hit.n > 0
+    assert note.hit.total > 0
 
 
 def test_a_steady_habit_is_not_forecast_better_by_the_last_series() -> None:

@@ -18,7 +18,7 @@ export function useNoMap(
   const what = `${page} needs a map`
   if (res.status === 200) {
     if (against) {
-      const met = ok(filters.data)?.opponents?.find((o) => o.team === against)
+      const met = ok(filters.data)?.opponents?.find((o) => o.value === against)
       if (met?.by_map.length) return undefined
       return {
         what,

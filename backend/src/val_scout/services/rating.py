@@ -1,9 +1,8 @@
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Rate
-from val_scout.core.rating import Fit, Ratings, band_of, rated
+from val_scout.core.evidence import Share
+from val_scout.core.rating import Fit, Ratings, rated
 from val_scout.dao.build_reads import results as result_reads
-from val_scout.schemas.enums import Unit
 from val_scout.schemas.rating import RatingFitOut, RatingOut, WinEstimate
 from val_scout.services import rows
 
@@ -11,8 +10,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from sqlalchemy import Connection
-
-    from val_scout.core.evidence import Evidence
 
 
 def map_results(conn: Connection) -> list[dict]:
@@ -30,9 +27,7 @@ def map_results(conn: Connection) -> list[dict]:
     ]
 
 
-def build(
-    conn: Connection, ready: tuple[Evidence, str], under_ready: tuple[Evidence, str]
-) -> tuple[RatingFitOut, dict[str, RatingOut]]:
+def build(conn: Connection) -> tuple[RatingFitOut, dict[str, RatingOut]]:
     ratings = rated(map_results(conn))
     slugs = {gid: slug for slug, gid in rows.team_ids(conn).items()}
     teams = {
@@ -42,13 +37,7 @@ def build(
         for t in sorted(ratings.games)
         if t in slugs
     }
-    fit = RatingFitOut(
-        scale=ratings.fit.scale,
-        evidence=ready[0],
-        test=ready[1],
-        under_ready_evidence=under_ready[0],
-        under_ready_test=under_ready[1],
-    )
+    fit = RatingFitOut(scale=ratings.fit.scale)
     return fit, teams
 
 
@@ -65,13 +54,10 @@ def chance(
     p = round(ratings.p_first(*slugs), 3)
     ready = ratings.ready(*slugs)
     return WinEstimate(
-        evidence=fit.evidence if ready else fit.under_ready_evidence,
-        test=fit.test if ready else fit.under_ready_test,
         chance=p,
-        band=band_of(p),
         ready=ready,
         records={
-            slug: Rate(x=found.won, n=found.played, unit=Unit.maps)
+            slug: Share(count=found.won, total=found.played)
             for slug, found in zip(slugs, (first, second), strict=True)
         },
     )

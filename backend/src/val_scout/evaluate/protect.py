@@ -1,7 +1,7 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Evidence, Share
 from val_scout.core.rules import (
     PROTECT_BEST_LEAST,
     PROTECT_BEST_TEST,
@@ -9,8 +9,8 @@ from val_scout.core.rules import (
     PROTECT_PLAYED_TEST,
 )
 from val_scout.evaluate.bootstrap import Found, resampled
-from val_scout.schemas.enums import HabitTest, Unit
-from val_scout.schemas.reference import FeatureNote
+from val_scout.schemas.enums import HabitTest
+from val_scout.schemas.evaluation import FeatureNote
 from val_scout.services.protect import best_win_rate, most_played
 
 if TYPE_CHECKING:
@@ -131,8 +131,6 @@ def _note(key: str, found: list[tuple[str, int, float]]) -> FeatureNote:
         baseline=None,
         p=result.p if result else None,
         evidence=Evidence.untested,
-        hit=Rate(x=hits, n=len(found), unit=Unit.series) if found else None,
-        league=Rate(x=round(sum(lg for *_, lg in found)), n=len(found), unit=Unit.series)
-        if found
-        else None,
+        hit=Share(count=hits, total=len(found)) if found else None,
+        league=Share(count=round(sum(lg for *_, lg in found)), total=len(found)) if found else None,
     )

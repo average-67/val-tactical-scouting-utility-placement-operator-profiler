@@ -1,23 +1,23 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useReference, Evidence } from '@/api/generated'
-import type { ReferenceOut } from '@/api/generated'
-import { Grid2, Verdict } from '@/components/shared/layout'
-import type { Line } from '@/components/shared/layout'
+import { AccuracyResult, useAccuracy } from '@/api/generated'
+import type { AccuracyOut } from '@/api/generated'
+import { Verdict } from '@/components/shared/layout'
+import { Grid2 } from '@/components/shared/layout'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { habitNotes } from '@/lib/stats/habits'
+import { tally } from '@/components/accuracy/accuracy-data'
 import { ok } from '@/lib/query/api'
 import {
-  AllTestsCard,
-  EvaluationCard,
+  HabitsCard,
   HeldBlock,
-  LeagueBlock,
-  NotesCard,
+  HistoryBlock,
+  SummaryStrip,
+  TooFewCard,
 } from '@/components/accuracy/accuracy-sections'
 
 export const Route = createFileRoute('/accuracy')({ component: Accuracy })
 
 function Accuracy() {
-  const q = useReference()
+  const q = useAccuracy()
   const r = ok(q.data)
   return (
     <>
@@ -28,36 +28,30 @@ function Accuracy() {
   )
 }
 
-type BodyProps = { r: ReferenceOut }
+type BodyProps = { r: AccuracyOut }
 
 function Body({ r }: BodyProps) {
-  const notes = habitNotes(r.tests)
-  const held = notes.filter((n) => n.evidence === Evidence.repeats).length
-  const total = notes.length
-  const lines: Line[] = [
-    {
-      lead: `${held} of ${total} habits held up in later games.`,
-      rest: (
-        <>
-          <span className="xn">
-            {held}/{total} habits
-          </span>{' '}
-          were tested on every team in the data: a team's earlier maps predicted its later ones.
-          Habits that did not hold are shown as history only.
-        </>
-      ),
-    },
-  ]
+  const by = (result: AccuracyResult) => r.rows.filter((x) => x.result === result)
+  const held = by(AccuracyResult.holds_up)
+  const tested = r.rows.length - by(AccuracyResult.too_few_games).length
   return (
     <>
-      <Verdict lines={lines} empty="No test results yet." />
+      <Verdict
+        lines={[
+          {
+            lead: `${held.length} of ${tested} calls held up on games the rule never saw.`,
+            rest: 'The rest are shown as what happened, not as a forecast.',
+          },
+        ]}
+        empty="No test results yet."
+      />
+      <SummaryStrip t={tally(r.rows)} />
       <Grid2>
-        <HeldBlock notes={notes} />
-        <LeagueBlock league={r.buy_league} />
+        <HeldBlock rows={held} />
+        <HistoryBlock rows={by(AccuracyResult.record_only)} kinds={r.history_only} />
       </Grid2>
-      {!!r.evaluation?.length && <EvaluationCard rows={r.evaluation} />}
-      <AllTestsCard notes={notes} />
-      <NotesCard />
+      <TooFewCard rows={by(AccuracyResult.too_few_games)} />
+      <HabitsCard habits={r.habits} />
     </>
   )
 }

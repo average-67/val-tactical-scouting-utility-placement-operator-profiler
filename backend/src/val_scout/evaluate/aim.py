@@ -1,12 +1,12 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Evidence, Share
 from val_scout.core.rules import AIM_TEST
 from val_scout.evaluate.bootstrap import resampled
 from val_scout.evaluate.family import settle
-from val_scout.schemas.enums import HabitTest, Unit
-from val_scout.schemas.reference import FeatureNote
+from val_scout.schemas.enums import HabitTest
+from val_scout.schemas.evaluation import FeatureNote
 from val_scout.services import aim
 
 if TYPE_CHECKING:
@@ -49,8 +49,8 @@ def holdout(conn: Connection, u: Subquery) -> list[FeatureNote]:
                 baseline=None,
                 p=found.p if found else None,
                 evidence=Evidence.untested,
-                hit=Rate(x=hits, n=total, unit=Unit.casts) if total else None,
-                league=Rate(x=round(expected), n=total, unit=Unit.casts) if total else None,
+                hit=Share(count=hits, total=total) if total else None,
+                league=Share(count=round(expected), total=total) if total else None,
             )
         ]
     )

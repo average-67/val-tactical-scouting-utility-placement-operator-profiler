@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { Unit } from '@/api/generated'
 import type { MatchupOut } from '@/api/generated'
 import { AbilityIcon } from '@/components/shared/icons'
 import { Note, Seg } from '@/components/shared/layout'
 import { Hint } from '@/components/shared/hint'
 import { MapImage } from '@/components/shared/map-image'
 import { MapView } from '@/components/map/map-view'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { useTop } from '@/hooks/use-top'
 import { unmatchedNote } from '@/lib/text/matchup-text'
 import { mapTitle } from '@/lib/text/format'
@@ -68,7 +67,7 @@ export function CountersCard({ counters, hits, hitMaps, them, us }: CountersCard
             <MapView
               map={shownMap}
               points={counterPoints(hits.filter((c) => c.map === shownMap))}
-              unit={Unit.rounds}
+              unit="rounds"
               defaultMode="icons"
               hover={hover}
               onHover={setHover}
@@ -134,7 +133,7 @@ function CounterRow({ c, active, onHover, onPin }: CounterRowProps) {
       <TableCell>
         <span className="flex items-center gap-2">
           <AbilityIcon ability={c.ability} />
-          {abilityTitle(c.ability)}: <RateText rate={c.hit} />
+          {abilityTitle(c.ability)}: <Share share={c.hit} unit="rounds" percent />
         </span>
       </TableCell>
       <TableCell className="py-1.5">
@@ -142,7 +141,7 @@ function CounterRow({ c, active, onHover, onPin }: CounterRowProps) {
           {c.clear_with.map((n) => (
             <li key={n.ability} className="flex items-center gap-2 text-muted-foreground">
               <AbilityIcon ability={n.ability} size={18} />
-              {abilityTitle(n.ability)} <RateText rate={n.count} compact />
+              {abilityTitle(n.ability)} <Share share={n.count} unit="casts" percent compact />
               <span className="xn">casts</span>
             </li>
           ))}

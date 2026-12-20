@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 
 from support import build_db
 from support.build_db import OSCAR, TANGO
-from val_scout.schemas.enums import BuyKind, Unit, Weapon
+from val_scout.schemas.enums import BuyKind, Weapon
 from val_scout.services.operator import holds as operator
 
 if TYPE_CHECKING:
@@ -10,12 +10,12 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection, Engine
 
-    from val_scout.core.evidence import Rate
+    from val_scout.core.evidence import Share
 
 
-def xn(r: Rate | None) -> tuple[int, int]:
+def xn(r: Share | None) -> tuple[int, int]:
     assert r is not None
-    return r.x, r.n
+    return r.count, r.total
 
 
 def test_operator_rounds_per_side_buy_and_map(league: Connection) -> None:
@@ -33,21 +33,32 @@ def test_operator_rounds_per_side_buy_and_map(league: Connection) -> None:
     assert [(m.map, xn(m.hold)) for m in out.by_map] == [("lotus", (6, 12)), ("ascent", (1, 4))]
 
 
+def test_gun_buys_and_the_league_figure_are_plain_shares(league: Connection) -> None:
+    out = operator.build(league, TANGO, "all")
+    assert out is not None
+    assert out.gun_buys is not None
+    # Tango holds it on half and full buys only, never in a pistol round; Oscar never holds it
+    assert (xn(out.gun_buys.attacker), xn(out.gun_buys.defender)) == ((3, 8), (4, 8))
+    assert (xn(out.league_hold.attacker), xn(out.league_hold.defender)) == ((0, 8), (0, 8))
+    assert xn(out.league_gun_buys.attacker) == (0, 8)
+    assert (xn(out.league_won_with), xn(out.league_won_without)) == ((0, 0), (8, 16))
+    theirs = operator.build(league, OSCAR, "all")
+    assert theirs is None or xn(theirs.league_hold.attacker) == (3, 8)
+
+
 def test_operator_agents_count_rounds_held_on_any_map(league: Connection) -> None:
     expected = [("jett", 4, 7), ("omen", 2, 7), ("sova", 1, 7)]
     out = operator.build(league, TANGO, "all")
     assert out is not None
-    assert [(a.agent, a.held.x, a.held.n) for a in out.by_agent] == expected
-    assert all(a.held.unit == Unit.rounds for a in out.by_agent)
+    assert [(a.agent, a.held.count, a.held.total) for a in out.by_agent] == expected
 
     lotus = operator.build(league, TANGO, "all", "lotus")
     assert lotus is not None
-    assert [(a.agent, a.held.x, a.held.n) for a in lotus.by_agent] == [
+    assert [(a.agent, a.held.count, a.held.total) for a in lotus.by_agent] == [
         ("jett", 3, 6),
         ("omen", 2, 6),
         ("sova", 1, 6),
     ]
-    assert all(a.held.unit == Unit.rounds for a in lotus.by_agent)
 
 
 def test_operator_holders_and_first_duels(league: Connection) -> None:
@@ -55,6 +66,7 @@ def test_operator_holders_and_first_duels(league: Connection) -> None:
     assert out is not None
     assert out.main_holder == "Ace"  # 3 rounds each: ties by handle
     assert xn(out.changes_hands) == (3, 4)  # two holders on three of the four maps
+    assert {m.map: xn(m.changes_hands) for m in out.by_map} == {"lotus": (3, 3), "ascent": (0, 1)}
     assert xn(out.opening_duels) == (0, 3)  # Dot kills the holder Bee first in round 2
     assert xn(out.league_opening_duels) == (0, 0)  # Oscar never holds it
 
@@ -110,10 +122,8 @@ def test_pickups_count_operator_kills_by_a_player_who_did_not_hold_it(tmp_path: 
     finally:
         engine.dispose()
     assert out is not None
-    assert (xn(out.pickups), xn(out.pickups_precise)) == ((2, 3), (1, 2))
+    assert xn(out.pickups) == (2, 3)
     assert out.pickups is not None
-    assert out.pickups_precise is not None
-    assert (out.pickups.unit, out.pickups_precise.unit) == (Unit.rounds, Unit.rounds)
 
 
 # no loadout row for the killer is an unknown state, not a player with no Operator
@@ -132,13 +142,13 @@ def test_a_killer_without_a_loadout_row_is_not_a_pickup(tmp_path: Path) -> None:
     finally:
         engine.dispose()
     assert out is not None
-    assert (xn(out.pickups), xn(out.pickups_precise)) == ((0, 1), (0, 0))
+    assert xn(out.pickups) == (0, 1)
 
 
 def test_no_operator_kills_no_pickups(league: Connection) -> None:
     out = operator.build(league, TANGO, "all")
     assert out is not None
-    assert (xn(out.pickups), xn(out.pickups_precise)) == ((0, 0), (0, 0))
+    assert xn(out.pickups) == (0, 0)
 
 
 def _with_weapon(tmp_path: Path, weapon: str) -> Engine:
@@ -187,7 +197,6 @@ def _block(b) -> dict:  # noqa: ANN001 (a player or agent row)
     return {
         "held": xn(b.held),
         "hold": (xn(b.hold.attacker), xn(b.hold.defender)),
-        "full": xn(b.by_buy[BuyKind.full]),
         "won": (xn(b.won_with), xn(b.won_without)),
         "duels": xn(b.opening_duels),
     }
@@ -202,14 +211,12 @@ def test_players_and_agents_carry_the_page_counted_for_them(league: Connection) 
         "Ace": {
             "held": (4, 7),
             "hold": ((0, 8), (4, 8)),
-            "full": (4, 8),
             "won": ((0, 4), (8, 12)),
             "duels": (0, 0),
         },
         "Bee": {
             "held": (3, 7),
             "hold": ((3, 8), (0, 8)),
-            "full": (3, 8),
             "won": ((0, 3), (8, 13)),
             "duels": (0, 3),  # Dot kills Bee first in round 2
         },
@@ -229,3 +236,29 @@ def test_the_marshal_and_odin_keep_the_team_summary_only(tmp_path: Path) -> None
         engine.dispose()
     assert odin is not None
     assert (odin.by_agent, odin.by_player) == ([], [])
+
+
+# maps 1-2 and 3+ of a series: Tango has 2 full buys a map (rounds 2 and 4), holds both on the
+# early maps and only round 2 on map 3 and nothing on map 4 (Bee is not there)
+def test_full_buy_holds_split_by_map_number(tmp_path: Path) -> None:
+    rows = build_db.tables()
+    number = {"g1": 1, "g2": 2, "g3": 3, "g4": 4}
+    for table in ("games", "game_team"):
+        for r in rows[table]:
+            r["game_number"] = number[r["game_id"]]
+    for r in rows["loadouts"]:
+        if r["game_id"] in ("g3", "g4") and r["round"] == 4:
+            r["sniper"] = None
+    engine = build_db.write(tmp_path / "build.duckdb", rows)
+    try:
+        with engine.connect() as conn:
+            out = operator.build(conn, TANGO, "all")
+            lotus = operator.build(conn, TANGO, "all", "lotus")
+    finally:
+        engine.dispose()
+    assert out is not None
+    assert lotus is not None
+    assert out.by_map_number is not None
+    assert (xn(out.by_map_number.early), xn(out.by_map_number.late)) == ((4, 4), (1, 4))
+    assert lotus.by_map_number is not None
+    assert (xn(lotus.by_map_number.early), xn(lotus.by_map_number.late)) == ((4, 4), (1, 2))

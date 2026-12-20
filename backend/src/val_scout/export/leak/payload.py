@@ -5,7 +5,6 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence
 from val_scout.core.floor import FORBIDDEN_COLUMNS, GRID, GRID_CM
 from val_scout.core.minimaps import MINIMAPS, frame_image
 from val_scout.dao.build_store import grid_ids
@@ -18,9 +17,6 @@ if TYPE_CHECKING:
 # payload keys that name one round or moment of the event data, beyond the forbidden columns; a key
 # with no value (null, empty) carries nothing
 FORBIDDEN_KEYS = FORBIDDEN_COLUMNS | {"round", "t", "evidence", "file", "session"}
-# `/counters` serves `Suggestion.evidence` (composed at request time): allowed in served responses
-SERVED_KEYS = frozenset({"evidence"})
-EVIDENCE = tuple(Evidence)  # a plain `evidence` marker is allowed, an evidence list is not
 FRAMES = frozenset(frame_image(m) for m in MINIMAPS)  # the minimap ids are public catalog ids
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 NUMBER = re.compile(r"^\d{3,}$")
@@ -100,12 +96,7 @@ def _walk_dict(out: list[Finding], table: str, at: str, value: dict, known: Know
     out += [Finding(table, at, rule) for rule in _groups(value)]
     for key, v in value.items():
         name = str(key)
-        if (
-            name in FORBIDDEN_KEYS
-            and not (table == "served" and name in SERVED_KEYS)
-            and not _marker(name, v)
-            and v not in (None, [], {}, "")
-        ):
+        if name in FORBIDDEN_KEYS and v not in (None, [], {}, ""):
             out.append(Finding(table, at, "forbidden_column"))
         rule = text_verdict(name, known)
         if rule:
@@ -115,10 +106,6 @@ def _walk_dict(out: list[Finding], table: str, at: str, value: dict, known: Know
             _walk(out, table, where, v, known)
         elif isinstance(v, str) and (found := text_verdict(v, known)):
             out.append(Finding(table, where, found))
-
-
-def _marker(name: str, v: object) -> bool:
-    return name == "evidence" and isinstance(v, str) and v in EVIDENCE
 
 
 def _walk_list(out: list[Finding], table: str, at: str, value: list, known: Known) -> None:

@@ -1,165 +1,27 @@
-import type { BuyRecord, BuyResults as BuyResultsOut, OverviewOut, Rate } from '@/api/generated'
-import { BuyKind } from '@/api/generated'
-import { Hint } from '@/components/shared/hint'
+import type { OverviewOut } from '@/api/generated'
+import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
-import { TeamTag } from '@/components/teams/team-tag'
-import { loadoutBounds, matchupRate } from '@/lib/stats/buys'
-import { cn } from '@/lib/utils'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 
-type Subject = { slug: string; tag: string }
-type Cell = { key: string; rate: Rate | undefined }
+type BuyResultsBlockProps = { o: OverviewOut }
 
-const VERSUS: { buy: BuyKind; label: string }[] = [
-  { buy: BuyKind.eco, label: 'vs. eco' },
-  { buy: BuyKind.half, label: 'vs. half' },
-  { buy: BuyKind.full, label: 'vs. full' },
-]
-
-type ShareCellProps = { rate: Rate | undefined }
-
-function ShareCell({ rate }: ShareCellProps) {
-  return (
-    <TableCell className="rounded-md bg-raised py-2 text-center tabular-nums">
-      {rate && rate.n > 0 ? (
-        <>
-          <b className="font-semibold">{rate.x}</b>
-          <span className="xn">/{rate.n}</span>
-        </>
-      ) : (
-        <span className="text-faint">–</span>
-      )}
-    </TableCell>
-  )
-}
-
-type GroupProps = {
-  title: string
-  bounds?: string
-  heads: string[]
-  team: { subject: Subject; cells: Cell[] }
-  opponents: Cell[]
-  first: boolean
-}
-
-function Group({ title, bounds, heads, team, opponents, first }: GroupProps) {
-  const labelClass = cn(
-    'w-14 py-0 pr-1 text-left font-normal',
-    !first && 'xl:w-0 xl:overflow-hidden xl:p-0 xl:whitespace-nowrap xl:[clip-path:inset(50%)]',
-  )
-  return (
-    <div className="min-w-0">
-      <h3 className="text-label font-semibold">
-        {bounds ? (
-          <Hint side="right" tip={bounds}>
-            {title}
-          </Hint>
-        ) : (
-          title
-        )}
-      </h3>
-      <Table className="mt-1 table-fixed border-separate border-spacing-1">
-        <TableHeader className="table-footer-group">
-          <TableRow className="border-0">
-            <TableHead className={labelClass}>
-              <span className="sr-only">Team</span>
-            </TableHead>
-            {heads.map((h) => (
-              <TableHead key={h} className="px-1 py-0 text-center font-normal">
-                {h}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow className="border-0">
-            <TableHead scope="row" className={labelClass}>
-              <TeamTag tag={team.subject.tag} slug={team.subject.slug} current />
-            </TableHead>
-            {team.cells.map((c) => (
-              <ShareCell key={c.key} rate={c.rate} />
-            ))}
-          </TableRow>
-          <TableRow className="border-0">
-            <TableHead scope="row" className={cn(labelClass, 'text-label text-muted-foreground')}>
-              Opp.
-            </TableHead>
-            {opponents.map((c) => (
-              <ShareCell key={c.key} rate={c.rate} />
-            ))}
-          </TableRow>
-        </TableBody>
-      </Table>
-    </div>
-  )
-}
-
-type BuyResultsProps = {
-  buys: BuyResultsOut
-  economy: BuyRecord[]
-  subject: Subject
-}
-
-function BuyResults({ buys, economy, subject }: BuyResultsProps) {
-  const chain = (view: BuyResultsOut['team']): Cell[] => [
-    { key: BuyKind.pistol, rate: view.chain.pistol },
-    { key: 'conversion', rate: view.chain.conversion },
-    { key: 'bonus', rate: view.chain.bonus },
-  ]
-  const against = (view: BuyResultsOut['team'], buy: BuyKind): Cell[] =>
-    VERSUS.map((v) => ({ key: v.buy, rate: matchupRate(view, buy, v.buy) }))
-  const bounds = (buy: BuyKind) => {
-    const b = loadoutBounds(economy.find((e) => e.buy === buy))
-    return b && `Loadout ${b}`
-  }
-  const buyGroups: { buy: BuyKind; title: string }[] = [
-    { buy: BuyKind.eco, title: 'On eco' },
-    { buy: BuyKind.half, title: 'On half buy' },
-    { buy: BuyKind.full, title: 'On full buy' },
-  ]
-  return (
-    <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
-      <Group
-        first
-        title="Pistol ► Conv. ► Bonus"
-        bounds="First round of each half"
-        heads={['Pistol', 'Conv.', 'Bonus']}
-        team={{ subject, cells: chain(buys.team) }}
-        opponents={chain(buys.opponents)}
-      />
-      {buyGroups.map((g) => (
-        <Group
-          key={g.buy}
-          first={false}
-          title={g.title}
-          bounds={bounds(g.buy)}
-          heads={VERSUS.map((v) => v.label)}
-          team={{ subject, cells: against(buys.team, g.buy) }}
-          opponents={against(buys.opponents, g.buy)}
-        />
-      ))}
-    </div>
-  )
-}
-
-type BuyResultsBlockProps = { o: OverviewOut; subject?: Subject }
-
-export function BuyResultsBlock({ o, subject }: BuyResultsBlockProps) {
-  if (!o.buys || !subject) return null
+// The pistol chain as three bars, each over its own base: a round either holds on or it does not.
+export function BuyResultsBlock({ o }: BuyResultsBlockProps) {
+  if (!o.pistol) return null
+  const { pistol, conversion, bonus } = o.pistol
   return (
     <Block
       className="mt-4"
-      title="Round results by buy"
-      sub="Rounds won by what each team spent at the end of the buy phase, against the same rounds seen from the opponents' side. Conv.: the next round won after a pistol win. Bonus: the round after that, won after a converted pistol. Overtime rounds are left out: in overtime every player resets to 5,000 credits."
+      title="Pistol rounds and what follows"
+      sub="Pistol: the first round of each half. Next round: won after a pistol win. Round after: won after a converted pistol. Overtime rounds are left out: in overtime every player resets to 5,000 credits."
     >
-      <BuyResults buys={o.buys} economy={o.economy} subject={subject} />
+      <BarList
+        refName="even split"
+        items={[
+          { key: 'pistol', label: 'Pistol won', share: pistol, ref: 50 },
+          { key: 'conversion', label: 'Next round won', share: conversion, ref: 50 },
+          { key: 'bonus', label: 'Round after won', share: bonus, ref: 50 },
+        ]}
+      />
     </Block>
   )
 }

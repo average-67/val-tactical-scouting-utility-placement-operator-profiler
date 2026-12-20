@@ -6,15 +6,15 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 
 from val_scout.core.errors import NotFound
-from val_scout.core.evidence import Rate
-from val_scout.core.order import ranked
+from val_scout.core.evidence import Share
 from val_scout.core.rules import EXPORT_VERSION
-from val_scout.core.windows import PATCHES
+from val_scout.core.windows import ALL, PATCHES, SEP
 from val_scout.dao.answers import AnswerDao
 from val_scout.dao.app_schema import answers, catalog_teams, catalog_windows
 from val_scout.dao.profiles import Profiles
-from val_scout.schemas.enums import ErrorCode, Feature, HealthStatus, Unit
-from val_scout.schemas.team import Filters, HealthOut, OpponentEntry, TeamEntry, TeamMapsEntry
+from val_scout.schemas.enums import ErrorCode, Feature, HealthStatus, WindowKind
+from val_scout.schemas.team import Filters, HealthOut, OpponentEntry, TeamEntry
+from val_scout.schemas.window import Window
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
@@ -73,7 +73,7 @@ class Catalog:
                     tag=profile.pop("tag") or r["tag"],
                     competition=r["league"],
                     played=r["maps"],
-                    series=Rate(x=r["series_won"], n=r["series"], unit=Unit.series),
+                    series=Share(count=r["series_won"], total=r["series"]),
                     **profile,
                 )
             )
@@ -145,16 +145,41 @@ class Catalog:
             self._events[team] = frozenset(e["value"] for e in found.get("events", []))
         return window in self._events[team]
 
+    def window(self, team: str, key: str) -> Window:
+        scope, sep, span = key.partition(SEP)
+        if not sep and key.startswith(PATCHES):
+            scope, span = ALL, key
+        ranged = span.startswith(PATCHES)
+        if key in {ALL, ""}:
+            kind = WindowKind.all
+        elif key == self.meta_window(team):
+            kind = WindowKind.meta
+        elif ranged:
+            kind = (
+                WindowKind.range
+                if scope == ALL
+                else WindowKind.season_range
+                if scope.isdigit()
+                else WindowKind.event_range
+            )
+        else:
+            kind = WindowKind.season if key.isdigit() else WindowKind.event
+        season = scope if scope.isdigit() else None
+        plain = kind in {WindowKind.all, WindowKind.meta, WindowKind.range}
+        patches = span.removeprefix(PATCHES).split("-") if ranged else []
+        return Window(
+            key=key,
+            kind=kind,
+            season=season,
+            event=None if season or plain else scope,
+            patches=patches,
+        )
+
     def games(self, team: str, window: str) -> int:
         return next((w.games for w in self.windows(team) if w.key == window), 0)
 
     def shares_window(self, team: str, opponent: str, window: str) -> bool:
         return self.games(team, window) > 0 and self.games(opponent, window) > 0
-
-    # the other teams the opponent check accepts in the window, most maps first
-    def teams_with_maps(self, team: str, window: str) -> list[TeamMapsEntry]:
-        found = {t: self.games(t, window) for t in self.slugs - {team}}
-        return [TeamMapsEntry(team=t, played=n) for t, n in ranked(found) if n > 0]
 
     @cached_property
     def _maps(self) -> list[str]:
@@ -184,7 +209,13 @@ class Catalog:
 
     # the team's maps behind an answer: in the window, on the map and against the opponent when set
     def maps_in(
-        self, team: str, window: str, map_name: str | None = None, opponent: str | None = None
+        self,
+        team: str,
+        window: str,
+        map_name: str | None = None,
+        opponent: str | None = None,
+        *,
+        detail: bool = False,
     ) -> int:
         if opponent:
             found = self.opponent_maps(team, window, map_name)
@@ -192,7 +223,7 @@ class Catalog:
         if not map_name:
             return self.games(team, window)
         on_map = self.filter_values(team, map_name).windows
-        return next((w.played for w in on_map if w.value == window), 0)
+        return next((w.detail if detail else w.played for w in on_map if w.value == window), 0)
 
     def filter_values(self, team: str, map_name: str | None) -> Filters:
         if team not in self.slugs:

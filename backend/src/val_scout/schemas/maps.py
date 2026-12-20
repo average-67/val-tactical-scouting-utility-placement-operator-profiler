@@ -2,8 +2,10 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
+from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
-from val_scout.schemas.scope import Scoped
+from val_scout.schemas.enums import ComboKind, Side
+from val_scout.schemas.window import Windowed
 
 
 class Frame(Out):
@@ -60,5 +62,108 @@ class MapLayer(Out):
         return self
 
 
-class UtilityLayer(MapLayer, Scoped):
+class StackedRow(Out):
+    """Rounds in which the team cast 3+ setups of one kind from one area, on one side."""
+
+    side: Side = Field(description="The team's side in those rounds.")
+    area: str = Field(description="The nearest callout of the casting cells, or the map area.")
+    kind: str = Field(description="Utility kind: placeable, recon, smoke, wall, stall or flash.")
+    rounds: Share = Field(
+        description="Rounds with 3+ casts of the kind in the area of the "
+        "team's rounds on the map on that side."
+    )
+
+
+class TimeRow(Out):
+    """Rounds with a cast of one kind in one window of the round clock."""
+
+    start: int = Field(description="Window start, seconds after the buy phase.")
+    end: int = Field(description="Window end (not included), seconds after the buy phase.")
+    kind: str = Field(description="Utility kind: placeable, recon, smoke, wall, stall or flash.")
+    rounds_with: Share = Field(
+        description="Rounds with a cast of the kind in the window, of the team's rounds on the map."
+    )
+    rounds_two_plus: Share | None = Field(
+        default=None,
+        description="Smoke only: rounds with 2+ smoke casts in the window, of the same rounds.",
+    )
+
+
+class SmokeByRow(Out):
+    """Rounds with a smoke cast by a point of the round clock: the tested call."""
+
+    seconds: int = Field(description="Seconds after the buy phase.")
+    rounds: Share = Field(
+        description="Rounds whose first smoke was cast by then, of the team's rounds on the map "
+        "(`/accuracy` smoke_by_window)."
+    )
+
+
+class ComboRow(Out):
+    """Rounds with a combo of casts close together."""
+
+    combo: ComboKind = Field(description="Which casts: the tested ones are named in the enum.")
+    rounds: Share = Field(
+        description="Rounds with the combo, of the team's rounds on the map with any utility cast."
+    )
+
+
+class AnyCell(Out):
+    """Rounds with a cast of any ability in one cell, on one side."""
+
+    cell: int = Field(description="Cell, as in `rows`.")
+    side: Side = Field(description="The team's side in those rounds.")
+    rounds: Share = Field(
+        description="Rounds with a cast of any ability in the cell of the team's rounds on the "
+        "map on that side."
+    )
+
+
+class HitCell(Out):
+    """Rounds in which one ability of the team hit an enemy standing in one cell."""
+
+    cell: int = Field(description="Cell the victim stood in, as in `rows`.")
+    side: Side = Field(description="The team's side in those rounds.")
+    ability: str = Field(description="The damaging ability.")
+    rounds: Share = Field(
+        description="count = rounds with a hit in the cell; total = the team's rounds with a cast "
+        "of the ability on the map and side."
+    )
+
+
+class UtilityLayer(MapLayer, Windowed):
     """The team's utility casts on one map as cells; the casts per ability are in /spots."""
+
+    stacked_rounds: Share = Field(
+        default=Share(count=0, total=0),
+        description="Defense rounds with 3+ placeable casts anywhere on the map, of the team's "
+        "defense rounds on it: the tested call (`/accuracy` stacked_placeables).",
+    )
+    by_time: list[TimeRow] = Field(
+        default_factory=list,
+        description="Per window of the round clock and kind, the rounds with a cast: a record.",
+    )
+    smoke_by: list[SmokeByRow] = Field(
+        default_factory=list,
+        description="Rounds with a first smoke by 10, 20, 30 and 45 s: the tested call.",
+    )
+    combos: list[ComboRow] = Field(
+        default_factory=list,
+        description="Rounds with a flash and a wall, a flash and a smoke, a wall and a smoke "
+        "(within 3 s) or two flashes (within 2 s).",
+    )
+    hits: list[HitCell] = Field(
+        default_factory=list,
+        description="Per damaging ability, cell and side, the rounds in which it hurt an enemy "
+        "standing there (victim cells, never a round's position); a side, ability, agent, role "
+        "or kind cut narrows it. `/accuracy` utility_hit_cells tests whether a team's top cells "
+        "for an ability are hit again in its next event.",
+    )
+    cells_any: list[AnyCell] = Field(
+        default_factory=list,
+        description="Per cell and side, the rounds with any cast; side narrows it, an agent, "
+        "role, kind or ability cut empties it.",
+    )
+    stacked: list[StackedRow] = Field(
+        default_factory=list, description="Areas where the team stacks one kind, most rounds first."
+    )

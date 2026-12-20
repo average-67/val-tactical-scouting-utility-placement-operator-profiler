@@ -1,5 +1,4 @@
-import type { HabitKey, Rate, Side, TestNote } from '@/api/generated'
-import { solid } from '@/lib/stats/rate'
+import type { HabitKey } from '@/api/generated'
 
 export const LABEL: Record<HabitKey, string> = {
   pace: 'Early first kill',
@@ -23,28 +22,4 @@ export const SHORT: Record<HabitKey, string> = {
   utility_5: 'Early utility',
   light_buy: 'Light buy',
   comp: 'Top comp',
-}
-
-export function apart(a: Rate, b: Rate): 1 | 0 | -1 {
-  if (
-    !solid(a) ||
-    !solid(b) ||
-    a.low === null ||
-    a.high === null ||
-    b.low === null ||
-    b.high === null
-  )
-    return 0
-  return a.low > b.high ? 1 : a.high < b.low ? -1 : 0
-}
-
-export type HabitNote = TestNote & { habit: HabitKey; side: Side | null }
-
-export function habitNotes(tests: TestNote[] | undefined): HabitNote[] {
-  return (tests ?? []).flatMap((t) => {
-    const [head, habit, side] = t.key.split('.')
-    return head === 'habit' && habit in LABEL
-      ? [{ ...t, habit: habit as HabitKey, side: (side as Side | undefined) ?? null }]
-      : []
-  })
 }

@@ -3,13 +3,22 @@ from pydantic import Field
 from val_scout.schemas.base import Out
 from val_scout.schemas.habits import Habit
 from val_scout.schemas.matchup import Counter, OperatorSummary
-from val_scout.schemas.scope import Scoped
 from val_scout.schemas.spots import Spot
 from val_scout.schemas.veto import VetoMap
+from val_scout.schemas.window import Windowed
+
+
+class SheetFinding(Out):
+    """One plain line of the sheet on a map, counted from the stored answers: a record."""
+
+    map: str = Field(description="Map name.")
+    label: str = Field(description="What the team did, in plain words.")
+    count: int = Field(description="Times it happened: the numerator.")
+    total: int = Field(description="Chances: the denominator and sample size.")
 
 
 class SheetMap(Out):
-    """One map of the predicted pool, on one page."""
+    """One map of the planned pool, on one page."""
 
     map: str = Field(description="Map name.")
     veto: VetoMap | None = Field(
@@ -32,8 +41,15 @@ class SheetMap(Out):
     )
 
 
-class SheetOut(Scoped):
+class SheetOut(Windowed):
     """The one-page sheet on a team, against one opponent when given, from stored answers."""
+
+    findings: list[SheetFinding] = Field(
+        description="Per map of `maps`, in that order: the most used utility kind and area, the "
+        "Operator's first forward window, the sheet lines that held in later series, the next "
+        "pick after a lost map, the top stacked area and the setups; a line is left out without "
+        "its answer. History, none tested."
+    )
 
     maps: list[SheetMap] = Field(
         description="The team's maps in the window that are in the active pool (`pool` of /veto), "

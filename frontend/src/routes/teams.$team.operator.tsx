@@ -3,12 +3,21 @@ import { pageSearch } from '@/lib/nav/page-search'
 import { useOperator, Weapon } from '@/api/generated'
 import type { OperatorOut, Side } from '@/api/generated'
 import { MIN_HELD } from '@/lib/game/weapons'
-import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
+import { PageHead, Status } from '@/components/page-head/page-head'
+import { scopeOf } from '@/lib/nav/scope'
 import { capitalise } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
 import { NoWeapon } from '@/components/operator/operator-no-weapon'
 import { holderAgentOf, mapsByHold, operatorKpis } from '@/components/operator/operator-data'
+import {
+  AgentSelectBlock,
+  ChangesHandsBlock,
+  GunBuysBlock,
+  TiersBlock,
+  WindowsBlock,
+} from '@/components/operator/operator-extras'
 import { Timing } from '@/components/operator/operator-timing'
+import { Angles } from '@/components/operator/operator-angles'
 import {
   HolderBlock,
   KpiTiles,
@@ -18,29 +27,39 @@ import {
 } from '@/components/operator/operator-sections'
 
 export const Route = createFileRoute('/teams/$team/operator')({
-  validateSearch: pageSearch('window', 'map', 'side', 'against', 'weapon'),
+  validateSearch: pageSearch('window', 'map', 'side', 'against', 'weapon', 'agent'),
   component: Operator,
 })
 
 function Operator() {
   const { team } = Route.useParams()
-  const { window, map, side, against, weapon = Weapon.operator } = Route.useSearch()
-  const q = useOperator(team, { window, map, weapon, opponent: against })
+  const { window, map, side, against, agent, weapon = Weapon.operator } = Route.useSearch()
+  const q = useOperator(team, { window, map, weapon, opponent: against, agent })
   const o = ok(q.data)
-  const drawn = map ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.x - a.hold.x)[0]?.map
+  const drawn = map ?? [...(o?.by_map ?? [])].sort((a, b) => b.hold.count - a.hold.count)[0]?.map
   return (
     <>
       <PageHead
+        defaultWindow="all"
         artMap={drawn}
+        map={map}
         artWait={!drawn && q.isPending}
         scope={scopeOf(q.data)}
-        filters={['weapon', 'against', 'map', 'side']}
+        filters={['weapon', 'against', 'map', 'side', 'agent']}
       />
       <Status pending={q.isPending} res={q.data} />
-      {o && o.hold.attacker.x + o.hold.defender.x < MIN_HELD && (
-        <NoWeapon o={o} team={team} window={window} map={map} weapon={weapon} against={against} />
+      {o && o.hold.attacker.count + o.hold.defender.count < MIN_HELD && (
+        <NoWeapon
+          o={o}
+          team={team}
+          window={window}
+          map={map}
+          weapon={weapon}
+          against={against}
+          agent={agent}
+        />
       )}
-      {o && o.hold.attacker.x + o.hold.defender.x >= MIN_HELD && (
+      {o && o.hold.attacker.count + o.hold.defender.count >= MIN_HELD && (
         <Body
           o={o}
           team={team}
@@ -101,11 +120,28 @@ function Body({ o, team, window, map, side, weapon, against }: BodyProps) {
           </div>
         </div>
       </div>
+      <div className="mt-4">
+        <Angles
+          team={team}
+          window={window}
+          map={shownMap}
+          side={side}
+          weapon={weapon}
+          against={against}
+        />
+      </div>
       <KpiTiles kpis={kpis} />
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
         <PayoffBlock o={o} gun={gun} />
         <MapsHeldBlock o={o} gun={gun} shownMap={shownMap} />
       </div>
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
+        <AgentSelectBlock o={o} gun={gun} />
+        <TiersBlock o={o} />
+        <GunBuysBlock o={o} gun={gun} />
+        <ChangesHandsBlock o={o} gun={gun} />
+      </div>
+      <WindowsBlock team={team} window={window} map={shownMap} weapon={weapon} against={against} />
     </>
   )
 }

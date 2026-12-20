@@ -1,18 +1,12 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Rate
-from val_scout.schemas.enums import Unit, VetoWho
-from val_scout.schemas.replay import (
-    ReplayEntry,
-    ReplayIndexOut,
-    ReplayOut,
-    ReplayStep,
-    StoredReplay,
-)
+from val_scout.core.evidence import Share
+from val_scout.schemas.enums import VetoWho
+from val_scout.schemas.replay import ReplayOut, ReplayStep, StoredReplay
 
 if TYPE_CHECKING:
-    from val_scout.schemas.reference import ReplayRecord
+    from val_scout.schemas.evaluation import ReplayRecord
 
 DATE_LENGTH = 10  # YYYY-MM-DD, the start of a series key
 
@@ -43,15 +37,14 @@ def _series(records: list[ReplayRecord], *, ours: bool) -> ReplayOut:
                 played=r.played,
                 verdict=r.verdict,
                 hit=hit,
-                running=Rate(x=hits, n=scored, unit=Unit.steps),
+                running=Share(count=hits, total=scored),
             )
         )
     return ReplayOut(
-        evidence=Evidence.history,
         key=first.key,
         date=_date(first.key),
         opponent=first.opponent if ours else first.team,
-        hit=Rate(x=hits, n=scored, unit=Unit.steps),
+        hit=Share(count=hits, total=scored),
         steps=steps,
     )
 
@@ -71,13 +64,3 @@ def build(records: list[ReplayRecord]) -> dict[str, StoredReplay]:
 
 def keys(records: list[ReplayRecord]) -> frozenset[str]:
     return frozenset(r.key for r in records)
-
-
-def index(stored: StoredReplay) -> ReplayIndexOut:
-    found = sorted(stored.series, key=lambda r: (r.date, r.key), reverse=True)
-    return ReplayIndexOut(
-        evidence=Evidence.history,
-        matches=[
-            ReplayEntry(key=r.key, date=r.date, opponent=r.opponent, hit=r.hit) for r in found
-        ],
-    )

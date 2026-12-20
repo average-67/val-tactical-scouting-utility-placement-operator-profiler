@@ -1,10 +1,10 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Evidence, Share
 from val_scout.evaluate.bootstrap import resampled
-from val_scout.schemas.enums import HabitTest, Unit
-from val_scout.schemas.reference import FeatureNote
+from val_scout.schemas.enums import HabitTest
+from val_scout.schemas.evaluation import FeatureNote
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -91,8 +91,6 @@ def later_use(games: Iterable[Game], share: float, least: int, key: str, label: 
         baseline=None,
         p=result.p if result else None,
         evidence=Evidence.untested,
-        hit=Rate(x=x, n=n, unit=Unit.rounds) if n else None,
-        league=Rate(x=round(sum(s[2] for s in scores.values())), n=n, unit=Unit.rounds)
-        if n
-        else None,
+        hit=Share(count=x, total=n) if n else None,
+        league=Share(count=round(sum(s[2] for s in scores.values())), total=n) if n else None,
     )

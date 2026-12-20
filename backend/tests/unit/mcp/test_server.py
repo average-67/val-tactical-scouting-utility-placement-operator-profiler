@@ -126,7 +126,7 @@ def test_every_tool_matches_the_contract() -> None:
     paths = json.loads(CONTRACT.read_text())["paths"]
     for tool in TOOLS:
         get = paths[tool.path]["get"]
-        declared = {p["name"] for p in get.get("parameters", []) if p["in"] == "query"}
+        declared = {p["name"] for p in get.get("parameters", []) if p["in"] in {"query", "path"}}
         required = {p["name"] for p in get.get("parameters", []) if p.get("required")}
         assert set(tool.properties) - {"team"} <= declared, tool.name
         assert required <= set(tool.required), tool.name

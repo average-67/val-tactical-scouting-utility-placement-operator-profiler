@@ -1,0 +1,122 @@
+[
+  {
+    "kind": "operator_holder_at_agent_select",
+    "ours": {
+      "count": 620,
+      "total": 707
+    },
+    "guess": {
+      "count": 434,
+      "total": 707
+    },
+    "result": "holds_up"
+  },
+  {
+    "kind": "operator_hold_by_buy",
+    "ours": null,
+    "guess": null,
+    "result": "record_only"
+  },
+  {
+    "kind": "operator_setup_cell",
+    "ours": {
+      "count": 90,
+      "total": 430
+    },
+    "guess": {
+      "count": 167,
+      "total": 430
+    },
+    "result": "record_only"
+  },
+  {
+    "kind": "operator_forward_share",
+    "ours": null,
+    "guess": null,
+    "result": "record_only"
+  },
+  {
+    "kind": "operator_holder_forward_share",
+    "ours": null,
+    "guess": null,
+    "result": "record_only"
+  },
+  {
+    "kind": "operator_possession_shift",
+    "ours": null,
+    "guess": null,
+    "result": "record_only"
+  },
+  {
+    "kind": "utility_next_spot",
+    "ours": {
+      "count": 452,
+      "total": 1248
+    },
+    "guess": {
+      "count": 436,
+      "total": 1248
+    },
+    "result": "record_only"
+  },
+  {
+    "kind": "sentinel_utility_next_spot",
+    "ours": {
+      "count": 441,
+      "total": 1212
+    },
+    "guess": {
+      "count": 429,
+      "total": 1212
+    },
+    "result": "record_only"
+  },
+  {
+    "kind": "map_record_vs_overall",
+    "ours": null,
+    "guess": null,
+    "result": "record_only"
+  },
+  {
+    "kind": "self_scout_utility",
+    "ours": {
+      "count": 10,
+      "total": 22
+    },
+    "guess": {
+      "count": 10,
+      "total": 22
+    },
+    "result": "too_few_games"
+  },
+  {
+    "kind": "stacked_placeables",
+    "ours": null,
+    "guess": null,
+    "result": "holds_up"
+  },
+  {
+    "kind": "smoke_by_window",
+    "ours": null,
+    "guess": null,
+    "result": "holds_up"
+  },
+  {
+    "kind": "wall_flash_combo",
+    "ours": null,
+    "guess": null,
+    "result": "holds_up"
+  },
+  {
+    "kind": "flash_combos",
+    "ours": null,
+    "guess": null,
+    "result": "holds_up"
+  },
+  {
+    "kind": "flash_chain",
+    "ours": null,
+    "guess": null,
+    "result": "record_only"
+  }
+]

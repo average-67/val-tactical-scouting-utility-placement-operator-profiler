@@ -9,10 +9,10 @@ from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core import callouts
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Share
 from val_scout.evaluate.bootstrap import Found, resampled
-from val_scout.schemas.enums import HabitTest, Unit
-from val_scout.schemas.reference import RepeatNote
+from val_scout.schemas.enums import HabitTest
+from val_scout.schemas.evaluation import RepeatNote
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -131,8 +131,8 @@ def _note(by_series: dict[str, list[Scored]], test: int, base: int) -> RepeatNot
         low=found.low,
         high=found.high,
         baseline=None,
-        hit=Rate(x=sum(r.right[test] for r in rounds), n=len(rounds), unit=Unit.rounds),
-        league=Rate(x=sum(r.right[base] for r in rounds), n=len(rounds), unit=Unit.rounds),
+        hit=Share(count=sum(r.right[test] for r in rounds), total=len(rounds)),
+        league=Share(count=sum(r.right[base] for r in rounds), total=len(rounds)),
     )
 
 

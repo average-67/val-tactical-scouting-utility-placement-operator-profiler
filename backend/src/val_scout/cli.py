@@ -121,7 +121,7 @@ def parser() -> argparse.ArgumentParser:
     x.add_argument("--out", type=Path, default=settings.app_db)
     x.add_argument("--workers", type=int, default=WORKERS["export"], help=workers_help("export"))
     x.set_defaults(run=_job("run_export"))
-    e = sub.add_parser("evaluate", help="run the habit repeat tests for the reference and docs")
+    e = sub.add_parser("evaluate", help="run the habit repeat tests for the accuracy page and docs")
     e.add_argument("--build", type=Path, default=settings.build_db)
     e.add_argument("--markdown", type=Path, default=REPO / "docs/evaluation.md")
     e.add_argument(

@@ -8,11 +8,11 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Share
 from val_scout.core.rules import LIGHT_RECENT_SERIES, LIGHT_RECENT_WEIGHT
 from val_scout.evaluate.bootstrap import resampled
-from val_scout.schemas.enums import HabitTest, Unit
-from val_scout.schemas.reference import RepeatNote
+from val_scout.schemas.enums import HabitTest
+from val_scout.schemas.evaluation import RepeatNote
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -79,7 +79,7 @@ def holdout(rows: Iterable[Played], prior: int, least: int) -> RepeatNote:
 
     found = resampled(scores, skill)
     return RepeatNote(
-        hit=Rate(x=hit[0], n=hit[1], unit=Unit.rounds) if hit[1] else None,
+        hit=Share(count=hit[0], total=hit[1]) if hit[1] else None,
         statistic=HabitTest.brier_skill,
         maps=len(scores),
         teams=len(units),

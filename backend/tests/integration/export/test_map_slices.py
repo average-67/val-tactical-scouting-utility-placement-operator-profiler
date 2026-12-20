@@ -85,9 +85,9 @@ def test_a_map_slice_counts_only_that_map(conn_of) -> None:  # noqa: ANN001
     assert whole is not None
     assert lotus is not None
     assert bind is not None
-    pool = {p.name: (p.played.x, p.played.n) for p in whole.players}
+    pool = {p.name: (p.played.count, p.played.total) for p in whole.players}
     on = {
-        m: {p.name: (p.played.x, p.played.n) for p in out.players}
+        m: {p.name: (p.played.count, p.played.total) for p in out.players}
         for m, out in (("l", lotus), ("b", bind))
     }
     assert pool["Ace"] == (5, 5)
@@ -102,10 +102,10 @@ def test_an_operator_slice_counts_only_that_map(conn_of) -> None:  # noqa: ANN00
     bind = operator.build(conn_of, TANGO, "all", "bind")
     assert lotus is not None
     assert bind is not None
-    assert (lotus.hold.attacker.n, bind.hold.attacker.n) == (6, 4)
+    assert (lotus.hold.attacker.total, bind.hold.attacker.total) == (6, 4)
     assert [m.map for m in lotus.by_map] == ["lotus"]
     assert bind.changes_hands is not None
-    assert (bind.changes_hands.x, bind.changes_hands.n) == (2, 2)
+    assert (bind.changes_hands.count, bind.changes_hands.total) == (2, 2)
 
 
 def test_the_slices_are_stored_per_window_and_map(found: list[dict[str, Any]]) -> None:
@@ -122,8 +122,8 @@ def test_the_slices_are_stored_per_window_and_map(found: list[dict[str, Any]]) -
 # the slices add up: the all-maps duels are the maps' duels, nothing is hidden
 def test_the_slices_add_up_to_the_all_maps_answer(found: list[dict[str, Any]]) -> None:
     duels = {m: stored(found, "operator", "all", m)["opening_duels"] for m in ("", "lotus", "bind")}
-    assert duels[""]["n"] == 4
-    assert (duels["lotus"]["n"], duels["bind"]["n"]) == (3, 1)
+    assert duels[""]["total"] == 4
+    assert (duels["lotus"]["total"], duels["bind"]["total"]) == (3, 1)
 
 
 def test_the_claim_recount_matches_the_export(

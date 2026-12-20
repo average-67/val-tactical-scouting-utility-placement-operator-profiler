@@ -2,18 +2,11 @@ from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from val_scout.core import callouts, minimaps
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Share
 from val_scout.core.review import CELL
-from val_scout.core.rules import REVIEW_LINES_TEST
 from val_scout.dao.build_reads import history as history_reads
-from val_scout.schemas.enums import Side, Unit
-from val_scout.schemas.review import (
-    ReviewEntry,
-    ReviewIndexOut,
-    ReviewLine,
-    ReviewOut,
-    StoredReview,
-)
+from val_scout.schemas.enums import Side
+from val_scout.schemas.review import ReviewLine, ReviewOut, StoredReview
 from val_scout.services import history, rows
 from val_scout.services.ledger import Ledger, Line
 
@@ -32,31 +25,29 @@ def _line(found: Line) -> ReviewLine:
         ability=ability,
         cell=cell,
         callout=callouts.near(found.map, cell),
-        history=Rate(x=found.rounds, n=found.side_rounds, unit=Unit.rounds),
+        history=Share(count=found.rounds, total=found.side_rounds),
         held=found.held,
-        league=Rate(x=found.league_x, n=found.league_n, unit=Unit.maps),
+        league=Share(count=found.league_x, total=found.league_n),
     )
 
 
-def _series(key: str, opponent: str, found: list[Line], evidence: Evidence) -> ReviewOut:
+def _series(key: str, opponent: str, found: list[Line]) -> ReviewOut:
     lines = sorted(
         (_line(f) for f in found if f.map in minimaps.MINIMAPS),
-        key=lambda x: (x.map, x.side, -x.history.x, x.ability, x.cell),
+        key=lambda x: (x.map, x.side, -x.history.count, x.ability, x.cell),
     )
     guess = sum(f.league_x / f.league_n for f in found if f.map in minimaps.MINIMAPS)
     return ReviewOut(
-        evidence=evidence,
-        test=REVIEW_LINES_TEST,
         key=key,
         date=key[:DATE_LENGTH] if key[:4].isdigit() else "",
         opponent=opponent,
-        held=Rate(x=sum(x.held for x in lines), n=len(lines), unit=Unit.lines),
-        league=Rate(x=round(guess), n=len(lines), unit=Unit.lines),
+        held=Share(count=sum(x.held for x in lines), total=len(lines)),
+        league=Share(count=round(guess), total=len(lines)),
         lines=lines,
     )
 
 
-def build(conn: Connection, evidence: Evidence) -> dict[str, StoredReview]:
+def build(conn: Connection) -> dict[str, StoredReview]:
     keys = history.series_keys(conn)
     slugs = {gid: slug for slug, gid in rows.team_ids(conn).items()}
     opponent = {(s, t): o for s, t, o, *_ in history_reads.series(conn)}
@@ -68,16 +59,5 @@ def build(conn: Connection, evidence: Evidence) -> dict[str, StoredReview]:
     for (team, series), lines in found.items():
         rival = slugs.get(opponent.get((series, team), ""))
         if rival is not None:
-            out[slugs[team]].append(_series(keys[series], rival, lines, evidence))
+            out[slugs[team]].append(_series(keys[series], rival, lines))
     return {team: StoredReview(series=shown) for team, shown in out.items()}
-
-
-def index(stored: StoredReview) -> ReviewIndexOut:
-    found = sorted(stored.series, key=lambda r: (r.date, r.key), reverse=True)
-    return ReviewIndexOut(
-        evidence=Evidence.history,
-        matches=[
-            ReviewEntry(key=r.key, date=r.date, opponent=r.opponent, held=r.held, league=r.league)
-            for r in found
-        ],
-    )

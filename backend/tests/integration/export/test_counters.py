@@ -46,11 +46,11 @@ def test_a_pair_stores_only_counters_with_8_casts_near(league: Connection) -> No
         if r["feature"] in {Feature.counters, Feature.matchup}
     }
     base = found[Feature.counters, "tango", None]["counters"]
-    assert all(c["hit"]["n"] >= 8 and c["clear_with"] == [] for c in base)
+    assert all(c["hit"]["total"] >= 8 and c["clear_with"] == [] for c in base)
     pair = found[Feature.matchup, "tango", "oscar"]["counters"]
     # the nanoswarm and toxic screen spots share the place; the turret is far off
     assert [
-        (c["ability"], [(n["ability"], n["count"]["x"]) for n in c["clear_with"]]) for c in pair
+        (c["ability"], [(n["ability"], n["count"]["count"]) for n in c["clear_with"]]) for c in pair
     ] == [(a, [("flash", 8)]) for a in ("nanoswarm", "toxic-screen")]
     assert all(c | {"clear_with": []} in base for c in pair)
     assert (Feature.matchup, "tango", "omega") not in found  # nothing cast near: no row

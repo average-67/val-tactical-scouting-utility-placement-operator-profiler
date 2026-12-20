@@ -6,16 +6,13 @@ from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
 from val_scout.core.counters import FLAG_SHARE, MIN_ROUNDS
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Evidence, Share
 from val_scout.core.order import ranked
 from val_scout.core.rules import (
-    CAST_READ_ENDS,
     EARLY_CAST_SECONDS,
     ECONOMY_ACROSS_TEST,
     FLAG_AGENT_TEST,
     FLAG_HOLD_TEST,
-    FOLLOW_LEAST,
-    FOLLOW_SHRINK,
     HABIT_GAMES,
     HABIT_SHARE,
     HOLDER_AGENT_TEST,
@@ -24,9 +21,6 @@ from val_scout.core.rules import (
     OUTLAW_HOLDER_AGENT_TEST,
     PACE_ACROSS_TEST,
     SETUP_T,
-    SITE_LEAST,
-    SITE_PRIOR,
-    SITE_READ_CASTS_TEST,
     SPOT_PLACEABLE_TEST,
     SPOT_PLAYER_TEST,
     SPOTS_OWN_ACROSS_TEST,
@@ -39,18 +33,18 @@ from val_scout.core.rules import (
 from val_scout.core.windows import ALL
 from val_scout.dao.build_pool import per_map
 from val_scout.dao.build_reads import evaluation as evaluation_reads
-from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.build_reads import vetoes as veto_reads
 from val_scout.evaluate import (
     aim,
+    angles,
     event_holdout,
     flags,
+    hits,
     holder,
     player_holdout,
     protect,
     recent,
     review,
-    site_holdout,
     spots_player,
     traits,
     win_chance,
@@ -58,14 +52,14 @@ from val_scout.evaluate import (
 from val_scout.evaluate.bootstrap import Found, resampled, share_gain
 from val_scout.evaluate.family import settle
 from val_scout.evaluate.veto_holdout import holdout
-from val_scout.schemas.enums import HabitKey, HabitTest, Side, Unit, Weapon
-from val_scout.schemas.reference import (
+from val_scout.schemas.enums import HabitKey, HabitTest, Side, Weapon
+from val_scout.schemas.evaluation import (
     Evaluation,
     FeatureNote,
     HabitNote,
     RepeatNote,
 )
-from val_scout.services import habits, rows, site_read
+from val_scout.services import habits, rows
 from val_scout.services.ledger import Ledger
 from val_scout.services.operator import timing as operator_timing
 from val_scout.services.spots import build as spots
@@ -273,6 +267,13 @@ def _spots_of_map(
     )
 
 
+def _by_team(found: Iterable) -> dict[str, list]:
+    out: dict[str, list] = defaultdict(list)
+    for c in found:
+        out[c.team_id].append(c)
+    return out
+
+
 # one map's counts, to be added over the maps
 def _team_spots_of_map(p: spots.Place, later: set[tuple[str, str]]) -> tuple[dict, dict]:
     own: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
@@ -281,19 +282,21 @@ def _team_spots_of_map(p: spots.Place, later: set[tuple[str, str]]) -> tuple[dic
     for side in SIDES:
         on_side = [c for c in p.casts if c.side == side and c.t is not None and c.t < SETUP_T]
         base = [b for b in p.base if b.side == side]
-        for team in sorted({c.team_id for c in on_side}):
-            before = [c for c in on_side if c.team_id == team and (team, c.game_id) not in later]
-            after = [c for c in on_side if c.team_id == team and (team, c.game_id) in later]
+        casts_of, base_of = _by_team(on_side), _by_team(base)
+        for team in sorted(casts_of):
+            mine = casts_of[team]
+            before = [c for c in mine if (team, c.game_id) not in later]
+            after = [c for c in mine if (team, c.game_id) in later]
             found = candidates(before) if after else []
             if not found:
                 continue
             at = [AbilityPoint(c["ability"], c["x"], c["y"]) for c in found]
             agents = [c["agent"] for c in found]
-            earlier_base = [b for b in base if b.team_id == team and (team, b.game_id) not in later]
+            earlier_base = [b for b in base_of[team] if (team, b.game_id) not in later]
             earlier = shares(agents, spot_hits(before, at, radius), earlier_base)
             chosen = []
             for i, s in enumerate(earlier):
-                x, n = s["games"]["x"], s["games"]["n"]
+                x, n = s["games"]["count"], s["games"]["total"]
                 if n and x >= HABIT_GAMES and x / n >= HABIT_SHARE:
                     chosen.append((i, own))
                 elif n and x / n < STANDARD_SHARE:
@@ -301,7 +304,7 @@ def _team_spots_of_map(p: spots.Place, later: set[tuple[str, str]]) -> tuple[dic
             if not chosen:
                 continue
             sub_at, sub_agents = [at[i] for i, _ in chosen], [agents[i] for i, _ in chosen]
-            later_base = [b for b in base if b.team_id == team and (team, b.game_id) in later]
+            later_base = [b for b in base_of[team] if (team, b.game_id) in later]
             then = shares(sub_agents, spot_hits(after, sub_at, radius), later_base)
             others = shares(
                 sub_agents,
@@ -310,20 +313,18 @@ def _team_spots_of_map(p: spots.Place, later: set[tuple[str, str]]) -> tuple[dic
             )
             for (_, into), mine, theirs in zip(chosen, then, others, strict=True):
                 s = into[team]
-                s[0] += mine["games"]["x"]
-                s[1] += mine["games"]["n"]
-                s[2] += theirs["games"]["x"]
-                s[3] += theirs["games"]["n"]
+                s[0] += mine["games"]["count"]
+                s[1] += mine["games"]["total"]
+                s[2] += theirs["games"]["count"]
+                s[3] += theirs["games"]["total"]
     return dict(own), dict(standard)
 
 
-def _note(
-    found: Found, test: HabitTest, games: dict[str, set[str]], unit: Unit = Unit.maps
-) -> RepeatNote:
+def _note(found: Found, test: HabitTest, games: dict[str, set[str]]) -> RepeatNote:
     x, n, bx, bn = found.counts or (0, 0, 0, 0)
     return RepeatNote(
-        hit=Rate(x=x, n=n, unit=unit) if n else None,
-        league=Rate(x=bx, n=bn, unit=unit) if bn else None,
+        hit=Share(count=x, total=n) if n else None,
+        league=Share(count=bx, total=bn) if bn else None,
         statistic=test,
         maps=len(set().union(*(games.get(t, set()) for t in found.teams))),
         teams=len(found.teams),
@@ -334,8 +335,8 @@ def _note(
     )
 
 
-def _tested(tested: player_holdout.Tested, unit: Unit) -> RepeatNote:
-    note = _note(tested.found, HabitTest.share_gain, {}, unit)
+def _tested(tested: player_holdout.Tested) -> RepeatNote:
+    note = _note(tested.found, HabitTest.share_gain, {})
     return note.model_copy(update={"maps": tested.games, "teams": 0})  # series are the clusters
 
 
@@ -353,7 +354,7 @@ def _player_spots(
         for test, games in seen.items():
             maps[test] |= games
     return {
-        test: _tested(player_holdout.Tested(share_gain(counts[test]), len(maps[test])), Unit.maps)
+        test: _tested(player_holdout.Tested(share_gain(counts[test]), len(maps[test])))
         for test in (SPOT_PLAYER_TEST, SPOT_PLACEABLE_TEST)
     }
 
@@ -369,71 +370,7 @@ def _light_buy(conn: Connection, u: Subquery, per_game: Mapping) -> RepeatNote:
         for game, team, series, event, at in evaluation_reads.team_games(conn, u)
         if (team, game) in counts
     ]
-    return event_holdout.holdout(rows_, shrink_of(HabitKey.light_buy), LIGHT_LEAST, Unit.rounds)
-
-
-# the served follow-up rate per player and ability, held out by event; the cell is the ability
-def _follow_up(conn: Connection, u: Subquery) -> RepeatNote:
-    info = {(g, t): (s, e, at) for g, t, s, e, at in evaluation_reads.team_games(conn, u)}
-    rows_ = [
-        event_holdout.Row(game, *info[game, team], f"{player}/{ability}", ability, int(x or 0), n)
-        for game, team, player, ability, x, n in round_reads.follow_up_games(conn, u)
-        if (game, team) in info
-    ]
-    return event_holdout.holdout(rows_, FOLLOW_SHRINK, FOLLOW_LEAST, Unit.casts)
-
-
-# the served site read held out by event (evaluate/site_holdout.py): the read for each plant round
-SITE_CASTS_LABEL = (
-    "the team's own plant site split in the cell of its casts before 5, 10 and 15 s (the area most "
-    "casts are nearest, 3 or more), against the league's split in the same cell, event by event"
-)
-
-
-def _site_rows(conn: Connection, u: Subquery, maps: Iterable[str]) -> list[site_holdout.Row]:
-    info = {(g, t): (s, e, at) for g, t, s, e, at in evaluation_reads.team_games(conn, u)}
-    return [
-        site_holdout.Row(game, *info[game, team], team, m, r.end, r.area, r.site)
-        for m in sorted(set(maps))
-        for (game, team), reads in site_read.reads(conn, m).items()
-        if (game, team) in info
-        for r in reads
-    ]
-
-
-def _site_read(
-    rows_: list[site_holdout.Row],
-) -> tuple[RepeatNote, RepeatNote, RepeatNote]:
-    return site_holdout.holdout(
-        [r for r in rows_ if r.end not in CAST_READ_ENDS], SITE_PRIOR, SITE_LEAST
-    )
-
-
-# the early read from casts (5, 10 and 15 s): the team's own cell split against the league's split
-# in the same cell, the best simple read the app could show instead (the plain split is not)
-def _site_read_casts(rows_: list[site_holdout.Row]) -> FeatureNote:
-    league, _, _ = site_holdout.holdout(
-        [r for r in rows_ if r.end in CAST_READ_ENDS], SITE_PRIOR, SITE_LEAST
-    )
-    return FeatureNote(
-        key=SITE_READ_CASTS_TEST,
-        label=SITE_CASTS_LABEL,
-        statistic=league.statistic,
-        maps=league.maps,
-        teams=0,
-        value=league.value,
-        low=league.low,
-        high=league.high,
-        baseline=None,
-        p=None,
-        evidence=Evidence.untested
-        if league.value is None
-        else Evidence.repeats
-        if league.low is not None and league.low > 0
-        else Evidence.history,
-        hit=league.hit,
-        league=league.league,
-    )
+    return event_holdout.holdout(rows_, shrink_of(HabitKey.light_buy), LIGHT_LEAST)
 
 
 def _protect(conn: Connection, u: Subquery) -> list[FeatureNote]:
@@ -494,14 +431,12 @@ def _across_events(conn: Connection, u: Subquery, per_game: Mapping) -> list[Fea
     ]
     notes = [
         _feature(
-            event_holdout.holdout(
-                pace_rows, shrink_of(HabitKey.pace, Side.attacker), ACROSS_LEAST, Unit.rounds
-            ),
+            event_holdout.holdout(pace_rows, shrink_of(HabitKey.pace, Side.attacker), ACROSS_LEAST),
             PACE_ACROSS_TEST,
             PACE_ACROSS_LABEL,
         ),
         _feature(
-            event_holdout.holdout(buys, ECONOMY_PRIOR, ACROSS_LEAST, Unit.rounds),
+            event_holdout.holdout(buys, ECONOMY_PRIOR, ACROSS_LEAST),
             ECONOMY_ACROSS_TEST,
             ECONOMY_ACROSS_LABEL,
         ),
@@ -560,7 +495,7 @@ def _operator_windows(conn: Connection, u: Subquery) -> RepeatNote:
                 found.append(
                     event_holdout.Row(game, *info[game, team], f"{team}/{m}/{i}", f"{m}/{i}", x, n)
                 )
-    return event_holdout.holdout(found, ECONOMY_PRIOR, WINDOW_LEAST, Unit.rounds)
+    return event_holdout.holdout(found, ECONOMY_PRIOR, WINDOW_LEAST)
 
 
 def _utility_timing(conn: Connection, u: Subquery) -> RepeatNote:
@@ -570,7 +505,7 @@ def _utility_timing(conn: Connection, u: Subquery) -> RepeatNote:
         for game, team, side, x, n in evaluation_reads.early_casts(conn, u, EARLY_CAST_SECONDS)
         if (game, team) in info
     ]
-    return event_holdout.holdout(found, ECONOMY_PRIOR, EARLY_LEAST, Unit.casts)
+    return event_holdout.holdout(found, ECONOMY_PRIOR, EARLY_LEAST)
 
 
 def _latest_event(conn: Connection, u: Subquery) -> set[tuple[str, str]]:
@@ -698,18 +633,17 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
     own, standard = _spots(found[0] for found in done)
     across = _spots(found[1] for found in done)
     player_spots = _player_spots(found[2] for found in done)
-    site_rows = _site_rows(conn, u, (m for *_, m in units))
-    read, read_plain, read_league = _site_read(site_rows)
     win_note, under_note, win_bands = win_chance.run(conn)
     vetoed, replay = holdout(conn)
     return Evaluation(
         features=[
             win_note,
             under_note,
-            _site_read_casts(site_rows),
             *_protect(conn, u),
             *review.holdout(Ledger(conn, u)),
             *aim.holdout(conn, u),
+            *angles.holdout(conn, u),
+            *hits.holdout(conn, u),
             *_traits(conn, u),
             *_flags(conn, u),
             *_across_events(conn, u, per_game),
@@ -717,19 +651,13 @@ def evaluate(conn: Connection, workers: int = 1) -> Evaluation:
         ],
         win_bands=win_bands,
         habit_notes=notes,
-        site_read=read,
-        site_read_plain=read_plain,
-        site_read_league=read_league,
-        follow_up=_follow_up(conn, u),
-        operator_curve=[
-            Rate(x=x, n=n, unit=Unit.rounds) for x, n in operator_timing.league_curve(conn)
-        ],
-        agent_pool=_tested(player_holdout.pool_test(played), Unit.maps),
+        operator_curve=[Share(count=x, total=n) for x, n in operator_timing.league_curve(conn)],
+        agent_pool=_tested(player_holdout.pool_test(played)),
         spots_player=player_spots[SPOT_PLAYER_TEST],
         spots_player_placeable=player_spots[SPOT_PLACEABLE_TEST],
         spots_own=_note(share_gain(own), HabitTest.share_gain, games),
         spots_standard=_note(share_gain(standard), HabitTest.share_gain, games),
-        first_ban=_note(share_gain(bans), HabitTest.share_gain, series_games, Unit.series),
+        first_ban=_note(share_gain(bans), HabitTest.share_gain, series_games),
         veto_holdout=vetoed,
         replay=replay,
     )

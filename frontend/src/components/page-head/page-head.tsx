@@ -1,6 +1,6 @@
 import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
-import type { ScopeOut } from '@/api/generated'
+import type { Scope } from '@/lib/nav/scope'
 import { TABS } from '@/lib/nav/nav'
 import { errorOf } from '@/lib/query/api'
 import { ErrorNotice } from '@/components/errors/error-notice'
@@ -14,10 +14,11 @@ import { lastHeading, lastTeam, rememberTeam } from './heading-state'
 import { TeamKpis } from './team-kpis'
 import { useScouting } from '@/hooks/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
+import { mapTitle } from '@/lib/text/format'
 import { Card } from '@/components/ui/card'
 
 type PageHeadProps = {
-  scope?: ScopeOut
+  scope?: Scope
   children?: ReactNode
   filters?: FilterKey[]
   abilities?: Choice[]
@@ -27,8 +28,10 @@ type PageHeadProps = {
   sub?: ReactNode
   art?: boolean
   artMap?: string
+  map?: string
   artWait?: boolean
   yours?: boolean
+  defaultWindow?: string
 }
 
 export function PageHead({
@@ -42,8 +45,10 @@ export function PageHead({
   sub,
   art = true,
   artMap,
+  map,
   artWait,
   yours,
+  defaultWindow,
 }: PageHeadProps) {
   const { slug, team } = useScouting()
   const path: string = useMatch({ strict: false }).fullPath
@@ -68,15 +73,17 @@ export function PageHead({
               className={`${teamIn}mb-2.5 font-label text-[13px] font-medium text-muted-foreground [--hd:120ms]`}
             >
               <span className="text-brand">{'{'}</span> {name}
-              {team?.competition && `, ${team.competition}`}{' '}
-              <span className="text-brand">{'}'}</span>
+              {team?.competition && `, ${team.competition}`}
+              {map && ` · ${mapTitle(map)}`} <span className="text-brand">{'}'}</span>
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
             <h1 className="min-w-0 flex-[1_1_22rem] text-[35px] leading-[0.95] font-bold break-words lg:text-[56px]">
               <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
             </h1>
-            {scouted && team && <TeamKpis team={team.slug} series={team.series} still={sameTeam} />}
+            {scouted && team && (
+              <TeamKpis team={team.slug} series={team.series} still={sameTeam} map={map} />
+            )}
           </div>
           {sub && <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">{sub}</p>}
         </div>
@@ -94,16 +101,12 @@ export function PageHead({
           labels={labels}
           scope={scope}
           yours={yours}
+          defaultWindow={defaultWindow}
         />
       )}
     </>
   )
 }
-
-type ScopeOfProps = { status: number; data: unknown }
-
-export const scopeOf = (res?: ScopeOfProps) =>
-  res?.status === 200 ? (res.data as { scope?: ScopeOut }).scope : undefined
 
 type StatusProps = {
   pending: boolean

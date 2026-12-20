@@ -1,0 +1,73 @@
+import { Link } from '@tanstack/react-router'
+import type { MapReadiness, VetoBoard } from '@/api/generated'
+import { Block, Note } from '@/components/shared/layout'
+import { MapImage } from '@/components/shared/map-image'
+import { Share } from '@/components/shared/share'
+import { mapTitle } from '@/lib/text/format'
+
+type ReadinessProps = { rows: MapReadiness[] }
+
+export function ReadinessBlock({ rows }: ReadinessProps) {
+  if (rows.length === 0) return null
+  return (
+    <Block
+      title="Which maps do their sheet lines cover?"
+      sub="Their sheet lines on each map that held in the next series. History, not a forecast"
+    >
+      <ul className="divide-y divide-border">
+        {rows.map((r) => (
+          <li key={r.map} className="flex items-center justify-between gap-3 py-2">
+            <span className="flex items-center gap-2">
+              <MapImage map={r.map} width={44} height={20} />
+              {mapTitle(r.map)}
+            </span>
+            <Share share={r.lines_held} unit="lines" />
+          </li>
+        ))}
+      </ul>
+    </Block>
+  )
+}
+
+type BoardProps = { rows: VetoBoard[] }
+
+export function BoardBlock({ rows }: BoardProps) {
+  if (rows.length === 0) return null
+  return (
+    <Block
+      title="How often is each map picked or left over?"
+      sub="Series that ran to a decider. A record, too few games to test"
+    >
+      <ul className="divide-y divide-border">
+        {rows.map((r) => (
+          <li key={r.map} className="grid grid-cols-[1fr_auto_auto] items-center gap-4 py-2">
+            <span className="flex items-center gap-2">
+              <MapImage map={r.map} width={44} height={20} />
+              {mapTitle(r.map)}
+            </span>
+            <span>
+              Picked <Share share={r.picked} unit="series" />
+            </span>
+            <span>
+              Left over <Share share={r.left} unit="series" />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Block>
+  )
+}
+
+type BetweenLinkProps = { team: string }
+
+export function BetweenMapsLink({ team }: BetweenLinkProps) {
+  return (
+    <Note>
+      What they pick after a lost map, and whether a half-time lead held, is on the{' '}
+      <Link to="/teams/$team/overview" params={{ team }} className="underline">
+        Economy page
+      </Link>
+      .
+    </Note>
+  )
+}

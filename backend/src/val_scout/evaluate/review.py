@@ -1,12 +1,12 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Evidence, Share
 from val_scout.core.rules import CARD_HOLDS_TEST, CONCENTRATION_TEST, REVIEW_LINES_TEST
 from val_scout.evaluate.bootstrap import resampled
 from val_scout.evaluate.family import settle
-from val_scout.schemas.enums import HabitTest, Unit
-from val_scout.schemas.reference import FeatureNote
+from val_scout.schemas.enums import HabitTest
+from val_scout.schemas.evaluation import FeatureNote
 
 if TYPE_CHECKING:
     from val_scout.evaluate.bootstrap import Found
@@ -26,7 +26,7 @@ LABELS = {
 BUCKETS = (8, 12)
 
 
-def _note(key: str, found: Found | None, hit: Rate | None, league: Rate | None) -> FeatureNote:
+def _note(key: str, found: Found | None, hit: Share | None, league: Share | None) -> FeatureNote:
     return FeatureNote(
         key=key,
         label=LABELS[key],
@@ -63,8 +63,8 @@ def _lines(ledger: Ledger) -> FeatureNote:
     return _note(
         REVIEW_LINES_TEST,
         found,
-        Rate(x=hits, n=total, unit=Unit.lines) if total else None,
-        Rate(x=round(expected), n=total, unit=Unit.lines) if total else None,
+        Share(count=hits, total=total) if total else None,
+        Share(count=round(expected), total=total) if total else None,
     )
 
 
@@ -94,8 +94,8 @@ def _concentration(ledger: Ledger) -> FeatureNote:
     return _note(
         CONCENTRATION_TEST,
         found,
-        Rate(x=hits, n=total, unit=Unit.spots) if total else None,
-        Rate(x=fx, n=fn, unit=Unit.spots) if fn else None,
+        Share(count=hits, total=total) if total else None,
+        Share(count=fx, total=fn) if fn else None,
     )
 
 
@@ -116,8 +116,8 @@ def _cards(ledger: Ledger) -> FeatureNote:
     return _note(
         CARD_HOLDS_TEST,
         resampled(by_team, _mean),
-        Rate(x=hits, n=total, unit=Unit.cards),
-        Rate(x=sum(stale), n=len(stale), unit=Unit.cards),
+        Share(count=hits, total=total),
+        Share(count=sum(stale), total=len(stale)),
     )
 
 

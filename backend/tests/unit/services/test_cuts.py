@@ -5,10 +5,18 @@ import pytest
 from support.holders import block
 from support.spots import spot
 from val_scout.core.errors import InvalidInput, NotFound
-from val_scout.core.evidence import Evidence, Rate
-from val_scout.schemas.enums import ErrorCode, HabitKey, HabitStrength, Side, Unit, Weapon
+from val_scout.core.evidence import Share
+from val_scout.schemas.enums import ComboKind, ErrorCode, HabitKey, Side, Weapon
 from val_scout.schemas.habits import Habit, HabitsOut
-from val_scout.schemas.maps import Frame, MapLayer
+from val_scout.schemas.maps import (
+    ComboRow,
+    Frame,
+    MapLayer,
+    SmokeByRow,
+    StackedRow,
+    TimeRow,
+    UtilityLayer,
+)
 from val_scout.schemas.operator import (
     AgentHold,
     BySide,
@@ -86,6 +94,23 @@ def test_an_agent_cut_keeps_the_abilities_that_agent_casts() -> None:
     assert [r[0] for r in got.rows] == [1, 3]
 
 
+def test_kind_and_role_cuts_keep_rows_and_need_the_stored_columns() -> None:
+    walls = layer().model_copy(
+        update={"names": {"side": ["attacker", "defender"], "ability": ["blaze", "trapwire"]}}
+    )
+    assert [r[0] for r in cuts.layer(walls, RowCut(kind="wall"), abilities=None).rows] == [1, 3]
+    got = cuts.layer(
+        walls, RowCut(role="controller"), abilities={"blaze": "phoenix", "trapwire": "cypher"}
+    )
+    assert got.rows == []
+    got = cuts.layer(
+        walls, RowCut(role="sentinel"), abilities={"blaze": "phoenix", "trapwire": "cypher"}
+    )
+    assert [r[0] for r in got.rows] == [2]
+    with pytest.raises(InvalidInput):
+        cuts.layer(walls, RowCut(role="sentinel"), abilities=None)
+
+
 def test_the_timing_windows_are_defense_rows() -> None:
     timing = OperatorTimingOut.model_construct(windows=[1], league=[2], layer=layer())
     got = cuts.timing(timing, RowCut(side=Side.attacker))
@@ -96,29 +121,31 @@ def test_the_timing_windows_are_defense_rows() -> None:
 
 def holder(x: int) -> dict:
     return block(x, 6) | {
-        "hold": BySide(
-            attacker=Rate(x=x, n=3, unit=Unit.rounds), defender=Rate(x=0, n=3, unit=Unit.rounds)
-        )
+        "hold": BySide(attacker=Share(count=x, total=3), defender=Share(count=0, total=3))
     }
 
 
 def holders() -> OperatorOut:
-    zero = Rate(x=0, n=0, unit=Unit.rounds)
+    zero = Share(count=0, total=0)
     return OperatorOut(
-        hold=BySide(attacker=Rate(x=5, n=9, unit=Unit.rounds), defender=zero),
+        hold=BySide(attacker=Share(count=5, total=9), defender=zero),
         by_buy={},
         main_holder="ann",
-        changes_hands=Rate(x=1, n=2, unit=Unit.maps),
+        changes_hands=Share(count=1, total=2),
         pickups=zero,
-        pickups_precise=zero,
-        won_with=Rate(x=2, n=6, unit=Unit.rounds),
-        won_without=Rate(x=4, n=6, unit=Unit.rounds),
+        won_with=Share(count=2, total=6),
+        won_without=Share(count=4, total=6),
         opening_duels=zero,
         league_opening_duels=zero,
-        by_map=[MapHold(map="lotus", hold=zero)],
+        gun_buys=None,
+        league_hold=BySide(attacker=zero, defender=zero),
+        league_gun_buys=BySide(attacker=zero, defender=zero),
+        league_won_with=zero,
+        league_won_without=zero,
+        by_map=[MapHold(map="lotus", hold=zero, changes_hands=zero)],
         by_agent=[AgentHold(agent="jett", **holder(3))],
         by_player=[PlayerHold(player="ann", **holder(3)), PlayerHold(player="bob", **holder(2))],
-        weapons=[WeaponHeld(weapon=Weapon.operator, held=zero)],
+        weapons=[WeaponHeld(weapon=Weapon.operator, held=zero, league=zero)],
     )
 
 
@@ -127,7 +154,7 @@ def test_a_player_cut_makes_the_whole_page_his() -> None:
     assert [p.player for p in got.by_player] == ["bob"]
     assert (got.hold, got.won_with) == (got.by_player[0].hold, got.by_player[0].won_with)
     assert (got.main_holder, got.by_agent, got.by_map, got.weapons) == ("bob", [], [], [])
-    assert (got.changes_hands, got.pickups, got.pickups_precise) == (None, None, None)
+    assert (got.changes_hands, got.pickups, got.gun_buys) == (None, None, None)
     assert got.league_opening_duels == holders().league_opening_duels
 
 
@@ -137,7 +164,7 @@ def test_an_agent_cut_makes_the_whole_page_his_agent() -> None:
 
 
 def test_a_holder_cut_counts_the_holders_maps() -> None:
-    assert cuts.operator(holders(), RowCut(player="bob")).scope.played == 2
+    assert cuts.operator(holders(), RowCut(player="bob")).by_player[0].maps.count == 2
 
 
 def test_a_side_cut_empties_the_ability_table_which_has_no_side() -> None:
@@ -162,18 +189,13 @@ def test_a_holder_cut_is_refused_where_it_is_not_stored_or_not_alone() -> None:
 
 def test_a_habits_side_cut_drops_the_habits_with_no_side() -> None:
     def habit(key: HabitKey, side: Side | None) -> Habit:
-        zero = Rate(x=0, n=0, unit=Unit.rounds)
+        zero = Share(count=0, total=0)
         return Habit(
             key=key,
             side=side,
             rate=zero,
             league=zero,
-            shrunk=None,
-            strength=HabitStrength.none,
-            seen=zero,
             comp=None,
-            evidence=Evidence.history,
-            test=None,
         )
 
     found = HabitsOut(
@@ -186,3 +208,51 @@ def test_a_habits_side_cut_drops_the_habits_with_no_side() -> None:
     got = cuts.habits(found, RowCut(side=Side.defender))
     assert [(h.key, h.side) for h in got.habits] == [(HabitKey.pace, Side.defender)]
     assert cuts.habits(found, RowCut()) == found
+
+
+def test_a_side_or_kind_cut_narrows_the_stacked_rows_and_a_cast_cut_empties_them() -> None:
+    stack = [
+        StackedRow(
+            side=Side.defender, area="B Site", kind="placeable", rounds=Share(count=3, total=9)
+        ),
+        StackedRow(side=Side.attacker, area="B Site", kind="smoke", rounds=Share(count=2, total=9)),
+    ]
+    found = UtilityLayer(
+        grid=20,
+        frame=Frame(image="val-catalog:x", grid=20),
+        columns=["cell", "side", "ability", "count"],
+        rows=[],
+        names={"side": ["attacker", "defender"], "ability": []},
+        stacked=stack,
+        stacked_rounds=Share(count=4, total=9),
+    )
+    assert cuts.layer(found, RowCut(side=Side.defender), None).stacked_rounds.count == 4
+    assert cuts.layer(found, RowCut(side=Side.attacker), None).stacked_rounds.total == 0
+    assert cuts.layer(found, RowCut(side=Side.defender), None).stacked == stack[:1]
+    assert cuts.layer(found, RowCut(kind="smoke"), None).stacked == stack[1:]
+    assert cuts.layer(found, RowCut(ability="x"), None).stacked == []
+
+
+def test_the_times_narrow_by_kind_and_the_smoke_marks_and_combos_need_the_whole_layer() -> None:
+    zero = Share(count=0, total=9)
+    found = UtilityLayer(
+        grid=20,
+        frame=Frame(image="val-catalog:x", grid=20),
+        columns=["cell", "side", "ability", "count"],
+        rows=[],
+        names={"side": ["attacker", "defender"], "ability": []},
+        by_time=[
+            TimeRow(start=0, end=5, kind="flash", rounds_with=zero),
+            TimeRow(start=0, end=5, kind="smoke", rounds_with=zero),
+        ],
+        smoke_by=[SmokeByRow(seconds=10, rounds=zero)],
+        combos=[ComboRow(combo=ComboKind.flash_wall, rounds=zero)],
+    )
+    assert len(cuts.layer(found, RowCut(), None).by_time) == 2
+    assert len(cuts.layer(found, RowCut(), None).combos) == 1
+    by_kind = cuts.layer(found, RowCut(kind="smoke"), None)
+    assert [t.kind for t in by_kind.by_time] == ["smoke"]
+    assert (by_kind.smoke_by, by_kind.combos) == ([], [])
+    for cut in (RowCut(side=Side.defender), RowCut(agent="jett"), RowCut(role="duelist")):
+        emptied = cuts.layer(found, cut, {})
+        assert (emptied.by_time, emptied.smoke_by, emptied.combos) == ([], [], [])

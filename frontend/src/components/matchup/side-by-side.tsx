@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Unit, useSpots } from '@/api/generated'
+import { useSpots } from '@/api/generated'
 import type { SpotsOut } from '@/api/generated'
 import { Note } from '@/components/shared/layout'
 import { Hint } from '@/components/shared/hint'
@@ -14,12 +14,12 @@ import { Card } from '@/components/ui/card'
 
 const spotPoints = (d?: SpotsOut): MapPoint[] =>
   [...(d?.spots ?? [])]
-    .sort((x, y) => y.rounds.x - x.rounds.x)
+    .sort((x, y) => y.rounds.count - x.rounds.count)
     .slice(0, 25)
     .map((s, i) => ({
       id: `${s.cell}${s.ability}${s.side}${i}`,
       ...cellToUv(s.cell, d?.grid),
-      weight: s.rounds.x,
+      weight: s.rounds.count,
       side: s.side,
       agent: capitalise(s.agent),
       ability: s.ability,
@@ -43,8 +43,8 @@ export function SideBySide({ team, opponent, map, window, names, children }: Sid
   const sb = ok(b.data)
   const top = [...(sa?.spots ?? []), ...(sb?.spots ?? [])]
     .map((s) => s.rounds)
-    .sort((x, y) => y.x - x.x)[0]
-  const max = Math.max(1, top?.x ?? 1)
+    .sort((x, y) => y.count - x.count)[0]
+  const max = Math.max(1, top?.count ?? 1)
   return (
     <Card asChild className="mt-4 shadow-1 p-5">
       <section>
@@ -80,7 +80,7 @@ function SidePane({ name, map, data, res, max }: SidePaneProps) {
         <MapView
           map={map}
           points={spotPoints(data)}
-          unit={Unit.rounds}
+          unit="rounds"
           max={max}
           defaultMode="icons"
           bare

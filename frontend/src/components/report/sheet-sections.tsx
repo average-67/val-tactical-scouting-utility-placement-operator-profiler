@@ -1,17 +1,18 @@
-import { Side, Weapon, useMapsOperator, type SheetMap } from '@/api/generated'
+import { Side, Weapon, useMapsOperator, type SheetFinding, type SheetMap } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon, SideDot } from '@/components/shared/icons'
 import { MapImage } from '@/components/shared/map-image'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { MapImageKind, weaponImage } from '@/lib/game/val-assets'
 import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
+import { findingKey } from '@/lib/report/csv'
 import { SlotKind } from '@/lib/report/report-store'
 import { operatorSpot } from '@/lib/report/sheet-picks'
-import { live } from '@/lib/stats/rate'
+import { live } from '@/lib/stats/shapes'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { Tile, Tiles, Topic } from './report'
-import { DragChip, Ed, Kept } from './report-editor'
+import { DragChip, Ed, Kept, KeptTile, TileList } from './report-editor'
 import { BIG_MAP } from './sheet-size'
 
 type VetoSectionProps = { maps: SheetMap[] }
@@ -33,11 +34,12 @@ export function VetoSection({ maps }: VetoSectionProps) {
               sub={
                 m.veto && live(m.veto.picks) ? (
                   <>
-                    picked <RateText rate={m.veto.picks} compact />
+                    picked <Share share={m.veto.picks} unit="series" percent compact />
                   </>
                 ) : undefined
               }
               rate={m.veto?.bans}
+              unit="series"
             />
           ))}
       </Tiles>
@@ -103,7 +105,7 @@ function MapRow({ m, team, window }: MapRowProps) {
               <SideDot side={d.side} />
               <AbilityIcon ability={d.ability} size={24} />
               <span>{abilityTitle(d.ability)}</span>
-              <RateText rate={d.rounds} />
+              <Share share={d.rounds} unit="rounds" percent />
             </li>
           ))}
         </ul>
@@ -136,9 +138,48 @@ function MapRow({ m, team, window }: MapRowProps) {
         <div>
           <img src={weaponImage(Weapon.operator)} alt="Operator" className="rp-opimg h-4 w-auto" />
           <strong>{m.operator.main_holder ?? 'Nobody'}</strong>
-          {hold && <RateText rate={hold} />}
+          {hold && <Share share={hold} unit="rounds" percent />}
         </div>
       </div>
     </Kept>
+  )
+}
+
+type FindingsSectionProps = { findings: SheetFinding[] }
+
+/** One page per map: what the data says about it, as plain counts. Each line can be kept off or moved; reset puts back the suggested set and order. */
+export function FindingsSection({ findings }: FindingsSectionProps) {
+  const maps = [...new Set(findings.map((f) => f.map))]
+  return (
+    <>
+      {maps.map((m) => (
+        <section key={m} className="rp-topic rp-page" aria-label={`${mapTitle(m)} findings`}>
+          <Ed
+            k={`title:${m}`}
+            text={`${mapTitle(m)}: what the data shows`}
+            as="h2"
+            className="rp-h2"
+          />
+          <ul className="rp-findings">
+            <TileList>
+              {findings
+                .filter((f) => f.map === m)
+                .map((f) => (
+                  <KeptTile
+                    key={findingKey(f)}
+                    k={findingKey(f)}
+                    label={f.label}
+                    rate={f}
+                    className="rp-finding"
+                  >
+                    <Ed k={`label:${findingKey(f)}`} text={f.label} />
+                    <Share share={f} unit="" />
+                  </KeptTile>
+                ))}
+            </TileList>
+          </ul>
+        </section>
+      ))}
+    </>
   )
 }

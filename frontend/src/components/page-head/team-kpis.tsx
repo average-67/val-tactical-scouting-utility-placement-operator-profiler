@@ -1,46 +1,48 @@
-import type { ReactNode } from 'react'
-import { useOperator, useOverview, WindowKind } from '@/api/generated'
-import type { Rate } from '@/api/generated'
-import { Hint } from '@/components/shared/hint'
-import { RateText } from '@/components/shared/rate'
+import { keepPreviousData } from '@tanstack/react-query'
+import { useOperator, useOverview } from '@/api/generated'
+import { WindowKind } from '@/lib/nav/window'
+import type { Share } from '@/api/generated'
+import { Share as ShareText } from '@/components/shared/share'
 import { ok } from '@/lib/query/api'
-import { live } from '@/lib/stats/rate'
-import { publishedTotals } from '@/lib/stats/totals'
+import { live } from '@/lib/stats/shapes'
+import { mapTotals } from '@/lib/stats/totals'
 
-type HeadKpi = { label: string; rate: Rate; note?: ReactNode; small?: boolean }
+type HeadKpi = { label: string; share: Share; unit: string; small?: boolean }
 
-function useHeadKpis(team: string, series: Rate): HeadKpi[] {
+function useHeadKpis(team: string, series: Share, map?: string): HeadKpi[] {
   const ov = ok(useOverview(team, { window: WindowKind.all }).data)
-  const o = ok(useOperator(team, { window: WindowKind.all }).data)
-  if (!ov?.scope) return [{ label: 'Series won', rate: series }]
-  const { maps, rounds } = publishedTotals(ov.maps, ov.scope.played)
+  const o = ok(
+    useOperator(
+      team,
+      { window: WindowKind.all, map },
+      { query: { placeholderData: keepPreviousData } },
+    ).data,
+  )
+  if (!ov) return [{ label: 'Series won', share: series, unit: 'series' }]
+  const { maps, rounds } = mapTotals(map ? ov.maps.filter((m) => m.map === map) : ov.maps)
   return [
-    ...(ov.record ? [{ label: 'Series won', rate: ov.record }] : []),
-    { label: `Maps won${maps.suffix}`, rate: maps.rate, note: maps.note },
-    {
-      label: `Rounds won${rounds.suffix}`,
-      rate: rounds.rate,
-      note: rounds.note === maps.note ? undefined : rounds.note,
-      small: true,
-    },
-    ...(o ? [{ label: 'With Operator', rate: o.won_with, small: true }] : []),
+    ...(ov.record ? [{ label: 'Series won', share: ov.record, unit: 'series' }] : []),
+    { label: 'Maps won', share: maps, unit: 'maps' },
+    { label: 'Rounds won', share: rounds, unit: 'rounds', small: true },
+    ...(o ? [{ label: 'With Operator', share: o.won_with, unit: 'rounds', small: true }] : []),
   ]
 }
 
-const value = (rate: Rate) =>
-  live(rate) ? (
+const value = (share: Share, unit: string) =>
+  live(share) ? (
     <>
-      {rate.x}
-      <span className="text-base font-medium text-faint">/{rate.n}</span>
+      {share.count}
+      <span className="text-base font-medium text-faint"> of {share.total}</span>
     </>
   ) : (
-    <RateText rate={rate} className="font-medium" />
+    <ShareText share={share} unit={unit} className="font-medium" />
   )
 
-type TeamKpisProps = { team: string; series: Rate; still?: boolean }
+// With a map, maps, rounds and Operator rounds count on that map; series stay the team's.
+type TeamKpisProps = { team: string; series: Share; still?: boolean; map?: string }
 
-export function TeamKpis({ team, series, still }: TeamKpisProps) {
-  const shown = useHeadKpis(team, series)
+export function TeamKpis({ team, series, still, map }: TeamKpisProps) {
+  const shown = useHeadKpis(team, series, map)
   if (shown.length === 0) return null
   return (
     <dl
@@ -53,9 +55,10 @@ export function TeamKpis({ team, series, still }: TeamKpisProps) {
         >
           <dt className="mt-1.5 font-label text-[11px] font-medium text-faint">{k.label}</dt>
           <dd
-            className={`font-label leading-none font-bold tracking-[-0.02em] ${k.small ? 'text-[24px]' : 'text-[34px]'}`}
+            key={map}
+            className={`${map ? 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300 ' : ''}font-label leading-none font-bold tracking-[-0.02em] ${k.small ? 'text-[24px]' : 'text-[34px]'}`}
           >
-            {k.note ? <Hint tip={k.note}>{value(k.rate)}</Hint> : value(k.rate)}
+            {value(k.share, k.unit)}
           </dd>
         </div>
       ))}

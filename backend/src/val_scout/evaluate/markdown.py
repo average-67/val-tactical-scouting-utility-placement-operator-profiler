@@ -2,11 +2,11 @@
 
 from typing import TYPE_CHECKING
 
-from val_scout.core.rules import FOLLOW_LEAST, FOLLOW_SHRINK, SHRINK
+from val_scout.core.rules import SHRINK
 from val_scout.evaluate.bootstrap import DRAWS, SEED
 from val_scout.evaluate.evaluation import LEAST, LIGHT_LEAST
 from val_scout.schemas.enums import HabitKey, VetoWindow
-from val_scout.schemas.reference import (
+from val_scout.schemas.evaluation import (
     Evaluation,
     RepeatNote,
     VetoHoldoutNote,
@@ -18,7 +18,7 @@ from val_scout.services.operator.timing import WINDOWS
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from val_scout.core.evidence import Rate
+    from val_scout.core.evidence import Share
 
 LIGHT_PRIOR = SHRINK[HabitKey.light_buy, None]
 SERVED_K = ", ".join(f"{key}{f' {side}' if side else ''} {k}" for (key, side), k in SHRINK.items())
@@ -58,12 +58,7 @@ INTRO = " ".join(
         "forecast event by event from the games before the event's first game for teams with",
         f"{LIGHT_LEAST}+ earlier such rounds (the team's rate shrunk with {LIGHT_PRIOR} rounds",
         "against the league's earlier rate), Brier skill over those rounds; the interval",
-        "resamples whole series; Hits: the light buys in the rounds forecast, x/n. Utility",
-        "follow-up: a cast of an initiator's ability followed by a teammate's kill within 5",
-        "seconds and 20 m of the caster, per player and ability (Teams counts those units, with",
-        f"{FOLLOW_LEAST}+ earlier casts, shrunk with {FOLLOW_SHRINK} casts towards the league's",
-        "earlier rate for the ability), the same event-by-event Brier skill; Hits: followed-up",
-        "casts in the casts forecast.",
+        "resamples whole series; Hits: the light buys in the rounds forecast, x/n.",
     ]
 )
 
@@ -164,11 +159,11 @@ CURVE_INTRO = (
 )
 
 
-def _curve_markdown(curve: list[Rate]) -> list[str]:
+def _curve_markdown(curve: list[Share]) -> list[str]:
     out = ["| Window | Forward rounds | Share |", "| -- | -: | -: |"]
     for (start, end), rate in zip(WINDOWS, curve, strict=True):
-        share = _share(rate.x / rate.n) if rate.n else "-"
-        out.append(f"| {start}-{end} s | {rate.x}/{rate.n} | {share} |")
+        share = _share(rate.count / rate.total) if rate.total else "-"
+        out.append(f"| {start}-{end} s | {rate.count}/{rate.total} | {share} |")
     return ["", "## Operator timing, the league curve", "", CURVE_INTRO, "", *out]
 
 
@@ -184,7 +179,7 @@ def _bands_markdown(evaluation: Evaluation) -> list[str]:
         return []
     out = ["| Band | Won | Share |", "| -- | -: | -: |"]
     out += [
-        f"| {b.band} | {b.rate.x}/{b.rate.n} | {_share(b.rate.x / b.rate.n)} |"
+        f"| {b.band} | {b.rate.count}/{b.rate.total} | {_share(b.rate.count / b.rate.total)} |"
         for b in evaluation.win_bands
     ]
     return ["", "## Map win chance by band", "", BANDS_INTRO, "", *out]
@@ -201,25 +196,6 @@ def to_markdown(evaluation: Evaluation) -> str:
         ("owned utility spot, by event (player tier)", "", "", evaluation.spots_player),
         ("owned placeable on defense, by event", "", "", evaluation.spots_player_placeable),
         ("next agent from the last 20 maps on the map", "", "", evaluation.agent_pool),
-        ("utility follow-up per player and ability, by event", "", "", evaluation.follow_up),
-        (
-            "site read: team's cell split against the league's, by event",
-            "",
-            "",
-            evaluation.site_read,
-        ),
-        (
-            "site read: team's cell split against its plain split",
-            "",
-            "",
-            evaluation.site_read_plain,
-        ),
-        (
-            "site read: league's cell split against its plain split",
-            "",
-            "",
-            evaluation.site_read_league,
-        ),
     ]
     entries += [(n.label, "", "", n) for n in evaluation.features]
     out = [
@@ -232,7 +208,7 @@ def to_markdown(evaluation: Evaluation) -> str:
     ]
     for name, side, label, n in entries:
         interval = f"{_number(n.low)} to {_number(n.high)}" if n.low is not None else "-"
-        hits = f"{n.hit.x}/{n.hit.n}" if n.hit else "-"
+        hits = f"{n.hit.count}/{n.hit.total}" if n.hit else "-"
         out.append(
             f"| {name} | {side} | {label} | {n.statistic.value} | {n.teams} | {n.maps} | "
             f"{hits} | {_number(n.value)} | {interval} | {_share(n.baseline)} |"

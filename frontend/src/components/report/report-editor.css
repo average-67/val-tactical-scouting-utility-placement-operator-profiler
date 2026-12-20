@@ -71,6 +71,10 @@
 .rp-dot { position: absolute; width: 2.4mm; height: 2.4mm; margin: -1.2mm 0 0 -1.2mm; border-radius: 50%; border: 1px solid var(--background); }
 .rp-ring { position: absolute; width: 4.4mm; height: 4.4mm; margin: -2.2mm 0 0 -2.2mm; border: 2px solid var(--foreground); border-radius: 50%; }
 
+.rp-findings { display: flex; flex-direction: column; }
+.rp-finding { display: flex; justify-content: space-between; gap: 4mm; padding: 2mm 0; border-bottom: 1px solid var(--border); font-size: 10pt; line-height: 1.4; }
+.rp-finding > :last-child { flex: none; }
+
 @media (max-width: 700px) {
   .paper { padding: 16px; border-radius: 0; border-left: 0; border-right: 0; }
   .rp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -83,7 +87,7 @@
 
 @media screen {
   .ed-layout[data-editing] { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 16px; }
-  .ed-layout[data-editing] > .paper { margin-top: 0; }
+  .ed-layout[data-editing] > .paper, .ed-layout[data-editing] > div > .paper { margin-top: 0; }
   @media (max-width: 1100px) { .ed-layout[data-editing] { grid-template-columns: minmax(0, 1fr); } }
 
   .ed-panel { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 24px); overflow-y: auto; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); font-size: 12px; line-height: 16px; }
@@ -179,6 +183,10 @@
 button.ed-pin { cursor: grab; touch-action: none; }
 .ed-add { grid-column: 2; }
 .ed-add .ed-field { width: 180px; max-width: 100%; }
+.rp-findings { display: flex; flex-direction: column; }
+.rp-finding { display: flex; justify-content: space-between; gap: 4mm; padding: 2mm 0; border-bottom: 1px solid var(--border); font-size: 10pt; line-height: 1.4; }
+.rp-finding > :last-child { flex: none; }
+
 @media (max-width: 700px) {
   .ed-brow { grid-template-columns: minmax(0, 1fr); }
   .ed-add { grid-column: 1; }
@@ -207,7 +215,7 @@ button.ed-pin { cursor: grab; touch-action: none; }
   .rp-foot { display: none; }
   .rp-cover { break-after: page; }
   .rp-page { break-before: page; margin-top: 0; padding-top: 0; border-top: 0; }
-  .rp-tile, .rp-maprow, .rp-rows > div, .ed-brow { break-inside: avoid; }
+  .rp-tile, .rp-maprow, .rp-finding, .rp-rows > div, .ed-brow { break-inside: avoid; }
   .ed-board { break-inside: avoid; }
   h2, h3 { break-after: avoid; }
   .ed-off, .ed-pick, .ed-reset, .ed-panel, .ed-grab { display: none !important; }

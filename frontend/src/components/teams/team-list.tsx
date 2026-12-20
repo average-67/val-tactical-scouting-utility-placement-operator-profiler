@@ -7,7 +7,7 @@ import { searchTeams } from '@/lib/teams/team-search'
 import { REGIONS, regionOf } from '@/lib/teams/team-region'
 import { type Field, FilterPanel } from '@/components/filters/filter-panel'
 import { TeamBadge } from './team-badge'
-import type { TeamOption } from '@/lib/teams/team-option'
+import { cloud9First, type TeamOption } from '@/lib/teams/team-option'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
@@ -24,6 +24,7 @@ function useLeagueFilter(teams: TeamOption[]) {
   const [places, setPlaces] = useState<string[]>([])
   const region: Field = {
     key: 'region',
+    pin: true,
     label: 'Region',
     any: 'All',
     segmented: true,
@@ -46,6 +47,7 @@ function useLeagueFilter(teams: TeamOption[]) {
   inRegion.forEach((t) => perLeague.set(t.group, (perLeague.get(t.group) ?? 0) + 1))
   const league: Field = {
     key: 'league',
+    pin: true,
     label: 'League',
     any: 'All leagues',
     multi: true,
@@ -66,6 +68,7 @@ function useLeagueFilter(teams: TeamOption[]) {
   if (listed.length !== places.length) setPlaces(listed)
   const from: Field = {
     key: 'country',
+    pin: true,
     label: 'Country',
     any: 'All countries',
     multi: true,
@@ -113,7 +116,7 @@ export function TeamList({ teams, onPick }: TeamListProps) {
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [])
-  const matches = searchTeams(kept, query, (t) => [t.name, t.tag, placeOf(t)])
+  const matches = cloud9First(searchTeams(kept, query, (t) => [t.name, t.tag, placeOf(t)]))
   const left = matches.length - shown
   return (
     <>

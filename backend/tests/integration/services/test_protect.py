@@ -4,8 +4,6 @@ import pytest
 
 from support import build_db
 from support.build_db import TANGO
-from val_scout.core.counters import Claims
-from val_scout.core.evidence import Evidence
 from val_scout.schemas.enums import CounterRule
 from val_scout.services import protect
 
@@ -13,8 +11,6 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from sqlalchemy import Connection
-
-CLAIMS = Claims.of(lambda _: Evidence.repeats)
 
 
 # the last series (s3) also vetoes lotus, so Tango's pool holds the map it plays most
@@ -33,19 +29,18 @@ def league(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
 def test_the_best_map_is_taken_by_the_opponents_first_ban_x_of_n_series(
     league: Connection,
 ) -> None:
-    out = protect.build(league, TANGO, "all", CLAIMS)
+    out = protect.build(league, TANGO, "all")
     assert out is not None
     found = {s.why: s for s in out.suggestions}
     best = found[CounterRule.best_win_rate]
-    assert (best.subject, best.action, best.evidence) == ("lotus", "ban", Evidence.repeats)
-    assert (best.rate.x, best.rate.n, best.rate.unit) == (2, 3, "series")
-    assert best.test == "protect_best_win_rate"
+    assert (best.subject, best.action) == ("lotus", "ban")
+    assert (best.rate.count, best.rate.total) == (2, 3)
     assert best.league is not None
-    assert (best.league.x, best.league.n) == (0, 0)
+    assert (best.league.count, best.league.total) == (0, 0)
 
 
 def test_a_window_without_vetoes_stores_nothing(league: Connection) -> None:
-    assert protect.build(league, TANGO, "nope", CLAIMS) is None
+    assert protect.build(league, TANGO, "nope") is None
 
 
 def test_the_best_map_needs_three_maps_and_the_most_played_five() -> None:

@@ -75,11 +75,11 @@ def test_shares_count_hits_inside_the_agent_base_only() -> None:
     base += [Base("omen", "g1", r, "A", "attacker") for r in range(1, 3)]
     hits = {(0, "g1", 1, "A"), (0, "g1", 2, "A"), (0, "g9", 1, "A"), (1, "g1", 1, "A")}
     sova, omen, none = sh.shares(["sova", "omen", "viper"], hits, base)
-    assert sova["rounds"] == {"x": 2, "n": 4, "unit": "rounds"}  # g9 is not a sova round
-    assert sova["games"] == {"x": 1, "n": 1, "unit": "maps"}
+    assert sova["rounds"] == {"count": 2, "total": 4}  # g9 is not a sova round
+    assert sova["games"] == {"count": 1, "total": 1}
     assert sova["evidence"] == [("g1", 1), ("g1", 2)]
-    assert omen["rounds"] == {"x": 1, "n": 2, "unit": "rounds"}
-    assert none["rounds"] == {"x": 0, "n": 0, "unit": "rounds"}
+    assert omen["rounds"] == {"count": 1, "total": 2}
+    assert none["rounds"] == {"count": 0, "total": 0}
 
 
 def test_describe_reads_casts_within_the_radius() -> None:
@@ -92,7 +92,7 @@ def test_describe_reads_casts_within_the_radius() -> None:
     (d,) = sp.describe(casts(rows, sides), [AbilityPoint("recon-bolt", 100.0, 200.0)])
     assert d["side"] == "defender"  # both sides' casts: the side most casts here came from
     assert (d["uses"], d["buy_phase"], d["timed"], d["median_t"]) == (3, 1, 2, 20.0)
-    assert d["early"] == {"x": 2, "n": 3, "unit": "casts"}
+    assert d["early"] == {"count": 2, "total": 3}
     assert d["players"] == [("one", 3)]
 
 
@@ -183,11 +183,10 @@ def test_shares_equal_the_plain_count() -> None:
         played = [(b.game_id, b.round, b.team_id) for b in base if b.agent == agent]
         hit = [r for r in played if (idx, *r) in hits]
         return {
-            "rounds": {"x": len(hit), "n": len(played), "unit": "rounds"},
+            "rounds": {"count": len(hit), "total": len(played)},
             "games": {
-                "x": len({(g, t) for g, _, t in hit}),
-                "n": len({(g, t) for g, _, t in played}),
-                "unit": "maps",
+                "count": len({(g, t) for g, _, t in hit}),
+                "total": len({(g, t) for g, _, t in played}),
             },
             "evidence": sorted((g, r) for g, r, _ in hit)[: sh.EVIDENCE],
         }

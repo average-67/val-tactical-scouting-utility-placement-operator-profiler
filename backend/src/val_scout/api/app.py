@@ -33,8 +33,8 @@ WINDOW_S = 60.0  # the rate limit counts requests per client in this many second
 MAX_CLIENTS = 10_000
 DESCRIPTION = """\
 Scouting answers for a VALORANT coach preparing for one opponent: where the team casts its \
-utility again and again, how often it holds an Operator and who holds it, how it bans and picks \
-maps, which of its habits come back in later games, how it compares with the next opponent, and \
+utility most often, how often it holds an Operator and who holds it, how it bans and picks \
+maps, the habits the record shows, how it compares with the next opponent, and \
 a one-page sheet per series. Every number answers a prep question and carries its sample.
 
 **One data path.** Every route reads the aggregate-only app database written by `val-scout \
@@ -42,10 +42,11 @@ export` (`backend/data/app.duckdb`), the same wherever the API runs; `val-scout 
 start without it. Answers carry no GRID ID or round and no event stream; positions are map cells \
 (a count per cell). What the hosted app may hold: `docs/decisions.md`.
 
-**Evidence.** Every share is a `Rate`: `x` of `n` in its `unit`, `low`/`high` = the 95% Wilson \
-range, and `thin` = true when n < 8 (a lead, not a pattern). Show `x/n unit` ("12/20 rounds") \
-next to every number. Habits say whether they repeat in later games (show as a tendency) or are \
-history only (show as what they did, never as a forecast): `docs/decisions.md`.
+**Counts.** Every share is a `Share`: `count` of `total`, in the unit its field name gives \
+(`maps`, `rounds`). Show `count/total` ("12/20 rounds") next to every number and grey the small \
+ones. Which calls were tested on later games, and which only record the past: \
+`/api/accuracy`; \
+the calls that held up: `/api/teams/{team}/flags`.
 
 **Windows.** `window` = `all`, a season year (`2025`) or an event slug; \
 `/api/teams/{team}/filters` lists the valid ones with the team's maps. An unknown window is \
@@ -54,9 +55,10 @@ history only (show as what they did, never as a forecast): `docs/decisions.md`.
 **Team features.** Players, veto, habits, overview, Operator, Operator timing, the utility map, \
 spots and the matchup are precomputed by `val-scout export` (the map views need `map`, the \
 matchup and the sheet `opponent`); the sheet puts stored answers on one page. Unset `window` is \
-the team's latest season, and nothing stored for the request is 404 `no_games_in_window`, or \
-`not_recorded` when the team has games there but the data never recorded the feature (map \
-vetoes).
+all games in scope for the Operator, its timing, the utility map and spots, and the meta window \
+for the rest. Nothing stored for the request is 404 `no_games_in_window`, `no_round_detail` \
+when the team has games there but none with round detail (result-only data), or `not_recorded` \
+when the data never recorded the feature (map vetoes).
 
 **Units.** The team map views give cells: `cell = row * grid + col` on the 0..1 frame of the map's \
 catalog minimap image (`frame` in the answer). A utility position is the \
@@ -81,7 +83,7 @@ Games, Inc. No Riot art, logos or icons are used: map images are from the public
 TAGS = [
     {
         "name": "data",
-        "description": "What there is: health, teams, maps, filter values, reference.",
+        "description": "What there is: health, teams, maps, filter values, accuracy.",
     },
     {
         "name": "team",

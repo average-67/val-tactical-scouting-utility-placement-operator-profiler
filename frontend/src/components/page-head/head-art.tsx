@@ -4,6 +4,10 @@ import { COLLAGE_MAPS, isMapSlug, splashUrl } from '@/lib/game/head-maps'
 
 const FADE = 'linear-gradient(90deg, transparent 10%, black 70%)'
 const FADE_MS = 650
+// each image's borders sink into shadow, so the art reads as part of the card, not pasted in
+const EDGE = 'inset 0 0 48px 12px rgb(var(--shadow-ink) / 0.75)'
+const SEAM =
+  'inset 14px 0 18px -10px rgb(var(--shadow-ink) / 0.8), inset -14px 0 18px -10px rgb(var(--shadow-ink) / 0.8)'
 const SLICE_STAGGER_MS = 70
 
 type Layer = { id: number; map?: string; fresh: boolean }
@@ -37,6 +41,7 @@ function ArtLayer({ map, fresh }: ArtLayerProps) {
             backgroundImage: splashUrl(name),
             backgroundPosition: 'center 22%',
             transitionDelay: `${index * SLICE_STAGGER_MS}ms`,
+            boxShadow: SEAM,
           }}
         />
       ))}
@@ -74,6 +79,7 @@ export function HeadArt({ map: shown, wait }: HeadArtProps) {
       {layers.map((layer) => (
         <ArtLayer key={layer.id} map={layer.map} fresh={layer.fresh} />
       ))}
+      <div className="absolute inset-0" style={{ boxShadow: EDGE }} />
     </div>
   )
 }

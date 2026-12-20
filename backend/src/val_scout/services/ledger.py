@@ -1,3 +1,4 @@
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from functools import cache
 from itertools import pairwise
@@ -75,8 +76,13 @@ class Ledger:
                 Played(game, series, event, at, rounds[game, team, side], spots)
             )
             self.maps[game, team] = m
-        for played in self.by.values():
+        self.starts: dict[Key, list[datetime]] = {}
+        for key, played in self.by.items():
             played.sort(key=attrgetter("at", "game"))
+            self.starts[key] = [p.at for p in played]
+
+    def before(self, key: Key, start: datetime) -> list[Played]:
+        return self.by[key][: bisect_left(self.starts[key], start)]
 
     @staticmethod
     def history(prior: list[Played]) -> History:
@@ -113,7 +119,7 @@ class Ledger:
                 used.update((m, side, spot) for spot in p.spots)
                 pointer += 1
             for team, m, side, p in by_series[series]:
-                prior = [q for q in self.by[team, m, side] if q.at < start and q.series != series]
+                prior = [q for q in self.before((team, m, side), start) if q.series != series]
                 if len(prior) < GAMES_BEHIND_LINE:
                     continue
                 found, total = self.history(prior)
@@ -140,13 +146,14 @@ class Ledger:
                     )
 
     def concentrations(self) -> Iterator[tuple[str, bool, int, bool]]:
-        for (team, _, _), games in self.by.items():
+        for key, games in self.by.items():
+            team = key[0]
             events: dict[str, list[Played]] = defaultdict(list)
             for r in games:
                 events[r.event].append(r)
             for event, here in events.items():
                 start = self.event_start[event]
-                prior = [r for r in games if r.at < start]  # games, not events: events overlap
+                prior = self.before(key, start)  # games, not events: events overlap
                 if len(prior) < GAMES_BEHIND_LINE:
                     continue
                 found, _ = self.history(prior)
@@ -156,14 +163,15 @@ class Ledger:
                         yield team, passes_gate(from_series), rounds, spot in seen
 
     def cards(self) -> Iterator[tuple[str, bool, bool]]:
-        for (team, _, _), games in self.by.items():
+        for key, games in self.by.items():
+            team = key[0]
             events: dict[str, list[Played]] = defaultdict(list)
             for r in games:
                 events[r.event].append(r)
             order = sorted(events, key=lambda e: self.event_start[e])
             for previous, event in pairwise(order):
                 start, next_start = self.event_start[previous], self.event_start[event]
-                old = [r for r in games if r.at < start]  # games, not events: events overlap
+                old = self.before(key, start)  # games, not events: events overlap
                 newer = [r for r in events[previous] if r.at < next_start]
                 later = events[event]
                 n_new, n_later = sum(r.rounds for r in newer), sum(r.rounds for r in later)
@@ -188,6 +196,7 @@ class GameInfo(NamedTuple):
     event: dict[str, str]
     event_start: dict[str, datetime]
     map: dict[str, str]
+    buy: dict[tuple[str, int, str], str]  # (game, round, team) -> buy kind
 
 
 @per_run
@@ -200,4 +209,6 @@ def game_info(conn: Connection) -> GameInfo:
     for game, _, s, m, e, at in ledger_reads.games(conn, rows.units(conn)):
         series[game], event[game], maps[game] = s, e, m
         start[e] = min(at, start.get(e, at))
-    return GameInfo(series, event, start, maps)
+    u = rows.units(conn)
+    buys = {(g, r, t): b for g, r, t, b in ledger_reads.round_buys(conn, u)}
+    return GameInfo(series, event, start, maps, buys)

@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react'
-import type { Rate } from '@/api/generated'
-import { live, percent, rangeText } from '@/lib/stats/rate'
+import type { Share as ShareValue } from '@/api/generated'
+import { isSmall, live, percentOf } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { Tip } from './hint'
-import { RateText } from './rate'
+import { Share } from './share'
 
 type BarItem = {
   key: string
   label: ReactNode
   icon?: ReactNode
-  rate: Rate
-  ref?: Rate | number
+  share?: ShareValue
+  rate?: ShareValue
+  ref?: ShareValue | number
   refLabel?: string
   hint?: string
 }
@@ -21,25 +22,32 @@ type BarListProps = {
   onHover?: (k?: string) => void
   onPick?: (k: string) => void
   refName?: string
+  unit?: string
 }
 
-export function BarList({ items, hl, onHover, onPick, refName = 'league' }: BarListProps) {
+export function BarList({
+  items,
+  hl,
+  onHover,
+  onPick,
+  refName = 'league',
+  unit = 'rounds',
+}: BarListProps) {
   return (
     <ul className="space-y-1">
       {items.map((it) => {
-        const r = it.rate
+        const r = (it.share ?? it.rate) as ShareValue
         const has = live(r)
-        const w = has ? (100 * r.x) / r.n : 0
+        const w = has ? (100 * r.count) / r.total : 0
         const tick =
           typeof it.ref === 'number'
             ? it.ref
             : it.ref && live(it.ref)
-              ? (100 * it.ref.x) / it.ref.n
+              ? (100 * it.ref.count) / it.ref.total
               : undefined
-        const tip = `${it.hint ?? ''}${has ? `${percent(r)}%, ${r.x}/${r.n} ${r.unit}${r.thin ? ', few games' : ''}` : 'not enough games to show'}${
+        const tip = `${it.hint ?? ''}${has ? `${percentOf(r)}%, ${r.count} of ${r.total} ${unit}${isSmall(r) ? ', few games' : ''}` : 'not enough games to show'}${
           tick !== undefined ? `, ${refName} ${Math.round(tick)}%` : ''
         }`
-        const range = has && !r.thin ? rangeText(r) : undefined
         const row = cn(
           'grid w-full grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[minmax(0,6rem)_1fr_6.5rem]',
           hl === it.key && 'bg-accent-tint',
@@ -57,7 +65,7 @@ export function BarList({ items, hl, onHover, onPick, refName = 'league' }: BarL
                   className="bar-fill absolute inset-y-0 left-0 block rounded-full bg-primary"
                   style={{
                     width: `${w}%`,
-                    ...(r.thin
+                    ...(isSmall(r)
                       ? {
                           background:
                             'repeating-linear-gradient(45deg, var(--primary) 0 3px, transparent 3px 6px)',
@@ -75,11 +83,11 @@ export function BarList({ items, hl, onHover, onPick, refName = 'league' }: BarL
                 />
               )}
             </span>
-            <RateText rate={r} compact className="text-right" />
+            <Share share={r} unit={unit} percent compact className="text-right" />
           </>
         )
         return (
-          <Tip key={it.key} tip={range ? `${tip}. ${range}` : tip}>
+          <Tip key={it.key} tip={tip}>
             <li
               onMouseEnter={() => onHover?.(it.key)}
               onMouseLeave={() => onHover?.(undefined)}
@@ -108,19 +116,22 @@ export function BarList({ items, hl, onHover, onPick, refName = 'league' }: BarL
   )
 }
 
-type PairItem = { key: string; label: ReactNode; icon?: ReactNode; a: Rate; b: Rate }
+type PairItem = { key: string; label: ReactNode; icon?: ReactNode; a: ShareValue; b: ShareValue }
 
-type PairBarsProps = { items: PairItem[]; names: [string, string] }
+type PairBarsProps = { items: PairItem[]; names: [string, string]; unit?: string }
 
-export function PairBars({ items, names }: PairBarsProps) {
-  const bar = (r: Rate, cls: string) => {
+export function PairBars({ items, names, unit = 'rounds' }: PairBarsProps) {
+  const bar = (r: ShareValue, cls: string) => {
     const has = live(r)
     return (
       <span className="relative block h-2 rounded-full bg-track">
         {has && (
           <span
             className={cn('bar-fill absolute inset-y-0 left-0 block rounded-full', cls)}
-            style={{ width: `${(100 * r.x) / r.n}%`, ...(r.thin ? { opacity: 0.5 } : {}) }}
+            style={{
+              width: `${(100 * r.count) / r.total}%`,
+              ...(isSmall(r) ? { opacity: 0.5 } : {}),
+            }}
           />
         )}
       </span>
@@ -143,8 +154,8 @@ export function PairBars({ items, names }: PairBarsProps) {
               {bar(it.b, 'bg-chart-2')}
             </span>
             <span className="space-y-0.5 text-right">
-              <RateText rate={it.a} compact className="block" />
-              <RateText rate={it.b} compact className="block" />
+              <Share share={it.a} unit={unit} percent compact className="block" />
+              <Share share={it.b} unit={unit} percent compact className="block" />
             </span>
           </li>
         ))}

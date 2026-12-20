@@ -1,21 +1,17 @@
 import type { Field, PanelProps } from './filter-panel'
+import { windowLabel } from '@/lib/nav/window'
 import { windowFields } from './window-parts'
 
 export function windowCount(p: PanelProps) {
   const used = p.answer?.value ?? p.window
-  const name =
-    p.windows.find((w) => w.value === used || w.also?.includes(used))?.label ??
-    p.labelOf?.(used) ??
-    used
-  const winCount =
-    p.answer?.games ??
-    p.windows.find((w) => w.value === p.window || w.also?.includes(p.window))?.count
+  const name = p.windows.find((w) => w.value === used)?.label ?? windowLabel(used)
+  const winCount = p.answer?.games ?? p.windows.find((w) => w.value === p.window)?.count
   if (winCount === undefined) return { winCount, winText: name }
   const cut = p.total !== undefined && p.total !== winCount
   return { winCount, winText: `${name}, ${cut ? `${p.total} of ${winCount}` : winCount} ${p.unit}` }
 }
 
-const isPinned = (f: Field) => !f.segmented && (f.required || f.key === 'map')
+const isPinned = (f: Field) => f.pin || (!f.segmented && (f.required || f.key === 'map'))
 
 export function splitFields(p: PanelProps) {
   const pinned = p.fields.filter(isPinned)

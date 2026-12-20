@@ -45,11 +45,28 @@ def _slugs(conn: Connection) -> dict[str, str]:
     return {gid: team for team, gid in rows.team_ids(conn).items()}
 
 
+@per_run
+@cache
+def page_teams(conn: Connection) -> frozenset[str] | None:
+    ids = rows.page_team_ids(conn)
+    slugs = _slugs(conn)
+    return None if ids is None else frozenset(slugs[t] for t in ids if t in slugs)
+
+
+def _paged[T: tuple](found: list[T], conn: Connection) -> list[T]:
+    page = page_teams(conn)
+    return found if page is None else [r for r in found if r[0] in page]
+
+
 def _kept(conn: Connection) -> list[Kept]:
     k, slugs = rows.kept(conn), _slugs(conn)
-    return [
-        Kept(slugs[t], g, m, w, lb, kind) for t, g, m, w, lb, kind in kept_reads.kept_rows(conn, k)
-    ]
+    return _paged(
+        [
+            Kept(slugs[t], g, m, w, lb, kind)
+            for t, g, m, w, lb, kind in kept_reads.kept_rows(conn, k)
+        ],
+        conn,
+    )
 
 
 # each kept team-game once per window it falls in; the windows of one opponent are
@@ -72,23 +89,27 @@ def opponent_windows(conn: Connection) -> list[Kept]:
 @cache
 def team_games(conn: Connection) -> list[KeptGame]:
     u, slugs = rows.units(conn), _slugs(conn)
-    return [KeptGame(slugs[t], *rest) for t, *rest in kept_reads.team_games(conn, u)]
+    found = [KeptGame(slugs[t], *rest) for t, *rest in kept_reads.team_games(conn, u)]
+    return _paged(found, conn)
 
 
 # the series rows of the series a team has a kept game in: (team, started_at, series, won, event)
 def team_series(conn: Connection) -> list[tuple[str, datetime | None, str, bool | None, str]]:
     u, slugs = rows.units(conn), _slugs(conn)
-    return [(slugs[t], *rest) for t, *rest in kept_reads.team_series(conn, u)]
+    return _paged([(slugs[t], *rest) for t, *rest in kept_reads.team_series(conn, u)], conn)
 
 
 @per_run
 @cache
 def team_rosters(conn: Connection) -> list[KeptRoster]:
     u, slugs, names = rows.units(conn), _slugs(conn), rows.handles(conn)
-    return [
-        KeptRoster(slugs[t], g, m, names.get(p, p), agent)
-        for t, g, m, p, agent in kept_reads.team_rosters(conn, u)
-    ]
+    return _paged(
+        [
+            KeptRoster(slugs[t], g, m, names.get(p, p), agent)
+            for t, g, m, p, agent in kept_reads.team_rosters(conn, u)
+        ],
+        conn,
+    )
 
 
 # the latest event (a window label, never a date): every answer counts games up to it

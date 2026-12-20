@@ -1,89 +1,151 @@
-import type { BuyKind, OperatorOut, Rate } from '@/api/generated'
+import type {
+  AgentOperatorRank,
+  BuyKind,
+  OperatorOut,
+  OperatorTimingOut,
+  Share as ShareValue,
+  WeaponTier,
+} from '@/api/generated'
+import type { TimelineMark } from '@/components/shared/timeline-strip'
+import type { LayerName, LayerWindow } from '@/components/map/map-layers'
+import { cellToUv } from '@/lib/map/layer'
 import type { Line } from '@/components/shared/layout'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
 import { BUY } from '@/lib/text/format'
-import { apart } from '@/lib/stats/habits'
-import { live } from '@/lib/stats/rate'
+import { live } from '@/lib/stats/shapes'
 
 export type OperatorKpi = {
   label: string
-  rate: Rate
-  league?: Rate
+  share: ShareValue
+  unit: string
+  league?: ShareValue
   against?: string
   note?: string
 }
 
 export const holderAgentOf = (o: OperatorOut) =>
-  (o.by_agent ?? []).filter((a) => live(a.held)).sort((a, b) => b.held.x - a.held.x)[0]
+  (o.by_agent ?? []).filter((a) => live(a.held)).sort((a, b) => b.held.count - a.held.count)[0]
 
-export const mapsByHold = (o: OperatorOut) => [...o.by_map].sort((a, b) => b.hold.x - a.hold.x)
+export const mapsByHold = (o: OperatorOut) =>
+  [...o.by_map].sort((a, b) => b.hold.count - a.hold.count)
 
 export const buyRows = (o: OperatorOut) =>
   (Object.keys(BUY) as BuyKind[]).flatMap((b) => {
-    const rate = o.by_buy[b]
-    return rate ? [{ key: b, label: BUY[b], rate }] : []
+    const share = o.by_buy[b]
+    return share ? [{ key: b, label: BUY[b], share }] : []
   })
 
 export function operatorKpis(o: OperatorOut, gun: string): OperatorKpi[] {
-  const precise = o.pickups_precise
   return [
     {
       label: `Rounds won with the ${gun}`,
-      rate: o.won_with,
+      share: o.won_with,
+      unit: 'rounds',
       league: o.won_without,
       against: 'rounds without',
     },
     {
       label: 'Opening duels won by the holder',
-      rate: o.opening_duels,
+      share: o.opening_duels,
+      unit: 'rounds',
       league: o.league_opening_duels,
     },
-    { label: 'Maps where it changed hands', rate: o.changes_hands },
+    { label: 'Maps where it changed hands', share: o.changes_hands, unit: 'maps' },
     {
       label: 'Rounds with a mid-round pickup',
-      rate: o.pickups,
-      note:
-        !precise || precise.hidden
-          ? undefined
-          : `${precise.x}/${precise.n} ${precise.unit} with a known pickup spot`,
+      share: o.pickups,
+      unit: 'rounds',
     },
-  ].flatMap((k) => (k.rate ? [{ ...k, rate: k.rate }] : []))
+  ].flatMap((k) => (k.share ? [{ ...k, share: k.share }] : []))
 }
 
 export function operatorLines(o: OperatorOut, gun: string): Line[] {
   const lines: Line[] = []
-  if (o.main_holder && o.hold.attacker.x + o.hold.defender.x > 0)
+  if (o.main_holder && o.hold.attacker.count + o.hold.defender.count > 0)
     lines.push({
       lead: `${o.main_holder} is their main ${gun} holder.`,
       rest: (
         <>
-          On defence <RateText rate={o.hold.defender} />, on attack{' '}
-          <RateText rate={o.hold.attacker} />.
+          On defence <Share share={o.hold.defender} unit="rounds" percent />, on attack{' '}
+          <Share share={o.hold.attacker} unit="rounds" percent />.
         </>
       ),
     })
-  const w = apart(o.won_with, o.won_without)
-  if (w !== 0)
-    lines.push({
-      lead: w > 0 ? `They win more with the ${gun}.` : `They win less with the ${gun}.`,
+  lines.push(
+    {
+      lead: `Rounds won with and without the ${gun}.`,
       rest: (
         <>
-          With <RateText rate={o.won_with} />, without <RateText rate={o.won_without} />.
+          With <Share share={o.won_with} unit="rounds" percent />, without{' '}
+          <Share share={o.won_without} unit="rounds" percent />.
         </>
       ),
-    })
-  const d = apart(o.opening_duels, o.league_opening_duels)
-  if (d !== 0)
-    lines.push({
-      lead:
-        d > 0
-          ? `Their ${gun} wins more opening duels than the league.`
-          : `Their ${gun} wins fewer opening duels than the league.`,
+    },
+    {
+      lead: `Opening duels won by the ${gun} holder, and by the league.`,
       rest: (
         <>
-          <RateText rate={o.opening_duels} /> against <RateText rate={o.league_opening_duels} />.
+          <Share share={o.opening_duels} unit="rounds" percent /> against{' '}
+          <Share share={o.league_opening_duels} unit="rounds" percent />.
         </>
       ),
-    })
+    },
+  )
   return lines
 }
+
+// The tested rule: of the ticked agents, the one highest in the league's list holds it most.
+export function topTicked(ranks: AgentOperatorRank[], ticked: string[]) {
+  return ranks.find((r) => ticked.includes(r.agent))
+}
+
+export const holderOn = (o: OperatorOut, agent: string) =>
+  (o.last_holder ?? []).find((h) => h.agent === agent)
+
+export const TIER_LABEL: Record<WeaponTier, string> = {
+  sidearm: 'Sidearm',
+  smg: 'SMG',
+  shotgun: 'Shotgun',
+  rifle: 'Rifle',
+  sniper: 'Sniper',
+  heavy: 'Heavy',
+}
+
+// Cells of one 20 s window as minimap cells; the share's total is the team's defence rounds.
+export const windowLayers = (t: OperatorTimingOut): LayerWindow[] =>
+  t.windows.map((w) => ({
+    label: `${w.start_s}–${w.end_s} s`,
+    total: w.no_operator_alive.total,
+    cells: w.cells.map((c) => ({
+      ...cellToUv(c.cell, t.layer.grid),
+      count: c.rounds.count,
+      total: c.rounds.total,
+    })),
+  }))
+
+export const windowNames = (t: OperatorTimingOut): LayerName[] =>
+  t.windows.flatMap((w) =>
+    w.cells.map((c) => ({ ...cellToUv(c.cell, t.layer.grid), callout: c.callout })),
+  )
+
+// One catalog weapon stands for each tier in the buy rows.
+export const TIER_WEAPON: Record<WeaponTier, string> = {
+  sidearm: 'classic',
+  smg: 'spectre',
+  shotgun: 'judge',
+  rifle: 'vandal',
+  sniper: 'operator',
+  heavy: 'odin',
+}
+
+// One mark per time window, at its middle second; a window with 8+ rounds names its stance.
+export const forwardMarks = (t: OperatorTimingOut, fwd: string): TimelineMark[] =>
+  t.windows.map((w) => ({
+    label: `${w.start_s}–${w.end_s} s${w.rate.total >= 8 && w.stance !== 'none' ? `, ${w.stance === 'forward' ? fwd : 'held back'}` : ''}`,
+    seconds: (w.start_s + w.end_s) / 2,
+    sample: w.rate,
+  }))
+
+// The ticked agents in the league's holder order.
+export const holderOrder = (ranks: AgentOperatorRank[], ticked: string[]) =>
+  ranks.filter((r) => ticked.includes(r.agent)).map((r) => r.agent)

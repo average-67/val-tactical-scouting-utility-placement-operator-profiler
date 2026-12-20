@@ -1,9 +1,9 @@
 import { useNavigate } from '@tanstack/react-router'
 import { X } from 'lucide-react'
-import type { OffReason } from '@/hooks/page-scope'
 import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
 import { Control } from '@/components/filters/filter-panel'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
+import { cloud9First } from '@/lib/teams/team-option'
 import { Button } from '@/components/ui/button'
 
 export function useVersus() {
@@ -15,9 +15,9 @@ export function useVersus() {
   return {
     missing,
     title: search.vs
-      ? `${name(team)} vs ${name(search.vs)}`
+      ? `${name(team)} (opponent) vs ${name(search.vs)} (your team)`
       : missing
-        ? `${name(team)} vs your team`
+        ? `${name(team)} (opponent) vs your team`
         : undefined,
   }
 }
@@ -27,29 +27,27 @@ type NotInDataProps = { what: string }
 export function NotInData({ what }: NotInDataProps) {
   return (
     <p role="status" className="no-print mt-4 text-muted-foreground">
-      Your team is not in the data, so {what}{' '}
+      The other team is not in the data, so {what}{' '}
       <Button
         onClick={() => rememberMyTeam('')}
         variant="link"
         className="font-medium underline-offset-2"
       >
-        Pick your team
+        Choose the other team
       </Button>
     </p>
   )
 }
 
 type OpponentFieldProps = {
-  off?: OffReason
   allowed?: (slug: string) => boolean
   label?: string
   any?: string
 }
 
 export function OpponentField({
-  off,
   allowed,
-  label = 'Your team',
+  label = 'Other team',
   any = 'Choose a team',
 }: OpponentFieldProps) {
   const team = useRouteTeam() ?? ''
@@ -73,13 +71,7 @@ export function OpponentField({
           any,
           required: true,
           values: search.vs ? [search.vs] : [],
-          choices: choices
-            .map((t) => ({
-              value: t.slug,
-              label: t.name,
-              off: off?.(t.slug),
-            }))
-            .sort((a, b) => Number(!!a.off) - Number(!!b.off)),
+          choices: cloud9First(choices).map((t) => ({ value: t.slug, label: t.name })),
           onChange: (v) => set(v[0]),
         }}
       />

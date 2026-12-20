@@ -5,11 +5,11 @@ import pytest
 
 from support.catalog import GAMES
 from support.client import client_of
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Share
 from val_scout.core.rules import EXPORT_VERSION
 from val_scout.dao.app_schema import ANSWER_KEY, metadata, pack
 from val_scout.dao.build_store import write
-from val_scout.schemas.enums import Feature, Unit
+from val_scout.schemas.enums import Feature
 from val_scout.schemas.replay import ReplayOut, StoredReplay
 
 if TYPE_CHECKING:
@@ -25,16 +25,15 @@ def local(app_db: Path) -> TestClient:
     return client_of(app_db)
 
 
-def test_the_history_lists_series_newest_first_with_a_marker_and_the_scope(
+def test_the_history_lists_series_newest_first_and_the_window(
     local: TestClient,
 ) -> None:
     body = local.get(f"{T}/history").json()
-    assert (body["evidence"], body["scope"]["window"]) == ("history", "all")
+    assert body["window"]["key"] == "all"
     dates = [m["date"] for m in body["matches"]]
     assert dates == sorted(dates, reverse=True)
-    assert body["record"]["n"] == sum(len(m["maps"]) for m in body["matches"])
-    assert body["series_record"]["n"] == len(body["matches"])
-    assert all(m["score"]["unit"] == "maps" for m in body["matches"])
+    assert body["record"]["total"] == sum(len(m["maps"]) for m in body["matches"])
+    assert body["series_record"]["total"] == len(body["matches"])
 
 
 def test_a_series_key_names_the_date_and_both_teams(local: TestClient) -> None:
@@ -48,13 +47,12 @@ def test_the_opponent_map_and_window_cuts(local: TestClient) -> None:
     everything = local.get(f"{T}/history").json()
     only = local.get(f"{T}/history", params={"opponent": "beta"}).json()
     assert {m["opponent"] for m in only["matches"]} == {"beta"}
-    assert only["record"]["n"] <= everything["record"]["n"]
+    assert only["record"]["total"] <= everything["record"]["total"]
     on_map = local.get(f"{T}/history", params={"map": "lotus"}).json()
     assert {x["map"] for m in on_map["matches"] for x in m["maps"]} <= {"lotus"}
-    assert on_map["scope"]["map"] == "lotus"
     season = local.get(f"{T}/history", params={"window": "2025"}).json()
-    assert season["scope"]["window"] == "2025"
-    assert season["record"]["n"] <= everything["record"]["n"]
+    assert season["window"]["key"] == "2025"
+    assert season["record"]["total"] <= everything["record"]["total"]
 
 
 def test_the_history_refuses_what_it_cannot_cut(local: TestClient) -> None:
@@ -73,17 +71,16 @@ def test_no_internal_id_is_served(local: TestClient) -> None:
 
 
 def test_a_team_without_a_recorded_veto_has_no_replay(local: TestClient) -> None:
-    got = local.get(f"{T}/replay")
+    got = local.get(f"{T}/replay/2025-01-02-alpha-beta")
     assert (got.status_code, got.json()["code"]) == (404, "not_recorded")
 
 
 def _replay_app(tmp_path: Path) -> TestClient:
     found = ReplayOut(
-        evidence=Evidence.history,
         key="2025-01-02-alpha-beta",
         date="2025-01-02",
         opponent="beta",
-        hit=Rate(x=0, n=0, unit=Unit.steps),
+        hit=Share(count=0, total=0),
         steps=[],
     )
     key = dict.fromkeys(ANSWER_KEY, "") | {
@@ -108,14 +105,26 @@ def _replay_app(tmp_path: Path) -> TestClient:
     return client_of(path)
 
 
-def test_the_replay_index_and_one_series(tmp_path: Path) -> None:
+def test_one_series_is_replayed_by_its_key(tmp_path: Path) -> None:
     client = _replay_app(tmp_path)
-    index = client.get(f"{T}/replay").json()
-    assert [(m["key"], m["opponent"]) for m in index["matches"]] == [
-        ("2025-01-02-alpha-beta", "beta")
-    ]
-    one = client.get(f"{T}/replay", params={"series": "2025-01-02-alpha-beta"}).json()
-    assert (one["key"], one["evidence"]) == ("2025-01-02-alpha-beta", "history")
-    missing = client.get(f"{T}/replay", params={"series": "2025-01-03-alpha-beta"})
+    one = client.get(f"{T}/replay/2025-01-02-alpha-beta").json()
+    assert (one["key"], one["opponent"]) == ("2025-01-02-alpha-beta", "beta")
+    missing = client.get(f"{T}/replay/2025-01-03-alpha-beta")
     assert (missing.status_code, missing.json()["code"]) == (404, "not_found")
-    assert client.get("/api/teams/nobody/replay").status_code == 404
+    assert client.get("/api/teams/nobody/replay/2025-01-02-alpha-beta").status_code == 404
+
+
+def test_a_spot_or_ability_cut_needs_a_map_and_keeps_the_games_of_the_row(
+    local: TestClient,
+) -> None:
+    for cut in ({"spot": 5}, {"ability": "x"}):
+        got = local.get(f"{T}/history", params=cut)
+        assert (got.status_code, got.json()["code"]) == (422, "map_required")
+    spots = local.get(f"{T}/spots", params={"map": "lotus"}).json()
+    row = next((a for a in spots["abilities"] if a["games"]), None)
+    assert row is not None
+    got = local.get(f"{T}/history", params={"map": "lotus", "ability": row["ability"]}).json()
+    refs = {(g["date"], g["opponent"], g["map_no"]) for g in row["games"]}
+    shown = {(x["date"], m["opponent"], x["number"]) for m in got["matches"] for x in m["maps"]}
+    assert shown == refs
+    assert local.get(f"{T}/history", params={"map": "lotus", "spot": -1}).status_code == 422

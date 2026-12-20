@@ -1,25 +1,19 @@
 import { useNavigate } from '@tanstack/react-router'
-import type { Filters, ScopeOut } from '@/api/generated'
+import type { FiltersOut } from '@/api/generated'
+import type { Scope } from '@/lib/nav/scope'
 import { Weapon } from '@/api/generated'
 import { useFilterValues, useMaps } from '@/api/generated'
 import { ok } from '@/lib/query/api'
 import { mapTitle, splitCsv, capitalise, SIDE_CHOICES } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { rememberMyTeam } from '@/lib/teams/my-team'
-import { LAST_N_OFF, usePageMap, useYourTeamOff } from '@/hooks/page-scope'
+import { usePageMap, useOpponentMaps } from '@/hooks/page-scope'
 import { LAYERED, MIN_HELD, WEAPONS } from '@/lib/game/weapons'
 import { useWeaponRounds } from '@/hooks/use-weapon-rounds'
 import { windowLabel } from '@/lib/nav/window'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon, WeaponImage } from '@/components/shared/icons'
-import {
-  hiddenWindows,
-  lastOffReason,
-  patchChoices,
-  resolveWindow,
-  windowAnswer,
-  windowChoices,
-} from './filter-derive'
+import { resolveWindow, windowAnswer, windowChoices } from './filter-derive'
 import { type Choice, type Field, FilterPanel } from './filter-panel'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 
@@ -42,14 +36,14 @@ type FilterProps = {
   abilities?: Choice[]
   required?: FilterKey[]
   labels?: FilterLabels
-  scope?: ScopeOut
+  scope?: Scope
   extra?: Field[]
   defaultWindow?: string
   yours?: boolean
 }
 
 export function PageFilters(props: FilterProps) {
-  return <FilterPanel {...useFilterFields(props)} total={props.scope?.played} unit="maps" />
+  return <FilterPanel {...useFilterFields(props)} total={props.scope?.games} unit="maps" />
 }
 
 type Search = ReturnType<typeof usePageSearch>
@@ -67,13 +61,11 @@ type Ctx = {
   map?: string
   played: Map<string, number | null>
   used: string
-  isLast: boolean
-  slices: boolean
-  listed: Map<string, { played: number }>
-  inWindow: Map<string, { played: number }>
-  yourOff: (slug: string) => string | undefined
+  listed: Map<string, { maps: number }>
+  inWindow: Map<string, { maps: number }>
   yourMaps: Map<string, number | null>
   rounds: ReturnType<typeof useWeaponRounds>
+  g?: FiltersOut
   choicesOf: (kind: 'agent' | 'player') => Choice[]
 }
 
@@ -125,7 +117,6 @@ const vsField = (c: Ctx): Field => ({
       value: t.slug,
       label: t.name,
       note: c.yours && c.yourMaps.get(t.slug) ? `${c.yourMaps.get(t.slug)} maps` : undefined,
-      off: c.yours ? c.yourOff(t.slug) : c.isLast ? LAST_N_OFF : undefined,
     }))
     .sort(byOff),
   onChange: (v) => {
@@ -144,12 +135,7 @@ const againstField = (c: Ctx): Field => ({
     .map((t) => ({
       value: t.slug,
       label: t.name,
-      note: c.listed.get(t.slug)?.played ? `${c.listed.get(t.slug)?.played} maps` : undefined,
-      off: c.isLast
-        ? LAST_N_OFF
-        : c.slices && !c.listed.has(t.slug)
-          ? `Under 2 maps against ${t.name} on one map in ${windowLabel(c.used)}`
-          : undefined,
+      note: c.listed.get(t.slug)?.maps ? `${c.listed.get(t.slug)?.maps} maps` : undefined,
     }))
     .sort(byOff),
   onChange: (v) => c.set({ against: v[0] }),
@@ -175,7 +161,7 @@ const weaponField = (c: Ctx, wait = WEAPONS.every((w) => !c.rounds[w])): Field =
       ? LAYERED.includes(w)
         ? '00/000 rounds'
         : undefined
-      : c.rounds[w] && !c.rounds[w].hidden && c.rounds[w].held >= MIN_HELD
+      : c.rounds[w] && c.rounds[w].held >= MIN_HELD
         ? `${c.rounds[w].held}/${c.rounds[w].of} rounds`
         : undefined,
     off:
@@ -209,17 +195,18 @@ const abilityField = (c: Ctx): Field => ({
   onChange: (v) => c.set({ ability: v[0] }),
 })
 
-const valueChoices = (g: Filters | undefined, kind: 'agent' | 'player'): Choice[] =>
+const valueChoices = (g: FiltersOut | undefined, kind: 'agent' | 'player'): Choice[] =>
   ((kind === 'agent' ? g?.agents : g?.players) ?? []).map((x) => ({
     value: x.value,
     label: capitalise(x.value),
-    count: x.played,
+    count: x.maps,
     icon: kind === 'agent' ? <AgentIcon name={x.value} size={18} /> : undefined,
   }))
 
 function useFilterData(keys: FilterKey[], search: Search, team: string, pageDefault?: string) {
   const window = search.window ?? pageDefault
   const all = useFilterValues(team, { window }, { query: { enabled: !!team } })
+  const base = useFilterValues(team, { map: search.map }, { query: { enabled: !!team } })
   const onMap = useFilterValues(
     team,
     { window, map: search.map },
@@ -239,12 +226,12 @@ function useFilterData(keys: FilterKey[], search: Search, team: string, pageDefa
   return {
     f,
     g,
+    base: ok(base.data),
     page,
     rounds,
     loading: all.isLoading,
-    slices: all.data?.status === 200,
-    listed: new Map(g?.opponents?.map((o) => [o.team, o])),
-    inWindow: new Map(f?.opponents?.map((o) => [o.team, o])),
+    listed: new Map(g?.opponents?.map((o) => [o.value, o])),
+    inWindow: new Map(f?.opponents?.map((o) => [o.value, o])),
   }
 }
 
@@ -258,15 +245,15 @@ function useFilterFields({
   defaultWindow: pageDefault,
   yours,
 }: FilterProps) {
-  const { off: yourOff, maps: yourMaps } = useYourTeamOff()
+  const { maps: yourMaps } = useOpponentMaps()
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
   const maps = useMaps()
   const { list: teams, name } = useTeamList()
   const data = useFilterData(keys, search, team, pageDefault)
-  const { f, g, page, listed, inWindow } = data
-  const { defaultWindow, current, used } = resolveWindow(f, scope, search.window, pageDefault)
+  const { f, g, base, page, listed, inWindow } = data
+  const { defaultWindow, current, used } = resolveWindow(base, scope, search.window, pageDefault)
   const set = (patch: Record<string, string | undefined>) =>
     navigate({ to: '.', search: { ...search, ...patch } })
   const ctx: Ctx = {
@@ -283,13 +270,11 @@ function useFilterFields({
     map: search.map ?? (required.includes('map') ? page.map : undefined),
     played: page.played,
     used,
-    isLast: current.startsWith('last-'),
-    slices: data.slices,
     listed,
     inWindow,
-    yourOff,
     yourMaps,
     rounds: data.rounds,
+    g: search.map ? g : undefined,
     choicesOf: (kind) => valueChoices(g, kind),
   }
   const against = !!(search.against && keys.includes('against') && inWindow.get(search.against))
@@ -304,11 +289,7 @@ function useFilterFields({
     ability: () => abilityField(ctx),
   }
   return {
-    windows: windowChoices(f, g, search.map),
-    patches: patchChoices(f),
-    hidden: hiddenWindows(f),
-    labelOf: (v: string) => windowLabel(v),
-    lastOff: lastOffReason(search, keys),
+    windows: windowChoices(base),
     window: current,
     answer: windowAnswer(f, used),
     defaultWindow,

@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from val_scout.core import callouts, minimaps
 from val_scout.core.abilities import CLASSES, utility_class
 from val_scout.core.aim import AIM_CLASSES
-from val_scout.core.evidence import Rate
+from val_scout.core.evidence import Share
 from val_scout.core.floor import GRID
 from val_scout.core.minimaps import MINIMAPS
 from val_scout.core.order import ranked
@@ -20,18 +20,15 @@ from val_scout.core.points import Point
 from val_scout.core.rules import (
     PLAYER_SETUP_T,
     SETUP_T,
-    SPOT_CLAIMS,
-    SPOT_PLACEABLE_TEST,
-    SPOT_PLAYER_TEST,
     habit,
 )
 from val_scout.core.windows import split_opponent
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import Side, SpotHabit, Unit
+from val_scout.schemas.enums import BuyKind, Side, SpotHabit
 from val_scout.schemas.maps import Frame
 from val_scout.schemas.spots import AbilityRow, Spot, SpotsOut
-from val_scout.services import rows
+from val_scout.services import game_refs, rows
 from val_scout.services.ledger import GameInfo, game_info
 from val_scout.services.spots.aim import aim_index, aim_line
 from val_scout.services.spots.cluster import (
@@ -39,6 +36,7 @@ from val_scout.services.spots.cluster import (
     AbilityPoint,
     Base,
     Cast,
+    RoundKey,
     candidates,
     casts_by_team,
     league_hits_by_spot,
@@ -53,6 +51,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Iterable
 
     from sqlalchemy import Connection
+
+    from val_scout.schemas.common import GameRef
 
 TOP_SPOTS = 8  # spots kept per side and utility class
 
@@ -89,9 +89,8 @@ def describe(found: Iterable[Cast], spots: list[AbilityPoint]) -> list[dict]:
                 )[0],
                 "views": [(c.game_id, c.view) for c in here if c.view is not None],
                 "early": {
-                    "x": sum(c.t is not None and c.t < SETUP_T for c in here),
-                    "n": len(here),
-                    "unit": "casts",
+                    "count": sum(c.t is not None and c.t < SETUP_T for c in here),
+                    "total": len(here),
                 },
             }
         )
@@ -170,6 +169,7 @@ class Own(NamedTuple):
     cls: dict[str, str]
     league: Place | None = None  # the window the league is read in, when not the team's own
     info: GameInfo | None = None  # series and event of each game, for the concentration and check
+    refs: dict[str, GameRef] | None = None  # each game's ref, for `games`
 
 
 # The real cast centre, in centimetres, is used for export counters and never stored.
@@ -189,8 +189,8 @@ def side_spots(
     team_rounds = [TeamRounds(played.get(a, none), team, own=True) for a in agents]
     team_shares = shares_of(agents, team_hits, team_rounds)
     order = sorted(
-        (i for i, t in enumerate(team_shares) if t["rounds"]["x"]),
-        key=lambda i: (-team_shares[i]["rounds"]["x"], *at[i]),
+        (i for i, t in enumerate(team_shares) if t["rounds"]["count"]),
+        key=lambda i: (-team_shares[i]["rounds"]["count"], *at[i]),
     )
     top = sorted(
         {i for k in CLASSES for i in [j for j in order if cls[at[j].ability] == k][:TOP_SPOTS]},
@@ -204,19 +204,34 @@ def side_spots(
         [TeamRounds(league_played.get(agents[j], none), team, own=False) for j in top],
     )
     seen = describe(mine, [at[j] for j in top])
+    side_buys = (
+        Counter(
+            own.info.buy[g, r, team]
+            for g, r in {
+                (b.game_id, b.round) for b in p.base if b.team_id == team and b.side == side
+            }
+            if (g, r, team) in own.info.buy
+        )
+        if own.info
+        else Counter()
+    )
     out = []
     for i, j in enumerate(top):
         games, early = team_shares[j]["games"], seen[i]["early"]
         r, lg = team_shares[j]["rounds"], league[i]["rounds"]
-        gap = round(100 * r["x"] / max(r["n"], 1) - 100 * lg["x"] / max(lg["n"], 1))
+        gap = round(100 * r["count"] / max(r["total"], 1) - 100 * lg["count"] / max(lg["total"], 1))
         # no league sample on the agent: nothing to be above, so never "theirs"
-        kind = habit(games["x"], games["n"], gap, setup=is_setup(early["x"], early["n"]))
-        claim = SPOT_CLAIMS[kind if lg["n"] else SpotHabit.seen]
+        kind = habit(
+            games["count"], games["total"], gap, setup=is_setup(early["count"], early["total"])
+        )
         owner = None
-        if claim[1] == "spots_own" and seen[i]["owner"] and 2 * seen[i]["fast"] > early["n"]:
+        if (
+            kind == SpotHabit.theirs
+            and lg["total"]
+            and seen[i]["owner"]
+            and 2 * seen[i]["fast"] > early["total"]
+        ):
             owner = seen[i]["owner"]
-            placeable = cls[at[j].ability] == "placeable" and side == Side.defender
-            claim = (claim[0], SPOT_PLACEABLE_TEST if placeable else SPOT_PLAYER_TEST)
         cell = minimaps.cell_of(map_name, at[j].x, at[j].y)
         hit = team_rounds[j].hits(team_hits.get(j, ())) if own.info else []
         concentration, check = annotate(hit, team_rounds[j], own.info) if own.info else (None, None)
@@ -226,18 +241,18 @@ def side_spots(
             side=side,
             ability=at[j].ability,
             agent=agents[j],
-            rounds=Rate(**r),
-            league=Rate(**lg),
-            maps=Rate(**games),
-            early=Rate(**early),
-            evidence=claim[0],
-            test=claim[1],
+            rounds=Share(**r),
+            league=Share(**lg),
+            maps=Share(**games),
+            by_buy=_by_buy(hit, side_buys, own.info),
+            early=Share(**early),
             players=[name for name, _ in seen[i]["players"]],
             owner=owner,
             median_t=seen[i]["median_t"],
-            timed=Rate(x=seen[i]["timed"], n=seen[i]["uses"], unit=Unit.casts),
+            timed=Share(count=seen[i]["timed"], total=seen[i]["uses"]),
             concentration=concentration,
             check=check,
+            games=game_refs.newest(own.refs or {}, {g for g, _, _ in team_hits.get(j, ())}),
             aim=aim_line(
                 map_name,
                 (at[j].ability, Point(at[j].x, at[j].y)),
@@ -253,7 +268,16 @@ def side_spots(
     return out
 
 
-def _abilities(mine: list[Cast], rounds: int) -> list[AbilityRow]:
+def _by_buy(hit: list[RoundKey], side_buys: Counter[str], info: GameInfo | None) -> dict:
+    if info is None:
+        return {}
+    spot_buys = Counter(info.buy[key] for key in hit if key in info.buy)
+    return {b: Share(count=spot_buys[b], total=side_buys[b]) for b in BuyKind}
+
+
+def _abilities(
+    mine: list[Cast], rounds: int, refs: dict[str, GameRef] | None = None
+) -> list[AbilityRow]:
     groups: dict[tuple[str, str | None], list[Cast]] = defaultdict(list)
     for c in mine:
         if c.ability is not None:
@@ -268,24 +292,21 @@ def _abilities(mine: list[Cast], rounds: int) -> list[AbilityRow]:
                 ability=ability,
                 agent=agent or "",
                 cls=max(c.cls for c in found),  # "ultimate" sorts after the other classes
-                uses=Rate(x=len(found), n=len(mine), unit=Unit.casts),
-                rounds=Rate(
-                    x=len({(c.game_id, c.round) for c in found if c.decided}),
-                    n=rounds,
-                    unit=Unit.rounds,
+                uses=Share(count=len(found), total=len(mine)),
+                rounds=Share(
+                    count=len({(c.game_id, c.round) for c in found if c.decided}), total=rounds
                 ),
-                buy_phase=Rate(
-                    x=sum(c.t is not None and c.t < 0 for c in found),
-                    n=len(found),
-                    unit=Unit.casts,
+                buy_phase=Share(
+                    count=sum(c.t is not None and c.t < 0 for c in found), total=len(found)
                 ),
                 median_t=statistics.median(times) if times else None,
-                timed=Rate(x=len(live), n=len(found), unit=Unit.casts),
+                timed=Share(count=len(live), total=len(found)),
                 # the most used handle; ties go to the first name
                 top_player=min(players, key=lambda p: (-players[p], p), default=None),
+                games=game_refs.newest(refs or {}, {c.game_id for c in found if c.decided}),
             )
         )
-    return sorted(out, key=lambda a: (CLASSES.index(a.cls), -a.uses.x, a.ability, a.agent))
+    return sorted(out, key=lambda a: (CLASSES.index(a.cls), -a.uses.count, a.ability, a.agent))
 
 
 type Located = tuple[list[AbilityRow], list[tuple[Spot, Point]]] | None
@@ -335,12 +356,17 @@ class LocatedCache:
 
 # The team's casts and the class of each of its abilities; only the team's own casts name a player,
 # the league's are counted by position alone.
-def own_casts(casts: list[Cast], league: Place | None = None, info: GameInfo | None = None) -> Own:
+def own_casts(
+    casts: list[Cast],
+    league: Place | None = None,
+    info: GameInfo | None = None,
+    refs: dict[str, GameRef] | None = None,
+) -> Own:
     cls: dict[str, str] = {}
     for c in casts:
         if c.ability is not None:
             cls[c.ability] = max(cls.get(c.ability, c.cls), c.cls)
-    return Own(casts, cls, league, info)
+    return Own(casts, cls, league, info, refs)
 
 
 def _located(conn: Connection, team: str, window: str, map_name: str) -> Located:
@@ -349,10 +375,11 @@ def _located(conn: Connection, team: str, window: str, map_name: str) -> Located
     p = place(conn, window, map_name)
     # against one opponent the league is still every other team in the base window
     base = split_opponent(window)[0]
-    league_place = place(conn, rows.league_window(conn, team, base), map_name)
-    own = own_casts(casts_by_team(p.casts).get(team, []), league_place, game_info(conn))
+    league_place = place(conn, base, map_name)
+    refs = game_refs.of_team(conn, team)
+    own = own_casts(casts_by_team(p.casts).get(team, []), league_place, game_info(conn), refs)
     mine = own.casts
-    table = _abilities([c for c in mine if c.ability is not None], p.rounds.get(team, 0))
+    table = _abilities([c for c in mine if c.ability is not None], p.rounds.get(team, 0), refs)
     sides = (Side.attacker, Side.defender)
     return table, [found for side in sides for found in side_spots(p, team, side, map_name, own)]
 
@@ -370,7 +397,7 @@ def build(conn: Connection, team: str, window: str, map_name: str) -> SpotsOut |
         frame=Frame(image=minimaps.frame_image(map_name), grid=GRID),
         spots=sorted(
             (spot for spot, _ in spots),
-            key=lambda s: (-s.rounds.x, s.side, s.cell, s.ability, s.agent),
+            key=lambda s: (-s.rounds.count, s.side, s.cell, s.ability, s.agent),
         ),
         abilities=table,
     )

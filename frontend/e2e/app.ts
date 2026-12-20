@@ -56,8 +56,13 @@ export const APP = {
       path: `${TEAM}/spots`,
       param: 'window',
       act: async (p: Page) => {
-        await (await openFilters(p)).getByRole('button', { name: /^Recent: / }).click()
-        await p.getByRole('option', { name: /^Last 10 maps/ }).click()
+        await (await openFilters(p)).getByRole('button', { name: /^Edit season: / }).click()
+        await p
+          .getByRole('listbox')
+          .last()
+          .locator('[role=option]:not([aria-disabled=true])')
+          .nth(1)
+          .click()
       },
     },
     {

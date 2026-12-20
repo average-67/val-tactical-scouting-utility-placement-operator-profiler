@@ -2,18 +2,22 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NeedOpponent } from '@/components/teams/need-opponent'
 
-const state = vi.hoisted(() => ({ navigate: vi.fn(), status: 200 }))
+const state = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  status: 200,
+  mine: 'g2' as string | undefined,
+  team: 'c9',
+}))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
 vi.mock('@/api/generated', () => ({ useFilterValues: () => ({ data: undefined }) }))
 vi.mock('@/lib/teams/my-team', () => ({
   NOT_IN_DATA: 'none',
   rememberMyTeam: vi.fn(),
-  useMyTeam: () => 'g2',
+  useMyTeam: () => state.mine,
 }))
 vi.mock('@/hooks/page-scope', () => ({
-  useYourTeamOff: () => ({
-    off: () => undefined,
+  useOpponentMaps: () => ({
     ready: true,
     verified: state.status === 200,
     window: undefined,
@@ -30,12 +34,18 @@ vi.mock('@/components/teams/team-list', () => ({
   ),
 }))
 vi.mock('@/hooks/use-teams', () => ({
-  useRouteTeam: () => 'c9',
+  useRouteTeam: () => state.team,
   usePageSearch: () => ({}),
-  useTeamList: () => ({ options: [{ slug: 'g2', name: 'G2', tag: 'G2', sub: '', group: 'x' }] }),
+  useTeamList: () => ({
+    options: ['g2', 'cloud9'].map((slug) => ({ slug, name: slug, tag: slug, sub: '', group: 'x' })),
+  }),
 }))
 
-beforeEach(() => state.navigate.mockClear())
+beforeEach(() => {
+  state.navigate.mockClear()
+  state.mine = 'g2'
+  state.team = 'c9'
+})
 
 describe('NeedOpponent', () => {
   it('fills the remembered team in after a 200', () => {
@@ -49,5 +59,23 @@ describe('NeedOpponent', () => {
     render(<NeedOpponent />)
     expect(screen.getByText('g2')).toBeTruthy()
     expect(state.navigate).not.toHaveBeenCalled()
+  })
+
+  it('preselects Cloud9 as your team when none is remembered', () => {
+    state.status = 200
+    state.mine = undefined
+    render(<NeedOpponent />)
+    expect(state.navigate).toHaveBeenCalledWith(
+      expect.objectContaining({ search: { vs: 'cloud9' } }),
+    )
+  })
+
+  it('preselects nothing and leaves Cloud9 out when scouting Cloud9', () => {
+    state.status = 200
+    state.mine = undefined
+    state.team = 'cloud9'
+    render(<NeedOpponent />)
+    expect(state.navigate).not.toHaveBeenCalled()
+    expect(screen.queryByText('cloud9')).toBeNull()
   })
 })

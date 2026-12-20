@@ -3,10 +3,9 @@
 from val_scout.core.evidence import Evidence
 from val_scout.schemas.enums import (
     HabitKey,
-    HabitStrength,
-    HabitTest,
     Side,
     SpotHabit,
+    Weapon,
 )
 
 # the app database's shape: bump when an exported table or answer changes, so a database exported
@@ -100,7 +99,32 @@ from val_scout.schemas.enums import (
 # 77: `/overview` `buys`: pistol conversion and bonus, and each buy against the other team's buy
 # 78: the win chance under 10 maps has its own test, `win_estimate_under_ready`, and marker
 # 79: team names without GRID's "(1)", "(2)"; sister teams take their league
-EXPORT_VERSION = 79
+# 80: API v2: /accuracy, /flags gathers the tested calls, `Share` count/total, `window` and
+# `games` in place of `scope`, no `evidence`/`test`/`thin`/`strength` fields
+# 81: utility kind `wall`; `/maps/utility` cells carry their nearest `callout`
+# 82: `/history` rows say `review`; `/replay/{series}`, `/review/{series}`; win chance in
+# `/matchup` only; `/filters` slim
+# 83: per-answer diet: no `/overview` buy matrix or loadout bounds, no `seen`, `operator_gun_buys`
+# or `utility_5` on /habits, `operator_survival` on players, `gun_buys` and the league figure on
+# /operator
+# 84 golden round 2: Operator window cells (M7), weapon tiers and holder agents (M5, M6),
+# readiness and between maps (M9, M10), stacked utility and rounds per utility cell (M8)
+# 85: `comps` in /filters, the `comp` cut on /habits (M14), spot `by_buy` (M11), player
+# openings and game refs (M12), `cells_any` for the difference heatmap (M13)
+# 86: golden Should round: utility by time, smokes by, combos, duels (S1-S3), bonus, macro,
+# seen most (S4, S7), round strip (S6), lurks and early or late maps (S5, S8), map board, Operator
+# possession per map (S9)
+# 87: rate tests carry no hit counts in the accuracy snapshot
+# 88: no composition filter: `/filters` loses `comps`, `/habits` loses `comp`
+# 89: since 2025-01-01 and page events by default (only page teams get answers); ratings fit
+# once a day
+# 90: aim `to_cell` and estimated Blaze `wall` on /spots, Operator `angles` on /maps/operator,
+# `hits` on /maps/utility, tests operator_kill_angle and utility_hit_cells
+# 91: no last-N windows (`last-5`, `last-10`, `last-20`, kind `last`); no page used them
+# 92: round-detail features count games with round detail only (not result-only Open Access)
+# 93: a map with no round-detail game answers 404 no_round_detail; `games` of a detail map answer
+# counts its detail maps; filters windows carry `detail`, overview maps carry `detail`
+EXPORT_VERSION = 93
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -113,9 +137,12 @@ HALF_LOADOUT = 20_000  # ... under this a half buy, from it a full buy
 REGULATION_ROUNDS = (
     24  # rounds numbered above this are overtime, where every player resets to 5,000
 )
+HALF_ROUNDS = 12  # rounds of the first half: a team ahead after them has the half lead
 LIGHT_LOADOUT = 4_000  # credits: from this loadout, the round after a lost pistol is a light buy
 GUN_BUYS = ("half", "full")  # gun rounds: neither pistol nor eco
 EARLY = 20.0  # s after the buy phase: a first kill before this is an early first kill
+SEEN_MOST_MIN_TOTAL = 8  # rounds or maps: a seen-most row needs this many
+PLANT_EARLY = 40.0  # s after the buy phase: a plant before this is an early plant
 TRADE_WINDOW = 5.0  # s: a death is traded when a teammate kills the killer within this time
 SIDES = ["attacker", "defender"]
 SPAWN_T = -40  # s: buy-phase casts after this, before the round, mark a side's spawn
@@ -124,6 +151,18 @@ ROUND_SECONDS = 100  # s: sniper positions later in the round are left out
 # the time windows of the round (s after the buy phase): the Operator's stances by time and the
 # site read; the site read samples the attackers once at the end of each
 TIME_WINDOWS = ((0, 20), (20, 40), (40, 60), (60, ROUND_SECONDS))
+# the windows of the round clock (s) of the utility kinds by time, and the first-smoke marks of the
+# tested call (MV-210)
+UTILITY_BUCKETS = ((0, 5), (5, 10), (10, 15), (15, 20), (20, 40), (40, 60), (60, 100))
+SMOKE_BY = (10, 20, 30, 45)
+SMOKES_TOGETHER = 2  # smokes in one window that make a round one of 2+ smokes
+COMBO_SECONDS = 3.0  # s between two casts of a combo (MV-234, MV-280)
+CHAIN_SECONDS = 2.0  # s between two flashes of a fast chain (MV-281, a record)
+LATE_MAP = 3  # a map from this place in the series on is a late map (the decider included)
+LURK_CM = 3000  # a player this far (30 m) from the mean of the other attackers lurks
+LURK_ALIVE = 4  # attackers alive in a window before it counts for lurking
+LURK_WINDOWS = (20, 40, 60)  # s into the round: the stored attacker position windows read
+DUEL_FLASH_SECONDS = 2.0  # s before a first kill in which a teammate's flash makes it a flash duel
 FORWARD = 0.05  # share of the spawn-to-spawn distance past the nearest site: a forward setup
 
 # habits the repeat tests showed as history only: earlier games do not forecast later ones
@@ -164,55 +203,24 @@ def tested_side(key: HabitKey, side: Side | None) -> Side | None:
     return side if key in SIDE_TESTED else None
 
 
-# the lowest value of a held-out statistic for strong, moderate and weak (research archive: rank
-# correlation and share gain from effect sizes; Brier skill only measured as weak, 0.01 to 0.05)
-STRENGTH_CUTOFFS = {
-    HabitTest.correlation: (0.50, 0.30, 0.10),
-    HabitTest.share_gain: (0.20, 0.10, 0.03),
-    HabitTest.brier_skill: (float("inf"), 0.05, 0.01),
-}
-
-
-# none unless the 95% interval is above 0
-def strength_of(statistic: HabitTest, value: float | None, low: float | None) -> HabitStrength:
-    if value is None or low is None or low <= 0:
-        return HabitStrength.none
-    strong, moderate, weak = STRENGTH_CUTOFFS[statistic]
-    if value >= strong:
-        return HabitStrength.strong
-    if value >= moderate:
-        return HabitStrength.moderate
-    return HabitStrength.weak if value >= weak else HabitStrength.none
-
-
-# Utility follow-up (`/players` `follow_ups`): a cast of an initiator's non-ultimate ability in
-# the first ROUND_SECONDS of the round is followed up when a teammate kills within FOLLOW_SECONDS of
-# it, the victim within FOLLOW_RADIUS (centimetres) of the caster's position (the caster's, not
-# where the utility landed: a proxy). The player x ability rate is shrunk towards the league's
-# for that ability by FOLLOW_SHRINK casts; a player with fewer than FOLLOW_LEAST casts of an
-# ability is not shown.
-INITIATORS = ("sova", "fade", "breach", "skye", "kay/o", "gekko", "tejo")
-FOLLOW_SECONDS = 5.0
-FOLLOW_RADIUS = 2_000
-FOLLOW_LEAST = 50
-FOLLOW_SHRINK = 100
-FOLLOW_TEST = "utility_follow_up"
-
 AGENT_POOL_TEST = "agent_pool_last20_on_map"
 
-SITE_READ_TEST = "site_read"
-SITE_READ_CASTS_TEST = "site_read_casts"
 AIM_TEST = "aim_direction"
-SITE_PRIOR = (
-    30  # rounds: a team's earlier site split is shrunk towards the league's before it forecasts
-)
-CAST_READ_ENDS = (5, 10, 15)  # s: the site read from casts, before the position read starts at 20 s
-SITE_LEAST = 4  # earlier rounds of the team and of the league in a cell before it is forecast
+ANGLE_TEST = "operator_kill_angle"
+ANGLE_WEAPON = Weapon.operator
+HITS_TEST = "utility_hit_cells"
 
 WIN_CHANCE_TEST = "win_estimate"
 WIN_UNDER_READY_TEST = "win_estimate_under_ready"
 PACE_ACROSS_TEST = "habit_pace_attacker_across_events"
 ECONOMY_ACROSS_TEST = "overview_economy_across_events"
+ROUND_CHANCE_TEST = "round_chance"
+ROUND_CELL_MIN = (
+    30  # earlier team-rounds a (side, both buys, score state) cell needs to give a chance
+)
+ROUND_SIDE_MIN = 100  # earlier team-rounds a side needs; the cell's rate is shrunk to the side's
+ROUND_SHRINK = 10  # pseudo-rounds of the side rate in that blend
+TURNING_ROUNDS = 3  # rounds a map lists as turning
 LIGHT_RECENT_TEST = "habit_light_buy_recent"
 LIGHT_RECENT_SERIES = 3  # the last series blended into a light-buy rate
 LIGHT_RECENT_WEIGHT = 10  # pseudo-rounds of the shrunk rate in that blend
@@ -226,8 +234,8 @@ REVIEW_LINES_TEST = "review_lines"
 CONCENTRATION_TEST = "spots_concentration"
 CARD_HOLDS_TEST = "counter_still_holds"
 FIRST_BAN_EVENT_TEST = "first_ban_in_event"
-FLAG_HOLD_TEST = "flag_operator_hold"
-FLAG_AGENT_TEST = "flag_operator_agent"
+FLAG_HOLD_TEST = "operator_hold"
+FLAG_AGENT_TEST = "operator_agent"
 TRAIT_SURVIVED_TEST = "trait_survived_per_round"
 TRAIT_LEAST_ROUNDS = 150  # rounds: a trait is ranked from this many
 PROTECT_BEST_TEST = "protect_best_win_rate"
@@ -237,7 +245,7 @@ PROTECT_PLAYED_LEAST = 5  # maps in the pool before the most played map is named
 VETO_TEST = "veto_first_ban"  # the test behind a first ban in the meta window
 
 
-# the key in /api/reference `tests` of a habit's test
+# the key of a habit's test
 def habit_test(key: HabitKey, side: Side | None) -> str:
     side = tested_side(key, side)
     return f"habit.{key}.{side}" if side else f"habit.{key}"
@@ -246,13 +254,6 @@ def habit_test(key: HabitKey, side: Side | None) -> str:
 def habit_evidence(key: HabitKey) -> Evidence:
     return Evidence.history if key in HISTORY_ONLY else Evidence.repeats
 
-
-# a spot's evidence and test: theirs repeats, standard is tested history, seen has no test
-SPOT_CLAIMS = {
-    SpotHabit.theirs: (Evidence.repeats, "spots_own"),
-    SpotHabit.standard: (Evidence.history, "spots_standard"),
-    SpotHabit.seen: (Evidence.history, None),
-}
 
 # A setup habit whose casts are all one named player's is a player habit; `val-scout evaluate`
 # holds it out by event (evaluate/spots_player.py, docs/evaluation.md).
@@ -278,3 +279,6 @@ def habit(games: int, of: int, gap: int, *, setup: bool = True) -> SpotHabit:
     if not of or games / of < STANDARD_SHARE or gap < STANDARD_GAP:
         return SpotHabit.standard
     return SpotHabit.seen
+
+
+STACK_CASTS = 3  # casts of one kind in one area that make a round stacked there

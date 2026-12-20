@@ -10,8 +10,8 @@ PATCHES = "patches-"
 SEP = "~"  # a season or an event, then its patch range: "2025~patches-11.04-11.09"
 
 # the kinds of window, as the export tags them, that sit inside all, a season or an event and are
-# paired with them: the patch ranges and the last N maps
-RANGED = frozenset({"meta", "range", "season_range", "event_range", "last"})
+# paired with them: the patch ranges
+RANGED = frozenset({"meta", "range", "season_range", "event_range"})
 
 
 def patch_version(patch: str) -> tuple[int, ...]:
@@ -28,9 +28,7 @@ def patch_key(first: str, last: str, base: str = "") -> str:
 # with the opponent in its key and is never a window of its own.
 OPP = ">"
 OPPONENT = "opponent"  # the kind of such a window
-OPPONENT_BASES = frozenset(
-    {"all", "season", "meta", "last"}
-)  # the kinds of window an opponent slices
+OPPONENT_BASES = frozenset({"all", "season", "meta"})  # the kinds of window an opponent slices
 
 
 def opponent_key(base: str, opponent: str) -> str:

@@ -1,6 +1,6 @@
 # The made-up league of support/build_db.py with attackers on Lotus: Tango attacks rounds 1-2 and
-# plants in round 2 of each kept map at the East site, at 50 s; Oscar attacks rounds 3-4 and plants
-# in round 3 at the West site, at 30 s. A read is where 3 or more alive attackers stand at 20, 40
+# plants in round 2 of each kept map at the A Site, at 50 s; Oscar attacks rounds 3-4 and plants
+# in round 3 at the C Site, at 30 s. A read is where 3 or more alive attackers stand at 20, 40
 # and 60 s. Each team repeats its plant round in the rounds of MORE, so a cell has 3 games x 4
 # rounds = 12 rounds (a cell under 8 rounds is not shown).
 
@@ -13,7 +13,11 @@ from val_scout.core.minimaps import MINIMAPS
 
 KEPT = ("g1", "g2", "g3")
 MORE = {TANGO: (2, 6, 7, 8), OSCAR: (3, 9, 10, 11)}  # the plant rounds of each team in a game
-EAST, WEST, SPAWN = (7, 16), (9, 1), (14, 11)  # (row, col) of Lotus's callouts
+EAST, WEST, SPAWN = (
+    (7, 17),
+    (8, 2),
+    (16, 10),
+)  # (row, col) of Lotus's A Site, C Site, attacker spawn
 
 
 def at(row_col: tuple[int, int]) -> tuple[float, float]:

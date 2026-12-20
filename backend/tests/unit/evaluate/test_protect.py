@@ -29,7 +29,7 @@ def test_an_opponent_that_takes_the_best_map_beats_the_league_rate() -> None:
     results, steps = _league()
     best = {str(n.key): n for n in holdout(results, steps)}[PROTECT_BEST_TEST]
     assert best.hit is not None
-    assert best.hit.n > 0
+    assert best.hit.total > 0
     assert best.value is not None
 
 

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Rate, VetoMap } from '@/api/generated'
+import type { Share, VetoMap } from '@/api/generated'
 import { often, top } from '@/components/veto/veto-top'
 
-const rate = (x: number, n: number): Rate =>
-  ({ x, n, unit: 'series', hidden: false, low: null, high: null, thin: false }) as Rate
+const rate = (count: number, total: number): Share => ({ count, total })
 const map = (name: string, x: number, n: number) => ({ map: name, bans: rate(x, n) }) as VetoMap
 
 describe('veto top', () => {

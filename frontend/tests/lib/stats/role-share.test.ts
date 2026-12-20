@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Player } from '@/api/generated'
-import { makeRate as rate } from '@/lib/stats/rate'
 import { roleShare } from '@/lib/stats/role-share'
 
 const player = (name: string, own: number, team: number, agents: [string, number][]): Player => ({
-  evidence: 'history',
   name,
-  played: rate(own, team, 'maps'),
-  agents: agents.map(([agent, n]) => ({ agent, maps: rate(n, own, 'maps') })) as Player['agents'],
+  played: { count: own, total: team },
+  agents: agents.map(([agent, n]) => ({ agent, maps: { count: n, total: own } })) as Player['agents'],
+  opening: { count: 0, total: 0 },
+  rounds: 0,
+  operator_survival: null,
+  league_operator_survival: null,
 })
 
 describe('roleShare', () => {
@@ -20,6 +22,6 @@ describe('roleShare', () => {
       player('sub', 2, 10, [['jett', 2]]),
     ]
     const r = roleShare(players, 'duelist')
-    expect([r.x, r.n]).toEqual([7, 12])
+    expect([r.count, r.total]).toEqual([7, 12])
   })
 })

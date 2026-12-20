@@ -61,13 +61,13 @@ def test_an_empty_app_database_has_no_data(tmp_path: Path) -> None:
     }
 
 
-def test_a_missing_reference_is_a_clear_404(tmp_path: Path) -> None:
+def test_a_missing_accuracy_is_a_clear_404(tmp_path: Path) -> None:
     empty = tmp_path / "app.duckdb"
     write({}, empty, metadata)
-    r = client_of(empty).get("/api/reference")
+    r = client_of(empty).get("/api/accuracy")
     assert (r.status_code, r.json()) == (
         404,
-        {"code": "not_found", "params": {"path": "/api/reference"}},
+        {"code": "not_found", "params": {"path": "/api/accuracy"}},
     )
 
 

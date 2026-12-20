@@ -68,13 +68,13 @@ def timed(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Connection]:
 
 
 def _windows(out: operator_timing.OperatorTimingOut) -> list[tuple]:
-    return [(w.start_s, w.end_s, w.stance, w.rate.x, w.rate.n) for w in out.windows]
+    return [(w.start_s, w.end_s, w.stance, w.rate.count, w.rate.total) for w in out.windows]
 
 
 def test_the_league_is_every_other_teams_rounds(timed: Connection) -> None:
     def league(team: str) -> list[tuple]:
         out = operator_timing.build(timed, team, "all", "lotus")
-        return [(w.stance, w.rate.x, w.rate.n) for w in out.league]
+        return [(w.stance, w.rate.count, w.rate.total) for w in out.league]
 
     # only Tango holds an Operator: Oscar's league is Tango's rounds, Tango's league is empty
     assert league(OSCAR) == [
@@ -98,6 +98,22 @@ def test_each_window_has_its_stance_and_an_empty_one_is_none(timed: Connection) 
     ]
 
 
+def test_each_window_names_its_top_cells_and_the_rounds_without_a_holder(timed: Connection) -> None:
+    out = operator_timing.build(timed, TANGO, "all", "lotus")
+    first, second, third, _ = out.windows
+    # round 4 of each of 3 kept games: (6000, 0) for 0-7 s, (2000, 0) at 25 s, then nobody
+    assert [c.rounds.count for c in first.cells] == [3]
+    assert first.cells[0].callout
+    assert second.cells[0].callout
+    assert third.cells == []
+    assert first.no_operator_alive.total == first.cells[0].rounds.total
+    assert (first.no_operator_alive.count, third.no_operator_alive.count) == (
+        first.no_operator_alive.total - 3,
+        third.no_operator_alive.total,
+    )
+    assert operator_timing.build(timed, TANGO, "all", "lotus", Weapon.odin).windows[0].cells == []
+
+
 def test_the_layer_keeps_every_cell(timed: Connection) -> None:
     layer = operator_timing.build(timed, TANGO, "cup-2025", "lotus").layer
     assert (layer.grid, layer.columns) == (GRID, ["cell", "side", "count"])
@@ -106,7 +122,7 @@ def test_the_layer_keeps_every_cell(timed: Connection) -> None:
 
 def test_a_team_without_positions_has_an_empty_timeline(timed: Connection) -> None:
     out = operator_timing.build(timed, OSCAR, "all", "lotus")
-    assert [(w.stance, w.rate.n) for w in out.windows] == [(Stance.none, 0)] * 4
+    assert [(w.stance, w.rate.total) for w in out.windows] == [(Stance.none, 0)] * 4
     assert out.layer.rows == []
 
 
@@ -125,7 +141,7 @@ def test_the_odin_has_stances_but_an_empty_layer(timed: Connection) -> None:
 
 def test_the_marshal_without_positions_is_empty(timed: Connection) -> None:
     out = operator_timing.build(timed, TANGO, "all", "lotus", Weapon.marshal)
-    assert [(w.stance, w.rate.n) for w in out.windows] == [(Stance.none, 0)] * 4
+    assert [(w.stance, w.rate.total) for w in out.windows] == [(Stance.none, 0)] * 4
     assert out.layer.rows == []
 
 

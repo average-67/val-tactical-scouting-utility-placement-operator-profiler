@@ -8,7 +8,7 @@ from sqlalchemy import Integer, and_, distinct, func, or_, select
 from val_scout.core.abilities import CLASS_OF
 from val_scout.core.aim import AIM_CELL, AIM_CLASSES
 from val_scout.core.review import CELL
-from val_scout.dao.build_reads.sources import casts, team_round
+from val_scout.dao.build_reads.sources import casts, detail_team_round
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -19,14 +19,14 @@ if TYPE_CHECKING:
 # (game, team, side, ability, cell x, cell y, rounds) for casts of the live round, ultimates and
 # unclassed abilities left out
 def spot_rounds(conn: Connection, u: Subquery) -> Sequence[Row]:
-    c, tr = casts.c, team_round.c
+    c, tr = casts.c, detail_team_round.c
     cx = func.floor(c.x / CELL).cast(Integer)
     cy = func.floor(c.y / CELL).cast(Integer)
     query = (
         select(c.game_id, c.team_id, c.side, c.ability, cx, cy, func.count(distinct(c.round)))
         .join_from(casts, u, and_(c.game_id == u.c.game_id, c.team_id == u.c.team_id))
         .join(
-            team_round,
+            detail_team_round,
             and_(tr.game_id == c.game_id, tr.round == c.round, tr.team_id == c.team_id),
         )
         .where(
@@ -44,12 +44,24 @@ def spot_rounds(conn: Connection, u: Subquery) -> Sequence[Row]:
 
 # the rounds of every kept team-map and side
 def side_rounds(conn: Connection, u: Subquery) -> Sequence[Row]:
-    tr = team_round.c
+    tr = detail_team_round.c
     query = (
         select(tr.game_id, tr.team_id, tr.side, func.count())
-        .join_from(team_round, u, and_(tr.game_id == u.c.game_id, tr.team_id == u.c.team_id))
+        .join_from(detail_team_round, u, and_(tr.game_id == u.c.game_id, tr.team_id == u.c.team_id))
         .group_by(tr.game_id, tr.team_id, tr.side)
         .order_by(tr.game_id, tr.team_id, tr.side)
+    )
+    return conn.execute(query).all()
+
+
+# (game, round, team, buy) of every kept team-map round with a buy kind
+def round_buys(conn: Connection, u: Subquery) -> Sequence[Row]:
+    tr = detail_team_round.c
+    query = (
+        select(tr.game_id, tr.round, tr.team_id, tr.buy)
+        .join_from(detail_team_round, u, and_(tr.game_id == u.c.game_id, tr.team_id == u.c.team_id))
+        .where(tr.buy.is_not(None))
+        .order_by(tr.game_id, tr.round, tr.team_id)
     )
     return conn.execute(query).all()
 

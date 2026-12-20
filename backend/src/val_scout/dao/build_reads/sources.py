@@ -1,21 +1,51 @@
 # The build tables as the reads see them: the rows of the configured sources only (`grid` unless
-# `VAL_SCOUT_SOURCES` says more), so a second source never reaches the export by itself.
+# `VAL_SCOUT_SOURCES` says more), so a second source never reaches the export by itself, and the
+# games from `VAL_SCOUT_SINCE` on; a table without a start time is read through its game.
 
+from datetime import UTC, date, datetime, time
 from typing import TYPE_CHECKING
 
-from sqlalchemy import select
+from sqlalchemy import select, true
 
 from val_scout.core.settings import Settings
 from val_scout.dao import build_schema
 
 if TYPE_CHECKING:
-    from sqlalchemy import Subquery, Table
+    from sqlalchemy import ColumnElement, Subquery, Table
 
-SOURCES = Settings.from_env().sources
+SCOPE = Settings.from_env()
+SOURCES = SCOPE.sources
+SINCE = SCOPE.since
 
 
-def only(table: Table, sources: tuple[str, ...] = SOURCES) -> Subquery:
-    return select(table).where(table.c.source.in_(sources)).subquery(table.name)
+def _dated(table: Table, since: date | None) -> ColumnElement[bool]:
+    if since is None:
+        return true()
+    first = datetime.combine(since, time.min, tzinfo=UTC)
+    if "started_at" in table.c:
+        return table.c.started_at >= first
+    for key in ("game_id", "series_id"):
+        if key in table.c:
+            late = select(build_schema.games.c[key]).where(build_schema.games.c.started_at >= first)
+            return table.c[key].in_(late)
+    return true()
+
+
+# Sources that carry round detail (casts, loadouts, positions, kills). Open Access has results only,
+# so a feature built from round detail counts these games alone, numerator and denominator.
+DETAIL_SOURCES = ("grid",)
+
+
+def only(table: Table, sources: tuple[str, ...] = SOURCES, since: date | None = SINCE) -> Subquery:
+    return (
+        select(table).where(table.c.source.in_(sources), _dated(table, since)).subquery(table.name)
+    )
+
+
+def detail(
+    table: Table, sources: tuple[str, ...] = SOURCES, since: date | None = SINCE
+) -> Subquery:
+    return only(table, tuple(s for s in sources if s in DETAIL_SOURCES), since)
 
 
 abilities = only(build_schema.abilities)
@@ -43,3 +73,5 @@ spike_events = only(build_schema.spike_events)
 team_round = only(build_schema.team_round)
 timeouts = only(build_schema.timeouts)
 vetoes = only(build_schema.vetoes)
+detail_games = detail(build_schema.games)
+detail_team_round = detail(build_schema.team_round)

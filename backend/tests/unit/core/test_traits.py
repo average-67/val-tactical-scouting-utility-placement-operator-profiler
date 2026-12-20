@@ -16,18 +16,9 @@ def test_the_main_agent_is_the_one_with_most_rounds_then_the_name() -> None:
     assert pooled([(1, 2), (3, 4)]) == (4, 6)
 
 
-def test_a_player_is_ranked_among_players_with_the_same_main_agent() -> None:
-    top = _league().standing("t7", "p7")
-    assert (top.rate.x, top.rate.n, top.rank, top.of) == (170, 200, 1, 8)
-    assert _league().standing("t0", "p0").rank == 8
-
-
 def test_the_league_is_every_other_team_on_the_main_agent() -> None:
     standing = _league().standing("t0", "p0")
     others = sum(100 + 10 * i for i in range(1, 8)) + 3
-    assert standing.league == round(others / (7 * 200 + 20), 3)
-
-
-def test_under_150_rounds_has_no_rank_and_neither_has_an_unranked_trait() -> None:
-    assert _league().standing("t9", "few").rank is None
-    assert _league().standing("t7", "p7", ranked=False).rank is None
+    assert (standing.rate.count, standing.rate.total) == (105, 210)
+    assert standing.league is not None
+    assert (standing.league.count, standing.league.total) == (others, 7 * 200 + 20)

@@ -1,8 +1,9 @@
-import { testedWord } from '@/lib/stats/flags'
+import { useAccuracyRows } from '@/hooks/use-accuracy'
+import { STATUS_WORDS } from '@/lib/stats/accuracy-words'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Tip } from '@/components/shared/hint'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useHabits, Side, Evidence, HabitKey } from '@/api/generated'
+import { useHabits, Side, AccuracyResult, HabitKey } from '@/api/generated'
 import type { Habit, HabitsOut } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
@@ -10,17 +11,21 @@ import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
 import { RoleIcon, SideDot } from '@/components/shared/icons'
 import { useTop } from '@/hooks/use-top'
 import type { Line } from '@/components/shared/layout'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/share'
+import { GamesPopover } from '@/components/shared/games-popover'
+import { useHistoryGames } from '@/hooks/use-history-games'
 import { EmptyState } from '@/components/shared/section'
-import { PageHead, scopeOf, Status } from '@/components/page-head/page-head'
+import { PageHead, Status } from '@/components/page-head/page-head'
+import { scopeOf } from '@/lib/nav/scope'
 import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { usePageMap } from '@/hooks/page-scope'
 import { useTeamList } from '@/hooks/use-teams'
 import { MapImage } from '@/components/shared/map-image'
 import { Kpi } from '@/components/shared/viz'
+import { BonusBlock, MacroStrip, SeenMostBlock } from '@/components/habits/record-blocks'
 import { FlagsBlock } from '@/components/habits/flags-block'
 import { LABEL, SHORT } from '@/lib/stats/habits'
-import { live, solid } from '@/lib/stats/rate'
+import { live } from '@/lib/stats/shapes'
 import { ok } from '@/lib/query/api'
 import {
   Table,
@@ -34,7 +39,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
 export const Route = createFileRoute('/teams/$team/habits')({
-  validateSearch: pageSearch('window', 'map'),
+  validateSearch: pageSearch('window', 'map', 'side'),
   component: Habits,
 })
 
@@ -49,49 +54,11 @@ const HELP: Record<HabitKey, string> = {
   light_buy: 'Rounds after a lost pistol bought light, with 4,000 credits or more',
   comp: 'The five agents they field most on this map',
 }
-const MORE: Record<HabitKey, [string, string]> = {
-  pace: ['Plays faster than the league', 'Plays slower than the league'],
-  trade: ['Trades deaths more often than the league', 'Trades deaths less often than the league'],
-  operator_gun_buys: [
-    'Holds the Operator more than the league',
-    'Holds the Operator less than the league',
-  ],
-  post_plant: [
-    'Wins more post-plant rounds than the league',
-    'Wins fewer post-plant rounds than the league',
-  ],
-  spacing: [
-    'Spreads out more than the league at the plant',
-    'Stays tighter than the league at the plant',
-  ],
-  pistol: ['Wins more pistol rounds than the league', 'Wins fewer pistol rounds than the league'],
-  utility_5: ['Casts utility earlier than the league', 'Casts utility later than the league'],
-  light_buy: [
-    'Buys light after a lost pistol more than the league',
-    'Buys light after a lost pistol less than the league',
-  ],
-  comp: ['', ''],
-}
-
-function gap(h: Habit): 1 | 0 | -1 {
-  const [r, l] = [h.rate, h.league]
-  if (
-    h.seen.n < 3 ||
-    !solid(r) ||
-    !solid(l) ||
-    r.low === null ||
-    r.high === null ||
-    l.low === null ||
-    l.high === null
-  )
-    return 0
-  return r.low > l.high ? 1 : r.high < l.low ? -1 : 0
-}
 
 function Habits() {
   const { team } = Route.useParams()
-  const { window, map } = Route.useSearch()
-  const q = useHabits(team, { window, map })
+  const { window, map, side } = Route.useSearch()
+  const q = useHabits(team, { window, map, side })
   const h = ok(q.data)
   const navigate = useNavigate()
   const empty = h && h.habits.every((x) => !live(x.rate))
@@ -101,7 +68,7 @@ function Habits() {
   const pickMap = (m: string) => navigate({ to: '.', search: (x) => ({ ...x, map: m }) })
   return (
     <>
-      <PageHead scope={scopeOf(q.data)} filters={['map']} />
+      <PageHead scope={scopeOf(q.data)} filters={['map', 'side']} />
       <Status pending={q.isPending} res={q.data} />
       <FlagsBlock team={team} window={window} />
       {empty && (
@@ -156,14 +123,21 @@ type BodyProps = {
 }
 
 function Body({ h, who, maps, onPickMap }: BodyProps) {
+  const { habit } = useAccuracyRows()
   const comp = h.habits.find((x) => x.key === HabitKey.comp)
   const rows = h.habits.filter((x) => x.key !== HabitKey.comp)
-  const plan = rows.filter((x) => gap(x) !== 0 && x.evidence === Evidence.repeats)
+  const plan = rows.filter((x) => habit(x.key, x.side) === AccuracyResult.holds_up)
   const lines: Line[] = plan.slice(0, 3).map((x) => ({
-    lead: `${who} ${MORE[x.key][gap(x) === 1 ? 0 : 1].replace(/^./, (c) => c.toLowerCase())}${x.side ? ` on ${sideWord(x.side)}` : ''}.`,
+    lead: `${LABEL[x.key]}${x.side ? ` on ${sideWord(x.side)}` : ''}.`,
     rest: (
       <>
-        <RateText rate={x.rate} /> against <RateText rate={x.league} /> for the league.
+        {who} <Share share={x.rate} unit="rounds" percent />
+        {x.league && (
+          <>
+            , the league <Share share={x.league} unit="rounds" percent />
+          </>
+        )}
+        .
       </>
     ),
   }))
@@ -171,20 +145,30 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
     (k) => rows.find((x) => x.key === k && x.side !== Side.defender) ?? [],
   )
   const all = useTop(rows, 10)
+  const load = useHistoryGames()
   const name = (x: Habit) => `${LABEL[x.key]}${x.side ? `, ${sideWord(x.side)}` : ''}`
   const lead = comp?.comp?.[0]
   return (
     <>
       <Verdict
         lines={lines}
-        empty="No habit stands out from the league in this window: none is seen in 3 or more maps and carried to later games."
+        empty="No habit here has held up in the test in this window."
         image={lead && <AgentIcon name={lead} size={150} className="rounded-none bg-transparent" />}
       />
       <KpiStrip>
         {kpi.map((x) => (
-          <Kpi key={`${x.key}${x.side}`} label={name(x)} rate={x.rate} league={x.league} />
+          <Kpi
+            key={`${x.key}${x.side}`}
+            label={name(x)}
+            share={x.rate}
+            unit="rounds"
+            league={x.league ?? undefined}
+          />
         ))}
       </KpiStrip>
+      <MacroStrip h={h} />
+      <BonusBlock h={h} who={who} lightBuy={rows.find((x) => x.key === HabitKey.light_buy)} />
+      <SeenMostBlock h={h} />
       <Grid2>
         <Block
           title="Where do they differ from the league?"
@@ -195,8 +179,8 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
               key: `${x.key}${x.side}`,
               label: SHORT[x.key],
               icon: x.side ? <SideDot side={x.side} /> : undefined,
-              rate: x.rate,
-              ref: x.league,
+              share: x.rate,
+              ref: x.league ?? undefined,
               hint: `${HELP[x.key]}. `,
             }))}
           />
@@ -220,7 +204,10 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
                   ))}
                 </ul>
                 <p className="mt-3 text-muted-foreground">
-                  Played in <RateText rate={comp.rate} />
+                  Played in{' '}
+                  <GamesPopover load={load} title="Maps behind this comp">
+                    <Share share={comp.rate} unit="maps" percent />
+                  </GamesPopover>
                 </p>
               </>
             ) : (
@@ -229,14 +216,20 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
           </Block>
           <Block
             title="Which habits carry to later games?"
-            sub="Tested on every team in the league: does the habit in early games predict the same habit later?"
+            sub="Tested on every team in the league: does the habit in early games come back later?"
           >
             <ul className="space-y-1.5">
               {rows.map((x) => (
                 <li key={`${x.key}${x.side}`} className="flex items-center justify-between gap-3">
                   <span className="truncate text-muted-foreground">{name(x)}</span>
-                  <span className={x.evidence === Evidence.repeats ? 'font-medium' : 'text-faint'}>
-                    {testedWord(x.evidence)}
+                  <span
+                    className={
+                      habit(x.key, x.side) === AccuracyResult.holds_up
+                        ? 'font-medium'
+                        : 'text-faint'
+                    }
+                  >
+                    {STATUS_WORDS[habit(x.key, x.side) ?? 'too_few_games']}
                   </span>
                 </li>
               ))}
@@ -254,7 +247,6 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
                 <TableHead>Side</TableHead>
                 <TableHead className="text-right">Team</TableHead>
                 <TableHead className="text-right">League</TableHead>
-                <TableHead className="text-right">Seen in maps</TableHead>
                 <TableHead className="pl-6">Carries to later games</TableHead>
               </TableRow>
             </TableHeader>
@@ -275,16 +267,17 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    <RateText rate={x.rate} />
+                    <Share share={x.rate} unit="rounds" percent />
                   </TableCell>
                   <TableCell className="text-right">
-                    <RateText rate={x.league} />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <RateText rate={x.seen} compact />
+                    {x.league ? (
+                      <Share share={x.league} unit="rounds" percent />
+                    ) : (
+                      <span className="text-faint">–</span>
+                    )}
                   </TableCell>
                   <TableCell className="pl-6 text-muted-foreground">
-                    {testedWord(x.evidence)}
+                    {STATUS_WORDS[habit(x.key, x.side) ?? 'too_few_games']}
                   </TableCell>
                 </TableRow>
               ))}

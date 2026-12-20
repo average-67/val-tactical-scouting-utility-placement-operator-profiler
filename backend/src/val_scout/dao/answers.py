@@ -5,7 +5,7 @@ from sqlalchemy import LargeBinary, select, type_coerce
 
 from val_scout.core.errors import NotFound
 from val_scout.dao.app_schema import ANSWER_KEY, answers, manifest, unpack
-from val_scout.schemas.enums import ErrorCode, Feature, Weapon
+from val_scout.schemas.enums import ErrorCode, Feature, Weapon, weapon_feature
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Iterable, Mapping
@@ -83,7 +83,14 @@ class AnswerSnapshot:
         return Page(self, team, window, None if wanted is None else frozenset(wanted))
 
 
-UNRECORDED_FEATURES = frozenset({Feature.veto, Feature.protect, Feature.replay, Feature.review})
+UNRECORDED_FEATURES = frozenset({Feature.veto, Feature.replay, Feature.review})
+
+
+# the features built from round detail (casts, loadouts, positions), which result-only games lack
+DETAIL_FEATURES = frozenset(
+    {Feature.maps_utility, Feature.spots}
+    | {weapon_feature(f, w) for f in (Feature.operator, Feature.operator_timing) for w in Weapon}
+)
 
 
 class AnswerDao:
@@ -114,8 +121,25 @@ class AnswerDao:
                     feature=key.feature,
                     **{k: v for k, v in named.items() if k != "map"},
                 )
+            if self._no_detail(key):
+                raise NotFound(
+                    ErrorCode.no_round_detail,
+                    team=key.team,
+                    window=key.window,
+                    feature=key.feature,
+                    **named,
+                )
             raise NotFound(ErrorCode.no_games_in_window, team=key.team, window=key.window, **named)
         return found
+
+    # the team has games here (its overview is stored) but none with round detail: its Operator
+    # rounds, which every detail game gives, are missing for the whole window
+    def _no_detail(self, key: AnswerKey) -> bool:
+        if key.feature not in DETAIL_FEATURES:
+            return False
+        part = {"team": key.team, "window": key.window, "opponent": key.opponent}
+        games = self.fetch(AnswerKey.of(Feature.overview, **part))
+        return games is not None and self.fetch(AnswerKey.of(Feature.operator, **part)) is None
 
     # the team has games here (its overview is stored) but the data never recorded this feature;
     # only features whose data GRID records for few series qualify, other answers are absent

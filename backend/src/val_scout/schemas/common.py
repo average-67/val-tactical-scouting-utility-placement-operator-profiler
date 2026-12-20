@@ -1,29 +1,17 @@
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pydantic import AliasChoices, Field
 
-from val_scout.core.evidence import Claimed, Rate
+from val_scout.core.evidence import Share
+from val_scout.schemas.base import Out
 from val_scout.schemas.enums import CounterRule, Side, SuggestionAction
-
-if TYPE_CHECKING:
-    from val_scout.schemas.enums import Unit
-
-RANGE = "; low/high = 95% Wilson range; thin when n < 8"
-
-
-def rated(text: str) -> str:
-    return text + RANGE
-
-
-def example(x: int, n: int, unit: Unit) -> dict:
-    return Rate(x=x, n=n, unit=unit).model_dump()
 
 
 def key(name: str, column: str, description: str) -> Any:  # noqa: ANN401 (a pydantic Field)
     return Field(validation_alias=AliasChoices(name, column), description=description)
 
 
-class Suggestion(Claimed):
+class Suggestion(Out):
     """One ranked suggestion row: its subject, what to do, the team's count against the league."""
 
     subject: str | None = Field(
@@ -31,10 +19,10 @@ class Suggestion(Claimed):
         "(operator_agent) or an ability (spot); null for operator_hold."
     )
     action: SuggestionAction = Field(description="What it says to do about the subject.")
-    rate: Rate = Field(description="x/n of the unit given: the team's own count behind it.")
-    league: Rate | None = Field(
+    rate: Share = Field(description="The team's own count behind it: series or rounds.")
+    league: Share | None = Field(
         default=None,
-        description="The same count over every other team in the window, in the same unit; null "
+        description="The same count over every other team in the window; null "
         "where no league figure is stored for it.",
     )
     map: str | None = Field(default=None, description="The map it was seen on; null for all maps.")
@@ -43,4 +31,14 @@ class Suggestion(Claimed):
     )
     why: CounterRule | None = Field(
         default=None, description="The rule that fired; null for a plain veto row."
+    )
+
+
+class GameRef(Out):
+    """One game of a team, named by what a coach can read, never by an ID."""
+
+    date: str = Field(description="Date of the map, YYYY-MM-DD; empty when unknown.")
+    opponent: str = Field(description="The opponent's team slug.")
+    map_no: int = Field(
+        description="Place of the map in its series, 1-5; 0 when the data has none."
     )

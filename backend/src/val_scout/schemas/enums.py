@@ -5,6 +5,7 @@ class ErrorCode(StrEnum):
     team_not_found = "team_not_found"
     window_not_found = "window_not_found"
     no_games_in_window = "no_games_in_window"
+    no_round_detail = "no_round_detail"
     not_recorded = "not_recorded"
     map_not_found = "map_not_found"
     invalid_opponent = "invalid_opponent"
@@ -41,6 +42,23 @@ class Side(StrEnum):
     defender = "defender"
 
 
+class Kind(StrEnum):
+    placeable = "placeable"
+    recon = "recon"
+    smoke = "smoke"
+    wall = "wall"
+    stall = "stall"
+    flash = "flash"
+    other = "other"
+
+
+class Role(StrEnum):
+    duelist = "duelist"
+    initiator = "initiator"
+    controller = "controller"
+    sentinel = "sentinel"
+
+
 class WindowKind(StrEnum):
     all = "all"
     season = "season"
@@ -49,7 +67,6 @@ class WindowKind(StrEnum):
     range = "range"
     season_range = "season_range"
     event_range = "event_range"
-    last = "last"
 
 
 class HealthStatus(StrEnum):
@@ -76,10 +93,9 @@ class Feature(StrEnum):
     operator_timing_judge = "operator_timing_judge"
     maps_utility = "maps_utility"
     spots = "spots"
-    site_read = "site_read"
     matchup = "matchup"  # stored: per pair, the counters the opponent cast near
     counters = "counters"  # stored only: a team's counter spots, for the matchup
-    reference = "reference"  # the one league-wide answer, keyed by nothing else
+    accuracy = "accuracy"  # the one league-wide answer, keyed by nothing else
     rating = "rating"
     protect = "protect"
     history = "history"  # stored only: a team's series and maps, cut by the route
@@ -94,18 +110,6 @@ class Weapon(StrEnum):
     marshal = "marshal"
     odin = "odin"
     judge = "judge"
-
-
-# the weapons the league table of /reference counts, held at the end of the buy phase
-class LeagueWeapon(StrEnum):
-    operator = "operator"
-    outlaw = "outlaw"
-    marshal = "marshal"
-    odin = "odin"
-    judge = "judge"
-    vandal = "vandal"
-    phantom = "phantom"
-    sheriff = "sheriff"
 
 
 def weapon_feature(base: Feature, weapon: Weapon) -> Feature:
@@ -135,23 +139,15 @@ class HabitTest(StrEnum):
     share_gain = "share_gain"
 
 
-# how strongly a habit repeated in its held-out test; the cutoffs are in core/rules.py
-class HabitStrength(StrEnum):
-    strong = "strong"
-    moderate = "moderate"
-    weak = "weak"
-    none = "none"
-
-
-# the tests a `test` field names, in /api/reference `tests`; a unit test keeps it equal to the
+# the tests a `test` field names; a unit test keeps it equal to the
 # keys `core/rules.py` builds
 class CheckKey(StrEnum):
     agent_pool_last20_on_map = "agent_pool_last20_on_map"
     aim_direction = "aim_direction"
+    operator_kill_angle = "operator_kill_angle"
+    utility_hit_cells = "utility_hit_cells"
     counter_still_holds = "counter_still_holds"
     first_ban_in_event = "first_ban_in_event"
-    flag_operator_agent = "flag_operator_agent"
-    flag_operator_hold = "flag_operator_hold"
     habit_comp = "habit.comp"
     habit_light_buy = "habit.light_buy"
     habit_operator_gun_buys = "habit.operator_gun_buys"
@@ -169,6 +165,8 @@ class CheckKey(StrEnum):
     habit_utility_5 = "habit.utility_5"
     habit_light_buy_recent = "habit_light_buy_recent"
     habit_pace_attacker_across_events = "habit_pace_attacker_across_events"
+    operator_agent = "operator_agent"
+    operator_hold = "operator_hold"
     operator_holder_agent = "operator_holder_agent"
     operator_timing_windows = "operator_timing_windows"
     outlaw_holder_agent = "outlaw_holder_agent"
@@ -176,8 +174,6 @@ class CheckKey(StrEnum):
     protect_best_win_rate = "protect_best_win_rate"
     protect_most_played = "protect_most_played"
     review_lines = "review_lines"
-    site_read = "site_read"
-    site_read_casts = "site_read_casts"
     spots_concentration = "spots_concentration"
     spots_own = "spots_own"
     spots_own_across_events = "spots_own_across_events"
@@ -186,23 +182,12 @@ class CheckKey(StrEnum):
     spots_standard = "spots_standard"
     spots_standard_across_events = "spots_standard_across_events"
     trait_survived_per_round = "trait_survived_per_round"
-    utility_follow_up = "utility_follow_up"
     veto_decider = "veto_decider"
     veto_first_ban = "veto_first_ban"
     veto_pick = "veto_pick"
+    round_chance = "round_chance"
     win_estimate = "win_estimate"
     win_estimate_under_ready = "win_estimate_under_ready"
-
-
-# a held-out test with counts, as /api/reference lists it (docs/evaluation.md)
-class EvalKind(StrEnum):
-    veto_first_ban = "veto_first_ban"
-    veto_pick = "veto_pick"
-    veto_decider = "veto_decider"
-    first_ban_in_event = "first_ban_in_event"
-    comp = "comp"
-    spots_own = "spots_own"
-    spots_standard = "spots_standard"
 
 
 class VetoAction(StrEnum):
@@ -216,6 +201,11 @@ class VetoWindow(StrEnum):
     meta = "meta"
     season = "season"
     all = "all"
+
+
+class RoundWinner(StrEnum):
+    team = "team"
+    opponent = "opponent"
 
 
 class VetoWho(StrEnum):
@@ -234,18 +224,8 @@ class VetoVerdict(StrEnum):
 class CounterRule(StrEnum):
     operator_hold = "operator_hold"  # holds the Operator in a large share of a side's rounds
     operator_agent = "operator_agent"  # one agent's player holds it in most of those rounds
-    spot = "spot"  # casts one ability from one place in most of its rounds on the agent
-    first_ban = "first_ban"  # bans one map first in most of its vetoed series
     best_win_rate = "best_win_rate"  # the opponent's first ban took the team's best map
     most_played = "most_played"  # the opponent's first ban took the team's most played map
-
-
-# the rule that fired a flag
-class FlagRule(StrEnum):
-    operator_hold = "operator_hold"  # holds the Operator in a large share of a side's rounds
-    operator_agent = "operator_agent"  # one agent's player holds it in most of those rounds
-    spot = "spot"  # casts one ability from one place in most of its rounds on the agent
-    first_ban = "first_ban"  # bans one map first in most of its vetoed series
 
 
 # what a suggestion row says to do about its subject
@@ -275,6 +255,82 @@ class SpotHabit(StrEnum):
     standard = "standard"
 
 
-class TraitKey(StrEnum):
-    survived_per_round = "survived_per_round"
-    operator_survival = "operator_survival"
+# what one accuracy row tests and what a flag is about: the tested calls, named once
+class AccuracyKind(StrEnum):
+    veto_first_ban = "veto_first_ban"  # the veto plan's first ban
+    veto_pick = "veto_pick"
+    veto_decider = "veto_decider"
+    first_ban_in_event = "first_ban_in_event"  # the map banned first within one event
+    comp = "comp"  # the composition played on a map
+    spots_own = "spots_own"  # a utility spot in 4+ maps and 80%+ of them
+    spots_standard = "spots_standard"
+    spots_player = "spots_player"  # the named owner of a spot
+    spots_player_placeable = "spots_player_placeable"
+    spots_concentration = "spots_concentration"
+    spots_own_across_events = "spots_own_across_events"
+    spots_standard_across_events = "spots_standard_across_events"
+    counter_still_holds = "counter_still_holds"  # a counter card on the next series
+    aim_direction = "aim_direction"
+    operator_kill_angle = "operator_kill_angle"
+    utility_hit_cells = "utility_hit_cells"
+    review_lines = "review_lines"  # the sheet's lines on the series played
+    agent_pool_last20_on_map = "agent_pool_last20_on_map"
+    trait_survived_per_round = "trait_survived_per_round"
+    operator_hold = "operator_hold"  # a flag: the Operator held in a share of a side's rounds
+    operator_agent = "operator_agent"  # a flag: one agent holds it in a share of the rounds held
+    operator_holder_agent = "operator_holder_agent"
+    outlaw_holder_agent = "outlaw_holder_agent"
+    operator_timing_windows = "operator_timing_windows"
+    protect_best_win_rate = "protect_best_win_rate"  # a flag: the map their first ban takes
+    protect_most_played = "protect_most_played"
+    round_chance = "round_chance"  # the round strip: the live chance before each round
+    win_estimate = "win_estimate"
+    win_estimate_under_ready = "win_estimate_under_ready"
+    habit_light_buy_recent = "habit_light_buy_recent"
+    habit_pace_attacker_across_events = "habit_pace_attacker_across_events"
+    overview_economy_across_events = "overview_economy_across_events"
+    # tested in the research archive only (backend/src/val_scout/data/accuracy_snapshot.json)
+    operator_holder_at_agent_select = "operator_holder_at_agent_select"
+    operator_hold_by_buy = "operator_hold_by_buy"
+    operator_setup_cell = "operator_setup_cell"
+    operator_forward_share = "operator_forward_share"
+    operator_holder_forward_share = "operator_holder_forward_share"
+    operator_possession_shift = "operator_possession_shift"
+    utility_next_spot = "utility_next_spot"
+    sentinel_utility_next_spot = "sentinel_utility_next_spot"
+    map_record_vs_overall = "map_record_vs_overall"
+    self_scout_utility = "self_scout_utility"
+    stacked_placeables = "stacked_placeables"
+    smoke_by_window = "smoke_by_window"
+    wall_flash_combo = "wall_flash_combo"
+    flash_combos = "flash_combos"
+    flash_chain = "flash_chain"
+
+
+# what a test found, in the words a coach reads
+class AccuracyResult(StrEnum):
+    holds_up = "holds_up"  # the held-out test passed: the call is a flag
+    record_only = "record_only"  # tested, does not predict the next games: shown as what happened
+    too_few_games = "too_few_games"  # too few games to test
+
+
+# served numbers shown as a record, with no test and no claim
+class HistoryKind(StrEnum):
+    overview_record = "overview_record"
+    overview_economy = "overview_economy"
+    match_history = "match_history"
+    replay = "replay"
+    maps_utility = "maps_utility"
+    players_agents = "players_agents"
+    operator_counts = "operator_counts"
+    spots_seen = "spots_seen"
+    overview_duels = "overview_duels"
+
+
+# the casts of one team in one round that make a combo, by the seconds between two of them
+class ComboKind(StrEnum):
+    flash_wall = "flash_wall"  # the tested call (`/accuracy` wall_flash_combo)
+    flash_smoke = "flash_smoke"
+    wall_smoke = "wall_smoke"
+    flash_combo = "flash_combo"  # flash_wall or flash_smoke: the tested call (flash_combos)
+    flash_chain = "flash_chain"  # two flashes close together: a record (`/accuracy` flash_chain)

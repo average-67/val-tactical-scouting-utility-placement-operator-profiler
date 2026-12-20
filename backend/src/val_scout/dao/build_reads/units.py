@@ -1,5 +1,5 @@
 # The windows in SQL: every game of a team once per window, and the raw rows the public keys and
-# the patch and last-N plans are made from.
+# the patch plans are made from.
 
 from typing import TYPE_CHECKING
 
@@ -27,7 +27,6 @@ if TYPE_CHECKING:
 
     from sqlalchemy import ColumnElement, Connection, CursorResult, Select, Subquery, Table
 
-    from val_scout.core.last import LastRanges
     from val_scout.core.ranges import TeamRanges
 
 UNIT = ("game_id", "team_id", "series_id", "map", "event", "won")
@@ -61,14 +60,6 @@ def range_games(conn: Connection) -> CursorResult:
     return conn.execute(query.order_by(gt.game_id, gt.team_id))
 
 
-def last_games(conn: Connection) -> CursorResult:
-    gt = game_team.c
-    query = select(
-        gt.game_id, gt.team_id, gt.series_id, gt.game_number, gt.map, gt.event, gt.started_at
-    )
-    return conn.execute(query.order_by(gt.team_id, gt.game_id))
-
-
 def _event_key(
     keys: dict[tuple[str, str | None], str], team: ColumnElement, event: ColumnElement
 ) -> ColumnElement:
@@ -77,37 +68,6 @@ def _event_key(
         for (t, name), key in sorted(keys.items(), key=lambda item: (item[0][0], item[0][1] or ""))
     ]
     return case(*whens, else_=_slug(event)) if whens else _slug(event)
-
-
-def _last_level(lasts: dict[str, LastRanges], cols: Sequence[ColumnElement]) -> list[Select]:
-    gt = game_team.c
-    served = [
-        (t, k, g)
-        for t, p in sorted(lasts.items())
-        for k, games_ in sorted(p.served.items())
-        for g in sorted(games_)
-    ]
-    if not served:
-        return []
-    found = values(
-        column("team_id", String),
-        column("window", String),
-        column("game_id", String),
-        name="lasts",
-    ).data(served)
-    joined = game_team.join(
-        found, and_(gt.team_id == found.c.team_id, gt.game_id == found.c.game_id)
-    )
-    query = select(
-        *cols,
-        gt.started_at,
-        found.c.window.label("window"),
-        func.concat("Last ", func.regexp_extract(found.c.window, r"(\d+)", 1), " maps").label(
-            "label"
-        ),
-        literal("last").label("kind"),
-    )
-    return [query.select_from(joined)]
 
 
 def _range_level(
@@ -166,12 +126,11 @@ def _range_level(
     return [query.select_from(joined).where(inside)]
 
 
-# `keys`, `ranges`, `lasts` and `slugs` are the plans and public keys the windows are made from
+# `keys`, `ranges` and `slugs` are the plans and public keys the windows are made from
 def windows(
     conn: Connection,
     keys: dict[tuple[str, str | None], str],
     ranges: dict[str, TeamRanges],
-    lasts: dict[str, LastRanges],
     slugs: dict[str, str],
 ) -> Table:
     gt = game_team.c
@@ -194,7 +153,6 @@ def windows(
             for w, label, kind in levels
         ),
         *_range_level(keys, ranges, cols),
-        *_last_level(lasts, cols),
     ).subquery("plain")
     return stored(conn, "run_windows", union_all(select(plain), *_opponent_level(plain, slugs)))
 
@@ -219,7 +177,8 @@ def _opponent_level(plain: Subquery, team_ids: dict[str, str]) -> list[Select]:
         p.label.label("label"),
         literal(OPPONENT).label("kind"),
     )
-    return [query.select_from(joined).where(p.kind.in_(sorted(OPPONENT_BASES)))]
+    where = and_(p.kind.in_(sorted(OPPONENT_BASES)), p.team_id.in_(sorted(slugs)))
+    return [query.select_from(joined).where(where)]
 
 
 def units(k: Table) -> Subquery:

@@ -88,6 +88,8 @@ class Ratings:
         self.games[first] += 1
         self.games[second] += 1
         self.wins[first if first_won else second] += 1
+
+    def refit(self) -> None:
         if len(self.gaps) >= FIT_FROM:
             self.fit.refit(self.gaps, self.first_won)
 
@@ -123,6 +125,7 @@ def walk(results: list[dict[str, Any]]) -> Iterator[Called]:
         yield from called
         for g in games:
             ratings.add(g["first"], g["second"], first_won=g["winner"] == g["first"])
+        ratings.refit()
 
 
 def rated(results: list[dict[str, Any]]) -> Ratings:
@@ -130,4 +133,5 @@ def rated(results: list[dict[str, Any]]) -> Ratings:
     for g in results:
         ratings.enter(g["season"])
         ratings.add(g["first"], g["second"], first_won=g["winner"] == g["first"])
+    ratings.refit()
     return ratings

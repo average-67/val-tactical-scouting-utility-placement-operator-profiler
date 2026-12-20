@@ -1,26 +1,30 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.evidence import Evidence, Rate
+from val_scout.core.evidence import Share
 from val_scout.core.windows import OPPONENT
 from val_scout.dao.build_reads import history as history_reads
 from val_scout.dao.build_reads import kept as kept_reads
 from val_scout.dao.build_reads import vetoes as veto_reads
-from val_scout.schemas.enums import Unit, VetoAction, VetoWho
+from val_scout.schemas.common import GameRef
+from val_scout.schemas.enums import VetoAction, VetoWho
 from val_scout.schemas.history import (
     HistoryMap,
     HistoryOut,
+    HistoryRound,
     HistorySeries,
     HistoryVeto,
     StoredHistory,
 )
-from val_scout.services import rows
+from val_scout.services import round_strip, rows
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
     from datetime import datetime
 
     from sqlalchemy import Connection, Row
+
+    from val_scout.schemas.spots import SpotsOut
 
 NO_DATE = "undated"
 PAIR = 2  # the teams of a series
@@ -111,25 +115,38 @@ class _Maps:
         for series, by, action, m in veto_reads.steps(conn):
             self.steps[series].append((by, action, m))
 
-    def map(self, team: str, r: Row, opponent: str, vetoed: list[HistoryVeto]) -> HistoryMap:
+    def map(
+        self,
+        team: str,
+        r: Row,
+        opponent: str,
+        vetoed: list[HistoryVeto],
+        strip: list[HistoryRound],
+    ) -> HistoryMap:
         return HistoryMap(
             number=r.game_number or 0,
             date=_day(r.started_at),
             map=r.map,
             won=r.won,
-            score=Rate(x=r.score or 0, n=(r.score or 0) + (r.opp_score or 0), unit=Unit.rounds),
+            score=Share(count=r.score or 0, total=(r.score or 0) + (r.opp_score or 0)),
             picked_by=_picked_by(vetoed, r.map) if vetoed else None,
             agents=sorted(self.agents[team, r.game_id]),
             their_agents=sorted(self.agents[opponent, r.game_id]),
+            rounds=strip,
         )
 
 
 # every team's series and maps over all games, newest series first, with the windows of each map;
-# `replayed` are the series keys /replay holds
-def build(conn: Connection, replayed: frozenset[str]) -> dict[str, StoredHistory]:
+# `replayed` and `reviewed` are the series keys /replay and /review hold
+def build(
+    conn: Connection, replayed: frozenset[str], reviewed: frozenset[str]
+) -> dict[str, StoredHistory]:
     reads, keys = _Maps(conn), series_keys(conn)
     found = history_reads.maps(conn, rows.units(conn))
     sides = _opponents(found)
+    team_rounds = list(history_reads.team_rounds(conn))
+    chance = round_strip.chances(team_rounds)
+    mine = round_strip.by_team(team_rounds)
     played: dict[tuple[str, str], list[Row]] = defaultdict(list)
     for r in found:
         both = {r.team_id, sides[r.game_id][r.team_id]} <= reads.slugs.keys()
@@ -146,9 +163,25 @@ def build(conn: Connection, replayed: frozenset[str]) -> dict[str, StoredHistory
         )
         for i, r in enumerate(ordered):
             stored[team][f"{key}/{i}"] = sorted(reads.windows[team, r.game_id])
-        shown = [reads.map(team, r, opponent, vetoed) for r in ordered]
+        shown = [
+            reads.map(
+                team,
+                r,
+                opponent,
+                vetoed,
+                round_strip.strip(
+                    mine.get((r.game_id, r.team_id), []), r.game_id, r.team_id, r.opp_id, chance
+                ),
+            )
+            for r in ordered
+        ]
         out[team].append(
-            _series((key, first.event or "", opponent), shown, vetoed, replay=key in replayed)
+            _series(
+                (key, first.event or "", opponent),
+                shown,
+                vetoed,
+                (key in replayed, key in reviewed),
+            )
         )
     return {
         team: StoredHistory(
@@ -160,28 +193,33 @@ def build(conn: Connection, replayed: frozenset[str]) -> dict[str, StoredHistory
 
 
 def _series(
-    head: tuple[str, str, str], maps: list[HistoryMap], vetoed: list[HistoryVeto], *, replay: bool
+    head: tuple[str, str, str],
+    maps: list[HistoryMap],
+    vetoed: list[HistoryVeto],
+    flags: tuple[bool, bool],
 ) -> HistorySeries:
     key, event, opponent = head
+    replay, review = flags
     won = sum(bool(m.won) for m in maps)
     return HistorySeries(
         key=key,
         date=min((m.date for m in maps if m.date), default=""),
         event=event,
         opponent=opponent,
-        score=Rate(x=won, n=len(maps), unit=Unit.maps),
+        score=Share(count=won, total=len(maps)),
         won=2 * won > len(maps),
         replay=replay,
+        review=review,
         veto=vetoed,
         maps=maps,
     )
 
 
-def _record(matches: list[HistorySeries]) -> tuple[Rate, Rate]:
+def _record(matches: list[HistorySeries]) -> tuple[Share, Share]:
     maps = [m for s in matches for m in s.maps]
     return (
-        Rate(x=sum(bool(m.won) for m in maps), n=len(maps), unit=Unit.maps),
-        Rate(x=sum(s.won for s in matches), n=len(matches), unit=Unit.series),
+        Share(count=sum(bool(m.won) for m in maps), total=len(maps)),
+        Share(count=sum(s.won for s in matches), total=len(matches)),
     )
 
 
@@ -189,14 +227,25 @@ def _has_agent(m: HistoryMap, agent: str) -> bool:
     return agent in (*m.agents, *m.their_agents)
 
 
+# the maps a spots answer lists for a spot (its cell, narrowed by `ability`) or, with no cell, for
+# an ability
+def spot_games(found: SpotsOut, spot: int | None, ability: str | None) -> frozenset[GameRef]:
+    if spot is None:
+        return frozenset(g for a in found.abilities if a.ability == ability for g in a.games)
+    return frozenset(
+        g for s in found.spots if s.cell == spot and ability in (None, s.ability) for g in s.games
+    )
+
+
 # the stored history cut to a window, an opponent, a map and an agent on either side: the window
 # first, which also sets each series' score and result; the others only choose the maps listed
-def cut(
+def cut(  # noqa: PLR0913, PLR0917 - one argument per cut, a bundle would be a type of its own
     stored: StoredHistory,
     window: str,
     opponent: str | None = None,
     map_name: str | None = None,
     agent: str | None = None,
+    games: frozenset[GameRef] | None = None,
 ) -> HistoryOut:
     matches = []
     for s in stored.matches:
@@ -207,14 +256,18 @@ def cut(
         listed = [
             m
             for m in inside
-            if (not map_name or m.map == map_name) and (not agent or _has_agent(m, agent))
+            if (not map_name or m.map == map_name)
+            and (not agent or _has_agent(m, agent))
+            and (
+                games is None or GameRef(date=m.date, opponent=s.opponent, map_no=m.number) in games
+            )
         ]
         if listed:
             matches.append(
                 s.model_copy(
                     update={
                         "maps": listed,
-                        "score": Rate(x=won, n=len(inside), unit=Unit.maps),
+                        "score": Share(count=won, total=len(inside)),
                         "won": 2 * won > len(inside),
                         "date": min((m.date for m in inside if m.date), default=""),
                     }
@@ -222,7 +275,6 @@ def cut(
             )
     record, series_record = _record(matches)
     return HistoryOut(
-        evidence=Evidence.history,
         record=record,
         series_record=series_record,
         matches=matches,

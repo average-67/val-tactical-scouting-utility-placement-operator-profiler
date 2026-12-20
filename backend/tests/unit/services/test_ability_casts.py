@@ -1,7 +1,6 @@
 # The casts per ability the utility map draws, from its cells; /spots carries them as `drawn`.
 
-from val_scout.core.evidence import Rate
-from val_scout.schemas.enums import Unit
+from val_scout.core.evidence import Share
 from val_scout.schemas.maps import Frame, MapLayer
 from val_scout.schemas.spots import AbilityRow
 from val_scout.services.maps import drawn_casts
@@ -17,8 +16,8 @@ def layer(rows: list[list[int]]) -> MapLayer:
 
 
 def row(ability: str, agent: str, uses: int, *, hidden: bool = False) -> AbilityRow:
-    casts = Rate(x=0 if hidden else uses, n=0 if hidden else 500, unit=Unit.casts, hidden=hidden)
-    rounds = Rate(x=0, n=0, unit=Unit.rounds)
+    casts = Share(count=0 if hidden else uses, total=0 if hidden else 500)
+    rounds = Share(count=0, total=0)
     return AbilityRow(
         ability=ability,
         agent=agent,

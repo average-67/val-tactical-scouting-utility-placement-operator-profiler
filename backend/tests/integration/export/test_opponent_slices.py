@@ -2,17 +2,16 @@
 # the windows an opponent slices (all, a season, the meta window), and read by the leak scan in
 # its own window.
 
+import json
 from typing import TYPE_CHECKING
 
 from sqlalchemy import text
 
+from val_scout.dao.app_schema import unpack
 from val_scout.dao.engine import connect
-from val_scout.export.leak.scan import scan
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    from val_scout.export.leak.payload import Known
 
 
 def _rows(app_db: Path) -> list[tuple[str, str, str, str, str, dict]]:
@@ -41,26 +40,28 @@ def test_the_operator_is_stored_per_opponent_in_the_windows_that_slice(app_db: P
 
 def test_a_slice_over_every_game_equals_its_window(app_db: Path) -> None:
     # Alpha and Beta only play each other: the slice is the window, so the answers are equal
+    # apart from the league figures, which a slice counts over its own games
     app = connect(app_db, read_only=True)
     try:
         with app.connect() as db:
-            both = db.execute(
+            found = db.execute(
                 text(
-                    "SELECT a.payload = b.payload FROM answers a JOIN answers b "
+                    "SELECT a.payload, b.payload FROM answers a JOIN answers b "
                     "ON a.feature = b.feature AND a.team = b.team AND a.map = b.map "
                     'AND a."window" = b."window" '
                     "WHERE a.feature = 'operator' AND a.team = 'alpha' AND a.\"window\" = 'all' "
                     "AND a.opponent = '' AND b.opponent = 'beta' AND a.map = 'lotus'"
                 )
-            ).scalars()
-            assert list(both) == [True]
+            ).all()
     finally:
         app.dispose()
 
+    def own(frame: bytes) -> dict:
+        payload = json.loads(unpack(frame))
+        return {
+            k: v
+            for k, v in payload.items()
+            if not k.startswith("league_") and k not in {"weapons", "tiers"}
+        }
 
-def test_the_scan_reads_a_slice_in_its_own_window(app_db: Path, known: Known) -> None:
-    app = connect(app_db, read_only=True)
-    try:
-        assert scan(app, known) == []
-    finally:
-        app.dispose()
+    assert [own(a) == own(b) for a, b in found] == [True]

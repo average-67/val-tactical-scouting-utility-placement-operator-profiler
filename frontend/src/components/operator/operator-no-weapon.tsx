@@ -16,9 +16,10 @@ type NoWeaponProps = {
   map?: string
   weapon: Weapon
   against?: string
+  agent?: string
 }
 
-export function NoWeapon({ o, team, window, map, weapon, against }: NoWeaponProps) {
+export function NoWeapon({ o, team, window, map, weapon, against, agent }: NoWeaponProps) {
   const navigate = useNavigate()
   const rounds = useWeaponRounds(team, { window, map, against })
   const teamName = useTeamList().name
@@ -31,10 +32,7 @@ export function NoWeapon({ o, team, window, map, weapon, against }: NoWeaponProp
   const bestRounds = rounds[best]
   const go = (patch: Record<string, string | undefined>) =>
     navigate({ to: '.', search: (s) => ({ ...s, ...patch }) })
-  const held =
-    o.hold.attacker.hidden || o.hold.defender.hidden
-      ? 'too few rounds to publish'
-      : `${o.hold.attacker.x + o.hold.defender.x}/${o.hold.attacker.n + o.hold.defender.n} rounds`
+  const held = `${o.hold.attacker.count + o.hold.defender.count}/${o.hold.attacker.total + o.hold.defender.total} rounds`
   return (
     <Card asChild className="mt-10 max-w-xl p-5 shadow-1">
       <section aria-label={`No ${gun} data`}>
@@ -45,9 +43,8 @@ export function NoWeapon({ o, team, window, map, weapon, against }: NoWeaponProp
         <p className="mt-1 text-muted-foreground">
           Held in {held}
           {against ? ` against ${againstName}` : ''}
-          {map ? ` on ${mapTitle(map)}` : ''} ({o.scope.played}{' '}
-          {o.scope.played === 1 ? 'map' : 'maps'}). The page needs {MIN_HELD}+ held rounds to say
-          who holds it and where.
+          {map ? ` on ${mapTitle(map)}` : ''} ({o.games} {o.games === 1 ? 'map' : 'maps'}). The page
+          needs {MIN_HELD}+ held rounds to say who holds it and where.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {bestRounds && bestRounds.held >= MIN_HELD && (
@@ -65,6 +62,15 @@ export function NoWeapon({ o, team, window, map, weapon, against }: NoWeaponProp
               className="px-4 py-2 font-medium"
             >
               Remove Against: {againstName}
+            </Button>
+          )}
+          {agent && (
+            <Button
+              onClick={() => go({ agent: undefined })}
+              variant="outline"
+              className="px-4 py-2 font-medium"
+            >
+              Remove Agent: {capitalise(agent)}
             </Button>
           )}
           {map && (

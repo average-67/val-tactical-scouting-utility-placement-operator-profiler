@@ -8,7 +8,7 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from val_scout.core.rules import PLAYER_SETUP_T
+from val_scout.core.rules import PLAYER_SETUP_T, SPOT_PLACEABLE_TEST, SPOT_PLAYER_TEST
 from val_scout.core.windows import ALL
 from val_scout.evaluate.player_holdout import Played, starts
 from val_scout.schemas.enums import Side
@@ -43,7 +43,7 @@ def _league_games(before: spots.Place, fast: list, spot: Spot, at: Point, team: 
         side_index(fast, spot.side), team, [AbilityPoint(spot.ability, at.x, at.y)], UTILITY_RADIUS
     )
     found = shares_of([spot.agent], hits, [TeamRounds(played, team, own=False)])[0]["games"]
-    return [found["x"], found["n"]]
+    return [found["count"], found["total"]]
 
 
 # one map's counts, to be added over the maps
@@ -58,6 +58,7 @@ def of_map(conn: Connection, m: str, played: Sequence[Played]) -> tuple[Counts, 
         if p.map == m and p.game not in games[p.event, p.team]:
             games[p.event, p.team].append(p.game)
     place = spots.place(conn, ALL, m)
+    placed_by_team = casts_by_team(place.casts)
     out: Counts = defaultdict(lambda: defaultdict(lambda: [0, 0, 0, 0]))
     seen: Maps = defaultdict(set)
     for event, cut in sorted(starts(played).items(), key=lambda e: (e[1], e[0])):
@@ -87,9 +88,8 @@ def of_map(conn: Connection, m: str, played: Sequence[Played]) -> tuple[Counts, 
                     continue
                 again = {
                     c.game_id
-                    for c in place.casts
-                    if c.team_id == team
-                    and c.game_id in observed
+                    for c in placed_by_team.get(team, [])
+                    if c.game_id in observed
                     and c.player == s.owner
                     and c.side == s.side
                     and c.ability == s.ability
@@ -99,7 +99,8 @@ def of_map(conn: Connection, m: str, played: Sequence[Played]) -> tuple[Counts, 
                     and c.y is not None
                     and (c.x - pt.x) ** 2 + (c.y - pt.y) ** 2 < UTILITY_RADIUS**2
                 }
-                test = str(s.test)  # an owned spot always names its player test
+                placeable = own.cls.get(s.ability) == "placeable" and s.side == Side.defender
+                test = SPOT_PLACEABLE_TEST if placeable else SPOT_PLAYER_TEST
                 for g in observed:
                     row = out[test][series[g]]
                     row[0] += g in again

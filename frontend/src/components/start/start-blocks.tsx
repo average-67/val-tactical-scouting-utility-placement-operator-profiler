@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import {
   createContext,
   type ReactNode,
@@ -9,129 +8,14 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { Rate } from '@/api/generated'
-import { RateText } from '@/components/shared/rate'
-import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { usePageSearch } from '@/hooks/use-teams'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { WindowKind } from '@/api/generated'
-
-type To =
-  | '/teams/$team/habits'
-  | '/teams/$team/operator'
-  | '/teams/$team/spots'
-  | '/teams/$team/veto'
+import { WindowKind } from '@/lib/nav/window'
 
 export function useStartSearch() {
   const search = usePageSearch()
   return { ...search, window: search.window ?? WindowKind.all }
-}
-
-const COLS = ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3']
-
-export type Sure = {
-  key: string
-  visual: ReactNode
-  sentence: ReactNode
-  rate: Rate
-  held?: ReactNode
-  margin?: number
-  to: To
-  more: string
-  map?: string
-}
-
-const margin = (c: Sure) => c.margin ?? -Infinity
-const byMargin = (a: Sure, b: Sure) =>
-  margin(a) === margin(b) ? 0 : margin(b) > margin(a) ? 1 : -1
-
-type SureCardsProps = { cards: Sure[]; pending?: boolean }
-
-export function SureCards({ cards, pending }: SureCardsProps) {
-  const search = useStartSearch()
-  const team = useRouteTeam()
-  if (!pending && cards.length === 0) return null
-  return (
-    <section aria-label="What we're sure of" className="mt-3">
-      {pending && (
-        <div role="status" aria-label="Loading" className={`mt-3 grid gap-4 ${COLS[3]}`}>
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="late-in h-60" />
-          ))}
-        </div>
-      )}
-      {!pending && (
-        <ul className={`mt-3 grid gap-4 ${COLS[Math.min(cards.length, 3)]}`}>
-          {[...cards]
-            .sort(byMargin)
-            .slice(0, 3)
-            .map((c) => (
-              <Card key={c.key} asChild className="flex min-w-0 flex-col gap-3 p-5 shadow-1">
-                <li data-attn="sure-card">
-                  <div className="flex items-start gap-3">
-                    <span className="shrink-0">{c.visual}</span>
-                    <p className="min-w-0 font-semibold leading-snug">{c.sentence}</p>
-                  </div>
-                  <RateText rate={c.rate} />
-                  {c.held && <p className="text-label text-muted-foreground">{c.held}</p>}
-                  <Link
-                    to={c.to}
-                    params={{ team: team ?? '' }}
-                    search={{ ...search, ...(c.map ? { map: c.map } : {}) }}
-                    className={cn(
-                      buttonVariants({ variant: 'link' }),
-                      'mt-auto inline-flex min-h-11 items-center text-label',
-                    )}
-                  >
-                    {c.more}
-                  </Link>
-                </li>
-              </Card>
-            ))}
-        </ul>
-      )}
-    </section>
-  )
-}
-
-type HeldItem = { key: string; label: string; ours: ReactNode; league?: ReactNode }
-
-type HeldStripProps = { items: HeldItem[]; note: string }
-
-export function HeldStrip({ items, note }: HeldStripProps) {
-  if (items.length === 0) return null
-  return (
-    <section aria-labelledby="held-h" className="reveal mt-8 border-t border-border pt-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="held-h" className="text-section font-semibold">
-          How often these held
-        </h2>
-        <Link
-          to="/accuracy"
-          className={cn(
-            buttonVariants({ variant: 'link' }),
-            'inline-flex min-h-11 items-center text-label',
-          )}
-        >
-          How we test them
-        </Link>
-      </div>
-      <p className="mt-0.5 text-label text-faint">{note}</p>
-      <ul className="mt-3 grid gap-x-8 gap-y-2 md:grid-cols-2">
-        {items.map((i) => (
-          <li key={i.key} className="flex flex-wrap items-baseline gap-x-2">
-            <span className="w-full min-w-0 sm:w-auto sm:flex-1">{i.label}</span>
-            {i.ours}
-            {i.league && (
-              <span className="text-label text-muted-foreground">league {i.league}</span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
 }
 
 type Gap = { title: string; reason: string; fix?: { label: string; run: () => void } }

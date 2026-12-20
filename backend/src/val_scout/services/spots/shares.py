@@ -124,11 +124,10 @@ def shares_of(agents: list[str], hits: Hits, rounds: Sequence[Rounds | TeamRound
         )
         out.append(
             {
-                "rounds": {"x": len(hit), "n": played.total, "unit": "rounds"},
+                "rounds": {"count": len(hit), "total": played.total},
                 "games": {
-                    "x": len({(g, t) for g, _, t in hit}),
-                    "n": played.games,
-                    "unit": "maps",
+                    "count": len({(g, t) for g, _, t in hit}),
+                    "total": played.games,
                 },
                 "evidence": evidence,
             }

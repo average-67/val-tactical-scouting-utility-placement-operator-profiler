@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { useReplay } from '@/api/generated'
-import type { ReplayEntry, ReplayOut, ReplayStep } from '@/api/generated'
+import { useHistory, useReplay } from '@/api/generated'
+import type { HistorySeries, ReplayOut, ReplayStep } from '@/api/generated'
 import { Block, Note } from '@/components/shared/layout'
 import { MapImage } from '@/components/shared/map-image'
 import { useTeamList } from '@/hooks/use-teams'
 import { useTop } from '@/hooks/use-top'
 import { ok } from '@/lib/query/api'
-import { EVIDENCE, stepLabel } from '@/lib/stats/veto'
+import { stepLabel } from '@/lib/stats/veto'
 import { mapTitle } from '@/lib/text/format'
 import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
@@ -19,7 +19,7 @@ const SUB =
 const loading = <Skeleton role="status" className="h-24" aria-label="Loading" />
 
 type PickerProps = {
-  matches: ReplayEntry[]
+  matches: HistorySeries[]
   value?: string
   onPick: (key: string) => void
 }
@@ -43,13 +43,6 @@ function Picker({ matches, value, onPick }: PickerProps) {
             >
               <span className="min-w-0 truncate">
                 {m.date} vs {name(m.opponent)}
-              </span>
-              <span className="xn shrink-0">
-                {m.hit.hidden
-                  ? 'hidden: too few games to publish'
-                  : m.hit.n === 0
-                    ? 'no maps named'
-                    : `${m.hit.x}/${m.hit.n} steps`}
               </span>
             </button>
           </li>
@@ -90,7 +83,7 @@ function Step({ s }: StepProps) {
         </span>
         <Tip tip="Steps hit so far">
           <span className="xn">
-            {s.running.x}/{s.running.n}
+            {s.running.count} of {s.running.total}
           </span>
         </Tip>
       </span>
@@ -105,11 +98,9 @@ function Steps({ r }: StepsProps) {
   return (
     <div className="mt-4">
       <p className="font-medium">
-        {r.hit.hidden
-          ? 'hidden: too few games to publish'
-          : r.hit.n === 0
-            ? `The plan named no map before the series against ${name(r.opponent)}.`
-            : `The plan would have named ${r.hit.x} of ${r.hit.n} maps right against ${name(r.opponent)}.`}
+        {r.hit.total === 0
+          ? `The plan named no map before the series against ${name(r.opponent)}.`
+          : `The plan would have named ${r.hit.count} of ${r.hit.total} maps right against ${name(r.opponent)}.`}
       </p>
       <ol data-testid="replay-steps" className="mt-2 divide-y divide-border">
         {r.steps.map((s) => (
@@ -124,21 +115,14 @@ type ReplayProps = { team: string }
 
 export function Replay({ team }: ReplayProps) {
   const [picked, setPicked] = useState<string>()
-  const index = useReplay(team)
+  const index = useHistory(team)
   const matches = ok(index.data)
-  const list = matches && 'matches' in matches ? matches.matches : []
+  const list = matches?.matches.filter((m) => m.replay) ?? []
   const series = picked ?? list[0]?.key
-  const one = useReplay(team, { series }, { query: { enabled: !!series } })
+  const one = useReplay(team, series ?? '', { query: { enabled: !!series } })
   const replay = ok(one.data)
   return (
-    <Block
-      title="How would the plan have done in a past series?"
-      sub={
-        replay && 'steps' in replay
-          ? `${SUB} ${EVIDENCE[replay.evidence]}. Counted from earlier series only.`
-          : SUB
-      }
-    >
+    <Block title="How would the plan have done in a past series?" sub={SUB}>
       {index.isPending && loading}
       {index.data && !matches && <FailedNote res={index.data} />}
       {matches && list.length === 0 && <Note>No series with a recorded veto to replay.</Note>}

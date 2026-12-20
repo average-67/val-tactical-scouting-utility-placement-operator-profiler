@@ -79,8 +79,12 @@ def test_a_filter_picks_the_stored_answer_of_its_value(client: TestClient, app_d
             got = request(client, path, names, window=window)
             key = {"team": "alpha", "window": window} | ({"map": "lotus"} if "map" in names else {})
             assert got.status_code == 200, (path, window)
-            # what every 200 adds to the stored answer: its scope and the Operator's weapons
-            added = {k: got.json()[k] for k in ("scope", "weapons") if k in got.json()}
+            # what every 200 adds to the stored answer: window, games, weapons, seen_most
+            added = {
+                k: got.json()[k]
+                for k in ("window", "games", "weapons", "seen_most")
+                if k in got.json()
+            }
             stored = answers.get(feature, **key)
             assert isinstance(stored, dict), (path, window)
             assert got.json() == stored | added, (path, window)
@@ -93,3 +97,26 @@ def test_the_opponent_filter_picks_the_other_team(client: TestClient) -> None:
     back = client.get("/api/teams/beta/matchup", params={"opponent": "alpha"}).json()
     assert (there["team"], there["opponent"]) == (back["opponent"], back["team"])
     assert there["team"] != there["opponent"]
+
+
+@pytest.mark.parametrize(
+    ("path", "filters"),
+    [
+        ("habits", {"opponent": "beta"}),
+        ("overview", {"agent": "jett"}),
+        ("operator", {"side": "attacker"}),
+        ("filters", {"player": "x"}),
+        ("history", {"side": "attacker"}),
+        ("flags", {"map": "lotus"}),
+    ],
+)
+def test_a_filter_the_route_cannot_apply_is_422(
+    client: TestClient, path: str, filters: dict[str, str]
+) -> None:
+    assert client.get(f"{T}/{path}").status_code == 200
+    got = client.get(f"{T}/{path}", params=filters)
+    assert got.status_code == 422, got.text
+    assert got.json() == {
+        "code": "invalid_request",
+        "params": {"field": next(iter(filters)), "reason": "filter_not_applicable"},
+    }

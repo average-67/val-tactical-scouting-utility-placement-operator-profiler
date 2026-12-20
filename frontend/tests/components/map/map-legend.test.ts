@@ -15,7 +15,7 @@ describe('biggestText', () => {
     expect(biggestText([p(3, { of: 20 }), p(9, { of: 20 })], 9)).toBe('9/20')
   })
   it('uses the rate of the biggest mark', () => {
-    expect(biggestText([p(9, { rate: { x: 9, n: 14 } })], 9)).toBe('9/14')
+    expect(biggestText([p(9, { rate: { count: 9, total: 14 } })], 9)).toBe('9/14')
   })
   it('breaks a tie for the top weight by the largest sample', () => {
     expect(biggestText([p(9, { of: 12 }), p(9, { of: 20 })], 9)).toBe('9/20')

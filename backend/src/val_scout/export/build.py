@@ -17,16 +17,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from val_scout.core.rules import (
-    AIM_TEST,
-    CARD_HOLDS_TEST,
-    CONCENTRATION_TEST,
-    OPERATOR_WINDOWS_TEST,
-    REVIEW_LINES_TEST,
-    SITE_READ_CASTS_TEST,
-    WIN_CHANCE_TEST,
-    WIN_UNDER_READY_TEST,
-)
 from val_scout.core.windows import ALL
 from val_scout.dao import app_schema, run_cache
 from val_scout.dao.build_store import write
@@ -35,20 +25,18 @@ from val_scout.export import answer_rows, claims, kept_rows, layout, map_jobs, p
 from val_scout.export.catalog_rows import teams
 from val_scout.export.leak.payload import Finding, Known
 from val_scout.export.leak.scan import scan
-from val_scout.export.marks import Marks
 from val_scout.schemas.enums import Feature, Weapon, weapon_feature
 from val_scout.services import (
+    accuracy,
     habits,
     history,
     overview,
     players,
     protect,
     rating,
-    reference,
     replay,
     review,
     rows,
-    site_read,
 )
 from val_scout.services.operator import holds as operator
 from val_scout.services.spots import build as spots
@@ -80,7 +68,8 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, Engine
 
     from val_scout.dao.build_pool import Jobs
-    from val_scout.schemas.reference import Evaluation
+    from val_scout.schemas.evaluation import Evaluation
+    from val_scout.schemas.review import StoredReview
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,7 +118,7 @@ def run(build: Engine, out: Path, evaluation: Evaluation, workers: int = 1) -> M
                 app = connect(tmp, read_only=True, limit=BUILD_LIMIT)
                 try:
                     with phase("checks (scan and claims)"):
-                        issues = _checks(app, build, conn, workers, _basis(evaluation))
+                        issues = _checks(app, build, conn, workers)
                 finally:
                     app.dispose()
             finally:
@@ -177,7 +166,6 @@ def _claim_share(
     build_path: str,
     seed: list[bytes],
     share: tuple[int, int],
-    basis: claims.Basis,
 ) -> tuple[list[Finding], float, float, int]:
     start = time.perf_counter()
     app = connect(written, read_only=True, limit=BUILD_LIMIT)
@@ -187,7 +175,7 @@ def _claim_share(
             for blob in seed:
                 spots.located.seed(conn, pickle.loads(blob))  # noqa: S301 - our own bytes
             seeded = time.perf_counter() - start
-            found = claims.check(app, build, conn, share, basis)
+            found = claims.check(app, build, conn, share)
             return found, time.perf_counter() - start, seeded, spots.located.computed
     finally:
         app.dispose()
@@ -198,14 +186,12 @@ def _claim_share(
 # runs in shares of the teams in other processes (the claim shares get the export's spot search
 # for their teams, so none clusters again). The findings are the same either way; with workers
 # they come share by share.
-def _checks(
-    app: Engine, build: Engine, conn: Connection, workers: int, basis: claims.Basis
-) -> list[Finding]:
+def _checks(app: Engine, build: Engine, conn: Connection, workers: int) -> list[Finding]:
     written = Path(str(app.url.database))
     known = Known.of(build, conn)
     path = build.url.database
     if workers < 2 or not path:  # noqa: PLR2004
-        return [*scan(app, known), *claims.check(app, build, conn, basis=basis)]
+        return [*scan(app, known), *claims.check(app, build, conn)]
     start = time.perf_counter()
     n = claims.shares(workers)
     ends: dict[str, list[float]] = {"claim": [], "scan": []}
@@ -221,7 +207,6 @@ def _checks(
                 path,
                 spots.located.packed.get(k, []),
                 (k, n),
-                basis,
             )
             for k in range(n)
         ]
@@ -251,30 +236,12 @@ def _checks(
         return found
 
 
-def _marks(evaluation: Evaluation) -> Marks:
-    return Marks(
-        site_read.Markers(
-            reference.evidence_of(evaluation.site_read.low),
-            reference.evidence_for(evaluation, SITE_READ_CASTS_TEST),
-        ),
-        reference.evidence_for(evaluation, OPERATOR_WINDOWS_TEST),
-        reference.evidence_for(evaluation, CONCENTRATION_TEST),
-        reference.evidence_for(evaluation, CARD_HOLDS_TEST),
-        reference.evidence_for(evaluation, AIM_TEST),
-    )
-
-
-def _basis(evaluation: Evaluation) -> claims.Basis:
-    return claims.Basis(habits.strengths(evaluation), _marks(evaluation))
-
-
 def _tables(conn: Connection, evaluation: Evaluation, workers: int) -> dict[str, list[tuple]]:
     groups = _groups(conn)
     opponents = passes.group(kept_rows.opponent_windows(conn), groups)
     # the maps run in the workers while this process does the rest
-    marks = _marks(evaluation)
     with map_jobs.jobs(
-        conn, {t: [*ws, *opponents.get(t, [])] for t, ws in groups.items()}, workers, marks
+        conn, {t: [*ws, *opponents.get(t, [])] for t, ws in groups.items()}, workers
     ) as jobs:
         with phase("catalog"):
             tables: dict[str, list[tuple]] = {
@@ -307,60 +274,65 @@ def _features(
     jobs: Jobs[map_jobs.Job, map_jobs.MapRows],
 ) -> list[dict[str, object]]:
     with phase("windows of teams (this process, while the maps run)"):
-        out = _windows_of_teams(conn, groups[0], groups[1], reference.served(evaluation))
+        out = _windows_of_teams(conn, groups[0], groups[1], accuracy.served(evaluation))
     if jobs.pool is not None:  # the reads of the teams' windows are not held while the maps finish
         run_cache.clear()
     with phase("map jobs: wait for results and assemble"):
         out += map_jobs.assemble(conn, jobs.results())
     with phase("rating"):
-        out += _rating_rows(conn, evaluation)
-    with phase("history and replay"):
-        out += _history_rows(conn, evaluation)
-    with phase("review"):
-        out += _review_rows(conn, evaluation)
-    with phase("reference"):
-        out.append(
-            answer_rows.row(Feature.reference, passes.dump(reference.build(conn, evaluation)))
-        )
+        out += _rating_rows(conn)
+    with phase("review, history and replay"):
+        reviews = review.build(conn)
+        out += _history_rows(conn, evaluation, reviews)
+        out += _review_rows(conn, reviews)
+    with phase("accuracy"):
+        out.append(answer_rows.row(Feature.accuracy, passes.dump(accuracy.build(evaluation))))
     return out
 
 
-def _rating_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, object]]:
-    fit, by_team = rating.build(
-        conn,
-        (reference.evidence_for(evaluation, WIN_CHANCE_TEST), WIN_CHANCE_TEST),
-        (reference.evidence_for(evaluation, WIN_UNDER_READY_TEST), WIN_UNDER_READY_TEST),
-    )
+def _rating_rows(conn: Connection) -> list[dict[str, object]]:
+    fit, by_team = rating.build(conn)
     return [
         answer_rows.row(Feature.rating, passes.dump(fit)),
         *(
             answer_rows.row(Feature.rating, passes.dump(t), team=slug)
             for slug, t in by_team.items()
+            if _paged(conn, slug)
         ),
     ]
 
 
-def _history_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, object]]:
+def _history_rows(
+    conn: Connection, evaluation: Evaluation, reviews: dict[str, StoredReview]
+) -> list[dict[str, object]]:
     replays = replay.build(evaluation.replay)
-    histories = history.build(conn, replay.keys(evaluation.replay))
+    reviewed = frozenset(r.key for stored in reviews.values() for r in stored.series)
+    histories = history.build(conn, replay.keys(evaluation.replay), reviewed)
     return [
         *(
             answer_rows.row(Feature.history, passes.dump(h), team=team, window=ALL)
             for team, h in histories.items()
+            if _paged(conn, team)
         ),
         *(
             answer_rows.row(Feature.replay, passes.dump(r), team=team, window=ALL)
             for team, r in replays.items()
+            if _paged(conn, team)
         ),
     ]
 
 
-def _review_rows(conn: Connection, evaluation: Evaluation) -> list[dict[str, object]]:
-    marker = reference.evidence_for(evaluation, REVIEW_LINES_TEST)
+def _review_rows(conn: Connection, reviews: dict[str, StoredReview]) -> list[dict[str, object]]:
     return [
         answer_rows.row(Feature.review, passes.dump(r), team=team, window=ALL)
-        for team, r in review.build(conn, marker).items()
+        for team, r in reviews.items()
+        if _paged(conn, team)
     ]
+
+
+def _paged(conn: Connection, team: str) -> bool:
+    page = kept_rows.page_teams(conn)
+    return page is None or team in page
 
 
 def _weapon_models(
@@ -376,25 +348,25 @@ def _windows_of_teams(
     conn: Connection,
     groups: dict,
     opponents: dict | None = None,
-    served: reference.Served | None = None,
+    served: accuracy.Served | None = None,
 ) -> list[dict[str, object]]:
-    served = served or reference.Served()
+    served = served or accuracy.Served()
     ids = rows.team_ids(conn)
     out = []
     for team, by_window in groups.items():
         tid = ids[team]
         for window, kept_maps in by_window:
             for feature, model in (
-                (Feature.players, players.build(conn, tid, window, None, served.survived)),
+                (Feature.players, players.build(conn, tid, window)),
                 (Feature.veto, veto.build(conn, tid, window)),
                 (Feature.overview, overview.build(conn, tid, window)),
-                (Feature.protect, protect.build(conn, tid, window, served.claims)),
+                (Feature.protect, protect.build(conn, tid, window)),
                 *_weapon_models(conn, tid, window, None),
             ):
                 out.append(answer_rows.row(feature, passes.dump(model), team=team, window=window))
             for m in kept_maps:
                 for feature, model in (
-                    (Feature.players, players.build(conn, tid, window, m, pool=served.agent_pool)),
+                    (Feature.players, players.build(conn, tid, window, m)),
                     *_weapon_models(conn, tid, window, m),
                 ):
                     out.append(
@@ -403,9 +375,7 @@ def _windows_of_teams(
                         )
                     )
             for m in ("", *kept_maps):
-                model = habits.build(conn, tid, window, m or None, served.strengths)
-                if not m:
-                    model = habits.with_recent(conn, tid, window, model, served.light_recent)
+                model = habits.build(conn, tid, window, m or None)
                 out.append(
                     answer_rows.row(
                         Feature.habits, passes.dump(model), team=team, window=window, map=m

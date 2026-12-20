@@ -1,6 +1,6 @@
 {
   "source": "vlr.gg; Liquipedia (CC BY-SA 3.0)",
-  "fetched": "2026-12-18",
+  "fetched": "2026-12-20",
   "players": {
     "332": {
       "country": "kr",
@@ -34,6 +34,10 @@
       "country": "gb",
       "region": "Europe"
     },
+    "adl": {
+      "country": "sg",
+      "region": "Southeast Asia"
+    },
     "adora": {
       "country": "lt",
       "region": "Europe"
@@ -45,6 +49,10 @@
     "aengxy": {
       "country": "kr",
       "region": "Korea"
+    },
+    "aeri": {
+      "country": "br",
+      "region": "Brazil"
     },
     "afino": {
       "country": "nz",
@@ -109,6 +117,10 @@
     "amaya": {
       "country": "ph",
       "region": "Southeast Asia"
+    },
+    "amelist": {
+      "country": "br",
+      "region": "Brazil"
     },
     "amy": {
       "country": "nl",
@@ -314,6 +326,10 @@
       "country": "kr",
       "region": "Korea"
     },
+    "biffy": {
+      "country": "mx",
+      "region": "Latin America"
+    },
     "bizerra": {
       "country": "br",
       "region": "Brazil"
@@ -406,6 +422,10 @@
       "country": "se",
       "region": "Europe"
     },
+    "caydia": {
+      "country": "us",
+      "region": "North America"
+    },
     "cendary": {
       "country": "th",
       "region": "Southeast Asia"
@@ -444,6 +464,10 @@
     },
     "clapie": {
       "country": "us",
+      "region": "North America"
+    },
+    "cleiyo": {
+      "country": "ca",
       "region": "North America"
     },
     "clem": {
@@ -594,6 +618,10 @@
       "country": "tr",
       "region": "Europe"
     },
+    "envious": {
+      "country": "sg",
+      "region": "Southeast Asia"
+    },
     "erin": {
       "country": "br",
       "region": "Brazil"
@@ -617,6 +645,10 @@
     "evv": {
       "country": "ca",
       "region": "North America"
+    },
+    "exot1c": {
+      "country": "in",
+      "region": "South Asia"
     },
     "f0rsaken": {
       "country": "id",
@@ -766,6 +798,10 @@
       "country": "ph",
       "region": "Southeast Asia"
     },
+    "gray": {
+      "country": "jp",
+      "region": "Japan"
+    },
     "guterwoman": {
       "country": "co",
       "region": "Latin America"
@@ -842,6 +878,10 @@
       "country": "us",
       "region": "North America"
     },
+    "hyungwonho": {
+      "country": "la",
+      "region": "Southeast Asia"
+    },
     "icebox": {
       "country": "cn",
       "region": "China"
@@ -854,6 +894,10 @@
       "country": "jp",
       "region": "Japan"
     },
+    "idda": {
+      "country": "pl",
+      "region": "Europe"
+    },
     "iffy": {
       "country": "kr",
       "region": "Korea"
@@ -861,6 +905,10 @@
     "ikyoo": {
       "country": "dk",
       "region": "Europe"
+    },
+    "inner": {
+      "country": "co",
+      "region": "Latin America"
     },
     "invert": {
       "country": "de",
@@ -918,6 +966,10 @@
       "country": "tr",
       "region": "Europe"
     },
+    "jeje": {
+      "country": "ma",
+      "region": "Middle East"
+    },
     "jelly": {
       "country": "br",
       "region": "Brazil"
@@ -929,6 +981,10 @@
     "jenniffer": {
       "country": "br",
       "region": "Brazil"
+    },
+    "jenny": {
+      "country": "ca",
+      "region": "North America"
     },
     "jia": {
       "country": "ec",
@@ -1081,6 +1137,10 @@
     "kinniy": {
       "country": "jp",
       "region": "Japan"
+    },
+    "kitana": {
+      "country": "nz",
+      "region": "Oceania"
     },
     "kitkatwc": {
       "country": "th",
@@ -1466,6 +1526,10 @@
       "country": "mx",
       "region": "Latin America"
     },
+    "mochimei": {
+      "country": "ca",
+      "region": "North America"
+    },
     "mochirrrr": {
       "country": "jp",
       "region": "Japan"
@@ -1501,6 +1565,10 @@
     "mwzera": {
       "country": "br",
       "region": "Brazil"
+    },
+    "myneko": {
+      "country": "ca",
+      "region": "North America"
     },
     "myoh4nn": {
       "country": "kr",
@@ -1858,6 +1926,10 @@
       "country": "vn",
       "region": "Southeast Asia"
     },
+    "saiyje": {
+      "country": "bd",
+      "region": "South Asia"
+    },
     "sandra": {
       "country": "eg",
       "region": "Middle East"
@@ -1978,6 +2050,10 @@
       "country": "id",
       "region": "Southeast Asia"
     },
+    "sliicyy": {
+      "country": "fr",
+      "region": "Europe"
+    },
     "smurfette": {
       "country": "tr",
       "region": "Europe"
@@ -2059,6 +2135,10 @@
       "region": "North America"
     },
     "svv": {
+      "country": "us",
+      "region": "North America"
+    },
+    "swerve": {
       "country": "us",
       "region": "North America"
     },
@@ -2144,6 +2224,10 @@
     },
     "trent": {
       "country": "us",
+      "region": "North America"
+    },
+    "trushi": {
+      "country": "ca",
       "region": "North America"
     },
     "trwizy": {
@@ -2433,6 +2517,10 @@
     "zoriental": {
       "country": "kr",
       "region": "Korea"
+    },
+    "zylina": {
+      "country": "ph",
+      "region": "Southeast Asia"
     }
   }
 }

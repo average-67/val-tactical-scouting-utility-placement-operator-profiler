@@ -10,7 +10,9 @@ if TYPE_CHECKING:
 def test_veto_counts_every_vetoed_series(league: Connection) -> None:
     out = veto.build(league, TANGO, "all")
     assert out is not None  # three series count
-    shares = {m.map: (m.bans.x, m.picks.x, m.first_bans.x, m.bans.n) for m in out.maps}
+    shares = {
+        m.map: (m.bans.count, m.picks.count, m.first_bans.count, m.bans.total) for m in out.maps
+    }
     assert shares == {
         "bind": (3, 0, 3, 3),
         "lotus": (0, 1, 0, 3),
@@ -20,19 +22,24 @@ def test_veto_counts_every_vetoed_series(league: Connection) -> None:
     }
     # most banned, then most picked, then most often left as decider, then name
     assert list(shares) == ["bind", "ascent", "lotus", "breeze", "split"]
-    assert {m.map: m.decider.x for m in out.maps if m.decider.x} == {"split": 1, "breeze": 1}
+    assert {m.map: m.decider.count for m in out.maps if m.decider.count} == {
+        "split": 1,
+        "breeze": 1,
+    }
     assert set(out.model_dump()) == {
         "maps",
+        "board",
         "after",
         "usual",
-        "thin",
         "pool",
-        "scope",
+        "window",
+        "games",
     }  # no single series' veto order
     assert out.after == []  # no map was out in 4 series
     # bind was the first ban in every series: one entry; no pick repeats, so no pick entry
-    assert [(s.action, s.subject, s.rate.x, s.rate.n) for s in out.usual] == [("ban", "bind", 3, 3)]
-    assert not out.thin
+    assert [(s.action, s.subject, s.rate.count, s.rate.total) for s in out.usual] == [
+        ("ban", "bind", 3, 3)
+    ]
     assert veto.build(league, OSCAR, "all") is not None
 
 
@@ -52,7 +59,7 @@ BIND_THEN_ASCENT = series((OSCAR, "ban", "bind"), (TANGO, "pick", "ascent"))
 def test_follows_need_four_series_with_the_map_out() -> None:
     history = [BIND_OUT, BIND_OUT, BIND_OUT, BIND_THEN_ASCENT, HAVEN_OUT, HAVEN_OUT]
     (rule,) = veto.follows(TANGO, history)
-    assert (rule.gone, rule.then, rule.rate.x, rule.rate.n) == ("bind", "lotus", 3, 4)
+    assert (rule.gone, rule.then, rule.rate.count, rule.rate.total) == ("bind", "lotus", 3, 4)
     assert veto.follows(TANGO, history[1:]) == []  # bind out in 3 series only: too few to show
     assert veto.follows(TANGO, [BIND_OUT, HAVEN_OUT] * 2) == []  # each seen in 2 of 2: n under 4
 
@@ -87,8 +94,8 @@ def test_veto_maps_count_only_the_teams_own_steps() -> None:
     mine = series((TANGO, "ban", "bind"), (OSCAR, "ban", "haven"), (TANGO, "pick", "lotus"))
     maps = {m.map: m for m in veto.maps(TANGO, [mine, BIND_OUT])}
     assert set(maps) == {"bind", "lotus"}  # the opponent's ban is not the team's
-    assert (maps["bind"].bans.x, maps["bind"].bans.n) == (1, 2)
-    assert (maps["bind"].first_bans.x, maps["lotus"].picks.x) == (1, 2)
+    assert (maps["bind"].bans.count, maps["bind"].bans.total) == (1, 2)
+    assert (maps["bind"].first_bans.count, maps["lotus"].picks.count) == (1, 2)
 
 
 def test_usual_takes_the_common_first_ban_then_the_common_pick() -> None:
@@ -97,7 +104,7 @@ def test_usual_takes_the_common_first_ban_then_the_common_pick() -> None:
         TANGO, [own, own, own, series((TANGO, "ban", "haven"), (TANGO, "pick", "bind"))]
     )
     out = veto.usual(shown)
-    assert [(s.action, s.subject, s.rate.x) for s in out] == [
+    assert [(s.action, s.subject, s.rate.count) for s in out] == [
         ("ban", "bind", 3),
         ("pick", "lotus", 3),
     ]
@@ -114,8 +121,8 @@ def test_usual_ties_go_by_map_name() -> None:
 def test_decider_counts_the_map_left_over() -> None:
     left = series((TANGO, "ban", "bind"), (None, "decider", "haven"))
     maps = {m.map: m for m in veto.maps(TANGO, [left, left, BIND_OUT])}
-    assert (maps["haven"].decider.x, maps["haven"].decider.n) == (2, 3)
-    assert maps["bind"].decider.x == 0
+    assert (maps["haven"].decider.count, maps["haven"].decider.total) == (2, 3)
+    assert maps["bind"].decider.count == 0
 
 
 def test_follows_rank_by_rate_shrunk_towards_the_pick_share() -> None:
@@ -124,7 +131,23 @@ def test_follows_rank_by_rate_shrunk_towards_the_pick_share() -> None:
     c = series((OSCAR, "ban", "split"), (TANGO, "pick", "haven"))
     rules = veto.follows(TANGO, [a] * 4 + [b] * 8 + [c])
     # 4/4 raw beats 8/9, but 4/4 is shrunk further towards a rarer pick
-    assert [(r.gone, r.then, r.rate.x, r.rate.n) for r in rules] == [
+    assert [(r.gone, r.then, r.rate.count, r.rate.total) for r in rules] == [
         ("split", "ascent", 8, 9),
         ("bind", "lotus", 4, 4),
+    ]
+
+
+def test_board_counts_picked_and_left_maps_over_finished_series(league: Connection) -> None:
+    out = veto.build(league, TANGO, "all")
+    assert out is not None
+    got = {b.map: (b.picked.count, b.left.count, b.picked.total) for b in out.board}
+    assert got == {"ascent": (2, 0, 2), "lotus": (1, 0, 2), "breeze": (0, 1, 2), "split": (0, 1, 2)}
+
+
+def test_board_skips_series_without_a_decider() -> None:
+    done = [*BIND_OUT, (None, "decider", "split")]
+    got = veto.board([done, BIND_OUT])
+    assert [(b.map, b.picked.count, b.left.count, b.picked.total) for b in got] == [
+        ("lotus", 1, 0, 1),
+        ("split", 0, 1, 1),
     ]

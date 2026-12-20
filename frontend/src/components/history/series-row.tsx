@@ -5,6 +5,8 @@ import { AgentIcon } from '@/components/shared/agent-icon'
 import { MapImage } from '@/components/shared/map-image'
 import { TeamTag } from '@/components/teams/team-tag'
 import { useTeamList } from '@/hooks/use-teams'
+import { RoundStrip } from '@/components/history/round-strip'
+import { ReviewLines } from '@/components/history/review-lines'
 import { pickedWord, shortDate, vetoSentence } from '@/lib/text/history-text'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -42,12 +44,13 @@ function MapLine({ m, team, opponent }: MapLineProps) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className={cn('font-medium', resultTone(m.won))}>{resultWord(m.won)}</span>
         <span className="xn">
-          {m.score.x}/{m.score.n} rounds
+          {m.score.count}/{m.score.total} rounds
         </span>
         <Agents names={m.agents} label={`${team} agents`} />
         <span className="text-caption text-faint">against</span>
         <Agents names={m.their_agents} label={`${opponent} agents`} />
       </div>
+      <RoundStrip rounds={m.rounds} team={team} />
     </li>
   )
 }
@@ -76,9 +79,11 @@ export function SeriesRow({ s, team }: SeriesRowProps) {
             className="col-start-2 min-w-0 flex-row-reverse justify-self-end sm:col-start-auto"
           />
           <span className="font-label font-bold">
-            <span className={cn('text-muted-foreground', ours)}>{s.score.x}</span>
+            <span className={cn('text-muted-foreground', ours)}>{s.score.count}</span>
             <span className="text-muted-foreground"> : </span>
-            <span className={cn('text-muted-foreground', theirs)}>{s.score.n - s.score.x}</span>
+            <span className={cn('text-muted-foreground', theirs)}>
+              {s.score.total - s.score.count}
+            </span>
           </span>
           <TeamTag
             tag={tagOf(s.opponent)}
@@ -111,6 +116,7 @@ export function SeriesRow({ s, team }: SeriesRowProps) {
           ) : (
             <p className="mt-2 text-label text-faint">No veto recorded for this series.</p>
           )}
+          {s.review && <ReviewLines team={team} series={s.key} />}
         </CollapsibleContent>
       </li>
     </Collapsible>

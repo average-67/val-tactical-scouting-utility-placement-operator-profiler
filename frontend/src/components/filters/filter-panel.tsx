@@ -18,7 +18,7 @@ import {
   Select as SelectControl,
   type SelectProps,
 } from './select'
-import type { WindowKind } from '@/api/generated'
+import type { WindowKind } from '@/lib/nav/window'
 
 export type Choice = {
   value: string
@@ -31,10 +31,8 @@ export type Choice = {
   hint?: string
 }
 
-type PatchChoice = Choice & { scopes?: string[] }
-
 type FilterAnswer = { value: string; games: number }
-export type WindowChoice = Choice & { kind: WindowKind; also?: string[] }
+export type WindowChoice = Choice & { kind: WindowKind }
 export type Field = {
   key: string
   label: string
@@ -45,16 +43,13 @@ export type Field = {
   multi?: boolean
   segmented?: boolean
   required?: boolean
+  pin?: boolean // always shown as its own chip, like the map
 }
 export type PanelProps = {
   windows: WindowChoice[]
   window: string
   defaultWindow?: string
   onWindow: (value: string) => void
-  patches?: PatchChoice[]
-  hidden?: Record<string, number>
-  labelOf?: (value: string) => string
-  lastOff?: string
   fields: Field[]
   answer?: FilterAnswer | null
   total?: number
@@ -185,7 +180,7 @@ function ActiveChips({ pinned, active, loading, drop }: ActiveChipsProps) {
           <FilterChip
             key={f.key}
             label={f.label.toLowerCase()}
-            text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}`}
+            text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}${f.values.length > 1 ? ` +${f.values.length - 1}` : ''}`}
             idle={f.values.length === 0}
             remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
             removeLabel={`Reset ${f.label.toLowerCase()}`}
