@@ -9,6 +9,7 @@ from itertools import groupby
 from operator import itemgetter
 from typing import TYPE_CHECKING
 
+from val_scout.core.minimaps import MINIMAPS
 from val_scout.core.windows import is_opponent_window, split_opponent
 from val_scout.dao.build_pool import Jobs
 from val_scout.export import answer_rows, claims, kept_rows
@@ -173,7 +174,8 @@ def _units(groups: dict, games: Games) -> dict[tuple[str, str], int]:
     out: dict[tuple[str, str], int] = defaultdict(int)  # (map, window) -> weight over teams
     for team, by_window in groups.items():
         for window, kept_maps in by_window:
-            for m in kept_maps:
+            # a map with no minimap (one seen only in result-only Open Access games) has no layer
+            for m in (m for m in kept_maps if m in MINIMAPS):
                 out[m, window] += games.get((team, window, m), 1)
     return out
 
