@@ -16,9 +16,10 @@ type NoWeaponProps = {
   map?: string
   weapon: Weapon
   against?: string
+  agent?: string
 }
 
-export function NoWeapon({ o, team, window, map, weapon, against }: NoWeaponProps) {
+export function NoWeapon({ o, team, window, map, weapon, against, agent }: NoWeaponProps) {
   const navigate = useNavigate()
   const rounds = useWeaponRounds(team, { window, map, against })
   const teamName = useTeamList().name
@@ -61,6 +62,15 @@ export function NoWeapon({ o, team, window, map, weapon, against }: NoWeaponProp
               className="px-4 py-2 font-medium"
             >
               Remove Against: {againstName}
+            </Button>
+          )}
+          {agent && (
+            <Button
+              onClick={() => go({ agent: undefined })}
+              variant="outline"
+              className="px-4 py-2 font-medium"
+            >
+              Remove Agent: {capitalise(agent)}
             </Button>
           )}
           {map && (

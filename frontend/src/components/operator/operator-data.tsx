@@ -6,6 +6,7 @@ import type {
   Share as ShareValue,
   WeaponTier,
 } from '@/api/generated'
+import type { TimelineMark } from '@/components/shared/timeline-strip'
 import type { LayerName, LayerWindow } from '@/components/map/map-layers'
 import { cellToUv } from '@/lib/map/layer'
 import type { Line } from '@/components/shared/layout'
@@ -126,3 +127,25 @@ export const windowNames = (t: OperatorTimingOut): LayerName[] =>
   t.windows.flatMap((w) =>
     w.cells.map((c) => ({ ...cellToUv(c.cell, t.layer.grid), callout: c.callout })),
   )
+
+// One catalog weapon stands for each tier in the buy rows.
+export const TIER_WEAPON: Record<WeaponTier, string> = {
+  sidearm: 'classic',
+  smg: 'spectre',
+  shotgun: 'judge',
+  rifle: 'vandal',
+  sniper: 'operator',
+  heavy: 'odin',
+}
+
+// One mark per time window, at its middle second; a window with 8+ rounds names its stance.
+export const forwardMarks = (t: OperatorTimingOut, fwd: string): TimelineMark[] =>
+  t.windows.map((w) => ({
+    label: `${w.start_s}–${w.end_s} s${w.rate.total >= 8 && w.stance !== 'none' ? `, ${w.stance === 'forward' ? fwd : 'held back'}` : ''}`,
+    seconds: (w.start_s + w.end_s) / 2,
+    sample: w.rate,
+  }))
+
+// The ticked agents in the league's holder order.
+export const holderOrder = (ranks: AgentOperatorRank[], ticked: string[]) =>
+  ranks.filter((r) => ticked.includes(r.agent)).map((r) => r.agent)

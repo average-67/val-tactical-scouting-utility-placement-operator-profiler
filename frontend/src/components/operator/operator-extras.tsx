@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { useMapsOperator, Weapon } from '@/api/generated'
 import type { OperatorOut, Side } from '@/api/generated'
@@ -6,12 +7,14 @@ import { BarList } from '@/components/shared/bars'
 import { HoldsUp } from '@/components/shared/holds-up'
 import { Block, Note } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
+import { MapImage } from '@/components/shared/map-image'
 import { MapLayers } from '@/components/map/map-layers'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { mapTitle, capitalise, SIDE_LABEL } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { ok } from '@/lib/query/api'
-import { TIER_LABEL, topTicked, windowLayers, windowNames } from './operator-data'
+import { TIER_LABEL, holderOrder, topTicked, windowLayers, windowNames } from './operator-data'
+import { AgentMapsCount, HolderChain, MapMaps, TierImage } from './operator-visuals'
 
 export function TiersBlock({ o }: { o: OperatorOut }) {
   const tiers = o.tiers ?? []
@@ -25,6 +28,7 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
         items={tiers.map((t) => ({
           key: t.tier,
           label: TIER_LABEL[t.tier] ?? capitalise(t.tier),
+          icon: <TierImage tier={t.tier} />,
           share: t.held,
           ref: t.league_held,
         }))}
@@ -35,6 +39,7 @@ export function TiersBlock({ o }: { o: OperatorOut }) {
         items={tiers.map((t) => ({
           key: t.tier,
           label: TIER_LABEL[t.tier] ?? capitalise(t.tier),
+          icon: <TierImage tier={t.tier} />,
           share: t.won,
         }))}
       />
@@ -86,7 +91,8 @@ export function ChangesHandsBlock({ o, gun }: { o: OperatorOut; gun: string }) {
         unit="maps"
         items={rows.map((m) => ({
           key: m.map,
-          label: mapTitle(m.map),
+          label: <MapMaps map={m.map} />,
+          icon: <MapImage map={m.map} width={44} height={20} />,
           share: m.changes_hands,
         }))}
       />
@@ -132,15 +138,19 @@ export function AgentSelectBlock({ o, gun }: { o: OperatorOut; gun: string }) {
       ) : (
         <Note>Tick the agents of the lineup ({ticked.length} of 5).</Note>
       )}
+      {pick && <HolderChain agents={holderOrder(ranks, ticked)} />}
       <HoldsUp row={row('operator_holder_at_agent_select')} unit="maps" className="mt-1 block" />
       {last.length > 0 && (
         <ul className="mt-4 space-y-1">
           {last.map((h) => (
             <li key={h.agent} className="flex flex-wrap items-center gap-x-2">
               <AgentIcon name={capitalise(h.agent)} size={18} />
+              <ArrowRight aria-hidden className="size-3.5 text-faint" />
               <span>
-                {capitalise(h.agent)}: {h.player ?? 'no handle'} held it on{' '}
-                <Share share={h.maps} unit="maps" />
+                {h.player ?? 'no handle'} held it on {capitalise(h.agent)} in{' '}
+                <AgentMapsCount agent={h.agent}>
+                  <Share share={h.maps} unit="maps" />
+                </AgentMapsCount>
                 {h.last_map_holder ? ', on the latest map too' : ''}
               </span>
             </li>
