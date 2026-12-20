@@ -11,6 +11,7 @@ from val_scout.schemas.overview import (
     BetweenMaps,
     BuyChain,
     BuyRecord,
+    FlashDuels,
     MapRecord,
     NextMap,
     OverviewOut,
@@ -34,6 +35,9 @@ class Record:
         default_factory=dict
     )  # map -> times it was their next pick after a lost map
     half_lead: tuple[int, int] = (0, 0)  # (won, maps led after the first half)
+    duels: dict[bool, tuple[int, int]] = field(
+        default_factory=dict
+    )  # flashed -> (first duels won, first duels)
 
 
 def _pair(won_played: list) -> tuple[int, int]:
@@ -70,6 +74,9 @@ def records(conn: Connection) -> dict[tuple[str, str], Record]:
     for team, window, won in round_reads.half_leads(conn, k):
         x, n = out[team, window].half_lead
         out[team, window].half_lead = (x + bool(won), n + 1)
+    for team, window, won, flashed, n in round_reads.first_duels(conn, k):
+        x, total = out[team, window].duels.get(bool(flashed), (0, 0))
+        out[team, window].duels[bool(flashed)] = (x + n * bool(won), total + n)
     for team, window, x, n in round_reads.series_records(conn, k):
         out[team, window].series = (x, n)
     return out
@@ -120,6 +127,10 @@ def build(conn: Connection, team: str, window: str) -> OverviewOut | None:
                 for m, c in sorted(r.after_lost.items(), key=lambda p: (-p[1], p[0]))
             ],
             half_lead_held=_rate(r.half_lead),
+        ),
+        duels=FlashDuels(
+            with_flash=_rate(r.duels.get(True, (0, 0))),
+            without_flash=_rate(r.duels.get(False, (0, 0))),
         ),
         rounds=sum(n for _, n in r.rounds.values()),
         maps_played=sum(n for _, n in r.maps.values()),

@@ -42,3 +42,20 @@ def kind_of(ability: str) -> str:
 # the ability names of a kind, for SQL that cannot call `utility_class`
 def names_of(kind: str) -> list[str]:
     return sorted(a for a, c in CLASS_OF.items() if c == kind)
+
+
+# The kinds the tested rules of /maps/utility (MV-210, MV-234, MV-280) were run with: the research
+# archive read barrier-orb, shear, blaze and high-tide as walls and fast-lane as `other`, and blaze
+# and high-tide as smokes when the first smoke was timed. Served as tested, so not `utility_class`.
+RULE_WALLS = frozenset(["barrier-orb", "shear", "blaze", "high-tide"])
+RULE_SMOKE_WALLS = frozenset(["blaze", "high-tide"])
+
+
+def rule_kind(ability: str | None, slot: str | None) -> str:
+    if ability in RULE_WALLS:
+        return "wall"
+    return "other" if ability == "fast-lane" else utility_class(ability, slot)
+
+
+def rule_smoke(ability: str | None, slot: str | None) -> bool:
+    return slot != "ULTIMATE" and (kind_of(ability or "") == "smoke" or ability in RULE_SMOKE_WALLS)

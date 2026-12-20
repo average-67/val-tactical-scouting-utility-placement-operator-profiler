@@ -290,6 +290,10 @@ class AccuracyKind(StrEnum):
     map_record_vs_overall = "map_record_vs_overall"
     self_scout_utility = "self_scout_utility"
     stacked_placeables = "stacked_placeables"
+    smoke_by_window = "smoke_by_window"
+    wall_flash_combo = "wall_flash_combo"
+    flash_combos = "flash_combos"
+    flash_chain = "flash_chain"
 
 
 # what a test found, in the words a coach reads
@@ -309,3 +313,13 @@ class HistoryKind(StrEnum):
     players_agents = "players_agents"
     operator_counts = "operator_counts"
     spots_seen = "spots_seen"
+    overview_duels = "overview_duels"
+
+
+# the casts of one team in one round that make a combo, by the seconds between two of them
+class ComboKind(StrEnum):
+    flash_wall = "flash_wall"  # the tested call (`/accuracy` wall_flash_combo)
+    flash_smoke = "flash_smoke"
+    wall_smoke = "wall_smoke"
+    flash_combo = "flash_combo"  # flash_wall or flash_smoke: the tested call (flash_combos)
+    flash_chain = "flash_chain"  # two flashes close together: a record (`/accuracy` flash_chain)

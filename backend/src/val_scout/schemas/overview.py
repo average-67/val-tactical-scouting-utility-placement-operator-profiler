@@ -63,6 +63,18 @@ class BetweenMaps(Out):
     )
 
 
+class FlashDuels(Out):
+    """The team's first duels of a round, by whether a teammate flashed just before it."""
+
+    with_flash: Share = Field(
+        description="count = first duels won; total = first duels with a flash cast by a "
+        "teammate in the 2 s before the kill."
+    )
+    without_flash: Share = Field(
+        description="count = first duels won; total = first duels with no such flash."
+    )
+
+
 class OverviewOut(Windowed):
     """The team's record, maps played and buy-type win rates: counted history, no strength claim."""
 
@@ -83,6 +95,10 @@ class OverviewOut(Windowed):
     )
     between_maps: BetweenMaps = Field(
         description="What the team does after a lost map and how it holds a half lead."
+    )
+    duels: FlashDuels = Field(
+        description="The first kill of each round, won or lost by the team, with and without a "
+        "teammate's flash in the 2 s before it: counted history, no forecast."
     )
     rounds: int = Field(description="Rounds analysed in the window.")
     maps_played: int = Field(description="Maps analysed in the window.")

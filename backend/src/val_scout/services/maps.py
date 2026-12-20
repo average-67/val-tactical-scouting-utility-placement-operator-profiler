@@ -13,7 +13,7 @@ from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.run_cache import ByWindow, per_run
 from val_scout.schemas.enums import Side
 from val_scout.schemas.maps import AnyCell, Frame, MapLayer, UtilityLayer
-from val_scout.services import rows, utility_stack
+from val_scout.services import combos, rows, utility_stack
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -210,6 +210,9 @@ def build(conn: Connection, team: str, window: str, map_name: str) -> UtilityLay
     return UtilityLayer(
         **found.model_dump(),
         cells_any=any_cells(conn, map_name, window).get((team, window, map_name), []),
+        by_time=utility_stack.by_time(conn, team, window, map_name),
+        smoke_by=utility_stack.smoke_by(conn, team, window, map_name),
+        combos=combos.build(conn, team, window, map_name),
         stacked=utility_stack.build(conn, team, window, map_name),
         stacked_rounds=utility_stack.stacked_rounds(conn, team, window, map_name),
     )

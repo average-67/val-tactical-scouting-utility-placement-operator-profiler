@@ -1,4 +1,12 @@
-from val_scout.core.abilities import CLASS_OF, CLASSES, MOVEMENT, kind_of, utility_class
+from val_scout.core.abilities import (
+    CLASS_OF,
+    CLASSES,
+    MOVEMENT,
+    kind_of,
+    rule_kind,
+    rule_smoke,
+    utility_class,
+)
 from val_scout.core.agents import ROLE_OF, ROLES
 
 
@@ -20,3 +28,14 @@ def test_every_agent_has_one_role() -> None:
     assert ROLE_OF["sova"] == "initiator"
     assert ROLE_OF["kayo"] == "initiator"
     assert len(ROLE_OF) == 30
+
+
+def test_the_tested_rules_read_the_kinds_of_the_research_run() -> None:
+    assert rule_kind("barrier-orb", "ABILITY_1") == "wall"  # a placeable in the app
+    assert rule_kind("fast-lane", "ABILITY_1") == "other"  # a wall in the app
+    assert rule_kind("cascade", "ABILITY_1") == "smoke"
+    assert rule_kind("flashpoint", "ULTIMATE") == "ultimate"
+    assert rule_smoke("blaze", "ABILITY_1")  # a wall in the app, a smoke when timed
+    assert rule_smoke("cascade", "ABILITY_1")
+    assert not rule_smoke("cascade", "ULTIMATE")
+    assert not rule_smoke("shear", "ABILITY_1")

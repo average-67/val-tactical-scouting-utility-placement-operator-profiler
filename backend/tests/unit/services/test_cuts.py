@@ -6,9 +6,17 @@ from support.holders import block
 from support.spots import spot
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.core.evidence import Share
-from val_scout.schemas.enums import ErrorCode, HabitKey, Side, Weapon
+from val_scout.schemas.enums import ComboKind, ErrorCode, HabitKey, Side, Weapon
 from val_scout.schemas.habits import Habit, HabitsOut
-from val_scout.schemas.maps import Frame, MapLayer, StackedRow, UtilityLayer
+from val_scout.schemas.maps import (
+    ComboRow,
+    Frame,
+    MapLayer,
+    SmokeByRow,
+    StackedRow,
+    TimeRow,
+    UtilityLayer,
+)
 from val_scout.schemas.operator import (
     AgentHold,
     BySide,
@@ -232,3 +240,28 @@ def test_a_comp_cut_keeps_the_top_comp_habit_() -> None:
     found = HabitsOut(habits=[pace, comp])
     assert cuts.habits(found, RowCut(comp="jett sova")).habits == [comp]
     assert cuts.habits(found, RowCut(comp="jett kayo")).habits == []
+
+
+def test_the_times_narrow_by_kind_and_the_smoke_marks_and_combos_need_the_whole_layer() -> None:
+    zero = Share(count=0, total=9)
+    found = UtilityLayer(
+        grid=20,
+        frame=Frame(image="val-catalog:x", grid=20),
+        columns=["cell", "side", "ability", "count"],
+        rows=[],
+        names={"side": ["attacker", "defender"], "ability": []},
+        by_time=[
+            TimeRow(start=0, end=5, kind="flash", rounds_with=zero),
+            TimeRow(start=0, end=5, kind="smoke", rounds_with=zero),
+        ],
+        smoke_by=[SmokeByRow(seconds=10, rounds=zero)],
+        combos=[ComboRow(combo=ComboKind.flash_wall, rounds=zero)],
+    )
+    assert len(cuts.layer(found, RowCut(), None).by_time) == 2
+    assert len(cuts.layer(found, RowCut(), None).combos) == 1
+    by_kind = cuts.layer(found, RowCut(kind="smoke"), None)
+    assert [t.kind for t in by_kind.by_time] == ["smoke"]
+    assert (by_kind.smoke_by, by_kind.combos) == ([], [])
+    for cut in (RowCut(side=Side.defender), RowCut(agent="jett"), RowCut(role="duelist")):
+        emptied = cuts.layer(found, cut, {})
+        assert (emptied.by_time, emptied.smoke_by, emptied.combos) == ([], [], [])

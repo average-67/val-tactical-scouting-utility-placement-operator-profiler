@@ -160,7 +160,11 @@
           "sentinel_utility_next_spot",
           "map_record_vs_overall",
           "self_scout_utility",
-          "stacked_placeables"
+          "stacked_placeables",
+          "smoke_by_window",
+          "wall_flash_combo",
+          "flash_combos",
+          "flash_chain"
         ],
         "title": "AccuracyKind",
         "type": "string"
@@ -577,6 +581,36 @@
         "title": "Check",
         "type": "object"
       },
+      "ComboKind": {
+        "enum": [
+          "flash_wall",
+          "flash_smoke",
+          "wall_smoke",
+          "flash_combo",
+          "flash_chain"
+        ],
+        "title": "ComboKind",
+        "type": "string"
+      },
+      "ComboRow": {
+        "description": "Rounds with a combo of casts close together.",
+        "properties": {
+          "combo": {
+            "$ref": "#/components/schemas/ComboKind",
+            "description": "Which casts: the tested ones are named in the enum."
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/Share",
+            "description": "Rounds with the combo, of the team's rounds on the map with any utility cast."
+          }
+        },
+        "required": [
+          "combo",
+          "rounds"
+        ],
+        "title": "ComboRow",
+        "type": "object"
+      },
       "Concentration": {
         "description": "How much of a spot's rounds one series carries.",
         "properties": {
@@ -933,6 +967,25 @@
         "title": "FlagsOut",
         "type": "object"
       },
+      "FlashDuels": {
+        "description": "The team's first duels of a round, by whether a teammate flashed just before it.",
+        "properties": {
+          "with_flash": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = first duels won; total = first duels with a flash cast by a teammate in the 2 s before the kill."
+          },
+          "without_flash": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = first duels won; total = first duels with no such flash."
+          }
+        },
+        "required": [
+          "with_flash",
+          "without_flash"
+        ],
+        "title": "FlashDuels",
+        "type": "object"
+      },
       "Frame": {
         "description": "Where cell numbers sit: counted on the minimap image of the Riot content catalog.",
         "properties": {
@@ -1192,7 +1245,8 @@
           "maps_utility",
           "players_agents",
           "operator_counts",
-          "spots_seen"
+          "spots_seen",
+          "overview_duels"
         ],
         "title": "HistoryKind",
         "type": "string"
@@ -2054,6 +2108,10 @@
             "$ref": "#/components/schemas/BetweenMaps",
             "description": "What the team does after a lost map and how it holds a half lead."
           },
+          "duels": {
+            "$ref": "#/components/schemas/FlashDuels",
+            "description": "The first kill of each round, won or lost by the team, with and without a teammate's flash in the 2 s before it: counted history, no forecast."
+          },
           "economy": {
             "description": "Round win rate per buy kind (pistol, eco, half, full), in that order; the n of the four add up to `rounds`.",
             "items": {
@@ -2121,6 +2179,7 @@
           "sides",
           "pistol",
           "between_maps",
+          "duels",
           "rounds",
           "maps_played",
           "window",
@@ -2745,6 +2804,26 @@
         "title": "SideRecord",
         "type": "object"
       },
+      "SmokeByRow": {
+        "description": "Rounds with a smoke cast by a point of the round clock: the tested call.",
+        "properties": {
+          "rounds": {
+            "$ref": "#/components/schemas/Share",
+            "description": "Rounds whose first smoke was cast by then, of the team's rounds on the map (`/accuracy` smoke_by_window)."
+          },
+          "seconds": {
+            "description": "Seconds after the buy phase.",
+            "title": "Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seconds",
+          "rounds"
+        ],
+        "title": "SmokeByRow",
+        "type": "object"
+      },
       "Spot": {
         "description": "A place where the team cast one ability in many rounds, set against the league.",
         "properties": {
@@ -3163,6 +3242,49 @@
         "title": "TierHold",
         "type": "object"
       },
+      "TimeRow": {
+        "description": "Rounds with a cast of one kind in one window of the round clock.",
+        "properties": {
+          "end": {
+            "description": "Window end (not included), seconds after the buy phase.",
+            "title": "End",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "Utility kind: placeable, recon, smoke, wall, stall or flash.",
+            "title": "Kind",
+            "type": "string"
+          },
+          "rounds_two_plus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Share"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Smoke only: rounds with 2+ smoke casts in the window, of the same rounds."
+          },
+          "rounds_with": {
+            "$ref": "#/components/schemas/Share",
+            "description": "Rounds with a cast of the kind in the window, of the team's rounds on the map."
+          },
+          "start": {
+            "description": "Window start, seconds after the buy phase.",
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "kind",
+          "rounds_with"
+        ],
+        "title": "TimeRow",
+        "type": "object"
+      },
       "TimingWindow": {
         "description": "Where the team's defense Operator stands in one time window of the round.",
         "properties": {
@@ -3211,6 +3333,14 @@
       "UtilityLayer": {
         "description": "The team's utility casts on one map as cells; the casts per ability are in /spots.",
         "properties": {
+          "by_time": {
+            "description": "Per window of the round clock and kind, the rounds with a cast: a record.",
+            "items": {
+              "$ref": "#/components/schemas/TimeRow"
+            },
+            "title": "By Time",
+            "type": "array"
+          },
           "cells_any": {
             "description": "Per cell and side, the rounds with any cast; side narrows it, an agent, role, kind or ability cut empties it.",
             "items": {
@@ -3225,6 +3355,14 @@
               "type": "string"
             },
             "title": "Columns",
+            "type": "array"
+          },
+          "combos": {
+            "description": "Rounds with a flash and a wall, a flash and a smoke, a wall and a smoke (within 3 s) or two flashes (within 2 s).",
+            "items": {
+              "$ref": "#/components/schemas/ComboRow"
+            },
+            "title": "Combos",
             "type": "array"
           },
           "frame": {
@@ -3261,6 +3399,14 @@
               "type": "array"
             },
             "title": "Rows",
+            "type": "array"
+          },
+          "smoke_by": {
+            "description": "Rounds with a first smoke by 10, 20, 30 and 45 s: the tested call.",
+            "items": {
+              "$ref": "#/components/schemas/SmokeByRow"
+            },
+            "title": "Smoke By",
             "type": "array"
           },
           "stacked": {

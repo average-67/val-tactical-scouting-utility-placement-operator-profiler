@@ -2,7 +2,7 @@ from support.spots import spot
 from val_scout.core.evidence import Share
 from val_scout.schemas.enums import HabitKey, Side
 from val_scout.schemas.habits import Habit, HabitsOut
-from val_scout.schemas.overview import BetweenMaps, MapRecord, NextMap, OverviewOut
+from val_scout.schemas.overview import BetweenMaps, FlashDuels, MapRecord, NextMap, OverviewOut
 from val_scout.schemas.review import ReviewLine, ReviewOut, StoredReview
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoMap, VetoOut
@@ -26,6 +26,7 @@ def test_the_pool_is_the_veto_pool_the_team_played() -> None:
         sides=[],
         pistol=buy_chain({}),
         between_maps=BetweenMaps(after_lost_map_pick=[], half_lead_held=Share(count=0, total=0)),
+        duels=FlashDuels(with_flash=Share(count=0, total=0), without_flash=Share(count=0, total=0)),
     )
     veto = VetoOut(
         maps=[

@@ -14,7 +14,7 @@ from val_scout.schemas.enums import (
 )
 from val_scout.schemas.flags import Flag
 from val_scout.schemas.operator import AgentHold, BySide, OperatorOut
-from val_scout.schemas.overview import BetweenMaps, BuyRecord, OverviewOut
+from val_scout.schemas.overview import BetweenMaps, BuyRecord, FlashDuels, OverviewOut
 from val_scout.schemas.veto import ProtectOut, VetoMap, VetoOut
 from val_scout.services import counters
 from val_scout.services.overview import buy_chain
@@ -75,6 +75,7 @@ def overview_out(won: Share) -> OverviewOut:
         sides=[],
         pistol=buy_chain({}),
         between_maps=BetweenMaps(after_lost_map_pick=[], half_lead_held=Share(count=0, total=0)),
+        duels=FlashDuels(with_flash=Share(count=0, total=0), without_flash=Share(count=0, total=0)),
     )
 
 

@@ -135,6 +135,14 @@ ROUND_SECONDS = 100  # s: sniper positions later in the round are left out
 # the time windows of the round (s after the buy phase): the Operator's stances by time and the
 # site read; the site read samples the attackers once at the end of each
 TIME_WINDOWS = ((0, 20), (20, 40), (40, 60), (60, ROUND_SECONDS))
+# the windows of the round clock (s) of the utility kinds by time, and the first-smoke marks of the
+# tested call (MV-210)
+UTILITY_BUCKETS = ((0, 5), (5, 10), (10, 15), (15, 20), (20, 40), (40, 60), (60, 100))
+SMOKE_BY = (10, 20, 30, 45)
+SMOKES_TOGETHER = 2  # smokes in one window that make a round one of 2+ smokes
+COMBO_SECONDS = 3.0  # s between two casts of a combo (MV-234, MV-280)
+CHAIN_SECONDS = 2.0  # s between two flashes of a fast chain (MV-281, a record)
+DUEL_FLASH_SECONDS = 2.0  # s before a first kill in which a teammate's flash makes it a flash duel
 FORWARD = 0.05  # share of the spawn-to-spawn distance past the nearest site: a forward setup
 
 # habits the repeat tests showed as history only: earlier games do not forecast later ones

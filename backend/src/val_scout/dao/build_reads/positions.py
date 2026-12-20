@@ -197,6 +197,24 @@ def placeable_rounds(
     return conn.execute(query)
 
 
+# every setup cast of a team on the map in clock order (no passive, not before the round clock):
+# (team, window, game, round, t, ability, slot), the kinds by time and the combos fold these
+def cast_times(conn: Connection, k: Table, map_name: str, windows: Collection[str]) -> CursorResult:
+    c, tr = casts.c, team_round.c
+    keys = (k.c.team_id, k.c.window, c.game_id, c.round, c.t, c.ability, c.slot)
+    query = (
+        select(*keys)
+        .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
+        .join(
+            team_round,
+            and_(tr.game_id == c.game_id, tr.round == c.round, tr.team_id == c.team_id),
+        )
+        .where(c.slot != "PASSIVE", c.t >= 0, k.c.map == map_name, k.c.window.in_(windows))
+        .order_by(*keys, c.player_id)
+    )
+    return conn.execute(query)
+
+
 # the rounds a team played on a map, per window and side
 def side_rounds(
     conn: Connection, k: Table, map_name: str, windows: Collection[str]
