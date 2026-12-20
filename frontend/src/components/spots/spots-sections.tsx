@@ -87,7 +87,7 @@ export function SpotsMapBlock({
   return (
     <div data-attn="spots-map" className="min-w-0 [&>section]:h-full">
       <Block
-        title="Where are the repeated spots?"
+        title="Where do their casts come from?"
         sub="Where the caster stood, within 3.5 m in 3 or more rounds. Numbers match the list; red attack, teal defence"
       >
         <MapView
@@ -140,7 +140,7 @@ export function SpotsListBlock({
   return (
     <div data-attn="spots-list" className="min-w-0 [&>section]:h-full">
       <Block
-        title="Which abilities go to the same spot?"
+        title="Which abilities are cast from the same spot?"
         sub="Share of their rounds with the cast at that spot, against the league. Setup: more than half of the casts before 20 s."
       >
         {list.length === 0 ? (
