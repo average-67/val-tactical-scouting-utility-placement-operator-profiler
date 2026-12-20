@@ -8,6 +8,7 @@ from val_scout.core.abilities import kind_of
 from val_scout.core.agents import ROLE_OF
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.schemas.enums import ErrorCode, Side, Weapon
+from val_scout.schemas.maps import UtilityLayer
 from val_scout.services.operator.holds import BLOCK_WEAPONS
 
 if TYPE_CHECKING:
@@ -91,13 +92,21 @@ def layer[T: MapLayer](found: T, cut: RowCut, abilities: dict[str, str] | None) 
         )
 
     kept = [i for i, r in enumerate(found.rows) if keep(r)]
-    return found.model_copy(
-        update={
-            "rows": [found.rows[i] for i in kept],
-            "u": [found.u[i] for i in kept] if found.u else [],
-            "v": [found.v[i] for i in kept] if found.v else [],
-        }
-    )
+    update = {
+        "rows": [found.rows[i] for i in kept],
+        "u": [found.u[i] for i in kept] if found.u else [],
+        "v": [found.v[i] for i in kept] if found.v else [],
+    }
+    if isinstance(found, UtilityLayer):
+        # stacked rounds are counted per side, area and kind only: a cut by agent, role or
+        # ability cannot narrow them
+        by_cast = (cut.agent, cut.role, cut.ability) != (None, None, None)
+        update["stacked"] = [
+            s
+            for s in found.stacked
+            if not by_cast and cut.side in (None, s.side) and cut.kind in (None, s.kind)
+        ]
+    return found.model_copy(update=update)
 
 
 # the stances are defense rows; the layer is cut by side

@@ -10,8 +10,8 @@ from val_scout.core.points import Point
 from val_scout.core.rules import OFF_IMAGE_SHARE, SIDES
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.run_cache import ByWindow, per_run
-from val_scout.schemas.maps import Frame, MapLayer
-from val_scout.services import rows
+from val_scout.schemas.maps import Frame, MapLayer, UtilityLayer
+from val_scout.services import rows, utility_stack
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -24,6 +24,8 @@ class CellCount(NamedTuple):
     side: str
     count: int
     ability: str = ""
+    rounds: int = 0  # rounds with a cast of the ability in the cell
+    total: int = 0  # the team's rounds on the map on that side
 
 
 THREE_SITES = frozenset({"haven", "lotus"})
@@ -119,10 +121,14 @@ def _read_cells(
 ) -> dict[str, dict[tuple[str, str, str], list[CellCount]]]:
     _casts_inside(conn)
     out: dict[str, dict[tuple[str, str, str], list[CellCount]]] = {w: {} for w in windows}
-    for team, window, m, at_, side, ability, count in position_reads.cast_cells(
+    totals = {w: utility_stack.side_totals(conn, map_name, w) for w in windows}
+    for team, window, m, at_, side, ability, count, rounds in position_reads.cast_cells(
         conn, rows.kept(conn), map_name, windows
     ):
-        out[window].setdefault((team, window, m), []).append(CellCount(at_, side, count, ability))
+        total = totals[window].get((team, side), 0)
+        out[window].setdefault((team, window, m), []).append(
+            CellCount(at_, side, count, ability, rounds, total)
+        )
     return out
 
 
@@ -145,6 +151,8 @@ def layer(map_name: str, found: list[CellCount], *, with_ability: bool = False) 
                 [
                     names["ability"].index(r.ability),
                     names["callout"].index(near(map_name, r.cell) or ""),
+                    r.rounds,
+                    r.total,
                 ]
                 if with_ability
                 else []
@@ -153,7 +161,12 @@ def layer(map_name: str, found: list[CellCount], *, with_ability: bool = False) 
         ]
         for r in found
     )
-    columns = ["cell", "side", *(["ability", "callout"] if with_ability else []), "count"]
+    columns = [
+        "cell",
+        "side",
+        *(["ability", "callout", "rounds", "total"] if with_ability else []),
+        "count",
+    ]
     return MapLayer(
         grid=GRID,
         frame=Frame(image=frame_image(map_name), grid=GRID),
@@ -165,11 +178,14 @@ def layer(map_name: str, found: list[CellCount], *, with_ability: bool = False) 
     )
 
 
-def build(conn: Connection, team: str, window: str, map_name: str) -> MapLayer:
-    return layer(
+def build(conn: Connection, team: str, window: str, map_name: str) -> UtilityLayer:
+    found = layer(
         map_name,
         cast_cells(conn, map_name, window).get((team, window, map_name), []),
         with_ability=True,
+    )
+    return UtilityLayer(
+        **found.model_dump(), stacked=utility_stack.build(conn, team, window, map_name)
     )
 
 

@@ -70,7 +70,7 @@ def test_spots_and_the_utility_layer_take_the_cuts(client: TestClient) -> None:
 
 def test_the_utility_layer_takes_kind_and_role_and_names_callouts(client: TestClient) -> None:
     whole = client.get(f"{T}/maps/utility", params=LOTUS).json()
-    assert whole["columns"][-3:] == ["ability", "callout", "count"]
+    assert whole["columns"][-5:] == ["ability", "callout", "rounds", "total", "count"]
     for cut in ({"kind": "wall"}, {"role": "sentinel"}, {"kind": "smoke", "role": "controller"}):
         got = client.get(f"{T}/maps/utility", params=LOTUS | cut)
         assert got.status_code == 200, cut

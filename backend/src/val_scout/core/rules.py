@@ -243,3 +243,6 @@ def habit(games: int, of: int, gap: int, *, setup: bool = True) -> SpotHabit:
     if not of or games / of < STANDARD_SHARE or gap < STANDARD_GAP:
         return SpotHabit.standard
     return SpotHabit.seen
+
+
+STACK_CASTS = 3  # casts of one kind in one area that make a round stacked there

@@ -2,7 +2,9 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
+from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
+from val_scout.schemas.enums import Side
 from val_scout.schemas.window import Windowed
 
 
@@ -60,5 +62,21 @@ class MapLayer(Out):
         return self
 
 
+class StackedRow(Out):
+    """Rounds in which the team cast 3+ setups of one kind from one area, on one side."""
+
+    side: Side = Field(description="The team's side in those rounds.")
+    area: str = Field(description="The nearest callout of the casting cells, or the map area.")
+    kind: str = Field(description="Utility kind: placeable, recon, smoke, wall, stall or flash.")
+    rounds: Share = Field(
+        description="Rounds with 3+ casts of the kind in the area of the "
+        "team's rounds on the map on that side."
+    )
+
+
 class UtilityLayer(MapLayer, Windowed):
     """The team's utility casts on one map as cells; the casts per ability are in /spots."""
+
+    stacked: list[StackedRow] = Field(
+        default_factory=list, description="Areas where the team stacks one kind, most rounds first."
+    )
