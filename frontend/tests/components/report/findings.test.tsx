@@ -1,6 +1,7 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import css from '@/components/report/report-editor.css?raw'
 import { Paper } from '@/components/report/report'
 import { FindingsSection } from '@/components/report/sheet-sections'
 import { GRID_LINE } from '@/lib/report/csv'
@@ -42,6 +43,7 @@ it('prints the GRID line in the page box and the footer', () => {
 })
 
 it('print styles start each map on a new A4 page and keep a line whole', () => {
+  const css = readFileSync('src/components/report/report-editor.css', 'utf8')
   const print = css.slice(css.indexOf('@media print'))
   expect(print).toMatch(/\.rp-page \{[^}]*break-before: page/)
   expect(print).toMatch(/\.rp-finding[^{]*\{[^}]*break-inside: avoid/)
