@@ -114,7 +114,8 @@ from val_scout.schemas.enums import (
 # seen most (S4, S7), round strip (S6), lurks and early or late maps (S5, S8), map board, Operator
 # possession per map (S9)
 # 87: rate tests carry no hit counts in the accuracy snapshot
-EXPORT_VERSION = 87
+# 88: no composition filter: `/filters` loses `comps`, `/habits` loses `comp`
+EXPORT_VERSION = 88
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
