@@ -23,7 +23,7 @@ def test_the_pool_is_the_veto_pool_the_team_played() -> None:
         maps_played=6,
         sides=[],
         pistol=buy_chain({}),
-        between_maps=BetweenMaps(after_lost_map=[], half_lead_held=Share(count=0, total=0)),
+        between_maps=BetweenMaps(after_lost_map_pick=[], half_lead_held=Share(count=0, total=0)),
     )
     veto = VetoOut(
         maps=[

@@ -363,12 +363,12 @@
       "BetweenMaps": {
         "description": "What the team does between two maps of a series: counted history, no forecast.",
         "properties": {
-          "after_lost_map": {
-            "description": "The map played right after a lost one, most often first (ties by name); empty without a lost map that had a next map.",
+          "after_lost_map_pick": {
+            "description": "The team's own next pick after a lost map (a later map of the series; deciders and the opponent's picks do not count), most often first (ties by name); empty without one.",
             "items": {
               "$ref": "#/components/schemas/NextMap"
             },
-            "title": "After Lost Map",
+            "title": "After Lost Map Pick",
             "type": "array"
           },
           "half_lead_held": {
@@ -377,7 +377,7 @@
           }
         },
         "required": [
-          "after_lost_map",
+          "after_lost_map_pick",
           "half_lead_held"
         ],
         "title": "BetweenMaps",
@@ -1542,10 +1542,10 @@
         "type": "object"
       },
       "NextMap": {
-        "description": "A map played right after a lost map.",
+        "description": "A map the team picked after a lost map.",
         "properties": {
           "count": {
-            "description": "Times it was the next map after a lost map.",
+            "description": "Times it was the team's next pick after a lost map.",
             "title": "Count",
             "type": "integer"
           },
@@ -1555,7 +1555,7 @@
             "type": "string"
           },
           "total": {
-            "description": "Lost maps followed by another map of the series.",
+            "description": "Lost maps followed by a pick of the team's own.",
             "title": "Total",
             "type": "integer"
           }

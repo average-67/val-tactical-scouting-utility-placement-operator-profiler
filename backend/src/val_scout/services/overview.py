@@ -19,7 +19,7 @@ from val_scout.schemas.overview import (
 from val_scout.services import rows
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from sqlalchemy import Connection, Table
 
 
 @dataclass
@@ -30,12 +30,25 @@ class Record:
     buys: dict[str, tuple[int, int]] = field(default_factory=dict)  # buy -> (won, played)
     sides: dict[str, tuple[int, int]] = field(default_factory=dict)  # side -> (won, played)
     chains: dict[tuple[bool, bool | None, bool | None], int] = field(default_factory=dict)
-    after_lost: dict[str, int] = field(default_factory=dict)  # map -> times next after a lost map
+    after_lost: dict[str, int] = field(
+        default_factory=dict
+    )  # map -> times it was their next pick after a lost map
     half_lead: tuple[int, int] = (0, 0)  # (won, maps led after the first half)
 
 
 def _pair(won_played: list) -> tuple[int, int]:
     return int(won_played[0] or 0), int(won_played[1])
+
+
+def _picks_after_lost(conn: Connection, k: Table, out: dict[tuple[str, str], Record]) -> None:
+    first: dict[tuple[str, str, str], tuple[int, str]] = {}
+    for team, window, game, number, m in round_reads.picks_after_lost(conn, k):
+        found = first.get((team, window, game))
+        if found is None or number < found[0]:
+            first[team, window, game] = (number, m)
+    for (team, window, _), (_, m) in first.items():
+        after = out[team, window].after_lost
+        after[m] = after.get(m, 0) + 1
 
 
 @per_run
@@ -53,8 +66,7 @@ def records(conn: Connection) -> dict[tuple[str, str], Record]:
         out[team, window].sides[side] = _pair(won_played)
     for team, window, *won_chain, count in round_reads.pistol_chains(conn, k):
         out[team, window].chains[tuple(won_chain)] = int(count)
-    for team, window, m, count in round_reads.next_after_lost(conn, k):
-        out[team, window].after_lost[m] = int(count)
+    _picks_after_lost(conn, k, out)
     for team, window, won in round_reads.half_leads(conn, k):
         x, n = out[team, window].half_lead
         out[team, window].half_lead = (x + bool(won), n + 1)
@@ -103,7 +115,7 @@ def build(conn: Connection, team: str, window: str) -> OverviewOut | None:
         sides=[SideRecord(side=sd, rounds=_rate(r.sides.get(sd, (0, 0)))) for sd in Side],
         pistol=buy_chain(r.chains),
         between_maps=BetweenMaps(
-            after_lost_map=[
+            after_lost_map_pick=[
                 NextMap(map=m, count=c, total=sum(r.after_lost.values()))
                 for m, c in sorted(r.after_lost.items(), key=lambda p: (-p[1], p[0]))
             ],

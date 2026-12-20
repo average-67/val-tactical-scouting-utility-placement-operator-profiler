@@ -74,7 +74,7 @@ def overview_out(won: Share) -> OverviewOut:
         maps_played=0,
         sides=[],
         pistol=buy_chain({}),
-        between_maps=BetweenMaps(after_lost_map=[], half_lead_held=Share(count=0, total=0)),
+        between_maps=BetweenMaps(after_lost_map_pick=[], half_lead_held=Share(count=0, total=0)),
     )
 
 

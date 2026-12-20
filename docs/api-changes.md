@@ -68,4 +68,4 @@ Records only, no test behind them. The LoL app does not have these.
 | Route | Added |
 | -- | -- |
 | `GET /teams/{team}/veto/plan` | `readiness[]` `{map, lines_held}`: the team's stored sheet lines per map of the plan's pool (else per reviewed map) that held in the next series, as a share. The first ban no longer says it repeats: it did worse than "same as last time", so it is history like the other steps. |
-| `GET /teams/{team}/overview` | `between_maps {after_lost_map[], half_lead_held}`: `after_lost_map` rows `{map, count, total}` (the map played right after a lost one), `half_lead_held` a share (maps won of maps led after 12 rounds). `timeout_after_3_lost` is left out: the `timeouts` table has no team column, and the build database predates it. |
+| `GET /teams/{team}/overview` | `between_maps {after_lost_map_pick[], half_lead_held}`: `after_lost_map_pick` rows `{map, count, total}` (the map played right after a lost one), `half_lead_held` a share (maps won of maps led after 12 rounds). `timeout_after_3_lost` is left out: the `timeouts` table has no team column, and the build database predates it. |
