@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import type { HistoryRound } from '@/api/generated'
 import { RoundStrip } from '@/components/history/round-strip'
@@ -20,4 +20,10 @@ it('marks every round and names the turning ones with their chance', () => {
   expect(screen.getAllByRole('listitem')).toHaveLength(3)
   expect(screen.getByText(/Round 2: lost, no chance known/)).toBeTruthy()
   expect(screen.getByText(/round 3, 31% chance before/)).toBeTruthy()
+})
+
+it('shows a round summary with the running score when a cell is clicked', () => {
+  render(<RoundStrip team="Cloud9" rounds={[round(1, 'team'), round(2, 'opponent')]} />)
+  fireEvent.click(screen.getAllByRole('button')[1])
+  expect(screen.getByRole('status').textContent).toMatch(/Round 2: lost by Cloud9, score 1:1/)
 })

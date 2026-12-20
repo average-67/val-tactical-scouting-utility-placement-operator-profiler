@@ -1,4 +1,5 @@
 import { useFlags } from '@/api/generated'
+import { AccuracyKind } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { ErrorNotice } from '@/components/errors/error-notice'
@@ -8,6 +9,7 @@ import { useTop } from '@/hooks/use-top'
 import { errorOf, ok } from '@/lib/query/api'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { flagText, flagUnit } from '@/lib/stats/flags'
+import { SubjectIcon } from '@/components/habits/subject-icon'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const Pending = () => <Skeleton role="status" aria-label="Loading" className="mt-4 h-24" />
@@ -39,6 +41,13 @@ export function FlagsBlock({ team, window }: FlagsBlockProps) {
   )
 }
 
+const flagSubject = (f: Flag) => {
+  if (f.kind === AccuracyKind.operator_hold) return { kind: 'weapon', name: 'operator' } as const
+  if (!f.subject) return undefined
+  if (f.kind === AccuracyKind.operator_agent) return { kind: 'agent', name: f.subject } as const
+  return { kind: 'map', name: f.subject } as const
+}
+
 type FlagListProps = { items: Flag[] }
 
 function FlagList({ items }: FlagListProps) {
@@ -52,7 +61,10 @@ function FlagList({ items }: FlagListProps) {
             key={`${s.kind}${s.subject}${s.side}`}
             className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
           >
-            <span className="min-w-0 font-medium">{flagText(s)}</span>
+            <span className="flex min-w-0 items-center gap-2 font-medium">
+              <SubjectIcon subject={flagSubject(s)} />
+              {flagText(s)}
+            </span>
             <span className="flex flex-wrap items-baseline gap-x-3 text-label text-muted-foreground">
               <Share share={{ count: s.count, total: s.total }} unit={flagUnit(s)} percent />
               {s.league && (

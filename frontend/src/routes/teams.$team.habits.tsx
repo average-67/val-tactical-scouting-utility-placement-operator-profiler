@@ -12,6 +12,8 @@ import { RoleIcon, SideDot } from '@/components/shared/icons'
 import { useTop } from '@/hooks/use-top'
 import type { Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
+import { GamesPopover } from '@/components/shared/games-popover'
+import { useHistoryGames } from '@/hooks/use-history-games'
 import { EmptyState } from '@/components/shared/section'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { scopeOf } from '@/lib/nav/scope'
@@ -143,6 +145,7 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
     (k) => rows.find((x) => x.key === k && x.side !== Side.defender) ?? [],
   )
   const all = useTop(rows, 10)
+  const load = useHistoryGames()
   const name = (x: Habit) => `${LABEL[x.key]}${x.side ? `, ${sideWord(x.side)}` : ''}`
   const lead = comp?.comp?.[0]
   return (
@@ -201,7 +204,10 @@ function Body({ h, who, maps, onPickMap }: BodyProps) {
                   ))}
                 </ul>
                 <p className="mt-3 text-muted-foreground">
-                  Played in <Share share={comp.rate} unit="maps" percent />
+                  Played in{' '}
+                  <GamesPopover load={load} title="Maps behind this comp">
+                    <Share share={comp.rate} unit="maps" percent />
+                  </GamesPopover>
                 </p>
               </>
             ) : (
