@@ -4,12 +4,16 @@
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
+    String,
     and_,
     case,
+    cast,
+    distinct,
     func,
     select,
 )
 
+from val_scout.core.abilities import names_of
 from val_scout.core.rules import ROUND_SECONDS, SIDES, SPAWN_T, TIME_WINDOWS
 from val_scout.dao.build_reads.minimap_sql import cell, frame_table, inside
 from val_scout.dao.build_reads.sources import (
@@ -91,9 +95,10 @@ def cast_cells(conn: Connection, k: Table, map_name: str, windows: Collection[st
     c, f = casts.c, frame_table()
     at = cell(c.x, c.y, f).label("cell")
     n = func.count().label("n")
+    rounds = func.count(distinct(c.game_id + "/" + cast(c.round, String))).label("rounds")
     query = (
         _cast_joined(k, f)
-        .with_only_columns(k.c.team_id, k.c.window, k.c.map, at, c.side, c.ability, n)
+        .with_only_columns(k.c.team_id, k.c.window, k.c.map, at, c.side, c.ability, n, rounds)
         .where(
             c.x.is_not(None),
             c.side.in_(SIDES),
@@ -103,6 +108,83 @@ def cast_cells(conn: Connection, k: Table, map_name: str, windows: Collection[st
             k.c.window.in_(windows),
         )
         .group_by(k.c.team_id, k.c.window, k.c.map, at, c.side, c.ability)
+    )
+    return conn.execute(query)
+
+
+# per round, side, cell and ability, the casts of a team (setups only: no passive, not before the
+# round clock): the rounds with several casts of a kind in one area are counted from these
+def cast_rounds(
+    conn: Connection, k: Table, map_name: str, windows: Collection[str]
+) -> CursorResult:
+    c, f = casts.c, frame_table()
+    at = cell(c.x, c.y, f).label("cell")
+    n = func.count().label("n")
+    query = (
+        _cast_joined(k, f)
+        .with_only_columns(
+            k.c.team_id, k.c.window, c.game_id, c.round, c.side, at, c.ability, c.slot, n
+        )
+        .where(
+            c.x.is_not(None),
+            c.side.in_(SIDES),
+            c.ability.is_not(None),
+            c.slot != "PASSIVE",
+            c.t >= 0,
+            inside(c.x, c.y, f),
+            k.c.map == map_name,
+            k.c.window.in_(windows),
+        )
+        .group_by(k.c.team_id, k.c.window, c.game_id, c.round, c.side, at, c.ability, c.slot)
+        .order_by(k.c.team_id, k.c.window, c.game_id, c.round, c.side, at, c.ability, c.slot)
+    )
+    return conn.execute(query)
+
+
+# defense rounds with `least` or more placeable setup casts (no passive or ultimate slot, not before
+# the round clock), per team and window; casts count wherever they are cast
+def placeable_rounds(
+    conn: Connection, k: Table, map_name: str, windows: Collection[str], least: int
+) -> CursorResult:
+    c, tr = casts.c, team_round.c
+    per_round = (
+        select(k.c.team_id, k.c.window, c.game_id, c.round)
+        .join_from(casts, k, and_(c.game_id == k.c.game_id, c.team_id == k.c.team_id))
+        .join(
+            team_round,
+            and_(tr.game_id == c.game_id, tr.round == c.round, tr.team_id == c.team_id),
+        )
+        .where(
+            c.ability.in_(names_of("placeable")),
+            c.slot.not_in(["PASSIVE", "ULTIMATE"]),
+            c.t >= 0,
+            tr.side == "defender",
+            k.c.map == map_name,
+            k.c.window.in_(windows),
+        )
+        .group_by(k.c.team_id, k.c.window, c.game_id, c.round)
+        .having(func.count() >= least)
+        .subquery()
+    )
+    query = (
+        select(per_round.c.team_id, per_round.c.window, func.count())
+        .group_by(per_round.c.team_id, per_round.c.window)
+        .order_by(per_round.c.team_id, per_round.c.window)
+    )
+    return conn.execute(query)
+
+
+# the rounds a team played on a map, per window and side
+def side_rounds(
+    conn: Connection, k: Table, map_name: str, windows: Collection[str]
+) -> CursorResult:
+    tr = team_round.c
+    query = (
+        select(k.c.team_id, k.c.window, tr.side, func.count())
+        .join_from(team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
+        .where(k.c.map == map_name, k.c.window.in_(windows), tr.side.in_(SIDES))
+        .group_by(k.c.team_id, k.c.window, tr.side)
+        .order_by(k.c.team_id, k.c.window, tr.side)
     )
     return conn.execute(query)
 

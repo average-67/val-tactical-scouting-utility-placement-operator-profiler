@@ -118,5 +118,17 @@
       "total": 22
     },
     "result": "too_few_games"
+  },
+  {
+    "kind": "stacked_placeables",
+    "ours": {
+      "count": 317,
+      "total": 3676
+    },
+    "guess": {
+      "count": 350,
+      "total": 3676
+    },
+    "result": "holds_up"
   }
 ]

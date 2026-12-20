@@ -8,7 +8,7 @@ from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.core.evidence import Share
 from val_scout.schemas.enums import ErrorCode, HabitKey, Side, Weapon
 from val_scout.schemas.habits import Habit, HabitsOut
-from val_scout.schemas.maps import Frame, MapLayer
+from val_scout.schemas.maps import Frame, MapLayer, StackedRow, UtilityLayer
 from val_scout.schemas.operator import (
     AgentHold,
     BySide,
@@ -200,3 +200,26 @@ def test_a_habits_side_cut_drops_the_habits_with_no_side() -> None:
     got = cuts.habits(found, RowCut(side=Side.defender))
     assert [(h.key, h.side) for h in got.habits] == [(HabitKey.pace, Side.defender)]
     assert cuts.habits(found, RowCut()) == found
+
+
+def test_a_side_or_kind_cut_narrows_the_stacked_rows_and_a_cast_cut_empties_them() -> None:
+    stack = [
+        StackedRow(
+            side=Side.defender, area="B Site", kind="placeable", rounds=Share(count=3, total=9)
+        ),
+        StackedRow(side=Side.attacker, area="B Site", kind="smoke", rounds=Share(count=2, total=9)),
+    ]
+    found = UtilityLayer(
+        grid=20,
+        frame=Frame(image="val-catalog:x", grid=20),
+        columns=["cell", "side", "ability", "count"],
+        rows=[],
+        names={"side": ["attacker", "defender"], "ability": []},
+        stacked=stack,
+        stacked_rounds=Share(count=4, total=9),
+    )
+    assert cuts.layer(found, RowCut(side=Side.defender), None).stacked_rounds.count == 4
+    assert cuts.layer(found, RowCut(side=Side.attacker), None).stacked_rounds.total == 0
+    assert cuts.layer(found, RowCut(side=Side.defender), None).stacked == stack[:1]
+    assert cuts.layer(found, RowCut(kind="smoke"), None).stacked == stack[1:]
+    assert cuts.layer(found, RowCut(ability="x"), None).stacked == []

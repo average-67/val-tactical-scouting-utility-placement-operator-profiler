@@ -106,7 +106,9 @@ from val_scout.schemas.enums import (
 # 83: per-answer diet: no `/overview` buy matrix or loadout bounds, no `seen`, `operator_gun_buys`
 # or `utility_5` on /habits, `operator_survival` on players, `gun_buys` and the league figure on
 # /operator
-EXPORT_VERSION = 83
+# 84 golden round 2: Operator window cells (M7), weapon tiers and holder agents (M5, M6),
+# readiness and between maps (M9, M10), stacked utility and rounds per utility cell (M8)
+EXPORT_VERSION = 84
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%
@@ -244,3 +246,6 @@ def habit(games: int, of: int, gap: int, *, setup: bool = True) -> SpotHabit:
     if not of or games / of < STANDARD_SHARE or gap < STANDARD_GAP:
         return SpotHabit.standard
     return SpotHabit.seen
+
+
+STACK_CASTS = 3  # casts of one kind in one area that make a round stacked there

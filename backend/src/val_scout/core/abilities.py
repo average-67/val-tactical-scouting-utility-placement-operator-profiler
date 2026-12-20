@@ -37,3 +37,8 @@ def utility_class(ability: str | None, slot: str | None) -> str:
 # the kind of a cast ability when only its name is stored (the cells of /maps/utility)
 def kind_of(ability: str) -> str:
     return CLASS_OF.get(ability, "other")
+
+
+# the ability names of a kind, for SQL that cannot call `utility_class`
+def names_of(kind: str) -> list[str]:
+    return sorted(a for a, c in CLASS_OF.items() if c == kind)
