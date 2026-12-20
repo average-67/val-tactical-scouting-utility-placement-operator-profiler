@@ -83,3 +83,12 @@ Records only, no test behind them. The LoL app does not have these.
 | -- | -- |
 | `GET /teams/{team}/veto/plan` | `readiness[]` `{map, lines_held}`: the team's stored sheet lines per map of the plan's pool (else per reviewed map) that held in the next series, as a share. The first ban no longer says it repeats: it did worse than "same as last time", so it is history like the other steps. |
 | `GET /teams/{team}/overview` | `between_maps {after_lost_map_pick[], half_lead_held}`: `after_lost_map_pick` rows `{map, count, total}` (the map played right after a lost one), `half_lead_held` a share (maps won of maps led after 12 rounds). `timeout_after_3_lost` is left out: the `timeouts` table has no team column, and the build database predates it. |
+
+## Compositions (M14)
+
+Self-scouting is choosing Cloud9 as the team; no field or route marks it.
+
+| Route | Change |
+| -- | -- |
+| `GET /teams/{team}/filters` | `comps[] {value, maps}`: the compositions the team played (five agents, alphabetical), on `map` when given. Needs a re-export. |
+| `GET /teams/{team}/habits` | New row filter `comp` (a value of `comps`); no other route takes it. Narrows stored rows only: keeps the comp habit when it is the top comp. |

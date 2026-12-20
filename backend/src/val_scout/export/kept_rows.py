@@ -91,6 +91,20 @@ def team_rosters(conn: Connection) -> list[KeptRoster]:
     ]
 
 
+class KeptComp(NamedTuple):
+    team: str
+    game: str
+    map: str
+    comp: str
+
+
+@per_run
+@cache
+def team_comps(conn: Connection) -> list[KeptComp]:
+    u, slugs = rows.units(conn), _slugs(conn)
+    return [KeptComp(slugs[t], g, m, c) for t, g, m, c in kept_reads.team_comps(conn, u)]
+
+
 # the latest event (a window label, never a date): every answer counts games up to it
 def data_cut(conn: Connection) -> str:
     return kept_reads.latest_event(conn) or ""

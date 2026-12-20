@@ -166,6 +166,11 @@ class Filters(Windowed):
     players: list[ValueEntry] = Field(
         default=[], description="the players (on the map, when given), most maps first"
     )
+    comps: list[ValueEntry] = Field(
+        default=[],
+        description="the compositions the team played (on the map, when given): the five agents "
+        "in alphabetical order, most maps first",
+    )
     windows: list[WindowEntry] = Field(
         description="every valid `window` value: all, seasons, events and the served patch "
         "ranges (`patches-<a>-<b>`, `<season>~patches-<a>-<b>`, `<event>~patches-<a>-<b>`) and the "
@@ -233,6 +238,10 @@ class FiltersOut(Windowed):
     )
     players: list[ValueMaps] = Field(
         description="The players (`player`: a row filter), most maps first."
+    )
+    comps: list[ValueMaps] = Field(
+        description="The compositions the team played (`comp`: a row filter of /habits), most "
+        "maps first."
     )
     opponents: list[OpponentMaps] = Field(
         description="Teams `opponent` answers 200 for in `window`, with the team's maps against "
