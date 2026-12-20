@@ -9,7 +9,8 @@ type BarItem = {
   key: string
   label: ReactNode
   icon?: ReactNode
-  share: ShareValue
+  share?: ShareValue
+  rate?: ShareValue
   ref?: ShareValue | number
   refLabel?: string
   hint?: string
@@ -35,7 +36,7 @@ export function BarList({
   return (
     <ul className="space-y-1">
       {items.map((it) => {
-        const r = it.share
+        const r = (it.share ?? it.rate) as ShareValue
         const has = live(r)
         const w = has ? (100 * r.count) / r.total : 0
         const tick =
