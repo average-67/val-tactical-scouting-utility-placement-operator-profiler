@@ -14,7 +14,7 @@ export function resolveWindow(
   window: string | undefined,
   pageDefault: string | undefined,
 ): ResolvedWindow {
-  const defaultWindow = pageDefault ?? base?.window ?? scope?.window
+  const defaultWindow = pageDefault ?? base?.window.key ?? scope?.window
   const current = window ?? defaultWindow ?? ''
   return { defaultWindow, current, used: scope?.window ?? current }
 }
@@ -31,4 +31,4 @@ export function windowChoices(f: FiltersOut | undefined): WindowChoice[] {
 }
 
 export const windowAnswer = (f: FiltersOut | undefined, used: string) =>
-  f && f.window === used ? { value: used, games: f.games } : undefined
+  f && f.window.key === used ? { value: used, games: f.games } : undefined

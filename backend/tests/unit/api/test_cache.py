@@ -59,3 +59,10 @@ def test_an_error_or_an_unknown_path_is_never_kept() -> None:
     assert client.get("/api/missing").status_code == 500
     assert client.get("/api/nowhere").status_code == 404
     assert calls == ["missing", "missing"]
+
+
+def test_a_filter_the_route_does_not_take_is_never_answered_from_memory() -> None:
+    client, calls = app_of(8)
+    assert client.get("/api/one/x?a=1").status_code == 200
+    assert client.get("/api/one/x?a=1&side=attacker").status_code == 200
+    assert calls == ["x", "x"]

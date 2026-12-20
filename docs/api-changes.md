@@ -116,3 +116,14 @@ Self-scouting is choosing Cloud9 as the team; no field or route marks it.
 | -- | -- |
 | `GET /teams/{team}/players` | Each player has `lurks {rounds: Share, map, callout}` (null without a position sample): attack rounds he stood 30 m or more from the mean of the other attackers alive (4 or more alive) at 20, 40 or 60 s, with the game place name of where he first stood that far out most often. A record: the tested lurker rule (who lurks in a map and side) is not reproduced, so no `/accuracy` row. Needs a re-export. |
 | `GET /teams/{team}/operator` | `by_map_number {early, late}`: Shares of full-buy rounds with the Operator held on maps 1-2 and on map 3 and later. A record, no `/accuracy` row. Null with `agent` or `player`. |
+
+## Golden align (VAL)
+
+Same shapes and names as the LoL app.
+
+| Route | Change |
+| -- | -- |
+| Every team answer (`window` at the top level, `/filters`, `/history`, `/matchup`, `/sheet`, ...) | `window` is an object `{key, kind, season, event, patches}`, not a string. `key` is what `window=` takes to ask again (the old string). `kind` is `all`, `season`, `event`, `meta`, `range`, `season_range`, `event_range` or `last`; `season` is the year when the window is cut to one; `event` is the event slug when cut to one (VAL has no separate event name); `patches` is `[first, last]` for a patch range, else empty. Show `window.key` where the string was shown. |
+| Every `/api/teams/{team}/...` route | A filter the route does not declare (`window`, `map`, `opponent`, `side`, `agent`, `ability`, `kind`, `role`, `comp`, `player`, `spot`) is refused: 422 `invalid_request` with params `{field, reason: "filter_not_applicable"}`, not ignored. The answer cache never serves such a request from memory and never keeps the error. |
+| `GET /teams/{team}/flags` | No change: `kind`, `subject`, `count`, `total`, `league` already match the LoL names. `side` stays (VAL only: the Operator hold is per side). LoL's `value` and `league_value` are for measures; VAL flags are all counts, so they are not added. |
+| `CheckKey` | Kept: it is not a copy of the accuracy `kind` (it also names the `habit.*` tests), and only the evaluation report uses it, never an answer. |

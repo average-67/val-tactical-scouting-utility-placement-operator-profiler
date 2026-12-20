@@ -367,7 +367,7 @@ def test_counters_are_composed_from_the_stored_answers(local: TestClient) -> Non
     got = local.get("/api/teams/alpha/counters", params={"window": "all"})
     assert got.status_code == 200
     body = got.json()
-    assert body["window"] == "all"
+    assert body["window"]["key"] == "all"
     assert isinstance(body["flags"], list)
     for s in body["flags"]:
         assert isinstance(s["subject"], str)

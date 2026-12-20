@@ -204,3 +204,30 @@ def test_the_stored_values_are_split_into_agents_and_players(app_db: Path, tmp_p
 def test_a_map_the_team_never_played_has_empty_filters(tmp_path: Path) -> None:
     found = catalog_of(tmp_path / "app.duckdb").filter_values("alpha", "lotus")
     assert (found.windows, found.seasons, found.events, found.patches) == ([], [], [], [])
+
+
+@pytest.mark.parametrize(
+    ("key", "kind", "scope"),
+    [
+        ("all", "all", {}),
+        ("2026", "season", {"season": "2026"}),
+        ("cup-2026", "event", {"event": "cup-2026"}),
+        ("patches-1.0-1.1", "range", {"patches": ["1.0", "1.1"]}),
+        ("2026~patches-1.0-1.1", "season_range", {"season": "2026", "patches": ["1.0", "1.1"]}),
+        (
+            "cup-2026~patches-1.0-1.1",
+            "event_range",
+            {"event": "cup-2026", "patches": ["1.0", "1.1"]},
+        ),
+        ("last-5", "last", {}),
+    ],
+)
+def test_the_window_object_names_its_kind(
+    tmp_path: Path, key: str, kind: str, scope: dict[str, str | list[str]]
+) -> None:
+    got = catalog_of(tmp_path / "app.duckdb").window("alpha", key)
+    assert got.model_dump(mode="json") == {
+        "season": None,
+        "event": None,
+        "patches": [],
+    } | scope | {"key": key, "kind": kind}

@@ -1,6 +1,7 @@
 from val_scout.core.evidence import Share
-from val_scout.schemas.enums import Side
+from val_scout.schemas.enums import Side, WindowKind
 from val_scout.schemas.maps import AnyCell, Frame, UtilityLayer
+from val_scout.schemas.window import Window
 from val_scout.services import matchup
 
 
@@ -11,7 +12,7 @@ def _layer(cells: list[tuple[int, Side, int, int]]) -> UtilityLayer:
         columns=["cell", "side", "count"],
         rows=[],
         names={"side": ["attacker", "defender"]},
-        window="all",
+        window=Window(key="all", kind=WindowKind.all),
         games=1,
         cells_any=[AnyCell(cell=c, side=s, rounds=Share(count=n, total=t)) for c, s, n, t in cells],
     )

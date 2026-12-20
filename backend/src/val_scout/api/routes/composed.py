@@ -6,6 +6,7 @@ from fastapi import APIRouter, Response
 
 from val_scout.api.deps import (
     Answers,
+    Applicable,
     CatalogDep,
     MatchupFilters,
     SheetFilters,
@@ -124,7 +125,7 @@ def _sheet(answers: Answers, f: Filters | Matchup) -> SheetOut:
 
 
 def router() -> APIRouter:
-    api = APIRouter(prefix="/api/teams/{team}", tags=["team"])
+    api = APIRouter(prefix="/api/teams/{team}", tags=["team"], dependencies=[Applicable])
 
     @api.get(
         "/veto/plan",

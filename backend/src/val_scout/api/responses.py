@@ -83,4 +83,6 @@ def scoped(
     m = f.map if isinstance(f, Scope) else None
     opponent = f.opponent if isinstance(f, Scope) else None
     games = catalog.maps_in(f.team, f.window, m, opponent)
-    return reply(found.model_copy(update={"window": f.window, "games": games}))
+    return reply(
+        found.model_copy(update={"window": catalog.window(f.team, f.window), "games": games})
+    )

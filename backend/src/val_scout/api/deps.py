@@ -1,4 +1,4 @@
-from typing import Annotated, NamedTuple
+from typing import TYPE_CHECKING, Annotated, NamedTuple
 
 from fastapi import Depends, Request
 
@@ -28,10 +28,43 @@ from val_scout.dao.catalog import Catalog
 from val_scout.schemas.enums import ErrorCode
 from val_scout.services.cuts import RowCut
 
+if TYPE_CHECKING:
+    from fastapi.dependencies.models import Dependant
+
 
 def check_map(request: Request, name: str | None) -> None:
     if name and name not in get_catalog(request).maps():
         raise NotFound(ErrorCode.map_not_found, map=name)
+
+
+# Filters narrow the maps or rows an answer counts; a route that cannot apply one says so instead
+# of ignoring it.
+FILTER_NAMES = frozenset(
+    {
+        "window",
+        "map",
+        "opponent",
+        "side",
+        "agent",
+        "ability",
+        "kind",
+        "role",
+        "comp",
+        "player",
+        "spot",
+    }
+)
+
+
+def _query_names(dependant: Dependant) -> set[str]:
+    names = {p.alias for p in dependant.query_params}
+    return names.union(*(_query_names(d) for d in dependant.dependencies))
+
+
+def only_applicable(request: Request) -> None:
+    declared = _query_names(request.scope["route"].dependant)
+    for name in sorted((FILTER_NAMES & request.query_params.keys()) - declared):
+        raise InvalidInput(ErrorCode.invalid_request, field=name, reason="filter_not_applicable")
 
 
 def get_catalog(request: Request) -> Catalog:
@@ -46,6 +79,7 @@ def get_answers(request: Request) -> AnswerDao:
     return request.app.state.answers
 
 
+Applicable = Depends(only_applicable)
 Policy = Annotated[RequestPolicy, Depends(get_policy)]
 CatalogDep = Annotated[Catalog, Depends(get_catalog)]
 Answers = Annotated[AnswerDao, Depends(get_answers)]

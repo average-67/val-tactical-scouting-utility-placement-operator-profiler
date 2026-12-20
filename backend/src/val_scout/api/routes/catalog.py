@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request, Response
 
-from val_scout.api.deps import Answers, CatalogDep, Policy, check_map
+from val_scout.api.deps import Answers, Applicable, CatalogDep, Policy, check_map
 from val_scout.api.params import MapQuery, Team, WindowKey
 from val_scout.api.policy import Filters as Scope
 from val_scout.api.responses import problem, reply
@@ -107,7 +107,7 @@ def router() -> APIRouter:
 
 
 def scoped() -> APIRouter:
-    api = APIRouter(prefix="/api/teams/{team}", tags=["data"])
+    api = APIRouter(prefix="/api/teams/{team}", tags=["data"], dependencies=[Applicable])
 
     @api.get(
         "/filters",
@@ -153,7 +153,7 @@ def scoped() -> APIRouter:
         listed = [o for o in listed if catalog.shares_window(team, o.team, chosen)]
         patches = [w for w in found.windows if w.kind in {WindowKind.meta, WindowKind.range}]
         out = FiltersOut(
-            window=chosen,
+            window=catalog.window(team, chosen),
             games=catalog.maps_in(team, chosen, map_name or None),
             seasons=_values(found.seasons),
             events=_values(found.events),
