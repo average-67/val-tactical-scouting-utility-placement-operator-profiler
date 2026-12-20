@@ -37,7 +37,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
 export const Route = createFileRoute('/teams/$team/habits')({
-  validateSearch: pageSearch('window', 'map', 'side', 'comp'),
+  validateSearch: pageSearch('window', 'map', 'side'),
   component: Habits,
 })
 
@@ -55,8 +55,8 @@ const HELP: Record<HabitKey, string> = {
 
 function Habits() {
   const { team } = Route.useParams()
-  const { window, map, side, comp } = Route.useSearch()
-  const q = useHabits(team, { window, map, side, comp })
+  const { window, map, side } = Route.useSearch()
+  const q = useHabits(team, { window, map, side })
   const h = ok(q.data)
   const navigate = useNavigate()
   const empty = h && h.habits.every((x) => !live(x.rate))
@@ -66,7 +66,7 @@ function Habits() {
   const pickMap = (m: string) => navigate({ to: '.', search: (x) => ({ ...x, map: m }) })
   return (
     <>
-      <PageHead scope={scopeOf(q.data)} filters={['map', 'side', 'comp']} />
+      <PageHead scope={scopeOf(q.data)} filters={['map', 'side']} />
       <Status pending={q.isPending} res={q.data} />
       <FlagsBlock team={team} window={window} />
       {empty && (

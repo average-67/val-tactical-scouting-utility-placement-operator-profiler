@@ -8,7 +8,7 @@ from val_scout.core.abilities import kind_of
 from val_scout.core.agents import ROLE_OF
 from val_scout.core.errors import InvalidInput, NotFound
 from val_scout.core.evidence import Share
-from val_scout.schemas.enums import ErrorCode, HabitKey, Side, Weapon
+from val_scout.schemas.enums import ErrorCode, Side, Weapon
 from val_scout.schemas.maps import UtilityLayer
 from val_scout.services.operator.holds import BLOCK_WEAPONS
 
@@ -30,21 +30,10 @@ class RowCut:
     kind: str | None = None
     role: str | None = None
     player: str | None = None
-    comp: str | None = None
 
 
 # the habits of one side: a habit of both sides (pistol, comp) is not on a side, so it goes
-# `comp` keeps the comp habit when it is the team's top comp on the map (the only comp stored)
 def habits(out: HabitsOut, cut: RowCut) -> HabitsOut:
-    if cut.comp is not None:
-        wanted = cut.comp.split()
-        out = out.model_copy(
-            update={
-                "habits": [h for h in out.habits if h.key == HabitKey.comp and h.comp == wanted],
-                "bonus": None,
-                "macro": None,
-            }
-        )
     if cut.side is None:
         return out
     return out.model_copy(

@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, select
 
-from val_scout.dao.build_reads.sources import comps, game_team, games, rosters, series_team
+from val_scout.dao.build_reads.sources import game_team, games, rosters, series_team
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, CursorResult, Subquery, Table
@@ -36,13 +36,6 @@ def team_rosters(conn: Connection, u: Subquery) -> CursorResult:
     r = rosters.c
     query = select(r.team_id, r.game_id, u.c.map, r.player_id, r.character_name).join_from(
         rosters, u, and_(r.game_id == u.c.game_id, r.team_id == u.c.team_id)
-    )
-    return conn.execute(query)
-
-
-def team_comps(conn: Connection, u: Subquery) -> CursorResult:
-    query = select(comps.c.team_id, comps.c.game_id, u.c.map, comps.c.comp).join_from(
-        comps, u, and_(comps.c.game_id == u.c.game_id, comps.c.team_id == u.c.team_id)
     )
     return conn.execute(query)
 

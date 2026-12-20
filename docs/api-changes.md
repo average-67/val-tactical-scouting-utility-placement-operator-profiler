@@ -127,3 +127,10 @@ Same shapes and names as the LoL app.
 | Every `/api/teams/{team}/...` route | A filter the route does not declare (`window`, `map`, `opponent`, `side`, `agent`, `ability`, `kind`, `role`, `comp`, `player`, `spot`) is refused: 422 `invalid_request` with params `{field, reason: "filter_not_applicable"}`, not ignored. The answer cache never serves such a request from memory and never keeps the error. |
 | `GET /teams/{team}/flags` | No change: `kind`, `subject`, `count`, `total`, `league` already match the LoL names. `side` stays (VAL only: the Operator hold is per side). LoL's `value` and `league_value` are for measures; VAL flags are all counts, so they are not added. |
 | `CheckKey` | Kept: it is not a copy of the accuracy `kind` (it also names the `habit.*` tests), and only the evaluation report uses it, never an answer. |
+
+## Golden: composition filter dropped
+
+| Route | Change |
+| -- | -- |
+| `GET /teams/{team}/filters` | `comps[]` removed. |
+| `GET /teams/{team}/habits` | The `comp` row filter is removed (a `comp` query is no longer read). The `comp` habit row stays. Needs a re-export for `/filters`. |

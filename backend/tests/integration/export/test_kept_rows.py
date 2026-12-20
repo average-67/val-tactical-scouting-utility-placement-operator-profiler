@@ -61,8 +61,6 @@ def test_the_filter_values_count_kept_maps(conn: Connection) -> None:
         {"kind": "agent", "value": "jett", "played": 1},
         {"kind": "agent", "value": "omen", "played": 1},
         {"kind": "player", "value": "one", "played": 2},
-        {"kind": "comp", "value": "jett", "played": 1},
-        {"kind": "comp", "value": "omen", "played": 1},
     ]
     assert answer_rows.filters(conn, groups) == [
         answer_rows.row(

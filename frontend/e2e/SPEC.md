@@ -17,7 +17,7 @@ Hackathon brief, Category 1, one row per point. A point is "done" only when an e
 | Filter: map | Utility, Operator, Players, Spots | done | utility filter: map ...; operator filters: map and side ... |
 | Filter: player | Utility page | done | utility filter: player ... |
 | Filter: agent | Utility page | done | utility filter: agent ... |
-| Filter: composition | no page filters or shows compositions | missing | fixme: Composition filter |
+| Filter: composition | no page filters or shows compositions | dropped (owner decision) | none |
 | Filter: patch | Window field "Patch", one patch or a range from-to | done | window filter: Patch select ...; window filter: a patch range from-to ... |
 | Filter: side | Utility, Operator | done | utility filter: side ...; operator filters: map and side ... |
 | Filter: weapon (Odin, Outlaw, Marshal, Judge) | Operator page | done | operator.spec: Operator weapon switch ... |

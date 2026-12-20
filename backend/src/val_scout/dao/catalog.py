@@ -233,7 +233,7 @@ class Catalog:
         )
         # the stored list of {kind, value, played} is two lists in the answer
         values = stored.pop("values", [])
-        for kind in ("agent", "player", "comp"):
+        for kind in ("agent", "player"):
             stored[f"{kind}s"] = [
                 {"value": v["value"], "played": v["played"]} for v in values if v["kind"] == kind
             ]

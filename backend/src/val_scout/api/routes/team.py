@@ -128,14 +128,13 @@ def router() -> APIRouter:
         "with a map, the top comp. Each with the team's count/total and every other team's "
         "count/total in the same window and map; whether it came back in later games: "
         "/api/accuracy. `side` "
-        "keeps the habits counted on that side; the habits of both sides (pistol, comp) go. "
-        "`comp` keeps the comp habit when it is the team's top comp on the map.",
+        "keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
         responses=MAP_ERRORS,
     )
     def habits(f: MapFilters, answers: Answers, catalog: CatalogDep, cut: HabitsCut) -> Response:
         found = HabitsOut.model_validate(answers.read(f.key(Feature.habits)))
         kept = cuts.habits(found, cut)
-        if cut.side is None and cut.comp is None:
+        if cut.side is None:
             # the spots and Operator answers of the same window and map (no spots without a map)
             spots = answers.get(Feature.spots, team=f.team, window=f.window, map=f.map)
             operator = answers.get(Feature.operator, team=f.team, window=f.window, map=f.map)

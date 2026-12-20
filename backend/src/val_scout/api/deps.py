@@ -5,7 +5,6 @@ from fastapi import Depends, Request
 from val_scout.api.params import (  # noqa: TC001 - FastAPI reads these annotations at runtime
     AbilityQuery,
     AgentQuery,
-    CompQuery,
     HistoryOpponent,
     KindQuery,
     MapQuery,
@@ -49,7 +48,6 @@ FILTER_NAMES = frozenset(
         "ability",
         "kind",
         "role",
-        "comp",
         "player",
         "spot",
     }
@@ -215,8 +213,8 @@ def utility_cut(
     return RowCut(side=side, agent=agent, ability=ability, kind=kind, role=role)
 
 
-def habits_cut(side: SideQuery = None, comp: CompQuery = None) -> RowCut:
-    return RowCut(side=side, comp=comp)
+def habits_cut(side: SideQuery = None) -> RowCut:
+    return RowCut(side=side)
 
 
 def side_cut(side: SideQuery = None) -> RowCut:

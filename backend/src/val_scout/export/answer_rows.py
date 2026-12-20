@@ -7,7 +7,7 @@ from val_scout.export import kept_rows
 from val_scout.schemas.enums import Feature
 from val_scout.services import rows
 
-KINDS = ("agent", "player", "comp")  # the filter kinds a request can use
+KINDS = ("agent", "player")  # the filter kinds a request can use
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -97,8 +97,6 @@ def filters(conn: Connection, groups: dict[str, list[tuple[str, list[str]]]]) ->
         if r.agent is not None:
             played[r.team, r.map]["agent"][r.agent].add(r.game)
         played[r.team, r.map]["player"][r.player].add(r.game)
-    for c in kept_rows.team_comps(conn):
-        played[c.team, c.map]["comp"][c.comp].add(c.game)
     patch_of = {g: p for g, p in kept_reads.game_patches(conn) if p}
     started = {g.game: g.started_at for g in kept_rows.team_games(conn) if g.started_at}
     ids, plan = rows.team_ids(conn), rows.range_plan(conn)
