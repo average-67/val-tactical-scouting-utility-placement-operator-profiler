@@ -2,6 +2,7 @@
 # round 2 of g1; it hurts an enemy at (2000, 0) in round 1 of every map (two damage events in g1,
 # one of them a Vandal shot), and in g1 round 2 at a place off the minimap.
 
+import inspect
 from typing import TYPE_CHECKING
 
 import pytest
@@ -72,3 +73,9 @@ def test_hit_cells_count_rounds_not_damage_events(hurt: Connection) -> None:
 
 def test_a_team_that_hurt_nobody_has_no_hit_cells(hurt: Connection) -> None:
     assert hits.build(hurt, OSCAR, "all", "lotus") == []
+
+
+def test_hit_round_rows_do_not_carry_game_round_ids() -> None:
+    source = inspect.getsource(hits)
+    assert "datetime, str, str, frozenset[int]" in source
+    assert 'f"{game}:{rnd}"' not in source
