@@ -23,7 +23,6 @@ const series = (opponent: string, map: string, agents: string[]): HistorySeries 
       rounds: [],
       agents,
       their_agents: ['sova'],
-      rounds: [],
     },
   ],
 })

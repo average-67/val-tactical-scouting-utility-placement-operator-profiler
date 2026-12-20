@@ -860,6 +860,18 @@ export interface LastHolder {
 }
 
 /**
+ * How often a player stands far from the rest of the attack, and where.
+ */
+export interface Lurk {
+  /** Game place name nearest where he most often first stood that far out, with `map`; null when he never lurked or the place is off the map. */
+  callout: string | null;
+  /** Map of the top place; null when he never lurked. */
+  map: string | null;
+  /** count = attack rounds he stood 30 m or more from the mean of the other attackers alive, at 20, 40 or 60 s into the round (4 or more alive); total = his attack rounds with such a sample. A record, not a forecast. */
+  rounds: Share;
+}
+
+/**
  * How often the team holds the Operator on one map.
  */
 export interface MapHold {
@@ -894,6 +906,16 @@ export interface MapLayer {
   u?: number[];
   /** Per row of `rows`, the cell centre down the image, 0..1 from the top: (row + 0.5) / grid. */
   v?: number[];
+}
+
+/**
+ * The Operator held in full buys on early and late maps of a series.
+ */
+export interface MapNumberHold {
+  /** count = full-buy rounds with an Operator held on maps 1 and 2 of a series; total = the team's full-buy rounds on them. */
+  early: Share;
+  /** The same on map 3 and later (the decider included). */
+  late: Share;
 }
 
 /**
@@ -1063,6 +1085,8 @@ export interface OperatorOut {
   by_buy: Partial<Record<BuyKind, Share>>;
   /** Per map, most rounds first (ties by map). Empty with `agent` or `player`. */
   by_map: MapHold[];
+  /** Full-buy Operator holds on maps 1-2 against map 3 and later. A record, not a forecast. Null with `agent` or `player`: not counted per holder. */
+  by_map_number?: MapNumberHold | null;
   /** The same by named player (a player of /players): most rounds first (ties by handle). Operator, Outlaw and Judge only. With `player`: that player alone. */
   by_player?: PlayerHold[];
   /** count = maps where more than one player held it; total = maps where anyone did. 0/0 without a map. Null with `agent` or `player`: not counted per holder. */
@@ -1206,6 +1230,8 @@ export interface Player {
   agents: AgentRate[];
   /** The same over every other team's players in the window; null without any round. */
   league_operator_survival: Share | null;
+  /** Null when no attack round of his has a position sample. */
+  lurks?: Lurk | null;
   /** Player handle, the `player` filter value. */
   name: string;
   /** count = rounds he made the round's first kill (after the buy phase); total = `rounds`. */
