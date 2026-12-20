@@ -35,27 +35,31 @@ function EffectControl({
       onValueChange={([next]) => onLevel(next)}
     />
   )
-  return (
-    <div className={inline ? 'flex flex-col items-center gap-2' : 'group relative'}>
-      {inline ? (
-        <div className="h-16">{slider}</div>
-      ) : (
-        <div className="invisible absolute bottom-full left-1/2 z-20 -translate-x-1/2 pb-1.5 opacity-0 transition-[opacity,translate,visibility] duration-200 ease-out group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 motion-safe:translate-y-1 motion-reduce:transition-none">
-          <div className="h-20 rounded-lg border border-border bg-popover px-1.5 py-2.5 shadow-(--shadow-float)">
-            {slider}
-          </div>
+  const toggle = (
+    <Button
+      aria-label={`Turn ${on ? 'off' : 'on'} ${name}`}
+      aria-pressed={on}
+      variant="ghost"
+      size="icon"
+      className="text-muted-foreground hover:text-foreground aria-pressed:text-foreground"
+      onClick={onToggle}
+    >
+      <Icon className={on ? 'size-4' : 'size-4 opacity-50'} />
+    </Button>
+  )
+  return inline ? (
+    <div className="flex flex-col items-center gap-2">
+      <div className="h-16">{slider}</div>
+      {toggle}
+    </div>
+  ) : (
+    <div className="group relative">
+      {toggle}
+      <div className="invisible absolute bottom-full left-1/2 z-20 -translate-x-1/2 pb-1.5 opacity-0 transition-[opacity,translate,visibility] duration-200 ease-out group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 motion-safe:translate-y-1 motion-reduce:transition-none">
+        <div className="h-20 rounded-lg border border-border bg-popover px-1.5 py-2.5 shadow-(--shadow-float)">
+          {slider}
         </div>
-      )}
-      <Button
-        aria-label={`Turn ${on ? 'off' : 'on'} ${name}`}
-        aria-pressed={on}
-        variant="ghost"
-        size="icon"
-        className="text-muted-foreground hover:text-foreground aria-pressed:text-foreground"
-        onClick={onToggle}
-      >
-        <Icon className={on ? 'size-4' : 'size-4 opacity-50'} />
-      </Button>
+      </div>
     </div>
   )
 }
