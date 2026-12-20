@@ -2,7 +2,6 @@ from typing import TYPE_CHECKING
 
 from support import build_db
 from support.build_db import OSCAR, TANGO
-from val_scout.core.rules import ECO_LOADOUT, HALF_LOADOUT
 from val_scout.schemas.enums import BuyKind
 from val_scout.services import overview
 
@@ -57,7 +56,7 @@ def test_a_series_record_of_one_series_is_served(tmp_path: Path) -> None:
     assert (out.maps_played, out.maps[0].maps.total) == (2, 2)  # the maps are still served
 
 
-def test_economy_is_the_round_win_rate_per_buy_with_its_rule(league: Connection) -> None:
+def test_economy_is_the_round_win_rate_per_buy(league: Connection) -> None:
     out = overview.build(league, TANGO, "all")
     assert out is not None
     # four maps: a won pistol, a won half buy and two lost full buys each
@@ -68,13 +67,6 @@ def test_economy_is_the_round_win_rate_per_buy_with_its_rule(league: Connection)
         (BuyKind.full, 0, 8),
     ]
     assert sum(e.won.total for e in out.economy) == out.rounds
-    bounds = {e.buy: (e.loadout_from, e.loadout_below) for e in out.economy}
-    assert bounds == {
-        BuyKind.pistol: (None, None),
-        BuyKind.eco: (0, ECO_LOADOUT),
-        BuyKind.half: (ECO_LOADOUT, HALF_LOADOUT),
-        BuyKind.full: (HALF_LOADOUT, None),
-    }
 
 
 def test_sides_split_the_rounds_of_the_window(league: Connection) -> None:
@@ -88,24 +80,12 @@ def test_sides_split_the_rounds_of_the_window(league: Connection) -> None:
     assert sum(s.rounds.total for s in out.sides) == out.rounds
 
 
-def test_buys_split_the_rounds_by_both_buys_and_follow_the_pistol(league: Connection) -> None:
+def test_the_pistol_chain_follows_the_pistol_round(league: Connection) -> None:
     out = overview.build(league, TANGO, "all")
     assert out is not None
-    team = {(m.buy, m.versus): (m.won.count, m.won.total) for m in out.buys.team.matchups}
-    opp = {(m.buy, m.versus): (m.won.count, m.won.total) for m in out.buys.opponents.matchups}
-    assert team[BuyKind.full, BuyKind.full] == (0, 8)
-    assert team[BuyKind.half, BuyKind.half] == (4, 4)
-    assert opp[BuyKind.full, BuyKind.full] == (8, 8)
-    assert opp[BuyKind.half, BuyKind.half] == (0, 4)
-    chain = out.buys.team.chain
+    chain = out.pistol
     assert [(r.count, r.total) for r in (chain.pistol, chain.conversion, chain.bonus)] == [
         (4, 4),
         (0, 4),
-        (0, 0),
-    ]
-    theirs = out.buys.opponents.chain
-    assert [(r.count, r.total) for r in (theirs.pistol, theirs.conversion, theirs.bonus)] == [
-        (0, 4),
-        (0, 0),
         (0, 0),
     ]

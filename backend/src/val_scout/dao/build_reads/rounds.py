@@ -226,24 +226,6 @@ def buy_records(conn: Connection, k: Table) -> CursorResult:
     return conn.execute(query)
 
 
-def buy_matchups(conn: Connection, k: Table) -> CursorResult:
-    tr = team_round.c
-    other = team_round.alias("opp")
-    opp = other.c
-    keys = (k.c.team_id, k.c.window, tr.buy, opp.buy)
-    query = (
-        select(*keys, _count(tr.won), func.count())
-        .join_from(team_round, k, and_(tr.game_id == k.c.game_id, tr.team_id == k.c.team_id))
-        .join(
-            other,
-            and_(opp.game_id == tr.game_id, opp.round == tr.round, opp.team_id != tr.team_id),
-        )
-        .where(tr.round <= REGULATION_ROUNDS, tr.buy != "pistol", opp.buy != "pistol")
-        .group_by(*keys)
-    )
-    return conn.execute(query)
-
-
 def pistol_chains(conn: Connection, k: Table) -> CursorResult:
     tr = team_round.c
     first, second = team_round.alias("first"), team_round.alias("second")
@@ -434,10 +416,9 @@ def pickup_rounds(conn: Connection, k: Table, weapon: Weapon) -> CursorResult:
     same = and_(lo.game_id == kl.game_id, lo.round == kl.round, lo.player_id == kl.killer_id)
     # a killer with no loadout row is an unknown state, not a player with no Operator
     picks = exists().where(same) & ~exists().where(same, lo.sniper == weapon)
-    located = and_(kl.kx.is_not(None), kl.ky.is_not(None), kl.t >= 0)
     keys = (k.c.team_id, k.c.window, k.c.map, kl.game_id, kl.round)
     query = (
-        select(*keys, func.count(), _count(picks), _count(and_(picks, located)))
+        select(*keys, func.count(), _count(picks))
         .join_from(kills, k, and_(kl.game_id == k.c.game_id, kl.killer_team == k.c.team_id))
         .where(kl.weapon == weapon)
         .group_by(*keys)

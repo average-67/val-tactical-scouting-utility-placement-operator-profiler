@@ -230,11 +230,6 @@ class SpotHabit(StrEnum):
     standard = "standard"
 
 
-class TraitKey(StrEnum):
-    survived_per_round = "survived_per_round"
-    operator_survival = "operator_survival"
-
-
 # what one accuracy row tests and what a flag is about: the tested calls, named once
 class AccuracyKind(StrEnum):
     veto_first_ban = "veto_first_ban"  # the veto plan's first ban

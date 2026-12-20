@@ -86,7 +86,8 @@ def router() -> APIRouter:
         "Up to 7 players, most maps first, each with their maps for the team and the agents they "
         "played (count/total of their maps). With a map: the players and their agent pool on "
         "that map "
-        "alone.",
+        "alone. `operator_survival`: the rounds he was not killed in while holding the Operator, "
+        "beside every other team's players (null with a map or without Operator rounds).",
         responses=MAP_ERRORS,
     )
     def players(f: MapFilters, answers: Answers, catalog: CatalogDep) -> Response:
@@ -112,13 +113,13 @@ def router() -> APIRouter:
     @api.get(
         "/habits",
         response_model=HabitsOut,
-        summary="Show a team's habits against the league, marked repeats or history",
+        summary="Show a team's habits against the league",
         description="Decision: which tendencies to plan around and which are one-offs.\n\n"
-        "Per side: pace, trades and Operator rounds; on attack: rounds won after planting and "
-        "spacing at the plant; pistol rounds won; with a map, the top comp. Each "
-        "with the team's count/total, every other team's count/total in the same window and map, "
-        "and whether it "
-        "repeats in later games: /api/accuracy. `side` "
+        "Per side: pace and trades; on attack: rounds won after planting and spacing at the "
+        "plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); "
+        "with a map, the top comp. Each with the team's count/total and every other team's "
+        "count/total in the same window and map; whether it came back in later games: "
+        "/api/accuracy. `side` "
         "keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
         responses=MAP_ERRORS,
     )
@@ -133,7 +134,8 @@ def router() -> APIRouter:
         description="Decision: how strong the team is and on which maps.\n\n"
         "The series record (null without a series), maps and rounds won per map, and the maps and "
         "rounds analysed: the sample behind every other answer in the window; `sides` the round "
-        "win rate per side (count/total rounds).",
+        "win rate per side and `economy` per buy (count/total rounds); `pistol` the pistol rounds, "
+        "the round after a won pistol and the one after that.",
         responses=ERRORS,
     )
     def overview(f: WindowFilters, answers: Answers, catalog: CatalogDep) -> Response:
@@ -148,17 +150,20 @@ def router() -> APIRouter:
         "loadout). Per side and per buy (count/total rounds), per map, rounds won with and "
         "without it, "
         "the main holder, maps where it changed hands, and the first duels its holders take "
-        "against every other team's in the window. With a map: all of it on that map alone. "
+        "against every other team's in the window; `gun_buys` the rounds held in a half or full "
+        "buy. "
+        "Every `league_*` figure is the same count over every other team in the window and map "
+        "(and `weapons[].league` per weapon). With a map: all of it on that map alone. "
         "`weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same "
         "way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their "
         "numbers "
-        "are thin. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. "
+        "are small. `/sheet` and `/matchup` stay on the Operator. "
         "`opponent` counts only the maps against that team (see the parameter). `agent` or "
-        "`player` (not both) cuts the whole page to one holder: `hold`, `by_buy`, `won_with`, "
-        "`won_without` and `opening_duels` become his (his rounds over the team's), `main_holder` "
-        "is the player, `by_agent` or `by_player` is his row alone, `scope.played` is the maps he "
-        "held the weapon on, and what is not counted per "
-        "holder (`changes_hands`, `pickups`, `pickups_precise` null; `by_map`, `weapons` empty) "
+        "`player` (not both) cuts the whole page to one holder: `hold`, `won_with`, "
+        "`won_without` and `opening_duels` become his (his rounds over the team's), "
+        "`main_holder` is the player, `by_agent` or `by_player` is his row alone (its `maps` "
+        "is the maps he held the weapon on), and what is not counted per "
+        "holder (`changes_hands`, `pickups`, `gun_buys` null; `by_buy`, `by_map`, `weapons` empty) "
         "is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 "
         "`invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or "
         "`by_player` answers 404 `no_games_in_window`.",

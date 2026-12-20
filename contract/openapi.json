@@ -258,17 +258,6 @@
             "title": "Agent",
             "type": "string"
           },
-          "by_buy": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/Share"
-            },
-            "description": "Per buy: count = rounds this holder held it; total = the team's rounds with that buy.",
-            "propertyNames": {
-              "$ref": "#/components/schemas/BuyKind"
-            },
-            "title": "By Buy",
-            "type": "object"
-          },
           "held": {
             "$ref": "#/components/schemas/Share",
             "description": "count = rounds a player of this holder held the weapon; total = rounds the team held one."
@@ -298,7 +287,6 @@
           "held",
           "maps",
           "hold",
-          "by_buy",
           "won_with",
           "won_without",
           "opening_duels",
@@ -373,7 +361,7 @@
         "type": "object"
       },
       "BuyChain": {
-        "description": "One team's pistol rounds and what followed them.",
+        "description": "The team's pistol rounds and what followed them.",
         "properties": {
           "bonus": {
             "$ref": "#/components/schemas/Share",
@@ -406,60 +394,12 @@
         "title": "BuyKind",
         "type": "string"
       },
-      "BuyMatchup": {
-        "description": "One team's rounds on one buy against the other team's buy.",
-        "properties": {
-          "buy": {
-            "$ref": "#/components/schemas/BuyKind",
-            "description": "This team's buy: eco, half or full."
-          },
-          "versus": {
-            "$ref": "#/components/schemas/BuyKind",
-            "description": "The other team's buy in the same rounds: eco, half or full."
-          },
-          "won": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = rounds this team won; total = rounds played on this pairing."
-          }
-        },
-        "required": [
-          "buy",
-          "versus",
-          "won"
-        ],
-        "title": "BuyMatchup",
-        "type": "object"
-      },
       "BuyRecord": {
-        "description": "The team's round win rate on one kind of buy, with how the buy was decided.",
+        "description": "The team's round win rate on one kind of buy.",
         "properties": {
           "buy": {
             "$ref": "#/components/schemas/BuyKind",
             "description": "Buy kind."
-          },
-          "loadout_below": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Credits: and under this; null for the pistol rounds and the full buy (no upper bound).",
-            "title": "Loadout Below"
-          },
-          "loadout_from": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Credits: the team's loadout value at the end of the buy phase is at least this. Null for the pistol rounds, which are the first round of each half whatever the loadout.",
-            "title": "Loadout From"
           },
           "won": {
             "$ref": "#/components/schemas/Share",
@@ -468,53 +408,9 @@
         },
         "required": [
           "buy",
-          "won",
-          "loadout_from",
-          "loadout_below"
+          "won"
         ],
         "title": "BuyRecord",
-        "type": "object"
-      },
-      "BuyResults": {
-        "description": "Round results by buy for the team and for the opponents in the same games.",
-        "properties": {
-          "opponents": {
-            "$ref": "#/components/schemas/BuyView",
-            "description": "The opponents in the same games, combined: the same rounds seen from their side."
-          },
-          "team": {
-            "$ref": "#/components/schemas/BuyView",
-            "description": "The scouted team."
-          }
-        },
-        "required": [
-          "team",
-          "opponents"
-        ],
-        "title": "BuyResults",
-        "type": "object"
-      },
-      "BuyView": {
-        "description": "One team's round results by buy.",
-        "properties": {
-          "chain": {
-            "$ref": "#/components/schemas/BuyChain",
-            "description": "Pistol, conversion and bonus rounds."
-          },
-          "matchups": {
-            "description": "Nine pairings, by this team's buy (eco, half, full) then the other team's.",
-            "items": {
-              "$ref": "#/components/schemas/BuyMatchup"
-            },
-            "title": "Matchups",
-            "type": "array"
-          }
-        },
-        "required": [
-          "chain",
-          "matchups"
-        ],
-        "title": "BuyView",
         "type": "object"
       },
       "BySide": {
@@ -1012,19 +908,22 @@
           },
           "key": {
             "$ref": "#/components/schemas/HabitKey",
-            "description": "The habit; pace, trade and operator_gun_buys come once per side. What each counts: /api/accuracy `habits` says whether it came back in later games. operator_gun_buys counts rounds in half and full buys only, not the rounds of /operator `hold`."
+            "description": "The habit; pace and trade come once per side. What each counts: /api/accuracy `habits` says whether it came back in later games. The Operator rounds are on /operator."
           },
           "league": {
-            "$ref": "#/components/schemas/Share",
-            "description": "The same count over every other team in the same window and map."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Share"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same count over every other team in the same window and map; null for light_buy, a record with no league figure."
           },
           "rate": {
             "$ref": "#/components/schemas/Share",
             "description": "The team's count: rounds, or maps for comp."
-          },
-          "seen": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = the team's maps where the habit happened at least once (its count above 0); total = its maps with a sample; comp: maps on the top comp of its maps."
           },
           "side": {
             "anyOf": [
@@ -1043,7 +942,6 @@
           "side",
           "rate",
           "league",
-          "seen",
           "comp"
         ],
         "title": "Habit",
@@ -1109,7 +1007,7 @@
             "type": "integer"
           },
           "habits": {
-            "description": "Furthest from the league first (the gap between `rate` and `league` as shares); ties in the order pace, trade, operator_gun_buys on defense, post_plant, comp, spacing, pistol; comp only with a map.",
+            "description": "Furthest from the league first (the gap between `rate` and `league` as shares); ties in the order pace, trade, post_plant, spacing, pistol, light_buy, comp; comp only with a map.",
             "items": {
               "$ref": "#/components/schemas/Habit"
             },
@@ -1653,7 +1551,7 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/Share"
             },
-            "description": "Per buy: count = rounds with an Operator held; total = the team's rounds with that buy.",
+            "description": "Per buy: count = rounds with an Operator held; total = the team's rounds with that buy. Empty with `agent` or `player`: not counted per holder.",
             "propertyNames": {
               "$ref": "#/components/schemas/BuyKind"
             },
@@ -1693,13 +1591,40 @@
             "title": "Games",
             "type": "integer"
           },
+          "gun_buys": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BySide"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "count = rounds where a player held the weapon in a half or full buy; total = the team's rounds on that side. Null with `agent` or `player`."
+          },
           "hold": {
             "$ref": "#/components/schemas/BySide",
             "description": "count = rounds where a player held an Operator at the end of the buy phase; total = the team's rounds on that side."
           },
+          "league_gun_buys": {
+            "$ref": "#/components/schemas/BySide",
+            "description": "`gun_buys` over every other team in the window and map."
+          },
+          "league_hold": {
+            "$ref": "#/components/schemas/BySide",
+            "description": "`hold` over every other team in the window and map."
+          },
           "league_opening_duels": {
             "$ref": "#/components/schemas/Share",
             "description": "The same over every other team in the window."
+          },
+          "league_won_with": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`won_with` over every other team."
+          },
+          "league_won_without": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`won_without` over every other team."
           },
           "main_holder": {
             "anyOf": [
@@ -1727,17 +1652,6 @@
               }
             ],
             "description": "count = rounds where a player who held no Operator at the end of the buy phase killed with one (picked up mid-round); total = rounds where the team killed with an Operator. Null with `agent` or `player`."
-          },
-          "pickups_precise": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Share"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "count = those pickup rounds where every such kill has the killer's position and a round clock; total = pickup rounds. The kill is the first sign of the pickup, so the time and spot are an upper bound and the kill's, not the pickup's. Null with `agent` or `player`."
           },
           "weapons": {
             "default": [],
@@ -1768,11 +1682,15 @@
           "main_holder",
           "changes_hands",
           "pickups",
-          "pickups_precise",
           "won_with",
           "won_without",
           "opening_duels",
           "league_opening_duels",
+          "gun_buys",
+          "league_hold",
+          "league_gun_buys",
+          "league_won_with",
+          "league_won_without",
           "by_map",
           "window",
           "games"
@@ -1912,10 +1830,6 @@
       "OverviewOut": {
         "description": "The team's record, maps played and buy-type win rates: counted history, no strength claim.",
         "properties": {
-          "buys": {
-            "$ref": "#/components/schemas/BuyResults",
-            "description": "Pistol, conversion, bonus and each buy against the other team's buy, for the team and its opponents. Overtime rounds are left out: every player resets to 5,000 credits there."
-          },
           "economy": {
             "description": "Round win rate per buy kind (pistol, eco, half, full), in that order; the n of the four add up to `rounds`.",
             "items": {
@@ -1941,6 +1855,10 @@
             "description": "Maps analysed in the window.",
             "title": "Maps Played",
             "type": "integer"
+          },
+          "pistol": {
+            "$ref": "#/components/schemas/BuyChain",
+            "description": "The team's pistol rounds, the round after a won pistol and the one after that."
           },
           "record": {
             "anyOf": [
@@ -1977,7 +1895,7 @@
           "maps",
           "economy",
           "sides",
-          "buys",
+          "pistol",
           "rounds",
           "maps_played",
           "window",
@@ -2036,29 +1954,44 @@
             "title": "Agents",
             "type": "array"
           },
+          "league_operator_survival": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Share"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same over every other team's players in the window; null without any round."
+          },
           "name": {
             "description": "Player handle, the `player` filter value.",
             "title": "Name",
             "type": "string"
           },
+          "operator_survival": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Share"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Over every map of the window; null with `map` or when he never held the Operator: count = rounds he was not killed in; total = rounds he held the Operator at the end of the buy phase."
+          },
           "played": {
             "$ref": "#/components/schemas/Share",
             "description": "count = the player's maps for the team; total = the team's maps."
-          },
-          "traits": {
-            "default": [],
-            "description": "Per-round figures over every map of the window, empty with `map`: survived_per_round first, then operator_survival when he held the Operator.",
-            "items": {
-              "$ref": "#/components/schemas/Trait"
-            },
-            "title": "Traits",
-            "type": "array"
           }
         },
         "required": [
           "name",
           "played",
-          "agents"
+          "agents",
+          "operator_survival",
+          "league_operator_survival"
         ],
         "title": "Player",
         "type": "object"
@@ -2066,17 +1999,6 @@
       "PlayerHold": {
         "description": "One named player holding the weapon.",
         "properties": {
-          "by_buy": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/Share"
-            },
-            "description": "Per buy: count = rounds this holder held it; total = the team's rounds with that buy.",
-            "propertyNames": {
-              "$ref": "#/components/schemas/BuyKind"
-            },
-            "title": "By Buy",
-            "type": "object"
-          },
           "held": {
             "$ref": "#/components/schemas/Share",
             "description": "count = rounds a player of this holder held the weapon; total = rounds the team held one."
@@ -2111,7 +2033,6 @@
           "held",
           "maps",
           "hold",
-          "by_buy",
           "won_with",
           "won_without",
           "opening_duels",
@@ -3107,65 +3028,6 @@
         "title": "TimingWindow",
         "type": "object"
       },
-      "Trait": {
-        "description": "One per-round figure of a player against the league's players on the same agent.",
-        "properties": {
-          "league": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The same share (count/total of `played`) over every other team's players with that main agent (the player's most played one) in the window, 0..1; null without any round.",
-            "title": "League"
-          },
-          "played": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = rounds survived; total = rounds played (held, for the Operator)."
-          },
-          "rank": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "1 = the highest value among the window's players with the same main agent and 150+ rounds; null under 150 rounds, and for operator_survival.",
-            "title": "Rank"
-          },
-          "ranked": {
-            "description": "Players in that ranking; 0 when `rank` is null.",
-            "title": "Ranked",
-            "type": "integer"
-          },
-          "trait": {
-            "$ref": "#/components/schemas/TraitKey",
-            "description": "survived_per_round: rounds the player was not killed in; operator_survival: the same in the rounds he held the Operator at the end of the buy phase."
-          }
-        },
-        "required": [
-          "trait",
-          "played",
-          "league",
-          "rank",
-          "ranked"
-        ],
-        "title": "Trait",
-        "type": "object"
-      },
-      "TraitKey": {
-        "enum": [
-          "survived_per_round",
-          "operator_survival"
-        ],
-        "title": "TraitKey",
-        "type": "string"
-      },
       "UtilityLayer": {
         "description": "The team's utility casts on one map as cells; the casts per ability are in /spots.",
         "properties": {
@@ -3619,6 +3481,10 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = rounds a player held it at the end of the buy phase; total = the team's rounds."
           },
+          "league": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same over every other team in the window."
+          },
           "weapon": {
             "$ref": "#/components/schemas/Weapon",
             "description": "The weapon, as `weapon` takes it."
@@ -3626,7 +3492,8 @@
         },
         "required": [
           "weapon",
-          "held"
+          "held",
+          "league"
         ],
         "title": "WeaponHeld",
         "type": "object"
@@ -4696,7 +4563,7 @@
     },
     "/api/teams/{team}/habits": {
       "get": {
-        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace, trades and Operator rounds; on attack: rounds won after planting and spacing at the plant; pistol rounds won; with a map, the top comp. Each with the team's count/total, every other team's count/total in the same window and map, and whether it repeats in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
+        "description": "Decision: which tendencies to plan around and which are one-offs.\n\nPer side: pace and trades; on attack: rounds won after planting and spacing at the plant; pistol rounds won; light buys after a lost pistol (a record, no league figure); with a map, the top comp. Each with the team's count/total and every other team's count/total in the same window and map; whether it came back in later games: /api/accuracy. `side` keeps the habits counted on that side; the habits of both sides (pistol, comp) go.",
         "operationId": "habits",
         "parameters": [
           {
@@ -4892,7 +4759,7 @@
             "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
-        "summary": "Show a team's habits against the league, marked repeats or history",
+        "summary": "Show a team's habits against the league",
         "tags": [
           "team"
         ]
@@ -5877,7 +5744,7 @@
     },
     "/api/teams/{team}/operator": {
       "get": {
-        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (count/total rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window. With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are thin. The league figures and `/sheet`, `/matchup`, `/habits` stay on the Operator. `opponent` counts only the maps against that team (see the parameter). `agent` or `player` (not both) cuts the whole page to one holder: `hold`, `by_buy`, `won_with`, `won_without` and `opening_duels` become his (his rounds over the team's), `main_holder` is the player, `by_agent` or `by_player` is his row alone, `scope.played` is the maps he held the weapon on, and what is not counted per holder (`changes_hands`, `pickups`, `pickups_precise` null; `by_map`, `weapons` empty) is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 `invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or `by_player` answers 404 `no_games_in_window`.",
+        "description": "Decision: whether to plan for their Operator, on which buys and maps.\n\nA round counts when a player holds the Operator at the end of the buy phase (the loadout). Per side and per buy (count/total rounds), per map, rounds won with and without it, the main holder, maps where it changed hands, and the first duels its holders take against every other team's in the window; `gun_buys` the rounds held in a half or full buy. Every `league_*` figure is the same count over every other team in the window and map (and `weapons[].league` per weapon). With a map: all of it on that map alone. `weapon` picks the Operator (default), Outlaw, Marshal, Odin or Judge, counted the same way from the loadout; Marshal, Odin and Judge are held in few rounds, so many of their numbers are small. `/sheet` and `/matchup` stay on the Operator. `opponent` counts only the maps against that team (see the parameter). `agent` or `player` (not both) cuts the whole page to one holder: `hold`, `won_with`, `won_without` and `opening_duels` become his (his rounds over the team's), `main_holder` is the player, `by_agent` or `by_player` is his row alone (its `maps` is the maps he held the weapon on), and what is not counted per holder (`changes_hands`, `pickups`, `gun_buys` null; `by_buy`, `by_map`, `weapons` empty) is left out. Operator, Outlaw and Judge only: the Marshal and Odin answer 422 `invalid_request` (`reason` not_stored); a holder not listed in `by_agent` or `by_player` answers 404 `no_games_in_window`.",
         "operationId": "operator",
         "parameters": [
           {
@@ -6152,7 +6019,7 @@
     },
     "/api/teams/{team}/overview": {
       "get": {
-        "description": "Decision: how strong the team is and on which maps.\n\nThe series record (null without a series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window; `sides` the round win rate per side (count/total rounds).",
+        "description": "Decision: how strong the team is and on which maps.\n\nThe series record (null without a series), maps and rounds won per map, and the maps and rounds analysed: the sample behind every other answer in the window; `sides` the round win rate per side and `economy` per buy (count/total rounds); `pistol` the pistol rounds, the round after a won pistol and the one after that.",
         "operationId": "overview",
         "parameters": [
           {
@@ -6318,7 +6185,7 @@
     },
     "/api/teams/{team}/players": {
       "get": {
-        "description": "Decision: which players' comfort agents to expect on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone.",
+        "description": "Decision: which players' comfort agents to expect on each map.\n\nUp to 7 players, most maps first, each with their maps for the team and the agents they played (count/total of their maps). With a map: the players and their agent pool on that map alone. `operator_survival`: the rounds he was not killed in while holding the Operator, beside every other team's players (null with a map or without Operator rounds).",
         "operationId": "players",
         "parameters": [
           {

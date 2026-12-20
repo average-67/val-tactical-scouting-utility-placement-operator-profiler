@@ -116,6 +116,24 @@ def blocks(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, di
     return out
 
 
+# Every team's held rounds summed by slice, the league's (team "") included: rounds, held, won,
+# held and won, and per side the rounds, the held ones and those held in a half or full buy.
+@per_run
+@cache
+def league_sums(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, Counter[str]]:
+    out: dict[Slice, Counter[str]] = defaultdict(Counter)
+    for (team, window), found in held_rounds(conn, weapon).items():
+        for m, sd, by, n, raw_held, won, held_won in found:
+            held = int(raw_held or 0)
+            c = Counter(n=n, held=held, won=int(won or 0), held_won=int(held_won or 0))
+            c.update({f"n_{sd}": n, f"held_{sd}": held})
+            if by in (BuyKind.half, BuyKind.full):
+                c[f"gun_{sd}"] += held
+            for key in ((team, window, m), (team, window, ""), ("", window, m), ("", window, "")):
+                out[key].update(c)
+    return out
+
+
 # Maps each player held the weapon on, by slice.
 @per_run
 @cache
@@ -139,21 +157,18 @@ def openings(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, 
     return out
 
 
-# A pickup round: a player with no Operator at the end of the buy phase killed with one. The kill
-# is the first sign of the pickup, so its time and spot are not the pickup's; `precise` means every
-# such kill carries the killer's position and a round clock.
+# A pickup round: a player with no Operator at the end of the buy phase killed with one.
 @per_run
 @cache
 def pickup_rounds(conn: Connection, weapon: Weapon = Weapon.operator) -> dict[Slice, Counter[str]]:
     out: dict[Slice, Counter[str]] = defaultdict(Counter)
-    for team, window, m, _, _, _, picked, placed in round_reads.pickup_rounds(
+    for team, window, m, _, _, _, picked in round_reads.pickup_rounds(
         conn, rows.kept(conn), weapon
     ):
         for at in ("", m):
             c = out[team, window, at]
             c["n"] += 1
             c["x"] += bool(picked)
-            c["precise"] += bool(picked) and picked == placed
     return out
 
 
@@ -163,6 +178,11 @@ def _duels(c: Counter[str]) -> Share:
 
 def _rate(x: int, n: int) -> Share:
     return Share(count=x, total=n)
+
+
+# per side: the counted rounds (held, or held in a half or full buy) over the side's rounds
+def _by_side(c: Counter[str], what: str) -> BySide:
+    return BySide(**{sd: _rate(c[f"{what}_{sd}"], c[f"n_{sd}"]) for sd in BySide.model_fields})
 
 
 def build(
@@ -194,6 +214,9 @@ def build(
     league_at = rows.league_window(conn, team, window)
     mine = openings(conn, weapon).get((team, window, at), Counter())
     own_league = openings(conn, weapon).get((team, league_at, at), Counter())
+    sums = league_sums(conn, weapon)
+    own_sums = sums.get((team, window, at), Counter())
+    others = sums.get(("", league_at, at), Counter()) - sums.get((team, league_at, at), Counter())
     by_map = [MapHold(map=m, hold=_rate(c["held"], c["n"])) for m, c in per_map.items()]
     held_total = total["held"]
     picked = pickup_rounds(conn, weapon).get((team, window, at), Counter())
@@ -209,7 +232,6 @@ def build(
             "held": _rate(own["held"], held_total),
             "maps": Share(count=maps, total=team_maps),
             "hold": BySide(**{p: _rate(own[p], side[p]["n"]) for p in BySide.model_fields}),
-            "by_buy": {b: _rate(own[b], buy[b]["n"]) for b in BuyKind},
             "won_with": _rate(own["won"], own["held"]),
             "won_without": _rate(total["won"] - own["won"], total["n"] - own["held"]),
             "opening_duels": _duels(Counter(x=own["duels_won"], n=own["duels"])),
@@ -232,13 +254,17 @@ def build(
         main_holder=names.get(leader),
         changes_hands=Share(count=changed[True], total=hands),
         pickups=_rate(picked["x"], picked["n"]),
-        pickups_precise=_rate(picked["precise"], picked["x"]),
         won_with=_rate(total["held_won"], total["held"]),
         won_without=_rate(total["won"] - total["held_won"], total["n"] - total["held"]),
         opening_duels=_duels(mine),
         league_opening_duels=_duels(
             openings(conn, weapon).get(("", league_at, at), Counter()) - own_league
         ),
+        gun_buys=_by_side(own_sums, "gun"),
+        league_hold=_by_side(others, "held"),
+        league_gun_buys=_by_side(others, "gun"),
+        league_won_with=_rate(others["held_won"], others["held"]),
+        league_won_without=_rate(others["won"] - others["held_won"], others["n"] - others["held"]),
         by_map=sorted(by_map, key=lambda h: (-h.hold.total, h.map)),
         by_agent=sorted(agents, key=lambda a: (-a.held.count, a.agent)),
         by_player=sorted(listed, key=lambda p: (-p.held.count, p.player)),
@@ -256,6 +282,8 @@ def weapons_held(read: Callable[[Feature], object]) -> list[WeaponHeld]:
     out = []
     for w in Weapon:
         if body := read(weapon_feature(Feature.operator, w)):
-            held = held_both(OperatorOut.model_validate(body).hold)
-            out.append(WeaponHeld(weapon=w, held=held))
+            op = OperatorOut.model_validate(body)
+            out.append(
+                WeaponHeld(weapon=w, held=held_both(op.hold), league=held_both(op.league_hold))
+            )
     return out

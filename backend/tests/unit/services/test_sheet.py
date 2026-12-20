@@ -2,10 +2,10 @@ from support.spots import spot
 from val_scout.core.evidence import Share
 from val_scout.schemas.enums import HabitKey, Side
 from val_scout.schemas.habits import Habit, HabitsOut
-from val_scout.schemas.overview import BuyResults, MapRecord, OverviewOut
+from val_scout.schemas.overview import MapRecord, OverviewOut
 from val_scout.schemas.veto import VetoMap, VetoOut
 from val_scout.services import sheet
-from val_scout.services.overview import buy_view
+from val_scout.services.overview import buy_chain
 from val_scout.services.spots import picks
 
 
@@ -22,7 +22,7 @@ def test_the_pool_is_the_veto_pool_the_team_played() -> None:
         rounds=27,
         maps_played=6,
         sides=[],
-        buys=BuyResults(team=buy_view({}, {}, team=True), opponents=buy_view({}, {}, team=False)),
+        pistol=buy_chain({}),
     )
     veto = VetoOut(
         maps=[
@@ -52,7 +52,6 @@ def habit(key: HabitKey) -> Habit:
         side=None,
         rate=r(1, 2),
         league=r(1, 2),
-        seen=r(1, 2),
         comp=None,
     )
 

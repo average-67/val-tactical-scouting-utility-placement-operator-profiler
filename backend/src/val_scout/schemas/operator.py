@@ -40,10 +40,6 @@ class HolderBlock(Out):
         "team's "
         "rounds on that side."
     )
-    by_buy: dict[BuyKind, Share] = Field(
-        description="Per buy: count = rounds this holder held it; total = the team's rounds with "
-        "that buy."
-    )
     won_with: Share = Field(description="count = rounds won; total = rounds this holder held it.")
     won_without: Share = Field(
         description="count = rounds won; total = the team's rounds this holder did not hold it."
@@ -78,6 +74,7 @@ class WeaponHeld(Out):
         "team's "
         "rounds."
     )
+    league: Share = Field(description="The same over every other team in the window.")
 
 
 class OperatorOut(Windowed):
@@ -89,8 +86,7 @@ class OperatorOut(Windowed):
     )
     by_buy: dict[BuyKind, Share] = Field(
         description="Per buy: count = rounds with an Operator held; total = the team's rounds "
-        "with that "
-        "buy."
+        "with that buy. Empty with `agent` or `player`: not counted per holder."
     )
     main_holder: str | None = Field(
         description="Handle of the player who held it in most rounds (ties by handle); null when "
@@ -108,14 +104,6 @@ class OperatorOut(Windowed):
         "Operator. "
         "Null with `agent` or `player`."
     )
-    pickups_precise: Share | None = Field(
-        description="count = those pickup rounds where every such kill has the killer's position "
-        "and a "
-        "round clock; total = pickup rounds. The kill is the first sign of the pickup, so the "
-        "time and "
-        "spot are an upper bound and the kill's, not the pickup's. Null with `agent` or "
-        "`player`."
-    )
     won_with: Share = Field(description="count = rounds won; total = rounds with an Operator held.")
     won_without: Share = Field(description="count = rounds won; total = rounds without one.")
     opening_duels: Share = Field(
@@ -124,6 +112,16 @@ class OperatorOut(Windowed):
         "a holder made or took (any weapon)."
     )
     league_opening_duels: Share = Field(description="The same over every other team in the window.")
+    gun_buys: BySide | None = Field(
+        description="count = rounds where a player held the weapon in a half or full buy; total "
+        "= the team's rounds on that side. Null with `agent` or `player`."
+    )
+    league_hold: BySide = Field(description="`hold` over every other team in the window and map.")
+    league_gun_buys: BySide = Field(
+        description="`gun_buys` over every other team in the window and map."
+    )
+    league_won_with: Share = Field(description="`won_with` over every other team.")
+    league_won_without: Share = Field(description="`won_without` over every other team.")
     by_map: list[MapHold] = Field(
         description="Per map, most rounds first (ties by map). Empty with `agent` or `player`."
     )

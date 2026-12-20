@@ -33,6 +33,19 @@ def test_operator_rounds_per_side_buy_and_map(league: Connection) -> None:
     assert [(m.map, xn(m.hold)) for m in out.by_map] == [("lotus", (6, 12)), ("ascent", (1, 4))]
 
 
+def test_gun_buys_and_the_league_figure_are_plain_shares(league: Connection) -> None:
+    out = operator.build(league, TANGO, "all")
+    assert out is not None
+    assert out.gun_buys is not None
+    # Tango holds it on half and full buys only, never in a pistol round; Oscar never holds it
+    assert (xn(out.gun_buys.attacker), xn(out.gun_buys.defender)) == ((3, 8), (4, 8))
+    assert (xn(out.league_hold.attacker), xn(out.league_hold.defender)) == ((0, 8), (0, 8))
+    assert xn(out.league_gun_buys.attacker) == (0, 8)
+    assert (xn(out.league_won_with), xn(out.league_won_without)) == ((0, 0), (8, 16))
+    theirs = operator.build(league, OSCAR, "all")
+    assert theirs is None or xn(theirs.league_hold.attacker) == (3, 8)
+
+
 def test_operator_agents_count_rounds_held_on_any_map(league: Connection) -> None:
     expected = [("jett", 4, 7), ("omen", 2, 7), ("sova", 1, 7)]
     out = operator.build(league, TANGO, "all")
@@ -108,9 +121,8 @@ def test_pickups_count_operator_kills_by_a_player_who_did_not_hold_it(tmp_path: 
     finally:
         engine.dispose()
     assert out is not None
-    assert (xn(out.pickups), xn(out.pickups_precise)) == ((2, 3), (1, 2))
+    assert xn(out.pickups) == (2, 3)
     assert out.pickups is not None
-    assert out.pickups_precise is not None
 
 
 # no loadout row for the killer is an unknown state, not a player with no Operator
@@ -129,13 +141,13 @@ def test_a_killer_without_a_loadout_row_is_not_a_pickup(tmp_path: Path) -> None:
     finally:
         engine.dispose()
     assert out is not None
-    assert (xn(out.pickups), xn(out.pickups_precise)) == ((0, 1), (0, 0))
+    assert xn(out.pickups) == (0, 1)
 
 
 def test_no_operator_kills_no_pickups(league: Connection) -> None:
     out = operator.build(league, TANGO, "all")
     assert out is not None
-    assert (xn(out.pickups), xn(out.pickups_precise)) == ((0, 0), (0, 0))
+    assert xn(out.pickups) == (0, 0)
 
 
 def _with_weapon(tmp_path: Path, weapon: str) -> Engine:
@@ -184,7 +196,6 @@ def _block(b) -> dict:  # noqa: ANN001 (a player or agent row)
     return {
         "held": xn(b.held),
         "hold": (xn(b.hold.attacker), xn(b.hold.defender)),
-        "full": xn(b.by_buy[BuyKind.full]),
         "won": (xn(b.won_with), xn(b.won_without)),
         "duels": xn(b.opening_duels),
     }
@@ -199,14 +210,12 @@ def test_players_and_agents_carry_the_page_counted_for_them(league: Connection) 
         "Ace": {
             "held": (4, 7),
             "hold": ((0, 8), (4, 8)),
-            "full": (4, 8),
             "won": ((0, 4), (8, 12)),
             "duels": (0, 0),
         },
         "Bee": {
             "held": (3, 7),
             "hold": ((3, 8), (0, 8)),
-            "full": (3, 8),
             "won": ((0, 3), (8, 13)),
             "duels": (0, 3),  # Dot kills Bee first in round 2
         },

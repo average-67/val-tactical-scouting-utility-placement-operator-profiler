@@ -1,6 +1,6 @@
 # API changes (v2 simplification)
 
-For the frontend owner. Export version 80. Every old field and its new place, route by route. `contract/openapi.json` is regenerated; the LoL app has the same names for the same ideas.
+For the frontend owner. Export version 81 (80 for the rows above the per-answer diet). Every old field and its new place, route by route. `contract/openapi.json` is regenerated; the LoL app has the same names for the same ideas.
 
 ## Everywhere
 
@@ -31,3 +31,16 @@ For the frontend owner. Export version 80. Every old field and its new place, ro
 ## Kept
 
 `/flags`, `/sheet` and `Spot.aim` keep their names. `/counters` still carries `first_ban` through `flags` (its move to `/veto` is not done yet).
+
+## Per-answer diet (W0.5, export version 81)
+
+Each field was kept only when a coach question needs it. The LoL app has the same names for the same ideas.
+
+| Route | Gone | Changed or added |
+| -- | -- | -- |
+| `GET /teams/{team}/overview` | `buys` (the nine buy pairings, the opponents' chain), `economy[]` `loadout_from`, `loadout_below` | `pistol {pistol, conversion, bonus}` (the team's pistol rounds, the round after a won pistol and the one after) replaces `buys.team.chain`. `record`, `maps`, `sides`, `economy`, `rounds`, `maps_played` stay. |
+| `GET /teams/{team}/habits` | `seen`; the habits `operator_gun_buys` and `utility_5` | `league` is null for `light_buy`, a record with no league figure. `pace`, `trade`, `post_plant`, `spacing`, `pistol`, `comp` stay. The Operator rounds in half and full buys are `gun_buys` on `/operator`. |
+| `GET /teams/{team}/players` | `traits[]` (`survived_per_round`, ranks, `Trait`) | `operator_survival: Share or null` (rounds not killed in, of rounds holding the Operator; null with `map`) and `league_operator_survival: Share or null` per player. |
+| `GET /teams/{team}/operator` | `pickups_precise`; `by_agent[]` and `by_player[]` `by_buy` | Added `gun_buys {attacker, defender}` (rounds held in a half or full buy, null with `agent` or `player`) and the league figure as plain shares: `league_hold {attacker, defender}`, `league_gun_buys`, `league_won_with`, `league_won_without` (every other team in the window and map; they come back from the old `buy_league`) and `weapons[].league` (from `weapon_league`: held, every other team). With `agent` or `player`, top-level `by_buy` is `{}`. With `opponent` the league is counted over that slice's games only. |
+
+Not in these four answers, left for later: the "repeats" wording of `Spot.habit`, the `/maps/operator` windows and the `/veto/plan` first ban.

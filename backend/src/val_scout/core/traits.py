@@ -2,7 +2,6 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.evidence import Share
-from val_scout.core.rules import TRAIT_LEAST_ROUNDS
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -12,9 +11,7 @@ type Cell = tuple[int, int]  # rounds survived, rounds
 
 class Standing(NamedTuple):
     rate: Share
-    league: float | None
-    rank: int | None
-    of: int
+    league: Share | None
 
 
 def main_agent(by_agent: dict[str, Cell]) -> str:
@@ -36,7 +33,7 @@ class Survival:
         x, n = self.players[team][player][agent]
         self.players[team][player][agent] = (x + survived, n + rounds)
 
-    def standing(self, team: str, player: str, *, ranked: bool = True) -> Standing:
+    def standing(self, team: str, player: str) -> Standing:
         by_agent = self.players[team][player]
         agent = main_agent(by_agent)
         mine = pooled(by_agent.values())
@@ -46,16 +43,7 @@ class Survival:
             if t != team
             for cells in found.values()
         )
-        rate = Share(count=mine[0], total=mine[1])
-        league = round(others[0] / others[1], 3) if others[1] else None
-        if not ranked or mine[1] < TRAIT_LEAST_ROUNDS:
-            return Standing(rate, league, None, 0)
-        field = sorted(
-            (-pooled(c.values())[0] / pooled(c.values())[1], t, p)
-            for t, found in self.players.items()
-            for p, c in found.items()
-            if main_agent(c) == agent and pooled(c.values())[1] >= TRAIT_LEAST_ROUNDS
-        )
         return Standing(
-            rate, league, 1 + field.index((-mine[0] / mine[1], team, player)), len(field)
+            Share(count=mine[0], total=mine[1]),
+            Share(count=others[0], total=others[1]) if others[1] else None,
         )

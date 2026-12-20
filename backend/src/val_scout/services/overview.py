@@ -4,16 +4,12 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Share
-from val_scout.core.rules import ECO_LOADOUT, HALF_LOADOUT
 from val_scout.dao.build_reads import rounds as round_reads
 from val_scout.dao.run_cache import per_run
 from val_scout.schemas.enums import BuyKind, Side
 from val_scout.schemas.overview import (
     BuyChain,
-    BuyMatchup,
     BuyRecord,
-    BuyResults,
-    BuyView,
     MapRecord,
     OverviewOut,
     SideRecord,
@@ -31,7 +27,6 @@ class Record:
     series: tuple[int, int] = (0, 0)  # (won, played)
     buys: dict[str, tuple[int, int]] = field(default_factory=dict)  # buy -> (won, played)
     sides: dict[str, tuple[int, int]] = field(default_factory=dict)  # side -> (won, played)
-    matchups: dict[tuple[str, str], tuple[int, int]] = field(default_factory=dict)
     chains: dict[tuple[bool, bool | None, bool | None], int] = field(default_factory=dict)
 
 
@@ -52,8 +47,6 @@ def records(conn: Connection) -> dict[tuple[str, str], Record]:
         out[team, window].buys[buy] = _pair(won_played)
     for team, window, side, *won_played in round_reads.side_records(conn, k):
         out[team, window].sides[side] = _pair(won_played)
-    for team, window, buy, versus, *won_played in round_reads.buy_matchups(conn, k):
-        out[team, window].matchups[buy, versus] = _pair(won_played)
     for team, window, *won_chain, count in round_reads.pistol_chains(conn, k):
         out[team, window].chains[tuple(won_chain)] = int(count)
     for team, window, x, n in round_reads.series_records(conn, k):
@@ -61,23 +54,11 @@ def records(conn: Connection) -> dict[tuple[str, str], Record]:
     return out
 
 
-# the credit bounds of each buy kind: the rule in `ingest/build.py`, shown to the coach
-BOUNDS = {
-    BuyKind.pistol: (None, None),
-    BuyKind.eco: (0, ECO_LOADOUT),
-    BuyKind.half: (ECO_LOADOUT, HALF_LOADOUT),
-    BuyKind.full: (HALF_LOADOUT, None),
-}
-
-
 def _rate(won_played: tuple[int, int]) -> Share:
     return Share(count=won_played[0], total=won_played[1])
 
 
-PLAYED_BUYS = (BuyKind.eco, BuyKind.half, BuyKind.full)
-
-
-def buy_chain(chains: dict[tuple[bool, bool | None, bool | None], int], *, team: bool) -> BuyChain:
+def buy_chain(chains: dict[tuple[bool, bool | None, bool | None], int]) -> BuyChain:
     def count(*steps: bool, next_round: int | None = None) -> int:
         return sum(
             n
@@ -87,31 +68,9 @@ def buy_chain(chains: dict[tuple[bool, bool | None, bool | None], int], *, team:
         )
 
     return BuyChain(
-        pistol=Share(count=count(team), total=count()),
-        conversion=Share(count=count(team, team), total=count(team, next_round=1)),
-        bonus=Share(count=count(team, team, team), total=count(team, team, next_round=2)),
-    )
-
-
-def buy_view(
-    matchups: dict[tuple[str, str], tuple[int, int]],
-    chains: dict[tuple[bool, bool | None, bool | None], int],
-    *,
-    team: bool,
-) -> BuyView:
-    def pairing(buy: BuyKind, versus: BuyKind) -> tuple[int, int]:
-        if team:
-            return matchups.get((buy, versus), (0, 0))
-        won, played = matchups.get((versus, buy), (0, 0))
-        return played - won, played
-
-    return BuyView(
-        chain=buy_chain(chains, team=team),
-        matchups=[
-            BuyMatchup(buy=buy, versus=versus, won=_rate(pairing(buy, versus)))
-            for buy in PLAYED_BUYS
-            for versus in PLAYED_BUYS
-        ],
+        pistol=Share(count=count(True), total=count()),
+        conversion=Share(count=count(True, True), total=count(True, next_round=1)),
+        bonus=Share(count=count(True, True, True), total=count(True, True, next_round=2)),
     )
 
 
@@ -131,20 +90,9 @@ def build(conn: Connection, team: str, window: str) -> OverviewOut | None:
             )
             for m in pool
         ],
-        economy=[
-            BuyRecord(
-                buy=b,
-                won=_rate(r.buys.get(b, (0, 0))),
-                loadout_from=lo,
-                loadout_below=hi,
-            )
-            for b, (lo, hi) in BOUNDS.items()
-        ],
+        economy=[BuyRecord(buy=b, won=_rate(r.buys.get(b, (0, 0)))) for b in BuyKind],
         sides=[SideRecord(side=sd, rounds=_rate(r.sides.get(sd, (0, 0)))) for sd in Side],
-        buys=BuyResults(
-            team=buy_view(r.matchups, r.chains, team=True),
-            opponents=buy_view(r.matchups, r.chains, team=False),
-        ),
+        pistol=buy_chain(r.chains),
         rounds=sum(n for _, n in r.rounds.values()),
         maps_played=sum(n for _, n in r.maps.values()),
     )

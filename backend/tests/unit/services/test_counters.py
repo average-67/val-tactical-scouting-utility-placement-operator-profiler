@@ -14,10 +14,10 @@ from val_scout.schemas.enums import (
 )
 from val_scout.schemas.flags import Flag
 from val_scout.schemas.operator import AgentHold, BySide, OperatorOut
-from val_scout.schemas.overview import BuyRecord, BuyResults, OverviewOut
+from val_scout.schemas.overview import BuyRecord, OverviewOut
 from val_scout.schemas.veto import ProtectOut, VetoMap, VetoOut
 from val_scout.services import counters
-from val_scout.services.overview import buy_view
+from val_scout.services.overview import buy_chain
 
 
 def rate(x: int, n: int) -> Share:
@@ -33,11 +33,15 @@ def operator_out(
         main_holder=None,
         changes_hands=rate(0, 0),
         pickups=rate(0, 0),
-        pickups_precise=rate(0, 0),
         won_with=rate(0, 0),
         won_without=rate(0, 0),
         opening_duels=rate(0, 0),
         league_opening_duels=rate(0, 0),
+        gun_buys=None,
+        league_hold=BySide(attacker=rate(0, 0), defender=rate(0, 0)),
+        league_gun_buys=BySide(attacker=rate(0, 0), defender=rate(0, 0)),
+        league_won_with=rate(0, 0),
+        league_won_without=rate(0, 0),
         by_map=[],
         by_agent=[]
         if held is None
@@ -65,11 +69,11 @@ def overview_out(won: Share) -> OverviewOut:
     return OverviewOut(
         record=None,
         maps=[],
-        economy=[BuyRecord(buy=BuyKind.eco, won=won, loadout_from=None, loadout_below=None)],
+        economy=[BuyRecord(buy=BuyKind.eco, won=won)],
         rounds=won.total,
         maps_played=0,
         sides=[],
-        buys=BuyResults(team=buy_view({}, {}, team=True), opponents=buy_view({}, {}, team=False)),
+        pistol=buy_chain({}),
     )
 
 

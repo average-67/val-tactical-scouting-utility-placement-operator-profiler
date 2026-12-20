@@ -108,15 +108,19 @@ def holders() -> OperatorOut:
         main_holder="ann",
         changes_hands=Share(count=1, total=2),
         pickups=zero,
-        pickups_precise=zero,
         won_with=Share(count=2, total=6),
         won_without=Share(count=4, total=6),
         opening_duels=zero,
         league_opening_duels=zero,
+        gun_buys=None,
+        league_hold=BySide(attacker=zero, defender=zero),
+        league_gun_buys=BySide(attacker=zero, defender=zero),
+        league_won_with=zero,
+        league_won_without=zero,
         by_map=[MapHold(map="lotus", hold=zero)],
         by_agent=[AgentHold(agent="jett", **holder(3))],
         by_player=[PlayerHold(player="ann", **holder(3)), PlayerHold(player="bob", **holder(2))],
-        weapons=[WeaponHeld(weapon=Weapon.operator, held=zero)],
+        weapons=[WeaponHeld(weapon=Weapon.operator, held=zero, league=zero)],
     )
 
 
@@ -125,7 +129,7 @@ def test_a_player_cut_makes_the_whole_page_his() -> None:
     assert [p.player for p in got.by_player] == ["bob"]
     assert (got.hold, got.won_with) == (got.by_player[0].hold, got.by_player[0].won_with)
     assert (got.main_holder, got.by_agent, got.by_map, got.weapons) == ("bob", [], [], [])
-    assert (got.changes_hands, got.pickups, got.pickups_precise) == (None, None, None)
+    assert (got.changes_hands, got.pickups, got.gun_buys) == (None, None, None)
     assert got.league_opening_duels == holders().league_opening_duels
 
 
@@ -166,7 +170,6 @@ def test_a_habits_side_cut_drops_the_habits_with_no_side() -> None:
             side=side,
             rate=zero,
             league=zero,
-            seen=zero,
             comp=None,
         )
 

@@ -100,9 +100,10 @@ def timing(out: OperatorTimingOut, cut: RowCut) -> OperatorTimingOut:
     )
 
 
-# `agent` or `player` keeps one holder's block of the whole page: hold, by_buy, won_with,
-# won_without and the first duels are his; what is not counted per holder (hands changed, pickups,
-# the maps, the other weapons) is left out, null or empty. The Marshal and Odin store no block: 422.
+# `agent` or `player` keeps one holder's block of the whole page: hold, won_with, won_without
+# and the first duels are his; the league figures stay; what is not counted per holder (hands
+# changed, pickups, buys, the maps, the other weapons) is left out, null or empty. The Marshal and
+# Odin store no block: 422.
 def operator(out: OperatorOut, cut: RowCut, weapon: Weapon = Weapon.operator) -> OperatorOut:
     given = [n for n in ("agent", "player") if getattr(cut, n) is not None]
     if not given:
@@ -116,16 +117,15 @@ def operator(out: OperatorOut, cut: RowCut, weapon: Weapon = Weapon.operator) ->
     found = next((r for r in getattr(out, f"by_{name}") if getattr(r, name) == value), None)
     if found is None:
         raise NotFound(ErrorCode.no_games_in_window, **{name: value})
-    mine = {
-        k: getattr(found, k) for k in ("hold", "by_buy", "won_with", "won_without", "opening_duels")
-    }
+    mine = {k: getattr(found, k) for k in ("hold", "won_with", "won_without", "opening_duels")}
     return out.model_copy(
         update=mine
         | {
             "main_holder": value if name == "player" else None,
             "changes_hands": None,
             "pickups": None,
-            "pickups_precise": None,
+            "by_buy": {},
+            "gun_buys": None,
             "by_map": [],
             "weapons": [],
             "by_agent": [found] if name == "agent" else [],

@@ -36,7 +36,6 @@ def _full(body: dict | None) -> dict | None:
             (
                 "changes_hands",
                 "pickups",
-                "pickups_precise",
                 "won_with",
                 "won_without",
                 "opening_duels",
@@ -45,4 +44,8 @@ def _full(body: dict | None) -> dict | None:
             zero,
         ),
         "by_map": [],
+        "gun_buys": None,
+        "league_hold": body["hold"],
+        **dict.fromkeys(("league_gun_buys",), body["hold"]),
+        **dict.fromkeys(("league_won_with", "league_won_without"), zero),
     }

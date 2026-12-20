@@ -85,8 +85,9 @@ def test_the_operator_page_is_cut_to_one_player_or_agent(client: TestClient) -> 
     assert (got["hold"], got["won_with"], got["by_buy"]) == (
         player["hold"],
         player["won_with"],
-        player["by_buy"],
+        {},
     )
+    assert got["league_hold"] == whole["league_hold"]
     assert (got["main_holder"], got["by_map"], got["changes_hands"]) == (player["player"], [], None)
     agent = whole["by_agent"][0]
     got = client.get(f"{T}/operator", params={"window": "all", "agent": agent["agent"]}).json()

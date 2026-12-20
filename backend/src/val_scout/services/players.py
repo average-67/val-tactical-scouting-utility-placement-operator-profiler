@@ -83,17 +83,22 @@ def build(
         return None
     anywhere = pools(conn)[team, window, ""]
     names = rows.handles(conn)
-    players = [
-        Player(
-            name=names[player],
-            played=Share(count=n, total=p.team_maps),
-            agents=[
-                AgentRate(agent=a, maps=Share(count=k, total=n))
-                for a, k in _ranked(p, anywhere, player, map_name)
-            ],
-            traits=[] if map_name else traits.build(conn, team, window, player),
+    players = []
+    for player, n in p.maps.items():
+        if player not in names:
+            continue
+        # the Operator figures are over every map of the window
+        stood = None if map_name else traits.operator_survival(conn, team, window, player)
+        players.append(
+            Player(
+                name=names[player],
+                played=Share(count=n, total=p.team_maps),
+                agents=[
+                    AgentRate(agent=a, maps=Share(count=k, total=n))
+                    for a, k in _ranked(p, anywhere, player, map_name)
+                ],
+                operator_survival=stood.rate if stood else None,
+                league_operator_survival=stood.league if stood else None,
+            )
         )
-        for player, n in p.maps.items()
-        if player in names
-    ]
     return PlayersOut(players=sorted(players, key=lambda x: (-x.played.count, x.name))[:SHOWN])

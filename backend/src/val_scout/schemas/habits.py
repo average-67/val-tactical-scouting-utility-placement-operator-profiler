@@ -10,19 +10,15 @@ class Habit(Out):
     """One habit of the team with the league figure beside it."""
 
     key: HabitKey = Field(
-        description="The habit; pace, trade and operator_gun_buys come once per side. What each "
-        "counts: /api/accuracy `habits` says whether it came back in later games. "
-        "operator_gun_buys counts rounds in "
-        "half and full buys only, not the rounds of /operator `hold`."
+        description="The habit; pace and trade come once per side. What each counts: "
+        "/api/accuracy `habits` says whether it came back in later games. The Operator "
+        "rounds are on /operator."
     )
     side: Side | None = Field(description="The side it is counted on; null for both.")
     rate: Share = Field(description="The team's count: rounds, or maps for comp.")
-    league: Share = Field(
-        description="The same count over every other team in the same window and map."
-    )
-    seen: Share = Field(
-        description="count = the team's maps where the habit happened at least once (its count "
-        "above 0); total = its maps with a sample; comp: maps on the top comp of its maps."
+    league: Share | None = Field(
+        description="The same count over every other team in the same window and map; null for "
+        "light_buy, a record with no league figure."
     )
     comp: list[str] | None = Field(
         description="comp only: the five agents of the team's top comp; null otherwise or with "
@@ -35,6 +31,6 @@ class HabitsOut(Windowed):
 
     habits: list[Habit] = Field(
         description="Furthest from the league first (the gap between `rate` and `league` as "
-        "shares); ties in the order pace, trade, operator_gun_buys on defense, post_plant, comp, "
-        "spacing, pistol; comp only with a map."
+        "shares); ties in the order pace, trade, post_plant, spacing, pistol, light_buy, comp; "
+        "comp only with a map."
     )
