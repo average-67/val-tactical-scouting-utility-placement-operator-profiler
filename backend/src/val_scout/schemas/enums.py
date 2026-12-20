@@ -290,6 +290,7 @@ class AccuracyKind(StrEnum):
     map_record_vs_overall = "map_record_vs_overall"
     self_scout_utility = "self_scout_utility"
     stacked_placeables = "stacked_placeables"
+    bonus_full_buy = "bonus_full_buy"  # a full buy in the round after a won pistol
 
 
 # what a test found, in the words a coach reads

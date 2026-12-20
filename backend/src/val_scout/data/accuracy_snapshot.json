@@ -130,5 +130,17 @@
       "total": 3676
     },
     "result": "holds_up"
+  },
+  {
+    "kind": "bonus_full_buy",
+    "ours": {
+      "count": 201,
+      "total": 1183
+    },
+    "guess": {
+      "count": 167,
+      "total": 1183
+    },
+    "result": "holds_up"
   }
 ]

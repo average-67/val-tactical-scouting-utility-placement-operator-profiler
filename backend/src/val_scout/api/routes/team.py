@@ -26,6 +26,7 @@ from val_scout.schemas.players import PlayersOut
 from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoOut
 from val_scout.services import cuts
+from val_scout.services import habits as habits_service
 from val_scout.services.cuts import RowCut
 from val_scout.services.operator import holds as operator_service
 
@@ -132,7 +133,18 @@ def router() -> APIRouter:
     )
     def habits(f: MapFilters, answers: Answers, catalog: CatalogDep, cut: HabitsCut) -> Response:
         found = HabitsOut.model_validate(answers.read(f.key(Feature.habits)))
-        return scoped(HabitsOut, cuts.habits(found, cut), catalog, f)
+        kept = cuts.habits(found, cut)
+        if cut.side is None and cut.comp is None:
+            # the spots and Operator answers of the same window and map (no spots without a map)
+            spots = answers.get(Feature.spots, team=f.team, window=f.window, map=f.map)
+            operator = answers.get(Feature.operator, team=f.team, window=f.window, map=f.map)
+            top = habits_service.seen_most(
+                kept,
+                SpotsOut.model_validate(spots) if spots else None,
+                OperatorOut.model_validate(operator) if operator else None,
+            )
+            kept = kept.model_copy(update={"seen_most": top})
+        return scoped(HabitsOut, kept, catalog, f)
 
     @api.get(
         "/overview",

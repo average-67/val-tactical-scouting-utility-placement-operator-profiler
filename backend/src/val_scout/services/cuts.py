@@ -40,12 +40,20 @@ def habits(out: HabitsOut, cut: RowCut) -> HabitsOut:
         wanted = cut.comp.split()
         out = out.model_copy(
             update={
-                "habits": [h for h in out.habits if h.key == HabitKey.comp and h.comp == wanted]
+                "habits": [h for h in out.habits if h.key == HabitKey.comp and h.comp == wanted],
+                "bonus": None,
+                "macro": None,
             }
         )
     if cut.side is None:
         return out
-    return out.model_copy(update={"habits": [h for h in out.habits if h.side == cut.side]})
+    return out.model_copy(
+        update={
+            "habits": [h for h in out.habits if h.side == cut.side],
+            "bonus": None,
+            "macro": out.macro if cut.side == Side.attacker else None,
+        }
+    )
 
 
 def spots(out: SpotsOut, cut: RowCut) -> SpotsOut:

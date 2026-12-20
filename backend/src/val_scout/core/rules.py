@@ -127,6 +127,7 @@ HALF_ROUNDS = 12  # rounds of the first half: a team ahead after them has the ha
 LIGHT_LOADOUT = 4_000  # credits: from this loadout, the round after a lost pistol is a light buy
 GUN_BUYS = ("half", "full")  # gun rounds: neither pistol nor eco
 EARLY = 20.0  # s after the buy phase: a first kill before this is an early first kill
+PLANT_EARLY = 40.0  # s after the buy phase: a plant before this is an early plant
 TRADE_WINDOW = 5.0  # s: a death is traded when a teammate kills the killer within this time
 SIDES = ["attacker", "defender"]
 SPAWN_T = -40  # s: buy-phase casts after this, before the round, mark a side's spawn

@@ -11,6 +11,7 @@ from val_scout.core.rules import (
     GUN_BUYS,
     HALF_ROUNDS,
     LIGHT_LOADOUT,
+    PLANT_EARLY,
     REGULATION_ROUNDS,
     ROUND_SECONDS,
     TRADE_WINDOW,
@@ -132,6 +133,43 @@ def _light_buy(r: _Rounds) -> Select:
     )
 
 
+# the round after a won pistol (the team's pistol round, one round earlier): its buy and result.
+# Each pair is (count, rounds); the rounds are the same in all four.
+PLANT_EARLY_KEY = "plant_early"
+BONUS = ("bonus_eco", "bonus_half", "bonus_full", "bonus_won")
+
+
+def _bonus(r: _Rounds) -> Select:
+    tr, earlier = team_round.c, team_round.alias("won")
+    pistol = earlier.c
+    on = and_(
+        pistol.game_id == tr.game_id,
+        pistol.team_id == tr.team_id,
+        pistol.round == tr.round - 1,
+        pistol.buy == "pistol",
+        pistol.won.is_(True),
+    )
+    values = [
+        x
+        for cond in (*(tr.buy == b for b in ("eco", "half", "full")), tr.won)
+        for x in (_count(cond), func.count())
+    ]
+    return r.grouped(r.base.join(earlier, on), *values)
+
+
+# attack rounds with a plant before PLANT_EARLY seconds, of the team's attack rounds
+def _plant_early(r: _Rounds) -> Select:
+    tr, p = team_round.c, plants.c
+    plant = (
+        select(p.game_id, p.round, func.min(p.t).label("t")).group_by(p.game_id, p.round).subquery()
+    )
+    on = and_(plant.c.game_id == tr.game_id, plant.c.round == tr.round)
+    joined = r.base.outerjoin(plant, on)
+    return r.grouped(
+        joined, _count(plant.c.t < PLANT_EARLY), func.count(), where=(tr.side == "attacker",)
+    )
+
+
 # casts after the buy phase in the first seconds
 def _utility(r: _Rounds) -> Select:
     c, k = casts.c, r.k.c
@@ -145,7 +183,7 @@ def _utility(r: _Rounds) -> Select:
     )
 
 
-def _queries(r: _Rounds) -> list[tuple[Select, tuple[HabitKey, ...]]]:
+def _queries(r: _Rounds) -> list[tuple[Select, tuple[str, ...]]]:
     return [
         (_pace(r), (HabitKey.pace,)),
         (_trade(r), (HabitKey.trade,)),
@@ -154,6 +192,8 @@ def _queries(r: _Rounds) -> list[tuple[Select, tuple[HabitKey, ...]]]:
         (_pistol(r), (HabitKey.pistol,)),
         (_light_buy(r), (HabitKey.light_buy,)),
         (_utility(r), (HabitKey.utility_5,)),
+        (_bonus(r), BONUS),
+        (_plant_early(r), (PLANT_EARLY_KEY,)),
     ]
 
 
@@ -166,7 +206,7 @@ def light_buy_rows(conn: Connection, k: Table) -> CursorResult:
 # read one to its end before taking the next
 def habit_rows(
     conn: Connection, k: Table, *, all_window: bool = False
-) -> Iterator[tuple[tuple[HabitKey, ...], CursorResult]]:
+) -> Iterator[tuple[tuple[str, ...], CursorResult]]:
     for query, names in _queries(_Rounds(k)):
         yield names, conn.execute(query.where(k.c.window == ALL) if all_window else query)
 

@@ -160,7 +160,8 @@
           "sentinel_utility_next_spot",
           "map_record_vs_overall",
           "self_scout_utility",
-          "stacked_placeables"
+          "stacked_placeables",
+          "bonus_full_buy"
         ],
         "title": "AccuracyKind",
         "type": "string"
@@ -442,6 +443,49 @@
           "half_lead_held"
         ],
         "title": "BetweenMaps",
+        "type": "object"
+      },
+      "Bonus": {
+        "description": "The round after a won pistol: what the team bought and whether it won, with the league.",
+        "properties": {
+          "buys": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Share"
+            },
+            "description": "Per buy (eco, half, full): count = the team's round-2 (and round-14) rounds after a won pistol with that buy; total = the team's rounds after a won pistol. A record of what they did; the full-buy share is the tested call (`/accuracy` bonus_full_buy).",
+            "propertyNames": {
+              "$ref": "#/components/schemas/BuyKind"
+            },
+            "title": "Buys",
+            "type": "object"
+          },
+          "league_buys": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Share"
+            },
+            "description": "`buys` over every other team in the same window and map.",
+            "propertyNames": {
+              "$ref": "#/components/schemas/BuyKind"
+            },
+            "title": "League Buys",
+            "type": "object"
+          },
+          "league_won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "`won` over every other team."
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = those rounds won; total = rounds after a won pistol. A record."
+          }
+        },
+        "required": [
+          "buys",
+          "won",
+          "league_buys",
+          "league_won"
+        ],
+        "title": "Bonus",
         "type": "object"
       },
       "BuyChain": {
@@ -1101,6 +1145,17 @@
       "HabitsOut": {
         "description": "The team's habits on one map, or on all maps, in the window.",
         "properties": {
+          "bonus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bonus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null with `side` or `comp`: it counts both sides."
+          },
           "games": {
             "description": "The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count.",
             "title": "Games",
@@ -1112,6 +1167,25 @@
               "$ref": "#/components/schemas/Habit"
             },
             "title": "Habits",
+            "type": "array"
+          },
+          "macro": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Macro"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Attack rounds only: null with `side` defender or `comp`."
+          },
+          "seen_most": {
+            "description": "Up to 6 things the team did in the largest share of their rounds or maps, composed from the stored spots, Operator and habits answers of the same window and map (spots need a map): biggest share first, ties by the larger total then label. A record of what they did; each row's `count` over `total` is the sample.",
+            "items": {
+              "$ref": "#/components/schemas/SeenMost"
+            },
+            "title": "Seen Most",
             "type": "array"
           },
           "window": {
@@ -1467,6 +1541,25 @@
           "last_map_holder"
         ],
         "title": "LastHolder",
+        "type": "object"
+      },
+      "Macro": {
+        "description": "How fast the team's attack rounds go.",
+        "properties": {
+          "first_kill_before_20": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = attack rounds with the round's first kill before 20 s after the buy phase; total = attack rounds with a kill. A record."
+          },
+          "plant_before_40": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = attack rounds with a plant before 40 s; total = the team's attack rounds. A record."
+          }
+        },
+        "required": [
+          "first_kill_before_20",
+          "plant_before_40"
+        ],
+        "title": "Macro",
         "type": "object"
       },
       "MapHold": {
@@ -2552,6 +2645,33 @@
         ],
         "title": "Role",
         "type": "string"
+      },
+      "SeenMost": {
+        "description": "One thing the team did in a share of its rounds or maps, from another answer.",
+        "properties": {
+          "count": {
+            "description": "Rounds or maps with it.",
+            "title": "Count",
+            "type": "integer"
+          },
+          "label": {
+            "description": "What it is, for example `Operator held on defense`.",
+            "title": "Label",
+            "type": "string"
+          },
+          "total": {
+            "description": "Rounds or maps it is counted over.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "count",
+          "total"
+        ],
+        "title": "SeenMost",
+        "type": "object"
       },
       "Share": {
         "description": "How often: `count` of `total` (12 of 20 games); the client divides and greys a small one.",
