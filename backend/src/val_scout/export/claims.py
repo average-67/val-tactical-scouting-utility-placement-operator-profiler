@@ -5,15 +5,19 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from val_scout.core.windows import ALL
 from val_scout.dao.answers import AnswerDao, AnswerSnapshot
 from val_scout.export import kept_rows
 from val_scout.export.leak.payload import Finding
 from val_scout.export.passes import REQUEST_FIELDS
 from val_scout.schemas.enums import Feature
 from val_scout.schemas.habits import HabitsOut
+from val_scout.schemas.maps import UtilityLayer
 from val_scout.schemas.matchup import CountersOut
 from val_scout.schemas.operator import OperatorOut
+from val_scout.schemas.operator_timing import OperatorTimingOut
 from val_scout.schemas.overview import OverviewOut
+from val_scout.schemas.review import StoredReview
 from val_scout.schemas.veto import VetoOut
 from val_scout.services import habits, matchup, overview, rows, sheet
 from val_scout.services.operator import holds as operator
@@ -40,6 +44,9 @@ READ = (
     Feature.spots,
     Feature.counters,
     Feature.matchup,
+    Feature.operator_timing,
+    Feature.maps_utility,
+    Feature.review,
 )
 
 
@@ -150,8 +157,19 @@ def _sheet(
     if paired is None:
         return []
     stored_overview = OverviewOut.model_validate(get(Feature.overview, team, None))
-    stored = sheet.from_answers(answers.page(team, window).get, stored_overview, paired.counters)
-    expected = sheet.compose(fresh.maps, fresh.veto, fresh.operator, paired.counters)
+    review = answers.get(Feature.review, team=team, window=ALL)
+    stored_review = StoredReview.model_validate(review) if review else None
+    stored = sheet.from_answers(
+        answers.page(team, window).get, stored_overview, paired.counters, stored_review
+    )
+    # the timing, layers and review are not recounted: the stored ones go in both
+    extra = sheet.Stored(stored_overview, review=stored_review)
+    for m in fresh.maps:
+        if found := answers.get(Feature.operator_timing, team=team, window=window, map=m):
+            extra.timing[m] = OperatorTimingOut.model_validate(found)
+        if found := answers.get(Feature.maps_utility, team=team, window=window, map=m):
+            extra.layers[m] = UtilityLayer.model_validate(found)
+    expected = sheet.compose(fresh.maps, fresh.veto, fresh.operator, paired.counters, extra)
     here = f"{team}/{window}/{opponent}"
     out = [
         Finding("sheet", f"{here}/{a.map}", RULE)

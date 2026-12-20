@@ -117,7 +117,10 @@ def _sheet(answers: Answers, f: Filters | Matchup) -> SheetOut:
     counters = _matchup(answers, f).counters if isinstance(f, Matchup) else []
     overview = OverviewOut.model_validate(answers.read(f.key(Feature.overview)))
     page = answers.page(sheet_service.READS, f.team, f.window)
-    return sheet_service.from_answers(page.get, overview, counters)
+    review = answers.get(Feature.review, team=f.team, window=ALL)
+    return sheet_service.from_answers(
+        page.get, overview, counters, StoredReview.model_validate(review) if review else None
+    )
 
 
 def router() -> APIRouter:

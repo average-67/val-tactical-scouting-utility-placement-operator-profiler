@@ -2,7 +2,9 @@ from support.spots import spot
 from val_scout.core.evidence import Share
 from val_scout.schemas.enums import HabitKey, Side
 from val_scout.schemas.habits import Habit, HabitsOut
-from val_scout.schemas.overview import BetweenMaps, MapRecord, OverviewOut
+from val_scout.schemas.overview import BetweenMaps, MapRecord, NextMap, OverviewOut
+from val_scout.schemas.review import ReviewLine, ReviewOut, StoredReview
+from val_scout.schemas.spots import SpotsOut
 from val_scout.schemas.veto import VetoMap, VetoOut
 from val_scout.services import sheet
 from val_scout.services.overview import buy_chain
@@ -67,3 +69,41 @@ def test_the_page_carries_the_habit_rows_unchanged() -> None:
     top = habit(HabitKey.comp).model_copy(update={"comp": ["jett", "omen"]})
     habits = HabitsOut(habits=[pistol, post, top])
     assert sheet.compose({"bind": (habits, None)}, None, None, []).maps[0].comp == top
+
+
+# the findings: plain lines with their count and total, left out without their answer
+def test_findings_say_what_the_team_did() -> None:
+    found = [spot(1, 4, 9), spot(2, 8, 9)]
+    spots = SpotsOut.model_construct(spots=found, abilities=[])
+    line = ReviewLine(
+        map="bind",
+        side=Side.defender,
+        ability="trap",
+        cell=1,
+        callout=None,
+        history=r(1, 2),
+        held=True,
+        league=r(0, 1),
+    )
+    review = StoredReview(
+        series=[
+            ReviewOut(
+                key="k", date="2026-01-01", opponent="b", held=r(1, 1), league=r(0, 1), lines=[line]
+            )
+        ]
+    )
+    overview = OverviewOut.model_construct(
+        between_maps=BetweenMaps(
+            after_lost_map_pick=[NextMap(map="bind", count=2, total=3)],
+            half_lead_held=r(0, 0),
+        )
+    )
+    got = sheet.findings("bind", spots, sheet.Stored(overview, review=review))
+    assert [(f.label, f.count, f.total) for f in got] == [
+        ("Most used utility area: cell 2", 8, 9),
+        ("Sheet lines that held in later series", 1, 1),
+        ("Picked after a lost map", 2, 3),
+        ("Setup: cypher trap at cell 2", 8, 9),
+        ("Setup: cypher trap at cell 1", 4, 9),
+    ]
+    assert sheet.findings("bind", None, sheet.Stored()) == []
