@@ -125,8 +125,10 @@ class _Maps:
 
 
 # every team's series and maps over all games, newest series first, with the windows of each map;
-# `replayed` are the series keys /replay holds
-def build(conn: Connection, replayed: frozenset[str]) -> dict[str, StoredHistory]:
+# `replayed` and `reviewed` are the series keys /replay and /review hold
+def build(
+    conn: Connection, replayed: frozenset[str], reviewed: frozenset[str]
+) -> dict[str, StoredHistory]:
     reads, keys = _Maps(conn), series_keys(conn)
     found = history_reads.maps(conn, rows.units(conn))
     sides = _opponents(found)
@@ -148,7 +150,12 @@ def build(conn: Connection, replayed: frozenset[str]) -> dict[str, StoredHistory
             stored[team][f"{key}/{i}"] = sorted(reads.windows[team, r.game_id])
         shown = [reads.map(team, r, opponent, vetoed) for r in ordered]
         out[team].append(
-            _series((key, first.event or "", opponent), shown, vetoed, replay=key in replayed)
+            _series(
+                (key, first.event or "", opponent),
+                shown,
+                vetoed,
+                (key in replayed, key in reviewed),
+            )
         )
     return {
         team: StoredHistory(
@@ -160,9 +167,13 @@ def build(conn: Connection, replayed: frozenset[str]) -> dict[str, StoredHistory
 
 
 def _series(
-    head: tuple[str, str, str], maps: list[HistoryMap], vetoed: list[HistoryVeto], *, replay: bool
+    head: tuple[str, str, str],
+    maps: list[HistoryMap],
+    vetoed: list[HistoryVeto],
+    flags: tuple[bool, bool],
 ) -> HistorySeries:
     key, event, opponent = head
+    replay, review = flags
     won = sum(bool(m.won) for m in maps)
     return HistorySeries(
         key=key,
@@ -172,6 +183,7 @@ def _series(
         score=Share(count=won, total=len(maps)),
         won=2 * won > len(maps),
         replay=replay,
+        review=review,
         veto=vetoed,
         maps=maps,
     )

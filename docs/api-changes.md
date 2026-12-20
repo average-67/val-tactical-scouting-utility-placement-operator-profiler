@@ -31,3 +31,18 @@ For the frontend owner. Export version 80. Every old field and its new place, ro
 ## Kept
 
 `/flags`, `/sheet` and `Spot.aim` keep their names. `/counters` still carries `first_ban` through `flags` (its move to `/veto` is not done yet).
+
+## W0.4: routes and filters
+
+Export version 81. The LoL app has the same names for the same ideas.
+
+| Route | Change |
+| -- | -- |
+| `GET /teams/{team}/replay?series=` | Now `GET /teams/{team}/replay/{series}` (404 `not_found` for a series without a replay). The index is gone: `/history` rows carry `replay`. |
+| `GET /teams/{team}/review?series=` | Now `GET /teams/{team}/review/{series}`. The index is gone: `/history` rows carry the new `review` flag. |
+| `GET /teams/{team}/win-chance` | Removed. `/matchup` `win` has `chance`, `ready`, `records` and `accuracy` (the `win_estimate` row of `/accuracy`, `win_estimate_under_ready` when not `ready`). `band` is gone with the bands. |
+| `GET /teams/{team}/filters` | `seasons`, `events`, `patches` as `{value, maps}`, `maps` `{value, maps}`, `agents` and `players` `{value, maps}` (row filter values), `opponents` `{value, maps, by_map[{value, maps}]}`. Gone: `windows`, `meta`, `unavailable`, `sides`, `slices`, `weapons`, `teams_with_maps`, `played` (now `maps`), `also`, `kind`, `first`, `last`. `patches` are the bare patch windows (`patches-<first>-<last>`), not single patches. |
+| `GET /countries` | Not served (country is on `/players` and `/teams`). |
+| `GET /teams` | Unchanged: plain `played` and `series` counts. |
+
+Filters: game filters (`window`, `map`, `opponent`) narrow the maps behind an answer; row filters (`side`, `agent`, `ability`, `player`) narrow its rows; one a route cannot apply is 422.

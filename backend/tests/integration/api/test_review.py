@@ -60,20 +60,17 @@ def _app(tmp_path: Path) -> TestClient:
     return client_of(path)
 
 
-def test_the_review_index_and_one_series(tmp_path: Path) -> None:
+def test_one_series_is_read_by_its_key(tmp_path: Path) -> None:
     client = _app(tmp_path)
-    index = client.get(f"{T}/review").json()
-    assert [(m["key"], m["held"]["count"], m["league"]["total"]) for m in index["matches"]] == [
-        (KEY, 1, 1)
-    ]
-    one = client.get(f"{T}/review", params={"series": KEY}).json()
+    one = client.get(f"{T}/review/{KEY}").json()
     assert one["lines"][0]["history"] == {**one["lines"][0]["history"], "count": 12, "total": 40}
     assert one["lines"][0]["held"] is True
-    missing = client.get(f"{T}/review", params={"series": "2025-01-03-alpha-beta"})
+    missing = client.get(f"{T}/review/2025-01-03-alpha-beta")
     assert (missing.status_code, missing.json()["code"]) == (404, "not_found")
-    assert client.get("/api/teams/nobody/review").status_code == 404
+    assert client.get(f"/api/teams/nobody/review/{KEY}").status_code == 404
+    assert client.get(f"{T}/review").status_code == 404  # the index is `review` on /history
 
 
 def test_a_team_without_reviews_is_not_recorded(app_db: Path) -> None:
-    got = client_of(app_db).get(f"{T}/review")
+    got = client_of(app_db).get(f"{T}/review/{KEY}")
     assert (got.status_code, got.json()["code"]) == (404, "not_recorded")

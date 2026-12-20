@@ -6,13 +6,7 @@ from val_scout.core.evidence import Share
 from val_scout.core.review import CELL
 from val_scout.dao.build_reads import history as history_reads
 from val_scout.schemas.enums import Side
-from val_scout.schemas.review import (
-    ReviewEntry,
-    ReviewIndexOut,
-    ReviewLine,
-    ReviewOut,
-    StoredReview,
-)
+from val_scout.schemas.review import ReviewLine, ReviewOut, StoredReview
 from val_scout.services import history, rows
 from val_scout.services.ledger import Ledger, Line
 
@@ -67,13 +61,3 @@ def build(conn: Connection) -> dict[str, StoredReview]:
         if rival is not None:
             out[slugs[team]].append(_series(keys[series], rival, lines))
     return {team: StoredReview(series=shown) for team, shown in out.items()}
-
-
-def index(stored: StoredReview) -> ReviewIndexOut:
-    found = sorted(stored.series, key=lambda r: (r.date, r.key), reverse=True)
-    return ReviewIndexOut(
-        matches=[
-            ReviewEntry(key=r.key, date=r.date, opponent=r.opponent, held=r.held, league=r.league)
-            for r in found
-        ],
-    )

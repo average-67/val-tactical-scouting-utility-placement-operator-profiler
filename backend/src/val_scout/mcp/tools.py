@@ -5,8 +5,8 @@ type Prop = dict[str, object]
 TEAM: Prop = {"type": "string", "description": "Team slug from list_teams."}
 WINDOW: Prop = {
     "type": "string",
-    "description": 'Window: "all", a season year, an event, a patch range or "last-5", '
-    '"last-10", "last-20" from get_filters.',
+    "description": 'Window: "all", a season year, an event or a patch window from get_filters '
+    "(seasons, events, patches).",
 }
 OPPONENT: Prop = {"type": "string", "description": "The other team's slug from list_teams."}
 MAP: Prop = {"type": "string", "description": "Map name from list_maps."}
@@ -63,7 +63,8 @@ TOOLS = (
     Tool("list_maps", "List the maps.", "/api/maps"),
     _team(
         "get_filters",
-        "List the windows (with first and last date), opponents, players and agents of one team.",
+        "List the seasons, events, patches, maps, opponents, players and agents of one team, each "
+        "with its maps.",
         "filters",
         {"map": MAP},
     ),
@@ -77,27 +78,32 @@ TOOLS = (
     Tool(
         "get_replay",
         "Replay a series' veto: the plan's call at each step against what the team took, with "
-        "a running hit count. Without series, the series that can be replayed.",
-        "/api/teams/{team}/replay",
+        "a running hit count. `series` is a key of get_history with replay true.",
+        "/api/teams/{team}/replay/{series}",
         {
             "team": TEAM,
             "series": {"type": "string", "description": "A series key from get_history."},
         },
-        ("team",),
+        ("team", "series"),
     ),
     Tool(
         "get_review",
         "Score a series' sheet lines on the maps it played: each line held or not, with the "
-        "league's guess beside it. Without series, the series that have lines.",
-        "/api/teams/{team}/review",
+        "league's guess beside it. `series` is a key of get_history with review true.",
+        "/api/teams/{team}/review/{series}",
         {
             "team": TEAM,
             "series": {"type": "string", "description": "A series key from get_history."},
         },
-        ("team",),
+        ("team", "series"),
     ),
     _team("get_overview", "A team's record and map pool.", "overview"),
-    _pair("get_matchup", "Compare a team with its next opponent before the series.", "matchup"),
+    _pair(
+        "get_matchup",
+        "Compare a team with its next opponent before the series, with the chance of winning one "
+        "map against it.",
+        "matchup",
+    ),
     _team(
         "get_sheet",
         "The one-page sheet on a team, against one opponent when given.",
@@ -132,13 +138,6 @@ TOOLS = (
         "Counters from a team's strongest habits.",
         "counters",
         {"opponent": OPPONENT},
-    ),
-    Tool(
-        "get_win_chance",
-        "The chance of winning one map against an opponent.",
-        "/api/teams/{team}/win-chance",
-        {"team": TEAM, "opponent": OPPONENT},
-        ("team", "opponent"),
     ),
     _team(
         "get_operator",

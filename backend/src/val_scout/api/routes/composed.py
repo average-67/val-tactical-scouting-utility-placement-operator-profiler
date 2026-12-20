@@ -9,14 +9,14 @@ from val_scout.api.deps import (
     CatalogDep,
     MatchupFilters,
     SheetFilters,
-    TeamPair,
     VetoPairFilters,
 )
 from val_scout.api.params import GoneQuery
 from val_scout.api.policy import Filters, Matchup
 from val_scout.api.responses import NOT_FOUND, problem, reply, scoped
 from val_scout.core.errors import NotFound
-from val_scout.schemas.enums import ErrorCode, Feature
+from val_scout.schemas.accuracy import AccuracyOut
+from val_scout.schemas.enums import AccuracyKind, ErrorCode, Feature
 from val_scout.schemas.flags import FlagCountersOut
 from val_scout.schemas.matchup import Counter, CountersOut, MatchupOut
 from val_scout.schemas.overview import OverviewOut
@@ -63,10 +63,17 @@ def _matchup(answers: Answers, f: Matchup) -> MatchupOut:
     return found.model_copy(update={"win": _win(answers, f.team, f.opponent)})
 
 
+# the chance with the accuracy row of its kind (under 10 maps each has its own test)
 def _win(answers: Answers, team: str, opponent: str) -> WinEstimate | None:
-    return rating_service.from_answers(
+    found = rating_service.from_answers(
         lambda key: answers.get(Feature.rating, team=key), team, opponent
     )
+    stored = answers.get(Feature.accuracy)
+    if found is None or stored is None:
+        return found
+    kind = AccuracyKind.win_estimate if found.ready else AccuracyKind.win_estimate_under_ready
+    row = next((r for r in AccuracyOut.model_validate(stored).rows if r.kind == kind), None)
+    return found.model_copy(update={"accuracy": row})
 
 
 # no stored veto for a team is `no_data` in the plan, not a 404
@@ -157,30 +164,15 @@ def router() -> APIRouter:
         return scoped(FlagCountersOut, both, catalog, f)
 
     @api.get(
-        "/win-chance",
-        response_model=WinEstimate,
-        summary="The chance of winning one map against an opponent",
-        description="Decision: how strong the two teams are against each other before the "
-        "veto.\n\nFrom both teams' map results up to their latest map, over every window "
-        "(`window` is not a cut). `chance` is `team`'s chance on a map; `records` the maps "
-        "behind each rating; `ready` is false under 10 maps each; `band` points to "
-        "the win-chance bands. Never a ranking of teams.",
-        responses=PAIR_ERRORS,
-    )
-    def win_chance(pair: TeamPair, answers: Answers) -> Response:
-        found = _win(answers, *pair)
-        if found is None:
-            raise NotFound(ErrorCode.no_games_in_window, team=pair[0])
-        return reply(found)
-
-    @api.get(
         "/matchup",
         response_model=MatchupOut,
         summary="Compare a team with its next opponent before the series",
         description="Decision: where the two teams differ and which of their defense spots our "
         "attack already plays into.\n\n"
         "Both teams' map records and Operator in the window, their habits side by side (all "
-        "maps), and per map the team's 3 most used defense spots with 8+ rounds behind them, "
+        "maps), `win` (the chance of `team` winning one map against `opponent`, over every "
+        "window, with its accuracy row; the only percent), and per map the team's 3 most used "
+        "defense spots with 8+ rounds behind them, "
         "each with the abilities `opponent` cast within 8 m of it on attack. Opponent "
         "required; it must have the window too.",
         responses=PAIR_ERRORS,

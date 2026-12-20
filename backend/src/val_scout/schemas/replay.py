@@ -46,23 +46,6 @@ class ReplayOut(Out):
     steps: list[ReplayStep] = Field(description="The plan's steps in order.")
 
 
-class ReplayEntry(Out):
-    """A series with a replay, in the index."""
-
-    key: str = Field(description="The series, the `date-team-team` key of /history.")
-    date: str = Field(description="Date of the series, YYYY-MM-DD.")
-    opponent: str = Field(description="The opponent's team slug.")
-    hit: Share = Field(
-        description="count = steps hit; total = steps with a named map, over the series."
-    )
-
-
-class ReplayIndexOut(Out):
-    """The team's series that can be replayed, newest first."""
-
-    matches: list[ReplayEntry] = Field(description="Newest first (ties by key).")
-
-
 class StoredReplay(Out):
     """The replays of one team as stored. Not served."""
 

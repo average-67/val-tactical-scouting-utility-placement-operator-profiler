@@ -8,8 +8,12 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
 
-def _stored(league: Connection, replayed: frozenset[str] = frozenset()):  # noqa: ANN202
-    return history.build(league, replayed)
+def _stored(  # noqa: ANN202
+    league: Connection,
+    replayed: frozenset[str] = frozenset(),
+    reviewed: frozenset[str] = frozenset(),
+):
+    return history.build(league, replayed, reviewed)
 
 
 def test_a_series_key_is_the_date_and_both_slugs_never_an_id(league: Connection) -> None:
@@ -60,6 +64,12 @@ def test_a_series_with_a_replay_is_marked(league: Connection) -> None:
     key = "2025-01-01-oscar-tango"
     found = {m.key: m.replay for m in _stored(league, frozenset({key}))["tango"].matches}
     assert found == {key: True, "2025-01-10-oscar-tango": False, "2025-01-20-oscar-tango": False}
+
+
+def test_a_series_with_review_lines_is_marked(league: Connection) -> None:
+    key = "2025-01-10-oscar-tango"
+    found = {m.key: m.review for m in _stored(league, reviewed=frozenset({key}))["tango"].matches}
+    assert found == {key: True, "2025-01-01-oscar-tango": False, "2025-01-20-oscar-tango": False}
 
 
 def test_every_map_knows_its_windows(league: Connection) -> None:

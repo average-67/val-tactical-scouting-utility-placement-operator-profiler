@@ -100,7 +100,9 @@ from val_scout.schemas.enums import (
 # 79: team names without GRID's "(1)", "(2)"; sister teams take their league
 # 80: API v2: /accuracy, /flags gathers the tested calls, `Share` count/total, `window` and
 # `games` in place of `scope`, no `evidence`/`test`/`thin`/`strength` fields
-EXPORT_VERSION = 80
+# 81: `/history` rows say `review`; `/replay/{series}`, `/review/{series}`; win chance in
+# `/matchup` only; `/filters` slim
+EXPORT_VERSION = 81
 
 # held out in time, 2025 VCT Americas: first ban named after one series, 46/112 hits vs 33/112 after
 # two (+0.116 [+0.062, +0.177]), named on 85% of steps vs 58%

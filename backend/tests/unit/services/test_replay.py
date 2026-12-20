@@ -61,13 +61,8 @@ def test_the_opponent_sees_the_same_steps_from_the_other_side() -> None:
     assert (theirs.opponent, theirs.hit) == ("a", mine.hit)
 
 
-def test_the_index_lists_the_newest_series_first_and_the_keys_are_known() -> None:
+def test_the_keys_are_known() -> None:
     older = [_record(1, VetoWho.team, VetoAction.ban, "ascent", ["bind"], key="2025-01-01-a-b")]
-    stored = replay.build([*RECORDS, *older])["a"]
-    assert [(e.key, e.hit.count, e.hit.total) for e in replay.index(stored).matches] == [
-        ("2025-01-02-a-b", 2, 3),
-        ("2025-01-01-a-b", 0, 1),
-    ]
     assert replay.keys([*RECORDS, *older]) == {"2025-01-02-a-b", "2025-01-01-a-b"}
 
 

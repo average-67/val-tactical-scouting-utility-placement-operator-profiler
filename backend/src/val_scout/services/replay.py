@@ -3,13 +3,7 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.enums import VetoWho
-from val_scout.schemas.replay import (
-    ReplayEntry,
-    ReplayIndexOut,
-    ReplayOut,
-    ReplayStep,
-    StoredReplay,
-)
+from val_scout.schemas.replay import ReplayOut, ReplayStep, StoredReplay
 
 if TYPE_CHECKING:
     from val_scout.schemas.evaluation import ReplayRecord
@@ -70,12 +64,3 @@ def build(records: list[ReplayRecord]) -> dict[str, StoredReplay]:
 
 def keys(records: list[ReplayRecord]) -> frozenset[str]:
     return frozenset(r.key for r in records)
-
-
-def index(stored: StoredReplay) -> ReplayIndexOut:
-    found = sorted(stored.series, key=lambda r: (r.date, r.key), reverse=True)
-    return ReplayIndexOut(
-        matches=[
-            ReplayEntry(key=r.key, date=r.date, opponent=r.opponent, hit=r.hit) for r in found
-        ],
-    )
