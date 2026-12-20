@@ -1334,7 +1334,7 @@
                 "type": "null"
               }
             ],
-            "description": "The team's chance of winning the round in percent, known before it: its side, both teams' buys and the score, over the league's earlier days. Null when the league had too few earlier rounds like it or a buy is unknown. The tested call: `round_chance` in /accuracy.",
+            "description": "The team's chance of winning the round in percent, known before it: its side, both teams' buys and the score, over the league's earlier days. Null when the league had too few earlier rounds like it or a buy is unknown. A record: `round_chance` in /accuracy is record_only.",
             "title": "Chance Before"
           },
           "number": {

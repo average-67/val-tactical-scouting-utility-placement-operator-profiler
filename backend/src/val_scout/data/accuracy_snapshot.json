@@ -130,11 +130,5 @@
       "total": 3676
     },
     "result": "holds_up"
-  },
-  {
-    "kind": "round_chance",
-    "ours": null,
-    "guess": null,
-    "result": "holds_up"
   }
 ]

@@ -144,10 +144,6 @@ def test_every_snapshot_row_has_a_result_and_equal_totals() -> None:
     for r in raw:
         assert set(r) == {"kind", "ours", "guess", "result"}
         assert r["result"] in {v.value for v in AccuracyResult}
-        # a test scored in squared error, not hits, has no counts (round_chance)
-        if r["ours"] is None:
-            assert r["guess"] is None
-            continue
         assert r["ours"]["total"] == r["guess"]["total"]
         assert set(r["ours"]) == {"count", "total"}
     assert {r["kind"] for r in raw} <= {k.value for k in AccuracyKind}
