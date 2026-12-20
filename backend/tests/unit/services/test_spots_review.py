@@ -10,7 +10,7 @@ TEAM = "t"
 def _info(events: dict[str, int]) -> GameInfo:
     start = {f"e{n}": datetime(2025, 1, n, tzinfo=UTC) for n in set(events.values())}
     return GameInfo(
-        {g: f"s{g}" for g in events}, {g: f"e{n}" for g, n in events.items()}, start, {}
+        {g: f"s{g}" for g in events}, {g: f"e{n}" for g, n in events.items()}, start, {}, {}
     )
 
 

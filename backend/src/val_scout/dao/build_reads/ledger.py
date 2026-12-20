@@ -54,6 +54,18 @@ def side_rounds(conn: Connection, u: Subquery) -> Sequence[Row]:
     return conn.execute(query).all()
 
 
+# (game, round, team, buy) of every kept team-map round with a buy kind
+def round_buys(conn: Connection, u: Subquery) -> Sequence[Row]:
+    tr = team_round.c
+    query = (
+        select(tr.game_id, tr.round, tr.team_id, tr.buy)
+        .join_from(team_round, u, and_(tr.game_id == u.c.game_id, tr.team_id == u.c.team_id))
+        .where(tr.buy.is_not(None))
+        .order_by(tr.game_id, tr.round, tr.team_id)
+    )
+    return conn.execute(query).all()
+
+
 # (game, team, series, map, event, start) of every kept team-map
 def games(conn: Connection, u: Subquery) -> Sequence[Row]:
     query = select(

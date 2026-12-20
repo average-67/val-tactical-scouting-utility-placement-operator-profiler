@@ -2611,6 +2611,17 @@
             ],
             "description": "Null unless 4+ flash, smoke, recon or stall casts from 3+ series here share one aim (mean aim vector 0.9+); `/accuracy` aim_direction is the next-event test of the same rule on a thrower's 5 m cells."
           },
+          "by_buy": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Share"
+            },
+            "description": "Per round type: count = the spot's rounds of that type (a record); total = the team's rounds of that type on this map and side. Empty without round types.",
+            "propertyNames": {
+              "$ref": "#/components/schemas/BuyKind"
+            },
+            "title": "By Buy",
+            "type": "object"
+          },
           "callout": {
             "anyOf": [
               {

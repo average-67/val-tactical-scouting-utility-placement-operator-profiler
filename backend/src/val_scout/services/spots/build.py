@@ -25,7 +25,7 @@ from val_scout.core.rules import (
 from val_scout.core.windows import split_opponent
 from val_scout.dao.build_reads import positions as position_reads
 from val_scout.dao.run_cache import per_run
-from val_scout.schemas.enums import Side, SpotHabit
+from val_scout.schemas.enums import BuyKind, Side, SpotHabit
 from val_scout.schemas.maps import Frame
 from val_scout.schemas.spots import AbilityRow, Spot, SpotsOut
 from val_scout.services import rows
@@ -36,6 +36,7 @@ from val_scout.services.spots.cluster import (
     AbilityPoint,
     Base,
     Cast,
+    RoundKey,
     candidates,
     casts_by_team,
     league_hits_by_spot,
@@ -200,6 +201,17 @@ def side_spots(
         [TeamRounds(league_played.get(agents[j], none), team, own=False) for j in top],
     )
     seen = describe(mine, [at[j] for j in top])
+    side_buys = (
+        Counter(
+            own.info.buy[g, r, team]
+            for g, r in {
+                (b.game_id, b.round) for b in p.base if b.team_id == team and b.side == side
+            }
+            if (g, r, team) in own.info.buy
+        )
+        if own.info
+        else Counter()
+    )
     out = []
     for i, j in enumerate(top):
         games, early = team_shares[j]["games"], seen[i]["early"]
@@ -229,6 +241,7 @@ def side_spots(
             rounds=Share(**r),
             league=Share(**lg),
             maps=Share(**games),
+            by_buy=_by_buy(hit, side_buys, own.info),
             early=Share(**early),
             players=[name for name, _ in seen[i]["players"]],
             owner=owner,
@@ -249,6 +262,13 @@ def side_spots(
 
         out.append((spot, Point(at[j].x, at[j].y)))
     return out
+
+
+def _by_buy(hit: list[RoundKey], side_buys: Counter[str], info: GameInfo | None) -> dict:
+    if info is None:
+        return {}
+    spot_buys = Counter(info.buy[key] for key in hit if key in info.buy)
+    return {b: Share(count=spot_buys[b], total=side_buys[b]) for b in BuyKind}
 
 
 def _abilities(mine: list[Cast], rounds: int) -> list[AbilityRow]:
