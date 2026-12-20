@@ -1,10 +1,9 @@
-import type { ReactNode } from 'react'
 import { useAccuracyRows } from '@/hooks/use-accuracy'
 import { STATUS_WORDS } from '@/lib/stats/accuracy-words'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Tip } from '@/components/shared/hint'
 import { pageSearch } from '@/lib/nav/page-search'
-import { useFilterValues, useHabits, Side, AccuracyResult, HabitKey } from '@/api/generated'
+import { useHabits, Side, AccuracyResult, HabitKey } from '@/api/generated'
 import type { Habit, HabitsOut } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/agent-icon'
 import { BarList } from '@/components/shared/bars'
@@ -22,8 +21,6 @@ import { useTeamList } from '@/hooks/use-teams'
 import { MapImage } from '@/components/shared/map-image'
 import { Kpi } from '@/components/shared/viz'
 import { BonusBlock, MacroStrip, SeenMostBlock } from '@/components/habits/record-blocks'
-import { Select } from '@/components/filters/filter-panel'
-import { useState } from 'react'
 import { FlagsBlock } from '@/components/habits/flags-block'
 import { LABEL, SHORT } from '@/lib/stats/habits'
 import { live } from '@/lib/stats/shapes'
@@ -40,7 +37,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
 export const Route = createFileRoute('/teams/$team/habits')({
-  validateSearch: pageSearch('window', 'map'),
+  validateSearch: pageSearch('window', 'map', 'side', 'comp'),
   component: Habits,
 })
 
@@ -58,9 +55,8 @@ const HELP: Record<HabitKey, string> = {
 
 function Habits() {
   const { team } = Route.useParams()
-  const { window, map } = Route.useSearch()
-  const [comp, setComp] = useState('')
-  const q = useHabits(team, { window, map, comp: comp || undefined })
+  const { window, map, side, comp } = Route.useSearch()
+  const q = useHabits(team, { window, map, side, comp })
   const h = ok(q.data)
   const navigate = useNavigate()
   const empty = h && h.habits.every((x) => !live(x.rate))
@@ -70,7 +66,7 @@ function Habits() {
   const pickMap = (m: string) => navigate({ to: '.', search: (x) => ({ ...x, map: m }) })
   return (
     <>
-      <PageHead scope={scopeOf(q.data)} filters={['map']} />
+      <PageHead scope={scopeOf(q.data)} filters={['map', 'side', 'comp']} />
       <Status pending={q.isPending} res={q.data} />
       <FlagsBlock team={team} window={window} />
       {empty && (
@@ -89,15 +85,7 @@ function Habits() {
           }
         />
       )}
-      {h && !empty && (
-        <Body
-          h={h}
-          who={who}
-          maps={[...played.keys()]}
-          onPickMap={pickMap}
-          comps={<CompSelect team={team} window={window} map={map} comp={comp} onPick={setComp} />}
-        />
-      )}
+      {h && !empty && <Body h={h} who={who} maps={[...played.keys()]} onPickMap={pickMap} />}
     </>
   )
 }
@@ -125,41 +113,14 @@ function MapChoice({ maps, onPick }: MapChoiceProps) {
   )
 }
 
-type CompSelectProps = {
-  team: string
-  window?: string
-  map?: string
-  comp: string
-  onPick: (comp: string) => void
-}
-
-// The team's compositions on the chosen map; narrows the stored habit rows (no bonus or macro then).
-function CompSelect({ team, window, map, comp, onPick }: CompSelectProps) {
-  const f = ok(useFilterValues(team, { window, map }, { query: { enabled: !!map } }).data)
-  if (!map || !f || f.comps.length === 0) return null
-  return (
-    <Select
-      label="Composition"
-      any="Any composition"
-      value={comp}
-      options={f.comps.map((c) => ({
-        value: c.value,
-        label: `${c.value.split(' ').map(capitalise).join(', ')} (${c.maps})`,
-      }))}
-      onChange={onPick}
-    />
-  )
-}
-
 type BodyProps = {
-  comps: ReactNode
   h: HabitsOut
   who: string
   maps: string[]
   onPickMap: (map: string) => void
 }
 
-function Body({ h, who, maps, onPickMap, comps }: BodyProps) {
+function Body({ h, who, maps, onPickMap }: BodyProps) {
   const { habit } = useAccuracyRows()
   const comp = h.habits.find((x) => x.key === HabitKey.comp)
   const rows = h.habits.filter((x) => x.key !== HabitKey.comp)
@@ -246,7 +207,6 @@ function Body({ h, who, maps, onPickMap, comps }: BodyProps) {
             ) : (
               <MapChoice maps={maps} onPick={onPickMap} />
             )}
-            {comps}
           </Block>
           <Block
             title="Which habits carry to later games?"

@@ -6,6 +6,7 @@ export type PageSearch = {
   against?: string
   map?: string
   side?: Side
+  comp?: string
   player?: string
   agent?: string
   ability?: string
@@ -24,6 +25,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   against: text,
   map: text,
   side: parseSide,
+  comp: text,
   player: text,
   agent: text,
   ability: text,
