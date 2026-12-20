@@ -1,12 +1,12 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
-import type { AbilityRow, Spot } from '@/api/generated'
+import type { AbilityRow, BuyKind, Role, Spot } from '@/api/generated'
 import { useMapsUtility, useSpots } from '@/api/generated'
 import { useTeamList } from '@/hooks/use-teams'
 import { usePageMap } from '@/hooks/page-scope'
-import { matchesAgent } from '@/lib/game/agents'
+import { AGENT_ROLE, matchesAgent } from '@/lib/game/agents'
 import { ok } from '@/lib/query/api'
-import { splitCsv, capitalise } from '@/lib/text/format'
+import { agentKey, splitCsv, capitalise } from '@/lib/text/format'
 import { abilityTitle, type Cell, cells, drawnLine } from '@/lib/map/layer'
 import { percentText, solid } from '@/lib/stats/shapes'
 import { useNoMap } from '@/hooks/use-no-map'
@@ -18,6 +18,7 @@ export const UtilityClass = {
   placeable: 'placeable',
   recon: 'recon',
   smoke: 'smoke',
+  wall: 'wall',
   stall: 'stall',
   flash: 'flash',
   ultimate: 'ultimate',
@@ -29,6 +30,7 @@ const CLASSES = [
   [UtilityClass.placeable, 'Placed', 'traps, cameras, walls and sensors'],
   [UtilityClass.recon, 'Recon', 'darts, drones, bolts'],
   [UtilityClass.smoke, 'Smokes', 'vision blockers'],
+  [UtilityClass.wall, 'Walls', 'barriers and lines of fire'],
   [UtilityClass.stall, 'Stalls', 'slows, stuns, nets'],
   [UtilityClass.flash, 'Flashes', 'blinds'],
   [UtilityClass.ultimate, 'Ultimates', ''],
@@ -40,6 +42,21 @@ export const CLS_OPTIONS: readonly (readonly [UtilityClass, string])[] = [
 ]
 export const classHeading = (c: string) => CLASSES.find(([k]) => k === c)
 const rank = (c: string) => CLASSES.findIndex(([k]) => k === c)
+
+export const ROLE_OPTIONS: readonly (readonly [Role | 'all', string])[] = [
+  ['all', 'All roles'],
+  ['duelist', 'Duelist'],
+  ['initiator', 'Initiator'],
+  ['controller', 'Controller'],
+  ['sentinel', 'Sentinel'],
+]
+export const BUY_OPTIONS: readonly (readonly [BuyKind | 'all', string])[] = [
+  ['all', 'All rounds'],
+  ['pistol', 'Pistol'],
+  ['eco', 'Eco'],
+  ['half', 'Half buy'],
+  ['full', 'Full buy'],
+]
 
 export const casts = (count: number, total: number) => ({ count, total })
 
@@ -76,6 +93,8 @@ type Shape = {
   player: string[]
   ability?: string
   cls: UtilityClass
+  role?: Role
+  buy?: BuyKind
   pin?: string
 }
 
@@ -88,6 +107,8 @@ export function shapeUtility({
   player,
   ability,
   cls,
+  role,
+  buy,
   pin,
 }: Shape) {
   const casters = castersOf(rowsAll, spots)
@@ -95,6 +116,8 @@ export function shapeUtility({
   const base = rowsAll.filter(
     (r) =>
       matchesAgent(r.agent, agent) &&
+      (!role || AGENT_ROLE[agentKey(r.agent)] === role) &&
+      (!buy || (spots ?? []).some((x) => x.ability === r.ability && !!x.by_buy?.[buy]?.count)) &&
       (!player.length || player.some((p) => casters.get(r.ability)?.has(p))) &&
       (!ability || r.ability === ability) &&
       onSide(r.ability),
@@ -134,6 +157,7 @@ export function shapeUtility({
   return {
     base,
     rows,
+    drawnCells,
     allowed,
     visible,
     total,
@@ -165,6 +189,9 @@ export function useUtilityView() {
   const rowsAll = ok(sp.data)?.abilities ?? []
   const noMap = useNoMap('Utility', team, window, against, map)
   const [cls, setCls] = useState<UtilityClass>(UtilityClass.all)
+  const [role, setRole] = useState<Role | 'all'>('all')
+  const [buy, setBuy] = useState<BuyKind | 'all'>('all')
+  const [draw, setDraw] = useState(false)
   const [hover, setHover] = useState<string>()
   const [pin, setPin] = usePin([
     team,
@@ -176,8 +203,11 @@ export function useUtilityView() {
     playerParam,
     ability,
     cls,
+    role,
+    buy,
   ])
   const [dot, setDot] = useState<string>()
+
   const all = layer ? cells(layer) : []
   const shaped = shapeUtility({
     rowsAll,
@@ -188,6 +218,8 @@ export function useUtilityView() {
     player,
     ability,
     cls,
+    role: role === 'all' ? undefined : role,
+    buy: buy === 'all' ? undefined : buy,
     pin,
   })
   const on = hover ?? (ability && shaped.allowed.has(ability) ? ability : undefined)
@@ -217,6 +249,13 @@ export function useUtilityView() {
     noMap,
     cls,
     setCls,
+    role,
+    setRole,
+    buy,
+    setBuy,
+    draw,
+    setDraw,
+    spotsOut: ok(sp.data),
     setHover,
     pin,
     setPin,

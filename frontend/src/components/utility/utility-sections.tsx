@@ -6,6 +6,7 @@ import { AgentIcon } from '@/components/shared/agent-icon'
 import { AbilityIcon } from '@/components/shared/icons'
 import { Block, KpiStrip, Note, Seg, Verdict } from '@/components/shared/layout'
 import { MapView } from '@/components/map/map-view'
+import { MapLayers } from '@/components/map/map-layers'
 import { MapSide } from '@/components/map/use-map-view'
 import { Share } from '@/components/shared/share'
 import { EmptyState } from '@/components/shared/section'
@@ -15,7 +16,7 @@ import { mapTitle, sideWord, capitalise } from '@/lib/text/format'
 import { abilityTitle } from '@/lib/map/layer'
 import { portrait } from '@/lib/game/val-assets'
 import { cn } from '@/lib/utils'
-import { casts, CLS_OPTIONS, classHeading } from '@/hooks/utility-view'
+import { BUY_OPTIONS, casts, CLS_OPTIONS, classHeading, ROLE_OPTIONS } from '@/hooks/utility-view'
 import {
   Table,
   TableBody,
@@ -25,7 +26,14 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
-import { noCellWhy, utilityLines, utilityPoints } from './utility-data'
+import {
+  drawCells,
+  drawNames,
+  drawShapes,
+  noCellWhy,
+  utilityLines,
+  utilityPoints,
+} from './utility-data'
 import type { Removal, UtilityView } from './utility-data'
 
 type ViewProps = { v: UtilityView }
@@ -59,6 +67,17 @@ export function UtilityVerdict({ v }: ViewProps) {
         top && <img src={portrait(top.agent)} alt="" className="h-full max-h-40 object-contain" />
       }
     />
+  )
+}
+
+export function UtilityChips({ v }: ViewProps) {
+  const { cls, setCls, role, setRole, buy, setBuy } = v
+  return (
+    <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+      <Seg label="Kind" value={cls} options={CLS_OPTIONS} onChange={setCls} />
+      <Seg label="Role" value={role} options={ROLE_OPTIONS} onChange={setRole} />
+      <Seg label="Round type" value={buy} options={BUY_OPTIONS} onChange={setBuy} />
+    </div>
   )
 }
 
@@ -112,6 +131,17 @@ export function UtilityMapBlock({ v, map, layer, onSide, setAbility }: UtilityMa
         title="Where do they cast from?"
         sub="Where the caster stood, not where the ability landed; cells with 8 or more casts. Size is the casts there, hover or focus a row of the list to light its casts; tap one to keep only its casts"
       >
+        <div className="mb-3">
+          <Seg
+            label="Map view"
+            value={v.draw ? 'draw' : 'heat'}
+            options={[
+              ['heat', 'Density'],
+              ['draw', 'Draw'],
+            ]}
+            onChange={(x) => v.setDraw(x === 'draw')}
+          />
+        </div>
         {ability && points.length === 0 ? (
           <EmptyState
             what={`No ${abilityTitle(ability)} cell to draw`}
@@ -128,6 +158,8 @@ export function UtilityMapBlock({ v, map, layer, onSide, setAbility }: UtilityMa
               },
             ]}
           />
+        ) : v.draw ? (
+          <DrawMap v={v} map={map} layer={layer} />
         ) : (
           <MapView
             map={map}
@@ -158,19 +190,39 @@ export function UtilityMapBlock({ v, map, layer, onSide, setAbility }: UtilityMa
   )
 }
 
+type DrawMapProps = ViewProps & { map: string; layer: NonNullable<UtilityView['layer']> }
+
+function DrawMap({ v, map, layer }: DrawMapProps) {
+  const { drawnCells, side, ability, rows, allowed, spotsOut, cls, role, buy, agent } = v
+  const cut = agent.length > 0 || cls !== 'all' || role !== 'all' || buy !== 'all'
+  const { cells, unit } = drawCells(drawnCells, layer.cells_any, layer.grid, { side, ability, cut })
+  return (
+    <MapLayers
+      map={map}
+      cells={cells}
+      unit={unit}
+      names={drawNames(drawnCells)}
+      shapes={drawShapes({
+        spots: spotsOut?.spots ?? [],
+        grid: spotsOut?.grid ?? layer.grid,
+        rows,
+        allowed,
+        side,
+      })}
+    />
+  )
+}
+
 type UtilityListBlockProps = ViewProps & { setAbility: (a?: string) => void }
 
 export function UtilityListBlock({ v, setAbility }: UtilityListBlockProps) {
-  const { cls, setCls, pin, setPin, visible } = v
+  const { pin, setPin, visible } = v
   return (
     <div data-attn="utility-list" className="min-w-0 [&>section]:h-full">
       <Block
         title="Which abilities do they use?"
         sub="Placed utility first. Rounds with a cast, out of all their rounds on the map; click a row to filter the map. In buy phase: casts before the round goes live, out of the ability's casts. Median, live: seconds after the buy phase, with the casts behind it. The name under each ability: who cast it most."
       >
-        <div className="mb-4">
-          <Seg label="Class" value={cls} options={CLS_OPTIONS} onChange={setCls} />
-        </div>
         {pin && (
           <p className="mb-3 text-label text-muted-foreground">
             Showing the abilities cast in the pinned cell.{' '}

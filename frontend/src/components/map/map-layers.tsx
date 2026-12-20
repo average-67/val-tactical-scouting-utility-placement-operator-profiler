@@ -163,7 +163,7 @@ export function MapLayers({
       )
     : []
   const top = topCells(diff.length ? diff : shownCells)
-  const hoverText = (c: LayerCell) => roundsText(c.count, shownTotal, unit)
+  const hoverText = (c: LayerCell) => roundsText(c.count, c.total ?? shownTotal, unit)
   const dtext = (c: DiffCell) =>
     `Them ${roundsText(c.them, difference!.themTotal, unit)}; us ${roundsText(c.us, difference!.usTotal, unit)}`
   const title = mapTitle(map)

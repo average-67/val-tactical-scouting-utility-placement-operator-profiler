@@ -13,7 +13,7 @@ export const SHAPES: Record<ShapeKind, { form: Form; size: number }> = {
 
 export const ARROW_LENGTH = 0.05
 
-export type LayerCell = { u: number; v: number; count: number }
+export type LayerCell = { u: number; v: number; count: number; total?: number }
 
 const unit = (du: number, dv: number): [number, number] => {
   const len = Math.hypot(du, dv)
