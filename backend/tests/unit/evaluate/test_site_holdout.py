@@ -14,19 +14,11 @@ def rows() -> list[Row]:
         event = "early" if i < 6 else "late"
         at = START + timedelta(days=i * (1 if i < 6 else 30))
         for rnd in range(4):
-            out.append(
-                Row(f"gt{i}", f"st{i}", event, at, "T", "lotus", 20, "East site", "West site")
-            )
-            out.append(
-                Row(f"gu{i}", f"su{i}", event, at, "U", "lotus", 20, "East site", "East site")
-            )
-            out.append(
-                Row(f"go{i}", f"so{i}", event, at, "O", "lotus", 20, "East site", "East site")
-            )
+            out.append(Row(f"gt{i}", f"st{i}", event, at, "T", "lotus", 20, "A Site", "C Site"))
+            out.append(Row(f"gu{i}", f"su{i}", event, at, "U", "lotus", 20, "A Site", "A Site"))
+            out.append(Row(f"go{i}", f"so{i}", event, at, "O", "lotus", 20, "A Site", "A Site"))
             if rnd < 3:
-                out.append(
-                    Row(f"go{i}", f"so{i}", event, at, "O", "lotus", 20, "East site", "East site")
-                )
+                out.append(Row(f"go{i}", f"so{i}", event, at, "O", "lotus", 20, "A Site", "A Site"))
     return out
 
 

@@ -1,37 +1,34 @@
-from val_scout.core.callouts import NEAR, PLACES, SPAWNS, callouts, near
+from val_scout.core.callouts import NEAR, callouts, near, nearest_site, sites
 from val_scout.core.floor import GRID
+from val_scout.core.minimaps import MINIMAPS, cell_of
 
 
-def test_every_named_map_has_two_spawns_and_unique_names_inside_the_frame() -> None:
-    assert set(PLACES) == set(SPAWNS)
-    for m in SPAWNS:
+def test_every_map_has_15_or_more_unique_names_inside_the_frame() -> None:
+    assert set(MINIMAPS) == {m for m in MINIMAPS if callouts(m)}
+    for m in MINIMAPS:
         found = callouts(m)
-        names = [n for n, _ in found]
-        assert names[:2] == ["Attacker spawn", "Defender spawn"]
+        names = [n for n, *_ in found]
+        assert len(found) >= 15
         assert len(set(names)) == len(names)
-        assert all(0 <= c < GRID * GRID for _, c in found)
+        assert all(0 <= u <= 1 and 0 <= v <= 1 for _, _, u, v in found)
+        assert {"Attacker spawn", "Defender spawn"} <= set(names)
+        assert len(sites(m)) >= 2
 
 
-def test_a_map_we_have_not_named_has_no_callouts() -> None:
+def test_a_map_without_names_has_none() -> None:
     assert callouts("nope") == []
-    assert callouts("ascent")[2] == ("North site", 2 * GRID + 6)
+    assert near("nope", 0) is None
+    assert nearest_site("nope", 0) is None
 
 
-# the names are read on a canvas: no two of a map in one cell or in neighbouring cells
-def test_no_two_callouts_of_a_map_share_or_touch_a_cell() -> None:
-    for m in SPAWNS:
-        cells = [divmod(c, GRID) for _, c in callouts(m)]
-        for i, (r, c) in enumerate(cells):
-            for r2, c2 in cells[i + 1 :]:
-                assert max(abs(r - r2), abs(c - c2)) >= 2, m
-
-
-# a spot takes the name of the nearest callout of its map, null when none is within NEAR cells
-def test_a_spot_is_named_by_the_nearest_callout_within_reach() -> None:
-    north = 2 * GRID + 6  # Ascent's North site
-    assert near("ascent", north) == "North site"
-    assert near("ascent", north + 2) == "North site"
-    assert near("ascent", 13 * GRID + 11 + 1) == "Attacker spawn"
-    assert near("ascent", 8 * GRID + 0) is None  # far from every callout
-    assert near("nope", north) is None
-    assert NEAR >= 2  # the callouts are 2+ cells apart, so one cell is never between two names
+# Ascent's A Site is at world (6154, -6626); a point 100 cm from it is that place
+def test_a_known_point_takes_the_callout_and_a_far_point_the_area() -> None:
+    assert near("ascent", cell_of("ascent", 6154, -6526)) == "A Site"
+    assert near("ascent", cell_of("ascent", 6154, -6626)) == "A Site"
+    far = 0  # top-left corner of the frame, further than NEAR cells from every callout
+    u, v = (0.5) / GRID, (0.5) / GRID
+    assert all(
+        ((cu - u) ** 2 + (cv - v) ** 2) ** 0.5 * GRID > NEAR for _, _, cu, cv in callouts("ascent")
+    )
+    assert near("ascent", far) in {"A area", "B area", "Mid", "Attacker side", "Defender side"}
+    assert nearest_site("ascent", cell_of("ascent", -2344, -7549)) == "B Site"

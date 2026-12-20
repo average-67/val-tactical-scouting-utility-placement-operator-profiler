@@ -201,7 +201,7 @@
                 "type": "null"
               }
             ],
-            "description": "Plain place name of the map 15 m along the mean aim, on the same rule as `Spot.callout`; null when the aim is mostly up or down or no area is near.",
+            "description": "Plain place name of the map 15 m along the mean aim, on the same rule as `Spot.callout`; null when the aim is mostly up or down or the map has no names.",
             "title": "Toward"
           },
           "within": {
@@ -2948,7 +2948,7 @@
                 "type": "null"
               }
             ],
-            "description": "Plain place name: the nearest named area of the map within 3 cells of `cell`; null when none is near.",
+            "description": "Plain place name: the nearest named place of the map within 4 cells of `cell`, else the area name; null only on a map without names.",
             "title": "Callout"
           },
           "cell": {
@@ -3470,7 +3470,7 @@
                 "type": "null"
               }
             ],
-            "description": "Plain place name: nearest named area of the map (a site or spawn) within 3 cells of `cell`, straight-line on the frame; null when none is near.",
+            "description": "Plain place name: nearest named place of the map within 4 cells of `cell`, straight-line on the frame, else the area name (for example \"A area\"); null only on a map without names.",
             "title": "Callout"
           },
           "cell": {
