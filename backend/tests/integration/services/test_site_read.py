@@ -38,8 +38,8 @@ def test_the_area_with_three_attackers_names_the_cell_and_the_plant_site(read: C
     out = site_read.build(read, TANGO, "all", "lotus")
     assert out is not None
     assert cells_of(out) == [
-        (20, "East site", 12, 12, [("East site", 12, 12)]),
-        (40, "East site", 12, 12, [("East site", 12, 12)]),
+        (20, "A Site", 12, 12, [("A Site", 12, 12)]),
+        (40, "A Site", 12, 12, [("A Site", 12, 12)]),
     ]
 
 
@@ -49,7 +49,7 @@ def test_no_position_from_the_plant_or_after_it_feeds_the_read(read: Connection)
     assert 60 not in {c.by_s for c in out.cells}
     other = site_read.build(read, OSCAR, "all", "lotus")
     assert other is not None
-    assert cells_of(other) == [(20, "mixed", 12, 12, [("West site", 12, 12)])]
+    assert cells_of(other) == [(20, "mixed", 12, 12, [("C Site", 12, 12)])]
 
 
 def test_the_league_is_every_other_team(read: Connection) -> None:
@@ -94,14 +94,14 @@ def test_a_map_without_plant_positions_has_no_read(read: Connection) -> None:
 
 def test_a_cell_of_one_round_is_listed() -> None:
     found = {
-        (20, "East site"): Counter({"East site": 8}),
-        (20, "West site"): Counter({"East site": 1}),
-        (40, "mixed"): Counter({"East site": 5, "West site": 3}),
+        (20, "A Site"): Counter({"A Site": 8}),
+        (20, "C Site"): Counter({"A Site": 1}),
+        (40, "mixed"): Counter({"A Site": 5, "C Site": 3}),
     }
     out = site_read.cells_of("lotus", found)
     assert [(c.by_s, c.area, c.rounds.x, c.rounds.n) for c in out] == [
-        (20, "East site", 8, 9),
-        (20, "West site", 1, 9),
+        (20, "A Site", 8, 9),
+        (20, "C Site", 1, 9),
         (40, "mixed", 8, 8),
     ]
 
@@ -137,9 +137,9 @@ def test_three_casts_in_an_area_before_the_cut_name_the_read(cast_read: Connecti
     assert out is not None
     early = [c for c in out.cells if c.by_s < 20]
     assert [(c.by_s, c.area, c.rounds.x, c.rounds.n) for c in early] == [
-        (5, "East site", 12, 12),
-        (10, "East site", 12, 12),
-        (15, "East site", 12, 12),
+        (5, "A Site", 12, 12),
+        (10, "A Site", 12, 12),
+        (15, "A Site", 12, 12),
     ]
     assert {c.test for c in early} == {"site_read_casts"}
     assert all(c.test is None for c in out.cells if c.by_s >= 20)

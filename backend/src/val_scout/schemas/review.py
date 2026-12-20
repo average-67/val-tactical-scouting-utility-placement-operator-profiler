@@ -15,8 +15,8 @@ class ReviewLine(Out):
         description="Cell of the line's 6 m square: row * grid + col on the map's minimap frame."
     )
     callout: str | None = Field(
-        description="Plain place name: the nearest named area of the map within 3 cells of "
-        "`cell`; null when none is near."
+        description="Plain place name: the nearest named place of the map within 4 cells of "
+        "`cell`, else the area name; null only on a map without names."
     )
     history: Rate = Field(
         description="Before the series: x = rounds with the ability cast in the square; n = the "
