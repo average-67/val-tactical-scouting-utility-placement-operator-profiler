@@ -28,6 +28,7 @@ def test_veto_counts_every_vetoed_series(league: Connection) -> None:
     }
     assert set(out.model_dump()) == {
         "maps",
+        "board",
         "after",
         "usual",
         "pool",
@@ -133,4 +134,20 @@ def test_follows_rank_by_rate_shrunk_towards_the_pick_share() -> None:
     assert [(r.gone, r.then, r.rate.count, r.rate.total) for r in rules] == [
         ("split", "ascent", 8, 9),
         ("bind", "lotus", 4, 4),
+    ]
+
+
+def test_board_counts_picked_and_left_maps_over_finished_series(league: Connection) -> None:
+    out = veto.build(league, TANGO, "all")
+    assert out is not None
+    got = {b.map: (b.picked.count, b.left.count, b.picked.total) for b in out.board}
+    assert got == {"ascent": (2, 0, 2), "lotus": (1, 0, 2), "breeze": (0, 1, 2), "split": (0, 1, 2)}
+
+
+def test_board_skips_series_without_a_decider() -> None:
+    done = [*BIND_OUT, (None, "decider", "split")]
+    got = veto.board([done, BIND_OUT])
+    assert [(b.map, b.picked.count, b.left.count, b.picked.total) for b in got] == [
+        ("lotus", 1, 0, 1),
+        ("split", 0, 1, 1),
     ]

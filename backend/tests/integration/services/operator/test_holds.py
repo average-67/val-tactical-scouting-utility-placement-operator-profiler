@@ -66,6 +66,7 @@ def test_operator_holders_and_first_duels(league: Connection) -> None:
     assert out is not None
     assert out.main_holder == "Ace"  # 3 rounds each: ties by handle
     assert xn(out.changes_hands) == (3, 4)  # two holders on three of the four maps
+    assert {m.map: xn(m.changes_hands) for m in out.by_map} == {"lotus": (3, 3), "ascent": (0, 1)}
     assert xn(out.opening_duels) == (0, 3)  # Dot kills the holder Bee first in round 2
     assert xn(out.league_opening_duels) == (0, 0)  # Oscar never holds it
 

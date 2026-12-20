@@ -21,6 +21,11 @@ class MapHold(Out):
     hold: Share = Field(
         description="count = rounds with an Operator held; total = the team's rounds."
     )
+    changes_hands: Share = Field(
+        description="count = maps of this name where more than one player held it; total = maps "
+        "of this name where anyone did: a record (a team's shift rate did not hold up as a "
+        "forecast)."
+    )
 
 
 class HolderBlock(Out):
