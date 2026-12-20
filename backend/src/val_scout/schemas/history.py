@@ -2,7 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
-from val_scout.schemas.enums import VetoAction, VetoWho
+from val_scout.schemas.enums import RoundWinner, VetoAction, VetoWho
 from val_scout.schemas.window import Windowed
 
 
@@ -13,6 +13,23 @@ class HistoryVeto(Out):
     who: VetoWho = Field(description="The team that acted; both for the decider.")
     action: VetoAction = Field(description="ban, pick or the map left as the decider.")
     map: str = Field(description="The map.")
+
+
+class HistoryRound(Out):
+    """One round of a map: who won it and the live chance the league's rounds gave the team."""
+
+    number: int = Field(description="Round number on the map, from 1.")
+    winner: RoundWinner = Field(description="The team that won the round.")
+    chance_before: float | None = Field(
+        description="The team's chance of winning the round in percent, known before it: its "
+        "side, both teams' buys and the score, over the league's earlier days. Null when the "
+        "league had too few earlier rounds like it or a buy is unknown. A record: `round_chance` "
+        "in /accuracy is record_only."
+    )
+    turning: bool = Field(
+        description="True for the 3 rounds of the map the chance called least likely for the "
+        "team that won them (under 50%)."
+    )
 
 
 class HistoryMap(Out):
@@ -31,6 +48,9 @@ class HistoryMap(Out):
     )
     agents: list[str] = Field(description="The team's agents on the map, by name.")
     their_agents: list[str] = Field(description="The opponent's agents on the map, by name.")
+    rounds: list[HistoryRound] = Field(
+        description="Every round of the map in play order; empty when the data has none."
+    )
 
 
 class HistorySeries(Out):

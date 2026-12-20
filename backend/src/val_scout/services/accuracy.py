@@ -69,6 +69,16 @@ def _note_row(
     return _row(kind, evidence or evidence_of(note.low), note.hit, note.league)
 
 
+# the round chance is tested in squared error, not hits: no hit counts, so a record row
+ROUND_CHANCE_ROW = AccuracyRow(
+    kind=AccuracyKind.round_chance,
+    ours=None,
+    guess=None,
+    better=False,
+    result=AccuracyResult.record_only,
+)
+
+
 def snapshot() -> list[AccuracyRow]:
     return [
         AccuracyRow(
@@ -152,7 +162,7 @@ def build(evaluation: Evaluation) -> AccuracyOut:
     rows = _evaluated(evaluation)
     found = {r.kind for r in rows}
     return AccuracyOut(
-        rows=[*rows, *(r for r in snapshot() if r.kind not in found)],
+        rows=[*rows, *(r for r in [ROUND_CHANCE_ROW, *snapshot()] if r.kind not in found)],
         habits=_habit_rows(evaluation),
         history_only=list(HistoryKind),
     )

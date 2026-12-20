@@ -145,6 +145,7 @@
           "operator_timing_windows",
           "protect_best_win_rate",
           "protect_most_played",
+          "round_chance",
           "win_estimate",
           "win_estimate_under_ready",
           "habit_light_buy_recent",
@@ -1288,6 +1289,14 @@
             ],
             "description": "Who picked the map in the veto (both: the decider); null when no veto is recorded."
           },
+          "rounds": {
+            "description": "Every round of the map in play order; empty when the data has none.",
+            "items": {
+              "$ref": "#/components/schemas/HistoryRound"
+            },
+            "title": "Rounds",
+            "type": "array"
+          },
           "score": {
             "$ref": "#/components/schemas/Share",
             "description": "count = rounds the team won; total = rounds played on the map."
@@ -1321,7 +1330,8 @@
           "score",
           "picked_by",
           "agents",
-          "their_agents"
+          "their_agents",
+          "rounds"
         ],
         "title": "HistoryMap",
         "type": "object"
@@ -1364,6 +1374,45 @@
           "games"
         ],
         "title": "HistoryOut",
+        "type": "object"
+      },
+      "HistoryRound": {
+        "description": "One round of a map: who won it and the live chance the league's rounds gave the team.",
+        "properties": {
+          "chance_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The team's chance of winning the round in percent, known before it: its side, both teams' buys and the score, over the league's earlier days. Null when the league had too few earlier rounds like it or a buy is unknown. A record: `round_chance` in /accuracy is record_only.",
+            "title": "Chance Before"
+          },
+          "number": {
+            "description": "Round number on the map, from 1.",
+            "title": "Number",
+            "type": "integer"
+          },
+          "turning": {
+            "description": "True for the 3 rounds of the map the chance called least likely for the team that won them (under 50%).",
+            "title": "Turning",
+            "type": "boolean"
+          },
+          "winner": {
+            "$ref": "#/components/schemas/RoundWinner",
+            "description": "The team that won the round."
+          }
+        },
+        "required": [
+          "number",
+          "winner",
+          "chance_before",
+          "turning"
+        ],
+        "title": "HistoryRound",
         "type": "object"
       },
       "HistorySeries": {
@@ -2610,6 +2659,14 @@
           "sentinel"
         ],
         "title": "Role",
+        "type": "string"
+      },
+      "RoundWinner": {
+        "enum": [
+          "team",
+          "opponent"
+        ],
+        "title": "RoundWinner",
         "type": "string"
       },
       "Share": {

@@ -191,6 +191,13 @@ WIN_CHANCE_TEST = "win_estimate"
 WIN_UNDER_READY_TEST = "win_estimate_under_ready"
 PACE_ACROSS_TEST = "habit_pace_attacker_across_events"
 ECONOMY_ACROSS_TEST = "overview_economy_across_events"
+ROUND_CHANCE_TEST = "round_chance"
+ROUND_CELL_MIN = (
+    30  # earlier team-rounds a (side, both buys, score state) cell needs to give a chance
+)
+ROUND_SIDE_MIN = 100  # earlier team-rounds a side needs; the cell's rate is shrunk to the side's
+ROUND_SHRINK = 10  # pseudo-rounds of the side rate in that blend
+TURNING_ROUNDS = 3  # rounds a map lists as turning
 LIGHT_RECENT_TEST = "habit_light_buy_recent"
 LIGHT_RECENT_SERIES = 3  # the last series blended into a light-buy rate
 LIGHT_RECENT_WEIGHT = 10  # pseudo-rounds of the shrunk rate in that blend
