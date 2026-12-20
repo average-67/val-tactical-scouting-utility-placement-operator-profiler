@@ -1,5 +1,5 @@
 import type { Scene, SceneContext } from '../scene'
-import { DRIFT, LIT, RISE } from './contour-const'
+import { DRIFT, LIT, PACE, RISE } from './contour-const'
 import {
   type Area,
   type Rise,
@@ -46,7 +46,7 @@ export function contour(glyphs?: Glyphs): Scene {
     frame(c, _now, dt) {
       const s = surface
       if (!s) return
-      const step = dt * (c.speed ?? 1)
+      const step = dt * PACE * (c.speed ?? 1)
       t += step * DRIFT
       clock += step
       baseField(s.grid, t)
