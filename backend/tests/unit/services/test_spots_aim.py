@@ -13,7 +13,7 @@ START = datetime(2025, 1, 1, tzinfo=UTC)
 
 def _info(games: int) -> GameInfo:
     names = [f"g{i}" for i in range(games)]
-    return GameInfo({g: f"s{g}" for g in names}, dict.fromkeys(names, "e"), {"e": START}, {})
+    return GameInfo({g: f"s{g}" for g in names}, dict.fromkeys(names, "e"), {"e": START}, {}, {})
 
 
 def _league(views: list[tuple[str, tuple[float, float, float]]]) -> AimIndex:

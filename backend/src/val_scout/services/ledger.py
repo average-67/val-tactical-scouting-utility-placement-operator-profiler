@@ -188,6 +188,7 @@ class GameInfo(NamedTuple):
     event: dict[str, str]
     event_start: dict[str, datetime]
     map: dict[str, str]
+    buy: dict[tuple[str, int, str], str]  # (game, round, team) -> buy kind
 
 
 @per_run
@@ -200,4 +201,6 @@ def game_info(conn: Connection) -> GameInfo:
     for game, _, s, m, e, at in ledger_reads.games(conn, rows.units(conn)):
         series[game], event[game], maps[game] = s, e, m
         start[e] = min(at, start.get(e, at))
-    return GameInfo(series, event, start, maps)
+    u = rows.units(conn)
+    buys = {(g, r, t): b for g, r, t, b in ledger_reads.round_buys(conn, u)}
+    return GameInfo(series, event, start, maps, buys)

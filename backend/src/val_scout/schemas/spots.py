@@ -2,7 +2,7 @@ from pydantic import Field
 
 from val_scout.core.evidence import Share
 from val_scout.schemas.base import Out
-from val_scout.schemas.enums import Side
+from val_scout.schemas.enums import BuyKind, Side
 from val_scout.schemas.maps import Frame
 from val_scout.schemas.window import Windowed
 
@@ -86,6 +86,11 @@ class Spot(Out):
         description="count = maps with a cast here; total = the team's maps on the agent on that "
         "side."
         ""
+    )
+    by_buy: dict[BuyKind, Share] = Field(
+        default_factory=dict,
+        description="Per round type: count = the spot's rounds of that type (a record); "
+        "total = the team's rounds of that type on this map and side. Empty without round types.",
     )
     early: Share = Field(
         description="count = casts here before 20 s of the round (buy phase included); total = "

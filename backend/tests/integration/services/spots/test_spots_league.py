@@ -7,7 +7,7 @@ from support import build_db, synthetic
 from val_scout.core import callouts
 from val_scout.core.minimaps import cell_of
 from val_scout.dao import run_cache
-from val_scout.schemas.enums import Side
+from val_scout.schemas.enums import BuyKind, Side
 from val_scout.services.spots import build as spots
 
 if TYPE_CHECKING:
@@ -171,3 +171,13 @@ def test_each_team_has_its_own_spots(spot_league: Connection) -> None:
     nothing = spots.build(spot_league, "T", "all", "lotus")  # a map the league never played
     assert nothing is not None
     assert nothing.spots == []
+
+
+def test_a_spot_counts_its_rounds_by_round_type_over_the_teams_rounds_of_that_type(
+    spot_league: Connection,
+) -> None:
+    (main, _) = by_ability(spot_league)["nanoswarm"]
+    assert xn(main.by_buy[BuyKind.full]) == (45, 50)
+    assert {b: xn(s) for b, s in main.by_buy.items() if b != BuyKind.full} == dict.fromkeys(
+        ("pistol", "eco", "half"), (0, 0)
+    )
