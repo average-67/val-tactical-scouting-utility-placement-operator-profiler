@@ -15,7 +15,7 @@ test('Start has no inline team grid; the team card opens the team page and a pic
     .first()
     .click()
   await expect(page).toHaveURL((u) => u.pathname === '/teams')
-  await expect(page.getByRole('heading', { name: 'Choose your team' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Choose the team to scout' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
   await page
@@ -41,7 +41,7 @@ test('the team page has no serious accessibility issue', async ({ page }) => {
   await setTheme(page, 'light')
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, '/teams')
-  await expect(page.getByRole('heading', { name: 'Choose your team' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Choose the team to scout' })).toBeVisible()
   expect(await seriousAxe(page)).toEqual([])
 })
 
@@ -51,7 +51,7 @@ test('Start without a team opens the team page; a pick opens Start for that team
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, '/')
   await expect(page).toHaveURL((u) => u.pathname === '/teams')
-  await expect(page.getByRole('heading', { name: 'Choose your team' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Choose the team to scout' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('searchbox', { name: 'Search teams' }).fill('Sentinels')
   const pick = page
